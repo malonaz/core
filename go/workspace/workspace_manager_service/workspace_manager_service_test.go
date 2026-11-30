@@ -229,6 +229,7 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 		MemoryLimit:    "2Gi",
 		IdleTimeout:    30 * time.Minute,
 		MaxRunDuration: 12 * time.Hour,
+		SnapshotIdle:   2 * time.Minute,
 	}
 	service, err := New(opts, store.New(testPostgresClient), scheduler, filesystems)
 	require.NoError(t, err)
@@ -591,6 +592,7 @@ func TestReconcilePods(t *testing.T) {
 	environment := newTestEnvironment(t)
 	now := time.Now()
 	active := environment.reapablePod(t, "active", now.Add(-time.Hour), now.Add(-time.Minute))
+	quiet := environment.reapablePod(t, "quiet", now.Add(-time.Hour), now.Add(-5*time.Minute))
 	idle := environment.reapablePod(t, "idle", now.Add(-time.Hour), now.Add(-31*time.Minute))
 	overrun := environment.reapablePod(t, "overrun", now.Add(-13*time.Hour), now.Add(-time.Minute))
 	// An orphan: its workspace was deleted without it.
@@ -601,12 +603,24 @@ func TestReconcilePods(t *testing.T) {
 	require.NoError(t, environment.service.reconcile(context.Background()))
 	require.NoError(t, environment.service.reconcile(context.Background()))
 
-	// Each pass starts the same operation: its request id derives from the pod.
+	// Each pass starts the same operation: its request id derives from the pod, and a snapshot's also from its last use.
 	requireProtosEqual(t, map[string][]proto.Message{
+		quiet.Annotations[pod.AnnotationWorkspace]:   {idleSnapshotRequest(quiet), idleSnapshotRequest(quiet)},
 		idle.Annotations[pod.AnnotationWorkspace]:    {reapStopRequest(idle), reapStopRequest(idle)},
 		overrun.Annotations[pod.AnnotationWorkspace]: {reapStopRequest(overrun), reapStopRequest(overrun)},
 	}, environment.workspaceToJobs(t))
-	require.ElementsMatch(t, []string{active.Name, idle.Name, overrun.Name}, environment.podNames(t))
+	require.ElementsMatch(t, []string{active.Name, quiet.Name, idle.Name, overrun.Name}, environment.podNames(t))
+
+	// Used again since: a snapshot of its own.
+	used := now.Add(-3 * time.Minute)
+	quiet.Annotations[pod.AnnotationLastActive] = used.UTC().Format(time.RFC3339)
+	quiet, err = environment.clientset.CoreV1().Pods(testNamespace).Update(context.Background(), quiet, metav1.UpdateOptions{})
+	require.NoError(t, err)
+	require.NoError(t, environment.service.reconcile(context.Background()))
+	snapshots := environment.workspaceToJobs(t)[quiet.Annotations[pod.AnnotationWorkspace]]
+	require.Len(t, snapshots, 3)
+	requireProtosEqual(t, idleSnapshotRequest(quiet), snapshots[2])
+	require.NotEqual(t, snapshots[0].(*workspacemanagerservicepb.SnapshotWorkspaceRequest).GetRequestId(), snapshots[2].(*workspacemanagerservicepb.SnapshotWorkspaceRequest).GetRequestId())
 }
 
 func TestReconcileWorkspaces(t *testing.T) {
@@ -747,5 +761,14 @@ func reapStopRequest(workspacePod *corev1.Pod) *workspacemanagerservicepb.StopWo
 	return &workspacemanagerservicepb.StopWorkspaceRequest{
 		Name:      name,
 		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)).String(),
+	}
+}
+
+// idleSnapshotRequest is the snapshot the reconciler starts for a pod unused past snapshot-idle.
+func idleSnapshotRequest(workspacePod *corev1.Pod) *workspacemanagerservicepb.SnapshotWorkspaceRequest {
+	name := workspacePod.Annotations[pod.AnnotationWorkspace]
+	return &workspacemanagerservicepb.SnapshotWorkspaceRequest{
+		Name:      name,
+		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/"+workspacePod.Annotations[pod.AnnotationLastActive]).String(),
 	}
 }
