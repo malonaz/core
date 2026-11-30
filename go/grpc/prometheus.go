@@ -16,9 +16,10 @@ var (
 	prometheusClientMetricsOnce sync.Once
 	prometheusClientMetrics     *grpc_prometheus.ClientMetrics
 
-	// Default histograms.
+	// Default histograms: finest where calls land (5ms to 4s), keeping every older bound so
+	// queries on an existing `le` still match.
 	prometheusDefaultHistogramBuckets = []float64{
-		0.001, 0.01, 0.1, 0.3, 0.6, 1, 3, 6, 9, 20, 30, 60, 90, 120,
+		0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.6, 1, 1.5, 2, 3, 4, 6, 9, 20, 30, 60, 90, 120,
 	}
 )
 

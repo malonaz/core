@@ -197,7 +197,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 	if g.prometheusOpts.Enabled() {
 		metrics := grpc_prometheus.NewClientMetrics(
 			grpc_prometheus.WithClientHandlingTimeHistogram(
-				grpc_prometheus.WithHistogramBuckets([]float64{0.001, 0.01, 0.1, 0.3, 0.6, 1, 3, 6, 9, 20, 30, 60, 90, 120}),
+				grpc_prometheus.WithHistogramBuckets(prometheusDefaultHistogramBuckets),
 			),
 		)
 		g.unaryInterceptors = append(g.unaryInterceptors, grpc_selector.UnaryClientInterceptor(metrics.UnaryClientInterceptor(), middleware.AllButHealth))
