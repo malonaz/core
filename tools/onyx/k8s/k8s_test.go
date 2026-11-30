@@ -26,6 +26,12 @@ func TestGenerate(t *testing.T) {
 	requireGolden(t, files, testdata+"golden")
 }
 
+func TestGenerateDaemonSet(t *testing.T) {
+	files, err := Generate(load(t, "daemon_set.yaml"), "agent")
+	require.NoError(t, err)
+	requireGolden(t, files, testdata+"golden_daemon_set")
+}
+
 func TestGenerateExternal(t *testing.T) {
 	m := &onyxpb.ExternalManifest{}
 	require.NoError(t, manifest.Load(testdata+"external.yaml", m))

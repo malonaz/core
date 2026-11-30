@@ -1,0 +1,9 @@
+name: agent
+workload: WORKLOAD_DAEMON_SET
+servers:
+  - name: node-service
+    grpc:
+      services:
+        - service: node-service
+          proto: //n/v1
+          manifest: //n/node_service:manifest

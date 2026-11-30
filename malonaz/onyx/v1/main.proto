@@ -47,6 +47,9 @@ message MainManifest {
 
   // Blobs whose every key the binary gets as an env var, through the External Secrets Operator.
   Secrets secrets = 8;
+
+  // The Kubernetes workload running the binary. Defaults to a Deployment.
+  Workload workload = 9 [(buf.validate.field).enum.defined_only = true];
 }
 
 // An ExternalSecret syncing blobs into the binary's Secret, which its Deployment reads with envFrom.
@@ -207,6 +210,19 @@ message Server {
     // Please label of the ServiceManifest. In a deployment, defaults to its service.
     string manifest = 1 [(buf.validate.field).string.min_len = 1];
   }
+}
+
+// The Kubernetes workload running a binary's pods.
+enum Workload {
+  // Used to detect an unset field: a Deployment.
+  WORKLOAD_UNSPECIFIED = 0;
+
+  // Replicas anywhere, with a PodDisruptionBudget.
+  WORKLOAD_DEPLOYMENT = 1;
+
+  // One pod on every node: a node agent. Its rolling update takes one node at a time, so it has no
+  // PodDisruptionBudget.
+  WORKLOAD_DAEMON_SET = 2;
 }
 
 // A gRPC server interceptor.

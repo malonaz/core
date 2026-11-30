@@ -1,5 +1,5 @@
 // Package k8s generates the Kubernetes base of a MainManifest, or of an ExternalManifest for a binary
-// onyx does not generate: the Deployment, Service,
+// onyx does not generate: the Deployment (or DaemonSet), Service,
 // ServiceAccount, NetworkPolicy, PodDisruptionBudget, Ingresses and ExternalSecret of the binary,
 // and the kustomization listing them. Nothing in it is
 // environment specific; an overlay sets the image tag, replicas, env and hosts.
@@ -62,6 +62,8 @@ type binary struct {
 	writableDirs    []string
 	// Synced by an ExternalSecret into the Secret named after the binary.
 	secrets *onyxpb.Secrets
+	// A DaemonSet rather than a Deployment, with no PodDisruptionBudget.
+	daemonSet bool
 }
 
 // Generate renders the files of an onyx binary, by filename. Image is what the Deployment runs.
@@ -78,6 +80,7 @@ func Generate(m *onyxpb.MainManifest, image string) (map[string][]byte, error) {
 		startupSeconds:  m.GetStartupSeconds(),
 		writableDirs:    m.GetWritableDirs(),
 		secrets:         m.GetSecrets(),
+		daemonSet:       m.GetWorkload() == onyxpb.Workload_WORKLOAD_DAEMON_SET,
 	}, image)
 }
 
@@ -123,6 +126,9 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 	labels := map[string]string{nameLabel: name}
 	files := map[string][]byte{}
 	filenames := []string{"serviceaccount.yaml", "deployment.yaml", "service.yaml", "networkpolicy.yaml", "pdb.yaml"}
+	if b.daemonSet {
+		filenames = []string{"serviceaccount.yaml", "daemonset.yaml", "service.yaml", "networkpolicy.yaml"}
+	}
 
 	add := func(filename string, objects ...any) error {
 		data, err := encode(objects...)
@@ -243,41 +249,48 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 	if b.shutdownSeconds != 0 {
 		terminationGracePeriodSeconds = ptr.To(int64(b.shutdownSeconds))
 	}
-	if err := add("deployment.yaml", &appsv1.Deployment{
+	template := corev1.PodTemplateSpec{
+		ObjectMeta: metav1.ObjectMeta{Labels: labels, Annotations: annotations},
+		Spec: corev1.PodSpec{
+			ServiceAccountName:           name,
+			AutomountServiceAccountToken: ptr.To(false),
+			// Service links inject `{SERVICE}_PORT=tcp://...`, which collide with flags' env.
+			EnableServiceLinks:            ptr.To(false),
+			TerminationGracePeriodSeconds: terminationGracePeriodSeconds,
+			SecurityContext:               securityContext,
+			Volumes:                       volumes,
+			Containers: []corev1.Container{{
+				Name:         name,
+				Image:        image,
+				Command:      b.command,
+				EnvFrom:      []corev1.EnvFromSource{{SecretRef: secretEnv}},
+				Ports:        ports,
+				VolumeMounts: volumeMounts,
+				Resources:    resources,
+				SecurityContext: &corev1.SecurityContext{
+					AllowPrivilegeEscalation: ptr.To(false),
+					ReadOnlyRootFilesystem:   ptr.To(true),
+					Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
+				},
+				StartupProbe:   startupProbe,
+				LivenessProbe:  &corev1.Probe{ProbeHandler: handler},
+				ReadinessProbe: &corev1.Probe{ProbeHandler: *readinessHandler},
+			}},
+		},
+	}
+	selector := &metav1.LabelSelector{MatchLabels: labels}
+	if b.daemonSet {
+		if err := add("daemonset.yaml", &appsv1.DaemonSet{
+			TypeMeta:   metav1.TypeMeta{APIVersion: "apps/v1", Kind: "DaemonSet"},
+			ObjectMeta: meta,
+			Spec:       appsv1.DaemonSetSpec{Selector: selector, Template: template},
+		}); err != nil {
+			return nil, err
+		}
+	} else if err := add("deployment.yaml", &appsv1.Deployment{
 		TypeMeta:   metav1.TypeMeta{APIVersion: "apps/v1", Kind: "Deployment"},
 		ObjectMeta: meta,
-		Spec: appsv1.DeploymentSpec{
-			Selector: &metav1.LabelSelector{MatchLabels: labels},
-			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels, Annotations: annotations},
-				Spec: corev1.PodSpec{
-					ServiceAccountName:           name,
-					AutomountServiceAccountToken: ptr.To(false),
-					// Service links inject `{SERVICE}_PORT=tcp://...`, which collide with flags' env.
-					EnableServiceLinks:            ptr.To(false),
-					TerminationGracePeriodSeconds: terminationGracePeriodSeconds,
-					SecurityContext:               securityContext,
-					Volumes:                       volumes,
-					Containers: []corev1.Container{{
-						Name:         name,
-						Image:        image,
-						Command:      b.command,
-						EnvFrom:      []corev1.EnvFromSource{{SecretRef: secretEnv}},
-						Ports:        ports,
-						VolumeMounts: volumeMounts,
-						Resources:    resources,
-						SecurityContext: &corev1.SecurityContext{
-							AllowPrivilegeEscalation: ptr.To(false),
-							ReadOnlyRootFilesystem:   ptr.To(true),
-							Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
-						},
-						StartupProbe:   startupProbe,
-						LivenessProbe:  &corev1.Probe{ProbeHandler: handler},
-						ReadinessProbe: &corev1.Probe{ProbeHandler: *readinessHandler},
-					}},
-				},
-			},
-		},
+		Spec:       appsv1.DeploymentSpec{Selector: selector, Template: template},
 	}); err != nil {
 		return nil, err
 	}
@@ -304,16 +317,18 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 		return nil, err
 	}
 
-	// Node drains and upgrades take down one pod at a time.
-	if err := add("pdb.yaml", &policyv1.PodDisruptionBudget{
-		TypeMeta:   metav1.TypeMeta{APIVersion: "policy/v1", Kind: "PodDisruptionBudget"},
-		ObjectMeta: meta,
-		Spec: policyv1.PodDisruptionBudgetSpec{
-			MaxUnavailable: ptr.To(intstr.FromInt32(1)),
-			Selector:       &metav1.LabelSelector{MatchLabels: labels},
-		},
-	}); err != nil {
-		return nil, err
+	// Node drains and upgrades take down one pod at a time. A DaemonSet's pod goes with its node.
+	if !b.daemonSet {
+		if err := add("pdb.yaml", &policyv1.PodDisruptionBudget{
+			TypeMeta:   metav1.TypeMeta{APIVersion: "policy/v1", Kind: "PodDisruptionBudget"},
+			ObjectMeta: meta,
+			Spec: policyv1.PodDisruptionBudgetSpec{
+				MaxUnavailable: ptr.To(intstr.FromInt32(1)),
+				Selector:       selector,
+			},
+		}); err != nil {
+			return nil, err
+		}
 	}
 
 	if b.secrets != nil {
