@@ -15,8 +15,8 @@ import (
 	"github.com/malonaz/core/go/grpc"
 )
 
-// agentLabelValue selects the workspace agent's pods by app.kubernetes.io/name.
-const agentLabelValue = "workspace-agent"
+// agentLabelValue selects the workspace-node DaemonSet's pods by app.kubernetes.io/name.
+const agentLabelValue = "workspace-node"
 
 // nodes reaches the workspace agent running on a node.
 type nodes interface {
