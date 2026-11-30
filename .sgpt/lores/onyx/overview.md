@@ -120,7 +120,10 @@ server binds is resolved once, by `manifest.Listeners`.
 `onyx_k8s(name, manifest, image?)` writes the binary's base next to its
 manifest: `serviceaccount.yaml`, `deployment.yaml`, `service.yaml`,
 `networkpolicy.yaml`, `pdb.yaml` (`maxUnavailable: 1`), `externalsecret.yaml`
-(only with `secrets`), `ingress.yaml` (only with a public server) and the `kustomization.yaml` listing them. The objects
+(only with `secrets`), `ingress.yaml` (only with a public server) and the `kustomization.yaml` listing them.
+With `daemon_set: true` (a node agent) it writes `daemonset.yaml`, the same pod template, instead of
+`deployment.yaml`, and no `pdb.yaml`: a DaemonSet's pod goes with its node. Host access (privileged, hostPath
+volumes, sidecars) is the overlay's. The objects
 are `k8s.io/api` types (Kubernetes 1.37), written through their JSON form with the `status` and unset fields
 (`creationTimestamp: null`, `{}`) dropped, keys sorted. Nothing in it is
 environment specific:

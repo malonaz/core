@@ -86,7 +86,10 @@ type MainManifest struct {
 	// Absolute paths the binary writes besides `/tmp`, on a read-only root filesystem.
 	WritableDirs []string `protobuf:"bytes,7,rep,name=writable_dirs,json=writableDirs,proto3" json:"writable_dirs,omitempty"`
 	// Blobs whose every key the binary gets as an env var, through the External Secrets Operator.
-	Secrets       *Secrets `protobuf:"bytes,8,opt,name=secrets,proto3" json:"secrets,omitempty"`
+	Secrets *Secrets `protobuf:"bytes,8,opt,name=secrets,proto3" json:"secrets,omitempty"`
+	// One pod on every node, as a DaemonSet rather than a Deployment: a node agent. Its rolling update
+	// takes one node at a time, so it has no PodDisruptionBudget.
+	DaemonSet     bool `protobuf:"varint,9,opt,name=daemon_set,json=daemonSet,proto3" json:"daemon_set,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -172,6 +175,13 @@ func (x *MainManifest) GetSecrets() *Secrets {
 	return nil
 }
 
+func (x *MainManifest) GetDaemonSet() bool {
+	if x != nil {
+		return x.DaemonSet
+	}
+	return false
+}
+
 func (x *MainManifest) SetName(v string) {
 	x.Name = v
 }
@@ -202,6 +212,10 @@ func (x *MainManifest) SetWritableDirs(v []string) {
 
 func (x *MainManifest) SetSecrets(v *Secrets) {
 	x.Secrets = v
+}
+
+func (x *MainManifest) SetDaemonSet(v bool) {
+	x.DaemonSet = v
 }
 
 func (x *MainManifest) HasResources() bool {
@@ -246,6 +260,9 @@ type MainManifest_builder struct {
 	WritableDirs []string
 	// Blobs whose every key the binary gets as an env var, through the External Secrets Operator.
 	Secrets *Secrets
+	// One pod on every node, as a DaemonSet rather than a Deployment: a node agent. Its rolling update
+	// takes one node at a time, so it has no PodDisruptionBudget.
+	DaemonSet bool
 }
 
 func (b0 MainManifest_builder) Build() *MainManifest {
@@ -260,6 +277,7 @@ func (b0 MainManifest_builder) Build() *MainManifest {
 	x.StartupSeconds = b.StartupSeconds
 	x.WritableDirs = b.WritableDirs
 	x.Secrets = b.Secrets
+	x.DaemonSet = b.DaemonSet
 	return m0
 }
 
@@ -1312,7 +1330,7 @@ var File_malonaz_onyx_v1_main_proto protoreflect.FileDescriptor
 
 const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/onyx/v1/main.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\"\xbd\x03\n" +
+	"\x1amalonaz/onyx/v1/main.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\"\xdc\x03\n" +
 	"\fMainManifest\x123\n" +
 	"\x04name\x18\x01 \x01(\tB\x1f\xbaH\x1cr\x1a2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04name\x12\x14\n" +
 	"\x05setup\x18\x02 \x01(\bR\x05setup\x12;\n" +
@@ -1323,7 +1341,9 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\x0fstartup_seconds\x18\x06 \x01(\x05B\r\xbaH\n" +
 	"\xd8\x01\x01\x1a\x05\x18\x90\x1c(\x05R\x0estartupSeconds\x12E\n" +
 	"\rwritable_dirs\x18\a \x03(\tB \xbaH\x1d\x92\x01\x1a\x18\x01\"\x16r\x142\x12^(/[a-z0-9._-]+)+$R\fwritableDirs\x122\n" +
-	"\asecrets\x18\b \x01(\v2\x18.malonaz.onyx.v1.SecretsR\asecrets\"P\n" +
+	"\asecrets\x18\b \x01(\v2\x18.malonaz.onyx.v1.SecretsR\asecrets\x12\x1d\n" +
+	"\n" +
+	"daemon_set\x18\t \x01(\bR\tdaemonSet\"P\n" +
 	"\aSecrets\x12\x1d\n" +
 	"\x05store\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05store\x12&\n" +
 	"\x05blobs\x18\x02 \x03(\tB\x10\xbaH\r\x92\x01\n" +
