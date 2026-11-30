@@ -106,6 +106,8 @@ type GRPCClient struct {
 	key   string
 	// The server of this binary serving it, else nil: the client is remote.
 	Server *Server
+	// Declared remote: dialled through its flags even when this binary serves it.
+	remote bool
 	// The service of this binary implementing it, else nil.
 	Service *Service
 	// A service asked for its Operations client: the google.longrunning.Operations of the server
@@ -374,9 +376,15 @@ func (l *loader) dependency(m *onyxpb.ServiceManifest, dep *onyxpb.Dependency, s
 				return nil, err
 			}
 			grpc.Name = name
-			client = &GRPCClient{GRPCService: grpc, Proto: proto, key: key, Server: served[key]}
+			client = &GRPCClient{GRPCService: grpc, Proto: proto, key: key, remote: kind.GrpcClient.GetRemote()}
+			if !client.remote {
+				client.Server = served[key]
+			}
 			l.grpcClients[key+":"+name] = client
 			l.binary.GRPCClients = append(l.binary.GRPCClients, client)
+		}
+		if client.remote != kind.GrpcClient.GetRemote() {
+			return nil, fmt.Errorf("grpc_client %s is remote in one manifest and not in another", name)
 		}
 		if kind.GrpcClient.GetOperations() {
 			if len(client.LongrunningMethods) == 0 {

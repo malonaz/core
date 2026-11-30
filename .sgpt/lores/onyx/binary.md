@@ -25,7 +25,9 @@ see it; this lore is the rules behind it.
   clients get no `{service}-grpc` flags: they dial
   `opts.{Server}GRPC.ClientOpts()`, i.e. the server's own socket or
   `localhost:port`, TLS mirrored. Only dependencies nobody in the binary
-  serves are remote and get `grpc.ClientOpts` flags.
+  serves are remote and get `grpc.ClientOpts` flags, or ones declared
+  `remote: true`: a proxy serving a service and forwarding to another
+  deployment of it. Every manifest declaring the client must agree.
 - Connections are shared per endpoint string (two remote clients pointed at
   the same address share one `grpc.Connection`); same for postgres clients.
 - Stores are distinct by `target`; a store declared over two databases is an

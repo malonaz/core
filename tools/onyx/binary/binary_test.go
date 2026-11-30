@@ -140,6 +140,24 @@ func TestLoadNamedClient(t *testing.T) {
 	require.Equal(t, "CService", b.GRPCClients[1].GoName)
 }
 
+// A proxy serving b-service forwards to another deployment of it: its client dials the flags, not itself.
+func TestLoadRemoteClient(t *testing.T) {
+	b, err := load(t, "remote.yaml")
+	require.NoError(t, err)
+	require.Len(t, b.GRPCClients, 1)
+	require.Nil(t, b.GRPCClients[0].Server)
+	require.Nil(t, b.GRPCClients[0].Service)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.Contains(t, string(source), "BServiceGRPC *grpc.ClientOpts")
+	require.Contains(t, string(source), "connect(opts.BServiceGRPC)")
+}
+
+func TestLoadRejectsRemoteMismatch(t *testing.T) {
+	_, err := load(t, "remote_mismatch.yaml")
+	require.ErrorContains(t, err, "grpc_client b-service is remote in one manifest and not in another")
+}
+
 func TestLoadLongrunning(t *testing.T) {
 	b, err := load(t, "lro.yaml")
 	require.NoError(t, err)

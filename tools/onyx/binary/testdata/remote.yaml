@@ -1,0 +1,8 @@
+name: test
+servers:
+  - name: b-proxy
+    grpc:
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_proxy:manifest(tools/onyx/binary/testdata/b_proxy_service.yaml)

@@ -113,6 +113,11 @@ message Dependency {
     // on the same connection, as `{name}OperationsClient`: how a caller waits on the operations
     // the service's long-running methods return. The service must have such methods.
     bool operations = 4;
+
+    // Always dial the service through the client's `{name}-grpc` flags, even when this binary
+    // serves it: for a service that fronts another deployment of the same service, such as a
+    // proxy forwarding to the real one. Every manifest declaring the client must agree.
+    bool remote = 5;
   }
 
   // A generated store over a postgres database.
