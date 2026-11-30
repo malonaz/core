@@ -781,6 +781,7 @@ type Dependency_GrpcClient struct {
 	xxx_hidden_Service    string                 `protobuf:"bytes,2,opt,name=service,proto3"`
 	xxx_hidden_Name       string                 `protobuf:"bytes,3,opt,name=name,proto3"`
 	xxx_hidden_Operations bool                   `protobuf:"varint,4,opt,name=operations,proto3"`
+	xxx_hidden_Remote     bool                   `protobuf:"varint,5,opt,name=remote,proto3"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -838,6 +839,13 @@ func (x *Dependency_GrpcClient) GetOperations() bool {
 	return false
 }
 
+func (x *Dependency_GrpcClient) GetRemote() bool {
+	if x != nil {
+		return x.xxx_hidden_Remote
+	}
+	return false
+}
+
 func (x *Dependency_GrpcClient) SetProto(v string) {
 	x.xxx_hidden_Proto = v
 }
@@ -852,6 +860,10 @@ func (x *Dependency_GrpcClient) SetName(v string) {
 
 func (x *Dependency_GrpcClient) SetOperations(v bool) {
 	x.xxx_hidden_Operations = v
+}
+
+func (x *Dependency_GrpcClient) SetRemote(v bool) {
+	x.xxx_hidden_Remote = v
 }
 
 type Dependency_GrpcClient_builder struct {
@@ -869,6 +881,10 @@ type Dependency_GrpcClient_builder struct {
 	// on the same connection, as `{name}OperationsClient`: how a caller waits on the operations
 	// the service's long-running methods return. The service must have such methods.
 	Operations bool
+	// Always dial the service through the client's `{name}-grpc` flags, even when this binary
+	// serves it: for a service that fronts another deployment of the same service, such as a
+	// proxy forwarding to the real one. Every manifest declaring the client must agree.
+	Remote bool
 }
 
 func (b0 Dependency_GrpcClient_builder) Build() *Dependency_GrpcClient {
@@ -879,6 +895,7 @@ func (b0 Dependency_GrpcClient_builder) Build() *Dependency_GrpcClient {
 	x.xxx_hidden_Service = b.Service
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Operations = b.Operations
+	x.xxx_hidden_Remote = b.Remote
 	return m0
 }
 
@@ -1187,7 +1204,7 @@ const file_malonaz_onyx_v1_service_proto_rawDesc = "" +
 	"\x06target\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06target\x12\x12\n" +
 	"\x04nats\x18\x04 \x01(\bR\x04nats\x12 \n" +
 	"\vlongrunning\x18\x05 \x01(\bR\vlongrunningB\r\n" +
-	"\x04kind\x12\x05\xbaH\x02\b\x01\"\xc4\a\n" +
+	"\x04kind\x12\x05\xbaH\x02\b\x01\"\xdc\a\n" +
 	"\n" +
 	"Dependency\x12I\n" +
 	"\vgrpc_client\x18\x01 \x01(\v2&.malonaz.onyx.v1.Dependency.GrpcClientH\x00R\n" +
@@ -1195,7 +1212,7 @@ const file_malonaz_onyx_v1_service_proto_rawDesc = "" +
 	"\x12postgres_db_client\x18\x02 \x01(\v2,.malonaz.onyx.v1.Dependency.PostgresDbClientH\x00R\x10postgresDbClient\x12U\n" +
 	"\x0fpostgres_client\x18\x03 \x01(\v2*.malonaz.onyx.v1.Dependency.PostgresClientH\x00R\x0epostgresClient\x126\n" +
 	"\x04nats\x18\x04 \x01(\v2 .malonaz.onyx.v1.Dependency.NatsH\x00R\x04nats\x12?\n" +
-	"\aservice\x18\x05 \x01(\v2#.malonaz.onyx.v1.Dependency.ServiceH\x00R\aservice\x1a\xbe\x01\n" +
+	"\aservice\x18\x05 \x01(\v2#.malonaz.onyx.v1.Dependency.ServiceH\x00R\aservice\x1a\xd6\x01\n" +
 	"\n" +
 	"GrpcClient\x12\x1d\n" +
 	"\x05proto\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05proto\x129\n" +
@@ -1203,7 +1220,8 @@ const file_malonaz_onyx_v1_service_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tB\"\xbaH\x1f\xd8\x01\x01r\x1a2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04name\x12\x1e\n" +
 	"\n" +
 	"operations\x18\x04 \x01(\bR\n" +
-	"operations\x1a\x92\x01\n" +
+	"operations\x12\x16\n" +
+	"\x06remote\x18\x05 \x01(\bR\x06remote\x1a\x92\x01\n" +
 	"\x10PostgresDbClient\x12(\n" +
 	"\x04name\x18\x01 \x01(\tB\x14\xbaH\x11r\x0f2\r^[a-z0-9_-]+$R\x04name\x123\n" +
 	"\bdatabase\x18\x02 \x01(\tB\x17\xbaH\x14\xd8\x01\x01r\x0f2\r^[a-z0-9_-]+$R\bdatabase\x12\x1f\n" +

@@ -1,0 +1,7 @@
+name: b-proxy
+target: //b/b_proxy
+dependencies:
+  - grpc_client:
+      service: b-service
+      proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+      remote: true
