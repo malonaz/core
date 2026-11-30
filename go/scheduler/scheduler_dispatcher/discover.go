@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -127,6 +128,10 @@ func (s *Service) logUndeclared(ctx context.Context, declared map[string]struct{
 			return fmt.Errorf("listing queues: %w", err)
 		}
 		for _, queue := range queues {
+			// Another dispatcher's, which it claims and reports.
+			if !slices.Contains(s.opts.Endpoints, queue.GetEndpoint()) {
+				continue
+			}
 			if _, ok := declared[queue.GetName()]; !ok {
 				s.log.WarnContext(ctx, "queue served by no endpoint", "name", queue.GetName(), "service", queue.GetService(), "method", queue.GetMethod())
 			}

@@ -130,6 +130,15 @@ queue, which stalled onikisu's scheduler for ~14h. Traps:
 Recurring work is not a job re-enqueuing its successor: declare a `Schedule`
 (`lores/scheduler/schedules`) and let the scheduler create one job per tick.
 
+## Several dispatchers on one database
+
+A dispatcher claims only jobs of queues whose endpoint is one of its own
+`--scheduler-dispatcher.endpoint` values (and jobs whose queue is gone, which it
+fails), and its startup warning about undeclared queues skips the others'. So
+dispatchers reaching different endpoints (one binary's sockets, another cluster's
+services) share a database: each converges and runs its own endpoints' queues.
+A queue's endpoint is the exact string the dispatcher was given.
+
 ## On the processor side
 
 `scheduler.JobFromIncomingContext(ctx)` returns the job name the dispatcher
