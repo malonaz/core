@@ -1,0 +1,16 @@
+go_library(
+    name = "pin",
+    srcs = ["pin.go"],
+    visibility = ["//tools/deploy/..."],
+    deps = ["//third_party/go:gopkg.in__yaml.v3"],
+)
+
+go_test(
+    name = "test",
+    srcs = ["pin_test.go"],
+    data = ["//tools/deploy:testdata"],
+    deps = [
+        ":pin",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)

@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: app
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: migrate
+          image: repo@sha256:server
+          args: [migrate]
+      containers:
+        - name: server
+          image: repo@sha256:server
+          env:
+            - name: SENTRY_RELEASE
+              value: server@abc
+            - name: PORT
+              value: "8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: app
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          image: repo@sha256:frontend
+          env:
+            - name: SANDBOX_IMAGE
+              value: repo@sha256:sandbox
+        - name: sidecar
+          image: registry.example.com:5000/sidecar:1.2
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+  namespace: app
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: cleanup
+              image: repo@sha256:server

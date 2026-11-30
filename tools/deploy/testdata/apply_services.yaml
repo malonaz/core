@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: app
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: migrate
+          image: 123456789012.dkr.ecr.us-west-2.amazonaws.com/app@sha256:server
+          args: [migrate]
+      containers:
+        - name: server
+          image: 123456789012.dkr.ecr.us-west-2.amazonaws.com/app@sha256:server
+          env:
+            - name: SENTRY_RELEASE
+              value: server@newsha
+            - name: PORT
+              value: "8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: app
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          image: 123456789012.dkr.ecr.us-west-2.amazonaws.com/app@sha256:web
+        - name: sidecar
+          image: registry.example.com:5000/sidecar:1.2
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+  namespace: app
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: cleanup
+              image: 123456789012.dkr.ecr.us-west-2.amazonaws.com/app@sha256:server

@@ -1,0 +1,67 @@
+repository: 123456789012.dkr.ecr.us-west-2.amazonaws.com/app
+kubectl: //tools/k8s:kubectl
+crane: //third_party/misc/crane
+applyset_crd: tools/deploy/testdata/applyset.yaml
+clusters:
+  - name: main
+    environments:
+      staging: {eks_cluster: staging-main, branch: master}
+      production: {eks_cluster: production-main, branch: production}
+    applysets:
+      - name: cluster
+        manifests: //infra/k8s:cluster_{env}
+      - name: services
+        manifests: //infra/k8s:{env}
+        pin_images: true
+        force_conflicts: true
+        wait_for_crds: [externalsecrets.external-secrets.io]
+    rollouts:
+      - {namespace: logging, workload: daemonset/fluent-bit, timeout: 600s}
+    change: {targets: "^//infra/k8s[/:]", paths: [infra/k8s]}
+  - name: workers
+    environments:
+      staging: {eks_cluster: staging-workers, branch: master}
+    applysets:
+      - name: services
+        manifests: //infra/workers:{env}
+        pin_images: true
+    change: {targets: "^//infra/workers[/:]"}
+services:
+  - name: server
+    cluster: main
+    environments: [staging, production]
+    image: //cmd/server:image
+    workloads: [{namespace: app, workload: deployment/server, timeout: 900s}]
+    sentry_project: server
+    change: {targets: "^//cmd/server[/:]"}
+  - name: web
+    cluster: main
+    environments: [staging, production]
+    image: //cmd/web:image
+    workloads: [{namespace: app, workload: deployment/frontend}]
+    change: {targets: "^//cmd/web[/:]", paths: [cmd/web]}
+  - name: admin
+    cluster: main
+    environments: [production]
+    image: //cmd/admin:image
+    workloads: [{namespace: app, workload: deployment/admin}]
+    change: {targets: "^//cmd/admin[/:]"}
+  - name: manager
+    cluster: workers
+    environments: [staging]
+    image: //cmd/manager:image
+    workloads: [{namespace: system, workload: deployment/manager}]
+    change: {targets: "^//cmd/manager[/:]"}
+  - name: sandbox
+    cluster: workers
+    environments: [staging]
+    image: //cmd/sandbox:image
+    env_pins: [{namespace: system, workload: deployment/manager, container: manager, env: SANDBOX_IMAGE}]
+    change: {targets: "^//cmd/sandbox[/:]"}
+units:
+  - name: grafana
+    tags: {master: grafana/deployed}
+    change: {targets: "^//grafana[/:]", paths: [.github/workflows/grafana.yaml]}
+  - name: reports
+    tags: {production: reports/deployed/production}
+    change: {paths: [reports]}

@@ -108,6 +108,10 @@ DefaultValue = //tools/template
 ConfigKey = Onyx
 DefaultValue = //tools/onyx
 
+[PluginConfig "deploy"]
+ConfigKey = Deploy
+DefaultValue = //tools/deploy
+
 [PluginConfig "crane"]
 ConfigKey = Crane
 DefaultValue = //third_party/misc/crane

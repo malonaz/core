@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package malonaz.deploy.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/malonaz/core/genproto/deploy/v1";
+
+// A repository's deploys: its EKS clusters, the services rolled onto them, and the units deployed
+// elsewhere whose changes tools/deploy detects.
+message DeployConfig {
+  // ECR repository every service image is pushed to: `<account>.dkr.ecr.<region>.amazonaws.com/<name>`.
+  string repository = 1 [(buf.validate.field).string.pattern = "^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[a-z0-9._/-]+$"];
+
+  // Label of the kubectl binary every apply runs.
+  string kubectl = 2 [(buf.validate.field).string.pattern = "^/{2,3}"];
+
+  // Label of the crane binary retagging pushed images.
+  string crane = 3 [(buf.validate.field).string.pattern = "^/{2,3}"];
+
+  // Repository path of the cluster scoped CustomResourceDefinition parenting every applyset.
+  string applyset_crd = 4 [(buf.validate.field).string.min_len = 1];
+
+  // The EKS clusters.
+  repeated Cluster clusters = 5 [(buf.validate.field).repeated.min_items = 1];
+
+  // The services rolled onto the clusters, each an image `<repository>:<name>-<sha>`.
+  repeated Service services = 6;
+
+  // What is deployed outside EKS, by its own workflow: change detection only.
+  repeated Unit units = 7;
+}
+
+// A cluster: one EKS cluster per environment, applied as a sequence of applysets.
+message Cluster {
+  // Name of the cluster, prefixing its `<name>-eks/deployed/<env>` tag and its outputs.
+  string name = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9]*$"];
+
+  // The cluster's environments, by name.
+  map<string, Environment> environments = 2 [
+    (buf.validate.field).map.min_pairs = 1,
+    (buf.validate.field).map.keys.string.pattern = "^[a-z][a-z0-9]*$",
+    (buf.validate.field).map.values.required = true
+  ];
+
+  // Applied in order.
+  repeated ApplySet applysets = 3 [(buf.validate.field).repeated.min_items = 1];
+
+  // Waited for after the services' workloads, e.g. a controller the applysets roll.
+  repeated Workload rollouts = 4;
+
+  // What the cluster's own objects are built from.
+  Change change = 5 [(buf.validate.field).required = true];
+}
+
+// An environment of a cluster.
+message Environment {
+  // Name of the EKS cluster, also the kubectl context.
+  string eks_cluster = 1 [(buf.validate.field).string.min_len = 1];
+
+  // Git branch deploying the environment.
+  string branch = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// A set of manifests applied together, pruning what they rendered last time and no longer do.
+message ApplySet {
+  // Name of the ApplySet parent.
+  string name = 1 [(buf.validate.field).string.pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"];
+
+  // Label of the rendered manifests, `{env}` standing for the environment.
+  string manifests = 2 [(buf.validate.field).string.pattern = "^/{2,3}"];
+
+  // Whether the cluster's services are pinned into the manifests: their images and Sentry releases.
+  bool pin_images = 3;
+
+  // Whether the manifests win over another field manager, e.g. a manual `kubectl set image`.
+  bool force_conflicts = 4;
+
+  // CustomResourceDefinitions waited for before the apply, e.g. those an earlier applyset added.
+  repeated string wait_for_crds = 5 [(buf.validate.field).repeated.items.string.min_len = 1];
+}
+
+// A workload whose rollout a deploy waits for.
+message Workload {
+  // Namespace of the workload.
+  string namespace = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The workload, `<kind>/<name>`.
+  string workload = 2 [(buf.validate.field).string.pattern = "^(deployment|daemonset|statefulset)/[a-z0-9]+(-[a-z0-9]+)*$"];
+
+  // How long its rollout may take. Defaults to 5 minutes.
+  google.protobuf.Duration timeout = 3;
+}
+
+// What a service, cluster or unit is built from, diffed against its deployed tag.
+message Change {
+  option (buf.validate.message).cel = {
+    id: "change.non_empty"
+    message: "a change needs targets or paths"
+    expression: "this.targets != '' || size(this.paths) > 0"
+  };
+
+  // Regex over `plz query changes --level=-1`'s targets.
+  string targets = 1;
+
+  // Repository paths diffed with git: what no plz target builds.
+  repeated string paths = 2 [(buf.validate.field).repeated.items.string.min_len = 1];
+}
+
+// A service: an image pinned into its cluster's applysets.
+message Service {
+  // Name of the service, of its image tags `<name>-<sha>` and its tag `<name>/deployed/<env>`.
+  string name = 1 [(buf.validate.field).string.pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"];
+
+  // Name of the cluster the service runs on.
+  string cluster = 2 [(buf.validate.field).string.min_len = 1];
+
+  // The cluster's environments the service runs in.
+  repeated string environments = 3 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.unique = true
+  ];
+
+  // Label of the image, whose `_push` and `_fqn` targets push it and name it.
+  string image = 4 [(buf.validate.field).string.pattern = "^/{2,3}"];
+
+  // The workloads running the image, each in a container of the workload's name.
+  repeated Workload workloads = 5;
+
+  // Sentry project of the service's `<name>@<sha>` release, set as its workloads' SENTRY_RELEASE.
+  string sentry_project = 6;
+
+  // What the service is built from.
+  Change change = 7 [(buf.validate.field).required = true];
+
+  // Env vars set to the pinned image, for a workload starting pods of it.
+  repeated EnvPin env_pins = 8;
+}
+
+// An env var of a container set to a service's pinned image.
+message EnvPin {
+  // Namespace of the workload.
+  string namespace = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The workload, `<kind>/<name>`.
+  string workload = 2 [(buf.validate.field).string.pattern = "^(deployment|daemonset|statefulset)/[a-z0-9]+(-[a-z0-9]+)*$"];
+
+  // Name of the container.
+  string container = 3 [(buf.validate.field).string.min_len = 1];
+
+  // Name of the env var.
+  string env = 4 [(buf.validate.field).string.pattern = "^[A-Z_][A-Z0-9_]*$"];
+}
+
+// What is deployed outside EKS: `deploy changes` only outputs whether it changed.
+message Unit {
+  // Name of the unit, its output.
+  string name = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9_]*$"];
+
+  // The unit's deployed tag, by the branches deploying it.
+  map<string, string> tags = 2 [
+    (buf.validate.field).map.min_pairs = 1,
+    (buf.validate.field).map.values.string.min_len = 1
+  ];
+
+  // What the unit is built from.
+  Change change = 3 [(buf.validate.field).required = true];
+}

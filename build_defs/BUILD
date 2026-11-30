@@ -6,6 +6,11 @@ filegroup(
 )
 
 filegroup(
+    name = "deploy",
+    srcs = ["deploy.build_defs"],
+)
+
+filegroup(
     name = "docker",
     srcs = ["docker.build_defs"],
 )

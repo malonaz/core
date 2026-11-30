@@ -1,0 +1,26 @@
+subinclude("//build_defs:deploy")
+
+go_binary(
+    name = "deploy",
+    srcs = ["main.go"],
+    visibility = ["PUBLIC"],
+    deps = [
+        "//go/flags",
+        "//tools/deploy/config",
+        "//tools/deploy/pipeline",
+        "//tools/deploy/runner",
+    ],
+)
+
+filegroup(
+    name = "testdata",
+    srcs = glob(["testdata/**"]),
+    test_only = True,
+    visibility = ["//tools/deploy/..."],
+)
+
+# Exercises deploy_config: the build fails on an invalid config.
+deploy_config(
+    name = "testdata_config",
+    src = "testdata/deploy.yaml",
+)

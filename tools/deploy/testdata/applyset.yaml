@@ -1,0 +1,14 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: applysets.example.com
+spec:
+  group: example.com
+  scope: Cluster
+  names:
+    kind: ApplySet
+    plural: applysets
+  versions:
+    - name: v1
+      served: true
+      storage: true

@@ -1,0 +1,16 @@
+def deploy_config(name:str, src:str="deploy.yaml", visibility:list=[]):
+    """A malonaz.deploy.v1.DeployConfig, validated by tools/deploy: an invalid one fails the build.
+
+    Args:
+      name: The rule, whose output is the config.
+      src: The config yaml.
+      visibility: Visibility of the rule.
+    """
+    return genrule(
+        name = name,
+        srcs = [src],
+        outs = [name + ".yaml"],
+        cmd = "$TOOLS --config $SRCS validate && cp $SRCS $OUT",
+        tools = [CONFIG.CORE.DEPLOY],
+        visibility = visibility,
+    )
