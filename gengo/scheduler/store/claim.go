@@ -26,7 +26,9 @@ type ClaimedJob struct {
 }
 
 // jobClaimCandidatesQuery ranks due PENDING jobs within their queue and keeps
-// those fitting under the queue's remaining concurrency. Jobs of PAUSED queues
+// those fitting under the queue's remaining concurrency. Only jobs of queues
+// on the claiming dispatcher's endpoints are candidates, so dispatchers that
+// reach different endpoints can share one database. Jobs of PAUSED queues
 // are skipped; jobs whose queue is gone are claimed so the worker can fail
 // them. A keyed job waits while another job of its key has started: claiming
 // it would violate job_unique_key_live_idx and abort the whole claim. FOR
@@ -46,7 +48,7 @@ WITH running AS (
     WHERE job.state = $1
         AND COALESCE(job.schedule_time, job.create_time) <= $3
         AND (job.expire_time IS NULL OR job.expire_time > $3)
-        AND (queue.queue_id IS NULL OR queue.state = $4)
+        AND (queue.queue_id IS NULL OR (queue.state = $4 AND queue.endpoint = ANY($6)))
         AND NOT EXISTS (
             SELECT 1 FROM scheduler.job sibling
             WHERE sibling.unique_key = job.unique_key AND sibling.job_id <> job.job_id
@@ -64,11 +66,12 @@ WHERE job.job_id = ANY($1) AND job.state = $2
 ORDER BY array_position($1, job.job_id)
 FOR UPDATE OF job SKIP LOCKED`
 
-// ClaimJobs moves up to limit due PENDING jobs to RUNNING through transition,
-// honouring each queue's state and max_concurrency, and returns them with
-// their queue's endpoint, response type and policy. Instances claim one at a time under an
-// advisory lock so the concurrency limits hold exactly across replicas.
-func (s *Store) ClaimJobs(ctx context.Context, now time.Time, limit int, transition func(*ClaimedJob) error) ([]*ClaimedJob, error) {
+// ClaimJobs moves up to limit due PENDING jobs of queues on the endpoints to
+// RUNNING through transition, honouring each queue's state and
+// max_concurrency, and returns them with their queue's endpoint, response type
+// and policy. Instances claim one at a time under an advisory lock so the
+// concurrency limits hold exactly across replicas.
+func (s *Store) ClaimJobs(ctx context.Context, now time.Time, endpoints []string, limit int, transition func(*ClaimedJob) error) ([]*ClaimedJob, error) {
 	var jobs []*ClaimedJob
 	transactionFN := func(tx postgres.Tx) error {
 		jobs = nil
@@ -76,7 +79,7 @@ func (s *Store) ClaimJobs(ctx context.Context, now time.Time, limit int, transit
 			return fmt.Errorf("taking claim lock: %w", err)
 		}
 		rows, err := tx.Query(ctx, jobClaimCandidatesQuery,
-			int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), now, int16(schedulerpb.QueueState_QUEUE_STATE_RUNNING), limit)
+			int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), now, int16(schedulerpb.QueueState_QUEUE_STATE_RUNNING), limit, endpoints)
 		if err != nil {
 			return fmt.Errorf("selecting claim candidates: %w", err)
 		}
