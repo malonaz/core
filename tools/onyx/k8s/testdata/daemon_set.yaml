@@ -1,5 +1,5 @@
 name: agent
-daemon_set: true
+workload: WORKLOAD_DAEMON_SET
 servers:
   - name: node-service
     grpc:

@@ -23,6 +23,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The Kubernetes workload running a binary's pods.
+type Workload int32
+
+const (
+	// Used to detect an unset field: a Deployment.
+	Workload_WORKLOAD_UNSPECIFIED Workload = 0
+	// Replicas anywhere, with a PodDisruptionBudget.
+	Workload_WORKLOAD_DEPLOYMENT Workload = 1
+	// One pod on every node: a node agent. Its rolling update takes one node at a time, so it has no
+	// PodDisruptionBudget.
+	Workload_WORKLOAD_DAEMON_SET Workload = 2
+)
+
+// Enum value maps for Workload.
+var (
+	Workload_name = map[int32]string{
+		0: "WORKLOAD_UNSPECIFIED",
+		1: "WORKLOAD_DEPLOYMENT",
+		2: "WORKLOAD_DAEMON_SET",
+	}
+	Workload_value = map[string]int32{
+		"WORKLOAD_UNSPECIFIED": 0,
+		"WORKLOAD_DEPLOYMENT":  1,
+		"WORKLOAD_DAEMON_SET":  2,
+	}
+)
+
+func (x Workload) Enum() *Workload {
+	p := new(Workload)
+	*p = x
+	return p
+}
+
+func (x Workload) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Workload) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_onyx_v1_main_proto_enumTypes[0].Descriptor()
+}
+
+func (Workload) Type() protoreflect.EnumType {
+	return &file_malonaz_onyx_v1_main_proto_enumTypes[0]
+}
+
+func (x Workload) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // A gRPC server interceptor.
 type Interceptor int32
 
@@ -56,11 +105,11 @@ func (x Interceptor) String() string {
 }
 
 func (Interceptor) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_onyx_v1_main_proto_enumTypes[0].Descriptor()
+	return file_malonaz_onyx_v1_main_proto_enumTypes[1].Descriptor()
 }
 
 func (Interceptor) Type() protoreflect.EnumType {
-	return &file_malonaz_onyx_v1_main_proto_enumTypes[0]
+	return &file_malonaz_onyx_v1_main_proto_enumTypes[1]
 }
 
 func (x Interceptor) Number() protoreflect.EnumNumber {
@@ -78,7 +127,7 @@ type MainManifest struct {
 	xxx_hidden_StartupSeconds  int32                  `protobuf:"varint,6,opt,name=startup_seconds,json=startupSeconds,proto3"`
 	xxx_hidden_WritableDirs    []string               `protobuf:"bytes,7,rep,name=writable_dirs,json=writableDirs,proto3"`
 	xxx_hidden_Secrets         *Secrets               `protobuf:"bytes,8,opt,name=secrets,proto3"`
-	xxx_hidden_DaemonSet       bool                   `protobuf:"varint,9,opt,name=daemon_set,json=daemonSet,proto3"`
+	xxx_hidden_Workload        Workload               `protobuf:"varint,9,opt,name=workload,proto3,enum=malonaz.onyx.v1.Workload"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -166,11 +215,11 @@ func (x *MainManifest) GetSecrets() *Secrets {
 	return nil
 }
 
-func (x *MainManifest) GetDaemonSet() bool {
+func (x *MainManifest) GetWorkload() Workload {
 	if x != nil {
-		return x.xxx_hidden_DaemonSet
+		return x.xxx_hidden_Workload
 	}
-	return false
+	return Workload_WORKLOAD_UNSPECIFIED
 }
 
 func (x *MainManifest) SetName(v string) {
@@ -205,8 +254,8 @@ func (x *MainManifest) SetSecrets(v *Secrets) {
 	x.xxx_hidden_Secrets = v
 }
 
-func (x *MainManifest) SetDaemonSet(v bool) {
-	x.xxx_hidden_DaemonSet = v
+func (x *MainManifest) SetWorkload(v Workload) {
+	x.xxx_hidden_Workload = v
 }
 
 func (x *MainManifest) HasResources() bool {
@@ -251,9 +300,8 @@ type MainManifest_builder struct {
 	WritableDirs []string
 	// Blobs whose every key the binary gets as an env var, through the External Secrets Operator.
 	Secrets *Secrets
-	// One pod on every node, as a DaemonSet rather than a Deployment: a node agent. Its rolling update
-	// takes one node at a time, so it has no PodDisruptionBudget.
-	DaemonSet bool
+	// The Kubernetes workload running the binary. Defaults to a Deployment.
+	Workload Workload
 }
 
 func (b0 MainManifest_builder) Build() *MainManifest {
@@ -268,7 +316,7 @@ func (b0 MainManifest_builder) Build() *MainManifest {
 	x.xxx_hidden_StartupSeconds = b.StartupSeconds
 	x.xxx_hidden_WritableDirs = b.WritableDirs
 	x.xxx_hidden_Secrets = b.Secrets
-	x.xxx_hidden_DaemonSet = b.DaemonSet
+	x.xxx_hidden_Workload = b.Workload
 	return m0
 }
 
@@ -1286,7 +1334,7 @@ var File_malonaz_onyx_v1_main_proto protoreflect.FileDescriptor
 
 const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/onyx/v1/main.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\"\xdc\x03\n" +
+	"\x1amalonaz/onyx/v1/main.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\"\xfe\x03\n" +
 	"\fMainManifest\x123\n" +
 	"\x04name\x18\x01 \x01(\tB\x1f\xbaH\x1cr\x1a2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04name\x12\x14\n" +
 	"\x05setup\x18\x02 \x01(\bR\x05setup\x12;\n" +
@@ -1297,9 +1345,8 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\x0fstartup_seconds\x18\x06 \x01(\x05B\r\xbaH\n" +
 	"\xd8\x01\x01\x1a\x05\x18\x90\x1c(\x05R\x0estartupSeconds\x12E\n" +
 	"\rwritable_dirs\x18\a \x03(\tB \xbaH\x1d\x92\x01\x1a\x18\x01\"\x16r\x142\x12^(/[a-z0-9._-]+)+$R\fwritableDirs\x122\n" +
-	"\asecrets\x18\b \x01(\v2\x18.malonaz.onyx.v1.SecretsR\asecrets\x12\x1d\n" +
-	"\n" +
-	"daemon_set\x18\t \x01(\bR\tdaemonSet\"P\n" +
+	"\asecrets\x18\b \x01(\v2\x18.malonaz.onyx.v1.SecretsR\asecrets\x12?\n" +
+	"\bworkload\x18\t \x01(\x0e2\x19.malonaz.onyx.v1.WorkloadB\b\xbaH\x05\x82\x01\x02\x10\x01R\bworkload\"P\n" +
 	"\aSecrets\x12\x1d\n" +
 	"\x05store\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05store\x12&\n" +
 	"\x05blobs\x18\x02 \x03(\tB\x10\xbaH\r\x92\x01\n" +
@@ -1341,45 +1388,51 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\x19server.processor_listener\x12Ca processor has no listener: port, internal and public do not apply\x1aJ!has(this.processor) || (this.port == 0 && !this.internal && !this.public)\x1af\n" +
 	"\x16server.internal_public\x12+a server cannot be both internal and public\x1a\x1f!(this.internal && this.public)\x1a\x85\x01\n" +
 	"\x19server.internal_grpc_port\x122an internal grpc server binds a socket, not a port\x1a4!(has(this.grpc) && this.internal && this.port != 0)B\r\n" +
-	"\x04kind\x12\x05\xbaH\x02\b\x01*\xee\x02\n" +
+	"\x04kind\x12\x05\xbaH\x02\b\x01*V\n" +
+	"\bWorkload\x12\x18\n" +
+	"\x14WORKLOAD_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13WORKLOAD_DEPLOYMENT\x10\x01\x12\x17\n" +
+	"\x13WORKLOAD_DAEMON_SET\x10\x02*\xee\x02\n" +
 	"\vInterceptor\x12\x1b\n" +
 	"\x17INTERCEPTOR_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aINTERCEPTOR_AUTHENTICATION\x10\b\"\x04\b\x01\x10\a**INTERCEPTOR_SESSION_LOCAL_CONTEXT_INJECTOR*+INTERCEPTOR_EXTERNAL_API_KEY_AUTHENTICATION*+INTERCEPTOR_INTERNAL_SERVICE_AUTHENTICATION*\x1eINTERCEPTOR_JWT_AUTHENTICATION*%INTERCEPTOR_PERMISSION_AUTHENTICATION* INTERCEPTOR_SESSION_LOG_INJECTOR*-INTERCEPTOR_SESSION_OUTGOING_CONTEXT_INJECTORB*Z(github.com/malonaz/core/genproto/onyx/v1b\x06proto3"
 
-var file_malonaz_onyx_v1_main_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_malonaz_onyx_v1_main_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_malonaz_onyx_v1_main_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_malonaz_onyx_v1_main_proto_goTypes = []any{
-	(Interceptor)(0),             // 0: malonaz.onyx.v1.Interceptor
-	(*MainManifest)(nil),         // 1: malonaz.onyx.v1.MainManifest
-	(*Secrets)(nil),              // 2: malonaz.onyx.v1.Secrets
-	(*Resources)(nil),            // 3: malonaz.onyx.v1.Resources
-	(*Server)(nil),               // 4: malonaz.onyx.v1.Server
-	(*Resources_Quantities)(nil), // 5: malonaz.onyx.v1.Resources.Quantities
-	(*Server_Grpc)(nil),          // 6: malonaz.onyx.v1.Server.Grpc
-	(*Server_Http)(nil),          // 7: malonaz.onyx.v1.Server.Http
-	(*Server_GrpcWebProxy)(nil),  // 8: malonaz.onyx.v1.Server.GrpcWebProxy
-	(*Server_Processor)(nil),     // 9: malonaz.onyx.v1.Server.Processor
-	(*Server_Grpc_Service)(nil),  // 10: malonaz.onyx.v1.Server.Grpc.Service
-	(*Server_Http_Service)(nil),  // 11: malonaz.onyx.v1.Server.Http.Service
+	(Workload)(0),                // 0: malonaz.onyx.v1.Workload
+	(Interceptor)(0),             // 1: malonaz.onyx.v1.Interceptor
+	(*MainManifest)(nil),         // 2: malonaz.onyx.v1.MainManifest
+	(*Secrets)(nil),              // 3: malonaz.onyx.v1.Secrets
+	(*Resources)(nil),            // 4: malonaz.onyx.v1.Resources
+	(*Server)(nil),               // 5: malonaz.onyx.v1.Server
+	(*Resources_Quantities)(nil), // 6: malonaz.onyx.v1.Resources.Quantities
+	(*Server_Grpc)(nil),          // 7: malonaz.onyx.v1.Server.Grpc
+	(*Server_Http)(nil),          // 8: malonaz.onyx.v1.Server.Http
+	(*Server_GrpcWebProxy)(nil),  // 9: malonaz.onyx.v1.Server.GrpcWebProxy
+	(*Server_Processor)(nil),     // 10: malonaz.onyx.v1.Server.Processor
+	(*Server_Grpc_Service)(nil),  // 11: malonaz.onyx.v1.Server.Grpc.Service
+	(*Server_Http_Service)(nil),  // 12: malonaz.onyx.v1.Server.Http.Service
 }
 var file_malonaz_onyx_v1_main_proto_depIdxs = []int32{
-	4,  // 0: malonaz.onyx.v1.MainManifest.servers:type_name -> malonaz.onyx.v1.Server
-	3,  // 1: malonaz.onyx.v1.MainManifest.resources:type_name -> malonaz.onyx.v1.Resources
-	2,  // 2: malonaz.onyx.v1.MainManifest.secrets:type_name -> malonaz.onyx.v1.Secrets
-	5,  // 3: malonaz.onyx.v1.Resources.requests:type_name -> malonaz.onyx.v1.Resources.Quantities
-	5,  // 4: malonaz.onyx.v1.Resources.limits:type_name -> malonaz.onyx.v1.Resources.Quantities
-	6,  // 5: malonaz.onyx.v1.Server.grpc:type_name -> malonaz.onyx.v1.Server.Grpc
-	7,  // 6: malonaz.onyx.v1.Server.http:type_name -> malonaz.onyx.v1.Server.Http
-	8,  // 7: malonaz.onyx.v1.Server.grpc_web_proxy:type_name -> malonaz.onyx.v1.Server.GrpcWebProxy
-	9,  // 8: malonaz.onyx.v1.Server.processor:type_name -> malonaz.onyx.v1.Server.Processor
-	0,  // 9: malonaz.onyx.v1.Server.Grpc.interceptors:type_name -> malonaz.onyx.v1.Interceptor
-	10, // 10: malonaz.onyx.v1.Server.Grpc.services:type_name -> malonaz.onyx.v1.Server.Grpc.Service
-	11, // 11: malonaz.onyx.v1.Server.Http.services:type_name -> malonaz.onyx.v1.Server.Http.Service
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	5,  // 0: malonaz.onyx.v1.MainManifest.servers:type_name -> malonaz.onyx.v1.Server
+	4,  // 1: malonaz.onyx.v1.MainManifest.resources:type_name -> malonaz.onyx.v1.Resources
+	3,  // 2: malonaz.onyx.v1.MainManifest.secrets:type_name -> malonaz.onyx.v1.Secrets
+	0,  // 3: malonaz.onyx.v1.MainManifest.workload:type_name -> malonaz.onyx.v1.Workload
+	6,  // 4: malonaz.onyx.v1.Resources.requests:type_name -> malonaz.onyx.v1.Resources.Quantities
+	6,  // 5: malonaz.onyx.v1.Resources.limits:type_name -> malonaz.onyx.v1.Resources.Quantities
+	7,  // 6: malonaz.onyx.v1.Server.grpc:type_name -> malonaz.onyx.v1.Server.Grpc
+	8,  // 7: malonaz.onyx.v1.Server.http:type_name -> malonaz.onyx.v1.Server.Http
+	9,  // 8: malonaz.onyx.v1.Server.grpc_web_proxy:type_name -> malonaz.onyx.v1.Server.GrpcWebProxy
+	10, // 9: malonaz.onyx.v1.Server.processor:type_name -> malonaz.onyx.v1.Server.Processor
+	1,  // 10: malonaz.onyx.v1.Server.Grpc.interceptors:type_name -> malonaz.onyx.v1.Interceptor
+	11, // 11: malonaz.onyx.v1.Server.Grpc.services:type_name -> malonaz.onyx.v1.Server.Grpc.Service
+	12, // 12: malonaz.onyx.v1.Server.Http.services:type_name -> malonaz.onyx.v1.Server.Http.Service
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_onyx_v1_main_proto_init() }
@@ -1398,7 +1451,7 @@ func file_malonaz_onyx_v1_main_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_onyx_v1_main_proto_rawDesc), len(file_malonaz_onyx_v1_main_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,

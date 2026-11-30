@@ -80,7 +80,7 @@ func Generate(m *onyxpb.MainManifest, image string) (map[string][]byte, error) {
 		startupSeconds:  m.GetStartupSeconds(),
 		writableDirs:    m.GetWritableDirs(),
 		secrets:         m.GetSecrets(),
-		daemonSet:       m.GetDaemonSet(),
+		daemonSet:       m.GetWorkload() == onyxpb.Workload_WORKLOAD_DAEMON_SET,
 	}, image)
 }
 
