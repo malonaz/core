@@ -38,6 +38,7 @@ type Opts struct {
 	Env            []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
 	IdleTimeout    time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
 	MaxRunDuration time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
+	SnapshotIdle   time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
 }
 
 // secretsDialer reaches the SecretService of a running pod. close releases it.
@@ -59,6 +60,10 @@ type runtime struct {
 func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.IdleTimeout <= 0 || opts.MaxRunDuration <= 0 {
 		return nil, fmt.Errorf("idle-timeout and max-run-duration must be positive")
+	}
+	// Any use after an idle snapshot comes a stamp later, so it gets a snapshot of its own.
+	if opts.SnapshotIdle <= pod.ActivityInterval {
+		return nil, fmt.Errorf("snapshot-idle must be longer than %s, how often a pod's use is stamped", pod.ActivityInterval)
 	}
 	resources := corev1.ResourceRequirements{Requests: corev1.ResourceList{}, Limits: corev1.ResourceList{}}
 	for _, quantity := range []struct {

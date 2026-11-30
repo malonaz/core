@@ -54,8 +54,9 @@ func (s *Service) reconcile(ctx context.Context) error {
 	return nil
 }
 
-// reconcilePod deletes a pod no running workspace owns, and stops the workspace of one unused past
-// the idle timeout or alive past the most a pod may: an agent looping on commands never goes idle.
+// reconcilePod deletes a pod no running workspace owns, stops the workspace of one unused past the
+// idle timeout or alive past the most a pod may (an agent looping on commands never goes idle), and
+// snapshots one unused past snapshot-idle: the backstop for turn ends nobody signals.
 func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, now time.Time) error {
 	name := workspacePod.Annotations[pod.AnnotationWorkspace]
 	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: name}
@@ -71,11 +72,21 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 		// Left over from a stop that failed after its snapshots.
 		return s.pods.Delete(ctx, workspacePod.Name)
 	case pb.Workspace_STATE_RUNNING:
-		if !s.expired(workspacePod, now) {
+		if s.expired(workspacePod, now) {
+			// Derived from the pod: the passes until it stops start one operation.
+			return s.stopWorkspace(ctx, name, string(workspacePod.UID))
+		}
+		lastActive, ok := pod.LastActiveTime(workspacePod)
+		if !ok || now.Sub(lastActive) < s.opts.SnapshotIdle {
 			return nil
 		}
-		// Derived from the pod: the passes until it stops start one operation.
-		return s.stopWorkspace(ctx, name, string(workspacePod.UID))
+		// Derived from the pod's last use: one snapshot per stretch of use, whatever the passes.
+		snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{
+			Name:      name,
+			RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/"+workspacePod.Annotations[pod.AnnotationLastActive]).String(),
+		}
+		_, err := s.SnapshotWorkspace(ctx, snapshotWorkspaceRequest)
+		return err
 	}
 	return nil
 }
