@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/mod/modfile"
@@ -83,19 +84,28 @@ func (r *Repo) Shell(ctx context.Context, command string) ([]byte, error) {
 
 // Files lists the files git tracks or would track matching the patterns, relative to the root.
 func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) {
-	args := append([]string{"ls-files", "--cached", "--others", "--exclude-standard", "--"}, patterns...)
-	output, err := r.run(ctx, "git", args...)
+	present, err := r.gitFiles(ctx, append([]string{"--cached", "--others", "--exclude-standard", "--"}, patterns...)...)
 	if err != nil {
 		return nil, err
 	}
-	var files []string
-	for _, file := range strings.Split(string(output), "\n") {
-		// Deleted but not yet staged files are still listed as cached.
-		if _, err := os.Stat(r.Path(file)); file != "" && err == nil {
-			files = append(files, file)
-		}
+	// Deleted but not yet staged files are still listed as cached.
+	deleted, err := r.gitFiles(ctx, append([]string{"--deleted", "--"}, patterns...)...)
+	if err != nil {
+		return nil, err
 	}
-	return files, nil
+	deletedSet := make(map[string]bool, len(deleted))
+	for _, file := range deleted {
+		deletedSet[file] = true
+	}
+	return slices.DeleteFunc(present, func(file string) bool { return deletedSet[file] }), nil
+}
+
+func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
+	output, err := r.run(ctx, "git", append([]string{"ls-files", "-z"}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	return strings.FieldsFunc(string(output), func(c rune) bool { return c == 0 }), nil
 }
 
 // run runs a command at the root, returning its stdout or an error carrying its stderr.
