@@ -36,7 +36,8 @@ const (
 //     `working_directory`.
 //   - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
 //     when the workspace stops or restarts, so keep nothing there you need
-//     later.
+//     later. Files that must outlive the pod go on a LOCAL filesystem: when
+//     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
 //     write them with heredocs or a script.
 //   - The workspace's secrets are env vars on every command: use them by
@@ -82,7 +83,8 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 //     `working_directory`.
 //   - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
 //     when the workspace stops or restarts, so keep nothing there you need
-//     later.
+//     later. Files that must outlive the pod go on a LOCAL filesystem: when
+//     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
 //     write them with heredocs or a script.
 //   - The workspace's secrets are env vars on every command: use them by
