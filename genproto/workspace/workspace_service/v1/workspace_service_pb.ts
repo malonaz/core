@@ -117,8 +117,9 @@ export const ExecResponseSchema: GenMessage<ExecResponse, {validType: ExecRespon
 
 /**
  * This API runs bash commands in a workspace: a sandboxed Linux machine with
- * a working directory, its first mounted filesystem or `/tmp` when it mounts
- * none. Its methods are meant to be called as agent tools.
+ * the filesystems chosen when it was created mounted, and a working
+ * directory: its first mount, such as a repository at `/workspace`, or `/tmp`
+ * when it mounts none. Its methods are meant to be called as agent tools.
  *
  * - Every Exec is a fresh shell starting in the working directory: `cd` and
  *   variables do not carry to the next call. Chain steps with `&&`, or pass

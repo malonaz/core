@@ -40,6 +40,11 @@ const (
 // LOCAL ones. It knows nothing about users or agents: the server in front of
 // it checks who may touch which filesystem.
 //
+// Create a LOCAL filesystem for each task whose files must be kept, such as a
+// repository, and reuse a SHARED one for notes across sessions; a workspace
+// mounts them when it is created. Keep dependencies and build outputs out of
+// both: restoring a filesystem takes longer the more files it holds.
+//
 // # Resource model
 //
 //   - [Filesystem][malonaz.workspace.v1.Filesystem]: a directory tree, LOCAL
@@ -210,6 +215,11 @@ func (c *filesystemServiceClient) ListSnapshots(ctx context.Context, in *ListSna
 // This API stores the filesystems workspaces mount, and the history of the
 // LOCAL ones. It knows nothing about users or agents: the server in front of
 // it checks who may touch which filesystem.
+//
+// Create a LOCAL filesystem for each task whose files must be kept, such as a
+// repository, and reuse a SHARED one for notes across sessions; a workspace
+// mounts them when it is created. Keep dependencies and build outputs out of
+// both: restoring a filesystem takes longer the more files it holds.
 //
 // # Resource model
 //
