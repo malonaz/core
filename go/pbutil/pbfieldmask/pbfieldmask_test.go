@@ -32,6 +32,12 @@ func TestFromPaths(t *testing.T) {
 	require.ElementsMatch(t, []string{"name", "display_name", "genre"}, mask.GetPaths())
 }
 
+func TestFromPaths_LeavesCallersPaths(t *testing.T) {
+	paths := []string{"name", "display_name", "genre"}
+	FromPaths(paths...)
+	require.Equal(t, []string{"name", "display_name", "genre"}, paths)
+}
+
 func TestFromString(t *testing.T) {
 	mask := FromString("name,display_name,metadata.capacity")
 	require.ElementsMatch(t, []string{"name", "display_name", "metadata.capacity"}, mask.GetPaths())
