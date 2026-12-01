@@ -1,5 +1,4 @@
 subinclude("///go//build_defs:go")
-subinclude("//build_defs:template")
 subinclude("//build_defs:utils")
 
 def postgres_migrations(
@@ -34,20 +33,21 @@ def postgres_migrations(
         visibility = visibility,
     )
 
-    # Test
-    go_template(
-        name = "migration_hash_test.go",
-        test_only = True,
-        extra_data = {
-            "root_dir": package_name(),
-        },
-        templates = [plugin_target("//build_defs/codegen/postgres/templates:migrations_test.go.tmpl")]
-    )
+    # go_test compiles the sources of its own package: the shared tests are copied in.
+    for test in ["migrations_test", "migrations_sat_test"]:
+        genrule(
+            name = f"_{test}",
+            srcs = [plugin_target(f"//build_defs/codegen/postgres:{test}")],
+            outs = [f"{test}.go"],
+            cmd = "cp $SRCS $OUT",
+            test_only = True,
+        )
 
     go_test(
         name = "migration_hash_test",
-        srcs = [":migration_hash_test.go"],
+        srcs = [":_migrations_test"],
         data = [":" + name],
+        env = {"MIGRATIONS_ROOT_DIR": package_name()},
         deps = [
             plugin_go_lib("//go/postgres/migrator/migrations"),
             "//third_party/go:github.com__stretchr__testify__require",
@@ -76,21 +76,15 @@ def postgres_migrations(
         test_only = True,
     )
 
-    go_template(
-        name = "migration_sat_test.go",
-        test_only = True,
-        extra_data = {
-            "root_dir": package_name(),
-            "migrator_path": package_name() + "/postgres-migrator",
-            "postgres_binary_dir": package_name() + "/postgres_distribution/bin",
-        },
-        templates = [plugin_target("//build_defs/codegen/postgres/templates:migrations_sat_test.go.tmpl")]
-    )
-
     go_test(
         name = "migration_sat_test",
-        srcs = [":migration_sat_test.go"],
+        srcs = [":_migrations_sat_test"],
         data = [":" + name, ":_postgres_migrator", ":_postgres_distribution"],
+        env = {
+            "MIGRATIONS_ROOT_DIR": package_name(),
+            "MIGRATOR_PATH": package_name() + "/postgres-migrator",
+            "POSTGRES_BINARY_DIR": package_name() + "/postgres_distribution/bin",
+        },
         test_outputs = ["sat.log"],
         deps = [
             plugin_go_lib("//go/postgres/migrator/migrations"),

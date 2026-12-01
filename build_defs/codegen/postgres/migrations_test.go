@@ -1,12 +1,21 @@
 package main
 
-// migrationsRootDirectory holds the manifest.yaml declaring the total order of
-// every migration in this database.
-const migrationsRootDirectory = "{{ .extra.root_dir }}"
+import (
+	"os"
+	"path/filepath"
+	"testing"
 
-func TestMigrations(t *{{ goImport "testing" }}.T) {
-	migrations, err := {{ goImport "github.com/malonaz/core/go/postgres/migrator/migrations" }}.GetMigrations({{ goImport "os" }}.ReadFile, migrationsRootDirectory)
-	{{ goImport "github.com/stretchr/testify/require" }}.NoError(t, err)
+	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/postgres/migrator/migrations"
+)
+
+func TestMigrations(t *testing.T) {
+	// The directory holding the manifest.yaml declaring the total order of every migration in this
+	// database, set by postgres_migrations.
+	migrationsRootDirectory := os.Getenv("MIGRATIONS_ROOT_DIR")
+	migrations, err := migrations.GetMigrations(os.ReadFile, migrationsRootDirectory)
+	require.NoError(t, err)
 	require.NotEmpty(t, migrations, "no migrations declared")
 	listed := map[string]bool{}
 	for _, migration := range migrations {
@@ -15,7 +24,7 @@ func TestMigrations(t *{{ goImport "testing" }}.T) {
 	}
 
 	// The migrator only runs what the manifest lists: a file left out of it is never applied.
-	files, err := {{ goImport "path/filepath" }}.Glob(migrationsRootDirectory + "/*/*.sql")
+	files, err := filepath.Glob(migrationsRootDirectory + "/*/*.sql")
 	require.NoError(t, err)
 	for _, file := range files {
 		path, err := filepath.Rel(migrationsRootDirectory, file)

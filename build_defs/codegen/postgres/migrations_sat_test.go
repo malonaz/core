@@ -1,14 +1,18 @@
 package main
 
-const (
-	// migrationsRootDirectory holds the generated manifest.yaml listing the ordered migration directories.
-	migrationsRootDirectory = "{{ .extra.root_dir }}"
-	// migratorPath is the postgres-migrator binary, copied next to the migrations.
-	migratorPath = "{{ .extra.migrator_path }}"
-	// postgresBinaryDirectory holds the relocatable postgres distribution, copied next to the
-	// migrations, so this test does not depend on a postgres installed on the host.
-	postgresBinaryDirectory = "{{ .extra.postgres_binary_dir }}"
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/postgres/migrator/migrations"
+	"github.com/malonaz/core/go/sat"
+)
+
+const (
 	// The database the migrations are applied to, owned by a non-superuser as in production.
 	targetDatabase = "migrations"
 	targetUser     = "migrations"
@@ -17,12 +21,18 @@ const (
 
 // TestMigrationsAgainstPostgres runs the migrations against a real postgres instance, then asserts
 // that every migration declared in the manifests was actually applied and recorded.
-func TestMigrationsAgainstPostgres(t *{{ goImport "testing" }}.T) {
-	ctx := {{ goImport "context" }}.Background()
+func TestMigrationsAgainstPostgres(t *testing.T) {
+	// Set by postgres_migrations: the directory holding the manifest.yaml, the postgres-migrator binary
+	// and the relocatable postgres distribution copied next to the migrations, so this test does not
+	// depend on a postgres installed on the host.
+	migrationsRootDirectory := os.Getenv("MIGRATIONS_ROOT_DIR")
+	migratorPath := os.Getenv("MIGRATOR_PATH")
+	postgresBinaryDirectory := os.Getenv("POSTGRES_BINARY_DIR")
+	ctx := context.Background()
 
 	expectedMigrations := map[string]string{}
-	databaseMigrations, err := {{ goImport "github.com/malonaz/core/go/postgres/migrator/migrations" }}.GetMigrations({{ goImport "os" }}.ReadFile, migrationsRootDirectory)
-	{{ goImport "github.com/stretchr/testify/require" }}.NoError(t, err)
+	databaseMigrations, err := migrations.GetMigrations(os.ReadFile, migrationsRootDirectory)
+	require.NoError(t, err)
 	for _, migration := range databaseMigrations {
 		expectedMigrations[migration.Name()] = migration.Hash
 	}
@@ -31,7 +41,7 @@ func TestMigrationsAgainstPostgres(t *{{ goImport "testing" }}.T) {
 	// The test server locates initdb and pg_ctl next to whichever postgres it resolves on
 	// PATH, so put our own distribution first. It must be absolute: postgres is started from
 	// a different working directory.
-	postgresBinaryPath, err := {{ goImport "path/filepath" }}.Abs(postgresBinaryDirectory)
+	postgresBinaryPath, err := filepath.Abs(postgresBinaryDirectory)
 	require.NoError(t, err)
 	_, err = os.Stat(filepath.Join(postgresBinaryPath, "postgres"))
 	require.NoError(t, err, "no postgres binary in %s", postgresBinaryPath)
@@ -40,7 +50,7 @@ func TestMigrationsAgainstPostgres(t *{{ goImport "testing" }}.T) {
 	// Bring up a postgres instance and run the initializer & migrator against it. The server
 	// defaults to postgres/postgres on localhost:5432, which is also what the migrator's own
 	// flags default to, so only the target database has to be named explicitly.
-	config := &{{ goImport "github.com/malonaz/core/go/sat" }}.Config{
+	config := &sat.Config{
 		Initializer: sat.SUT{
 			Name: "database-initializer",
 			Path: migratorPath,
