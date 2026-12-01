@@ -43,6 +43,8 @@ Only what niwa cannot derive:
 - **`codegen` builds every target labelled `codegen`, hidden ones included, in one plz build**, and
   `build files` reads generated Go from plz-out/gen. Anything lint needs materialised (e.g. third-party
   `.proto` files buf resolves imports from, on remote-build runners) is labelled `codegen` too.
+  That build passes `--download`, so remote execution materialises them even where builds default
+  to `--nodownload` (agent workspaces).
 - **Copies follow `copy_generated_code:{strip_prefix}:{dest_dir}` labels.** A declared output belongs
   to its own target; outputs of output-dir-only targets to the nearest such target above them. Only
   changed files are written; stale files, BUILD.plz files and empty dirs under each dest are deleted.

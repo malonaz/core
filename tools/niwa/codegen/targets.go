@@ -65,9 +65,10 @@ func query(ctx context.Context, r *repo.Repo) (map[string]*target, error) {
 }
 
 // build builds the targets in one invocation, returning the outputs it reports below genDir.
+// --download fetches them from remote execution even where builds default to --nodownload.
 func build(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) ([]string, error) {
 	names := slices.Sorted(maps.Keys(nameToTarget))
-	output, err := r.Plz(ctx, append([]string{"build"}, names...)...)
+	output, err := r.Plz(ctx, append([]string{"build", "--download"}, names...)...)
 	if err != nil {
 		return nil, err
 	}
