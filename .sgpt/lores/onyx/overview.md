@@ -147,8 +147,8 @@ environment specific:
   metrics and exposed listener ports. An overlay narrows `from` (the
   namespace and ingress controller for listeners, monitoring for metrics),
   adds a namespace default deny and restricts egress (DNS, databases, AWS).
-- TLS between pods is `go/certs`: clients verify the server against
-  `CA_FILE`, so a server cert names `localhost` (in-binary dials) and
+- TLS between pods is `go/certs`: clients verify the server against the
+  system roots and `CA_FILE` (if set), so a server cert names `localhost` (in-binary dials) and
   `{name}.{namespace}.svc`. Caller identity is the authentication
   interceptor's (the server token), not mTLS.
 - The Service has a port per non-internal listener, named by its flag
