@@ -41,7 +41,7 @@ func Parallel(steps ...Step) Step {
 
 // Run runs step, printing each task as it finishes. It fails if any task did.
 func Run(ctx context.Context, step Step) error {
-	return step.run(ctx, newPrinter(os.Stdout))
+	return step.run(ctx, &printer{writer: os.Stdout, color: term.IsTerminal(int(os.Stdout.Fd()))})
 }
 
 type task struct {
@@ -85,10 +85,6 @@ type printer struct {
 	mutex  sync.Mutex
 	writer io.Writer
 	color  bool
-}
-
-func newPrinter(file *os.File) *printer {
-	return &printer{writer: file, color: term.IsTerminal(int(file.Fd()))}
 }
 
 func (p *printer) print(name string, duration time.Duration, summary string, err error) {

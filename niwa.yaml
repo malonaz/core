@@ -1,0 +1,24 @@
+# What niwa cannot derive about this repository (see tools/niwa).
+go:
+  # Generated code is imported from where it is copied, but built where it is generated.
+  remap:
+    github.com/malonaz/core/gengo: github.com/malonaz/core/go
+    github.com/malonaz/core/genproto: github.com/malonaz/core/malonaz
+  # Imports no go.mod module builds: the protos compiled in third_party/proto.
+  imports:
+    buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate: "//third_party/proto:validate"
+    cloud.google.com/go/longrunning/autogen/longrunningpb: "//third_party/proto:google__longrunning__operations"
+    google.golang.org/genproto/googleapis/api: "//third_party/proto:google__api"
+    google.golang.org/genproto/googleapis/api/annotations: "//third_party/proto:google__api__annotations"
+    google.golang.org/genproto/googleapis/api/expr/v1alpha1: "//third_party/proto:google__api__expr__v1alpha1"
+    google.golang.org/genproto/googleapis/rpc/code: "//third_party/proto:google__rpc__code"
+    google.golang.org/genproto/googleapis/rpc/status: "//third_party/proto:google__rpc__status"
+    google.golang.org/genproto/googleapis/type/date: "//third_party/proto:google__type__date"
+    google.golang.org/genproto/googleapis/type/decimal: "//third_party/proto:google__type__decimal"
+    google.golang.org/genproto/googleapis/type/interval: "//third_party/proto:google__type__interval"
+    google.golang.org/genproto/googleapis/type/money: "//third_party/proto:google__type__money"
+    google.golang.org/genproto/googleapis/type/postaladdress: "//third_party/proto:google__type__postaladdress"
+    google.golang.org/genproto/googleapis/type/timeofday: "//third_party/proto:google__type__timeofday"
+  patches:
+    github.com/pseudomuto/protoc-gen-doc: ["//third_party/go/patches:protoc-gen-doc.patch"]
+    github.com/sashabaranov/go-openai: ["//third_party/go/patches:go-openai.patch"]
