@@ -22,6 +22,7 @@ type Opts struct {
 	MaxSubAgents               int               `long:"max-sub-agents" env:"MAX_SUB_AGENTS" default:"20" description:"How many live sub-agents an agent may have: launching another is refused"`
 	MaxSubAgentDepth           int               `long:"max-sub-agent-depth" env:"MAX_SUB_AGENT_DEPTH" default:"3" description:"How many levels of sub-agents below it any agent may launch, whatever its spec allows"`
 	MaxSchedules               int               `long:"max-schedules" env:"MAX_SCHEDULES" default:"20" description:"How many schedules and pending one-off runs an agent may have: scheduling another is refused"`
+	ToolCallTimeout            time.Duration     `long:"tool-call-timeout" env:"TOOL_CALL_TIMEOUT" default:"15m" description:"How long a call to a tool target may run, its deadline carried to the target's own calls: without one, the gRPC client gives each call 10s"`
 	ShutdownGrace              time.Duration     `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
 	StreamPollInterval         time.Duration     `long:"stream-poll-interval" env:"STREAM_POLL_INTERVAL" default:"1s" description:"How often a StreamAgent call re-reads its agents for changes made elsewhere: snapshots, turns moving between replicas, new descendants"`
 	SchedulerDispatcherAccount string            `long:"scheduler-dispatcher-account" env:"SCHEDULER_DISPATCHER_ACCOUNT" required:"true" description:"The subject of the scheduler dispatcher's service account, serviceAccounts/{id}: WakeAgent runs only when it calls"`
@@ -59,7 +60,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		return nil, fmt.Errorf("owner token issuer is required")
 	}
 	connections := newConnections()
-	toolRouter, err := newToolRouter(opts.ToolTargets, connections)
+	toolRouter, err := newToolRouter(opts.ToolTargets, opts.ToolCallTimeout, connections)
 	if err != nil {
 		return nil, fmt.Errorf("instantiating tool router: %w", err)
 	}

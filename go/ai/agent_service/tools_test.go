@@ -275,6 +275,25 @@ func TestTools_TurnFailsOnceATargetIsGone(t *testing.T) {
 	require.Contains(t, agent.GetLatestTurn().GetError().GetMessage(), "no tool target configured for tool set "+healthService)
 }
 
+func TestTools_CallsRunWithinTheToolCallTimeout(t *testing.T) {
+	_, endpoint := newTestToolTarget(t)
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
+		opts.ToolTargets = map[string]string{healthService: endpoint}
+		opts.ToolCallTimeout = 200 * time.Millisecond
+	})
+	agent := createTestAgent(t, service, healthCheckGrant)
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(newToolCall("call-1", healthCheckTool, map[string]any{"tool_call_title": "Check", "service": "block"})),
+		textGeneration("checked"),
+	)
+
+	sendText(t, service, agent.Name, "check")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolCallIDToToolResult := toolResults(service.aiService.messages(agent.Chat))
+	require.Equal(t, int32(codes.DeadlineExceeded), toolCallIDToToolResult["call-1"].GetError().GetCode())
+}
+
 func TestTools_TitleIsStrippedFromTheRequest(t *testing.T) {
 	_, endpoint := newTestToolTarget(t)
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {

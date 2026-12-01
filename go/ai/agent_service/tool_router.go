@@ -23,10 +23,11 @@ const toolSchemaTTL = 5 * time.Minute
 // toolRouter routes the tool sets of gRPC services to the endpoints serving them, their configured targets.
 type toolRouter struct {
 	serviceToEndpoint map[string]string
+	callTimeout       time.Duration
 	connections       *connections
 }
 
-func newToolRouter(serviceToEndpoint map[string]string, connections *connections) (*toolRouter, error) {
+func newToolRouter(serviceToEndpoint map[string]string, callTimeout time.Duration, connections *connections) (*toolRouter, error) {
 	for service, endpoint := range serviceToEndpoint {
 		if service == "" {
 			return nil, fmt.Errorf("tool target %q names no service", endpoint)
@@ -38,7 +39,7 @@ func newToolRouter(serviceToEndpoint map[string]string, connections *connections
 			return nil, fmt.Errorf("parsing the endpoint of tool service %s: %w", service, err)
 		}
 	}
-	return &toolRouter{serviceToEndpoint: serviceToEndpoint, connections: connections}, nil
+	return &toolRouter{serviceToEndpoint: serviceToEndpoint, callTimeout: callTimeout, connections: connections}, nil
 }
 
 // schema returns the schema an endpoint serves, resolved through its gRPC server reflection on ctx.
@@ -73,8 +74,10 @@ func (r *toolRouter) service(ctx context.Context, service string) (protoreflect.
 	return serviceDescriptor, schema, nil
 }
 
-// invoke calls a method of a routed service on ctx.
+// invoke calls a method of a routed service on ctx, within the router's call timeout.
 func (r *toolRouter) invoke(ctx context.Context, method protoreflect.MethodDescriptor, request proto.Message) (proto.Message, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.callTimeout)
+	defer cancel()
 	endpoint := r.serviceToEndpoint[string(method.Parent().FullName())]
 	connection, err := r.connections.get(ctx, endpoint)
 	if err != nil {
