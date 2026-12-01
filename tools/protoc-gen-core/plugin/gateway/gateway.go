@@ -6,11 +6,39 @@ import (
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	gatewaypb "github.com/malonaz/core/genproto/codegen/gateway/v1"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/tools/protoc-gen-core/plugin"
 )
+
+// checkProxyImported requires the proxied method to be declared by file or a file it transitively imports,
+// so that whatever loads the gateway's descriptors can resolve the method it proxies.
+func checkProxyImported(file protoreflect.FileDescriptor, proxy string) error {
+	name := protoreflect.FullName(proxy)
+	if declaresMethod(file, name, map[string]struct{}{}) {
+		return nil
+	}
+	return fmt.Errorf("proxy %s is not a method of %s or of a file it imports: import the proto declaring service %s", proxy, file.Path(), name.Parent())
+}
+
+func declaresMethod(file protoreflect.FileDescriptor, name protoreflect.FullName, visitedSet map[string]struct{}) bool {
+	if _, ok := visitedSet[file.Path()]; ok {
+		return false
+	}
+	visitedSet[file.Path()] = struct{}{}
+	if service := file.Services().ByName(name.Parent().Name()); service != nil && service.FullName() == name.Parent() && service.Methods().ByName(name.Name()) != nil {
+		return true
+	}
+	imports := file.Imports()
+	for i := 0; i < imports.Len(); i++ {
+		if declaresMethod(imports.Get(i).FileDescriptor, name, visitedSet) {
+			return true
+		}
+	}
+	return false
+}
 
 func Generate(file *protogen.File, g *protogen.GeneratedFile, packageName protogen.GoPackageName, opts *plugin.Opts) error {
 	type proxyMethod struct {
@@ -33,6 +61,9 @@ func Generate(file *protogen.File, g *protogen.GeneratedFile, packageName protog
 			}
 			if handlerOpts.GetProxy() == "" {
 				continue
+			}
+			if err := checkProxyImported(file.Desc, handlerOpts.GetProxy()); err != nil {
+				return fmt.Errorf("gateway method %s: %w", method.Desc.FullName(), err)
 			}
 			parts := strings.Split(handlerOpts.GetProxy(), ".")
 			methods = append(methods, proxyMethod{
