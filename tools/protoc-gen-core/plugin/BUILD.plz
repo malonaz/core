@@ -2,5 +2,8 @@ go_library(
     name = "plugin",
     srcs = ["plugin.go"],
     visibility = ["//..."],
-    deps = ["//third_party/go:google.golang.org__protobuf__compiler__protogen"],
+    deps = [
+        "//third_party/go:google.golang.org__protobuf__compiler__protogen",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
+    ],
 )

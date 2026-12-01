@@ -1,10 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
-	"os"
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
@@ -33,9 +31,7 @@ import (
 
 var (
 	opts struct {
-		Debug                   *bool
 		Plugin                  *string
-		Configuration           *string
 		ImportPath              *string
 		PackageName             *string
 		GoImportPath            *string
@@ -43,20 +39,9 @@ var (
 	}
 )
 
-type Input struct {
-	File                    *protogen.File
-	Files                   []*protogen.File
-	GeneratedFile           *protogen.GeneratedFile
-	Configuration           map[any]any
-	PackageName             protogen.GoPackageName
-	AdditionalGoImportPaths map[string]protogen.GoImportPath
-}
-
 func main() {
 	var flags flag.FlagSet
-	opts.Debug = flags.Bool("debug", false, "verbose output")
 	opts.Plugin = flags.String("plugin", "", "the plugin to run")
-	opts.Configuration = flags.String("configuration", "", "configuration to inject in context")
 	opts.GoImportPath = flags.String("go-import-path", "", "The plz go plugin import path")
 	opts.ImportPath = flags.String("import-path", "", "Override the import path of the generated code")
 	opts.PackageName = flags.String("package-name", "", "Override the package name of the generated code")
@@ -71,7 +56,6 @@ func main() {
 	}
 
 	options.Run(func(gen *protogen.Plugin) error {
-		*opts.Debug = false
 		if *opts.Plugin == "" {
 			return fmt.Errorf("must specify plugin")
 		}
@@ -89,18 +73,6 @@ func main() {
 				keyToGoImportPath[split[0]] = protogen.GoImportPath(importPath)
 			}
 		}
-		var configuration map[any]any
-		if *opts.Configuration != "" {
-			configData, err := os.ReadFile(*opts.Configuration)
-			if err != nil {
-				return fmt.Errorf("reading configuration file: %w", err)
-			}
-
-			if err := json.Unmarshal(configData, &configuration); err != nil {
-				return fmt.Errorf("parsing configuration file: %w", err)
-			}
-		}
-
 		if err := resource.RegisterAnnotations(gen.Files); err != nil {
 			return fmt.Errorf("registering annotations: %v", err)
 		}
@@ -117,19 +89,12 @@ func main() {
 		}
 		schema.SetFilesRegistry(filesRegistry)
 
-		otherFiles := []*protogen.File{}
-		for _, f := range gen.Files {
-			if !f.Generate {
-				otherFiles = append(otherFiles, f)
-			}
-		}
-
 		postgres.ResetState()
 
 		pluginOpts := &plugin.Opts{
-			Configuration:           configuration,
 			AdditionalGoImportPaths: keyToGoImportPath,
 			Files:                   gen.Files,
+			Registry:                filesRegistry,
 		}
 		var generateFunc plugin.GenerateFunc
 		switch *opts.Plugin {
