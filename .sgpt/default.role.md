@@ -48,6 +48,9 @@ updated whenever a lore is added, renamed, or removed.
   servers, adopting it through onyx, what is not built yet.
 - `lores/niwa/overview` — `plz tidy`/`lint`/`codegen` through tools/niwa: the tasks, niwa.yaml,
   git's view, the copy label contract, the `codegen` label, known generated-Go rules, `# keep`.
+- `lores/pbutil/pbreflection` — AIP schemas over descriptors: `NewSchema` over a registry (+
+  `WithSourceInfo` for comments) vs `ResolveSchema` over gRPC reflection, lazy vs `Validate`, and
+  pbcobra building CLI commands on demand.
 - `lores/onyx/overview` — onyx: ServiceManifest/MainManifest (malonaz/onyx/v1),
   dependency and server kinds, build rules, generated flag namespaces,
   add-a-service / add-a-binary checklists, YAML traps.
