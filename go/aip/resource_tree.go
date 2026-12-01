@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/huandu/xstrings"
 	annotationspb "google.golang.org/genproto/googleapis/api/annotations"
@@ -553,10 +554,18 @@ func resolveJoinAlias(registry *protoregistry.Files, msgDesc protoreflect.Messag
 	return tableName, nil
 }
 
-// findMessageByResourceType scans all files in the registry for a message
-// whose google.api.resource type matches the given resource type string.
-func findMessageByResourceType(registry *protoregistry.Files, resourceType string) (protoreflect.MessageDescriptor, error) {
-	var found protoreflect.MessageDescriptor
+// globalResourceIndex indexes the global registry's resources: every parser built at init looks its
+// joins up there.
+var globalResourceIndex atomic.Pointer[resourceIndex]
+
+// resourceIndex maps each resource type to the message declaring it, as of numFiles files.
+type resourceIndex struct {
+	numFiles      int
+	typeToMessage map[string]protoreflect.MessageDescriptor
+}
+
+func newResourceIndex(registry *protoregistry.Files) *resourceIndex {
+	index := &resourceIndex{numFiles: registry.NumFiles(), typeToMessage: map[string]protoreflect.MessageDescriptor{}}
 	registry.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		msgs := fd.Messages()
 		for i := 0; i < msgs.Len(); i++ {
@@ -565,17 +574,33 @@ func findMessageByResourceType(registry *protoregistry.Files, resourceType strin
 			if err != nil || rd == nil {
 				continue
 			}
-			if rd.GetType() == resourceType {
-				found = msg
-				return false
+			if _, ok := index.typeToMessage[rd.GetType()]; !ok {
+				index.typeToMessage[rd.GetType()] = msg
 			}
 		}
 		return true
 	})
-	if found == nil {
+	return index
+}
+
+// findMessageByResourceType returns the message declaring resourceType.
+func findMessageByResourceType(registry *protoregistry.Files, resourceType string) (protoreflect.MessageDescriptor, error) {
+	var index *resourceIndex
+	if registry == protoregistry.GlobalFiles {
+		// The global registry only grows, while packages initialize: a new file rebuilds its index.
+		index = globalResourceIndex.Load()
+		if index == nil || index.numFiles != registry.NumFiles() {
+			index = newResourceIndex(registry)
+			globalResourceIndex.Store(index)
+		}
+	} else {
+		index = newResourceIndex(registry)
+	}
+	msg, ok := index.typeToMessage[resourceType]
+	if !ok {
 		return nil, fmt.Errorf("message with resource type %q not found", resourceType)
 	}
-	return found, nil
+	return msg, nil
 }
 
 // AggregateJoinColumn is the column an aggregate join's lateral subquery
