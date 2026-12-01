@@ -40,6 +40,7 @@ go_test(
     deps = [
         ":pbreflection",
         "//malonaz/codegen/aip/v1",
+        "//malonaz/codegen/gateway/v1",
         "//malonaz/test/library/library_service/v1",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc",
@@ -51,6 +52,7 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
         "//third_party/go:google.golang.org__protobuf__types__descriptorpb",
+        "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
     ],
 )

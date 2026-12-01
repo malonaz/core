@@ -8,9 +8,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/known/emptypb"
 
 	aippb "github.com/malonaz/core/genproto/codegen/aip/v1"
+	gatewaypb "github.com/malonaz/core/genproto/codegen/gateway/v1"
 	libraryservicepb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 )
 
@@ -81,4 +84,35 @@ func TestNewSchema_ValidatesResolvedServices(t *testing.T) {
 	schema, err := NewSchema(files, []string{string(service.FullName())})
 	require.NoError(t, err)
 	require.Equal(t, "@comment(missing.Service.Method)", schema.GetComment(method.FullName(), CommentStyleMultiline))
+}
+
+// TestGetStandardMethodType_ProxyNotFound: the gateway plugin requires a gateway to import what it
+// proxies, so a proxy its files lack is an error rather than an unknown type.
+func TestGetStandardMethodType_ProxyNotFound(t *testing.T) {
+	methodOptions := &descriptorpb.MethodOptions{}
+	proto.SetExtension(methodOptions, gatewaypb.E_Opts, &gatewaypb.HandlerOpts{Proxy: "missing.v1.Service.Get"})
+	files := new(protoregistry.Files)
+	require.NoError(t, files.RegisterFile(emptypb.File_google_protobuf_empty_proto))
+	file, err := protodesc.NewFile(&descriptorpb.FileDescriptorProto{
+		Name:       proto.String("gateway.proto"),
+		Package:    proto.String("gateway.v1"),
+		Syntax:     proto.String("proto3"),
+		Dependency: []string{"google/protobuf/empty.proto"},
+		Service: []*descriptorpb.ServiceDescriptorProto{{
+			Name: proto.String("Gateway"),
+			Method: []*descriptorpb.MethodDescriptorProto{{
+				Name:       proto.String("Get"),
+				InputType:  proto.String(".google.protobuf.Empty"),
+				OutputType: proto.String(".google.protobuf.Empty"),
+				Options:    methodOptions,
+			}},
+		}},
+	}, files)
+	require.NoError(t, err)
+	require.NoError(t, files.RegisterFile(file))
+	schema, err := NewSchema(files, []string{"gateway.v1.Gateway"})
+	require.NoError(t, err)
+
+	_, err = schema.GetStandardMethodType("gateway.v1.Gateway.Get")
+	require.ErrorContains(t, err, "finding the method gateway.v1.Gateway.Get proxies")
 }
