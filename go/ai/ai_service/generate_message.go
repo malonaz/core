@@ -29,6 +29,15 @@ import (
 
 type generateMessageAccumulatorKey struct{}
 
+// maxIdenticalToolCalls is how often one generation may make the same call
+// (same tool, same arguments). Models sometimes degenerate into repeating a
+// call until the client gives up; the next repeat ends the generation.
+const maxIdenticalToolCalls = 2
+
+// errToolCallLoop ends a generation repeating a tool call. It is kept as
+// generated up to the repeat, not failed: its calls are answered as usual.
+var errToolCallLoop = errors.New("generation repeated a tool call")
+
 // GenerateMessage is the unary flavor of StreamGenerateMessage: it drains the
 // stream through an accumulator and returns the aggregate response.
 func (s *Service) GenerateMessage(ctx context.Context, request *pb.GenerateMessageRequest) (*pb.GenerateMessageResponse, error) {
@@ -269,6 +278,14 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 	if generationError == nil {
 		generationError = sender.Wait(ctx)
 	}
+	// Whatever the provider returned once the sender stopped is the loop's doing.
+	if errors.Is(sender.Err(), errToolCallLoop) {
+		s.log.Warn("ended a generation repeating a tool call", "chat", chatRn.String(), "model", request.GetModel())
+		// The repeat's partial blocks, if streamed, never completed.
+		accumulator.Message.Blocks = ai.FilterBlocks(accumulator.Message.GetBlocks(), ai.BlockTypeText, ai.BlockTypeThought, ai.BlockTypeToolCall, ai.BlockTypeImage)
+		accumulator.StopReason = pb.StopReason_STOP_REASON_TOOL_CALL
+		generationError = nil
+	}
 	if generationError != nil {
 		s.markGenerationFailure(ctx, chatRn, inputMessages, accumulator, generationError)
 		return generationError
@@ -461,6 +478,8 @@ type generateMessageWrapper struct {
 	toolSetNameToToolNameToTool map[string]map[string]*aipb.Tool
 	toolCallIDToToolCall        map[string]*aipb.ToolCall
 	useExecuteTool              bool
+	// The generation's completed calls, to catch it repeating one.
+	toolCalls []*aipb.ToolCall
 }
 
 func (w *generateMessageWrapper) Send(response *pb.StreamGenerateMessageResponse) error {
@@ -485,6 +504,11 @@ func (w *generateMessageWrapper) Send(response *pb.StreamGenerateMessageResponse
 			maps.Copy(toolCall.Annotations, tool.GetAnnotations())
 
 			if !toolCall.GetPartial() {
+				// Returning an error stops the sender, and every provider stops reading on it.
+				if w.identicalToolCalls(toolCall) >= maxIdenticalToolCalls {
+					return errToolCallLoop
+				}
+				w.toolCalls = append(w.toolCalls, toolCall)
 				switch toolType, _ := aipb.Annotations.ToolType.Get(toolCall); {
 				case !known:
 					// The model's own mistake, answered in-stream like a bad discovery
@@ -520,6 +544,17 @@ func (w *generateMessageWrapper) Send(response *pb.StreamGenerateMessageResponse
 		return status.Errorf(codes.Internal, "accumulating stream events: %v", err).Err()
 	}
 	return w.AiService_StreamGenerateMessageServer.Send(response)
+}
+
+// identicalToolCalls counts the generation's earlier calls identical to toolCall.
+func (w *generateMessageWrapper) identicalToolCalls(toolCall *aipb.ToolCall) int {
+	var count int
+	for _, earlierToolCall := range w.toolCalls {
+		if earlierToolCall.GetName() == toolCall.GetName() && proto.Equal(earlierToolCall.GetArguments(), toolCall.GetArguments()) {
+			count++
+		}
+	}
+	return count
 }
 
 func processDiscoveryToolCall(

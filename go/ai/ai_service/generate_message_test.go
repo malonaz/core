@@ -178,6 +178,32 @@ func TestGenerateMessageWrapperSend(t *testing.T) {
 	})
 }
 
+func TestGenerateMessageWrapperSendRepeatedToolCall(t *testing.T) {
+	stream := &fakeStream{}
+	wrapper := &generateMessageWrapper{
+		AiService_StreamGenerateMessageServer: stream,
+		messageAccumulator:                    ai.NewMessageAccumulator(),
+		toolNameToTool:                        map[string]*aipb.Tool{"A": {Name: "A"}},
+		toolCallIDToToolCall:                  map[string]*aipb.ToolCall{},
+	}
+	send := func(index int64, toolCallID, argument string) error {
+		arguments, err := structpb.NewStruct(map[string]any{"argument": argument})
+		require.NoError(t, err)
+		block := ai.NewToolCallBlock(&aipb.ToolCall{Id: toolCallID, Name: "A", Arguments: arguments})
+		block.Index = index
+		return wrapper.Send(&pb.StreamGenerateMessageResponse{Content: &pb.StreamGenerateMessageResponse_Block{Block: block}})
+	}
+
+	// Calls differing by their arguments are not repeats.
+	require.NoError(t, send(0, "call-1", "x"))
+	require.NoError(t, send(1, "call-2", "y"))
+	require.NoError(t, send(2, "call-3", "x"))
+	// The third identical call ends the generation, unforwarded.
+	require.ErrorIs(t, send(3, "call-4", "x"), errToolCallLoop)
+	require.Len(t, stream.responses, 3)
+	require.Len(t, wrapper.messageAccumulator.Message.GetBlocks(), 3)
+}
+
 func newTestToolCall(toolCallID string) *aipb.ToolCall {
 	return &aipb.ToolCall{Id: toolCallID, Name: "tool_" + toolCallID}
 }

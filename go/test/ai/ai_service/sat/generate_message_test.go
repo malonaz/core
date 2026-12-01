@@ -1,6 +1,7 @@
 package sat
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -185,4 +186,33 @@ func TestGenerateMessageDirectCallToDiscoveredTool(t *testing.T) {
 	require.Equal(t, "bar", toolCall.GetArguments().AsMap()["foo"])
 	require.Equal(t, aitool.ToolTypeGenerateMessage, toolCall.GetAnnotations()[aipb.Annotations.ToolType.Key])
 	require.Equal(t, toolSetName, toolCall.GetAnnotations()[aipb.Annotations.ToolSetName.Key])
+}
+
+func TestGenerateMessageEndsARepeatedToolCall(t *testing.T) {
+	t.Parallel()
+	parent := newChatParent()
+	// The degenerate generation: a sentence, then the same discovery call over and over.
+	scriptedMessage := &aipb.Message{
+		Role:   aipb.Role_ROLE_ASSISTANT,
+		Blocks: []*aipb.Block{{Index: 0, Content: &aipb.Block_Text{Text: "Here's the quote."}}},
+	}
+	for i := range 5 {
+		arguments, err := structpb.NewStruct(map[string]any{"tools": []any{}})
+		require.NoError(t, err)
+		toolCall := &aipb.ToolCall{Id: fmt.Sprintf("call-%d", i), Name: discoveryToolName, Arguments: arguments}
+		scriptedMessage.Blocks = append(scriptedMessage.Blocks, &aipb.Block{Index: int64(i + 1), Content: &aipb.Block_ToolCall{ToolCall: toolCall}})
+	}
+	userMessage := newScriptedUserMessage(t, scriptedMessage)
+
+	// The generation ends at the third identical call and is kept, not failed.
+	generateMessageResponse, err := generate(t, parent, newToolSet(), userMessage)
+	require.NoError(t, err)
+	require.Equal(t, aiservicepb.StopReason_STOP_REASON_TOOL_CALL, generateMessageResponse.GetStopReason())
+	blocks := generateMessageResponse.GetGeneratedMessage().GetBlocks()
+	require.Len(t, blocks, 3)
+	require.Equal(t, "Here's the quote.", blocks[0].GetText())
+	require.Equal(t, "call-0", blocks[1].GetToolCall().GetId())
+	require.Equal(t, "call-1", blocks[2].GetToolCall().GetId())
+	require.NotNil(t, blocks[2].GetToolCall().GetResult())
+	require.Empty(t, generateMessageResponse.GetGeneratedMessage().GetStatus())
 }
