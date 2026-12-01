@@ -312,11 +312,11 @@ func (r *turnRunner) refuseToolCalls(ctx context.Context, calls []*aipb.ToolCall
 	return nil
 }
 
-// ensureInstructions persists the spec's instructions as the chat's system message, once.
+// ensureInstructions persists the chat's system message, once: who the agent is, then the spec's instructions.
 func (r *turnRunner) ensureInstructions(ctx context.Context) error {
-	instructions := r.agent.GetSpec().GetInstructions()
-	if instructions == "" {
-		return nil
+	instructions, err := agentInstructions(r.agent)
+	if err != nil {
+		return err
 	}
 	createMessageRequest := &aiservicepb.CreateMessageRequest{
 		Parent:    r.agent.GetChat(),
@@ -332,6 +332,21 @@ func (r *turnRunner) ensureInstructions(ctx context.Context) error {
 	}
 	r.publishMessage(message)
 	return nil
+}
+
+// agentInstructions returns an agent's system message: its name and its user's, which tools take as parents, then
+// the spec's instructions.
+func agentInstructions(agent *agentpb.Agent) (string, error) {
+	agentRn, err := agentpb.ParseAgentRn(agent.GetName())
+	if err != nil {
+		return "", status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+	}
+	identity := fmt.Sprintf("You are the agent %s, of the user %s: use their names, never a wildcard (-), where a "+
+		"request names a resource of yours or your user's.", agentRn, agentRn.UserRn())
+	if instructions := agent.GetSpec().GetInstructions(); instructions != "" {
+		return identity + "\n\n" + instructions, nil
+	}
+	return identity, nil
 }
 
 // resume reads the end of the chat, where a turn interrupted on another replica left off, and answers the tool calls

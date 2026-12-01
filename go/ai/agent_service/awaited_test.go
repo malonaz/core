@@ -318,7 +318,7 @@ func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	require.Equal(t, int32(codes.Canceled), toolResult.GetError().GetCode())
 	require.True(t, agentpb.Annotations.ResolvedBy.Has(toolResult))
 	// The resolution comes first, then the queued messages, before the next generation.
-	require.Equal(t, []aipb.Role{aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT, aipb.Role_ROLE_TOOL, aipb.Role_ROLE_USER, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT}, roles(messages))
+	require.Equal(t, []aipb.Role{aipb.Role_ROLE_SYSTEM, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT, aipb.Role_ROLE_TOOL, aipb.Role_ROLE_USER, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT}, roles(messages))
 	history := service.aiService.generateMessageHistories(agent.Chat)[1]
 	require.Equal(t, "stop, do something else", lastText(history[len(history)-1]))
 }
