@@ -21,7 +21,10 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_servic
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
 // - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//   write them with heredocs or a script.
+//   write them with heredocs or a script. Read every file you already know
+//   you need in one Exec. A scripted replace that finds nothing changes
+//   nothing and still succeeds, so check each replaced string occurs exactly
+//   once before writing (e.g. `assert s.count(old) == 1`).
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 service WorkspaceService {
@@ -29,9 +32,11 @@ service WorkspaceService {
 
   // Run a bash command in a fresh shell in the workspace and return its exit
   // code and combined stdout and stderr. Stdin is empty: never run interactive
-  // commands. Long output keeps its head and tail only, so filter it with
-  // `grep`, `head` or `tail`. On timeout, the command and every process it
-  // started are killed.
+  // commands. Output over 32 KiB keeps its head and tail only, so filter it
+  // with `grep`, `head` or `tail`, and read files by range rather than whole.
+  // A truncated output's marker names a file holding all of it: grep that
+  // file rather than rerunning the command. On timeout, the command and every
+  // process it started are killed.
   rpc Exec(ExecRequest) returns (ExecResponse) {
     option (google.api.http) = {
       post: "/v1/workspace:exec"
@@ -60,7 +65,8 @@ message ExecResponse {
   // The command's exit code. -1 when it was killed.
   int32 exit_code = 1;
 
-  // The command's combined stdout and stderr, keeping its head and tail when long.
+  // The command's combined stdout and stderr, keeping its head and tail when
+  // long, with a marker naming the file that holds the full output.
   string output = 2;
 
   // If true, the command timed out and was killed.

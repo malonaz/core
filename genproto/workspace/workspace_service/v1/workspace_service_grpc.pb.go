@@ -39,15 +39,20 @@ const (
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script.
+//     write them with heredocs or a script. Read every file you already know
+//     you need in one Exec. A scripted replace that finds nothing changes
+//     nothing and still succeeds, so check each replaced string occurs exactly
+//     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 type WorkspaceServiceClient interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Long output keeps its head and tail only, so filter it with
-	// `grep`, `head` or `tail`. On timeout, the command and every process it
-	// started are killed.
+	// commands. Output over 32 KiB keeps its head and tail only, so filter it
+	// with `grep`, `head` or `tail`, and read files by range rather than whole.
+	// A truncated output's marker names a file holding all of it: grep that
+	// file rather than rerunning the command. On timeout, the command and every
+	// process it started are killed.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error)
 }
 
@@ -86,15 +91,20 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script.
+//     write them with heredocs or a script. Read every file you already know
+//     you need in one Exec. A scripted replace that finds nothing changes
+//     nothing and still succeeds, so check each replaced string occurs exactly
+//     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 type WorkspaceServiceServer interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Long output keeps its head and tail only, so filter it with
-	// `grep`, `head` or `tail`. On timeout, the command and every process it
-	// started are killed.
+	// commands. Output over 32 KiB keeps its head and tail only, so filter it
+	// with `grep`, `head` or `tail`, and read files by range rather than whole.
+	// A truncated output's marker names a file holding all of it: grep that
+	// file rather than rerunning the command. On timeout, the command and every
+	// process it started are killed.
 	Exec(context.Context, *ExecRequest) (*ExecResponse, error)
 }
 

@@ -186,7 +186,8 @@ type ExecResponse_builder struct {
 
 	// The command's exit code. -1 when it was killed.
 	ExitCode int32
-	// The command's combined stdout and stderr, keeping its head and tail when long.
+	// The command's combined stdout and stderr, keeping its head and tail when
+	// long, with a marker naming the file that holds the full output.
 	Output string
 	// If true, the command timed out and was killed.
 	TimedOut bool
