@@ -59,27 +59,32 @@ func (r *Repo) Path(elements ...string) string {
 
 // Go runs the go tool.
 func (r *Repo) Go(ctx context.Context, args ...string) ([]byte, error) {
-	return r.run(ctx, r.goTool, args...)
+	return r.run(ctx, nil, r.goTool, args...)
+}
+
+// GoEnv runs the go tool with extra environment variables, such as another GOOS.
+func (r *Repo) GoEnv(ctx context.Context, env []string, args ...string) ([]byte, error) {
+	return r.run(ctx, env, r.goTool, args...)
 }
 
 // Gofmt runs the gofmt beside the go tool, so formatting matches the compiler's version.
 func (r *Repo) Gofmt(ctx context.Context, args ...string) ([]byte, error) {
-	return r.run(ctx, filepath.Join(filepath.Dir(r.goTool), "gofmt"), args...)
+	return r.run(ctx, nil, filepath.Join(filepath.Dir(r.goTool), "gofmt"), args...)
 }
 
 // Buf runs buf.
 func (r *Repo) Buf(ctx context.Context, args ...string) ([]byte, error) {
-	return r.run(ctx, r.bufTool, args...)
+	return r.run(ctx, nil, r.bufTool, args...)
 }
 
 // Plz runs please.
 func (r *Repo) Plz(ctx context.Context, args ...string) ([]byte, error) {
-	return r.run(ctx, "plz", args...)
+	return r.run(ctx, nil, "plz", args...)
 }
 
 // Shell runs a shell command.
 func (r *Repo) Shell(ctx context.Context, command string) ([]byte, error) {
-	return r.run(ctx, "sh", "-c", command)
+	return r.run(ctx, nil, "sh", "-c", command)
 }
 
 // Files lists the files git tracks or would track matching the patterns, relative to the root.
@@ -101,7 +106,7 @@ func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) 
 }
 
 func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
-	output, err := r.run(ctx, "git", append([]string{"ls-files", "-z"}, args...)...)
+	output, err := r.run(ctx, nil, "git", append([]string{"ls-files", "-z"}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +114,7 @@ func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
 }
 
 // run runs a command at the root, returning its stdout or an error carrying its stderr.
-func (r *Repo) run(ctx context.Context, name string, args ...string) ([]byte, error) {
+func (r *Repo) run(ctx context.Context, env []string, name string, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	command := exec.CommandContext(ctx, name, args...)
 	command.Dir = r.Root
@@ -117,6 +122,7 @@ func (r *Repo) run(ctx context.Context, name string, args ...string) ([]byte, er
 	command.Stderr = &stderr
 	// Shadow any system go: dependencies resolve with the toolchain we compile with.
 	command.Env = append(os.Environ(), "PATH="+filepath.Dir(r.goTool)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	command.Env = append(command.Env, env...)
 	if err := command.Run(); err != nil {
 		// Linters report on stdout, everything else on stderr: the failure carries both.
 		output := strings.TrimSpace(quiet(stderr.String()) + "\n" + stdout.String())

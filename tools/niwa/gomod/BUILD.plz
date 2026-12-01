@@ -1,9 +1,28 @@
 go_library(
     name = "gomod",
-    srcs = ["gomod.go"],
+    srcs = [
+        "golist.go",
+        "gomod.go",
+        "graph.go",
+        "render.go",
+    ],
     visibility = ["//tools/niwa/..."],
     deps = [
+        "//third_party/go:github.com__bazelbuild__buildtools__build",
+        "//third_party/go:golang.org__x__sync__errgroup",
         "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["gomod_test.go"],
+    data = glob(["testdata/*"]),
+    deps = [
+        ":gomod",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//tools/niwa/config",
         "//tools/niwa/repo",
     ],
 )

@@ -1,0 +1,106 @@
+{
+	"ImportPath": "fmt",
+	"Standard": true
+}
+{
+	"ImportPath": "example.com/proto/p",
+	"Module": {
+		"Path": "example.com/proto",
+		"Version": "v1.0.0"
+	},
+	"Imports": [
+		"fmt"
+	]
+}
+{
+	"ImportPath": "example.com/c",
+	"Module": {
+		"Path": "example.com/c",
+		"Version": "v0.1.0",
+		"Replace": {
+			"Path": "example.com/c-fork",
+			"Version": "v0.2.0"
+		}
+	},
+	"Imports": [
+		"fmt"
+	]
+}
+{
+	"ImportPath": "example.com/a/unixonly",
+	"Module": {
+		"Path": "example.com/a",
+		"Version": "v1.0.0"
+	},
+	"Imports": [
+		"example.com/c"
+	]
+}
+{
+	"ImportPath": "example.com/a/internal",
+	"Module": {
+		"Path": "example.com/a",
+		"Version": "v1.0.0"
+	},
+	"Imports": [
+		"example.com/c",
+		"example.com/root/lib"
+	]
+}
+{
+	"ImportPath": "example.com/a",
+	"Module": {
+		"Path": "example.com/a",
+		"Version": "v1.0.0"
+	},
+	"Imports": [
+		"example.com/a/internal",
+		"example.com/a/unixonly",
+		"example.com/proto/p",
+		"fmt"
+	]
+}
+{
+	"ImportPath": "example.com/root/lib",
+	"Module": {
+		"Path": "example.com/root",
+		"Version": ""
+	},
+	"Imports": [
+		"example.com/a"
+	]
+}
+{
+	"ImportPath": "example.com/root/lib [example.com/root/lib.test]",
+	"ForTest": "example.com/root/lib",
+	"Module": {
+		"Path": "example.com/root",
+		"Version": ""
+	},
+	"Imports": [
+		"example.com/a",
+		"example.com/c"
+	]
+}
+{
+	"ImportPath": "example.com/root/lib.test",
+	"Module": {
+		"Path": "example.com/root",
+		"Version": ""
+	},
+	"Imports": [
+		"example.com/root/lib"
+	]
+}
+{
+	"ImportPath": "example.com/root/sub/x",
+	"Module": {
+		"Path": "example.com/root/sub",
+		"Version": "v1.0.0"
+	},
+	"Imports": []
+}
+{
+	"ImportPath": "example.com/broken",
+	"Imports": []
+}
