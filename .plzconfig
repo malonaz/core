@@ -131,10 +131,6 @@ Optional = true
 ConfigKey = ProtocGenEs
 DefaultValue = //tools/proto:protoc-gen-es
 
-[PluginConfig "protoc_gen_connect_query"]
-ConfigKey = ProtocGenConnectQuery
-DefaultValue = //tools/proto:protoc-gen-connect-query
-
 [PluginConfig "protoc_gen_grpc_ruby"]
 ConfigKey = ProtocGenGrpcRuby
 DefaultValue = //tools/proto:protoc-gen-ruby-grpc
