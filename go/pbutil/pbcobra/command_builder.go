@@ -440,8 +440,8 @@ func (b *CommandBuilder) invokeMethod(cmd *cobra.Command, method protoreflect.Me
 		}
 	}
 
-	if method.IsStreamingServer() {
-		return b.invoker.InvokeServerStream(cmd.Context(), method, request, b.responseHandler)
+	if method.IsStreamingServer() || method.IsStreamingClient() {
+		return b.invoker.InvokeStream(cmd.Context(), method, request, b.responseHandler)
 	}
 
 	response, err := b.invoker.Invoke(cmd.Context(), method, request)

@@ -30,7 +30,9 @@ func (mi *MethodInvoker) Invoke(ctx context.Context, method protoreflect.MethodD
 	return resp, nil
 }
 
-func (mi *MethodInvoker) InvokeServerStream(
+// InvokeStream calls a streaming method with one request, yielding each response as it arrives. A
+// client or bidi stream sends just that request before closing its side.
+func (mi *MethodInvoker) InvokeStream(
 	ctx context.Context,
 	method protoreflect.MethodDescriptor,
 	request proto.Message,
@@ -38,7 +40,7 @@ func (mi *MethodInvoker) InvokeServerStream(
 ) error {
 	serviceDescriptor := method.Parent().(protoreflect.ServiceDescriptor)
 	fullMethod := fmt.Sprintf("/%s/%s", serviceDescriptor.FullName(), method.Name())
-	streamDescriptor := &grpc.StreamDesc{ServerStreams: true}
+	streamDescriptor := &grpc.StreamDesc{ServerStreams: method.IsStreamingServer(), ClientStreams: method.IsStreamingClient()}
 	clientStream, err := mi.conn.NewStream(ctx, streamDescriptor, fullMethod)
 	if err != nil {
 		return err
