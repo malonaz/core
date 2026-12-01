@@ -73,9 +73,12 @@ first, before any connection, and calls `Serve(service, its gRPC service
 names...)` for every registration on a server listing it, all before any
 server is bound: the interceptor reads that mapping unguarded. A server's
 `google.longrunning.Operations` is served as the in-process scheduler
-service's account, or with the scheduler remote, as the first service whose
-long-running methods the server exposes (it created their jobs, so the
-scheduler grants it `GetJob`/`WaitJob`). Then:
+service's account, or with the scheduler remote, as the one service whose
+own long-running methods the binary exposes (it created their jobs, so the
+scheduler grants it `GetJob`/`WaitJob`). The interceptor maps Operations to one
+account per binary, so with the scheduler remote, generation fails when the
+long-running methods belong to several services or are proxied (a gateway):
+none of those accounts created all the jobs. Then:
 
 - each service's `Start` receives `As("{service}")` (nil without the
   interceptor): calls made on that context present a server token as the

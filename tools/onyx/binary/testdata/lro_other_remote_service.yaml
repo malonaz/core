@@ -1,0 +1,6 @@
+name: other-remote-service
+target: //lro/other_remote_service
+dependencies:
+  - grpc_client:
+      service: scheduler-service
+      proto: //scheduler/v1(tools/onyx/binary/testdata/scheduler.proto)

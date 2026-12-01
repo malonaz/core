@@ -49,6 +49,8 @@ type Server struct {
 	// client they are read through, and is set exactly when there are any.
 	LongrunningMethods []string
 	SchedulerClient    *GRPCClient
+	// The account its google.longrunning.Operations carries calls to the scheduler as, with authentication.
+	OperationsAccount string
 }
 
 // Registration is a gRPC service registered on a grpc server.
@@ -255,6 +257,11 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 			}
 		}
 	}
+	if l.binary.Authentication {
+		if err := resolveOperationsAccounts(servers); err != nil {
+			return nil, err
+		}
+	}
 	if err := l.checkServiceCycles(); err != nil {
 		return nil, err
 	}
@@ -302,6 +309,42 @@ func (l *loader) resolveLongrunning(servers []*Server) error {
 			return fmt.Errorf("server %s serves long-running methods (%s) but no service of the binary has a grpc_client on %s, which its google.longrunning.Operations server reads them through", server.GetName(), strings.Join(server.LongrunningMethods, ", "), schedulerServiceFullName)
 		}
 		server.SchedulerClient = schedulerClient
+	}
+	return nil
+}
+
+// resolveOperationsAccounts names the account each server's Operations reads jobs as: the scheduler service's when
+// this binary serves it, else the one service whose own long-running methods the server exposes, which created their
+// jobs. The interceptor maps google.longrunning.Operations to one account for the whole binary, so with the scheduler
+// remote, long-running methods of several services, or proxied by a gateway, are rejected rather than read as an
+// account that did not create them.
+func resolveOperationsAccounts(servers []*Server) error {
+	var account, accountServer string
+	for _, server := range servers {
+		if server.SchedulerClient == nil {
+			continue
+		}
+		if server.SchedulerClient.Service != nil {
+			server.OperationsAccount = server.SchedulerClient.Service.GetName()
+			continue
+		}
+		for _, registration := range server.GRPC {
+			for _, method := range registration.GRPC.LongrunningMethods {
+				if !strings.HasPrefix(method, "/"+registration.GRPC.FullName+"/") {
+					return fmt.Errorf("server %s exposes %s through %s, but the scheduler is remote: its Operations would read the jobs as %s, which did not create them", server.GetName(), method, registration.Service.GetName(), registration.Service.GetName())
+				}
+				if server.OperationsAccount == "" {
+					server.OperationsAccount = registration.Service.GetName()
+				} else if server.OperationsAccount != registration.Service.GetName() {
+					return fmt.Errorf("server %s exposes long-running methods of %s and %s, but the scheduler is remote: its Operations reads jobs as one account", server.GetName(), server.OperationsAccount, registration.Service.GetName())
+				}
+			}
+		}
+		if account == "" {
+			account, accountServer = server.OperationsAccount, server.GetName()
+		} else if account != server.OperationsAccount {
+			return fmt.Errorf("servers %s and %s read their operations as %s and %s, but the scheduler is remote: a binary serves google.longrunning.Operations as one account", accountServer, server.GetName(), account, server.OperationsAccount)
+		}
 	}
 	return nil
 }

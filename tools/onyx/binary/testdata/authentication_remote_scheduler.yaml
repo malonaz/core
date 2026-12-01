@@ -1,10 +1,10 @@
 name: test
 servers:
-  # The scheduler is remote: lro-service's Operations reads its jobs as lro-service, which created them.
-  - name: lro-service
+  # The scheduler is remote: remote-service's Operations reads its jobs as remote-service, which created them.
+  - name: remote-service
     grpc:
       interceptors: [INTERCEPTOR_AUTHENTICATION]
       services:
-        - service: lro-service
-          proto: //lro/v1(tools/onyx/binary/testdata/lro.proto)
-          manifest: //lro/lro_service:manifest(tools/onyx/binary/testdata/lro_service.yaml)
+        - service: remote-service
+          proto: //lro/remote/v1(tools/onyx/binary/testdata/lro_remote.proto)
+          manifest: //lro/remote_service:manifest(tools/onyx/binary/testdata/lro_remote_service.yaml)

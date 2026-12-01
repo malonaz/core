@@ -243,7 +243,15 @@ func TestGenerateAuthenticationRemoteScheduler(t *testing.T) {
 	require.NoError(t, err)
 	source, err := Generate(b)
 	require.NoError(t, err)
-	require.Contains(t, string(source), `authenticationInterceptor.Serve("lro-service", longrunningpb.Operations_ServiceDesc.ServiceName)`)
+	require.Contains(t, string(source), `authenticationInterceptor.Serve("remote-service", longrunningpb.Operations_ServiceDesc.ServiceName)`)
+}
+
+// With the scheduler remote, Operations reads jobs as one account: it must be the one service that created them.
+func TestLoadRejectsAmbiguousOperationsAccount(t *testing.T) {
+	_, err := load(t, "authentication_remote_scheduler_shared.yaml")
+	require.ErrorContains(t, err, "server remote-service exposes long-running methods of remote-service and other-remote-service, but the scheduler is remote")
+	_, err = load(t, "authentication_remote_scheduler_proxied.yaml")
+	require.ErrorContains(t, err, "server lro-service exposes /test.other.v1.OtherService/Import through lro-service, but the scheduler is remote")
 }
 
 func TestLoadRejectsServerWithoutAuthentication(t *testing.T) {

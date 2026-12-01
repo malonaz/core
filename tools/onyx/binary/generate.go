@@ -442,29 +442,11 @@ func (g *generator) authenticationInterceptor() {
 		for _, registration := range server.GRPC {
 			serve(registration.Service.GetName(), gen.PB(g.File, registration.GRPC)+"."+registration.GRPC.GoName+"_ServiceDesc.ServiceName")
 		}
-		if account := operationsAccount(server); account != "" {
-			serve(account, g.Qual("cloud.google.com/go/longrunning/autogen/longrunningpb", "Operations_ServiceDesc")+".ServiceName")
+		if server.OperationsAccount != "" {
+			serve(server.OperationsAccount, g.Qual("cloud.google.com/go/longrunning/autogen/longrunningpb", "Operations_ServiceDesc")+".ServiceName")
 		}
 	}
 	g.P()
-}
-
-// operationsAccount is the account a server's google.longrunning.Operations carries its calls to the scheduler as:
-// the scheduler service when this binary serves it, else the first service whose long-running methods the server
-// exposes, which created their jobs. Empty when the server serves no Operations.
-func operationsAccount(server *Server) string {
-	if server.SchedulerClient == nil {
-		return ""
-	}
-	if server.SchedulerClient.Service != nil {
-		return server.SchedulerClient.Service.GetName()
-	}
-	for _, registration := range server.GRPC {
-		if len(registration.GRPC.LongrunningMethods) > 0 {
-			return registration.Service.GetName()
-		}
-	}
-	return ""
 }
 
 func (g *generator) service(s *Service) {
