@@ -2,6 +2,7 @@ package pbfieldmask
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -46,7 +47,8 @@ func QuoteKey(key string) string {
 
 // FromPaths creates a FieldMask from a variadic list of dot-separated field paths.
 func FromPaths(paths ...string) *FieldMask {
-	return New(&fieldmaskpb.FieldMask{Paths: paths})
+	// Normalizing sorts the paths: a slice passed whole (an option's paths) must keep its order.
+	return New(&fieldmaskpb.FieldMask{Paths: slices.Clone(paths)})
 }
 
 // FromString creates a FieldMask by splitting a comma-separated string of paths.
