@@ -60,7 +60,6 @@ type ResolveSchemaOption func(*resolveSchemaOptions)
 
 type resolveSchemaOptions struct {
 	cacheKey string
-	cacheDir string
 	cacheTTL time.Duration
 	files    []string
 }
@@ -75,11 +74,7 @@ func WithFiles(files ...string) ResolveSchemaOption {
 }
 
 func (o *resolveSchemaOptions) memCache() bool {
-	return o.cacheKey != "" && o.cacheDir == ""
-}
-
-func (o *resolveSchemaOptions) dirCache() bool {
-	return o.cacheKey != "" && o.cacheDir != ""
+	return o.cacheKey != ""
 }
 
 type SchemaOption func(*Schema) error
@@ -152,31 +147,15 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 		opt(options)
 	}
 
-	// Try mem cache first (returns Schema directly).
 	if options.memCache() {
 		if schema := loadFromMemCache(options); schema != nil {
 			return schema, nil
 		}
 	}
-
-	// Try disk cache.
-	var data *schemaData
-	if options.dirCache() {
-		data = loadFromFileCache(options)
+	data, err := resolve(ctx, reflectionClient, options.files)
+	if err != nil {
+		return nil, err
 	}
-
-	// Fallback to resolution.
-	if data == nil {
-		var err error
-		data, err = resolve(ctx, reflectionClient, options.files)
-		if err != nil {
-			return nil, err
-		}
-		if options.dirCache() {
-			saveToFileCache(data, options)
-		}
-	}
-
 	schema, err := newSchema(data)
 	if err != nil {
 		return nil, err
@@ -205,15 +184,15 @@ func newSchema(data *schemaData) (*Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := schema.validate(); err != nil {
+	if err := schema.Validate(); err != nil {
 		return nil, err
 	}
 	return schema, nil
 }
 
-// validate interprets every method of the schema's services up front, so a server resolving its
-// schema fails on bad AIP metadata at startup rather than leaving it out of a description.
-func (s *Schema) validate() error {
+// Validate interprets every method of the schema's services up front, so a server fails on bad AIP
+// metadata at startup rather than leaving it out of a description. ResolveSchema validates.
+func (s *Schema) Validate() error {
 	if _, err := s.resourceIndex(); err != nil {
 		return err
 	}
