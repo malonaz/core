@@ -39,7 +39,10 @@ const (
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script.
+//     write them with heredocs or a script. Read every file you already know
+//     you need in one Exec. A scripted replace that finds nothing changes
+//     nothing and still succeeds, so check each replaced string occurs exactly
+//     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 type WorkspaceServiceClient interface {
@@ -86,7 +89,10 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
 //   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script.
+//     write them with heredocs or a script. Read every file you already know
+//     you need in one Exec. A scripted replace that finds nothing changes
+//     nothing and still succeeds, so check each replaced string occurs exactly
+//     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 type WorkspaceServiceServer interface {
