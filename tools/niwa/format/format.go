@@ -27,49 +27,57 @@ func Go(r *repo.Repo) pipeline.Step {
 	})
 }
 
-// Proto formats then lints every protobuf file with buf, under the repository's buf.yaml or
-// defaultConfig when it has none.
-func Proto(r *repo.Repo, defaultConfig string) pipeline.Step {
-	config := r.Path("buf.yaml")
-	if _, err := os.Stat(config); err != nil {
-		config = defaultConfig
-	}
-	var files []string
-	bufArgs := func(command string, args ...string) []string {
-		args = append([]string{command, "--config", config, "--exclude-path", "plz-out"}, args...)
-		for _, file := range files {
-			args = append(args, "--path", file)
+// Proto formats every protobuf file with buf.
+func Proto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
+	return pipeline.Task("buf format", func(ctx context.Context) (string, error) {
+		files, args, err := bufArgs(ctx, r, defaultBufConfig, "format", "--write", "--diff")
+		if err != nil || len(files) == 0 {
+			return "", err
 		}
-		return args
+		output, err := r.Buf(ctx, args...)
+		if err != nil {
+			return "", err
+		}
+		formatted := 0
+		for _, line := range lines(output) {
+			if strings.HasPrefix(line, "diff ") {
+				formatted++
+			}
+		}
+		return changed(formatted, len(files)), nil
+	})
+}
+
+// LintProto lints every protobuf file with buf. Imports resolve from plz-out/gen: run it after codegen.
+func LintProto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
+	return pipeline.Task("buf lint", func(ctx context.Context) (string, error) {
+		files, args, err := bufArgs(ctx, r, defaultBufConfig, "lint", "--error-format", "text")
+		if err != nil || len(files) == 0 {
+			return "", err
+		}
+		if _, err := r.Buf(ctx, args...); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("%d files", len(files)), nil
+	})
+}
+
+// bufArgs lists the protobuf files and the arguments running a buf command on them, under the
+// repository's buf.yaml or defaultBufConfig when it has none.
+func bufArgs(ctx context.Context, r *repo.Repo, defaultBufConfig, command string, flags ...string) ([]string, []string, error) {
+	files, err := r.Files(ctx, "*.proto")
+	if err != nil {
+		return nil, nil, err
 	}
-	return pipeline.Sequence(
-		pipeline.Task("buf format", func(ctx context.Context) (string, error) {
-			var err error
-			if files, err = r.Files(ctx, "*.proto"); err != nil || len(files) == 0 {
-				return "", err
-			}
-			output, err := r.Buf(ctx, bufArgs("format", "--write", "--diff")...)
-			if err != nil {
-				return "", err
-			}
-			formatted := 0
-			for _, line := range lines(output) {
-				if strings.HasPrefix(line, "diff ") {
-					formatted++
-				}
-			}
-			return changed(formatted, len(files)), nil
-		}),
-		pipeline.Task("buf lint", func(ctx context.Context) (string, error) {
-			if len(files) == 0 {
-				return "", nil
-			}
-			if _, err := r.Buf(ctx, bufArgs("lint", "--error-format", "text")...); err != nil {
-				return "", err
-			}
-			return fmt.Sprintf("%d files", len(files)), nil
-		}),
-	)
+	bufConfig := r.Path("buf.yaml")
+	if _, err := os.Stat(bufConfig); err != nil {
+		bufConfig = defaultBufConfig
+	}
+	args := append([]string{command, "--config", bufConfig, "--exclude-path", "plz-out"}, flags...)
+	for _, file := range files {
+		args = append(args, "--path", file)
+	}
+	return files, args, nil
 }
 
 func changed(count, total int) string {

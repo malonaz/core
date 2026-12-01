@@ -15,11 +15,11 @@ and every importer run the same binary (importers alias `run ///core//tools/niwa
 
 | Command | Tasks |
 |---|---|
-| `plz lint` | `codegen` → `copy` → (`build files` ∥ `gofmt`), alongside `buf format` → `buf lint` and niwa.yaml's lint commands |
-| `plz tidy` | lint, with `go mod tidy` → `go modules` between `copy` and `build files` |
+| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint`), alongside niwa.yaml's lint commands |
+| `plz tidy` | lint, with `go mod tidy` → `go modules` after `copy` |
 | `plz codegen` | `codegen` → `copy` |
 
-Tidy resolves modules after the copy so committed generated code (onyx mains importing a new core
+Codegen builds the formatted protos, and buf lint resolves imports from its outputs. Tidy resolves modules after the copy so committed generated code (onyx mains importing a new core
 package after a bump) counts in one run. The flip side: after bumping the module of a plugin the
 repository builds itself, codegen ran with the old one; lint once more. Each task prints one line as
 it finishes. A failure stops its own sequence, never independent tasks.

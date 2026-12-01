@@ -43,12 +43,13 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	generate := codegen.Step(r)
-	maintain := pipeline.Parallel(buildfile.Step(r), format.Go(r))
+	// Codegen builds the formatted protos; everything after it reads its outputs.
+	formatProto, generate := format.Proto(r, opts.BufConfig), codegen.Step(r)
+	maintain := pipeline.Parallel(buildfile.Step(r), format.Go(r), format.LintProto(r, opts.BufConfig))
 	nameToCommand := map[string]pipeline.Step{
-		"lint": lint(r, generate, maintain),
+		"lint": lint(r, formatProto, generate, maintain),
 		// Modules come after codegen: committed generated code (onyx mains) imports packages too.
-		"tidy":    lint(r, generate, gomod.Step(r), maintain),
+		"tidy":    lint(r, formatProto, generate, gomod.Step(r), maintain),
 		"codegen": generate,
 	}
 	command, ok := nameToCommand[opts.Args.Command]
@@ -58,9 +59,9 @@ func run(ctx context.Context) error {
 	return pipeline.Run(ctx, command)
 }
 
-// lint runs steps in sequence, alongside the protobuf checks and niwa.yaml's lint commands.
+// lint runs steps in sequence, alongside niwa.yaml's lint commands.
 func lint(r *repo.Repo, steps ...pipeline.Step) pipeline.Step {
-	parallel := []pipeline.Step{pipeline.Sequence(steps...), format.Proto(r, opts.BufConfig)}
+	parallel := []pipeline.Step{pipeline.Sequence(steps...)}
 	for name, command := range r.Config.Lint.Commands {
 		parallel = append(parallel, pipeline.Task(name, func(ctx context.Context) (string, error) {
 			_, err := r.Shell(ctx, command)
