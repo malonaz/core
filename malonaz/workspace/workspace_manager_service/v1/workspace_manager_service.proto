@@ -29,10 +29,18 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_manage
 //   at `/shared/me`, even if the task may never use it: it costs nothing to
 //   mount, and adding it later means a restart. It holds notes kept across
 //   sessions.
-// - A repository or other files a task keeps working on: also a LOCAL
-//   filesystem created for the task, mounted read-write at `/workspace`,
-//   first so commands start there.
-// - Scratch work: nothing else. Commands run in `/tmp`, lost when it stops.
+// - When the task needs a LOCAL filesystem: CreateFilesystem one for the
+//   task and mount it read-write at `/workspace`, first so commands start
+//   there.
+// - Otherwise nothing else. Commands run in `/tmp`, lost when it stops.
+//
+// A task needs a LOCAL filesystem when its files must outlive the pod: work
+// carried across turns, changes to commit and push, anything to pick up
+// after an idle stop. It is fast node disk, kept and snapshotted every turn;
+// `/tmp` is wiped on every stop and the SHARED filesystem is too slow for
+// many files. When a later turn needs one the workspace lacks, create it and
+// UpdateWorkspace to mount it at `/workspace`, first: the restart is
+// expected, never a reason to keep working in `/tmp`.
 //
 // Stop the workspace once its work pauses; the next Exec starts it again.
 //
