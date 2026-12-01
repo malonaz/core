@@ -63,6 +63,7 @@ func newTestOpts(address string) *Opts {
 		MaxSubAgents:               20,
 		MaxSubAgentDepth:           3,
 		MaxSchedules:               20,
+		ToolCallTimeout:            time.Minute,
 		ShutdownGrace:              time.Second,
 		StreamPollInterval:         100 * time.Millisecond,
 		SchedulerDispatcherAccount: dispatcherAccount,
