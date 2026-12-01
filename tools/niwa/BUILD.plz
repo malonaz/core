@@ -47,5 +47,8 @@ def niwa_command(name):
         visibility = ["PUBLIC"],
     )
 
-for command in ["lint", "tidy", "codegen"]:
-    niwa_command(command)
+niwa_command("lint")
+
+niwa_command("tidy")
+
+niwa_command("codegen")

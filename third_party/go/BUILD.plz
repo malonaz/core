@@ -8022,55 +8022,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "github.com__please-build__gcfg",
-    _tag = "download",
-    module = "github.com/please-build/gcfg",
-    version = "v1.7.0",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__please-build__gcfg",
-    download = ":_github.com__please-build__gcfg#download",
-    install = ["."],
-    module = "github.com/please-build/gcfg",
-    visibility = ["PUBLIC"],
-    deps = [
-        ":github.com__please-build__gcfg__scanner",
-        ":github.com__please-build__gcfg__token",
-        ":github.com__please-build__gcfg__types",
-        ":gopkg.in__warnings.v0",
-    ],
-)
-
-go_module(
-    name = "github.com__please-build__gcfg__scanner",
-    download = ":_github.com__please-build__gcfg#download",
-    install = ["scanner"],
-    module = "github.com/please-build/gcfg",
-    visibility = ["PUBLIC"],
-    deps = [":github.com__please-build__gcfg__token"],
-)
-
-go_module(
-    name = "github.com__please-build__gcfg__token",
-    download = ":_github.com__please-build__gcfg#download",
-    install = ["token"],
-    module = "github.com/please-build/gcfg",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_module(
-    name = "github.com__please-build__gcfg__types",
-    download = ":_github.com__please-build__gcfg#download",
-    install = ["types"],
-    module = "github.com/please-build/gcfg",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__pmezard__go-difflib",
     _tag = "download",
     module = "github.com/pmezard/go-difflib",
@@ -8455,23 +8406,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "github.com__scylladb__go-set",
-    _tag = "download",
-    module = "github.com/scylladb/go-set",
-    version = "v1.0.2",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__scylladb__go-set__strset",
-    download = ":_github.com__scylladb__go-set#download",
-    install = ["strset"],
-    module = "github.com/scylladb/go-set",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__sercand__kuberesolver__v5",
     _tag = "download",
     module = "github.com/sercand/kuberesolver/v5",
@@ -8543,23 +8477,6 @@ go_module(
     module = "github.com/sigurn/crc8",
     visibility = ["PUBLIC"],
     deps = [],
-)
-
-go_mod_download(
-    name = "github.com__sirupsen__logrus",
-    _tag = "download",
-    module = "github.com/sirupsen/logrus",
-    version = "v1.9.3",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__sirupsen__logrus",
-    download = ":_github.com__sirupsen__logrus#download",
-    install = ["."],
-    module = "github.com/sirupsen/logrus",
-    visibility = ["PUBLIC"],
-    deps = [":golang.org__x__sys__unix"],
 )
 
 go_mod_download(
@@ -12356,23 +12273,6 @@ go_module(
     download = ":_gopkg.in__inf.v0#download",
     install = ["."],
     module = "gopkg.in/inf.v0",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
-    name = "gopkg.in__warnings.v0",
-    _tag = "download",
-    module = "gopkg.in/warnings.v0",
-    version = "v0.1.2",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "gopkg.in__warnings.v0",
-    download = ":_gopkg.in__warnings.v0#download",
-    install = ["."],
-    module = "gopkg.in/warnings.v0",
     visibility = ["PUBLIC"],
     deps = [],
 )
