@@ -213,7 +213,7 @@ export enum Filesystem_Kind {
   /**
    * On the disk of the node running its writing workspace, snapshotted to object storage:
    * fast for git, package managers and builds, with a history. One read-write
-   * mount at a time.
+   * mount at a time. For one task's working files.
    *
    * @generated from enum value: KIND_LOCAL = 1;
    */
@@ -222,7 +222,9 @@ export enum Filesystem_Kind {
   /**
    * On a network filesystem every node mounts: any number of read-write mounts
    * at once, last write wins, a network round trip per small-file operation.
-   * No per-turn history. For small files shared across sessions.
+   * No per-turn history. For small files kept across sessions, such as notes:
+   * append to them rather than rewrite, since other sessions write them too.
+   * Never for repositories, dependencies or build outputs.
    *
    * @generated from enum value: KIND_SHARED = 2;
    */

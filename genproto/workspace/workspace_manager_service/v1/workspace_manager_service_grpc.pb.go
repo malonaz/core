@@ -43,6 +43,23 @@ const (
 // in front of it checks who may touch which workspace and filesystem, and
 // passes the workspace's secrets in.
 //
+// # Using a workspace
+//
+// Decide first whether a task needs a shell at all: one that needs none
+// starts no workspace. Otherwise choose its mounts when creating it, since
+// changing them later restarts its pod and wipes `/tmp`:
+//
+//   - Always mount the user's SHARED filesystem (ListFilesystems) read-write
+//     at `/shared/me`, even if the task may never use it: it costs nothing to
+//     mount, and adding it later means a restart. It holds notes kept across
+//     sessions.
+//   - A repository or other files a task keeps working on: also a LOCAL
+//     filesystem created for the task, mounted read-write at `/workspace`,
+//     first so commands start there.
+//   - Scratch work: nothing else. Commands run in `/tmp`, lost when it stops.
+//
+// Stop the workspace once its work pauses; the next Exec starts it again.
+//
 // # Resource model
 //
 //   - [Workspace][malonaz.workspace.v1.Workspace]: compute plus a list of mounts.
@@ -77,8 +94,10 @@ const (
 // waiting for it to be running within the call's deadline.
 type WorkspaceManagerServiceClient interface {
 	// Create a workspace, STOPPED: no pod runs until StartWorkspace or an Exec
-	// starts it. Attaches each mount's filesystem, FAILED_PRECONDITION if a
-	// LOCAL one it would write has another writer.
+	// starts it. Choose its mounts now, the first being where commands start,
+	// and include the user's SHARED filesystem: changing them later restarts
+	// its pod. Attaches each mount's filesystem,
+	// FAILED_PRECONDITION if a LOCAL one it would write has another writer.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateWorkspace(ctx context.Context, in *CreateWorkspaceRequest, opts ...grpc.CallOption) (*v1.Workspace, error)
@@ -109,8 +128,10 @@ type WorkspaceManagerServiceClient interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	StartWorkspace(ctx context.Context, in *StartWorkspaceRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// Stop a workspace: snapshot its LOCAL read-write mounts, then delete its
-	// pod and secrets. Its files stay. The operation is done once the
-	// workspace is STOPPED; a stopped workspace is returned as is.
+	// pod and secrets. Its files stay, `/tmp` goes. Stop a workspace once its
+	// work pauses: a stopped one costs nothing, and the next Exec starts it.
+	// The operation is done once the workspace is STOPPED; a stopped workspace
+	// is returned as is.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	StopWorkspace(ctx context.Context, in *StopWorkspaceRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
@@ -235,6 +256,23 @@ func (c *workspaceManagerServiceClient) SnapshotWorkspace(ctx context.Context, i
 // in front of it checks who may touch which workspace and filesystem, and
 // passes the workspace's secrets in.
 //
+// # Using a workspace
+//
+// Decide first whether a task needs a shell at all: one that needs none
+// starts no workspace. Otherwise choose its mounts when creating it, since
+// changing them later restarts its pod and wipes `/tmp`:
+//
+//   - Always mount the user's SHARED filesystem (ListFilesystems) read-write
+//     at `/shared/me`, even if the task may never use it: it costs nothing to
+//     mount, and adding it later means a restart. It holds notes kept across
+//     sessions.
+//   - A repository or other files a task keeps working on: also a LOCAL
+//     filesystem created for the task, mounted read-write at `/workspace`,
+//     first so commands start there.
+//   - Scratch work: nothing else. Commands run in `/tmp`, lost when it stops.
+//
+// Stop the workspace once its work pauses; the next Exec starts it again.
+//
 // # Resource model
 //
 //   - [Workspace][malonaz.workspace.v1.Workspace]: compute plus a list of mounts.
@@ -269,8 +307,10 @@ func (c *workspaceManagerServiceClient) SnapshotWorkspace(ctx context.Context, i
 // waiting for it to be running within the call's deadline.
 type WorkspaceManagerServiceServer interface {
 	// Create a workspace, STOPPED: no pod runs until StartWorkspace or an Exec
-	// starts it. Attaches each mount's filesystem, FAILED_PRECONDITION if a
-	// LOCAL one it would write has another writer.
+	// starts it. Choose its mounts now, the first being where commands start,
+	// and include the user's SHARED filesystem: changing them later restarts
+	// its pod. Attaches each mount's filesystem,
+	// FAILED_PRECONDITION if a LOCAL one it would write has another writer.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateWorkspace(context.Context, *CreateWorkspaceRequest) (*v1.Workspace, error)
@@ -301,8 +341,10 @@ type WorkspaceManagerServiceServer interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	StartWorkspace(context.Context, *StartWorkspaceRequest) (*longrunningpb.Operation, error)
 	// Stop a workspace: snapshot its LOCAL read-write mounts, then delete its
-	// pod and secrets. Its files stay. The operation is done once the
-	// workspace is STOPPED; a stopped workspace is returned as is.
+	// pod and secrets. Its files stay, `/tmp` goes. Stop a workspace once its
+	// work pauses: a stopped one costs nothing, and the next Exec starts it.
+	// The operation is done once the workspace is STOPPED; a stopped workspace
+	// is returned as is.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	StopWorkspace(context.Context, *StopWorkspaceRequest) (*longrunningpb.Operation, error)
