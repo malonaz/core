@@ -16,7 +16,8 @@ const File = "niwa.yaml"
 
 // Config is a repository's niwa.yaml.
 type Config struct {
-	Go Go `yaml:"go"`
+	Go   Go   `yaml:"go"`
+	Lint Lint `yaml:"lint"`
 }
 
 // Go configures the Go dependency graph.
@@ -30,6 +31,12 @@ type Go struct {
 	Imports map[string]string `yaml:"imports"`
 	// Patches applies patch targets to a module, keyed by module path.
 	Patches map[string][]string `yaml:"patches"`
+}
+
+// Lint extends `niwa lint` with the repository's own checks.
+type Lint struct {
+	// Commands are shell commands run alongside niwa's steps, keyed by the name they report under.
+	Commands map[string]string `yaml:"commands"`
 }
 
 // Load reads root's niwa.yaml, defaulting what it leaves unset.

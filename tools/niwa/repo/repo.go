@@ -76,6 +76,11 @@ func (r *Repo) Plz(ctx context.Context, args ...string) ([]byte, error) {
 	return r.run(ctx, "plz", args...)
 }
 
+// Shell runs a shell command.
+func (r *Repo) Shell(ctx context.Context, command string) ([]byte, error) {
+	return r.run(ctx, "sh", "-c", command)
+}
+
 // Files lists the files git tracks or would track matching the patterns, relative to the root.
 func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) {
 	args := append([]string{"ls-files", "--cached", "--others", "--exclude-standard", "--"}, patterns...)

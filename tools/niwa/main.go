@@ -43,10 +43,11 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	lint := pipeline.Parallel(
+	lint := pipeline.Parallel(append(
+		commands(r),
 		pipeline.Sequence(codegen.Step(r), pipeline.Parallel(buildfile.Step(r), format.Go(r))),
 		format.Proto(r, opts.BufConfig),
-	)
+	)...)
 	commands := map[string]pipeline.Step{
 		"lint":    lint,
 		"tidy":    pipeline.Sequence(gomod.Step(r), lint),
@@ -57,4 +58,16 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("unknown command %q: want lint, tidy or codegen", opts.Args.Command)
 	}
 	return pipeline.Run(ctx, command)
+}
+
+// commands are the repository's own lint commands from niwa.yaml.
+func commands(r *repo.Repo) []pipeline.Step {
+	var steps []pipeline.Step
+	for name, command := range r.Config.Lint.Commands {
+		steps = append(steps, pipeline.Task(name, func(ctx context.Context) (string, error) {
+			_, err := r.Shell(ctx, command)
+			return "", err
+		}))
+	}
+	return steps
 }
