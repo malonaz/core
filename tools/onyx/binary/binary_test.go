@@ -237,6 +237,23 @@ func TestGenerateAuthentication(t *testing.T) {
 	require.Equal(t, 4, strings.Count(main, "authenticationInterceptor.Stream(),"))
 }
 
+// With the scheduler remote, a server's Operations reads its jobs as the service that created them.
+func TestGenerateAuthenticationRemoteScheduler(t *testing.T) {
+	b, err := load(t, "authentication_remote_scheduler.yaml")
+	require.NoError(t, err)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.Contains(t, string(source), `authenticationInterceptor.Serve("remote-service", longrunningpb.Operations_ServiceDesc.ServiceName)`)
+}
+
+// With the scheduler remote, Operations reads jobs as one account: it must be the one service that created them.
+func TestLoadRejectsAmbiguousOperationsAccount(t *testing.T) {
+	_, err := load(t, "authentication_remote_scheduler_shared.yaml")
+	require.ErrorContains(t, err, "server remote-service exposes long-running methods of remote-service and other-remote-service, but the scheduler is remote")
+	_, err = load(t, "authentication_remote_scheduler_proxied.yaml")
+	require.ErrorContains(t, err, "server lro-service exposes /test.other.v1.OtherService/Import through lro-service, but the scheduler is remote")
+}
+
 func TestLoadRejectsServerWithoutAuthentication(t *testing.T) {
 	_, err := load(t, "authentication_partial.yaml")
 	require.ErrorContains(t, err, "server b-service does not list INTERCEPTOR_AUTHENTICATION, which every gRPC server of the binary must")

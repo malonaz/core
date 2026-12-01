@@ -442,9 +442,8 @@ func (g *generator) authenticationInterceptor() {
 		for _, registration := range server.GRPC {
 			serve(registration.Service.GetName(), gen.PB(g.File, registration.GRPC)+"."+registration.GRPC.GoName+"_ServiceDesc.ServiceName")
 		}
-		// The Operations server carries its calls to the scheduler as the scheduler service.
-		if server.SchedulerClient != nil && server.SchedulerClient.Service != nil {
-			serve(server.SchedulerClient.Service.GetName(), g.Qual("cloud.google.com/go/longrunning/autogen/longrunningpb", "Operations_ServiceDesc")+".ServiceName")
+		if server.OperationsAccount != "" {
+			serve(server.OperationsAccount, g.Qual("cloud.google.com/go/longrunning/autogen/longrunningpb", "Operations_ServiceDesc")+".ServiceName")
 		}
 	}
 	g.P()

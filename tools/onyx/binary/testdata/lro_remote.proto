@@ -1,0 +1,14 @@
+syntax = "proto3";
+package test.lro.remote.v1;
+
+import "google/longrunning/operations.proto";
+
+option go_package = "example.com/repo/genproto/lro/remote/v1";
+// Long-running services that run their own methods, none proxied.
+service RemoteService {
+  rpc Import(Empty) returns (google.longrunning.Operation);
+}
+service OtherRemoteService {
+  rpc Export(Empty) returns (google.longrunning.Operation);
+}
+message Empty {}

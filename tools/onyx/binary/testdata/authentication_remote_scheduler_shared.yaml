@@ -1,0 +1,13 @@
+name: test
+servers:
+  # Two services' long-running methods on one server, the scheduler remote: no one account created their jobs.
+  - name: remote-service
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: remote-service
+          proto: //lro/remote/v1(tools/onyx/binary/testdata/lro_remote.proto)
+          manifest: //lro/remote_service:manifest(tools/onyx/binary/testdata/lro_remote_service.yaml)
+        - service: other-remote-service
+          proto: //lro/remote/v1(tools/onyx/binary/testdata/lro_remote.proto)
+          manifest: //lro/other_remote_service:manifest(tools/onyx/binary/testdata/lro_other_remote_service.yaml)
