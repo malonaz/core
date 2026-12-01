@@ -116,18 +116,30 @@ export const ExecResponseSchema: GenMessage<ExecResponse, {validType: ExecRespon
   messageDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 1);
 
 /**
- * This API runs commands in one workspace: the directory its server serves.
- * Its methods are meant to be called as agent tools; commands read and edit
- * files too.
+ * This API runs bash commands in a workspace: a sandboxed Linux machine with
+ * a working directory, its first mounted filesystem or `/tmp` when it mounts
+ * none. Its methods are meant to be called as agent tools.
+ *
+ * - Every Exec is a fresh shell starting in the working directory: `cd` and
+ *   variables do not carry to the next call. Chain steps with `&&`, or pass
+ *   `working_directory`.
+ * - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
+ *   when the workspace stops or restarts, so keep nothing there you need
+ *   later.
+ * - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
+ *   write them with heredocs or a script.
+ * - The workspace's secrets are env vars on every command: use them by
+ *   name, never print their values.
  *
  * @generated from service malonaz.workspace.workspace_service.v1.WorkspaceService
  */
 export const WorkspaceService: GenService<{
   /**
-   * Run a bash command in the workspace and return its exit code and combined
-   * stdout and stderr. Stdin is empty: never run interactive commands. Long
-   * output keeps its head and tail only. On timeout, the command and every
-   * process it started are killed.
+   * Run a bash command in a fresh shell in the workspace and return its exit
+   * code and combined stdout and stderr. Stdin is empty: never run interactive
+   * commands. Long output keeps its head and tail only, so filter it with
+   * `grep`, `head` or `tail`. On timeout, the command and every process it
+   * started are killed.
    *
    * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.Exec
    */

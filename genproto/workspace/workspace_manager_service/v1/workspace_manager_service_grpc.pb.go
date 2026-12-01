@@ -109,8 +109,10 @@ type WorkspaceManagerServiceClient interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	StartWorkspace(ctx context.Context, in *StartWorkspaceRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// Stop a workspace: snapshot its LOCAL read-write mounts, then delete its
-	// pod and secrets. Its files stay. The operation is done once the
-	// workspace is STOPPED; a stopped workspace is returned as is.
+	// pod and secrets. Its files stay, `/tmp` goes. Stop a workspace once its
+	// work pauses: a stopped one costs nothing, and the next Exec starts it.
+	// The operation is done once the workspace is STOPPED; a stopped workspace
+	// is returned as is.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	StopWorkspace(ctx context.Context, in *StopWorkspaceRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
@@ -301,8 +303,10 @@ type WorkspaceManagerServiceServer interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	StartWorkspace(context.Context, *StartWorkspaceRequest) (*longrunningpb.Operation, error)
 	// Stop a workspace: snapshot its LOCAL read-write mounts, then delete its
-	// pod and secrets. Its files stay. The operation is done once the
-	// workspace is STOPPED; a stopped workspace is returned as is.
+	// pod and secrets. Its files stay, `/tmp` goes. Stop a workspace once its
+	// work pauses: a stopped one costs nothing, and the next Exec starts it.
+	// The operation is done once the workspace is STOPPED; a stopped workspace
+	// is returned as is.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	StopWorkspace(context.Context, *StopWorkspaceRequest) (*longrunningpb.Operation, error)
