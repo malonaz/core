@@ -3,7 +3,6 @@ package deepgram
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
 	"net/url"
@@ -59,16 +58,8 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 	var body []byte
 	var mimeType string
 	switch encoding := audioFormat.GetEncoding(); {
+	// Deepgram fetches the url and detects its container.
 	case request.GetAudioUrl() != "":
-		// Deepgram fetches the url and detects its container; raw PCM has none.
-		if encoding != audiopb.Encoding_ENCODING_MP3 {
-			return nil, status.Errorf(codes.InvalidArgument, "deepgram speech to text takes a url only for %s", audiopb.Encoding_ENCODING_MP3).Err()
-		}
-		var err error
-		if body, err = json.Marshal(map[string]string{"url": request.GetAudioUrl()}); err != nil {
-			return nil, status.Errorf(codes.Internal, "marshaling request: %v", err).Err()
-		}
-		mimeType = "application/json"
 	case encoding == audiopb.Encoding_ENCODING_MP3:
 		body, mimeType = request.GetAudioChunk().GetData(), "audio/mpeg"
 	case encoding == audiopb.Encoding_ENCODING_UNSPECIFIED:
@@ -95,7 +86,12 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 
 	startTime := time.Now()
 	var prerecorded prerecordedResponse
-	if err := provider.Post(ctx, listenURL, mimeType, headers, bytes.NewReader(body), &prerecorded); err != nil {
+	if request.GetAudioUrl() != "" {
+		err = provider.PostJSON(ctx, listenURL, headers, map[string]string{"url": request.GetAudioUrl()}, &prerecorded)
+	} else {
+		err = provider.Post(ctx, listenURL, mimeType, headers, bytes.NewReader(body), &prerecorded)
+	}
+	if err != nil {
 		return nil, err
 	}
 

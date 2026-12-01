@@ -212,14 +212,14 @@ type SpeechToTextRequest_builder struct {
 	// The resource name of the model used.
 	// Format: providers/{provider}/models/{model}
 	Model string
-	// Audio format of the audio.
+	// Audio format of the audio. Providers fetching audio_url may detect it themselves.
 	AudioFormat *v1.Format
 	// The audio source.
 
 	// Fields of oneof xxx_hidden_Source:
 	// Audio to transcribe.
 	AudioChunk *v1.Chunk
-	// HTTPS URL to the audio to transcribe.
+	// HTTPS URL to the audio to transcribe, fetched once by the provider.
 	AudioUrl *string
 	// -- end of xxx_hidden_Source
 	// Optional language code to improve transcription accuracy (e.g., "en", "es").
@@ -266,7 +266,7 @@ type speechToTextRequest_AudioChunk struct {
 }
 
 type speechToTextRequest_AudioUrl struct {
-	// HTTPS URL to the audio to transcribe.
+	// HTTPS URL to the audio to transcribe, fetched once by the provider.
 	AudioUrl string `protobuf:"bytes,6,opt,name=audio_url,json=audioUrl,proto3,oneof"`
 }
 
@@ -1501,14 +1501,14 @@ var File_malonaz_ai_ai_service_v1_speech_to_text_proto protoreflect.FileDescript
 
 const file_malonaz_ai_ai_service_v1_speech_to_text_proto_rawDesc = "" +
 	"\n" +
-	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\xda\x02\n" +
+	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\xe4\x02\n" +
 	"\x13SpeechToTextRequest\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12C\n" +
 	"\faudio_format\x18\x02 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12:\n" +
 	"\vaudio_chunk\x18\x03 \x01(\v2\x17.malonaz.audio.v1.ChunkH\x00R\n" +
-	"audioChunk\x12'\n" +
-	"\taudio_url\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x88\x01\x01H\x00R\baudioUrl\x12#\n" +
+	"audioChunk\x121\n" +
+	"\taudio_url\x18\x06 \x01(\tB\x12\xbaH\x0fr\r:\bhttps://\x88\x01\x01H\x00R\baudioUrl\x12#\n" +
 	"\rlanguage_code\x18\x04 \x01(\tR\flanguageCode\x12,\n" +
 	"\bkeyterms\x18\x05 \x03(\tB\x10\xbaH\r\x92\x01\n" +
 	"\x10d\"\x06r\x04\x10\x01\x18dR\bkeytermsB\x0f\n" +

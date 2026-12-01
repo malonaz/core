@@ -19,7 +19,7 @@ message SpeechToTextRequest {
     (buf.validate.field).required = true
   ];
 
-  // Audio format of the audio.
+  // Audio format of the audio. Providers fetching audio_url may detect it themselves.
   audio.v1.Format audio_format = 2 [(buf.validate.field).required = true];
 
   // The audio source.
@@ -29,8 +29,11 @@ message SpeechToTextRequest {
     // Audio to transcribe.
     audio.v1.Chunk audio_chunk = 3;
 
-    // HTTPS URL to the audio to transcribe.
-    string audio_url = 6 [(buf.validate.field).string.uri = true];
+    // HTTPS URL to the audio to transcribe, fetched once by the provider.
+    string audio_url = 6 [(buf.validate.field).string = {
+      uri: true
+      prefix: "https://"
+    }];
   }
 
   // Optional language code to improve transcription accuracy (e.g., "en", "es").

@@ -13,7 +13,6 @@ import (
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
-	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/audio"
 	"github.com/malonaz/core/go/grpc/status"
 )
@@ -32,16 +31,10 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 		return nil, status.Errorf(codes.InvalidArgument, "openai speech to text takes linear PCM, not %s", encoding).Err()
 	}
 
-	pcm, duration := request.GetAudioChunk().GetData(), request.GetAudioChunk().GetDuration().AsDuration()
 	if request.GetAudioUrl() != "" {
-		if pcm, err = provider.Download(ctx, request.GetAudioUrl()); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "downloading audio: %v", err).Err()
-		}
-		if duration, err = audio.CalculatePCMDuration(request.GetAudioFormat(), len(pcm)); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "calculating audio duration: %v", err).Err()
-		}
+		return nil, status.Errorf(codes.Unimplemented, "openai speech to text does not take audio_url").Err()
 	}
-	wavBytes := audio.PCMToWAV(pcm, request.AudioFormat)
+	wavBytes := audio.PCMToWAV(request.GetAudioChunk().GetData(), request.GetAudioFormat())
 
 	audioRequest := openai.AudioRequest{
 		Model:    model.ProviderModelId,
@@ -63,7 +56,7 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 	modelUsage := &aipb.ModelUsage{
 		Model: request.Model,
 		InputSecond: &aipb.ResourceConsumption{
-			Quantity: int64(duration.Round(time.Second).Seconds()),
+			Quantity: int64(request.GetAudioChunk().GetDuration().AsDuration().Round(time.Second).Seconds()),
 		},
 	}
 
