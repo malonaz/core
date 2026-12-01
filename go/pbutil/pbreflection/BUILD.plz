@@ -1,10 +1,12 @@
 go_library(
     name = "pbreflection",
     srcs = [
+        "comments.go",
         "invoker.go",
         "reflection_server.go",
         "schema.go",
         "schema_cache.go",
+        "source_info.go",
     ],
     visibility = ["//..."],
     deps = [
@@ -17,6 +19,7 @@ go_library(
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__reflection",
         "//third_party/go:google.golang.org__grpc__reflection__grpc_reflection_v1",
+        "//third_party/go:google.golang.org__protobuf__encoding__protowire",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__reflect__protodesc",
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
@@ -29,7 +32,10 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["schema_test.go"],
+    srcs = [
+        "schema_test.go",
+        "source_info_test.go",
+    ],
     deps = [
         ":pbreflection",
         "//malonaz/codegen/aip/v1",

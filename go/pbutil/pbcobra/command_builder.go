@@ -814,15 +814,15 @@ func (b *CommandBuilder) getParentDefault(fieldDescriptor protoreflect.FieldDesc
 	var parentPatterns []string
 	switch {
 	case resourceReference.GetType() != "":
-		resourceDescriptor, ok := b.schema.GetResourceDescriptor(resourceReference.GetType())
-		if !ok {
-			return "", fmt.Errorf("resource descriptor not found for %q", resourceReference.GetType())
+		resourceDescriptor, err := b.schema.GetResourceDescriptor(resourceReference.GetType())
+		if err != nil {
+			return "", err
 		}
 		parentPatterns = resourceDescriptor.GetPattern()
 	case resourceReference.GetChildType() != "":
-		resourceDescriptor, ok := b.schema.GetResourceDescriptor(resourceReference.GetChildType())
-		if !ok {
-			return "", fmt.Errorf("resource descriptor not found for %q", resourceReference.GetChildType())
+		resourceDescriptor, err := b.schema.GetResourceDescriptor(resourceReference.GetChildType())
+		if err != nil {
+			return "", err
 		}
 		parentPatterns = parentPatternsOf(resourceDescriptor)
 	default:

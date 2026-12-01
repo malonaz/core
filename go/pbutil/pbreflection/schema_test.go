@@ -59,3 +59,26 @@ func TestNewSchema_StandardMethodTypes(t *testing.T) {
 	}
 	require.Empty(t, mismatches)
 }
+
+// TestNewSchema_ValidatesResolvedServices: a resolved schema refuses bad AIP metadata up front, while
+// NewSchema leaves it out of the description it reads.
+func TestNewSchema_ValidatesResolvedServices(t *testing.T) {
+	service := libraryservicepb.File_malonaz_test_library_library_service_v1_library_service_proto.Services().Get(0)
+	fileDescriptors := fileDescriptorProtos(service.ParentFile())
+	serviceFile := fileDescriptors[len(fileDescriptors)-1]
+	serviceFile.SourceCodeInfo = &descriptorpb.SourceCodeInfo{Location: []*descriptorpb.SourceCodeInfo_Location{{
+		Path:            []int32{6, 0, 2, 0}, // The service's first method.
+		Span:            []int32{0, 0, 0},
+		LeadingComments: proto.String(" @comment(missing.Service.Method)"),
+	}}}
+	method := service.Methods().Get(0)
+
+	_, err := newSchema(&schemaData{FileDescriptors: fileDescriptors, ServiceSet: []string{string(service.FullName())}})
+	require.ErrorContains(t, err, "@comment(missing.Service.Method)")
+
+	files, err := newFiles(fileDescriptors)
+	require.NoError(t, err)
+	schema, err := NewSchema(files, []string{string(service.FullName())})
+	require.NoError(t, err)
+	require.Equal(t, "@comment(missing.Service.Method)", schema.GetComment(method.FullName(), CommentStyleMultiline))
+}
