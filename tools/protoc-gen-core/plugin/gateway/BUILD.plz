@@ -6,6 +6,21 @@ go_library(
         "//go/pbutil",
         "//malonaz/codegen/gateway/v1",
         "//third_party/go:google.golang.org__protobuf__compiler__protogen",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//tools/protoc-gen-core/plugin",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["gateway_test.go"],
+    deps = [
+        ":gateway",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__protobuf__proto",
+        "//third_party/go:google.golang.org__protobuf__reflect__protodesc",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
+        "//third_party/go:google.golang.org__protobuf__types__descriptorpb",
     ],
 )

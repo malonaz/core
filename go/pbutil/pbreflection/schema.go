@@ -274,10 +274,10 @@ func (s *Schema) GetStandardMethodType(methodFullName protoreflect.FullName) (St
 		if handlerOpts.GetProxy() == "" {
 			return StandardMethodTypeUnspecified, nil
 		}
-		// A gateway may proxy a service whose protos its server does not serve.
+		// The gateway plugin requires a gateway to import what it proxies, so its files hold it.
 		proxy, err := s.findMethod(protoreflect.FullName(handlerOpts.GetProxy()))
 		if err != nil {
-			return StandardMethodTypeUnspecified, nil
+			return StandardMethodTypeUnspecified, fmt.Errorf("finding the method %s proxies: %w", methodFullName, err)
 		}
 		method = proxy
 	}
