@@ -32,7 +32,6 @@ type Go struct {
 	Patches map[string][]string `yaml:"patches"`
 }
 
-
 // Load reads root's niwa.yaml, defaulting what it leaves unset.
 func Load(root string) (*Config, error) {
 	config := &Config{}
