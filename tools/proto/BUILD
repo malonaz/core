@@ -111,16 +111,6 @@ genrule(
     visibility = ["PUBLIC"],
 )
 
-genrule(
-    name = "protoc-gen-connect-query",
-    srcs = ["protoc-gen-connect-query.json"],
-    outs = ["protoc-gen-connect-query"],
-    building_description = "fetching node modules for protoc-gen-connect-query",
-    cmd = "mv $SRCS $PKG/package.json && yarn --cwd $PKG_DIR --cache-folder $PWD/.yarn-cache install && mkdir protoc-gen-connect-query && mv $PKG_DIR/node_modules protoc-gen-connect-query",
-    output_is_complete = True,
-    visibility = ["PUBLIC"],
-)
-
 # Protoc ruby grpc plugin - referenced in .plzconfig.
 genrule(
     name = "protoc-gen-ruby-grpc",
