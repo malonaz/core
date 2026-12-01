@@ -35,8 +35,13 @@ type SpeechToTextRequest struct {
 	Model string `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
 	// Audio format of the audio.
 	AudioFormat *v1.Format `protobuf:"bytes,2,opt,name=audio_format,json=audioFormat,proto3" json:"audio_format,omitempty"`
-	// Audio to transcribe.
-	AudioChunk *v1.Chunk `protobuf:"bytes,3,opt,name=audio_chunk,json=audioChunk,proto3" json:"audio_chunk,omitempty"`
+	// The audio source.
+	//
+	// Types that are valid to be assigned to Source:
+	//
+	//	*SpeechToTextRequest_AudioChunk
+	//	*SpeechToTextRequest_AudioUrl
+	Source isSpeechToTextRequest_Source `protobuf_oneof:"source"`
 	// Optional language code to improve transcription accuracy (e.g., "en", "es").
 	LanguageCode string `protobuf:"bytes,4,opt,name=language_code,json=languageCode,proto3" json:"language_code,omitempty"`
 	// Words and phrases likely in the audio (names, products, jargon), to bias recognition towards
@@ -85,11 +90,29 @@ func (x *SpeechToTextRequest) GetAudioFormat() *v1.Format {
 	return nil
 }
 
-func (x *SpeechToTextRequest) GetAudioChunk() *v1.Chunk {
+func (x *SpeechToTextRequest) GetSource() isSpeechToTextRequest_Source {
 	if x != nil {
-		return x.AudioChunk
+		return x.Source
 	}
 	return nil
+}
+
+func (x *SpeechToTextRequest) GetAudioChunk() *v1.Chunk {
+	if x != nil {
+		if x, ok := x.Source.(*SpeechToTextRequest_AudioChunk); ok {
+			return x.AudioChunk
+		}
+	}
+	return nil
+}
+
+func (x *SpeechToTextRequest) GetAudioUrl() string {
+	if x != nil {
+		if x, ok := x.Source.(*SpeechToTextRequest_AudioUrl); ok {
+			return x.AudioUrl
+		}
+	}
+	return ""
 }
 
 func (x *SpeechToTextRequest) GetLanguageCode() string {
@@ -115,7 +138,15 @@ func (x *SpeechToTextRequest) SetAudioFormat(v *v1.Format) {
 }
 
 func (x *SpeechToTextRequest) SetAudioChunk(v *v1.Chunk) {
-	x.AudioChunk = v
+	if v == nil {
+		x.Source = nil
+		return
+	}
+	x.Source = &SpeechToTextRequest_AudioChunk{v}
+}
+
+func (x *SpeechToTextRequest) SetAudioUrl(v string) {
+	x.Source = &SpeechToTextRequest_AudioUrl{v}
 }
 
 func (x *SpeechToTextRequest) SetLanguageCode(v string) {
@@ -133,19 +164,65 @@ func (x *SpeechToTextRequest) HasAudioFormat() bool {
 	return x.AudioFormat != nil
 }
 
+func (x *SpeechToTextRequest) HasSource() bool {
+	if x == nil {
+		return false
+	}
+	return x.Source != nil
+}
+
 func (x *SpeechToTextRequest) HasAudioChunk() bool {
 	if x == nil {
 		return false
 	}
-	return x.AudioChunk != nil
+	_, ok := x.Source.(*SpeechToTextRequest_AudioChunk)
+	return ok
+}
+
+func (x *SpeechToTextRequest) HasAudioUrl() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Source.(*SpeechToTextRequest_AudioUrl)
+	return ok
 }
 
 func (x *SpeechToTextRequest) ClearAudioFormat() {
 	x.AudioFormat = nil
 }
 
+func (x *SpeechToTextRequest) ClearSource() {
+	x.Source = nil
+}
+
 func (x *SpeechToTextRequest) ClearAudioChunk() {
-	x.AudioChunk = nil
+	if _, ok := x.Source.(*SpeechToTextRequest_AudioChunk); ok {
+		x.Source = nil
+	}
+}
+
+func (x *SpeechToTextRequest) ClearAudioUrl() {
+	if _, ok := x.Source.(*SpeechToTextRequest_AudioUrl); ok {
+		x.Source = nil
+	}
+}
+
+const SpeechToTextRequest_Source_not_set_case case_SpeechToTextRequest_Source = 0
+const SpeechToTextRequest_AudioChunk_case case_SpeechToTextRequest_Source = 3
+const SpeechToTextRequest_AudioUrl_case case_SpeechToTextRequest_Source = 6
+
+func (x *SpeechToTextRequest) WhichSource() case_SpeechToTextRequest_Source {
+	if x == nil {
+		return SpeechToTextRequest_Source_not_set_case
+	}
+	switch x.Source.(type) {
+	case *SpeechToTextRequest_AudioChunk:
+		return SpeechToTextRequest_AudioChunk_case
+	case *SpeechToTextRequest_AudioUrl:
+		return SpeechToTextRequest_AudioUrl_case
+	default:
+		return SpeechToTextRequest_Source_not_set_case
+	}
 }
 
 type SpeechToTextRequest_builder struct {
@@ -156,8 +233,14 @@ type SpeechToTextRequest_builder struct {
 	Model string
 	// Audio format of the audio.
 	AudioFormat *v1.Format
+	// The audio source.
+
+	// Fields of oneof Source:
 	// Audio to transcribe.
 	AudioChunk *v1.Chunk
+	// HTTPS URL to the audio to transcribe.
+	AudioUrl *string
+	// -- end of Source
 	// Optional language code to improve transcription accuracy (e.g., "en", "es").
 	LanguageCode string
 	// Words and phrases likely in the audio (names, products, jargon), to bias recognition towards
@@ -171,11 +254,44 @@ func (b0 SpeechToTextRequest_builder) Build() *SpeechToTextRequest {
 	_, _ = b, x
 	x.Model = b.Model
 	x.AudioFormat = b.AudioFormat
-	x.AudioChunk = b.AudioChunk
+	if b.AudioChunk != nil {
+		x.Source = &SpeechToTextRequest_AudioChunk{b.AudioChunk}
+	}
+	if b.AudioUrl != nil {
+		x.Source = &SpeechToTextRequest_AudioUrl{*b.AudioUrl}
+	}
 	x.LanguageCode = b.LanguageCode
 	x.Keyterms = b.Keyterms
 	return m0
 }
+
+type case_SpeechToTextRequest_Source protoreflect.FieldNumber
+
+func (x case_SpeechToTextRequest_Source) String() string {
+	md := file_malonaz_ai_ai_service_v1_speech_to_text_proto_msgTypes[0].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isSpeechToTextRequest_Source interface {
+	isSpeechToTextRequest_Source()
+}
+
+type SpeechToTextRequest_AudioChunk struct {
+	// Audio to transcribe.
+	AudioChunk *v1.Chunk `protobuf:"bytes,3,opt,name=audio_chunk,json=audioChunk,proto3,oneof"`
+}
+
+type SpeechToTextRequest_AudioUrl struct {
+	// HTTPS URL to the audio to transcribe.
+	AudioUrl string `protobuf:"bytes,6,opt,name=audio_url,json=audioUrl,proto3,oneof"`
+}
+
+func (*SpeechToTextRequest_AudioChunk) isSpeechToTextRequest_Source() {}
+
+func (*SpeechToTextRequest_AudioUrl) isSpeechToTextRequest_Source() {}
 
 // Response message for AiService.SpeechToText.
 type SpeechToTextResponse struct {
@@ -1457,16 +1573,18 @@ var File_malonaz_ai_ai_service_v1_speech_to_text_proto protoreflect.FileDescript
 
 const file_malonaz_ai_ai_service_v1_speech_to_text_proto_rawDesc = "" +
 	"\n" +
-	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\xa6\x02\n" +
+	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\xda\x02\n" +
 	"\x13SpeechToTextRequest\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12C\n" +
-	"\faudio_format\x18\x02 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12@\n" +
-	"\vaudio_chunk\x18\x03 \x01(\v2\x17.malonaz.audio.v1.ChunkB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"audioChunk\x12#\n" +
+	"\faudio_format\x18\x02 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12:\n" +
+	"\vaudio_chunk\x18\x03 \x01(\v2\x17.malonaz.audio.v1.ChunkH\x00R\n" +
+	"audioChunk\x12'\n" +
+	"\taudio_url\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x88\x01\x01H\x00R\baudioUrl\x12#\n" +
 	"\rlanguage_code\x18\x04 \x01(\tR\flanguageCode\x12,\n" +
 	"\bkeyterms\x18\x05 \x03(\tB\x10\xbaH\r\x92\x01\n" +
-	"\x10d\"\x06r\x04\x10\x01\x18dR\bkeyterms\"\x8e\x02\n" +
+	"\x10d\"\x06r\x04\x10\x01\x18dR\bkeytermsB\x0f\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01\"\x8e\x02\n" +
 	"\x14SpeechToTextResponse\x12\x1e\n" +
 	"\n" +
 	"transcript\x18\x01 \x01(\tR\n" +
@@ -1570,6 +1688,10 @@ func init() { file_malonaz_ai_ai_service_v1_speech_to_text_proto_init() }
 func file_malonaz_ai_ai_service_v1_speech_to_text_proto_init() {
 	if File_malonaz_ai_ai_service_v1_speech_to_text_proto != nil {
 		return
+	}
+	file_malonaz_ai_ai_service_v1_speech_to_text_proto_msgTypes[0].OneofWrappers = []any{
+		(*SpeechToTextRequest_AudioChunk)(nil),
+		(*SpeechToTextRequest_AudioUrl)(nil),
 	}
 	file_malonaz_ai_ai_service_v1_speech_to_text_proto_msgTypes[2].OneofWrappers = []any{}
 	file_malonaz_ai_ai_service_v1_speech_to_text_proto_msgTypes[3].OneofWrappers = []any{

@@ -22,8 +22,16 @@ message SpeechToTextRequest {
   // Audio format of the audio.
   audio.v1.Format audio_format = 2 [(buf.validate.field).required = true];
 
-  // Audio to transcribe.
-  audio.v1.Chunk audio_chunk = 3 [(buf.validate.field).required = true];
+  // The audio source.
+  oneof source {
+    option (buf.validate.oneof).required = true;
+
+    // Audio to transcribe.
+    audio.v1.Chunk audio_chunk = 3;
+
+    // HTTPS URL to the audio to transcribe.
+    string audio_url = 6 [(buf.validate.field).string.uri = true];
+  }
 
   // Optional language code to improve transcription accuracy (e.g., "en", "es").
   string language_code = 4;

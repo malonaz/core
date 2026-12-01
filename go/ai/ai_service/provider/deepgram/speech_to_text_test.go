@@ -58,7 +58,7 @@ func TestSpeechToText(t *testing.T) {
 	request := &aiservicepb.SpeechToTextRequest{
 		Model:       "providers/deepgram/models/nova-3",
 		AudioFormat: &audiopb.Format{Encoding: audiopb.Encoding_ENCODING_MP3},
-		AudioChunk:  &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(12400 * time.Millisecond), Data: []byte("mp3-bytes")},
+		Source:      &aiservicepb.SpeechToTextRequest_AudioChunk{AudioChunk: &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(12400 * time.Millisecond), Data: []byte("mp3-bytes")}},
 		Keyterms:    []string{"Hearth", "Beatriz Tello", "C++"},
 	}
 	response, err := client.SpeechToText(context.Background(), request)
@@ -90,7 +90,7 @@ func TestSpeechToTextError(t *testing.T) {
 	request := &aiservicepb.SpeechToTextRequest{
 		Model:       "providers/deepgram/models/nova-3",
 		AudioFormat: &audiopb.Format{Encoding: audiopb.Encoding_ENCODING_MP3},
-		AudioChunk:  &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(time.Second), Data: []byte("x")},
+		Source:      &aiservicepb.SpeechToTextRequest_AudioChunk{AudioChunk: &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(time.Second), Data: []byte("x")}},
 	}
 	_, err := client.SpeechToText(context.Background(), request)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -109,10 +109,43 @@ func TestSpeechToTextPCM(t *testing.T) {
 	request := &aiservicepb.SpeechToTextRequest{
 		Model:       "providers/deepgram/models/nova-3",
 		AudioFormat: audioFormat,
-		AudioChunk:  &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(time.Second), Data: pcm},
+		Source:      &aiservicepb.SpeechToTextRequest_AudioChunk{AudioChunk: &audiopb.Chunk{Index: 1, CaptureTime: timestamppb.Now(), Duration: durationpb.New(time.Second), Data: pcm}},
 	}
 	_, err := client.SpeechToText(context.Background(), request)
 	require.NoError(t, err)
 	require.Equal(t, "audio/wav", gotContentType)
 	require.Equal(t, audio.PCMToWAV(pcm, audioFormat), gotBody)
+}
+
+func TestSpeechToTextURL(t *testing.T) {
+	var gotQuery, gotContentType string
+	var gotBody []byte
+	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotQuery, gotContentType = r.URL.RawQuery, r.Header.Get("Content-Type")
+		gotBody, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(prerecordedBody))
+	})
+	request := &aiservicepb.SpeechToTextRequest{
+		Model:       "providers/deepgram/models/nova-3",
+		AudioFormat: &audiopb.Format{Encoding: audiopb.Encoding_ENCODING_MP3},
+		Source:      &aiservicepb.SpeechToTextRequest_AudioUrl{AudioUrl: "https://bucket.example.com/call.mp3?X-Amz-Signature=abc"},
+	}
+	_, err := client.SpeechToText(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, "diarize=true&model=nova-3&punctuate=true&smart_format=true&utterances=true", gotQuery)
+	require.Equal(t, "application/json", gotContentType)
+	require.JSONEq(t, `{"url": "https://bucket.example.com/call.mp3?X-Amz-Signature=abc"}`, string(gotBody))
+}
+
+func TestSpeechToTextURLPCM(t *testing.T) {
+	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		t.Fatal("unexpected request")
+	})
+	request := &aiservicepb.SpeechToTextRequest{
+		Model:       "providers/deepgram/models/nova-3",
+		AudioFormat: &audiopb.Format{SampleRate: 8000, Channels: 1, BitsPerSample: 16},
+		Source:      &aiservicepb.SpeechToTextRequest_AudioUrl{AudioUrl: "https://bucket.example.com/call.raw"},
+	}
+	_, err := client.SpeechToText(context.Background(), request)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
 }
