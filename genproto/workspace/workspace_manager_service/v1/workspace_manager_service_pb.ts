@@ -34,14 +34,16 @@ export const file_malonaz_workspace_workspace_manager_service_v1_workspace_manag
  *
  * Decide first whether a task needs a shell at all: one that needs none
  * starts no workspace. Otherwise choose its mounts when creating it, since
- * changing them later restarts its pod:
+ * changing them later restarts its pod and wipes `/tmp`:
  *
- * - Scratch work: no mounts. Commands run in `/tmp`, lost when it stops.
- * - A repository or other files a task keeps working on: a LOCAL filesystem
- *   created for the task, mounted read-write at `/workspace`, first so
- *   commands start there.
- * - Notes kept across sessions: a SHARED filesystem found with
- *   ListFilesystems, mounted at `/shared/me`.
+ * - Always mount the user's SHARED filesystem (ListFilesystems) read-write
+ *   at `/shared/me`, even if the task may never use it: it costs nothing to
+ *   mount, and adding it later means a restart. It holds notes kept across
+ *   sessions.
+ * - A repository or other files a task keeps working on: also a LOCAL
+ *   filesystem created for the task, mounted read-write at `/workspace`,
+ *   first so commands start there.
+ * - Scratch work: nothing else. Commands run in `/tmp`, lost when it stops.
  *
  * Stop the workspace once its work pauses; the next Exec starts it again.
  *
@@ -83,8 +85,9 @@ export const file_malonaz_workspace_workspace_manager_service_v1_workspace_manag
 export const WorkspaceManagerService: GenService<{
   /**
    * Create a workspace, STOPPED: no pod runs until StartWorkspace or an Exec
-   * starts it. Choose its mounts now, the first being where commands start:
-   * changing them later restarts its pod. Attaches each mount's filesystem,
+   * starts it. Choose its mounts now, the first being where commands start,
+   * and include the user's SHARED filesystem: changing them later restarts
+   * its pod. Attaches each mount's filesystem,
    * FAILED_PRECONDITION if a LOCAL one it would write has another writer.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).

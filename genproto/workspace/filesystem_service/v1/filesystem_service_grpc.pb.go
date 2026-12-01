@@ -41,8 +41,8 @@ const (
 // it checks who may touch which filesystem.
 //
 // Create a LOCAL filesystem for each task whose files must be kept, such as a
-// repository, and reuse a SHARED one for notes across sessions; a workspace
-// mounts them when it is created. Keep dependencies and build outputs out of
+// repository, and mount the user's SHARED one in every workspace for notes
+// across sessions; a workspace mounts them when it is created. Keep dependencies and build outputs out of
 // both: restoring a filesystem takes longer the more files it holds.
 //
 // # Resource model
@@ -217,8 +217,8 @@ func (c *filesystemServiceClient) ListSnapshots(ctx context.Context, in *ListSna
 // it checks who may touch which filesystem.
 //
 // Create a LOCAL filesystem for each task whose files must be kept, such as a
-// repository, and reuse a SHARED one for notes across sessions; a workspace
-// mounts them when it is created. Keep dependencies and build outputs out of
+// repository, and mount the user's SHARED one in every workspace for notes
+// across sessions; a workspace mounts them when it is created. Keep dependencies and build outputs out of
 // both: restoring a filesystem takes longer the more files it holds.
 //
 // # Resource model

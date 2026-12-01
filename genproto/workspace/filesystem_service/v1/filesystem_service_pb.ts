@@ -31,8 +31,8 @@ export const file_malonaz_workspace_filesystem_service_v1_filesystem_service: Ge
  * it checks who may touch which filesystem.
  *
  * Create a LOCAL filesystem for each task whose files must be kept, such as a
- * repository, and reuse a SHARED one for notes across sessions; a workspace
- * mounts them when it is created. Keep dependencies and build outputs out of
+ * repository, and mount the user's SHARED one in every workspace for notes
+ * across sessions; a workspace mounts them when it is created. Keep dependencies and build outputs out of
  * both: restoring a filesystem takes longer the more files it holds.
  *
  * # Resource model
