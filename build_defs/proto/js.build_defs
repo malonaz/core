@@ -32,7 +32,7 @@ def js_proto_library(
             '--connect-query_opt=target=ts',
         ]
 
-    return protoc_rule(
+    protoc = protoc_rule(
         name = name,
         srcs = srcs,
         language = "js",
@@ -43,6 +43,16 @@ def js_proto_library(
         test_only = test_only,
         root_dir = root_dir,
         deps = deps,
+        visibility = visibility,
+    )
+
+    # protoc only sees protos: the stubs of the imported protos are this library's deps.
+    return filegroup(
+        name = f"_{name}#js",
+        srcs = [protoc],
+        deps = deps,
+        requires = ["js"],
+        test_only = test_only,
         visibility = visibility,
     )
 

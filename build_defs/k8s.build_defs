@@ -1,5 +1,3 @@
-subinclude("//build_defs:template")
-
 """Rules for building Kubernetes objects."""
 
 def k8s_config(name:str, srcs:list, containers:list=[], params:dict=None, subs:dict={}, visibility:list=None,

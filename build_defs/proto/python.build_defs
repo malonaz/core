@@ -2,7 +2,6 @@ subinclude("///proto//build_defs/sdk", "///python//build_defs:python")
 
 def python_grpc_library(name:str, srcs:list, deps:list=[], visibility:list=None, labels:list&features&tags=[],
                       test_only:bool&testonly=False, root_dir:str='', protoc_flags:list=[], additional_context:dict=None):
-    deps += [CONFIG.CORE.PROTOC_GEN_PYTHON_DEP, CONFIG.CORE.PROTOC_GEN_GRPC_PYTHON_DEP]
     tools = {'py': [CONFIG.CORE.PROTOC_GEN_GRPC_PYTHON]}
 
     protoc = protoc_rule(
@@ -26,7 +25,7 @@ def python_grpc_library(name:str, srcs:list, deps:list=[], visibility:list=None,
     return python_library(
         name = f"_{name}#py",
         srcs = [protoc],
-        deps = deps,
+        deps = deps + [CONFIG.CORE.PROTOC_GEN_PYTHON_DEP, CONFIG.CORE.PROTOC_GEN_GRPC_PYTHON_DEP],
         test_only = test_only,
         labels = labels,
         visibility = visibility,
@@ -34,7 +33,6 @@ def python_grpc_library(name:str, srcs:list, deps:list=[], visibility:list=None,
 
 def python_proto_library(name:str, srcs:list, deps:list=[], visibility:list=None, labels:list&features&tags=[],
                       test_only:bool&testonly=False, root_dir:str='', protoc_flags:list=[], additional_context:dict=None):
-    deps += [CONFIG.CORE.PROTOC_GEN_PYTHON_DEP]
     protoc = protoc_rule(
         name = name,
         srcs = srcs,
@@ -53,7 +51,7 @@ def python_proto_library(name:str, srcs:list, deps:list=[], visibility:list=None
     return python_library(
         name = f"_{name}#py",
         srcs = [protoc],
-        deps = deps,
+        deps = deps + [CONFIG.CORE.PROTOC_GEN_PYTHON_DEP],
         test_only = test_only,
         labels = labels,
         visibility = visibility,

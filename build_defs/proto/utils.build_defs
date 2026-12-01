@@ -53,8 +53,8 @@ def github_proto_library(
         protoc_flags:list=[],
         root_dir:str=None,
         additional_context:dict=None,
-        grpc:bool=False,
 ):
+    """A proto_library of files fetched from GitHub."""
     return _github_proto_library(
         name = name,
         repo = repo,
@@ -64,8 +64,8 @@ def github_proto_library(
         deps = deps,
         visibility = visibility,
         protoc_flags = protoc_flags,
-        root_dir=root_dir,
-        additional_context=additional_context,
+        root_dir = root_dir,
+        additional_context = additional_context,
     )
 
 def github_grpc_library(
@@ -79,8 +79,8 @@ def github_grpc_library(
         protoc_flags:list=[],
         root_dir:str=None,
         additional_context:dict=None,
-        grpc:bool=False,
 ):
+    """As github_proto_library, as a grpc_library."""
     return _github_proto_library(
         name = name,
         repo = repo,
@@ -90,7 +90,7 @@ def github_grpc_library(
         deps = deps,
         visibility = visibility,
         protoc_flags = protoc_flags,
-        root_dir=root_dir,
-        additional_context=additional_context,
+        root_dir = root_dir,
+        additional_context = additional_context,
         grpc = True,
     )

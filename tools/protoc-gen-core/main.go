@@ -1,10 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
-	"os"
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
@@ -33,9 +31,7 @@ import (
 
 var (
 	opts struct {
-		Debug                   *bool
-		Plugin                  *string
-		Configuration           *string
+		Plugins                 []string
 		ImportPath              *string
 		PackageName             *string
 		GoImportPath            *string
@@ -43,20 +39,23 @@ var (
 	}
 )
 
-type Input struct {
-	File                    *protogen.File
-	Files                   []*protogen.File
-	GeneratedFile           *protogen.GeneratedFile
-	Configuration           map[any]any
-	PackageName             protogen.GoPackageName
-	AdditionalGoImportPaths map[string]protogen.GoImportPath
+var pluginToGenerateFunc = map[string]plugin.GenerateFunc{
+	"mock":            mock.Generate,
+	"model":           model.Generate,
+	"postgres":        postgres.Generate,
+	"gateway_handler": gateway.Generate,
+	"aip":             aip.Generate,
+	"nats_event":      natsevents.Generate,
+	"nats":            natsstreams.Generate,
+	"rpc":             rpc.Generate,
 }
 
 func main() {
 	var flags flag.FlagSet
-	opts.Debug = flags.Bool("debug", false, "verbose output")
-	opts.Plugin = flags.String("plugin", "", "the plugin to run")
-	opts.Configuration = flags.String("configuration", "", "configuration to inject in context")
+	flags.Func("plugin", "a plugin to run; repeated to run several over the same protos", func(s string) error {
+		opts.Plugins = append(opts.Plugins, s)
+		return nil
+	})
 	opts.GoImportPath = flags.String("go-import-path", "", "The plz go plugin import path")
 	opts.ImportPath = flags.String("import-path", "", "Override the import path of the generated code")
 	opts.PackageName = flags.String("package-name", "", "Override the package name of the generated code")
@@ -71,8 +70,7 @@ func main() {
 	}
 
 	options.Run(func(gen *protogen.Plugin) error {
-		*opts.Debug = false
-		if *opts.Plugin == "" {
+		if len(opts.Plugins) == 0 {
 			return fmt.Errorf("must specify plugin")
 		}
 		keyToGoImportPath := map[string]protogen.GoImportPath{}
@@ -89,18 +87,6 @@ func main() {
 				keyToGoImportPath[split[0]] = protogen.GoImportPath(importPath)
 			}
 		}
-		var configuration map[any]any
-		if *opts.Configuration != "" {
-			configData, err := os.ReadFile(*opts.Configuration)
-			if err != nil {
-				return fmt.Errorf("reading configuration file: %w", err)
-			}
-
-			if err := json.Unmarshal(configData, &configuration); err != nil {
-				return fmt.Errorf("parsing configuration file: %w", err)
-			}
-		}
-
 		if err := resource.RegisterAnnotations(gen.Files); err != nil {
 			return fmt.Errorf("registering annotations: %v", err)
 		}
@@ -117,61 +103,35 @@ func main() {
 		}
 		schema.SetFilesRegistry(filesRegistry)
 
-		otherFiles := []*protogen.File{}
-		for _, f := range gen.Files {
-			if !f.Generate {
-				otherFiles = append(otherFiles, f)
-			}
-		}
-
 		postgres.ResetState()
 
 		pluginOpts := &plugin.Opts{
-			Configuration:           configuration,
 			AdditionalGoImportPaths: keyToGoImportPath,
 			Files:                   gen.Files,
+			Registry:                filesRegistry,
 		}
-		var generateFunc plugin.GenerateFunc
-		switch *opts.Plugin {
-		case "mock":
-			generateFunc = mock.Generate
-		case "model":
-			generateFunc = model.Generate
-		case "postgres":
-			generateFunc = postgres.Generate
-		case "gateway_handler":
-			generateFunc = gateway.Generate
-		case "aip":
-			generateFunc = aip.Generate
-		case "nats_event":
-			generateFunc = natsevents.Generate
-		case "nats":
-			generateFunc = natsstreams.Generate
-		case "rpc":
-			generateFunc = rpc.Generate
-		default:
-			return fmt.Errorf("unknown plugin %q", *opts.Plugin)
-		}
-
-		for _, f := range gen.Files {
-			if !f.Generate {
-				continue
+		for _, name := range opts.Plugins {
+			generateFunc, ok := pluginToGenerateFunc[name]
+			if !ok {
+				return fmt.Errorf("unknown plugin %q", name)
 			}
-			generatedFilename := fmt.Sprintf(
-				"%s_%s.pb.go", f.GeneratedFilenamePrefix, *opts.Plugin,
-			)
-			goImportPath := f.GoImportPath
-			if *opts.ImportPath != "" {
-				goImportPath = protogen.GoImportPath(*opts.ImportPath)
-			}
-			packageName := f.GoPackageName
-			if *opts.PackageName != "" {
-				packageName = protogen.GoPackageName(*opts.PackageName)
-			}
-			generatedFile := gen.NewGeneratedFile(generatedFilename, goImportPath)
-
-			if err := generateFunc(f, generatedFile, packageName, pluginOpts); err != nil {
-				return fmt.Errorf("generating %s for %s: %w", *opts.Plugin, f.Desc.Path(), err)
+			for _, f := range gen.Files {
+				if !f.Generate {
+					continue
+				}
+				generatedFilename := fmt.Sprintf("%s_%s.pb.go", f.GeneratedFilenamePrefix, name)
+				goImportPath := f.GoImportPath
+				if *opts.ImportPath != "" {
+					goImportPath = protogen.GoImportPath(*opts.ImportPath)
+				}
+				packageName := f.GoPackageName
+				if *opts.PackageName != "" {
+					packageName = protogen.GoPackageName(*opts.PackageName)
+				}
+				generatedFile := gen.NewGeneratedFile(generatedFilename, goImportPath)
+				if err := generateFunc(f, generatedFile, packageName, pluginOpts); err != nil {
+					return fmt.Errorf("generating %s for %s: %w", name, f.Desc.Path(), err)
+				}
 			}
 		}
 
