@@ -27,7 +27,7 @@ is onyx (`malonaz/onyx/v1` manifests, `tools/onyx`, `build_defs/codegen/onyx`); 
 feature is `malonaz/test/library` + `go/test/library/library_service/sat`.
 
 Core commits `genproto/` and `gengo/`, and importers (onikisu) compile those, not core's protos: after any proto
-change run `plz run //scripts:copy_generated_code` and commit its output with the change. Core's own tests build from
+change run `plz run //tools/niwa:codegen` and commit its output with the change. Core's own tests build from
 the protos and stay green without it, while an importer's store then panics on the new column
 (`No field with the tag ...`).
 
