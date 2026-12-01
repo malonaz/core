@@ -87,6 +87,8 @@ updated whenever a lore is added, renamed, or removed.
   the chunk sequence (the last call may end at STOP unclosed), calls aborted with
   MALFORMED_FUNCTION_CALL (failed, never emitted), unquoted dotted map keys resolved against the tool schema, the abort
   rate, and `ai.JSONSchemaMarshal` for every schema sent to a provider.
+- `lores/ai/repeated-tool-calls` — generations degenerating into the same tool call
+  (gemini-4-hydrogen): ended at the third identical call and kept, not failed; how.
 - `lores/tasks/search-json-fields` — task: support JSONB (as_json_bytes)
   paths in the Search framework.
 
