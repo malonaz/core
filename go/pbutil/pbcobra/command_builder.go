@@ -95,23 +95,37 @@ func (b *CommandBuilder) WithMaxDepth(maxDepth int) *CommandBuilder {
 	return b
 }
 
-func (b *CommandBuilder) Build() ([]*cobra.Command, error) {
-	var cmds []*cobra.Command
-	var errServices error
-	b.schema.Services(func(serviceDescriptor protoreflect.ServiceDescriptor) bool {
-		cmd, err := b.buildServiceCommand(serviceDescriptor)
-		if err != nil {
-			errServices = fmt.Errorf("build command for service %q: %w", serviceDescriptor.FullName(), err)
-			return false
-		}
-		cmds = append(cmds, cmd)
-		return true
-	})
-	return cmds, errServices
+// AddCommands adds a command per service to root, with a command per method. Only the method
+// command args resolve to gets its flags and documentation: building every method's costs far more
+// than an invocation, which runs, helps or completes one method, needs. args are the arguments root
+// will execute with. It installs cobra's default help command on root, to resolve `help <command>`.
+func (b *CommandBuilder) AddCommands(root *cobra.Command, args []string) error {
+	methodCmdToComplete := map[*cobra.Command]func() error{}
+	for serviceDescriptor := range b.schema.Services {
+		cmd := b.newServiceCommand(serviceDescriptor)
+		b.addMethodCommands(cmd, serviceDescriptor, methodCmdToComplete)
+		root.AddCommand(cmd)
+	}
+
+	// Shell completion and `help` name the command after a word of their own.
+	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
+		args = args[1:]
+	}
+	root.InitDefaultHelpCmd()
+	// cobra reports what args fail to resolve when it executes them.
+	cmd, rest, _ := root.Find(args)
+	if cmd.Name() == "help" && cmd.Parent() == root {
+		cmd, _, _ = root.Find(rest)
+	}
+	complete, ok := methodCmdToComplete[cmd]
+	if !ok {
+		return nil
+	}
+	return complete()
 }
 
-func (b *CommandBuilder) buildServiceCommand(serviceDescriptor protoreflect.ServiceDescriptor) (*cobra.Command, error) {
-	cmd := &cobra.Command{
+func (b *CommandBuilder) newServiceCommand(serviceDescriptor protoreflect.ServiceDescriptor) *cobra.Command {
+	return &cobra.Command{
 		Use:   xstrings.ToKebabCase(string(serviceDescriptor.Name())),
 		Short: b.schema.GetComment(serviceDescriptor.FullName(), pbreflection.CommentStyleFirstLine),
 		Long:  b.schema.GetComment(serviceDescriptor.FullName(), pbreflection.CommentStyleMultiline),
@@ -119,24 +133,46 @@ func (b *CommandBuilder) buildServiceCommand(serviceDescriptor protoreflect.Serv
 			annotationKeyService: string(serviceDescriptor.FullName()),
 		},
 	}
-
-	methods := serviceDescriptor.Methods()
-	for i := 0; i < methods.Len(); i++ {
-		method := methods.Get(i)
-		methodCmd, err := b.buildMethodCommand(method)
-		if err != nil {
-			return nil, fmt.Errorf("build command for method %q: %w", method.FullName(), err)
-		}
-		methodCmd.Annotations[annotationKeyService] = string(serviceDescriptor.FullName())
-		cmd.AddCommand(methodCmd)
-	}
-	return cmd, nil
 }
 
-func (b *CommandBuilder) buildMethodCommand(methodDescriptor protoreflect.MethodDescriptor) (*cobra.Command, error) {
+// addMethodCommands adds the service's method commands, without their documentation and flags.
+func (b *CommandBuilder) addMethodCommands(cmd *cobra.Command, serviceDescriptor protoreflect.ServiceDescriptor, methodCmdToComplete map[*cobra.Command]func() error) {
+	methods := serviceDescriptor.Methods()
+	for i := 0; i < methods.Len(); i++ {
+		methodDescriptor := methods.Get(i)
+		methodCmd := &cobra.Command{
+			Use:   xstrings.ToKebabCase(string(methodDescriptor.Name())),
+			Short: b.schema.GetComment(methodDescriptor.FullName(), pbreflection.CommentStyleFirstLine),
+			Args:  cobra.NoArgs,
+			Annotations: map[string]string{
+				annotationKeyService: string(serviceDescriptor.FullName()),
+				annotationKeyMethod:  string(methodDescriptor.FullName()),
+			},
+			ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+				return nil, cobra.ShellCompDirectiveNoFileComp
+			},
+			RunE: func(cmd *cobra.Command, args []string) error {
+				if err := b.invokeMethod(cmd, methodDescriptor); err != nil {
+					return b.errorHandler(err)
+				}
+				return nil
+			},
+		}
+		methodCmdToComplete[methodCmd] = func() error {
+			if err := b.completeMethodCommand(methodCmd, methodDescriptor); err != nil {
+				return fmt.Errorf("build command for method %q: %w", methodDescriptor.FullName(), err)
+			}
+			return nil
+		}
+		cmd.AddCommand(methodCmd)
+	}
+}
+
+// completeMethodCommand gives a method command its documentation and flags.
+func (b *CommandBuilder) completeMethodCommand(cmd *cobra.Command, methodDescriptor protoreflect.MethodDescriptor) error {
 	standardMethodType, err := b.schema.GetStandardMethodType(methodDescriptor.FullName())
 	if err != nil {
-		return nil, fmt.Errorf("getting standard method type %q: %v", methodDescriptor.FullName(), err)
+		return fmt.Errorf("getting standard method type %q: %v", methodDescriptor.FullName(), err)
 	}
 
 	longDesc := b.schema.GetComment(methodDescriptor.FullName(), pbreflection.CommentStyleMultiline)
@@ -147,35 +183,17 @@ func (b *CommandBuilder) buildMethodCommand(methodDescriptor protoreflect.Method
 		longDesc += responseDoc
 	}
 
-	cmd := &cobra.Command{
-		Use:   xstrings.ToKebabCase(string(methodDescriptor.Name())),
-		Short: b.schema.GetComment(methodDescriptor.FullName(), pbreflection.CommentStyleFirstLine),
-		Long:  longDesc,
-		Args:  cobra.NoArgs,
-		Annotations: map[string]string{
-			annotationKeyMethod: string(methodDescriptor.FullName()),
-		},
-		ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-			return nil, cobra.ShellCompDirectiveNoFileComp
-		},
-		RunE: func(cmd *cobra.Command, args []string) error {
-			err := b.invokeMethod(cmd, methodDescriptor)
-			if err != nil {
-				return b.errorHandler(err)
-			}
-			return nil
-		},
-	}
+	cmd.Long = longDesc
 
 	methodName := string(methodDescriptor.Name())
 	fields := methodDescriptor.Input().Fields()
 	for i := 0; i < fields.Len(); i++ {
 		if err := b.addFlagWithPrefix(cmd, standardMethodType, fields.Get(i), "", 0, methodName); err != nil {
-			return nil, fmt.Errorf("adding flag for field %q: %w", fields.Get(i).FullName(), err)
+			return fmt.Errorf("adding flag for field %q: %w", fields.Get(i).FullName(), err)
 		}
 	}
 	addJSONFlags(cmd)
-	return cmd, nil
+	return nil
 }
 
 // addJSONFlags lets the request be given whole as JSON, beside or instead of its flags.
