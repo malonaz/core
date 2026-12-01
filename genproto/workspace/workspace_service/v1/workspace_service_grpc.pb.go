@@ -48,9 +48,11 @@ const (
 type WorkspaceServiceClient interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Long output keeps its head and tail only, so filter it with
-	// `grep`, `head` or `tail`. On timeout, the command and every process it
-	// started are killed.
+	// commands. Output over 32 KiB keeps its head and tail only, so filter it
+	// with `grep`, `head` or `tail`, and read files by range rather than whole.
+	// A truncated output's marker names a file holding all of it: grep that
+	// file rather than rerunning the command. On timeout, the command and every
+	// process it started are killed.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error)
 }
 
@@ -98,9 +100,11 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 type WorkspaceServiceServer interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Long output keeps its head and tail only, so filter it with
-	// `grep`, `head` or `tail`. On timeout, the command and every process it
-	// started are killed.
+	// commands. Output over 32 KiB keeps its head and tail only, so filter it
+	// with `grep`, `head` or `tail`, and read files by range rather than whole.
+	// A truncated output's marker names a file holding all of it: grep that
+	// file rather than rerunning the command. On timeout, the command and every
+	// process it started are killed.
 	Exec(context.Context, *ExecRequest) (*ExecResponse, error)
 }
 

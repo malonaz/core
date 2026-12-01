@@ -92,7 +92,8 @@ export type ExecResponse = Message<"malonaz.workspace.workspace_service.v1.ExecR
   exitCode: number;
 
   /**
-   * The command's combined stdout and stderr, keeping its head and tail when long.
+   * The command's combined stdout and stderr, keeping its head and tail when
+   * long, with a marker naming the file that holds the full output.
    *
    * @generated from field: string output = 2;
    */
@@ -142,9 +143,11 @@ export const WorkspaceService: GenService<{
   /**
    * Run a bash command in a fresh shell in the workspace and return its exit
    * code and combined stdout and stderr. Stdin is empty: never run interactive
-   * commands. Long output keeps its head and tail only, so filter it with
-   * `grep`, `head` or `tail`. On timeout, the command and every process it
-   * started are killed.
+   * commands. Output over 32 KiB keeps its head and tail only, so filter it
+   * with `grep`, `head` or `tail`, and read files by range rather than whole.
+   * A truncated output's marker names a file holding all of it: grep that
+   * file rather than rerunning the command. On timeout, the command and every
+   * process it started are killed.
    *
    * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.Exec
    */

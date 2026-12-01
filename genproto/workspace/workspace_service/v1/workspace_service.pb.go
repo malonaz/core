@@ -121,7 +121,8 @@ type ExecResponse struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The command's exit code. -1 when it was killed.
 	ExitCode int32 `protobuf:"varint,1,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
-	// The command's combined stdout and stderr, keeping its head and tail when long.
+	// The command's combined stdout and stderr, keeping its head and tail when
+	// long, with a marker naming the file that holds the full output.
 	Output string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
 	// If true, the command timed out and was killed.
 	TimedOut      bool `protobuf:"varint,3,opt,name=timed_out,json=timedOut,proto3" json:"timed_out,omitempty"`
@@ -192,7 +193,8 @@ type ExecResponse_builder struct {
 
 	// The command's exit code. -1 when it was killed.
 	ExitCode int32
-	// The command's combined stdout and stderr, keeping its head and tail when long.
+	// The command's combined stdout and stderr, keeping its head and tail when
+	// long, with a marker naming the file that holds the full output.
 	Output string
 	// If true, the command timed out and was killed.
 	TimedOut bool

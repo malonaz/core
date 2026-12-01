@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -82,6 +83,7 @@ func TestExecTerminatedBySignal(t *testing.T) {
 }
 
 func TestExecTruncatesOutput(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
 	service, _ := newTestService(t)
 	execRequest := &pb.ExecRequest{Command: "printf 'HEAD'; head -c 100000 /dev/zero | tr '\\0' x; printf 'TAIL'"}
 	execResponse, err := service.Exec(context.Background(), execRequest)
@@ -90,22 +92,36 @@ func TestExecTruncatesOutput(t *testing.T) {
 	require.True(t, strings.HasPrefix(output, "HEAD"))
 	require.True(t, strings.HasSuffix(output, "TAIL"))
 	// Booleans keep a failure from printing 32 KiB of output.
-	require.True(t, strings.Contains(output, fmt.Sprintf("\n[... %d bytes truncated ...]\n", 100008-outputLimit)))
-	require.Less(t, len(output), outputLimit+100)
+	marker := regexp.MustCompile(`\n\[\.\.\. (\d+) bytes truncated; full output in (\S+) \.\.\.\]\n`).FindStringSubmatch(output)
+	require.Len(t, marker, 3)
+	require.Equal(t, fmt.Sprint(100008-outputLimit), marker[1])
+	require.Less(t, len(output), outputLimit+200)
+
+	// The full output is kept for grepping.
+	content, err := os.ReadFile(marker[2])
+	require.NoError(t, err)
+	require.True(t, string(content) == "HEAD"+strings.Repeat("x", 100000)+"TAIL")
 }
 
 func TestCappedBuffer(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
 	buffer := newCappedBuffer(4)
 	for _, chunk := range []string{"ab", "cdef", "ghijklmnop", "q"} {
 		_, err := buffer.Write([]byte(chunk))
 		require.NoError(t, err)
 	}
-	require.Equal(t, "abcd\n[... 9 bytes truncated ...]\nnopq", buffer.String())
+	require.Equal(t, "abcd\n[... 9 bytes truncated; full output in "+buffer.file.Name()+" ...]\nnopq", buffer.String())
+	require.NoError(t, buffer.Close())
+	content, err := os.ReadFile(buffer.file.Name())
+	require.NoError(t, err)
+	require.Equal(t, "abcdefghijklmnopq", string(content))
 
+	// Output that fits saves no file.
 	buffer = newCappedBuffer(4)
-	_, err := buffer.Write([]byte("abcdefgh"))
+	_, err = buffer.Write([]byte("abcdefgh"))
 	require.NoError(t, err)
 	require.Equal(t, "abcdefgh", buffer.String())
+	require.Nil(t, buffer.file)
 
 	// Invalid UTF-8 is replaced.
 	buffer = newCappedBuffer(4)
