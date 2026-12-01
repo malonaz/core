@@ -1,11 +1,9 @@
 package pbcobra
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -13,7 +11,6 @@ import (
 	"github.com/huandu/xstrings"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/genproto/googleapis/type/decimal"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -43,8 +40,6 @@ var (
 	decimalFullName   = (&decimal.Decimal{}).ProtoReflect().Descriptor().FullName()
 	durationFullName  = (&durationpb.Duration{}).ProtoReflect().Descriptor().FullName()
 	fieldMaskFullName = (&fieldmaskpb.FieldMask{}).ProtoReflect().Descriptor().FullName()
-
-	patternSegmentRegexp = regexp.MustCompile(`\{[^}]+\}`)
 
 	defaultResponseHandler = func(m proto.Message) error {
 		bytes, err := pbutil.JSONMarshalPretty(m)
@@ -775,85 +770,12 @@ func parseScalar(field protoreflect.FieldDescriptor, s string) (protoreflect.Val
 	}
 }
 
-// parentPatternsOf returns the parent name pattern of each of the resource's
-// patterns, i.e. each pattern with the resource's own trailing segments
-// removed. Non-singleton patterns end in "collection/{id}" (two segments);
-// singleton patterns end in a literal segment (one segment).
-func parentPatternsOf(resourceDescriptor *annotations.ResourceDescriptor) []string {
-	seen := map[string]bool{}
-	var parents []string
-	for _, pattern := range resourceDescriptor.GetPattern() {
-		segments := strings.Split(pattern, "/")
-		strip := 2
-		if !strings.HasSuffix(segments[len(segments)-1], "}") {
-			strip = 1
-		}
-		if len(segments) <= strip {
-			continue
-		}
-		parent := strings.Join(segments[:len(segments)-strip], "/")
-		if seen[parent] {
-			continue
-		}
-		seen[parent] = true
-		parents = append(parents, parent)
-	}
-	return parents
-}
-
-// wildcardFormats returns the deduplicated wildcard form of each pattern,
-// with every variable segment replaced by '-'.
-func wildcardFormats(patterns []string) []string {
-	seen := map[string]bool{}
-	var formats []string
-	for _, pattern := range patterns {
-		format := patternSegmentRegexp.ReplaceAllString(pattern, "-")
-		if seen[format] {
-			continue
-		}
-		seen[format] = true
-		formats = append(formats, format)
-	}
-	return formats
-}
-
-// getParentDefault resolves a wildcard default for a parent flag. The parent
-// field may reference the parent resource directly (type) or reference the
-// child resource (child_type), in which case parent patterns are derived from
-// the child's patterns. A default is only returned when it is unambiguous,
-// i.e. a single wildcard format exists across all patterns; otherwise the
-// flag keeps no default and the accepted formats are documented in its help
-// text (via the pbreflection comment augmentation).
-func (b *CommandBuilder) getParentDefault(fieldDescriptor protoreflect.FieldDescriptor) (string, error) {
-	resourceReference, err := pbutil.GetExtension[*annotations.ResourceReference](fieldDescriptor.Options(), annotations.E_ResourceReference)
-	if err != nil {
-		if errors.Is(err, pbutil.ErrExtensionNotFound) {
-			return "", nil
-		}
-		return "", fmt.Errorf("getting resource reference: %w", err)
-	}
-
-	var parentPatterns []string
-	switch {
-	case resourceReference.GetType() != "":
-		resourceDescriptor, err := b.schema.GetResourceDescriptor(resourceReference.GetType())
-		if err != nil {
-			return "", err
-		}
-		parentPatterns = resourceDescriptor.GetPattern()
-	case resourceReference.GetChildType() != "":
-		resourceDescriptor, err := b.schema.GetResourceDescriptor(resourceReference.GetChildType())
-		if err != nil {
-			return "", err
-		}
-		parentPatterns = parentPatternsOf(resourceDescriptor)
-	default:
-		return "", nil
-	}
-
-	formats := wildcardFormats(parentPatterns)
-	if len(formats) != 1 {
-		return "", nil
+// getParentDefault is a parent flag's default: the one wildcard format the parent accepts, if only
+// one; otherwise the formats are documented in the flag's help.
+func (b *CommandBuilder) getParentDefault(field protoreflect.FieldDescriptor) (string, error) {
+	formats, err := b.schema.ParentFormats(field)
+	if err != nil || len(formats) != 1 {
+		return "", err
 	}
 	return formats[0], nil
 }

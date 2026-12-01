@@ -293,30 +293,37 @@ func (s *Schema) fieldDocumentation(field protoreflect.FieldDescriptor, comment 
 	}
 }
 
-// parentFormatsDoc documents the accepted formats of a parent field, covering every pattern of the
-// resource it references: the parent itself (type), or the child whose patterns imply the parent's
-// (child_type).
-func (s *Schema) parentFormatsDoc(field protoreflect.FieldDescriptor) (string, error) {
+// ParentFormats returns the wildcard formats a parent field accepts: every pattern of the resource
+// it references (type), or the parents its child's patterns imply (child_type).
+func (s *Schema) ParentFormats(field protoreflect.FieldDescriptor) ([]string, error) {
 	resourceReference, err := option[*annotations.ResourceReference](field.Options(), annotations.E_ResourceReference)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	var parentPatterns []string
 	switch {
 	case resourceReference.GetType() != "":
 		resourceDescriptor, err := s.GetResourceDescriptor(resourceReference.GetType())
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		parentPatterns = resourceDescriptor.GetPattern()
 	case resourceReference.GetChildType() != "":
 		resourceDescriptor, err := s.GetResourceDescriptor(resourceReference.GetChildType())
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		parentPatterns = parentPatternsOf(resourceDescriptor)
 	}
-	formats := wildcardFormats(parentPatterns)
+	return wildcardFormats(parentPatterns), nil
+}
+
+// parentFormatsDoc documents the formats a parent field accepts.
+func (s *Schema) parentFormatsDoc(field protoreflect.FieldDescriptor) (string, error) {
+	formats, err := s.ParentFormats(field)
+	if err != nil {
+		return "", err
+	}
 	switch len(formats) {
 	case 0:
 		return "", nil
