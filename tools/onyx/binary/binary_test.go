@@ -237,6 +237,15 @@ func TestGenerateAuthentication(t *testing.T) {
 	require.Equal(t, 4, strings.Count(main, "authenticationInterceptor.Stream(),"))
 }
 
+// With the scheduler remote, a server's Operations reads its jobs as the service that created them.
+func TestGenerateAuthenticationRemoteScheduler(t *testing.T) {
+	b, err := load(t, "authentication_remote_scheduler.yaml")
+	require.NoError(t, err)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.Contains(t, string(source), `authenticationInterceptor.Serve("lro-service", longrunningpb.Operations_ServiceDesc.ServiceName)`)
+}
+
 func TestLoadRejectsServerWithoutAuthentication(t *testing.T) {
 	_, err := load(t, "authentication_partial.yaml")
 	require.ErrorContains(t, err, "server b-service does not list INTERCEPTOR_AUTHENTICATION, which every gRPC server of the binary must")
