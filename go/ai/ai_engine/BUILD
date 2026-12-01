@@ -30,7 +30,6 @@ go_library(
         "//malonaz/ai/ai_engine/v1",
         "//malonaz/ai/v1",
         "//third_party/go:google.golang.org__grpc__codes",
-        "//third_party/go:google.golang.org__grpc__reflection",
         "//third_party/go:google.golang.org__grpc__reflection__grpc_reflection_v1",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__reflect__protodesc",

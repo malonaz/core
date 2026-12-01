@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/reflection"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/types/descriptorpb"
@@ -32,8 +31,10 @@ type Opts struct {
 }
 
 type runtime struct {
-	reflectionServerOptions *reflection.ServerOptions
-	files                   []string
+	// schema is built once from local file descriptor sets; otherwise it is resolved over the
+	// reflection client.
+	schema *pbreflection.Schema
+	files  []string
 
 	// Tool schemas are derived from proto descriptors fixed at build time, so an
 	// identical request always yields an identical tool: caching on a
@@ -76,48 +77,41 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		}
 	}
 
-	var reflectionServerOptions *reflection.ServerOptions
+	var schema *pbreflection.Schema
 	if aggregateFileDescriptorSet != nil {
 		files, err := protodesc.NewFiles(aggregateFileDescriptorSet)
 		if err != nil {
 			return nil, fmt.Errorf("building file descriptor registry: %w", err)
 		}
-		types, err := pbreflection.NewTypesFromFiles(files)
-		if err != nil {
-			return nil, fmt.Errorf("new types from files: %w", err)
+		if schema, err = pbreflection.NewSchema(files, serviceNames); err != nil {
+			return nil, err
 		}
-		serviceInfoProvider, err := pbreflection.NewServiceInfoProvider(files, serviceNames)
-		if err != nil {
-			return nil, fmt.Errorf("instantiaing new service info provider: %w", err)
-		}
-		reflectionServerOptions = &reflection.ServerOptions{
-			Services:           serviceInfoProvider,
-			ExtensionResolver:  types,
-			DescriptorResolver: files,
+		if err := schema.Validate(); err != nil {
+			return nil, err
 		}
 	}
 
 	return &runtime{
-		reflectionServerOptions: reflectionServerOptions,
-		files:                   opts.Files,
-		hashToTool:              map[string]*aipb.Tool{},
+		schema:     schema,
+		files:      opts.Files,
+		hashToTool: map[string]*aipb.Tool{},
 	}, nil
 }
 
 func (s *Service) start(ctx context.Context) (func(), error) {
-	if s.reflectionServerOptions != nil && s.serverReflectionClient != nil {
+	if s.schema != nil && s.serverReflectionClient != nil {
 		return nil, fmt.Errorf("cannot use both grpc reflection client and file descriptor set")
 	}
-	if s.reflectionServerOptions == nil && s.serverReflectionClient == nil {
+	if s.schema == nil && s.serverReflectionClient == nil {
 		return nil, fmt.Errorf("must provide either a grpc reflection client or a file descriptor set")
-	}
-	if s.reflectionServerOptions != nil {
-		s.serverReflectionClient = pbreflection.NewServerReflectionClientInProc(*s.reflectionServerOptions)
 	}
 	return func() {}, nil
 }
 
 func (s *Service) getSchema(ctx context.Context) (*pbreflection.Schema, error) {
+	if s.schema != nil {
+		return s.schema, nil
+	}
 	return pbreflection.ResolveSchema(ctx, s.serverReflectionClient,
 		pbreflection.WithMemCache("schema", time.Hour),
 		pbreflection.WithFiles(s.files...),
