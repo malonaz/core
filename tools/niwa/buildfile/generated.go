@@ -9,7 +9,6 @@ import (
 
 // singleFileGenerators are the rule kinds generating one Go file, named as the rule.
 var singleFileGenerators = map[string]bool{
-	"go_copy":          true,
 	"go_template":      true,
 	"onyx_main_src":    true,
 	"onyx_service_src": true,

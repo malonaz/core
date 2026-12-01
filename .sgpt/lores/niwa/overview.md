@@ -48,8 +48,8 @@ Only what niwa cannot derive:
   changed files are written; stale files, BUILD.plz files and empty dirs under each dest are deleted.
 - **A failed codegen build touches no copy.** An unparseable Go file or an import no target builds
   fails `build files` (its package is left unwritten); nothing is dropped silently.
-- **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go` (`go_copy`,
-  `go_template`, `onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
+- **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go`
+  (`go_template`, `onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
   build def generating Go sources is added there.
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so

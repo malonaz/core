@@ -118,9 +118,9 @@ go_test(
 			name: "resolves generated code from plz-out and remapped imports",
 			files: map[string]string{
 				"gen/BUILD": `
-go_copy(
+go_template(
     name = "copied.go",
-    src = "//elsewhere:copied",
+    templates = ["//elsewhere:copied.go.tmpl"],
 )
 
 go_library(
@@ -136,9 +136,9 @@ go_library(
 				"other/other.go":            "package other\n",
 			},
 			want: map[string]string{
-				"gen/BUILD": `go_copy(
+				"gen/BUILD": `go_template(
     name = "copied.go",
-    src = "//elsewhere:copied",
+    templates = ["//elsewhere:copied.go.tmpl"],
 )
 
 go_library(
@@ -200,7 +200,7 @@ go_library(
 		{
 			name: "fails when generated code is missing",
 			files: map[string]string{
-				"gen/BUILD": "go_copy(\n    name = \"copied.go\",\n    src = \"//x\",\n)\n\ngo_library(\n    name = \"gen\",\n    srcs = [\":copied.go\"],\n)\n",
+				"gen/BUILD": "go_template(\n    name = \"copied.go\",\n    templates = [\"//x\"],\n)\n\ngo_library(\n    name = \"gen\",\n    srcs = [\":copied.go\"],\n)\n",
 			},
 			wantErr: "plz-out/gen/gen/copied.go is missing: build the codegen first",
 		},
