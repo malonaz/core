@@ -35,6 +35,26 @@ func TestTurn_InputStartsATurnThatEndsIdle(t *testing.T) {
 	require.Empty(t, getAgent(t, service, agent.Name).QueuedMessages)
 }
 
+func TestTurn_TheSystemMessageNamesTheAgentAndItsUser(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	agent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Instructions: "Be helpful.", Model: testModel})
+	bare := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel})
+	service.aiService.setDefaultGeneration(textGeneration("hi"))
+
+	for _, testAgent := range []*agentpb.Agent{agent, bare} {
+		sendText(t, service, testAgent.Name, "hello")
+		waitForIdle(t, service, testAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	}
+
+	identity := func(agent *agentpb.Agent) string {
+		return "You are the agent " + agent.Name + ", of the user " + user + ": use their names, never a wildcard (-), " +
+			"where a request names a resource of yours or your user's."
+	}
+	require.Equal(t, identity(agent)+"\n\nBe helpful.", service.aiService.messages(agent.Chat)[0].GetBlocks()[0].GetText())
+	require.Equal(t, identity(bare), service.aiService.messages(bare.Chat)[0].GetBlocks()[0].GetText())
+}
+
 func TestTurn_AMessageQueuedDuringAFailedTurnRunsTheNextTurn(t *testing.T) {
 	service := newTestService(t)
 	agent := createTestAgent(t, service)

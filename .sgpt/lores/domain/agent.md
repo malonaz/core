@@ -19,6 +19,9 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
 - `Agent` (`organizations/{o}/users/{u}/agents/{a}`): its owner is in its name; it stores no principal. It holds a
   chat (`malonaz.ai.v1`, its transcript), `state`, `latest_turn` (outcome, error, awaited tool calls),
   `queued_messages`, and `parent_agent`/`root_agent` for sub-agent trees.
+- The chat's system message (`instructions`, written once) opens with the agent's name and its user's
+  (`agentInstructions`), then the spec's instructions: tools take them as parents, and an agent knowing neither guesses
+  `users/-`, which hosts' owner checks refuse.
 
 ## Turns and leases
 
