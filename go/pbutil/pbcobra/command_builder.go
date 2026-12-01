@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -248,12 +249,15 @@ func readJSONRequest(cmd *cobra.Command, request proto.Message) error {
 func (b *CommandBuilder) formatResponseDoc(msg protoreflect.MessageDescriptor) string {
 	var sb strings.Builder
 	sb.WriteString("Response:\n")
-	b.formatMessageFields(&sb, msg, "  ", 0)
+	b.formatMessageFields(&sb, msg, "  ", []protoreflect.FullName{msg.FullName()})
 	return sb.String()
 }
 
-func (b *CommandBuilder) formatMessageFields(sb *strings.Builder, msg protoreflect.MessageDescriptor, indent string, depth int) {
-	if depth > b.maxDepth {
+// formatMessageFields documents the message's fields, expanding message fields except into a message
+// already being expanded: a recursive message's branches would multiply up to maxDepth (72 MB for an
+// AI engine method).
+func (b *CommandBuilder) formatMessageFields(sb *strings.Builder, msg protoreflect.MessageDescriptor, indent string, expanding []protoreflect.FullName) {
+	if len(expanding) > b.maxDepth+1 {
 		return
 	}
 	fields := msg.Fields()
@@ -270,10 +274,10 @@ func (b *CommandBuilder) formatMessageFields(sb *strings.Builder, msg protorefle
 		}
 
 		if field.Kind() == protoreflect.MessageKind && !field.IsList() && !field.IsMap() {
-			switch field.Message().FullName() {
-			case timestampFullName, durationFullName, fieldMaskFullName:
+			switch name := field.Message().FullName(); {
+			case name == timestampFullName, name == durationFullName, name == fieldMaskFullName, slices.Contains(expanding, name):
 			default:
-				b.formatMessageFields(sb, field.Message(), indent+"  ", depth+1)
+				b.formatMessageFields(sb, field.Message(), indent+"  ", append(expanding, name))
 			}
 		}
 	}
