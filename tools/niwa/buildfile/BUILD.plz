@@ -1,0 +1,9 @@
+go_library(
+    name = "buildfile",
+    srcs = ["buildfile.go"],
+    visibility = ["//tools/niwa/..."],
+    deps = [
+        "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)

@@ -1,0 +1,133 @@
+// Package repo is the repository niwa tends: its root, its configuration and its tools.
+package repo
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/mod/modfile"
+
+	"github.com/malonaz/core/tools/niwa/config"
+)
+
+// Repo is a repository and the tools to work on it.
+type Repo struct {
+	// Root is the repository's absolute path.
+	Root string
+	// Module is go.mod's module path.
+	Module string
+	// Config is the repository's niwa.yaml.
+	Config *config.Config
+
+	goTool  string
+	bufTool string
+}
+
+// Open opens the repository at root with the given go and buf binaries.
+func Open(root, goTool, bufTool string) (*Repo, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	goMod, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a Go module root: %w", root, err)
+	}
+	configuration, err := config.Load(root)
+	if err != nil {
+		return nil, err
+	}
+	return &Repo{
+		Root:    root,
+		Module:  modfile.ModulePath(goMod),
+		Config:  configuration,
+		goTool:  absolute(goTool),
+		bufTool: absolute(bufTool),
+	}, nil
+}
+
+// Path joins elements onto the repository's root.
+func (r *Repo) Path(elements ...string) string {
+	return filepath.Join(append([]string{r.Root}, elements...)...)
+}
+
+// Go runs the go tool.
+func (r *Repo) Go(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, r.goTool, args...)
+}
+
+// Gofmt runs the gofmt beside the go tool, so formatting matches the compiler's version.
+func (r *Repo) Gofmt(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, filepath.Join(filepath.Dir(r.goTool), "gofmt"), args...)
+}
+
+// Buf runs buf.
+func (r *Repo) Buf(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, r.bufTool, args...)
+}
+
+// Plz runs please.
+func (r *Repo) Plz(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, "plz", args...)
+}
+
+// Files lists the files git tracks or would track matching the patterns, relative to the root.
+func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) {
+	args := append([]string{"ls-files", "--cached", "--others", "--exclude-standard", "--"}, patterns...)
+	output, err := r.run(ctx, "git", args...)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, file := range strings.Split(string(output), "\n") {
+		// Deleted but not yet staged files are still listed as cached.
+		if _, err := os.Stat(r.Path(file)); file != "" && err == nil {
+			files = append(files, file)
+		}
+	}
+	return files, nil
+}
+
+// run runs a command at the root, returning its stdout or an error carrying its stderr.
+func (r *Repo) run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	var stdout, stderr bytes.Buffer
+	command := exec.CommandContext(ctx, name, args...)
+	command.Dir = r.Root
+	command.Stdout = &stdout
+	command.Stderr = &stderr
+	// Shadow any system go: dependencies resolve with the toolchain we compile with.
+	command.Env = append(os.Environ(), "PATH="+filepath.Dir(r.goTool)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if err := command.Run(); err != nil {
+		// Linters report on stdout, everything else on stderr: the failure carries both.
+		output := strings.TrimSpace(quiet(stderr.String()) + "\n" + stdout.String())
+		return nil, fmt.Errorf("%s %s: %w\n%s", filepath.Base(name), args[0], err, output)
+	}
+	return stdout.Bytes(), nil
+}
+
+// quiet drops go's symlink warnings: app/'s node_modules links are not Go packages.
+func quiet(stderr string) string {
+	var lines []string
+	for _, line := range strings.Split(strings.TrimSpace(stderr), "\n") {
+		if !strings.HasPrefix(line, "warning: ignoring symlink ") {
+			lines = append(lines, line)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// absolute resolves a tool given by path, leaving one looked up on PATH as is.
+func absolute(tool string) string {
+	if !strings.ContainsRune(tool, filepath.Separator) {
+		return tool
+	}
+	if path, err := filepath.Abs(tool); err == nil {
+		return path
+	}
+	return tool
+}

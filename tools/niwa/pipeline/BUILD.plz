@@ -1,0 +1,9 @@
+go_library(
+    name = "pipeline",
+    srcs = ["pipeline.go"],
+    visibility = ["//tools/niwa/..."],
+    deps = [
+        "//third_party/go:golang.org__x__sync__errgroup",
+        "//third_party/go:golang.org__x__term",
+    ],
+)

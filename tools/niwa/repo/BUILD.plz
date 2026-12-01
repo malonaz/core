@@ -1,0 +1,9 @@
+go_library(
+    name = "repo",
+    srcs = ["repo.go"],
+    visibility = ["//tools/niwa/..."],
+    deps = [
+        "//third_party/go:golang.org__x__mod__modfile",
+        "//tools/niwa/config",
+    ],
+)
