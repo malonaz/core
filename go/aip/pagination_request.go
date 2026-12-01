@@ -3,7 +3,6 @@ package aip
 import (
 	"fmt"
 
-	"buf.build/go/protovalidate"
 	"go.einride.tech/aip/pagination"
 	"google.golang.org/protobuf/proto"
 
@@ -33,9 +32,8 @@ func WithSkipPageTokenDecoding() PaginationOpt {
 
 // ////////////////////////////// PARSER //////////////////////////
 type PaginationRequestParser[T paginationRequest] struct {
-	validator protovalidate.Validator
-	options   *aippb.PaginationOptions
-	opts      *paginationOpts
+	options *aippb.PaginationOptions
+	opts    *paginationOpts
 }
 
 // MustNewPaginationRequestParser instantiates a new pagination request parser, panicking on error.
@@ -54,27 +52,16 @@ func NewPaginationRequestParser[T paginationRequest](opts ...PaginationOpt) (*Pa
 		opt(&options)
 	}
 
-	validator, err := protovalidate.New(
-		protovalidate.WithDisableLazy(),
-		protovalidate.WithMessages(&aippb.PaginationOptions{}),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("instantiated validator for pagination request parser: %v", err)
-	}
-
+	// GetMessageOption validates the options.
 	var zero T
 	paginationOptions, err := pbutil.GetMessageOption[*aippb.PaginationOptions](zero, aippb.E_Pagination)
 	if err != nil {
 		return nil, fmt.Errorf("getting message options: %v", err)
 	}
-	if err := validator.Validate(paginationOptions); err != nil {
-		return nil, fmt.Errorf("validating options: %v", err)
-	}
 
 	return &PaginationRequestParser[T]{
-		validator: validator,
-		options:   paginationOptions,
-		opts:      &options,
+		options: paginationOptions,
+		opts:    &options,
 	}, nil
 }
 
