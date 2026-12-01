@@ -1,0 +1,100 @@
+package codegen
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/tools/niwa/repo"
+)
+
+func TestAttribute(t *testing.T) {
+	genproto := destination{stripPrefix: "proto", dir: "genproto"}
+	nameToTarget := map[string]*target{
+		"//proto/v1:_v1#protoc_go": {Labels: []string{"codegen", "copy_generated_code:proto:genproto"}, OutputDirs: []string{"out_dir/**"}},
+		"//proto/v1:_v1#protoc_js": {Labels: []string{"codegen", "copy_generated_code:proto:genproto"}, OutputDirs: []string{"out_dir/**"}},
+		"//proto/v1:handwritten":   {Labels: []string{"codegen", "copy_generated_code:proto:genproto"}, Outs: []string{"extra.go"}},
+		"//cmd/server:main.go":     {Labels: []string{"codegen", "copy_generated_code::"}, Outs: []string{"main.go"}},
+		"//cmd/server:descriptor":  {Labels: []string{"codegen"}, OutputDirs: []string{"out_dir/**"}},
+		"//cmd/server:k8s":         {Labels: []string{"codegen"}, Outs: []string{"k8s.yaml"}},
+	}
+	outputs := []string{
+		"plz-out/gen/proto/v1/a.pb.go",
+		"plz-out/gen/proto/v1/a_pb.ts",
+		"plz-out/gen/proto/v1/extra.go",
+		"plz-out/gen/cmd/server/main.go",
+		"plz-out/gen/cmd/server/descriptor.pb",
+		"plz-out/gen/cmd/server/k8s.yaml",
+	}
+
+	outputToDestination, err := attribute(nameToTarget, outputs)
+	require.NoError(t, err)
+	require.Equal(t, map[string]destination{
+		"plz-out/gen/proto/v1/a.pb.go":   genproto,
+		"plz-out/gen/proto/v1/a_pb.ts":   genproto,
+		"plz-out/gen/proto/v1/extra.go":  genproto,
+		"plz-out/gen/cmd/server/main.go": {dir: "."},
+	}, outputToDestination)
+}
+
+func TestAttributeAmbiguous(t *testing.T) {
+	nameToTarget := map[string]*target{
+		"//proto/v1:go": {Labels: []string{"copy_generated_code:proto:genproto"}, OutputDirs: []string{"out_dir/**"}},
+		"//proto/v1:js": {Labels: []string{"copy_generated_code:proto:gents"}, OutputDirs: []string{"out_dir/**"}},
+	}
+	_, err := attribute(nameToTarget, nil)
+	require.Error(t, err)
+}
+
+func TestSync(t *testing.T) {
+	root := t.TempDir()
+	write := func(file, content string) {
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(root, file)), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, file), []byte(content), 0o644))
+	}
+	write("plz-out/gen/proto/v1/a.pb.go", "a")
+	write("plz-out/gen/proto/v1/b.pb.go", "b")
+	write("plz-out/gen/app/generated/aip/index.ts", "index")
+	write("plz-out/gen/cmd/server/main.go", "main")
+	write("genproto/v1/a.pb.go", "a")
+	write("genproto/v1/b.pb.go", "stale content")
+	write("genproto/v1/BUILD.plz", "kept beside copies")
+	write("genproto/v1/removed.pb.go", "gone")
+	write("genproto/old/BUILD.plz", "gone with its directory")
+	write("genproto/old/deep/removed.pb.go", "gone")
+	write("cmd/server/main.go", "old main")
+	write("cmd/server/server.go", "not a copy")
+	r := &repo.Repo{Root: root}
+
+	outputToDestination := map[string]destination{
+		"plz-out/gen/proto/v1/a.pb.go":   {stripPrefix: "proto", dir: "genproto"},
+		"plz-out/gen/proto/v1/b.pb.go":   {stripPrefix: "proto", dir: "genproto"},
+		"plz-out/gen/app/generated/aip":  {stripPrefix: "app/generated/aip", dir: "gents/aip"},
+		"plz-out/gen/cmd/server/main.go": {dir: "."},
+	}
+	fileToSource, err := plan(r, outputToDestination)
+	require.NoError(t, err)
+	summary, err := sync(context.Background(), r, []string{".", "genproto", "gents", "gents/aip"}, fileToSource)
+	require.NoError(t, err)
+	require.Equal(t, ". 1 files, 1 written; genproto 2 files, 1 written, 3 deleted; gents 1 files, 1 written", summary)
+
+	for file, content := range map[string]string{
+		"genproto/v1/a.pb.go":   "a",
+		"genproto/v1/b.pb.go":   "b",
+		"genproto/v1/BUILD.plz": "kept beside copies",
+		"gents/aip/index.ts":    "index",
+		"cmd/server/main.go":    "main",
+		"cmd/server/server.go":  "not a copy",
+	} {
+		actual, err := os.ReadFile(filepath.Join(root, file))
+		require.NoError(t, err, file)
+		require.Equal(t, content, string(actual), file)
+	}
+	for _, file := range []string{"genproto/v1/removed.pb.go", "genproto/old"} {
+		_, err := os.Stat(filepath.Join(root, file))
+		require.ErrorIs(t, err, os.ErrNotExist, file)
+	}
+}

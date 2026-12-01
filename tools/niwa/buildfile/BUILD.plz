@@ -1,0 +1,33 @@
+go_library(
+    name = "buildfile",
+    srcs = [
+        "buildfile.go",
+        "generated.go",
+        "label.go",
+        "resolve.go",
+        "source.go",
+        "tree.go",
+        "update.go",
+    ],
+    visibility = ["//tools/niwa/..."],
+    deps = [
+        "//third_party/go:github.com__bazelbuild__buildtools__build",
+        "//third_party/go:golang.org__x__sync__errgroup",
+        "//tools/niwa/gomod",
+        "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = [
+        "buildfile_test.go",
+        "resolve_test.go",
+        "source_test.go",
+    ],
+    deps = [
+        ":buildfile",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)

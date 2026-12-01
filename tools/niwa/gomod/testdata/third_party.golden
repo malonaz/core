@@ -1,0 +1,122 @@
+config_setting(
+    name = "__config_linux_amd64",
+    values = {
+        "os": "linux",
+        "cpu": "amd64",
+    },
+)
+
+config_setting(
+    name = "__config_darwin_amd64",
+    values = {
+        "os": "darwin",
+        "cpu": "amd64",
+    },
+)
+
+config_setting(
+    name = "__config_linux_arm64",
+    values = {
+        "os": "linux",
+        "cpu": "arm64",
+    },
+)
+
+config_setting(
+    name = "__config_darwin_arm64",
+    values = {
+        "os": "darwin",
+        "cpu": "arm64",
+    },
+)
+
+go_mod_download(
+    name = "example.com__a",
+    _tag = "download",
+    module = "example.com/a",
+    version = "v1.0.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "example.com__a",
+    download = ":_example.com__a#download",
+    install = ["."],
+    module = "example.com/a",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":example.com__a__internal",
+        "//third_party/proto:p",
+    ] + select({
+        ":__config_darwin_amd64": [":example.com__a__cpu"],
+        ":__config_darwin_arm64": [],
+        ":__config_linux_amd64": [
+            ":example.com__a__cpu",
+            ":example.com__a__unixonly",
+        ],
+        ":__config_linux_arm64": [":example.com__a__unixonly"],
+        "default": [],
+    }),
+)
+
+if is_platform(
+    arch = ["amd64"],
+    os = [
+        "darwin",
+        "linux",
+    ],
+):
+    go_module(name = "example.com__a__cpu", download = ":_example.com__a#download", install = ["cpu"], module = "example.com/a", visibility = ["PUBLIC"], deps = [])
+
+go_module(
+    name = "example.com__a__internal",
+    download = ":_example.com__a#download",
+    install = ["internal"],
+    module = "example.com/a",
+    visibility = ["PUBLIC"],
+    deps = [":example.com__c"],
+)
+
+if is_platform(
+    arch = [
+        "amd64",
+        "arm64",
+    ],
+    os = ["linux"],
+):
+    go_module(name = "example.com__a__unixonly", download = ":_example.com__a#download", install = ["unixonly"], module = "example.com/a", visibility = ["PUBLIC"], deps = select({":__config_darwin_amd64": [], ":__config_darwin_arm64": [], ":__config_linux_amd64": [":example.com__c"], ":__config_linux_arm64": [":example.com__c"], "default": []}))
+
+go_mod_download(
+    name = "example.com__c",
+    _tag = "download",
+    module = "example.com/c-fork",
+    patch = ["//third_party/go/patches:c.patch"],
+    version = "v0.2.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "example.com__c",
+    download = ":_example.com__c#download",
+    install = ["."],
+    module = "example.com/c",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "example.com__proto",
+    _tag = "download",
+    module = "example.com/proto",
+    version = "v1.0.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "example.com__proto__p",
+    download = ":_example.com__proto#download",
+    install = ["p"],
+    module = "example.com/proto",
+    visibility = ["PUBLIC"],
+    deps = [],
+)

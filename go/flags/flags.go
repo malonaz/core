@@ -42,8 +42,9 @@ const (
 	Default = goflags.Default
 )
 
+// Parse parses the program's arguments into opts.
 func Parse(opts any, options ...Options) error {
-	return ParseArgs(opts, os.Args, options...)
+	return ParseArgs(opts, os.Args[1:], options...)
 }
 
 // ParseArgs parses the given args into opts.
@@ -71,7 +72,7 @@ func ParseWithDefaults(opts any, longNameToDefault map[string]string, options ..
 		}
 		option.Default = []string{value}
 	}
-	_, err := parser.ParseArgs(os.Args)
+	_, err := parser.ParseArgs(os.Args[1:])
 	return err
 }
 

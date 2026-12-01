@@ -158,12 +158,16 @@ DefaultValue = //tools/proto:protoc-gen-grpc-python-dep
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; ALIASES ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [alias "tidy"]
-desc = Tidy generates build targets for dependencies and makes sure that BUILD files are up-to-date.
-cmd = run //tools/tidy
+desc = Tidy go.mod and the third-party Go rules, then lint.
+cmd = run //tools/niwa:tidy
 
 [alias "lint"]
-desc = Tidy generates build targets for dependencies and makes sure that BUILD files are up-to-date.
-cmd = run //tools/tidy:lint
+desc = Sync generated code, BUILD deps and formatting, then lint.
+cmd = run //tools/niwa:lint
+
+[alias "codegen"]
+desc = Build the generated code and sync its committed copies.
+cmd = run //tools/niwa:codegen
 
 [alias "bump"]
 desc = Tidy generates build targets for dependencies and makes sure that BUILD files are up-to-date.

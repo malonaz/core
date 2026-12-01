@@ -1,0 +1,54 @@
+go_binary(
+    name = "niwa",
+    srcs = ["main.go"],
+    visibility = ["PUBLIC"],
+    deps = [
+        "//go/flags",
+        "//tools/niwa/buildfile",
+        "//tools/niwa/codegen",
+        "//tools/niwa/format",
+        "//tools/niwa/gomod",
+        "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+BUF_VERSION = "v1.59.0"
+
+genrule(
+    name = "buf",
+    out = "buf",
+    binary = True,
+    cmd = [
+        f'''
+        ARCH_FINAL=$(if [ "$ARCH" == "amd64" ]; then echo $XARCH; else echo $ARCH; fi)
+        curl -L https://github.com/bufbuild/buf/releases/download/{BUF_VERSION}/buf-{CONFIG.OS}-$ARCH_FINAL -o $OUT
+        ''',
+    ],
+    visibility = ["PUBLIC"],
+)
+
+export_file(
+    name = "buf.yaml",
+    src = "buf.yaml",
+)
+
+def niwa_command(name):
+    sh_cmd(
+        name = name,
+        cmd = f"$(out_exe :niwa) --go $(out_exe //tools/go:toolchain|go) --buf $(out_exe :buf) --buf-config $(out_location :buf.yaml) {name} \\$@",
+        # data, not deps: a remote `plz run` downloads only a script's data.
+        data = [
+            ":buf",
+            ":buf.yaml",
+            ":niwa",
+            "//tools/go:toolchain",
+        ],
+        visibility = ["PUBLIC"],
+    )
+
+niwa_command("lint")
+
+niwa_command("tidy")
+
+niwa_command("codegen")

@@ -218,12 +218,9 @@ A binary running one service is that service's `deployment`: a MainManifest
 inside its `manifest.yaml`, whose servers default to that service (`http: {}`,
 `processor: {}`, a grpc service with no `manifest`). `binary` on the
 package's `onyx_manifest` declares the binary's generated main and what
-deploys it. Only the `go_binary` stays in the BUILD file, so wollemi manages
-its deps: `.wollemi.json`'s `codegen_macro_formatting`
-(`{"onyx_manifest": "{{ binary }}_main.go"}`, read by core's wollemi patch;
-`{{ attr }}` is the call's argument, and a call without it generates no file)
-tells it the macro's hidden `:<binary>_main.go` generates that file, whose
-imports it reads from `plz-out/gen`:
+deploys it. Only the `go_binary` stays in the BUILD file, so niwa manages
+its deps: it knows the macro's hidden `:<binary>_main.go` generates that file
+(none without `binary`), and reads its imports from `plz-out/gen`:
 
 ```yaml
 # manifest.yaml
@@ -252,8 +249,8 @@ makes `:<name>_main.go` (left in plz-out), `:<name>_k8s` (`onyx_k8s`),
 `:<name>_image` (a `crane_image` of the binary in `/app`, `cmd ./<name>`,
 uid 10001 as the Deployment runs) and `:<name>_local`
 (`plz run :<name> -- <args>`), the last two only for a binary that is not
-`test_only`. `.wollemi.json` maps `onyx_manifest` to `{{ binary }}_main.go`
-so wollemi resolves the go_binary's deps. The image and local run
+`test_only`. niwa resolves the go_binary's deps from the generated main.
+The image and local run
 default from the core plugin's config, set once per repo:
 
 | `OnyxBaseImage` | distroless static, linux/amd64 | `base_image` |
@@ -304,7 +301,7 @@ in BUILD, `:service.tmpl.go` in the `go_library` srcs → add it to a binary.
 and proto library named).
 Then a `go_binary` with `:<name>_main.go` and, when `setup: true`, a
 `setup(ctx) error` in the package → deps on every package the generated file
-imports (wollemi adds them).
+imports (niwa adds them).
 
 ## Traps
 

@@ -1,0 +1,6 @@
+go_library(
+    name = "config",
+    srcs = ["config.go"],
+    visibility = ["//tools/niwa/..."],
+    deps = ["//third_party/go:gopkg.in__yaml.v3"],
+)

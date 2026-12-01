@@ -19,9 +19,9 @@ def onyx_manifest(
     Every label in `deps` that the manifest names is rewritten to `//label(files...)`, which onyx
     reads back to find the manifests, protos and packages the label produces.
 
-    `binary` is a go_binary in this package, left in the BUILD file for wollemi to manage, with
-    `:<binary>_main.go` in its srcs (.wollemi.json's `codegen_macro_formatting` maps onyx_manifest
-    to that file). It runs the manifest: a MainManifest, or a ServiceManifest's `deployment`.
+    `binary` is a go_binary in this package, left in the BUILD file for niwa to manage, with
+    `:<binary>_main.go` in its srcs (niwa knows the macro generates that file). It runs the
+    manifest: a MainManifest, or a ServiceManifest's `deployment`.
 
       :<binary>_main.go   onyx_main_src
       :<binary>_k8s       onyx_k8s

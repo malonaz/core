@@ -1,0 +1,56 @@
+---
+title: niwa — tidy, lint and codegen
+description: How `plz tidy`, `plz lint` and `plz codegen` work in core and its importers through tools/niwa — the pipeline and its tasks, niwa.yaml, what niwa sees (git's view), the copy label contract, the codegen label, the generated rules niwa knows, `# keep`, and the failure rules.
+labels:
+    lang: go
+    repo: core
+    topic: build, tooling
+---
+
+# niwa
+
+`tools/niwa` keeps a repository's derived files in step: the third-party Go rules, the srcs and deps
+of every Go rule, the committed copies of generated code, and the formatting of Go and protos. Core
+and every importer run the same binary (importers alias `run ///core//tools/niwa:{tidy,lint,codegen}`).
+
+| Command | Tasks |
+|---|---|
+| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint`), alongside niwa.yaml's lint commands |
+| `plz tidy` | lint, with `go mod tidy` → `go modules` after `copy` |
+| `plz codegen` | `codegen` → `copy` |
+
+Codegen builds the formatted protos, and buf lint resolves imports from its outputs. Tidy resolves modules after the copy so committed generated code (onyx mains importing a new core
+package after a bump) counts in one run. The flip side: after bumping the module of a plugin the
+repository builds itself, codegen ran with the old one; lint once more. Each task prints one line as
+it finishes. A failure stops its own sequence, never independent tasks.
+
+## niwa.yaml (repo root)
+Only what niwa cannot derive:
+- `go.third_party` (default `third_party/go`): where `go modules` writes one `go_module` per imported
+  third-party package. Generated: never edit it by hand.
+- `go.remap`: import prefixes rewritten before resolving, for generated code imported from its
+  committed copy (`…/genproto` → where it is built).
+- `go.imports`: import paths no go.mod module builds (protos compiled under `third_party/proto`).
+- `go.patches`: module path → patch targets.
+- `lint.commands`: name → shell command, run alongside the lint (e.g. biome).
+
+## Rules worth knowing
+- **niwa only sees what git would track** (`git ls-files`, ignored files excluded): `.gitignore` is
+  the one ignore list. `go mod tidy` and `go list` walk the tree themselves: keep big untracked trees
+  out with go.mod's `ignore` directive (`ignore node_modules`).
+- **The import index is the third-party BUILD file itself** (+ `go.imports`); there is no handoff
+  file. A tidy is never needed before a lint.
+- **`codegen` builds every target labelled `codegen`, hidden ones included, in one plz build**, and
+  `build files` reads generated Go from plz-out/gen. Anything lint needs materialised (e.g. third-party
+  `.proto` files buf resolves imports from, on remote-build runners) is labelled `codegen` too.
+- **Copies follow `copy_generated_code:{strip_prefix}:{dest_dir}` labels.** A declared output belongs
+  to its own target; outputs of output-dir-only targets to the nearest such target above them. Only
+  changed files are written; stale files, BUILD.plz files and empty dirs under each dest are deleted.
+- **A failed codegen build touches no copy.** An unparseable Go file or an import no target builds
+  fails `build files` (its package is left unwritten); nothing is dropped silently.
+- **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go` (`go_copy`,
+  `go_template`, `onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
+  build def generating Go sources is added there.
+- **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
+- `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
+  `go mod tidy` keeps them in go.mod.
