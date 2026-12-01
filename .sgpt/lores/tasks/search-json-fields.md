@@ -60,4 +60,4 @@ Read `lores/aip/search` first — it describes the existing framework end to end
    metadata match, metadata no-match, casing assertion, validation error cases
    exercised at codegen level where practical.
 4. Update `lores/aip/search` (JSON paths paragraph).
-5. `plz run //tools/niwa:lint` clean; `plz test //go/aip:test //go/test/library/... //tools/...` green.
+5. `plz lint` clean; `plz test //go/aip:test //go/test/library/... //tools/...` green.

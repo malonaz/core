@@ -46,6 +46,8 @@ updated whenever a lore is added, renamed, or removed.
   authentication (v1 deleted): the Session (principal, actor, caller, grants, client), configuration, the
   decision, scoped grants (resources derived from the AIP shape, failing closed), every edge outcome, what each call logs, the server token between
   servers, adopting it through onyx, what is not built yet.
+- `lores/niwa/overview` — `plz tidy`/`lint`/`codegen` through tools/niwa: the tasks, niwa.yaml,
+  git's view, the copy label contract, the `codegen` label, known generated-Go rules, `# keep`.
 - `lores/onyx/overview` — onyx: ServiceManifest/MainManifest (malonaz/onyx/v1),
   dependency and server kinds, build rules, generated flag namespaces,
   add-a-service / add-a-binary checklists, YAML traps.
