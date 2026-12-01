@@ -136,6 +136,9 @@ export const ExecResponseSchema: GenMessage<ExecResponse, {validType: ExecRespon
  *   once before writing (e.g. `assert s.count(old) == 1`).
  * - The workspace's secrets are env vars on every command: use them by
  *   name, never print their values.
+ * - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
+ *   through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
+ *   rather than probing the environment first.
  *
  * @generated from service malonaz.workspace.workspace_service.v1.WorkspaceService
  */

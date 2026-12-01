@@ -47,7 +47,10 @@ const (
 //
 // Decide first whether a task needs a shell at all: one that needs none
 // starts no workspace. Otherwise choose its mounts when creating it, since
-// changing them later restarts its pod and wipes `/tmp`:
+// changing them later restarts its pod and wipes `/tmp`. Where the server in
+// front lays out a request naming no mounts (agents' does), name none: it
+// creates a LOCAL filesystem for the task at `/workspace` and mounts the
+// SHARED one at `/shared/me`, the usual layout in one call. Otherwise:
 //
 //   - Always mount the user's SHARED filesystem (ListFilesystems) read-write
 //     at `/shared/me`, even if the task may never use it: it costs nothing to
@@ -268,7 +271,10 @@ func (c *workspaceManagerServiceClient) SnapshotWorkspace(ctx context.Context, i
 //
 // Decide first whether a task needs a shell at all: one that needs none
 // starts no workspace. Otherwise choose its mounts when creating it, since
-// changing them later restarts its pod and wipes `/tmp`:
+// changing them later restarts its pod and wipes `/tmp`. Where the server in
+// front lays out a request naming no mounts (agents' does), name none: it
+// creates a LOCAL filesystem for the task at `/workspace` and mounts the
+// SHARED one at `/shared/me`, the usual layout in one call. Otherwise:
 //
 //   - Always mount the user's SHARED filesystem (ListFilesystems) read-write
 //     at `/shared/me`, even if the task may never use it: it costs nothing to

@@ -45,6 +45,9 @@ const (
 //     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
+//   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
+//     through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
+//     rather than probing the environment first.
 type WorkspaceServiceClient interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
@@ -97,6 +100,9 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 //     once before writing (e.g. `assert s.count(old) == 1`).
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
+//   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
+//     through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
+//     rather than probing the environment first.
 type WorkspaceServiceServer interface {
 	// Run a bash command in a fresh shell in the workspace and return its exit
 	// code and combined stdout and stderr. Stdin is empty: never run interactive
