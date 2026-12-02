@@ -1,6 +1,6 @@
 ---
 title: 'agent: the AgentService (go/ai/agent_service)'
-description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
+description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), titles generated for untitled agents, turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
 labels:
     repo: core
     topic: agent, ai
@@ -19,6 +19,14 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
 - `Agent` (`organizations/{o}/users/{u}/agents/{a}`): its owner is in its name; it stores no principal. It holds a
   chat (`malonaz.ai.v1`, its transcript), `state`, `latest_turn` (outcome, error, awaited tool calls),
   `queued_messages`, and `parent_agent`/`root_agent` for sub-agent trees.
+- Titles: an agent created without one (create_agents requires one, CreateAgent does not) is titled from the first
+  messages delivered to its empty chat (`title.go`), in the background and best-effort: failures are only logged,
+  never the turn's, bounded by `titleTimeout` and cut by draining. The queued message's own text (no sender header),
+  capped, goes to `AiService.GenerateMessage` with the agent's `spec.model` at REASONING_EFFORT_LOW as the owner (the
+  host's rule must allow it, as for StreamGenerateMessage), in a scratch chat of the owner labelled
+  `agent.ai.malonaz.com/agent` and `agent.ai.malonaz.com/purpose=title` (request id from the agent's name: a replay
+  reuses it). The title lands only if the agent is still untitled (a rename meanwhile wins), then on its chat
+  (`UpdateChat`, mask `title`). Agents whose spec has no model are skipped.
 - The chat's system message (`instructions`, written once) opens with the agent's name and its user's
   (`agentInstructions`), then the spec's instructions: tools take them as parents, and an agent knowing neither guesses
   `users/-`, which hosts' owner checks refuse.
