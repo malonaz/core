@@ -30,14 +30,19 @@ func TestAttribute(t *testing.T) {
 		"plz-out/gen/cmd/server/k8s.yaml",
 	}
 
-	outputToDestination, err := attribute(nameToTarget, outputs)
+	index, err := newIndex(nameToTarget)
 	require.NoError(t, err)
 	require.Equal(t, map[string]destination{
 		"plz-out/gen/proto/v1/a.pb.go":   genproto,
 		"plz-out/gen/proto/v1/a_pb.ts":   genproto,
 		"plz-out/gen/proto/v1/extra.go":  genproto,
 		"plz-out/gen/cmd/server/main.go": {dir: "."},
-	}, outputToDestination)
+	}, attribute(index, outputs))
+
+	generated := &Codegen{index: index}
+	require.Equal(t, "genproto/v1/a.pb.go", generated.Source("plz-out/gen/proto/v1/a.pb.go"))
+	require.Equal(t, "cmd/server/main.go", generated.Source("plz-out/gen/cmd/server/main.go"))
+	require.Equal(t, "plz-out/gen/cmd/server/descriptor.pb", generated.Source("plz-out/gen/cmd/server/descriptor.pb"), "copied nowhere")
 }
 
 func TestAttributeAmbiguous(t *testing.T) {
@@ -45,11 +50,17 @@ func TestAttributeAmbiguous(t *testing.T) {
 		"//proto/v1:go": {Labels: []string{"copy_generated_code:proto:genproto"}, OutputDirs: []string{"out_dir/**"}},
 		"//proto/v1:js": {Labels: []string{"copy_generated_code:proto:gents"}, OutputDirs: []string{"out_dir/**"}},
 	}
-	_, err := attribute(nameToTarget, nil)
+	_, err := newIndex(nameToTarget)
 	require.Error(t, err)
 }
 
 func TestSync(t *testing.T) {
+	for _, deleteStale := range []bool{true, false} {
+		t.Run(map[bool]string{true: "full", false: "partial"}[deleteStale], func(t *testing.T) { testSync(t, deleteStale) })
+	}
+}
+
+func testSync(t *testing.T, deleteStale bool) {
 	root := t.TempDir()
 	write := func(file, content string) {
 		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(root, file)), 0o755))
@@ -77,8 +88,15 @@ func TestSync(t *testing.T) {
 	}
 	fileToSource, err := plan(r, outputToDestination)
 	require.NoError(t, err)
-	summary, err := sync(context.Background(), r, []string{".", "genproto", "gents", "gents/aip"}, fileToSource)
+	summary, err := sync(context.Background(), r, []string{".", "genproto", "gents", "gents/aip"}, fileToSource, deleteStale)
 	require.NoError(t, err)
+	if !deleteStale {
+		// A partial build does not know every copy: stale ones stay.
+		require.Equal(t, ". 1 files, 1 written; genproto 2 files, 1 written; gents 1 files, 1 written", summary)
+		_, err := os.Stat(filepath.Join(root, "genproto/v1/removed.pb.go"))
+		require.NoError(t, err)
+		return
+	}
 	require.Equal(t, ". 1 files, 1 written; genproto 2 files, 1 written, 3 deleted; gents 1 files, 1 written", summary)
 
 	for file, content := range map[string]string{

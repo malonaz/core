@@ -22,6 +22,8 @@ func TestUpdate(t *testing.T) {
 	tests := []struct {
 		name  string
 		files map[string]string
+		// source maps a generated file to where it is read from, when not plz-out.
+		source map[string]string
 		// want holds the BUILD files afterwards, "" for one deleted.
 		want    map[string]string
 		wantErr string
@@ -198,6 +200,17 @@ go_library(
 			},
 		},
 		{
+			name: "resolves generated code from its copy when plz-out lacks it",
+			files: map[string]string{
+				"gen/BUILD":     "onyx_service_src(\n    name = \"copied.go\",\n    manifest = \"//x\",\n)\n\ngo_library(\n    name = \"gen\",\n    srcs = [\":copied.go\"],\n)\n",
+				"gen/copied.go": "package gen\n\nimport \"github.com/stretchr/testify/require\"\n",
+			},
+			source: map[string]string{"plz-out/gen/gen/copied.go": "gen/copied.go"},
+			want: map[string]string{
+				"gen/BUILD": "onyx_service_src(\n    name = \"copied.go\",\n    manifest = \"//x\",\n)\n\ngo_library(\n    name = \"gen\",\n    srcs = [\":copied.go\"],\n    deps = [\"//third_party/go:github.com__stretchr__testify__require\"],\n)\n",
+			},
+		},
+		{
 			name: "fails when generated code is missing",
 			files: map[string]string{
 				"gen/BUILD": "onyx_service_src(\n    name = \"copied.go\",\n    manifest = \"//x\",\n)\n\ngo_library(\n    name = \"gen\",\n    srcs = [\":copied.go\"],\n)\n",
@@ -237,6 +250,12 @@ go_library(
 				remap:              map[string]string{"example.com/repo/genproto": "example.com/repo"},
 				importPathToTarget: index,
 				dirToPkg:           dirToPkg,
+				source: func(generated string) string {
+					if copy, ok := test.source[generated]; ok {
+						return copy
+					}
+					return generated
+				},
 			}
 			_, err = update(context.Background(), root, resolver)
 			if test.wantErr != "" {

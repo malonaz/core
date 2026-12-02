@@ -30,23 +30,15 @@ type source struct {
 func plan(r *repo.Repo, outputToDestination map[string]destination) (map[string]source, error) {
 	fileToSource := map[string]source{}
 	for output, destination := range outputToDestination {
-		relative := strings.TrimPrefix(output, genDir+"/")
-		if relative == destination.stripPrefix {
-			relative = ""
-		} else if destination.stripPrefix != "" {
-			relative = strings.TrimPrefix(relative, destination.stripPrefix+"/")
-		}
 		info, err := os.Stat(r.Path(output))
 		if err != nil {
 			return nil, err
 		}
 		if !info.IsDir() {
-			if relative == "" {
-				relative = path.Base(output)
-			}
-			fileToSource[path.Join(destination.dir, relative)] = source{output: output, directory: destination.dir}
+			fileToSource[destination.copy(output)] = source{output: output, directory: destination.dir}
 			continue
 		}
+		relative := destination.relative(output)
 		err = filepath.WalkDir(r.Path(output), func(file string, entry fs.DirEntry, err error) error {
 			if err != nil || !entry.Type().IsRegular() {
 				return err
@@ -70,10 +62,10 @@ type tally struct {
 	deleted int
 }
 
-// sync writes the copies that changed, then deletes from each destination directory what is no longer
-// copied there. A directory nested in another is tallied and cleaned as part of it; the repository
-// root (.) is never cleaned.
-func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource map[string]source) (string, error) {
+// sync writes the copies that changed then, with deleteStale set, deletes from each destination directory
+// what is no longer copied there. A directory nested in another is tallied and cleaned as part of it;
+// the repository root (.) is never cleaned.
+func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource map[string]source, deleteStale bool) (string, error) {
 	directoryToRoot := roots(directories)
 	rootToTally := map[string]*tally{}
 	for _, root := range directoryToRoot {
@@ -105,7 +97,7 @@ func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource 
 		activeDirectorySet[path.Dir(file)] = true
 	}
 	for root, tally := range rootToTally {
-		if root == "." {
+		if root == "." || !deleteStale {
 			continue
 		}
 		deleted, err := clean(r, root, fileToSource, activeDirectorySet)

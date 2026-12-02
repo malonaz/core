@@ -34,6 +34,27 @@ type destination struct {
 	dir         string
 }
 
+// copy is where output, a file below genDir, is copied.
+func (d destination) copy(output string) string {
+	relative := d.relative(output)
+	if relative == "" {
+		relative = path.Base(output)
+	}
+	return path.Join(d.dir, relative)
+}
+
+// relative is output's path below genDir, less the strip prefix: empty when it is the prefix.
+func (d destination) relative(output string) string {
+	relative := strings.TrimPrefix(output, genDir+"/")
+	if relative == d.stripPrefix {
+		return ""
+	}
+	if d.stripPrefix != "" {
+		relative = strings.TrimPrefix(relative, d.stripPrefix+"/")
+	}
+	return relative
+}
+
 // destination reads the target's copy label, if it has one.
 func (t *target) destination() (destination, bool) {
 	for _, label := range t.Labels {
@@ -81,40 +102,83 @@ func build(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) (
 	return outputs, nil
 }
 
-// attribute finds the destination of each copied output. Declared outputs are their target's; an
-// output_dirs target's outputs are only known once built, so they are the package's that declares
-// output_dirs, the closest one above them.
-func attribute(nameToTarget map[string]*target, outputs []string) (map[string]destination, error) {
-	outputToTarget := map[string]*target{}
-	directoryToTarget := map[string]*target{}
+// index finds the target owning each output. Declared outputs are their target's; an output_dirs
+// target's outputs are only known once built, so they are the package's that declares output_dirs,
+// the closest one above them.
+type index struct {
+	outputToTarget    map[string]*target
+	directoryToTarget map[string]*target
+}
+
+func newIndex(nameToTarget map[string]*target) (*index, error) {
+	i := &index{outputToTarget: map[string]*target{}, directoryToTarget: map[string]*target{}}
 	for name, target := range nameToTarget {
 		directory := packageDirectory(name)
 		for _, out := range target.Outs {
-			outputToTarget[path.Join(directory, out)] = target
+			i.outputToTarget[path.Join(directory, out)] = target
 		}
 		if len(target.OutputDirs) == 0 {
 			continue
 		}
-		if other, ok := directoryToTarget[directory]; ok && !sameDestination(target, other) {
+		if other, ok := i.directoryToTarget[directory]; ok && !sameDestination(target, other) {
 			return nil, fmt.Errorf("%s: output_dirs targets of one package must share their %s label", name, copyLabel)
 		}
-		directoryToTarget[directory] = target
+		i.directoryToTarget[directory] = target
 	}
+	return i, nil
+}
 
+// destination is where output, a path below genDir, is copied, if anywhere.
+func (i *index) destination(output string) (destination, bool) {
+	owner, ok := i.outputToTarget[output]
+	for directory := path.Dir(output); !ok && strings.HasPrefix(directory, genDir); directory = path.Dir(directory) {
+		owner, ok = i.directoryToTarget[directory]
+	}
+	if !ok {
+		return destination{}, false
+	}
+	return owner.destination()
+}
+
+// attribute finds the destination of each copied output.
+func attribute(index *index, outputs []string) map[string]destination {
 	outputToDestination := map[string]destination{}
 	for _, output := range outputs {
-		owner, ok := outputToTarget[output]
-		for directory := path.Dir(output); !ok && strings.HasPrefix(directory, genDir); directory = path.Dir(directory) {
-			owner, ok = directoryToTarget[directory]
-		}
-		if !ok {
-			continue
-		}
-		if destination, ok := owner.destination(); ok {
+		if destination, ok := index.destination(output); ok {
 			outputToDestination[output] = destination
 		}
 	}
-	return outputToDestination, nil
+	return outputToDestination
+}
+
+// changed narrows nameToTarget to the targets changed since the merge-base, and those copied
+// nowhere: lint may read them from plz-out (buf lint's imports, uncopied generated Go). It keeps them
+// all without a merge-base, or when files were deleted or renamed since: only a full build tells
+// which copies are stale.
+func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) (map[string]*target, error) {
+	base := r.MergeBase(ctx)
+	if base == "" {
+		return nameToTarget, nil
+	}
+	removed, err := r.Git(ctx, "diff", "--name-only", "--diff-filter=DR", base)
+	if err != nil || len(strings.TrimSpace(string(removed))) > 0 {
+		return nameToTarget, err
+	}
+	output, err := r.Plz(ctx, "query", "changes", "--since", base, "--level", "-1", "--include", "codegen")
+	if err != nil {
+		return nil, err
+	}
+	changedSet := map[string]bool{}
+	for _, name := range strings.Fields(string(output)) {
+		changedSet[name] = true
+	}
+	narrowed := map[string]*target{}
+	for name, target := range nameToTarget {
+		if _, copied := target.destination(); changedSet[name] || !copied {
+			narrowed[name] = target
+		}
+	}
+	return narrowed, nil
 }
 
 // destinationDirectories lists the directories the targets are copied into.

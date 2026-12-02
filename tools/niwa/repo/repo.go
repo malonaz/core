@@ -84,6 +84,11 @@ func (r *Repo) Plz(ctx context.Context, args ...string) ([]byte, error) {
 	return r.run(ctx, nil, "plz", args...)
 }
 
+// Git runs git.
+func (r *Repo) Git(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, nil, "git", args...)
+}
+
 // Shell runs a shell command.
 func (r *Repo) Shell(ctx context.Context, command string) ([]byte, error) {
 	return r.run(ctx, nil, "sh", "-c", command)
@@ -107,23 +112,32 @@ func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) 
 	return slices.DeleteFunc(present, func(file string) bool { return deletedSet[file] }), nil
 }
 
-// ChangedFiles lists the Files changed since the merge-base with origin/master, which CI keeps
-// formatted and linted. In CI, or without an origin/master, it lists them all.
+// MergeBase is the merge-base with origin/master, which CI keeps formatted, linted and generated.
+// It is empty in CI, which checks everything, or without an origin/master to compare against.
+func (r *Repo) MergeBase(ctx context.Context) string {
+	if os.Getenv("CI") != "" {
+		return ""
+	}
+	base, err := r.Git(ctx, "merge-base", "HEAD", "origin/master")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(base))
+}
+
+// ChangedFiles lists the Files changed since the MergeBase, or all of them without one.
 func (r *Repo) ChangedFiles(ctx context.Context, patterns ...string) ([]string, error) {
 	files, err := r.Files(ctx, patterns...)
-	if err != nil || os.Getenv("CI") != "" {
+	base := r.MergeBase(ctx)
+	if err != nil || base == "" {
 		return files, err
-	}
-	base, err := r.run(ctx, nil, "git", "merge-base", "HEAD", "origin/master")
-	if err != nil {
-		return files, nil
 	}
 	// Untracked files are in no diff.
 	changed, err := r.gitFiles(ctx, append([]string{"--others", "--exclude-standard", "--"}, patterns...)...)
 	if err != nil {
 		return nil, err
 	}
-	diff, err := r.run(ctx, nil, "git", append([]string{"diff", "--name-only", "-z", strings.TrimSpace(string(base)), "--"}, patterns...)...)
+	diff, err := r.Git(ctx, append([]string{"diff", "--name-only", "-z", base, "--"}, patterns...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +151,7 @@ func (r *Repo) ChangedFiles(ctx context.Context, patterns ...string) ([]string, 
 }
 
 func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
-	output, err := r.run(ctx, nil, "git", append([]string{"ls-files", "-z"}, args...)...)
+	output, err := r.Git(ctx, append([]string{"ls-files", "-z"}, args...)...)
 	if err != nil {
 		return nil, err
 	}

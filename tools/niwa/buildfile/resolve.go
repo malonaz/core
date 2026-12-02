@@ -13,6 +13,16 @@ type resolver struct {
 	// importPathToTarget resolves the imports built outside the repository's own packages.
 	importPathToTarget map[string]string
 	dirToPkg           map[string]*pkg
+	// source is where to read a generated file below plz-out/gen from; nil reads it there.
+	source func(generated string) string
+}
+
+// generated is where to read a generated file below plz-out/gen from.
+func (r *resolver) generated(path string) string {
+	if r.source == nil {
+		return path
+	}
+	return r.source(path)
 }
 
 // resolve returns the dep a rule of pkg needs to import importPath, "" for the standard library;
