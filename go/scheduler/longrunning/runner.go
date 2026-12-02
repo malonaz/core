@@ -2,6 +2,7 @@ package longrunning
 
 import (
 	"context"
+	"slices"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
@@ -28,9 +29,11 @@ type StartRequest struct {
 }
 
 // Start hands the request to the scheduler as a job under the parent the
-// resource derives to, and returns it as an operation, not done.
-func Start(ctx context.Context, client schedulerservicepb.SchedulerServiceClient, request *StartRequest) (*longrunningpb.Operation, error) {
-	job, err := scheduler.CreateJob(ctx, client, jobParentOf(request.Resource), request.Request, scheduler.WithRequestID(request.RequestID))
+// resource derives to, and returns it as an operation, not done. opts shape the
+// job (e.g. scheduler.WithPriority); the request's RequestID is applied last, so it always wins.
+func Start(ctx context.Context, client schedulerservicepb.SchedulerServiceClient, request *StartRequest, opts ...scheduler.CreateJobOption) (*longrunningpb.Operation, error) {
+	opts = slices.Concat(opts, []scheduler.CreateJobOption{scheduler.WithRequestID(request.RequestID)})
+	job, err := scheduler.CreateJob(ctx, client, jobParentOf(request.Resource), request.Request, opts...)
 	if err != nil {
 		return nil, status.FromError(err, "creating job").Err()
 	}
