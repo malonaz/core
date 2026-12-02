@@ -44,6 +44,11 @@ type Opts struct {
 	GoogleApiKey     string       `long:"google-api-key"     env:"GOOGLE_API_KEY" description:"Google api key"`
 	Google           *google.Opts `group:"Google" namespace:"google" env-namespace:"GOOGLE"`
 	MockProvider     bool         `long:"mock-provider" env:"MOCK_PROVIDER" description:"Register the scriptable mock provider (tests only)"`
+
+	EmbeddingModel           string        `long:"embedding-model" env:"EMBEDDING_MODEL" description:"Embedding model indexing messages for SearchMessages' semantic arm; unset leaves it keyword-only"`
+	EmbeddingBatchSize       int           `long:"embedding-batch-size" env:"EMBEDDING_BATCH_SIZE" default:"64" description:"Messages embedded per TextToEmbedding call by the indexer (at most 100)"`
+	EmbeddingPollInterval    time.Duration `long:"embedding-poll-interval" env:"EMBEDDING_POLL_INTERVAL" default:"5s" description:"How long the indexer waits once no message is left to embed, or after a failure"`
+	EmbeddingSimilarityFloor float64       `long:"embedding-similarity-floor" env:"EMBEDDING_SIMILARITY_FLOOR" default:"0.3" description:"Cosine similarity a message needs to be a semantic match: tuned for text-embedding-3-small"`
 }
 
 type runtime struct {
@@ -130,7 +135,13 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		}
 	}
 
+	stopEmbeddingIndexer, err := s.startEmbeddingIndexer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	return func() {
+		stopEmbeddingIndexer()
 		for _, provider := range s.providers {
 			provider.Stop()
 		}

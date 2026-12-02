@@ -5,6 +5,7 @@ go_library(
         "chat_postgres.pb.go",
         "decision.go",
         "decision_postgres.pb.go",
+        "message.go",
         "message_postgres.pb.go",
         "stats.go",
     ],
