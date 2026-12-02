@@ -41,14 +41,17 @@ go_test(
         "update_test.go",
         "zero_value_test.go",
     ],
-    data = [
-        "//cmd/library-service",
-        "//cmd/postgres-migrator",
-        "//cmd/scheduler-service",
-        "//go/scheduler/migrations",
-        "//go/test/library/library_service",
-        "//go/test/library/migrations",
-    ],
+    data = {
+        "app": [
+            "//cmd/library-service",
+            "//cmd/postgres-migrator",
+            "//cmd/scheduler-service",
+            "//go/scheduler/migrations",
+            "//go/test/library/library_service",
+            "//go/test/library/migrations",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",

@@ -40,12 +40,9 @@ jobs:
           fi
 
       # Ubuntu 24.04 blocks unprivileged user namespaces, which plz's test sandbox needs.
-      # The test postgres (go/postgres/test_server) is found on the build path, which
-      # doesn't include the versioned /usr/lib/postgresql/<n>/bin.
       - name: Set up runner
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          sudo ln -s "$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)/postgres" /usr/local/bin/postgres
           curl -fsSL https://get.please.build | bash
           echo "$HOME/.please/bin" >> "$GITHUB_PATH"
 

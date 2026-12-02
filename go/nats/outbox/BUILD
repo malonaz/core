@@ -23,7 +23,10 @@ go_test(
         "outbox_test.go",
         "poller_test.go",
     ],
-    data = ["//go/nats/outbox/migrations"],
+    data = {
+        "migrations": ["//go/nats/outbox/migrations"],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     deps = [
         ":outbox",
         "//go/nats",

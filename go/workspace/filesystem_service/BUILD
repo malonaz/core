@@ -56,7 +56,10 @@ go_library(
 go_test(
     name = "test",
     srcs = ["filesystem_service_test.go"],
-    data = ["//go/workspace/migrations"],
+    data = {
+        "migrations": ["//go/workspace/migrations"],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     deps = [
         ":filesystem_service",
         "//go/grpc/require",

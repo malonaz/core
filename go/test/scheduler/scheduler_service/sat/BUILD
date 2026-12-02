@@ -13,11 +13,14 @@ go_test(
         "shutdown_test.go",
         "worker_test.go",
     ],
-    data = [
-        "//cmd/postgres-migrator",
-        "//cmd/scheduler-service",
-        "//go/scheduler/migrations",
-    ],
+    data = {
+        "app": [
+            "//cmd/postgres-migrator",
+            "//cmd/scheduler-service",
+            "//go/scheduler/migrations",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",

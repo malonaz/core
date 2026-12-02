@@ -7,11 +7,14 @@ go_test(
         "sat_test.go",
         "stats_test.go",
     ],
-    data = [
-        "//cmd/ai-service",
-        "//cmd/postgres-migrator",
-        "//go/ai/migrations",
-    ],
+    data = {
+        "app": [
+            "//cmd/ai-service",
+            "//cmd/postgres-migrator",
+            "//go/ai/migrations",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     test_outputs = ["sat.log"],
     deps = [
         "//go/ai",
