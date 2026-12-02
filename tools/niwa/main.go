@@ -18,7 +18,8 @@ import (
 )
 
 var opts struct {
-	Go        string `long:"go" description:"The go tool to resolve and format with." default:"go"`
+	Go        string `long:"go" description:"The go tool to resolve modules with (tidy)." default:"go"`
+	Gofmt     string `long:"gofmt" description:"The gofmt to format with, from the same Go release." default:"gofmt"`
 	Buf       string `long:"buf" description:"The buf tool." default:"buf"`
 	BufConfig string `long:"buf-config" description:"The buf.yaml of a repository without its own."`
 	Args      struct {
@@ -39,7 +40,7 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	r, err := repo.Open(".", opts.Go, opts.Buf)
+	r, err := repo.Open(".", opts.Go, opts.Gofmt, opts.Buf)
 	if err != nil {
 		return err
 	}

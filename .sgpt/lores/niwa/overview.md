@@ -53,6 +53,9 @@ Only what niwa cannot derive:
 - **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go`
   (`onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
   build def generating Go sources is added there.
+- **Only tidy downloads the Go toolchain** (~400MB, for `go mod tidy` and `go list`). Lint and
+  codegen get `:gofmt` alone (~3MB, copied from the same toolchain), so a cold remote `plz lint`
+  stays light. A new task needing `go` belongs to tidy, or gives its command `go = True`.
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
   `go mod tidy` keeps them in go.mod.
