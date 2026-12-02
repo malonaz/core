@@ -3,6 +3,7 @@ package mock
 import (
 	"context"
 	"hash/fnv"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -26,7 +27,12 @@ func (c *Client) TextToEmbedding(ctx context.Context, model *aipb.Model, request
 			return nil, nil, status.Errorf(codes.InvalidArgument, "mock provider: text [%d] has %d tokens, over %d", i, len(words), model.GetEmbedding().GetMaxInputTokens()).Err()
 		}
 		tokens += int64(len(words))
-		embeddings = append(embeddings, &aiservicepb.Embedding{Values: hashWords(words, request.GetDimensions())})
+		values := hashWords(words, request.GetDimensions())
+		if !slices.ContainsFunc(values, func(value float32) bool { return value != 0 }) {
+			// Words whose signs cancel out: the whole text is one token, as a provider never returns a zero vector.
+			values = hashWords([]string{text}, request.GetDimensions())
+		}
+		embeddings = append(embeddings, &aiservicepb.Embedding{Values: values})
 	}
 	return embeddings, &aipb.ModelUsage{InputToken: &aipb.ResourceConsumption{Quantity: tokens}}, nil
 }

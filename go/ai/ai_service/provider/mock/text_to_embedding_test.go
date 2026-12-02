@@ -47,6 +47,14 @@ func TestTextToEmbedding(t *testing.T) {
 	require.Less(t, cosine(embeddings[0].GetValues(), embeddings[2].GetValues()), 0.1)
 	require.NotZero(t, cosine(embeddings[4].GetValues(), embeddings[4].GetValues()))
 
+	t.Run("words cancelling out", func(t *testing.T) {
+		// One dimension: "up" and "down" hash to opposite signs.
+		request := &aiservicepb.TextToEmbeddingRequest{Texts: []string{"up down"}, Dimensions: 1}
+		embeddings, _, err := NewClient().TextToEmbedding(context.Background(), model, request)
+		require.NoError(t, err)
+		require.NotZero(t, embeddings[0].GetValues()[0])
+	})
+
 	t.Run("over the token limit", func(t *testing.T) {
 		request := &aiservicepb.TextToEmbeddingRequest{Texts: []string{"one two three four five six seven eight nine"}, Dimensions: 8}
 		_, _, err := NewClient().TextToEmbedding(context.Background(), model, request)
