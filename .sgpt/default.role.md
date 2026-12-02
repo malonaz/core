@@ -89,6 +89,9 @@ updated whenever a lore is added, renamed, or removed.
   (immutable input and questions, answers in question order, no confidence field),
   request_id idempotency (lookup before the model call), the OpenAI, Gemini and TypeSafe
   Jev providers behind `provider.PostJSON` and their quirks, the provider APIs compared.
+- `lores/ai/chat-search` — SearchMessages over messages' text blocks: the generated keyword arm, the semantic
+  arm on pgvector (fingerprint columns, pending partial index, one indexer per cluster under an advisory lock,
+  refused texts, model changes), reciprocal rank fusion, when to add HNSW, and the agents' `search_chats` recall tool.
 - `lores/ai/embeddings` — `TextToEmbedding`: L2-normalized vectors whatever the provider, dimensions
   and `EmbeddingTask`, `EmbeddingModelConfig`, the OpenAI, Gemini (task as data in provider_settings) and
   offline mock providers; pgvector: built into the sat postgres, untrusted so created by `init` from the

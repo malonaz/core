@@ -64,7 +64,8 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
 
 Every agent holds `create_agents` (sub-agents from a definition or ad hoc, at most `max_sub_agent_depth` deep; each
 sub-agent's turn ends by sending its report to its parent as a message that wakes it), `message_agent`,
-`list_agents`, `update_labels` (unprefixed keys only: a prefixed key, `*.malonaz.com` or a host's such as
+`list_agents`, `search_chats` (recall: SearchMessages over its owner's chats, the parent pinned, its own chat left
+out; `lores/ai/chat-search`), `update_labels` (unprefixed keys only: a prefixed key, `*.malonaz.com` or a host's such as
 `kantoku.onikisu.com/...`, belongs to whoever declares it, and refuses PERMISSION_DENIED), and `schedule` / `list_schedules` / `cancel_schedule` (scheduler schedules and
 one-offs under the owner, labelled with the agent). `WakeAgent` runs a schedule's tick: it queues its message
 or launches its sub-agent, and runs only when the caller is `--scheduler-dispatcher-account`.
@@ -112,7 +113,7 @@ snapshots do not carry the chat.
   (no network: a wrong method fails the first turn); genui grants take no approval.
 - Ad-hoc sub-agents get the parent's grants, or a subset: a held grant or a tool of a held set, approvals inherited
   and only tightened by the model; a requested set keeps the parent's refinements inside it.
-- The service's own calls (creating chats, writing, reading and listing their messages, scheduler, replica to replica) go out
+- The service's own calls (creating chats, writing, reading, listing and searching their messages, scheduler, replica to replica) go out
   as its account (`asService`).
 - Schemas are read as the service: they are the same for every owner (cached five minutes per endpoint).
 - Generations and tool calls are made as the agent's owner: the turn exchanges a token of `--owner-token-issuer`
