@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/malonaz/core/gengo/scheduler/model"
 	"github.com/malonaz/core/gengo/scheduler/store"
+	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	pb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/aip"
@@ -40,7 +42,7 @@ func (s *Service) CreateQueue(ctx context.Context, request *pb.CreateQueueReques
 	if err != nil {
 		return nil, queueConflictError(err, declared)
 	}
-	return s.withQueueStats(ctx, queue)
+	return s.withQueueOutputs(ctx, queue)
 }
 
 // queueConflictError names the uniqueness a create or update broke.
@@ -59,7 +61,7 @@ func (s *Service) GetQueue(ctx context.Context, request *pb.GetQueueRequest) (*s
 	if err != nil {
 		return nil, err
 	}
-	return s.withQueueStats(ctx, queue)
+	return s.withQueueOutputs(ctx, queue)
 }
 
 func (s *Service) ListQueues(ctx context.Context, request *pb.ListQueuesRequest) (*pb.ListQueuesResponse, error) {
@@ -67,7 +69,7 @@ func (s *Service) ListQueues(ctx context.Context, request *pb.ListQueuesRequest)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.attachQueueStats(ctx, listQueuesResponse.GetQueues()); err != nil {
+	if err := s.attachQueueOutputs(ctx, listQueuesResponse.GetQueues()); err != nil {
 		return nil, err
 	}
 	return listQueuesResponse, nil
@@ -78,14 +80,15 @@ func (s *Service) BatchGetQueues(ctx context.Context, request *pb.BatchGetQueues
 	if err != nil {
 		return nil, err
 	}
-	if err := s.attachQueueStats(ctx, batchGetQueuesResponse.GetQueues()); err != nil {
+	if err := s.attachQueueOutputs(ctx, batchGetQueuesResponse.GetQueues()); err != nil {
 		return nil, err
 	}
 	return batchGetQueuesResponse, nil
 }
 
-// UpdateQueue applies the mask itself so that the whole policy can be
-// normalized, whichever sub-paths were sent.
+// UpdateQueue applies the mask itself so that whole policies can be
+// normalized, whichever sub-paths were sent, and an override's ttl turned into
+// its expire_time.
 func (s *Service) UpdateQueue(ctx context.Context, request *pb.UpdateQueueRequest) (*schedulerpb.Queue, error) {
 	getQueueRequest := &pb.GetQueueRequest{Name: request.GetQueue().GetName()}
 	existing, err := s.SchedulerServiceServer.GetQueue(ctx, getQueueRequest)
@@ -107,11 +110,16 @@ func (s *Service) UpdateQueue(ctx context.Context, request *pb.UpdateQueueReques
 	if _, ok := rootPathSet["policy"]; ok {
 		patched.Policy = scheduler.NormalizePolicy(patched.GetPolicy(), s.defaultRetryBackoff)
 	}
+	if _, ok := rootPathSet["policy_override"]; ok && patched.GetPolicyOverride() != nil {
+		if err := s.preparePolicyOverride(patched.GetPolicyOverride(), patched.GetPolicy(), transition.Now()); err != nil {
+			return nil, err
+		}
+	}
 	etag := request.GetQueue().GetEtag()
 	if etag == "" {
 		etag = existing.GetEtag()
 	}
-	request.Queue = &schedulerpb.Queue{Name: existing.GetName(), Etag: etag, Endpoint: patched.GetEndpoint(), ResponseType: patched.GetResponseType(), Policy: patched.GetPolicy()}
+	request.Queue = &schedulerpb.Queue{Name: existing.GetName(), Etag: etag, Endpoint: patched.GetEndpoint(), ResponseType: patched.GetResponseType(), Policy: patched.GetPolicy(), PolicyOverride: patched.GetPolicyOverride()}
 	request.UpdateMask = &fieldmaskpb.FieldMask{}
 	for root := range rootPathSet {
 		request.UpdateMask.Paths = append(request.UpdateMask.Paths, root)
@@ -120,7 +128,26 @@ func (s *Service) UpdateQueue(ctx context.Context, request *pb.UpdateQueueReques
 	if err != nil {
 		return nil, err
 	}
-	return s.withQueueStats(ctx, queue)
+	return s.withQueueOutputs(ctx, queue)
+}
+
+// preparePolicyOverride normalizes the override's policy and stores its ttl as
+// the expire_time it implies. For now an override is only a temporary change
+// of the declared policy's max_concurrency.
+func (s *Service) preparePolicyOverride(policyOverride *schedulerpb.QueuePolicyOverride, declared *policypb.QueuePolicy, now time.Time) error {
+	if policyOverride.HasTtl() {
+		policyOverride.SetExpireTime(timestamppb.New(now.Add(policyOverride.GetTtl().AsDuration())))
+	}
+	if !policyOverride.GetExpireTime().AsTime().After(now) {
+		return status.Errorf(codes.InvalidArgument, "policy_override must expire in the future").Err()
+	}
+	policyOverride.Policy = scheduler.NormalizePolicy(policyOverride.GetPolicy(), s.defaultRetryBackoff)
+	onlyConcurrency := proto.CloneOf(policyOverride.GetPolicy())
+	onlyConcurrency.MaxConcurrency = declared.GetMaxConcurrency()
+	if !proto.Equal(onlyConcurrency, declared) {
+		return status.Errorf(codes.InvalidArgument, "policy_override may only change max_concurrency").Err()
+	}
+	return nil
 }
 
 // DeleteQueue refuses to delete a queue that still has PENDING or RUNNING jobs.
@@ -193,18 +220,19 @@ func (s *Service) setQueueState(ctx context.Context, name, etag string, state sc
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "converting queue from model to pb: %v", err).Err()
 	}
-	return s.withQueueStats(ctx, queue)
+	return s.withQueueOutputs(ctx, queue)
 }
 
-func (s *Service) withQueueStats(ctx context.Context, queue *schedulerpb.Queue) (*schedulerpb.Queue, error) {
-	if err := s.attachQueueStats(ctx, []*schedulerpb.Queue{queue}); err != nil {
+func (s *Service) withQueueOutputs(ctx context.Context, queue *schedulerpb.Queue) (*schedulerpb.Queue, error) {
+	if err := s.attachQueueOutputs(ctx, []*schedulerpb.Queue{queue}); err != nil {
 		return nil, err
 	}
 	return queue, nil
 }
 
-// attachQueueStats fills every queue's backlog from one grouped query.
-func (s *Service) attachQueueStats(ctx context.Context, queues []*schedulerpb.Queue) error {
+// attachQueueOutputs fills every queue's backlog from one grouped query and
+// omits a policy override that has expired.
+func (s *Service) attachQueueOutputs(ctx context.Context, queues []*schedulerpb.Queue) error {
 	if len(queues) == 0 {
 		return nil
 	}
@@ -216,7 +244,8 @@ func (s *Service) attachQueueStats(ctx context.Context, queues []*schedulerpb.Qu
 		}
 		queueIDs[i] = queueID
 	}
-	stats, err := s.schedulerPostgresStore.ListQueueStats(ctx, queueIDs, transition.Now())
+	now := transition.Now()
+	stats, err := s.schedulerPostgresStore.ListQueueStats(ctx, queueIDs, now)
 	if err != nil {
 		return status.FromError(err, "listing queue stats").Err()
 	}
@@ -226,6 +255,9 @@ func (s *Service) attachQueueStats(ctx context.Context, queues []*schedulerpb.Qu
 	}
 	for i, queue := range queues {
 		queue.Stats = queueIDToStats[queueIDs[i]]
+		if expireTime := queue.GetPolicyOverride().GetExpireTime(); expireTime != nil && !expireTime.AsTime().After(now) {
+			queue.PolicyOverride = nil
+		}
 	}
 	return nil
 }

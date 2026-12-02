@@ -21,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/scheduler/v1/queue.proto.
  */
 export const file_malonaz_scheduler_v1_queue: GenFile = /*@__PURE__*/
-  fileDesc("CiBtYWxvbmF6L3NjaGVkdWxlci92MS9xdWV1ZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEi6wUKBVF1ZXVlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEjwKBXN0YXRlGAUgASgOMiAubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVTdGF0ZUIL4EEDukgFggECEAESTgoHc2VydmljZRgGIAEoCUI9ukg6cjUyM15bYS16QS1aX11bYS16QS1aMC05X10qKFwuW2EtekEtWl9dW2EtekEtWjAtOV9dKikrJMgBARIyCgZtZXRob2QYByABKAlCIrpIH3IaMhheW2EtekEtWl9dW2EtekEtWjAtOV9dKiTIAQESGAoIZW5kcG9pbnQYCCABKAlCBrpIA8gBARI9CgxyZXF1ZXN0X3R5cGUYCSABKAlCJ7pIJHIfMh1edHlwZVwuZ29vZ2xlYXBpc1wuY29tL1teL10rJMgBARI+Cg1yZXNwb25zZV90eXBlGAogASgJQie6SCRyHzIdXnR5cGVcLmdvb2dsZWFwaXNcLmNvbS9bXi9dKyTIAQESRgoGcG9saWN5GAsgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qgy6SAPIAQG66g8CEAESOgoFc3RhdHMYDCABKAsyIC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzQgngQQO66g8CKAE6dupBPAobc2NoZWR1bGVyLm1hbG9uYXouY29tL1F1ZXVlEg5xdWV1ZXMve3F1ZXVlfSoGcXVldWVzMgVxdWV1ZdKmBAsKCXNjaGVkdWxlcoL2LCQwYjBiZjliNi1kOGVlLTQwYzAtODQ4My03YjI0NWMxOWFmZWMi6wEKClF1ZXVlU3RhdHMSFQoNcnVubmluZ19jb3VudBgCIAEoBRIRCglkdWVfY291bnQYBCABKAUSFwoPc2NoZWR1bGVkX2NvdW50GAUgASgFEhYKDnJldHJ5aW5nX2NvdW50GAYgASgFEhQKDGZhaWxlZF9jb3VudBgHIAEoBRIzCg9vbGRlc3RfZHVlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSgQIARACSgQIAxAEUg1wZW5kaW5nX2NvdW50UhxvbGRlc3RfcGVuZGluZ19zY2hlZHVsZV90aW1lIvgBChJRdWV1ZVN0YXRzU25hcHNob3QSFwoPc3VjY2VlZGVkX2NvdW50GAEgASgDEhQKDGZhaWxlZF9jb3VudBgCIAEoAxIXCg9jYW5jZWxsZWRfY291bnQYAyABKAMSFQoNYXR0ZW1wdF9jb3VudBgEIAEoAxJBCg13YWl0X2R1cmF0aW9uGAUgASgLMioubWFsb25hei5zY2hlZHVsZXIudjEuRHVyYXRpb25EaXN0cmlidXRpb24SQAoMcnVuX2R1cmF0aW9uGAYgASgLMioubWFsb25hei5zY2hlZHVsZXIudjEuRHVyYXRpb25EaXN0cmlidXRpb24ijgEKFER1cmF0aW9uRGlzdHJpYnV0aW9uEiYKA3A1MBgBIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhImCgNwOTUYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJgoDbWF4GAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIncKEFF1ZXVlU3RhdHNCdWNrZXQSJwoIaW50ZXJ2YWwYASABKAsyFS5nb29nbGUudHlwZS5JbnRlcnZhbBI6CghzbmFwc2hvdBgCIAEoCzIoLm1hbG9uYXouc2NoZWR1bGVyLnYxLlF1ZXVlU3RhdHNTbmFwc2hvdCpaCgpRdWV1ZVN0YXRlEhsKF1FVRVVFX1NUQVRFX1VOU1BFQ0lGSUVEEAASFwoTUVVFVUVfU1RBVEVfUlVOTklORxABEhYKElFVRVVFX1NUQVRFX1BBVVNFRBACQi9aLWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3NjaGVkdWxlci92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_policy_v1_policy]);
+  fileDesc("CiBtYWxvbmF6L3NjaGVkdWxlci92MS9xdWV1ZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEiuQYKBVF1ZXVlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEjwKBXN0YXRlGAUgASgOMiAubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVTdGF0ZUIL4EEDukgFggECEAESTgoHc2VydmljZRgGIAEoCUI9ukg6cjUyM15bYS16QS1aX11bYS16QS1aMC05X10qKFwuW2EtekEtWl9dW2EtekEtWjAtOV9dKikrJMgBARIyCgZtZXRob2QYByABKAlCIrpIH3IaMhheW2EtekEtWl9dW2EtekEtWjAtOV9dKiTIAQESGAoIZW5kcG9pbnQYCCABKAlCBrpIA8gBARI9CgxyZXF1ZXN0X3R5cGUYCSABKAlCJ7pIJHIfMh1edHlwZVwuZ29vZ2xlYXBpc1wuY29tL1teL10rJMgBARI+Cg1yZXNwb25zZV90eXBlGAogASgJQie6SCRyHzIdXnR5cGVcLmdvb2dsZWFwaXNcLmNvbS9bXi9dKyTIAQESRgoGcG9saWN5GAsgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qgy6SAPIAQG66g8CEAESOgoFc3RhdHMYDCABKAsyIC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzQgngQQO66g8CKAESTAoPcG9saWN5X292ZXJyaWRlGA0gASgLMikubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVQb2xpY3lPdmVycmlkZUIIuuoPBBABIAE6dupBPAobc2NoZWR1bGVyLm1hbG9uYXouY29tL1F1ZXVlEg5xdWV1ZXMve3F1ZXVlfSoGcXVldWVzMgVxdWV1ZdKmBAsKCXNjaGVkdWxlcoL2LCQwYjBiZjliNi1kOGVlLTQwYzAtODQ4My03YjI0NWMxOWFmZWMixwEKE1F1ZXVlUG9saWN5T3ZlcnJpZGUSQAoGcG9saWN5GAEgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qga6SAPIAQESMQoLZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASLQoDdHRsGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgPgQQRIAEIMCgpleHBpcmF0aW9uIusBCgpRdWV1ZVN0YXRzEhUKDXJ1bm5pbmdfY291bnQYAiABKAUSEQoJZHVlX2NvdW50GAQgASgFEhcKD3NjaGVkdWxlZF9jb3VudBgFIAEoBRIWCg5yZXRyeWluZ19jb3VudBgGIAEoBRIUCgxmYWlsZWRfY291bnQYByABKAUSMwoPb2xkZXN0X2R1ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEoECAEQAkoECAMQBFINcGVuZGluZ19jb3VudFIcb2xkZXN0X3BlbmRpbmdfc2NoZWR1bGVfdGltZSL4AQoSUXVldWVTdGF0c1NuYXBzaG90EhcKD3N1Y2NlZWRlZF9jb3VudBgBIAEoAxIUCgxmYWlsZWRfY291bnQYAiABKAMSFwoPY2FuY2VsbGVkX2NvdW50GAMgASgDEhUKDWF0dGVtcHRfY291bnQYBCABKAMSQQoNd2FpdF9kdXJhdGlvbhgFIAEoCzIqLm1hbG9uYXouc2NoZWR1bGVyLnYxLkR1cmF0aW9uRGlzdHJpYnV0aW9uEkAKDHJ1bl9kdXJhdGlvbhgGIAEoCzIqLm1hbG9uYXouc2NoZWR1bGVyLnYxLkR1cmF0aW9uRGlzdHJpYnV0aW9uIo4BChREdXJhdGlvbkRpc3RyaWJ1dGlvbhImCgNwNTAYASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJgoDcDk1GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEiYKA21heBgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJ3ChBRdWV1ZVN0YXRzQnVja2V0EicKCGludGVydmFsGAEgASgLMhUuZ29vZ2xlLnR5cGUuSW50ZXJ2YWwSOgoIc25hcHNob3QYAiABKAsyKC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzU25hcHNob3QqWgoKUXVldWVTdGF0ZRIbChdRVUVVRV9TVEFURV9VTlNQRUNJRklFRBAAEhcKE1FVRVVFX1NUQVRFX1JVTk5JTkcQARIWChJRVUVVRV9TVEFURV9QQVVTRUQQAkIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9zY2hlZHVsZXIvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_policy_v1_policy]);
 
 /**
  * A Queue is one gRPC method the scheduler delivers jobs to, with the policy
@@ -129,6 +129,16 @@ export type Queue = Message<"malonaz.scheduler.v1.Queue"> & {
    * @generated from field: malonaz.scheduler.v1.QueueStats stats = 12;
    */
   stats?: QueueStats;
+
+  /**
+   * An operator's replacement for `policy`, which the queue's jobs run under
+   * while it is set. Unlike `policy`, the dispatcher never converges it: it
+   * holds across releases until it expires or is cleared. Omitted once expired.
+   * For now it must expire and may only change `policy.max_concurrency`.
+   *
+   * @generated from field: malonaz.scheduler.v1.QueuePolicyOverride policy_override = 13;
+   */
+  policyOverride?: QueuePolicyOverride;
 };
 
 /**
@@ -237,6 +247,16 @@ export type QueueValid = Message<"malonaz.scheduler.v1.Queue"> & {
    * @generated from field: malonaz.scheduler.v1.QueueStats stats = 12;
    */
   stats?: QueueStatsValid;
+
+  /**
+   * An operator's replacement for `policy`, which the queue's jobs run under
+   * while it is set. Unlike `policy`, the dispatcher never converges it: it
+   * holds across releases until it expires or is cleared. Omitted once expired.
+   * For now it must expire and may only change `policy.max_concurrency`.
+   *
+   * @generated from field: malonaz.scheduler.v1.QueuePolicyOverride policy_override = 13;
+   */
+  policyOverride?: QueuePolicyOverrideValid;
 };
 
 /**
@@ -245,6 +265,87 @@ export type QueueValid = Message<"malonaz.scheduler.v1.Queue"> & {
  */
 export const QueueSchema: GenMessage<Queue, {validType: QueueValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_scheduler_v1_queue, 0);
+
+/**
+ * A replacement for a queue's declared policy, whole rather than merged.
+ *
+ * @generated from message malonaz.scheduler.v1.QueuePolicyOverride
+ */
+export type QueuePolicyOverride = Message<"malonaz.scheduler.v1.QueuePolicyOverride"> & {
+  /**
+   * The policy the queue's jobs run under instead of the declared one.
+   *
+   * @generated from field: malonaz.scheduler.policy.v1.QueuePolicy policy = 1;
+   */
+  policy?: QueuePolicy;
+
+  /**
+   * When the override ends. Unset, it holds until cleared.
+   *
+   * @generated from oneof malonaz.scheduler.v1.QueuePolicyOverride.expiration
+   */
+  expiration: {
+    /**
+     * The time the override ends.
+     *
+     * @generated from field: google.protobuf.Timestamp expire_time = 2;
+     */
+    value: Timestamp;
+    case: "expireTime";
+  } | {
+    /**
+     * Input only. How long the override holds, from the update setting it.
+     *
+     * @generated from field: google.protobuf.Duration ttl = 3;
+     */
+    value: Duration;
+    case: "ttl";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * A replacement for a queue's declared policy, whole rather than merged.
+ *
+ * @generated from message malonaz.scheduler.v1.QueuePolicyOverride
+ */
+export type QueuePolicyOverrideValid = Message<"malonaz.scheduler.v1.QueuePolicyOverride"> & {
+  /**
+   * The policy the queue's jobs run under instead of the declared one.
+   *
+   * @generated from field: malonaz.scheduler.policy.v1.QueuePolicy policy = 1;
+   */
+  policy: QueuePolicyValid;
+
+  /**
+   * When the override ends. Unset, it holds until cleared.
+   *
+   * @generated from oneof malonaz.scheduler.v1.QueuePolicyOverride.expiration
+   */
+  expiration: {
+    /**
+     * The time the override ends.
+     *
+     * @generated from field: google.protobuf.Timestamp expire_time = 2;
+     */
+    value: Timestamp;
+    case: "expireTime";
+  } | {
+    /**
+     * Input only. How long the override holds, from the update setting it.
+     *
+     * @generated from field: google.protobuf.Duration ttl = 3;
+     */
+    value: Duration;
+    case: "ttl";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message malonaz.scheduler.v1.QueuePolicyOverride.
+ * Use `create(QueuePolicyOverrideSchema)` to create a new message.
+ */
+export const QueuePolicyOverrideSchema: GenMessage<QueuePolicyOverride, {validType: QueuePolicyOverrideValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_scheduler_v1_queue, 1);
 
 /**
  * The backlog of a queue. PENDING jobs split into due and scheduled; retrying
@@ -307,7 +408,7 @@ export type QueueStatsValid = QueueStats;
  * Use `create(QueueStatsSchema)` to create a new message.
  */
 export const QueueStatsSchema: GenMessage<QueueStats, {validType: QueueStatsValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_scheduler_v1_queue, 1);
+  messageDesc(file_malonaz_scheduler_v1_queue, 2);
 
 /**
  * What a queue's jobs did over a period, read off the jobs that completed in
@@ -371,7 +472,7 @@ export type QueueStatsSnapshotValid = QueueStatsSnapshot;
  * Use `create(QueueStatsSnapshotSchema)` to create a new message.
  */
 export const QueueStatsSnapshotSchema: GenMessage<QueueStatsSnapshot, {validType: QueueStatsSnapshotValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_scheduler_v1_queue, 2);
+  messageDesc(file_malonaz_scheduler_v1_queue, 3);
 
 /**
  * A distribution of durations, summarized by its percentiles. Unset when no
@@ -409,7 +510,7 @@ export type DurationDistributionValid = DurationDistribution;
  * Use `create(DurationDistributionSchema)` to create a new message.
  */
 export const DurationDistributionSchema: GenMessage<DurationDistribution, {validType: DurationDistributionValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_scheduler_v1_queue, 3);
+  messageDesc(file_malonaz_scheduler_v1_queue, 4);
 
 /**
  * A queue's stats over one bucket of a time series.
@@ -439,7 +540,7 @@ export type QueueStatsBucketValid = QueueStatsBucket;
  * Use `create(QueueStatsBucketSchema)` to create a new message.
  */
 export const QueueStatsBucketSchema: GenMessage<QueueStatsBucket, {validType: QueueStatsBucketValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_scheduler_v1_queue, 4);
+  messageDesc(file_malonaz_scheduler_v1_queue, 5);
 
 /**
  * Whether a queue's jobs are being claimed.

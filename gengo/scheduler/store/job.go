@@ -53,9 +53,15 @@ func (j *LockedJob) Policy() (*policypb.QueuePolicy, error) {
 	return policy, nil
 }
 
+// queuePolicyColumn is the policy a queue's jobs run under: its unexpired
+// override's, else the declared one.
+const queuePolicyColumn = `(CASE WHEN queue.policy_override IS NOT NULL
+    AND COALESCE((queue.policy_override->>'expire_time')::timestamptz > now(), TRUE)
+    THEN queue.policy_override->'policy' ELSE queue.policy END)`
+
 // jobQueuePolicyColumn selects a locked job's queue policy; a subquery rather
 // than a join, so callers' unqualified where clauses stay unambiguous.
-const jobQueuePolicyColumn = "(SELECT policy FROM scheduler.queue WHERE 'queues/' || queue.queue_id = job.queue) AS queue_policy"
+const jobQueuePolicyColumn = "(SELECT " + queuePolicyColumn + " FROM scheduler.queue WHERE 'queues/' || queue.queue_id = job.queue) AS queue_policy"
 
 var (
 	// job_id identifies the row; every other column is written by a transition.

@@ -60,7 +60,8 @@ message UpdateQueueRequest {
     paths: [
       "endpoint",
       "response_type",
-      "policy"
+      "policy",
+      "policy_override"
     ]
   };
   option (buf.validate.message).cel = {

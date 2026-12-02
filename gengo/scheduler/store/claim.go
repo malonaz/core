@@ -40,7 +40,7 @@ WITH running AS (
 ), candidate AS (
     SELECT job.job_id, job.priority, COALESCE(job.schedule_time, job.create_time) AS due_time, job.create_time,
         row_number() OVER (PARTITION BY job.queue ORDER BY job.priority DESC, COALESCE(job.schedule_time, job.create_time), job.create_time) AS rank,
-        COALESCE((queue.policy->>'max_concurrency')::int, 0) AS max_concurrency,
+        COALESCE((` + queuePolicyColumn + `->>'max_concurrency')::int, 0) AS max_concurrency,
         COALESCE(running.count, 0) AS running_count
     FROM scheduler.job
     LEFT JOIN scheduler.queue ON 'queues/' || queue.queue_id = job.queue
@@ -60,7 +60,7 @@ WHERE max_concurrency = 0 OR rank <= max_concurrency - running_count
 ORDER BY priority DESC, due_time, create_time
 LIMIT $5`
 
-var jobClaimLockQuery = "SELECT " + postgres.QualifyColumns(JobPostgresColumns, "job") + `, queue.endpoint AS queue_endpoint, queue.response_type AS queue_response_type, queue.policy AS queue_policy
+var jobClaimLockQuery = "SELECT " + postgres.QualifyColumns(JobPostgresColumns, "job") + `, queue.endpoint AS queue_endpoint, queue.response_type AS queue_response_type, ` + queuePolicyColumn + ` AS queue_policy
 FROM scheduler.job LEFT JOIN scheduler.queue ON 'queues/' || queue.queue_id = job.queue
 WHERE job.job_id = ANY($1) AND job.state = $2
 ORDER BY array_position($1, job.job_id)

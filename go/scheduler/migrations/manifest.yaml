@@ -19,3 +19,5 @@ migrations:
     hash: 4bbca9353015700d9b6b8298984bd626
   - path: queue_hour_stats/001_init.sql
     hash: cadd628ccdb1a96f0f1e89e2fc8f5e2f
+  - path: queue/002_policy_override.sql
+    hash: 20f4dae451fda6d7a09e460d416592e3

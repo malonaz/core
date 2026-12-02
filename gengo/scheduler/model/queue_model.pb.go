@@ -21,17 +21,18 @@ var ErrQueueHasChildren = errors.New("queue has child resources")
 var ErrQueueETagChanged = errors.New("queue etag changed")
 
 type Queue struct {
-	QueueID      string    `db:"queue_id" schema:"scheduler" table:"queue"`
-	CreateTime   time.Time `db:"create_time" schema:"scheduler" table:"queue"`
-	UpdateTime   time.Time `db:"update_time" schema:"scheduler" table:"queue"`
-	Etag         string    `db:"etag" schema:"scheduler" table:"queue"`
-	State        int16     `db:"state" schema:"scheduler" table:"queue"`
-	Service      string    `db:"service" schema:"scheduler" table:"queue"`
-	Method       string    `db:"method" schema:"scheduler" table:"queue"`
-	Endpoint     string    `db:"endpoint" schema:"scheduler" table:"queue"`
-	RequestType  string    `db:"request_type" schema:"scheduler" table:"queue"`
-	ResponseType string    `db:"response_type" schema:"scheduler" table:"queue"`
-	Policy       []byte    `db:"policy" schema:"scheduler" table:"queue"`
+	QueueID        string    `db:"queue_id" schema:"scheduler" table:"queue"`
+	CreateTime     time.Time `db:"create_time" schema:"scheduler" table:"queue"`
+	UpdateTime     time.Time `db:"update_time" schema:"scheduler" table:"queue"`
+	Etag           string    `db:"etag" schema:"scheduler" table:"queue"`
+	State          int16     `db:"state" schema:"scheduler" table:"queue"`
+	Service        string    `db:"service" schema:"scheduler" table:"queue"`
+	Method         string    `db:"method" schema:"scheduler" table:"queue"`
+	Endpoint       string    `db:"endpoint" schema:"scheduler" table:"queue"`
+	RequestType    string    `db:"request_type" schema:"scheduler" table:"queue"`
+	ResponseType   string    `db:"response_type" schema:"scheduler" table:"queue"`
+	Policy         []byte    `db:"policy" schema:"scheduler" table:"queue"`
+	PolicyOverride []byte    `db:"policy_override" schema:"scheduler" table:"queue"`
 }
 
 func QueueFromPb(m *v1.Queue) (*Queue, error) {
@@ -57,18 +58,27 @@ func QueueFromPb(m *v1.Queue) (*Queue, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshaling Policy: %w", err)
 	}
+	var PolicyOverrideBytes []byte
+	if m.PolicyOverride != nil {
+		var err error
+		PolicyOverrideBytes, err = pbutil.JSONMarshal(m.PolicyOverride)
+		if err != nil {
+			return nil, fmt.Errorf("marshaling PolicyOverride: %w", err)
+		}
+	}
 	return &Queue{
-		QueueID:      QueueID,
-		CreateTime:   m.CreateTime.AsTime(),
-		UpdateTime:   m.UpdateTime.AsTime(),
-		Etag:         m.Etag,
-		State:        int16(m.State),
-		Service:      m.Service,
-		Method:       m.Method,
-		Endpoint:     m.Endpoint,
-		RequestType:  m.RequestType,
-		ResponseType: m.ResponseType,
-		Policy:       PolicyBytes,
+		QueueID:        QueueID,
+		CreateTime:     m.CreateTime.AsTime(),
+		UpdateTime:     m.UpdateTime.AsTime(),
+		Etag:           m.Etag,
+		State:          int16(m.State),
+		Service:        m.Service,
+		Method:         m.Method,
+		Endpoint:       m.Endpoint,
+		RequestType:    m.RequestType,
+		ResponseType:   m.ResponseType,
+		Policy:         PolicyBytes,
+		PolicyOverride: PolicyOverrideBytes,
 	}, nil
 }
 
@@ -87,22 +97,30 @@ func (m *Queue) ToPb() (*v1.Queue, error) {
 	if err := pbutil.JSONUnmarshal(m.Policy, Policy); err != nil {
 		return nil, fmt.Errorf("unmarshaling Policy: %w", err)
 	}
+	var PolicyOverride *v1.QueuePolicyOverride
+	if m.PolicyOverride != nil {
+		PolicyOverride = &v1.QueuePolicyOverride{}
+		if err := pbutil.JSONUnmarshal(m.PolicyOverride, PolicyOverride); err != nil {
+			return nil, fmt.Errorf("unmarshaling PolicyOverride: %w", err)
+		}
+	}
 	name := resourcename.Sprint("queues/{queue}", m.QueueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Queue{
-		Name:         name,
-		CreateTime:   CreateTime,
-		UpdateTime:   UpdateTime,
-		Etag:         m.Etag,
-		State:        v1.QueueState(m.State),
-		Service:      m.Service,
-		Method:       m.Method,
-		Endpoint:     m.Endpoint,
-		RequestType:  m.RequestType,
-		ResponseType: m.ResponseType,
-		Policy:       Policy,
+		Name:           name,
+		CreateTime:     CreateTime,
+		UpdateTime:     UpdateTime,
+		Etag:           m.Etag,
+		State:          v1.QueueState(m.State),
+		Service:        m.Service,
+		Method:         m.Method,
+		Endpoint:       m.Endpoint,
+		RequestType:    m.RequestType,
+		ResponseType:   m.ResponseType,
+		Policy:         Policy,
+		PolicyOverride: PolicyOverride,
 	}, nil
 }
 

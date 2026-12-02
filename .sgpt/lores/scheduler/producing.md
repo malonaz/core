@@ -1,7 +1,7 @@
 ---
 title: Producing scheduler jobs
 description: >-
-  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in).
+  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in), and policy overrides (an operator's expiring whole replacement of the declared policy, concurrency-only for now).
 labels:
     lang: go
     repo: core
@@ -86,6 +86,24 @@ option (malonaz.codegen.scheduler.v1.method).policy = {
   from the claim's join: never a query per job.
 - The sweep always runs: a declared retention purges even when the default
   keeps forever.
+
+## Policy overrides
+
+`Queue.policy_override` is an operator's replacement for the declared policy (an
+incident lever, e.g. raising `max_concurrency` to drain a backlog), set and cleared
+whole through `UpdateQueue` with the mask `policy_override`.
+
+- **Whole replacement, never merged**: `0` already means unlimited in
+  `max_concurrency`, so a merge could not tell "override to unlimited" from "not
+  overridden". Its jobs run under `policy_override.policy` while it is set.
+- **Outlives releases**: the dispatcher converges `policy` only, never the override.
+- **Expiry (AIP-214)**: `expire_time`, or an input-only `ttl` the server turns into
+  one. Reads omit an expired override; the stored row keeps it until the next write.
+- **For now, temporary and concurrency-only**: `UpdateQueue` rejects an override
+  without an expiry or differing from `policy` in anything but `max_concurrency`
+  (INVALID_ARGUMENT). Build one by copying `policy` and changing that field.
+- One SQL expression decides the policy in force (`store.queuePolicyColumn`): the
+  claim's concurrency, the claim's join and the locked job's policy all read it.
 
 ## Options
 

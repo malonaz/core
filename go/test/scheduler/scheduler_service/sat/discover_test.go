@@ -11,7 +11,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
@@ -87,7 +89,8 @@ func TestDiscover_Idempotent(t *testing.T) {
 
 func TestDiscover_RevertsDrift(t *testing.T) {
 	// A policy changed through the API is put back to the declaration, its
-	// state kept; a queue no endpoint serves is reported and left alone.
+	// state and policy override kept; a queue no endpoint serves is reported
+	// and left alone.
 	queue := getQueue(t, tunableQueue)
 	updateQueueRequest := &schedulerservicepb.UpdateQueueRequest{
 		Queue:      &schedulerpb.Queue{Name: queue.GetName(), Policy: &policypb.QueuePolicy{MaxAttempts: 7}},
@@ -101,17 +104,32 @@ func TestDiscover_RevertsDrift(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = schedulerServiceClient.ResumeQueue(ctx, &schedulerservicepb.ResumeQueueRequest{Name: queue.GetName()})
 	})
+	overridePolicy := proto.CloneOf(drifted.GetPolicy())
+	overridePolicy.MaxConcurrency = 3
+	overrideQueueRequest := &schedulerservicepb.UpdateQueueRequest{
+		Queue: &schedulerpb.Queue{
+			Name:           queue.GetName(),
+			PolicyOverride: schedulerpb.QueuePolicyOverride_builder{Policy: overridePolicy, Ttl: durationpb.New(time.Hour)}.Build(),
+		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"policy_override"}},
+	}
+	overridden, err := schedulerServiceClient.UpdateQueue(ctx, overrideQueueRequest)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		clearQueueRequest := &schedulerservicepb.UpdateQueueRequest{Queue: &schedulerpb.Queue{Name: queue.GetName()}, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"policy_override"}}}
+		_, _ = schedulerServiceClient.UpdateQueue(ctx, clearQueueRequest)
+	})
 	undeclared := declareQueue(t, deadURL, newPolicy())
 
 	output, err := runReplica(t, processorURL)
 	require.NoError(t, err, output)
-	require.Contains(t, output, "updated queue")
-	require.Contains(t, output, undeclared.GetName())
-
 	reverted := getQueue(t, queue.GetName())
 	grpcrequire.Equal(t, queue.GetPolicy(), reverted.GetPolicy())
 	require.Equal(t, schedulerpb.QueueState_QUEUE_STATE_PAUSED, reverted.GetState())
+	grpcrequire.Equal(t, overridden.GetPolicyOverride(), reverted.GetPolicyOverride())
 	require.NotEqual(t, paused.GetEtag(), reverted.GetEtag())
+	require.Contains(t, output, "updated queue")
+	require.Contains(t, output, undeclared.GetName())
 }
 
 func TestDiscover_Rediscovers(t *testing.T) {

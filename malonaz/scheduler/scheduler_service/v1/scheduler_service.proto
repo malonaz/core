@@ -117,8 +117,8 @@ service SchedulerService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "scheduler.malonaz.com/Queue";
   }
 
-  // Update a queue. The new policy and endpoint apply to attempts claimed
-  // after the update.
+  // Update a queue. The new policy, policy override and endpoint apply to
+  // attempts claimed after the update.
   //
   // See: https://google.aip.dev/134 (Standard methods: Update).
   rpc UpdateQueue(UpdateQueueRequest) returns (scheduler.v1.Queue) {
