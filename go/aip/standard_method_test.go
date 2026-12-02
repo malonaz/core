@@ -25,7 +25,7 @@ func TestParseStandardMethodType(t *testing.T) {
 		{"ImportBooks", "book", "books", StandardMethodTypeImport},
 		{"ExportBooks", "book", "books", StandardMethodTypeExport},
 		{"ExportLoanCommissions", "loanCommission", "loanCommissions", StandardMethodTypeExport},
-		// Go casing capitalizes a letter after a digit.
+		// Casing differs after a digit.
 		{"GetS3Bucket", "s3bucket", "s3buckets", StandardMethodTypeGet},
 		{"ListOauth2Tokens", "oauth2token", "oauth2tokens", StandardMethodTypeList},
 		// Wrong cardinality or unknown verb.

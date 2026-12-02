@@ -37,7 +37,6 @@ go_library(
         "//third_party/go:go.einride.tech__aip__pagination",
         "//third_party/go:go.einride.tech__aip__resourcename",
         "//third_party/go:google.golang.org__grpc",
-        "//third_party/go:google.golang.org__protobuf__internal__strs",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
