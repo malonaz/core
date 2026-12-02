@@ -56,6 +56,9 @@ Only what niwa cannot derive:
 - **Only tidy downloads the Go toolchain** (~400MB, for `go mod tidy` and `go list`). Lint and
   codegen get `:gofmt` alone (~3MB, copied from the same toolchain), so a cold remote `plz lint`
   stays light. A new task needing `go` belongs to tidy, or gives its command `go = True`.
+- **Outside CI, `buf format`, `gofmt` and `buf lint` take only the files changed since the
+  merge-base with origin/master** (untracked included): CI (`$CI` set) runs them over every file,
+  so master stays clean. Without an origin/master they take every file too.
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
   `go mod tidy` keeps them in go.mod.

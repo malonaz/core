@@ -107,6 +107,35 @@ func (r *Repo) Files(ctx context.Context, patterns ...string) ([]string, error) 
 	return slices.DeleteFunc(present, func(file string) bool { return deletedSet[file] }), nil
 }
 
+// ChangedFiles lists the Files changed since the merge-base with origin/master, which CI keeps
+// formatted and linted. In CI, or without an origin/master, it lists them all.
+func (r *Repo) ChangedFiles(ctx context.Context, patterns ...string) ([]string, error) {
+	files, err := r.Files(ctx, patterns...)
+	if err != nil || os.Getenv("CI") != "" {
+		return files, err
+	}
+	base, err := r.run(ctx, nil, "git", "merge-base", "HEAD", "origin/master")
+	if err != nil {
+		return files, nil
+	}
+	// Untracked files are in no diff.
+	changed, err := r.gitFiles(ctx, append([]string{"--others", "--exclude-standard", "--"}, patterns...)...)
+	if err != nil {
+		return nil, err
+	}
+	diff, err := r.run(ctx, nil, "git", append([]string{"diff", "--name-only", "-z", strings.TrimSpace(string(base)), "--"}, patterns...)...)
+	if err != nil {
+		return nil, err
+	}
+	changed = append(changed, strings.FieldsFunc(string(diff), func(c rune) bool { return c == 0 })...)
+	changedSet := make(map[string]bool, len(changed))
+	for _, file := range changed {
+		changedSet[file] = true
+	}
+	// Files leaves out the deleted ones the diff lists.
+	return slices.DeleteFunc(files, func(file string) bool { return !changedSet[file] }), nil
+}
+
 func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
 	output, err := r.run(ctx, nil, "git", append([]string{"ls-files", "-z"}, args...)...)
 	if err != nil {
