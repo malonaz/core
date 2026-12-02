@@ -24,6 +24,13 @@ Postgres FTS, fully codegen-driven. Reference implementation: library `Author`
    (whole JSON subtree indexed). The expression uses `column #>> '{...}'`
    (IMMUTABLE, safe in generated columns); JSON keys are proto field names
    (`pbutil.JSONMarshal` sets `UseProtoNames`).
+   A path may traverse **repeated** message fields (`blocks.text`: the text of every
+   block), ending in a string or repeated string: the expression is
+   `core_jsonb_path_text(column, 'lax $[*].text')` (lax: elements lacking the key, e.g.
+   other oneof variants, select nothing), an IMMUTABLE function the migration declares
+   (contract on `SearchJSONBPathTextFunction`). `max_length` caps the indexed (and
+   headlined) characters with `left(...)`: set it on unbounded text, as a row whose
+   tsvector exceeds 1MB fails its write. Reference: `ai.v1.Message` (`lores/ai/chat-search`).
    A single-segment `path` may also name a map or message field stored with
    as_json_bytes (e.g. `labels`): its whole JSON text is indexed, keys
    included (`column #>> '{}'`), and its snippets headline its string leaves.
@@ -112,8 +119,12 @@ See `go/test/library/migrations/library/012_book_search_id.sql`.
 Multi-tenant tables should use a composite GIN index —
 `USING gin (parent_id, search_document)` via `CREATE EXTENSION btree_gin` — so
 token lookups scope to the tenant instead of scanning all orgs then
-bitmap-ANDing. The library test uses a plain GIN only because the SAT
-toolchain postgres lacks contrib extensions.
+bitmap-ANDing. btree_gin is trusted: the migration creates it
+(`CREATE EXTENSION IF NOT EXISTS btree_gin`). Reference: `ai.v1.Message`
+(`gin (organization_id, user_id, search_document)`, `lores/ai/chat-search`).
+The library test keeps a plain GIN because its SAT runs the host's postgres,
+which may lack contrib; core's distribution (`//third_party/misc/postgres`,
+`POSTGRES_BINARY_DIR`, every `migration_sat_test`) ships it.
 
 ## Semantics & limits
 
@@ -123,8 +134,9 @@ toolchain postgres lacks contrib extensions.
 - Query tokens split on any non-alphanumeric rune, so `#1042` → `1042:*`;
   an ID is one token, prefix-matched (`1042` also finds `10425`, `042` finds
   nothing).
-- No stemming ('simple' config), no mid-token substrings, no synonyms —
-  semantic search would be a pgvector addition later.
+- No stemming ('simple' config), no mid-token substrings, no synonyms. Semantic
+  search (pgvector embeddings fused with the keyword ranking) is hand-written on top of
+  the generated method: `lores/ai/chat-search` (messages) is the reference.
 - Exception: `SPLIT_PHONE_NUMBER` fields index every suffix (length >= 3) of the
   digits-only number via `core_phone_number_tokens`, so any fragment of a phone
   number matches (`860` → `8605979801`). One unmatched token still ANDs the

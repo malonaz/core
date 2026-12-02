@@ -35,6 +35,7 @@ const (
 	messageAgentToolName = "message_agent"
 	listAgentsToolName   = "list_agents"
 	updateLabelsToolName = "update_labels"
+	searchChatsToolName  = "search_chats"
 
 	scheduleToolName       = "schedule"
 	listSchedulesToolName  = "list_schedules"
@@ -105,9 +106,13 @@ func newBuiltinTools() (*builtinTools, error) {
 	if err != nil {
 		return nil, err
 	}
+	searchChatsTool, err := newBuiltinTool(builder, searchChatsToolName, searchChatsToolDescription, searchChats)
+	if err != nil {
+		return nil, err
+	}
 	builtinTools := &builtinTools{nameToBuiltinTool: map[string]*builtinTool{}}
 	for _, builtinTool := range []*builtinTool{
-		createAgentsTool, messageAgentTool, listAgentsTool, updateLabelsTool, scheduleTool, listSchedulesTool, cancelScheduleTool,
+		createAgentsTool, messageAgentTool, listAgentsTool, updateLabelsTool, scheduleTool, listSchedulesTool, cancelScheduleTool, searchChatsTool,
 	} {
 		builtinTools.tools = append(builtinTools.tools, builtinTool.tool)
 		builtinTools.nameToBuiltinTool[builtinTool.tool.GetName()] = builtinTool

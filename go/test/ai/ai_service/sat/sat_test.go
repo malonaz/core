@@ -16,7 +16,9 @@ import (
 var (
 	ctx             = context.Background()
 	aiServiceClient aiservicepb.AiServiceClient
-	satEnvironment  *sat.SAT
+	// keywordAiServiceClient reaches a replica indexing no embeddings: SearchMessages is keyword-only.
+	keywordAiServiceClient aiservicepb.AiServiceClient
+	satEnvironment         *sat.SAT
 )
 
 const (
@@ -25,13 +27,19 @@ const (
 	aiServiceHost = "localhost"
 	aiServicePort = 9090
 
+	keywordAiServiceName = "ai-service-keyword"
+	keywordAiServicePort = 9091
+	// Off the first replica's defaults (4040, 13434).
+	keywordAiServiceHealthPort     = 4041
+	keywordAiServicePrometheusPort = 13435
+
 	postgresHost = "localhost"
 	postgresPort = 5432
 
 	// The scriptable mock model registered by the mock provider.
 	mockModel = "providers/mock/models/mock-1"
 
-	// The offline embedding model registered by the mock provider.
+	// The offline embedding model registered by the mock provider: texts sharing words are close.
 	mockEmbeddingModel = "providers/mock/models/mock-embedding-1"
 )
 
@@ -83,6 +91,20 @@ func run(ctx context.Context) (func(), error) {
 					"--ai-service-external-grpc.port", strconv.Itoa(aiServicePort),
 					"--ai-service-external-grpc.disable-tls",
 					"--ai-service.mock-provider",
+					"--ai-service.embedding-model", mockEmbeddingModel,
+					"--ai-service.embedding-poll-interval", "100ms",
+				},
+			},
+			{
+				Name: keywordAiServiceName,
+				Path: aiServicePath,
+				Port: keywordAiServicePort,
+				Args: []string{
+					"--ai-service-external-grpc.port", strconv.Itoa(keywordAiServicePort),
+					"--ai-service-external-grpc.disable-tls",
+					"--health.port", strconv.Itoa(keywordAiServiceHealthPort),
+					"--prometheus.port", strconv.Itoa(keywordAiServicePrometheusPort),
+					"--ai-service.mock-provider",
 				},
 			},
 		},
@@ -118,19 +140,21 @@ func run(ctx context.Context) (func(), error) {
 	}
 	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
 
-	grpcOpts := &grpc.ClientOpts{
-		Host:       aiServiceHost,
-		Port:       aiServicePort,
-		DisableTLS: true,
+	for port, client := range map[int]*aiservicepb.AiServiceClient{aiServicePort: &aiServiceClient, keywordAiServicePort: &keywordAiServiceClient} {
+		grpcOpts := &grpc.ClientOpts{
+			Host:       aiServiceHost,
+			Port:       port,
+			DisableTLS: true,
+		}
+		connection, err := grpc.NewConnection(grpcOpts, nil, &prometheus.Opts{})
+		if err != nil {
+			return cleanup, err
+		}
+		if err := connection.Connect(ctx); err != nil {
+			return cleanup, err
+		}
+		cleanupFns = append(cleanupFns, func() { connection.Close() })
+		*client = aiservicepb.NewAiServiceClient(connection.Get())
 	}
-	connection, err := grpc.NewConnection(grpcOpts, nil, &prometheus.Opts{})
-	if err != nil {
-		return cleanup, err
-	}
-	if err := connection.Connect(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { connection.Close() })
-	aiServiceClient = aiservicepb.NewAiServiceClient(connection.Get())
 	return cleanup, nil
 }

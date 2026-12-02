@@ -24,3 +24,5 @@ migrations:
     hash: 5e0608efe08fdb9719746fd62552e692
   - path: message/003_last_generated_message_index.sql
     hash: e9e90e851deff629cea31ff9c9ecee3d
+  - path: message/004_search.sql
+    hash: 23fe0e441513a51a13733be5118faab5

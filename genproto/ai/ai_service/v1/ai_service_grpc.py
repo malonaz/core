@@ -133,6 +133,10 @@ class AiServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def SearchMessages(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.message_pb2.SearchMessagesRequest, malonaz.ai.ai_service.v1.message_pb2.SearchMessagesResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def BatchGetMessages(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.message_pb2.BatchGetMessagesRequest, malonaz.ai.ai_service.v1.message_pb2.BatchGetMessagesResponse]') -> None:
         pass
 
@@ -335,6 +339,12 @@ class AiServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.ai_service.v1.message_pb2.ListMessagesRequest,
                 malonaz.ai.ai_service.v1.message_pb2.ListMessagesResponse,
+            ),
+            '/malonaz.ai.ai_service.v1.AiService/SearchMessages': grpclib.const.Handler(
+                self.SearchMessages,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.ai_service.v1.message_pb2.SearchMessagesRequest,
+                malonaz.ai.ai_service.v1.message_pb2.SearchMessagesResponse,
             ),
             '/malonaz.ai.ai_service.v1.AiService/BatchGetMessages': grpclib.const.Handler(
                 self.BatchGetMessages,
@@ -569,6 +579,12 @@ class AiServiceStub:
             '/malonaz.ai.ai_service.v1.AiService/ListMessages',
             malonaz.ai.ai_service.v1.message_pb2.ListMessagesRequest,
             malonaz.ai.ai_service.v1.message_pb2.ListMessagesResponse,
+        )
+        self.SearchMessages = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.ai_service.v1.AiService/SearchMessages',
+            malonaz.ai.ai_service.v1.message_pb2.SearchMessagesRequest,
+            malonaz.ai.ai_service.v1.message_pb2.SearchMessagesResponse,
         )
         self.BatchGetMessages = grpclib.client.UnaryUnaryMethod(
             channel,
