@@ -9,7 +9,6 @@ import (
 	"go.einride.tech/aip/resourcename"
 	annotationspb "google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/protobuf/compiler/protogen"
-	"google.golang.org/protobuf/internal/strs"
 )
 
 // ParsedPattern is one resource name pattern of a resource, with its variables
@@ -156,15 +155,15 @@ func (pr *ParsedResource) patternByValue(value string) *ParsedPattern {
 }
 
 func (pr *ParsedResource) SingularGoName() string {
-	return strs.GoCamelCase(pr.Desc.Singular)
+	return xstrings.ToPascalCase(pr.Desc.Singular)
 }
 
 func (pr *ParsedResource) PluralGoName() string {
-	return strs.GoCamelCase(pr.Desc.Plural)
+	return xstrings.ToPascalCase(pr.Desc.Plural)
 }
 
 func (pr *ParsedResource) SingularSnakeCase() string {
-	return strs.JSONSnakeCase(pr.Desc.Singular)
+	return xstrings.ToSnakeCase(pr.Desc.Singular)
 }
 
 // Parse recursively resolves a resource descriptor into a ParsedResource.

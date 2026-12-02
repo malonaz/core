@@ -1,7 +1,7 @@
 package aip
 
 import (
-	"google.golang.org/protobuf/internal/strs"
+	"strings"
 )
 
 // StandardMethodType is the kind of a standard method, e.g. Create or Export.
@@ -39,17 +39,15 @@ var standardMethodTypeToPlural = map[StandardMethodType]bool{
 
 // ParseStandardMethodType returns the type of a standard method from its proto name and its
 // resource's singular and plural, or StandardMethodTypeUnspecified if it matches none.
-// Names are compared in Go casing, as protoc-gen-go generates them.
+// AIP names a standard method its type then its resource's singular or plural, capitalized
+// (GetBookShelf, GetS3Bucket): only the case of the resource's name differs.
 func ParseStandardMethodType(methodName, singular, plural string) StandardMethodType {
-	goMethodName := strs.GoCamelCase(methodName)
-	goSingular := strs.GoCamelCase(singular)
-	goPlural := strs.GoCamelCase(plural)
 	for standardMethodType, isPlural := range standardMethodTypeToPlural {
-		resourceName := goSingular
+		resourceName := singular
 		if isPlural {
-			resourceName = goPlural
+			resourceName = plural
 		}
-		if goMethodName == string(standardMethodType)+resourceName {
+		if strings.EqualFold(methodName, string(standardMethodType)+resourceName) {
 			return standardMethodType
 		}
 	}
