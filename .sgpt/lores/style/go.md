@@ -188,4 +188,4 @@ Servers take `*grpc.ServerOpts` (port/socket, TLS, health, graceful stop, reflec
 - `go/grpc/status/errors.go` — full error-builder API.
 - `go/aip/paginate.go`, `go/aip/list_request_parser.go` — pagination and List request parsing.
 - `go/pbutil/marshaller.go`, `go/pbutil/pbfieldmask/pbfieldmask.go` — marshaling and field masks.
-- `go/postgres/`, `go/pgq/` — database access patterns.
+- `go/postgres/` — database access patterns.
