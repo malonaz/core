@@ -19,8 +19,10 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/aip/querying` — querying AIP-compliant APIs: AIP-160 filters,
   update/read masks, Get/Batch over List.
 - `lores/aip/search` — adding an AIP-136 Search{Plural} RPC: search codegen
-  option, tsvector migration contract, searching a resource by an ancestor's
-  document (`ancestor`), query semantics.
+  option (repeated JSONB paths, `max_length`, `text_search_config`), tsvector
+  migration contract, searching a resource by an ancestor's document
+  (`ancestor`), query syntax (prefix words, `OR` alternatives, quoted phrases),
+  why ranking is `ts_rank`.
 - `lores/aip/codegen/overview` — protoc-gen-core: the three plugins and their
   annotations, resource-tree semantics (singletons, lazy singletons under
   silent parents, multi-pattern, silent resources), contracts shared by every generated RPC (concatenated SQL, the
@@ -89,6 +91,9 @@ updated whenever a lore is added, renamed, or removed.
   (immutable input and questions, answers in question order, no confidence field),
   request_id idempotency (lookup before the model call), the OpenAI, Gemini and TypeSafe
   Jev providers behind `provider.PostJSON` and their quirks, the provider APIs compared.
+- `lores/ai/chat-search` — SearchMessages over messages' text blocks: the generated full-text search parsed as English,
+  the per-user btree_gin index, why no embeddings (the searching model widens its own queries; measured latency), and
+  the agents' `search_chats` recall tool.
 - `lores/ai/vertex-streamed-tool-calls` — Vertex's streamed tool-call arguments:
   the chunk sequence (the last call may end at STOP unclosed), calls aborted with
   MALFORMED_FUNCTION_CALL (failed, never emitted), unquoted dotted map keys resolved against the tool schema, the abort
