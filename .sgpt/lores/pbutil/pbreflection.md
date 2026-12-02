@@ -22,7 +22,7 @@ its proxy's), resource descriptors and parent formats. Its consumers: AI tool de
 | Descriptors | the registry passed in: nothing parsed | fetched over reflection, then built |
 | Comments | only if the registry has source info: Go-linked descriptors have none (`protoc-gen-go` strips it), so pass `WithSourceInfo(descriptorSetBytes)` | the server's descriptor set |
 | Errors | lazy: bad AIP metadata surfaces when that method is described | `Validate()` runs up front: a server fails at startup |
-| Caching | build it once | `WithMemCache(key, ttl)` |
+| Caching | build it once | `WithMemCache(key, ttl)`; a process resolving on every start (a CLI like sgpt) uses `WithDiskCache(key, dir, ttl)` |
 
 - Everything is worked out on first use and memoized; a Schema is safe for concurrent use. Call
   `Validate()` yourself after `NewSchema` when bad metadata should fail at startup (the ai engine

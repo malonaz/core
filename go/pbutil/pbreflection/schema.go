@@ -60,6 +60,7 @@ type ResolveSchemaOption func(*resolveSchemaOptions)
 
 type resolveSchemaOptions struct {
 	cacheKey string
+	cacheDir string
 	cacheTTL time.Duration
 	files    []string
 }
@@ -74,7 +75,11 @@ func WithFiles(files ...string) ResolveSchemaOption {
 }
 
 func (o *resolveSchemaOptions) memCache() bool {
-	return o.cacheKey != ""
+	return o.cacheKey != "" && o.cacheDir == ""
+}
+
+func (o *resolveSchemaOptions) dirCache() bool {
+	return o.cacheKey != "" && o.cacheDir != ""
 }
 
 type SchemaOption func(*Schema) error
@@ -152,9 +157,19 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 			return schema, nil
 		}
 	}
-	data, err := resolve(ctx, reflectionClient, options.files)
-	if err != nil {
-		return nil, err
+	// A process resolving a remote server's schema on every start (a CLI) keeps it on disk.
+	var data *schemaData
+	if options.dirCache() {
+		data = loadFromFileCache(options)
+	}
+	if data == nil {
+		var err error
+		if data, err = resolve(ctx, reflectionClient, options.files); err != nil {
+			return nil, err
+		}
+		if options.dirCache() {
+			saveToFileCache(data, options)
+		}
 	}
 	schema, err := newSchema(data)
 	if err != nil {
