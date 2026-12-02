@@ -45,6 +45,17 @@ const SearchArrayToStringFunction = "core_array_to_string"
 //	$$;
 const SearchPhoneNumberTokensFunction = "core_phone_number_tokens"
 
+// SearchJSONBPathTextFunction is an IMMUTABLE function space-joining the
+// values a jsonpath selects, as unescaped text. Search fields traversing
+// repeated message fields need it: plain JSONB extraction cannot fan out over
+// arrays, and jsonb_path_query is set-returning, unusable in generated
+// columns. Migrations using such fields must declare it:
+//
+//	CREATE OR REPLACE FUNCTION core_jsonb_path_text(jsonb, jsonpath) RETURNS text
+//	LANGUAGE sql IMMUTABLE PARALLEL SAFE
+//	AS $$ SELECT coalesce(string_agg(j #>> '{}', ' '), '') FROM jsonb_path_query($1, $2) AS j $$;
+const SearchJSONBPathTextFunction = "core_jsonb_path_text"
+
 // SearchIDSnippetPath is the snippet path of an `id` search field's matches:
 // the same key on every resource.
 const SearchIDSnippetPath = "id"
@@ -118,10 +129,13 @@ func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, pathPr
 	expressions := make([]string, 0, len(searchOptions.GetFields()))
 	snippetFields := make([]SnippetField, 0, len(searchOptions.GetFields()))
 	for _, searchField := range searchOptions.GetFields() {
-		snippetField := SnippetField{Path: searchField.GetPath(), ID: searchField.GetId(), Weight: weightLetter(searchField.GetWeight())}
+		snippetField := SnippetField{Path: searchField.GetPath(), ID: searchField.GetId(), Weight: weightLetter(searchField.GetWeight()), MaxLength: searchField.GetMaxLength()}
 		if snippetField.ID {
 			if searchField.GetSplit() != aippb.SearchOptions_SPLIT_UNSPECIFIED {
 				return "", nil, fmt.Errorf("search field id on %s takes no split", message.GoIdent.GoName)
+			}
+			if snippetField.MaxLength != 0 {
+				return "", nil, fmt.Errorf("search field id on %s takes no max_length", message.GoIdent.GoName)
 			}
 			snippetField.Path = SearchIDSnippetPath
 		}
@@ -133,12 +147,12 @@ func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, pathPr
 		if snippetField.ID {
 			base, err = resourceIDColumn(message, "")
 		} else {
-			base, err = searchFieldBase(message, snippetField.Path, "")
+			base, _, err = searchFieldBase(message, snippetField.Path, "")
 		}
 		if err != nil {
 			return "", nil, err
 		}
-		expression, err := applySplit(base, searchField.GetSplit())
+		expression, err := applySplit(capLength(base, snippetField.MaxLength), searchField.GetSplit())
 		if err != nil {
 			return "", nil, fmt.Errorf("search field %q on %s: %w", snippetField.Path, message.GoIdent.GoName, err)
 		}
@@ -219,6 +233,8 @@ type SnippetField struct {
 	Expression string
 	// Weight is the field's tsvector weight letter (A-D).
 	Weight string
+	// MaxLength caps the indexed (and headlined) characters; 0 leaves it uncapped.
+	MaxLength int32
 }
 
 // snippetExpression resolves a snippet field to its raw text SQL expression,
@@ -228,7 +244,20 @@ func snippetExpression(message *protogen.Message, snippetField SnippetField, col
 	if snippetField.ID {
 		return resourceIDColumn(message, columnPrefix)
 	}
-	return SearchFieldExpression(message, snippetField.Path, columnPrefix)
+	expression, err := SearchFieldExpression(message, snippetField.Path, columnPrefix)
+	if err != nil {
+		return "", err
+	}
+	// Headline the indexed prefix only: matches beyond it are not in the document.
+	return capLength(expression, snippetField.MaxLength), nil
+}
+
+// capLength truncates a text expression to maxLength characters; 0 leaves it uncapped.
+func capLength(expression string, maxLength int32) string {
+	if maxLength == 0 {
+		return expression
+	}
+	return fmt.Sprintf("left(%s, %d)", expression, maxLength)
 }
 
 // SearchFieldExpression resolves a search field path to the raw text SQL
@@ -241,11 +270,16 @@ func snippetExpression(message *protogen.Message, snippetField SnippetField, col
 // set-returning function, unusable in the stored generated column, but
 // snippets are computed per query so it is fine here.
 func SearchFieldExpression(message *protogen.Message, path, columnPrefix string) (string, error) {
-	segments := strings.Split(path, ".")
+	base, fansOut, err := searchFieldBase(message, path, columnPrefix)
+	if err != nil || fansOut {
+		// A fanned-out path already selects string values only.
+		return base, err
+	}
 	terminal, err := resolveSearchField(message, path)
 	if err != nil {
 		return "", err
 	}
+	segments := strings.Split(path, ".")
 	column := columnPrefix + xstrings.ToSnakeCase(segments[0])
 	if len(segments) == 1 {
 		fieldOpts, err := pbutil.GetExtension[*modelpb.FieldOpts](terminal.Desc.Options(), modelpb.E_FieldOpts)
@@ -255,12 +289,12 @@ func SearchFieldExpression(message *protogen.Message, path, columnPrefix string)
 		if isJSONColumn(terminal, fieldOpts) {
 			return jsonStringLeaves(column), nil
 		}
-		return searchFieldBase(message, path, columnPrefix)
+		return base, nil
 	}
 	if terminal.Message != nil || terminal.Desc.IsList() {
 		return jsonStringLeaves(fmt.Sprintf("%s #> '{%s}'", column, strings.Join(segments[1:], ","))), nil
 	}
-	return searchFieldBase(message, path, columnPrefix)
+	return base, nil
 }
 
 // jsonStringLeaves returns the string leaves of a JSONB value, space-joined.
@@ -293,62 +327,69 @@ func resolveSearchField(message *protogen.Message, path string) (*protogen.Field
 // searchFieldBase resolves a search field path to the raw text SQL expression
 // contributing that field to the search document (before split tokenization).
 // A dotted path reaches into an as_json_bytes message column via JSONB
-// extraction (which is IMMUTABLE, so generated columns keep working).
-func searchFieldBase(message *protogen.Message, path, columnPrefix string) (string, error) {
+// extraction (which is IMMUTABLE, so generated columns keep working). fansOut
+// reports a path traversing a repeated message field, whose expression selects
+// its string values through a jsonpath (SearchJSONBPathTextFunction).
+func searchFieldBase(message *protogen.Message, path, columnPrefix string) (base string, fansOut bool, err error) {
 	segments := strings.Split(path, ".")
 	field := fieldByName(message, segments[0])
 	if field == nil {
-		return "", fmt.Errorf("search field %q not found on %s", path, message.GoIdent.GoName)
+		return "", false, fmt.Errorf("search field %q not found on %s", path, message.GoIdent.GoName)
 	}
 
 	fieldOpts, err := pbutil.GetExtension[*modelpb.FieldOpts](field.Desc.Options(), modelpb.E_FieldOpts)
 	if err != nil && !errors.Is(err, pbutil.ErrExtensionNotFound) {
-		return "", fmt.Errorf("getting field opts for %s: %w", path, err)
+		return "", false, fmt.Errorf("getting field opts for %s: %w", path, err)
 	}
 	if fieldOpts.GetJoin() != nil {
 		// The search document is a stored generated column: it can only
 		// reference columns of its own row, never data projected from a
 		// joined table.
-		return "", fmt.Errorf("search field %q on %s is a joined field: joined fields cannot be indexed into the search document (denormalize the value onto this resource, or search the parent resource instead)", path, message.GoIdent.GoName)
+		return "", false, fmt.Errorf("search field %q on %s is a joined field: joined fields cannot be indexed into the search document (denormalize the value onto this resource, or search the parent resource instead)", path, message.GoIdent.GoName)
 	}
 
 	column := columnPrefix + xstrings.ToSnakeCase(segments[0])
 	if len(segments) == 1 {
 		if isJSONColumn(field, fieldOpts) {
 			// A map or message stored as JSONB: its whole JSON text, keys included, as a message terminal below.
-			return fmt.Sprintf("coalesce(%s #>> '{}', '')", column), nil
+			return fmt.Sprintf("coalesce(%s #>> '{}', '')", column), false, nil
 		}
 		if field.Desc.Kind() != protoreflect.StringKind || field.Desc.IsMap() {
-			return "", fmt.Errorf("search field %q on %s must be a string, repeated string, or map or message with as_json_bytes = true", path, message.GoIdent.GoName)
+			return "", false, fmt.Errorf("search field %q on %s must be a string, repeated string, or map or message with as_json_bytes = true", path, message.GoIdent.GoName)
 		}
 		// Base text: the raw column, arrays joined on spaces, nulls coalesced away.
 		if field.Desc.IsList() {
 			if fieldOpts.GetNullable() {
-				return fmt.Sprintf("%s(coalesce(%s, ARRAY[]::text[]), ' ')", SearchArrayToStringFunction, column), nil
+				return fmt.Sprintf("%s(coalesce(%s, ARRAY[]::text[]), ' ')", SearchArrayToStringFunction, column), false, nil
 			}
-			return fmt.Sprintf("%s(%s, ' ')", SearchArrayToStringFunction, column), nil
+			return fmt.Sprintf("%s(%s, ' ')", SearchArrayToStringFunction, column), false, nil
 		}
-		return fmt.Sprintf("coalesce(%s, '')", column), nil
+		return fmt.Sprintf("coalesce(%s, '')", column), false, nil
 	}
 
 	// Dotted path: the first segment must be a message column stored as JSONB.
 	if !fieldOpts.GetAsJsonBytes() || field.Desc.IsMap() || field.Message == nil {
-		return "", fmt.Errorf("search field %q on %s: first segment %q must be a message field with as_json_bytes = true", path, message.GoIdent.GoName, segments[0])
+		return "", false, fmt.Errorf("search field %q on %s: first segment %q must be a message field with as_json_bytes = true", path, message.GoIdent.GoName, segments[0])
 	}
 
 	// Walk the message definition. JSONB keys are proto field names
 	// (pbutil.JSONMarshal sets UseProtoNames), which the segments already are.
+	// The jsonpath mirrors the walk, fanning out over repeated fields.
+	repeated := field.Desc.IsList()
+	jsonPath := "$" + arrayWildcard(field)
 	current := field.Message
 	for i, segment := range segments[1:] {
 		next := fieldByName(current, segment)
 		if next == nil {
-			return "", fmt.Errorf("search field %q on %s: segment %q not found on %s", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
+			return "", false, fmt.Errorf("search field %q on %s: segment %q not found on %s", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
 		}
+		jsonPath += "." + segment + arrayWildcard(next)
 		terminal := i == len(segments)-2
 		if !terminal {
 			if next.Message == nil || next.Desc.IsMap() {
-				return "", fmt.Errorf("search field %q on %s: segment %q on %s is not a message field", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
+				return "", false, fmt.Errorf("search field %q on %s: segment %q on %s is not a message field", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
 			}
+			repeated = repeated || next.Desc.IsList()
 			current = next.Message
 			continue
 		}
@@ -356,10 +397,17 @@ func searchFieldBase(message *protogen.Message, path, columnPrefix string) (stri
 		// JSON subtree is indexed: to_tsvector('simple', ...) tokenizes JSON
 		// text fine, punctuation and quotes being separators).
 		if next.Message == nil && next.Desc.Kind() != protoreflect.StringKind {
-			return "", fmt.Errorf("search field %q on %s: terminal segment %q must be a string, repeated string or message field", path, message.GoIdent.GoName, segment)
+			return "", false, fmt.Errorf("search field %q on %s: terminal segment %q must be a string, repeated string or message field", path, message.GoIdent.GoName, segment)
+		}
+		if repeated && next.Message != nil {
+			return "", false, fmt.Errorf("search field %q on %s: a path traversing a repeated field must end in a string or repeated string, not message %q", path, message.GoIdent.GoName, segment)
 		}
 	}
-	return fmt.Sprintf("coalesce(%s #>> '{%s}', '')", column, strings.Join(segments[1:], ",")), nil
+	if repeated {
+		// Lax: elements lacking the key (other oneof variants) select nothing instead of raising.
+		return fmt.Sprintf("%s(%s, 'lax %s')", SearchJSONBPathTextFunction, column, jsonPath), true, nil
+	}
+	return fmt.Sprintf("coalesce(%s #>> '{%s}', '')", column, strings.Join(segments[1:], ",")), false, nil
 }
 
 // isJSONColumn reports whether a field is a map or message stored as JSONB.
@@ -423,6 +471,14 @@ func weightLetter(weight aippb.SearchOptions_Weight) string {
 	default:
 		return "D"
 	}
+}
+
+// arrayWildcard returns the jsonpath accessor fanning out over a repeated field.
+func arrayWildcard(field *protogen.Field) string {
+	if field.Desc.IsList() {
+		return "[*]"
+	}
+	return ""
 }
 
 func fieldByName(message *protogen.Message, name string) *protogen.Field {

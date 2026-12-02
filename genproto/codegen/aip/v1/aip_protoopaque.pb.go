@@ -598,12 +598,13 @@ func (b0 StandardMethod_builder) Build() *StandardMethod {
 
 // A field contributing to the search document.
 type SearchOptions_Field struct {
-	state             protoimpl.MessageState       `protogen:"opaque.v1"`
-	xxx_hidden_Source isSearchOptions_Field_Source `protobuf_oneof:"source"`
-	xxx_hidden_Weight SearchOptions_Weight         `protobuf:"varint,2,opt,name=weight,proto3,enum=malonaz.codegen.aip.v1.SearchOptions_Weight"`
-	xxx_hidden_Split  SearchOptions_Split          `protobuf:"varint,3,opt,name=split,proto3,enum=malonaz.codegen.aip.v1.SearchOptions_Split"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                protoimpl.MessageState       `protogen:"opaque.v1"`
+	xxx_hidden_Source    isSearchOptions_Field_Source `protobuf_oneof:"source"`
+	xxx_hidden_Weight    SearchOptions_Weight         `protobuf:"varint,2,opt,name=weight,proto3,enum=malonaz.codegen.aip.v1.SearchOptions_Weight"`
+	xxx_hidden_Split     SearchOptions_Split          `protobuf:"varint,3,opt,name=split,proto3,enum=malonaz.codegen.aip.v1.SearchOptions_Split"`
+	xxx_hidden_MaxLength int32                        `protobuf:"varint,6,opt,name=max_length,json=maxLength,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SearchOptions_Field) Reset() {
@@ -663,6 +664,13 @@ func (x *SearchOptions_Field) GetSplit() SearchOptions_Split {
 	return SearchOptions_SPLIT_UNSPECIFIED
 }
 
+func (x *SearchOptions_Field) GetMaxLength() int32 {
+	if x != nil {
+		return x.xxx_hidden_MaxLength
+	}
+	return 0
+}
+
 func (x *SearchOptions_Field) SetPath(v string) {
 	x.xxx_hidden_Source = &searchOptions_Field_Path{v}
 }
@@ -677,6 +685,10 @@ func (x *SearchOptions_Field) SetWeight(v SearchOptions_Weight) {
 
 func (x *SearchOptions_Field) SetSplit(v SearchOptions_Split) {
 	x.xxx_hidden_Split = v
+}
+
+func (x *SearchOptions_Field) SetMaxLength(v int32) {
+	x.xxx_hidden_MaxLength = v
 }
 
 func (x *SearchOptions_Field) HasSource() bool {
@@ -747,7 +759,9 @@ type SearchOptions_Field_builder struct {
 	// JSONB via (malonaz.codegen.model.v1.field_opts).as_json_bytes, e.g.
 	// "metadata.postal_address". JSON keys are proto field names. The terminal
 	// segment may be a string, repeated string, or a message (whose whole JSON
-	// subtree is indexed).
+	// subtree is indexed). A path may traverse repeated message fields, e.g.
+	// "blocks.text" indexes the text of every block; such a path must end in a
+	// string or repeated string.
 	Path *string
 	// Indexes the resource ID: the last segment of the resource name (e.g.
 	// the "1042" of "organizations/1/invoices/1042"), never its parent
@@ -759,6 +773,10 @@ type SearchOptions_Field_builder struct {
 	Weight SearchOptions_Weight
 	// Extra tokenization applied to this field.
 	Split SearchOptions_Split
+	// If set, only the first max_length characters of the field are indexed
+	// (and headlined). Unbounded text fields should set it: postgres rejects a
+	// row whose tsvector exceeds 1MB, failing the write. Path fields only.
+	MaxLength int32
 }
 
 func (b0 SearchOptions_Field_builder) Build() *SearchOptions_Field {
@@ -773,6 +791,7 @@ func (b0 SearchOptions_Field_builder) Build() *SearchOptions_Field {
 	}
 	x.xxx_hidden_Weight = b.Weight
 	x.xxx_hidden_Split = b.Split
+	x.xxx_hidden_MaxLength = b.MaxLength
 	return m0
 }
 
@@ -796,7 +815,9 @@ type searchOptions_Field_Path struct {
 	// JSONB via (malonaz.codegen.model.v1.field_opts).as_json_bytes, e.g.
 	// "metadata.postal_address". JSON keys are proto field names. The terminal
 	// segment may be a string, repeated string, or a message (whose whole JSON
-	// subtree is indexed).
+	// subtree is indexed). A path may traverse repeated message fields, e.g.
+	// "blocks.text" indexes the text of every block; such a path must end in a
+	// string or repeated string.
 	Path string `protobuf:"bytes,1,opt,name=path,proto3,oneof"`
 }
 
@@ -931,15 +952,17 @@ const file_malonaz_codegen_aip_v1_aip_proto_rawDesc = "" +
 	"\x12ExportFieldOptions\x12\x18\n" +
 	"\aexclude\x18\x01 \x01(\bR\aexclude\"(\n" +
 	"\x10FilteringOptions\x12\x14\n" +
-	"\x05paths\x18\x01 \x03(\tR\x05paths\"\x9d\x04\n" +
+	"\x05paths\x18\x01 \x03(\tR\x05paths\"\xc5\x04\n" +
 	"\rSearchOptions\x12M\n" +
 	"\x06fields\x18\x01 \x03(\v2+.malonaz.codegen.aip.v1.SearchOptions.FieldB\b\xbaH\x05\x92\x01\x02\b\x01R\x06fields\x12\x1a\n" +
-	"\bancestor\x18\x02 \x01(\tR\bancestor\x1a\xf5\x01\n" +
+	"\bancestor\x18\x02 \x01(\tR\bancestor\x1a\x9d\x02\n" +
 	"\x05Field\x12\x1d\n" +
 	"\x04path\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x04path\x12\x19\n" +
 	"\x02id\x18\x05 \x01(\bB\a\xbaH\x04j\x02\b\x01H\x00R\x02id\x12N\n" +
 	"\x06weight\x18\x02 \x01(\x0e2,.malonaz.codegen.aip.v1.SearchOptions.WeightB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06weight\x12K\n" +
-	"\x05split\x18\x03 \x01(\x0e2+.malonaz.codegen.aip.v1.SearchOptions.SplitB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05splitB\x0f\n" +
+	"\x05split\x18\x03 \x01(\x0e2+.malonaz.codegen.aip.v1.SearchOptions.SplitB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05split\x12&\n" +
+	"\n" +
+	"max_length\x18\x06 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\tmaxLengthB\x0f\n" +
 	"\x06source\x12\x05\xbaH\x02\b\x01J\x04\b\x04\x10\x05\"X\n" +
 	"\x06Weight\x12\x16\n" +
 	"\x12WEIGHT_UNSPECIFIED\x10\x00\x12\f\n" +
