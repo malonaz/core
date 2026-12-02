@@ -2938,6 +2938,171 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__go-git__gcfg",
+    _tag = "download",
+    module = "github.com/go-git/gcfg",
+    version = "v1.5.1-0.20230307220236-3a3c6141e376",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__go-git__gcfg",
+    download = ":_github.com__go-git__gcfg#download",
+    install = ["."],
+    module = "github.com/go-git/gcfg",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__go-git__gcfg__scanner",
+        ":github.com__go-git__gcfg__token",
+        ":github.com__go-git__gcfg__types",
+        ":gopkg.in__warnings.v0",
+    ],
+)
+
+go_module(
+    name = "github.com__go-git__gcfg__scanner",
+    download = ":_github.com__go-git__gcfg#download",
+    install = ["scanner"],
+    module = "github.com/go-git/gcfg",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__go-git__gcfg__token"],
+)
+
+go_module(
+    name = "github.com__go-git__gcfg__token",
+    download = ":_github.com__go-git__gcfg#download",
+    install = ["token"],
+    module = "github.com/go-git/gcfg",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__go-git__gcfg__types",
+    download = ":_github.com__go-git__gcfg#download",
+    install = ["types"],
+    module = "github.com/go-git/gcfg",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "github.com__go-git__go-billy__v5",
+    _tag = "download",
+    module = "github.com/go-git/go-billy/v5",
+    version = "v5.9.2",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__go-git__go-billy__v5",
+    download = ":_github.com__go-git__go-billy__v5#download",
+    install = ["."],
+    module = "github.com/go-git/go-billy/v5",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "github.com__go-git__go-git__v5",
+    _tag = "download",
+    module = "github.com/go-git/go-git/v5",
+    version = "v5.19.4",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__internal__path_util",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["internal/path_util"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__go-git__go-git__v5__plumbing__hash"],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing__filemode",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing/filemode"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing__format__config",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing/format/config"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__go-git__gcfg"],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing__format__gitignore",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing/format/gitignore"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__go-git__go-billy__v5",
+        ":github.com__go-git__go-git__v5__internal__path_util",
+        ":github.com__go-git__go-git__v5__plumbing__format__config",
+        ":github.com__go-git__go-git__v5__utils__ioutil",
+    ],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing__format__index",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing/format/index"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__go-git__go-git__v5__plumbing",
+        ":github.com__go-git__go-git__v5__plumbing__filemode",
+        ":github.com__go-git__go-git__v5__plumbing__hash",
+        ":github.com__go-git__go-git__v5__utils__binary",
+    ],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__plumbing__hash",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["plumbing/hash"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__pjbgf__sha1cd"],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__utils__binary",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["utils/binary"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__go-git__go-git__v5__plumbing"],
+)
+
+go_module(
+    name = "github.com__go-git__go-git__v5__utils__ioutil",
+    download = ":_github.com__go-git__go-git__v5#download",
+    install = ["utils/ioutil"],
+    module = "github.com/go-git/go-git/v5",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__jbenet__go-context__io"],
+)
+
+go_mod_download(
     name = "github.com__go-jose__go-jose__v4",
     _tag = "download",
     module = "github.com/go-jose/go-jose/v4",
@@ -6211,6 +6376,23 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__jbenet__go-context",
+    _tag = "download",
+    module = "github.com/jbenet/go-context",
+    version = "v0.0.0-20150711004518-d14ea06fba99",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__jbenet__go-context__io",
+    download = ":_github.com__jbenet__go-context#download",
+    install = ["io"],
+    module = "github.com/jbenet/go-context",
+    visibility = ["PUBLIC"],
+    deps = [":golang.org__x__net__context"],
+)
+
+go_mod_download(
     name = "github.com__jessevdk__go-flags",
     _tag = "download",
     module = "github.com/jessevdk/go-flags",
@@ -7926,6 +8108,60 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__pjbgf__sha1cd",
+    _tag = "download",
+    module = "github.com/pjbgf/sha1cd",
+    version = "v0.8.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__pjbgf__sha1cd",
+    download = ":_github.com__pjbgf__sha1cd#download",
+    install = ["."],
+    module = "github.com/pjbgf/sha1cd",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__pjbgf__sha1cd__internal",
+        ":github.com__pjbgf__sha1cd__internal__cpu",
+        ":github.com__pjbgf__sha1cd__ubc",
+    ],
+)
+
+go_module(
+    name = "github.com__pjbgf__sha1cd__internal",
+    download = ":_github.com__pjbgf__sha1cd#download",
+    install = ["internal"],
+    module = "github.com/pjbgf/sha1cd",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__pjbgf__sha1cd__internal__cpu",
+    download = ":_github.com__pjbgf__sha1cd#download",
+    install = ["internal/cpu"],
+    module = "github.com/pjbgf/sha1cd",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__pjbgf__sha1cd__ubc",
+    download = ":_github.com__pjbgf__sha1cd#download",
+    install = ["ubc"],
+    module = "github.com/pjbgf/sha1cd",
+    visibility = ["PUBLIC"],
+    deps = select({
+        ":__config_darwin_amd64": [":github.com__pjbgf__sha1cd__internal__cpu"],
+        ":__config_darwin_arm64": [],
+        ":__config_linux_amd64": [":github.com__pjbgf__sha1cd__internal__cpu"],
+        ":__config_linux_arm64": [],
+        "default": [],
+    }),
+)
+
+go_mod_download(
     name = "github.com__pmezard__go-difflib",
     _tag = "download",
     module = "github.com/pmezard/go-difflib",
@@ -9331,7 +9567,7 @@ go_mod_download(
     name = "golang.org__x__crypto",
     _tag = "download",
     module = "golang.org/x/crypto",
-    version = "v0.57.0",
+    version = "v0.59.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9535,7 +9771,7 @@ go_mod_download(
     name = "golang.org__x__exp",
     _tag = "download",
     module = "golang.org/x/exp",
-    version = "v0.0.0-20250620022241-b7579e27df2b",
+    version = "v0.0.0-20260410095643-746e56fc9e2f",
     visibility = ["PUBLIC"],
 )
 
@@ -9578,7 +9814,7 @@ go_mod_download(
     name = "golang.org__x__mod",
     _tag = "download",
     module = "golang.org/x/mod",
-    version = "v0.41.0",
+    version = "v0.42.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9629,7 +9865,7 @@ go_mod_download(
     name = "golang.org__x__net",
     _tag = "download",
     module = "golang.org/x/net",
-    version = "v0.60.0",
+    version = "v0.62.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9775,7 +10011,7 @@ go_mod_download(
     name = "golang.org__x__sync",
     _tag = "download",
     module = "golang.org/x/sync",
-    version = "v0.23.0",
+    version = "v0.25.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9801,7 +10037,7 @@ go_mod_download(
     name = "golang.org__x__sys",
     _tag = "download",
     module = "golang.org/x/sys",
-    version = "v0.48.0",
+    version = "v0.50.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9836,7 +10072,7 @@ go_mod_download(
     name = "golang.org__x__term",
     _tag = "download",
     module = "golang.org/x/term",
-    version = "v0.46.0",
+    version = "v0.48.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9853,7 +10089,7 @@ go_mod_download(
     name = "golang.org__x__text",
     _tag = "download",
     module = "golang.org/x/text",
-    version = "v0.42.0",
+    version = "v0.44.0",
     visibility = ["PUBLIC"],
 )
 
@@ -12160,6 +12396,23 @@ go_module(
     download = ":_gopkg.in__inf.v0#download",
     install = ["."],
     module = "gopkg.in/inf.v0",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "gopkg.in__warnings.v0",
+    _tag = "download",
+    module = "gopkg.in/warnings.v0",
+    version = "v0.1.2",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "gopkg.in__warnings.v0",
+    download = ":_gopkg.in__warnings.v0#download",
+    install = ["."],
+    module = "gopkg.in/warnings.v0",
     visibility = ["PUBLIC"],
     deps = [],
 )
