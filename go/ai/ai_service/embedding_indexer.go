@@ -30,7 +30,7 @@ func (s *Service) startEmbeddingIndexer(ctx context.Context) (func(), error) {
 	if embedding == nil {
 		return nil, fmt.Errorf("%s is not an embedding model", s.opts.EmbeddingModel)
 	}
-	// The column is vector(1536): the model must return that width, natively or shortened.
+	// The column is halfvec(MessageEmbeddingDimensions): the model must return that width, natively or shortened.
 	dimensions := int32(store.MessageEmbeddingDimensions)
 	if embedding.GetDimensions() != dimensions && (embedding.GetMinDimensions() == 0 || embedding.GetMinDimensions() > dimensions || embedding.GetDimensions() < dimensions) {
 		return nil, fmt.Errorf("%s cannot return %d dimensions", s.opts.EmbeddingModel, dimensions)

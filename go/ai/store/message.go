@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	// MessageEmbeddingDimensions is the width of message.embedding: every embedding model is asked for it.
-	MessageEmbeddingDimensions = 1536
+	// MessageEmbeddingDimensions is the width of message.embedding (halfvec): every embedding model is asked for it.
+	MessageEmbeddingDimensions = 512
 
 	// messageEmbeddingText is the text an embedding embeds; its md5 is message.embedding_text_md5 (migration
 	// message/004): under every embedding model's input limit (gemini-embedding-001: 2048 tokens).
@@ -84,7 +84,7 @@ type MessageEmbedding struct {
 // WriteMessageEmbeddings stores the embeddings of the model, each only if its message's text still has the md5
 // it embedded, and returns how many it stored.
 func (s *Store) WriteMessageEmbeddings(ctx context.Context, embeddingModel string, embeddings []*MessageEmbedding) (int, error) {
-	const query = `UPDATE message SET embedding = $1::real[]::vector, embedding_model = $2, embedding_md5 = $3
+	const query = `UPDATE message SET embedding = $1::real[]::halfvec, embedding_model = $2, embedding_md5 = $3
 		WHERE organization_id = $4 AND user_id = $5 AND chat_id = $6 AND message_id = $7 AND embedding_text_md5 = $3`
 	batch := &v5.Batch{}
 	for _, embedding := range embeddings {
@@ -185,7 +185,7 @@ func (s *Store) HybridSearchMessages(ctx context.Context, request *HybridSearchM
 	}
 	tsQuery := "to_tsquery('simple', " + param(request.TSQuery) + ")"
 	// Unit vectors: the inner product is the cosine similarity, and <#> its negation.
-	distance := "(message.embedding <#> " + param(request.QueryEmbedding) + "::real[]::vector)"
+	distance := "(message.embedding <#> " + param(request.QueryEmbedding) + "::real[]::halfvec)"
 
 	keywordWhereClause := postgres.AddToWhereClause(whereClause, "message.search_document @@ "+tsQuery)
 	semanticWhereClause := postgres.AddToWhereClause(whereClause, "message.embedding_model = "+param(request.EmbeddingModel)+

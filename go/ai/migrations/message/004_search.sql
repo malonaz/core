@@ -1,5 +1,8 @@
 -- SearchMessages' indexes: one ALTER TABLE, so the table is rewritten once.
--- The vector type is pgvector's, created by `postgres-migrator --mode init` (manifest.yaml's extensions).
+-- The halfvec type is pgvector's, created by `postgres-migrator --mode init` (manifest.yaml's extensions).
+
+-- Trusted, so the owner creates it: the keyword index leads with the tenant's columns.
+CREATE EXTENSION IF NOT EXISTS btree_gin;
 
 -- IMMUTABLE text of the values a jsonpath selects: search documents over repeated JSONB fields need it
 -- (jsonb_path_query is set-returning, unusable in a generated column).
@@ -18,12 +21,13 @@ ALTER TABLE message
         md5(nullif(left(core_jsonb_path_text(blocks, 'lax $[*].text'), 6000), ''))
     ) STORED,
     -- The embedding of the text whose md5 is embedding_md5, by embedding_model; NULL when the model refused the text.
-    ADD COLUMN embedding vector(1536),
+    ADD COLUMN embedding halfvec(512),
     ADD COLUMN embedding_model TEXT,
     ADD COLUMN embedding_md5 TEXT;
 
 -- IF NOT EXISTS: large databases build these CONCURRENTLY ahead of deploy, as migrations are transactional.
-CREATE INDEX IF NOT EXISTS message_search_document_idx ON message USING gin (search_document);
+-- Tenant-scoped: a search intersects the user's postings with the query's, never every tenant's.
+CREATE INDEX IF NOT EXISTS message_search_document_idx ON message USING gin (organization_id, user_id, search_document);
 
 -- The indexer's queue: live text the stored embedding does not embed, newest first.
 CREATE INDEX IF NOT EXISTS message_embedding_pending_idx ON message (create_time DESC)
