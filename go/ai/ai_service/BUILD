@@ -65,7 +65,10 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["generate_message_test.go"],
+    srcs = [
+        "generate_message_test.go",
+        "text_to_embedding_test.go",
+    ],
     deps = [
         ":ai_service",
         "//go/ai",

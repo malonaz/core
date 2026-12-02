@@ -41,6 +41,15 @@ type CreateDecisionClient interface {
 	CreateDecision(ctx context.Context, model *aipb.Model, decision *aipb.Decision) ([]*aipb.Answer, *aipb.ModelUsage, error)
 }
 
+// TextToEmbeddingClient embeds the request's texts with an embedding model, and
+// returns one embedding per text, in request order, with the usage incurred.
+// The service resolves the request's dimensions before the call (never 0) and
+// owns the rest: validation, normalization and pricing.
+type TextToEmbeddingClient interface {
+	Provider
+	TextToEmbedding(ctx context.Context, model *aipb.Model, request *aiservicepb.TextToEmbeddingRequest) ([]*aiservicepb.Embedding, *aipb.ModelUsage, error)
+}
+
 // StreamTextToSpeechClient synthesizes speech from incrementally streamed
 // text over a bidirectional stream. The configuration (with the voice already
 // resolved to a provider voice id) is passed alongside the stream: the

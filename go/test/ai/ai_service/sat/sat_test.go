@@ -30,6 +30,9 @@ const (
 
 	// The scriptable mock model registered by the mock provider.
 	mockModel = "providers/mock/models/mock-1"
+
+	// The offline embedding model registered by the mock provider.
+	mockEmbeddingModel = "providers/mock/models/mock-embedding-1"
 )
 
 var environmentVariables = map[string]string{

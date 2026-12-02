@@ -150,4 +150,5 @@ var (
 	_ provider.SpeechToTextClient    = (*Client)(nil)
 	_ provider.GenerateMessageClient = (*Client)(nil)
 	_ provider.CreateDecisionClient  = (*Client)(nil)
+	_ provider.TextToEmbeddingClient = (*Client)(nil)
 )

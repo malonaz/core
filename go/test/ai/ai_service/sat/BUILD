@@ -6,6 +6,7 @@ go_test(
         "generate_message_test.go",
         "sat_test.go",
         "stats_test.go",
+        "text_to_embedding_test.go",
     ],
     data = [
         "//cmd/ai-service",
