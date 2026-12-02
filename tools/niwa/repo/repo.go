@@ -25,12 +25,13 @@ type Repo struct {
 	// Config is the repository's niwa.yaml.
 	Config *config.Config
 
-	goTool  string
-	bufTool string
+	goTool    string
+	gofmtTool string
+	bufTool   string
 }
 
-// Open opens the repository at root with the given go and buf binaries.
-func Open(root, goTool, bufTool string) (*Repo, error) {
+// Open opens the repository at root with the given go, gofmt and buf binaries.
+func Open(root, goTool, gofmtTool, bufTool string) (*Repo, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
@@ -44,11 +45,12 @@ func Open(root, goTool, bufTool string) (*Repo, error) {
 		return nil, err
 	}
 	return &Repo{
-		Root:    root,
-		Module:  modfile.ModulePath(goMod),
-		Config:  configuration,
-		goTool:  absolute(goTool),
-		bufTool: absolute(bufTool),
+		Root:      root,
+		Module:    modfile.ModulePath(goMod),
+		Config:    configuration,
+		goTool:    absolute(goTool),
+		gofmtTool: absolute(gofmtTool),
+		bufTool:   absolute(bufTool),
 	}, nil
 }
 
@@ -67,9 +69,9 @@ func (r *Repo) GoEnv(ctx context.Context, env []string, args ...string) ([]byte,
 	return r.run(ctx, env, r.goTool, args...)
 }
 
-// Gofmt runs the gofmt beside the go tool, so formatting matches the compiler's version.
+// Gofmt runs gofmt.
 func (r *Repo) Gofmt(ctx context.Context, args ...string) ([]byte, error) {
-	return r.run(ctx, nil, filepath.Join(filepath.Dir(r.goTool), "gofmt"), args...)
+	return r.run(ctx, nil, r.gofmtTool, args...)
 }
 
 // Buf runs buf.
@@ -120,8 +122,12 @@ func (r *Repo) run(ctx context.Context, env []string, name string, args ...strin
 	command.Dir = r.Root
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	// Shadow any system go: dependencies resolve with the toolchain we compile with.
-	command.Env = append(os.Environ(), "PATH="+filepath.Dir(r.goTool)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	command.Env = os.Environ()
+	// Shadow any system go: dependencies resolve with the toolchain we compile with. Only tidy is
+	// given one; lint and codegen run without a toolchain.
+	if filepath.IsAbs(r.goTool) {
+		command.Env = append(command.Env, "PATH="+filepath.Dir(r.goTool)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	}
 	command.Env = append(command.Env, env...)
 	if err := command.Run(); err != nil {
 		// Linters report on stdout, everything else on stderr: the failure carries both.
