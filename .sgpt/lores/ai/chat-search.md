@@ -51,14 +51,16 @@ so the migration creates it as the owner (unlike `vector`); core's postgres dist
   it; checked before every batch). The lock only spares duplicate work: every write is conditional
   (`WHERE embedding_text_md5 = <md5 embedded>`), so no row lock is held across the provider call and a lost race
   writes nothing. Batches of `--embedding-batch-size` (64, max 100) with `EMBEDDING_TASK_DOCUMENT` at 512 dimensions;
-  a full batch loops at once, else it sleeps `--embedding-poll-interval` (5s). A batch refused with INVALID_ARGUMENT
-  is retried text by text; a text still refused is settled with a NULL embedding (fingerprint stored) so it never
-  blocks the queue; any other error retries the batch after the poll interval.
+  a full batch loops at once, else it sleeps `--embedding-poll-interval` (5s).
+- **Poison texts** (`embedIsolating`): only codes that may blame one text, InvalidArgument, OutOfRange and Internal
+  (zero vectors, over-long texts), retry a failed batch text by text; a text failing alone with one of them while
+  another text of that pass succeeds is settled with a NULL embedding (fingerprint stored, logged with its message
+  name). Every other code (outages, quotas, Unknown network errors, keys, models, future codes) retries the whole
+  batch after the poll interval, as does a pass where no text succeeds or a lone pending text fails: no text vouches
+  for the call, so an outage (a provider 500 may surface as Internal) never settles the backlog. A lone poison text
+  costs one call a poll and is settled with the next message, which sorts ahead of it.
 - The startup check refuses a model that cannot return 512 dimensions (`EmbeddingModelConfig.dimensions` /
   `min_dimensions`).
-- A provider error that is not INVALID_ARGUMENT retries the whole batch forever: a text failing deterministically any
-  other way (e.g. a zero vector, `Internal` from the service's normalization) stalls the queue. The mock once did
-  exactly that on short texts whose words' signs cancelled out.
 
 ## Fusion (`store.HybridSearchMessages`, one SQL statement)
 
