@@ -118,6 +118,15 @@ func (c *Client) TextToSpeech(
 	return c.server.TextToSpeech(ctx, request)
 }
 
+// TextToEmbedding provides a client-facing interface for text embedding.
+func (c *Client) TextToEmbedding(
+	ctx context.Context,
+	request *aiservicepb.TextToEmbeddingRequest,
+	opts ...grpc.CallOption,
+) (*aiservicepb.TextToEmbeddingResponse, error) {
+	return c.server.TextToEmbedding(ctx, request)
+}
+
 // TextToSpeechStream provides a client-facing streaming interface.
 // It wraps the underlying server streaming implementation using grpcinproc.
 func (c *Client) TextToSpeechStream(

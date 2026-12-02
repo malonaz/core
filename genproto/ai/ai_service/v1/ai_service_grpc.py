@@ -17,6 +17,7 @@ import malonaz.ai.ai_service.v1.message_pb2
 import malonaz.ai.ai_service.v1.model_pb2
 import malonaz.ai.ai_service.v1.speech_to_text_pb2
 import malonaz.ai.ai_service.v1.stats_pb2
+import malonaz.ai.ai_service.v1.text_to_embedding_pb2
 import malonaz.ai.ai_service.v1.text_to_speech_pb2
 import malonaz.ai.ai_service.v1.text_to_text_pb2
 import malonaz.ai.ai_service.v1.voice_pb2
@@ -73,6 +74,10 @@ class AiServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def TextToSpeechStream(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamRequest, malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def TextToEmbedding(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingRequest, malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -246,6 +251,12 @@ class AiServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_STREAM,
                 malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamRequest,
                 malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamResponse,
+            ),
+            '/malonaz.ai.ai_service.v1.AiService/TextToEmbedding': grpclib.const.Handler(
+                self.TextToEmbedding,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingRequest,
+                malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingResponse,
             ),
             '/malonaz.ai.ai_service.v1.AiService/CreateChat': grpclib.const.Handler(
                 self.CreateChat,
@@ -474,6 +485,12 @@ class AiServiceStub:
             '/malonaz.ai.ai_service.v1.AiService/TextToSpeechStream',
             malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamRequest,
             malonaz.ai.ai_service.v1.text_to_speech_pb2.TextToSpeechStreamResponse,
+        )
+        self.TextToEmbedding = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.ai_service.v1.AiService/TextToEmbedding',
+            malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingRequest,
+            malonaz.ai.ai_service.v1.text_to_embedding_pb2.TextToEmbeddingResponse,
         )
         self.CreateChat = grpclib.client.UnaryUnaryMethod(
             channel,

@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package malonaz.ai.ai_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/resource.proto";
+import "malonaz/ai/v1/metrics.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/ai_service/v1";
+
+// What an embedding is for. Retrieval is asymmetric on some models (Gemini): a query and the
+// documents it searches are embedded differently, and only match well when each says which it is.
+enum EmbeddingTask {
+  // No task: the model's own default. Use it when comparing texts of the same kind.
+  EMBEDDING_TASK_UNSPECIFIED = 0;
+
+  // The text is a document of a corpus being searched.
+  EMBEDDING_TASK_DOCUMENT = 1;
+
+  // The text is a query searching a corpus of documents.
+  EMBEDDING_TASK_QUERY = 2;
+}
+
+// Request message for AiService.TextToEmbedding.
+message TextToEmbeddingRequest {
+  // The resource name of the embedding model used.
+  // Format: providers/{provider}/models/{model}
+  string model = 1 [
+    (google.api.resource_reference).type = "ai.malonaz.com/Model",
+    (buf.validate.field).required = true
+  ];
+
+  // The texts to embed. Each must fit the model's `embedding.max_input_tokens`.
+  repeated string texts = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    items: {
+      string: {min_len: 1}
+    }
+  }];
+
+  // What the embeddings are for.
+  EmbeddingTask task = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // The number of dimensions of the embeddings. 0 is the model's `embedding.dimensions`. Any other
+  // value must lie within the model's `embedding.min_dimensions` and `embedding.dimensions`.
+  int32 dimensions = 4 [(buf.validate.field).int32.gte = 0];
+}
+
+// Response message for AiService.TextToEmbedding.
+message TextToEmbeddingResponse {
+  // One embedding per text, in the request's order.
+  repeated Embedding embeddings = 1;
+
+  // Model usage metrics.
+  .malonaz.ai.v1.ModelUsage model_usage = 2;
+}
+
+// An embedding: a text as a point in the model's vector space.
+message Embedding {
+  // The vector, L2-normalized whatever the provider returns: the cosine similarity of two
+  // embeddings is their dot product.
+  repeated float values = 1;
+}

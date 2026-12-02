@@ -66,6 +66,8 @@ message Model {
   TtsModelConfig tts = 7;
   // Configuration for decision model.
   DecisionModelConfig decision = 9;
+  // Configuration for embedding model.
+  EmbeddingModelConfig embedding = 10;
   // Provider-specific settings and metadata.
   // This allows flexibility for provider-specific features without
   // modifying the core schema.
@@ -127,6 +129,28 @@ message DecisionModelConfig {
   // True if the model accepts document blocks as input.
   bool document = 3;
   // Pricing for this model. Decision models bill their input only.
+  TttModelPricing pricing = 4;
+}
+
+// Configuration for an embedding model: one that turns a text into a vector,
+// for AiService.TextToEmbedding.
+message EmbeddingModelConfig {
+  option (buf.validate.message).cel = {
+    id: "embedding_model_config.min_dimensions"
+    message: "min_dimensions must be <= dimensions"
+    expression: "this.min_dimensions <= this.dimensions"
+  };
+
+  // The number of dimensions of the model's embeddings when a request asks for
+  // none.
+  int32 dimensions = 1 [(buf.validate.field).int32.gte = 1];
+  // The fewest dimensions a request may ask for: the model shortens its
+  // embeddings to any count from it up to `dimensions`. Unset when the model
+  // only returns `dimensions`.
+  int32 min_dimensions = 2 [(buf.validate.field).int32.gte = 0];
+  // The maximum number of tokens in one text.
+  int32 max_input_tokens = 3 [(buf.validate.field).int32.gte = 1];
+  // Pricing for this model. Embedding models bill their input only.
   TttModelPricing pricing = 4;
 }
 

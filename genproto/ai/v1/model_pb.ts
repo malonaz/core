@@ -16,7 +16,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/v1/model.proto.
  */
 export const file_malonaz_ai_v1_model: GenFile = /*@__PURE__*/
-  fileDesc("ChltYWxvbmF6L2FpL3YxL21vZGVsLnByb3RvEg1tYWxvbmF6LmFpLnYxIlAKE1Byb3ZpZGVyTW9kZWxDb25maWcSEwoLcHJvdmlkZXJfaWQYASABKAkSJAoGbW9kZWxzGAIgAygLMhQubWFsb25hei5haS52MS5Nb2RlbCLeAwoFTW9kZWwSGwoEbmFtZRgBIAEoCUINukgKcgUQARiAAcgBARIoChFwcm92aWRlcl9tb2RlbF9pZBgCIAEoCUINukgKcgUQARiAAcgBARIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMYgAgSMgoOZGVwcmVjYXRlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKA3N0dBgFIAEoCzIdLm1hbG9uYXouYWkudjEuU3R0TW9kZWxDb25maWcSKgoDdHR0GAYgASgLMh0ubWFsb25hei5haS52MS5UdHRNb2RlbENvbmZpZxIqCgN0dHMYByABKAsyHS5tYWxvbmF6LmFpLnYxLlR0c01vZGVsQ29uZmlnEjQKCGRlY2lzaW9uGAkgASgLMiIubWFsb25hei5haS52MS5EZWNpc2lvbk1vZGVsQ29uZmlnEjIKEXByb3ZpZGVyX3NldHRpbmdzGAggASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdDpN6kFKChRhaS5tYWxvbmF6LmNvbS9Nb2RlbBIjcHJvdmlkZXJzL3twcm92aWRlcn0vbW9kZWxzL3ttb2RlbH0qBm1vZGVsczIFbW9kZWwiEAoOU3R0TW9kZWxDb25maWcizQEKDlR0dE1vZGVsQ29uZmlnEhEKCXJlYXNvbmluZxgBIAEoCBIRCgl0b29sX2NhbGwYAiABKAgSJAoTY29udGV4dF90b2tlbl9saW1pdBgDIAEoBUIHukgEGgIoARIjChJvdXRwdXRfdG9rZW5fbGltaXQYBCABKAVCB7pIBBoCKAESLwoHcHJpY2luZxgFIAEoCzIeLm1hbG9uYXouYWkudjEuVHR0TW9kZWxQcmljaW5nEhkKEXN0cmljdF90b29sX25hbWVzGAYgASgIIsMDCg9UdHRNb2RlbFByaWNpbmcSJQodaW5wdXRfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YASABKAESJgoeb3V0cHV0X3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAIgASgBEjAKKG91dHB1dF9yZWFzb25pbmdfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YAyABKAESMAooaW5wdXRfdG9rZW5fY2FjaGVfcmVhZF9wcmljZV9wZXJfbWlsbGlvbhgEIAEoARIxCilpbnB1dF90b2tlbl9jYWNoZV93cml0ZV9wcmljZV9wZXJfbWlsbGlvbhgFIAEoARIrCiNpbnB1dF9pbWFnZV90b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgGIAEoARIsCiRvdXRwdXRfaW1hZ2VfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YByABKAESNgouaW5wdXRfaW1hZ2VfdG9rZW5fY2FjaGVfcmVhZF9wcmljZV9wZXJfbWlsbGlvbhgIIAEoARI3Ci9pbnB1dF9pbWFnZV90b2tlbl9jYWNoZV93cml0ZV9wcmljZV9wZXJfbWlsbGlvbhgJIAEoASKNAQoTRGVjaXNpb25Nb2RlbENvbmZpZxIkChNjb250ZXh0X3Rva2VuX2xpbWl0GAEgASgFQge6SAQaAigBEg0KBWltYWdlGAIgASgIEhAKCGRvY3VtZW50GAMgASgIEi8KB3ByaWNpbmcYBCABKAsyHi5tYWxvbmF6LmFpLnYxLlR0dE1vZGVsUHJpY2luZyLeAQoOVHRzTW9kZWxDb25maWcSNgoMYXVkaW9fZm9ybWF0GAEgASgLMhgubWFsb25hei5hdWRpby52MS5Gb3JtYXRCBrpIA8gBARIvChZzdXBwb3J0ZWRfc2FtcGxlX3JhdGVzGAIgAygFQg+6SAySAQkIASIFGgMowD46Y7pIYBpeCiF0dHNfbW9kZWxfY29uZmlnLmF1ZGlvX2Zvcm1hdF9wY20SGHR0cyBvdXRwdXQgaXMgbGluZWFyIFBDTRofdGhpcy5hdWRpb19mb3JtYXQuZW5jb2RpbmcgPT0gMEJvWiZnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS92MepBRAoXYWkubWFsb25hei5jb20vUHJvdmlkZXISFHByb3ZpZGVycy97cHJvdmlkZXJ9Kglwcm92aWRlcnMyCHByb3ZpZGVyYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_descriptor, file_google_protobuf_struct, file_google_protobuf_timestamp, file_malonaz_audio_v1_audio]);
+  fileDesc("ChltYWxvbmF6L2FpL3YxL21vZGVsLnByb3RvEg1tYWxvbmF6LmFpLnYxIlAKE1Byb3ZpZGVyTW9kZWxDb25maWcSEwoLcHJvdmlkZXJfaWQYASABKAkSJAoGbW9kZWxzGAIgAygLMhQubWFsb25hei5haS52MS5Nb2RlbCKWBAoFTW9kZWwSGwoEbmFtZRgBIAEoCUINukgKcgUQARiAAcgBARIoChFwcm92aWRlcl9tb2RlbF9pZBgCIAEoCUINukgKcgUQARiAAcgBARIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMYgAgSMgoOZGVwcmVjYXRlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKA3N0dBgFIAEoCzIdLm1hbG9uYXouYWkudjEuU3R0TW9kZWxDb25maWcSKgoDdHR0GAYgASgLMh0ubWFsb25hei5haS52MS5UdHRNb2RlbENvbmZpZxIqCgN0dHMYByABKAsyHS5tYWxvbmF6LmFpLnYxLlR0c01vZGVsQ29uZmlnEjQKCGRlY2lzaW9uGAkgASgLMiIubWFsb25hei5haS52MS5EZWNpc2lvbk1vZGVsQ29uZmlnEjYKCWVtYmVkZGluZxgKIAEoCzIjLm1hbG9uYXouYWkudjEuRW1iZWRkaW5nTW9kZWxDb25maWcSMgoRcHJvdmlkZXJfc2V0dGluZ3MYCCABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Ok3qQUoKFGFpLm1hbG9uYXouY29tL01vZGVsEiNwcm92aWRlcnMve3Byb3ZpZGVyfS9tb2RlbHMve21vZGVsfSoGbW9kZWxzMgVtb2RlbCIQCg5TdHRNb2RlbENvbmZpZyLNAQoOVHR0TW9kZWxDb25maWcSEQoJcmVhc29uaW5nGAEgASgIEhEKCXRvb2xfY2FsbBgCIAEoCBIkChNjb250ZXh0X3Rva2VuX2xpbWl0GAMgASgFQge6SAQaAigBEiMKEm91dHB1dF90b2tlbl9saW1pdBgEIAEoBUIHukgEGgIoARIvCgdwcmljaW5nGAUgASgLMh4ubWFsb25hei5haS52MS5UdHRNb2RlbFByaWNpbmcSGQoRc3RyaWN0X3Rvb2xfbmFtZXMYBiABKAgiwwMKD1R0dE1vZGVsUHJpY2luZxIlCh1pbnB1dF90b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgBIAEoARImCh5vdXRwdXRfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YAiABKAESMAoob3V0cHV0X3JlYXNvbmluZ190b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgDIAEoARIwCihpbnB1dF90b2tlbl9jYWNoZV9yZWFkX3ByaWNlX3Blcl9taWxsaW9uGAQgASgBEjEKKWlucHV0X3Rva2VuX2NhY2hlX3dyaXRlX3ByaWNlX3Blcl9taWxsaW9uGAUgASgBEisKI2lucHV0X2ltYWdlX3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAYgASgBEiwKJG91dHB1dF9pbWFnZV90b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgHIAEoARI2Ci5pbnB1dF9pbWFnZV90b2tlbl9jYWNoZV9yZWFkX3ByaWNlX3Blcl9taWxsaW9uGAggASgBEjcKL2lucHV0X2ltYWdlX3Rva2VuX2NhY2hlX3dyaXRlX3ByaWNlX3Blcl9taWxsaW9uGAkgASgBIo0BChNEZWNpc2lvbk1vZGVsQ29uZmlnEiQKE2NvbnRleHRfdG9rZW5fbGltaXQYASABKAVCB7pIBBoCKAESDQoFaW1hZ2UYAiABKAgSEAoIZG9jdW1lbnQYAyABKAgSLwoHcHJpY2luZxgEIAEoCzIeLm1hbG9uYXouYWkudjEuVHR0TW9kZWxQcmljaW5nIqQCChRFbWJlZGRpbmdNb2RlbENvbmZpZxIbCgpkaW1lbnNpb25zGAEgASgFQge6SAQaAigBEh8KDm1pbl9kaW1lbnNpb25zGAIgASgFQge6SAQaAigAEiEKEG1heF9pbnB1dF90b2tlbnMYAyABKAVCB7pIBBoCKAESLwoHcHJpY2luZxgEIAEoCzIeLm1hbG9uYXouYWkudjEuVHR0TW9kZWxQcmljaW5nOnq6SHcadQolZW1iZWRkaW5nX21vZGVsX2NvbmZpZy5taW5fZGltZW5zaW9ucxIkbWluX2RpbWVuc2lvbnMgbXVzdCBiZSA8PSBkaW1lbnNpb25zGiZ0aGlzLm1pbl9kaW1lbnNpb25zIDw9IHRoaXMuZGltZW5zaW9ucyLeAQoOVHRzTW9kZWxDb25maWcSNgoMYXVkaW9fZm9ybWF0GAEgASgLMhgubWFsb25hei5hdWRpby52MS5Gb3JtYXRCBrpIA8gBARIvChZzdXBwb3J0ZWRfc2FtcGxlX3JhdGVzGAIgAygFQg+6SAySAQkIASIFGgMowD46Y7pIYBpeCiF0dHNfbW9kZWxfY29uZmlnLmF1ZGlvX2Zvcm1hdF9wY20SGHR0cyBvdXRwdXQgaXMgbGluZWFyIFBDTRofdGhpcy5hdWRpb19mb3JtYXQuZW5jb2RpbmcgPT0gMEJvWiZnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS92MepBRAoXYWkubWFsb25hei5jb20vUHJvdmlkZXISFHByb3ZpZGVycy97cHJvdmlkZXJ9Kglwcm92aWRlcnMyCHByb3ZpZGVyYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_descriptor, file_google_protobuf_struct, file_google_protobuf_timestamp, file_malonaz_audio_v1_audio]);
 
 /**
  * Holds a provider config.
@@ -138,6 +138,13 @@ export type Model = Message<"malonaz.ai.v1.Model"> & {
   decision?: DecisionModelConfig;
 
   /**
+   * Configuration for embedding model.
+   *
+   * @generated from field: malonaz.ai.v1.EmbeddingModelConfig embedding = 10;
+   */
+  embedding?: EmbeddingModelConfig;
+
+  /**
    * Provider-specific settings and metadata.
    * This allows flexibility for provider-specific features without
    * modifying the core schema.
@@ -216,6 +223,13 @@ export type ModelValid = Message<"malonaz.ai.v1.Model"> & {
    * @generated from field: malonaz.ai.v1.DecisionModelConfig decision = 9;
    */
   decision?: DecisionModelConfigValid;
+
+  /**
+   * Configuration for embedding model.
+   *
+   * @generated from field: malonaz.ai.v1.EmbeddingModelConfig embedding = 10;
+   */
+  embedding?: EmbeddingModelConfigValid;
 
   /**
    * Provider-specific settings and metadata.
@@ -438,6 +452,54 @@ export const DecisionModelConfigSchema: GenMessage<DecisionModelConfig, {validTy
   messageDesc(file_malonaz_ai_v1_model, 5);
 
 /**
+ * Configuration for an embedding model: one that turns a text into a vector,
+ * for AiService.TextToEmbedding.
+ *
+ * @generated from message malonaz.ai.v1.EmbeddingModelConfig
+ */
+export type EmbeddingModelConfig = Message<"malonaz.ai.v1.EmbeddingModelConfig"> & {
+  /**
+   * The number of dimensions of the model's embeddings when a request asks for
+   * none.
+   *
+   * @generated from field: int32 dimensions = 1;
+   */
+  dimensions: number;
+
+  /**
+   * The fewest dimensions a request may ask for: the model shortens its
+   * embeddings to any count from it up to `dimensions`. Unset when the model
+   * only returns `dimensions`.
+   *
+   * @generated from field: int32 min_dimensions = 2;
+   */
+  minDimensions: number;
+
+  /**
+   * The maximum number of tokens in one text.
+   *
+   * @generated from field: int32 max_input_tokens = 3;
+   */
+  maxInputTokens: number;
+
+  /**
+   * Pricing for this model. Embedding models bill their input only.
+   *
+   * @generated from field: malonaz.ai.v1.TttModelPricing pricing = 4;
+   */
+  pricing?: TttModelPricing;
+};
+
+export type EmbeddingModelConfigValid = EmbeddingModelConfig;
+
+/**
+ * Describes the message malonaz.ai.v1.EmbeddingModelConfig.
+ * Use `create(EmbeddingModelConfigSchema)` to create a new message.
+ */
+export const EmbeddingModelConfigSchema: GenMessage<EmbeddingModelConfig, {validType: EmbeddingModelConfigValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_v1_model, 6);
+
+/**
  * Configuration for a tts model.
  *
  * @generated from message malonaz.ai.v1.TtsModelConfig
@@ -484,5 +546,5 @@ export type TtsModelConfigValid = Message<"malonaz.ai.v1.TtsModelConfig"> & {
  * Use `create(TtsModelConfigSchema)` to create a new message.
  */
 export const TtsModelConfigSchema: GenMessage<TtsModelConfig, {validType: TtsModelConfigValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_model, 6);
+  messageDesc(file_malonaz_ai_v1_model, 7);
 

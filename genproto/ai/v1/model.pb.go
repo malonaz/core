@@ -131,6 +131,8 @@ type Model struct {
 	Tts *TtsModelConfig `protobuf:"bytes,7,opt,name=tts,proto3" json:"tts,omitempty"`
 	// Configuration for decision model.
 	Decision *DecisionModelConfig `protobuf:"bytes,9,opt,name=decision,proto3" json:"decision,omitempty"`
+	// Configuration for embedding model.
+	Embedding *EmbeddingModelConfig `protobuf:"bytes,10,opt,name=embedding,proto3" json:"embedding,omitempty"`
 	// Provider-specific settings and metadata.
 	// This allows flexibility for provider-specific features without
 	// modifying the core schema.
@@ -220,6 +222,13 @@ func (x *Model) GetDecision() *DecisionModelConfig {
 	return nil
 }
 
+func (x *Model) GetEmbedding() *EmbeddingModelConfig {
+	if x != nil {
+		return x.Embedding
+	}
+	return nil
+}
+
 func (x *Model) GetProviderSettings() *structpb.Struct {
 	if x != nil {
 		return x.ProviderSettings
@@ -257,6 +266,10 @@ func (x *Model) SetTts(v *TtsModelConfig) {
 
 func (x *Model) SetDecision(v *DecisionModelConfig) {
 	x.Decision = v
+}
+
+func (x *Model) SetEmbedding(v *EmbeddingModelConfig) {
+	x.Embedding = v
 }
 
 func (x *Model) SetProviderSettings(v *structpb.Struct) {
@@ -298,6 +311,13 @@ func (x *Model) HasDecision() bool {
 	return x.Decision != nil
 }
 
+func (x *Model) HasEmbedding() bool {
+	if x == nil {
+		return false
+	}
+	return x.Embedding != nil
+}
+
 func (x *Model) HasProviderSettings() bool {
 	if x == nil {
 		return false
@@ -323,6 +343,10 @@ func (x *Model) ClearTts() {
 
 func (x *Model) ClearDecision() {
 	x.Decision = nil
+}
+
+func (x *Model) ClearEmbedding() {
+	x.Embedding = nil
 }
 
 func (x *Model) ClearProviderSettings() {
@@ -356,6 +380,8 @@ type Model_builder struct {
 	Tts *TtsModelConfig
 	// Configuration for decision model.
 	Decision *DecisionModelConfig
+	// Configuration for embedding model.
+	Embedding *EmbeddingModelConfig
 	// Provider-specific settings and metadata.
 	// This allows flexibility for provider-specific features without
 	// modifying the core schema.
@@ -374,6 +400,7 @@ func (b0 Model_builder) Build() *Model {
 	x.Ttt = b.Ttt
 	x.Tts = b.Tts
 	x.Decision = b.Decision
+	x.Embedding = b.Embedding
 	x.ProviderSettings = b.ProviderSettings
 	return m0
 }
@@ -888,6 +915,132 @@ func (b0 DecisionModelConfig_builder) Build() *DecisionModelConfig {
 	return m0
 }
 
+// Configuration for an embedding model: one that turns a text into a vector,
+// for AiService.TextToEmbedding.
+type EmbeddingModelConfig struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The number of dimensions of the model's embeddings when a request asks for
+	// none.
+	Dimensions int32 `protobuf:"varint,1,opt,name=dimensions,proto3" json:"dimensions,omitempty"`
+	// The fewest dimensions a request may ask for: the model shortens its
+	// embeddings to any count from it up to `dimensions`. Unset when the model
+	// only returns `dimensions`.
+	MinDimensions int32 `protobuf:"varint,2,opt,name=min_dimensions,json=minDimensions,proto3" json:"min_dimensions,omitempty"`
+	// The maximum number of tokens in one text.
+	MaxInputTokens int32 `protobuf:"varint,3,opt,name=max_input_tokens,json=maxInputTokens,proto3" json:"max_input_tokens,omitempty"`
+	// Pricing for this model. Embedding models bill their input only.
+	Pricing       *TttModelPricing `protobuf:"bytes,4,opt,name=pricing,proto3" json:"pricing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmbeddingModelConfig) Reset() {
+	*x = EmbeddingModelConfig{}
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmbeddingModelConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmbeddingModelConfig) ProtoMessage() {}
+
+func (x *EmbeddingModelConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *EmbeddingModelConfig) GetDimensions() int32 {
+	if x != nil {
+		return x.Dimensions
+	}
+	return 0
+}
+
+func (x *EmbeddingModelConfig) GetMinDimensions() int32 {
+	if x != nil {
+		return x.MinDimensions
+	}
+	return 0
+}
+
+func (x *EmbeddingModelConfig) GetMaxInputTokens() int32 {
+	if x != nil {
+		return x.MaxInputTokens
+	}
+	return 0
+}
+
+func (x *EmbeddingModelConfig) GetPricing() *TttModelPricing {
+	if x != nil {
+		return x.Pricing
+	}
+	return nil
+}
+
+func (x *EmbeddingModelConfig) SetDimensions(v int32) {
+	x.Dimensions = v
+}
+
+func (x *EmbeddingModelConfig) SetMinDimensions(v int32) {
+	x.MinDimensions = v
+}
+
+func (x *EmbeddingModelConfig) SetMaxInputTokens(v int32) {
+	x.MaxInputTokens = v
+}
+
+func (x *EmbeddingModelConfig) SetPricing(v *TttModelPricing) {
+	x.Pricing = v
+}
+
+func (x *EmbeddingModelConfig) HasPricing() bool {
+	if x == nil {
+		return false
+	}
+	return x.Pricing != nil
+}
+
+func (x *EmbeddingModelConfig) ClearPricing() {
+	x.Pricing = nil
+}
+
+type EmbeddingModelConfig_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The number of dimensions of the model's embeddings when a request asks for
+	// none.
+	Dimensions int32
+	// The fewest dimensions a request may ask for: the model shortens its
+	// embeddings to any count from it up to `dimensions`. Unset when the model
+	// only returns `dimensions`.
+	MinDimensions int32
+	// The maximum number of tokens in one text.
+	MaxInputTokens int32
+	// Pricing for this model. Embedding models bill their input only.
+	Pricing *TttModelPricing
+}
+
+func (b0 EmbeddingModelConfig_builder) Build() *EmbeddingModelConfig {
+	m0 := &EmbeddingModelConfig{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Dimensions = b.Dimensions
+	x.MinDimensions = b.MinDimensions
+	x.MaxInputTokens = b.MaxInputTokens
+	x.Pricing = b.Pricing
+	return m0
+}
+
 // Configuration for a tts model.
 type TtsModelConfig struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -901,7 +1054,7 @@ type TtsModelConfig struct {
 
 func (x *TtsModelConfig) Reset() {
 	*x = TtsModelConfig{}
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +1066,7 @@ func (x *TtsModelConfig) String() string {
 func (*TtsModelConfig) ProtoMessage() {}
 
 func (x *TtsModelConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -983,7 +1136,7 @@ const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\x13ProviderModelConfig\x12\x1f\n" +
 	"\vprovider_id\x18\x01 \x01(\tR\n" +
 	"providerId\x12,\n" +
-	"\x06models\x18\x02 \x03(\v2\x14.malonaz.ai.v1.ModelR\x06models\"\xbc\x04\n" +
+	"\x06models\x18\x02 \x03(\v2\x14.malonaz.ai.v1.ModelR\x06models\"\xff\x04\n" +
 	"\x05Model\x12!\n" +
 	"\x04name\x18\x01 \x01(\tB\r\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x01R\x04name\x129\n" +
@@ -994,7 +1147,9 @@ const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\x03stt\x18\x05 \x01(\v2\x1d.malonaz.ai.v1.SttModelConfigR\x03stt\x12/\n" +
 	"\x03ttt\x18\x06 \x01(\v2\x1d.malonaz.ai.v1.TttModelConfigR\x03ttt\x12/\n" +
 	"\x03tts\x18\a \x01(\v2\x1d.malonaz.ai.v1.TtsModelConfigR\x03tts\x12>\n" +
-	"\bdecision\x18\t \x01(\v2\".malonaz.ai.v1.DecisionModelConfigR\bdecision\x12D\n" +
+	"\bdecision\x18\t \x01(\v2\".malonaz.ai.v1.DecisionModelConfigR\bdecision\x12A\n" +
+	"\tembedding\x18\n" +
+	" \x01(\v2#.malonaz.ai.v1.EmbeddingModelConfigR\tembedding\x12D\n" +
 	"\x11provider_settings\x18\b \x01(\v2\x17.google.protobuf.StructR\x10providerSettings:M\xeaAJ\n" +
 	"\x14ai.malonaz.com/Model\x12#providers/{provider}/models/{model}*\x06models2\x05model\"\x10\n" +
 	"\x0eSttModelConfig\"\xa1\x02\n" +
@@ -1019,14 +1174,22 @@ const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\x13context_token_limit\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\x11contextTokenLimit\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\bR\x05image\x12\x1a\n" +
 	"\bdocument\x18\x03 \x01(\bR\bdocument\x128\n" +
-	"\apricing\x18\x04 \x01(\v2\x1e.malonaz.ai.v1.TttModelPricingR\apricing\"\x81\x02\n" +
+	"\apricing\x18\x04 \x01(\v2\x1e.malonaz.ai.v1.TttModelPricingR\apricing\"\xd8\x02\n" +
+	"\x14EmbeddingModelConfig\x12'\n" +
+	"\n" +
+	"dimensions\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\n" +
+	"dimensions\x12.\n" +
+	"\x0emin_dimensions\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\rminDimensions\x121\n" +
+	"\x10max_input_tokens\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\x0emaxInputTokens\x128\n" +
+	"\apricing\x18\x04 \x01(\v2\x1e.malonaz.ai.v1.TttModelPricingR\apricing:z\xbaHw\x1au\n" +
+	"%embedding_model_config.min_dimensions\x12$min_dimensions must be <= dimensions\x1a&this.min_dimensions <= this.dimensions\"\x81\x02\n" +
 	"\x0eTtsModelConfig\x12C\n" +
 	"\faudio_format\x18\x01 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12E\n" +
 	"\x16supported_sample_rates\x18\x02 \x03(\x05B\x0f\xbaH\f\x92\x01\t\b\x01\"\x05\x1a\x03(\xc0>R\x14supportedSampleRates:c\xbaH`\x1a^\n" +
 	"!tts_model_config.audio_format_pcm\x12\x18tts output is linear PCM\x1a\x1fthis.audio_format.encoding == 0Bo\xeaAD\n" +
 	"\x17ai.malonaz.com/Provider\x12\x14providers/{provider}*\tproviders2\bproviderZ&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
-var file_malonaz_ai_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_ai_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_ai_v1_model_proto_goTypes = []any{
 	(*ProviderModelConfig)(nil),   // 0: malonaz.ai.v1.ProviderModelConfig
 	(*Model)(nil),                 // 1: malonaz.ai.v1.Model
@@ -1034,27 +1197,30 @@ var file_malonaz_ai_v1_model_proto_goTypes = []any{
 	(*TttModelConfig)(nil),        // 3: malonaz.ai.v1.TttModelConfig
 	(*TttModelPricing)(nil),       // 4: malonaz.ai.v1.TttModelPricing
 	(*DecisionModelConfig)(nil),   // 5: malonaz.ai.v1.DecisionModelConfig
-	(*TtsModelConfig)(nil),        // 6: malonaz.ai.v1.TtsModelConfig
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),       // 8: google.protobuf.Struct
-	(*v1.Format)(nil),             // 9: malonaz.audio.v1.Format
+	(*EmbeddingModelConfig)(nil),  // 6: malonaz.ai.v1.EmbeddingModelConfig
+	(*TtsModelConfig)(nil),        // 7: malonaz.ai.v1.TtsModelConfig
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),       // 9: google.protobuf.Struct
+	(*v1.Format)(nil),             // 10: malonaz.audio.v1.Format
 }
 var file_malonaz_ai_v1_model_proto_depIdxs = []int32{
 	1,  // 0: malonaz.ai.v1.ProviderModelConfig.models:type_name -> malonaz.ai.v1.Model
-	7,  // 1: malonaz.ai.v1.Model.deprecate_time:type_name -> google.protobuf.Timestamp
+	8,  // 1: malonaz.ai.v1.Model.deprecate_time:type_name -> google.protobuf.Timestamp
 	2,  // 2: malonaz.ai.v1.Model.stt:type_name -> malonaz.ai.v1.SttModelConfig
 	3,  // 3: malonaz.ai.v1.Model.ttt:type_name -> malonaz.ai.v1.TttModelConfig
-	6,  // 4: malonaz.ai.v1.Model.tts:type_name -> malonaz.ai.v1.TtsModelConfig
+	7,  // 4: malonaz.ai.v1.Model.tts:type_name -> malonaz.ai.v1.TtsModelConfig
 	5,  // 5: malonaz.ai.v1.Model.decision:type_name -> malonaz.ai.v1.DecisionModelConfig
-	8,  // 6: malonaz.ai.v1.Model.provider_settings:type_name -> google.protobuf.Struct
-	4,  // 7: malonaz.ai.v1.TttModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
-	4,  // 8: malonaz.ai.v1.DecisionModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
-	9,  // 9: malonaz.ai.v1.TtsModelConfig.audio_format:type_name -> malonaz.audio.v1.Format
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	6,  // 6: malonaz.ai.v1.Model.embedding:type_name -> malonaz.ai.v1.EmbeddingModelConfig
+	9,  // 7: malonaz.ai.v1.Model.provider_settings:type_name -> google.protobuf.Struct
+	4,  // 8: malonaz.ai.v1.TttModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
+	4,  // 9: malonaz.ai.v1.DecisionModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
+	4,  // 10: malonaz.ai.v1.EmbeddingModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
+	10, // 11: malonaz.ai.v1.TtsModelConfig.audio_format:type_name -> malonaz.audio.v1.Format
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_model_proto_init() }
@@ -1068,7 +1234,7 @@ func file_malonaz_ai_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_model_proto_rawDesc), len(file_malonaz_ai_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
