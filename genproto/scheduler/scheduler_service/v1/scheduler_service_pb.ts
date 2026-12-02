@@ -133,8 +133,8 @@ export const SchedulerService: GenService<{
     output: typeof QueueSchema;
   },
   /**
-   * Update a queue. The new policy and endpoint apply to attempts claimed
-   * after the update.
+   * Update a queue. The new policy, policy override and endpoint apply to
+   * attempts claimed after the update.
    *
    * See: https://google.aip.dev/134 (Standard methods: Update).
    *

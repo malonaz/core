@@ -142,8 +142,8 @@ type SchedulerServiceClient interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetQueue(ctx context.Context, in *GetQueueRequest, opts ...grpc.CallOption) (*v1.Queue, error)
-	// Update a queue. The new policy and endpoint apply to attempts claimed
-	// after the update.
+	// Update a queue. The new policy, policy override and endpoint apply to
+	// attempts claimed after the update.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateQueue(ctx context.Context, in *UpdateQueueRequest, opts ...grpc.CallOption) (*v1.Queue, error)
@@ -727,8 +727,8 @@ type SchedulerServiceServer interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetQueue(context.Context, *GetQueueRequest) (*v1.Queue, error)
-	// Update a queue. The new policy and endpoint apply to attempts claimed
-	// after the update.
+	// Update a queue. The new policy, policy override and endpoint apply to
+	// attempts claimed after the update.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateQueue(context.Context, *UpdateQueueRequest) (*v1.Queue, error)

@@ -88,21 +88,22 @@ func (x QueueState) Number() protoreflect.EnumNumber {
 // Pausing a queue stops new claims: running jobs finish, pending jobs wait.
 // A queue cannot be deleted while a non-terminal job references it.
 type Queue struct {
-	state                   protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name         string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_CreateTime   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
-	xxx_hidden_UpdateTime   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
-	xxx_hidden_Etag         string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
-	xxx_hidden_State        QueueState             `protobuf:"varint,5,opt,name=state,proto3,enum=malonaz.scheduler.v1.QueueState"`
-	xxx_hidden_Service      string                 `protobuf:"bytes,6,opt,name=service,proto3"`
-	xxx_hidden_Method       string                 `protobuf:"bytes,7,opt,name=method,proto3"`
-	xxx_hidden_Endpoint     string                 `protobuf:"bytes,8,opt,name=endpoint,proto3"`
-	xxx_hidden_RequestType  string                 `protobuf:"bytes,9,opt,name=request_type,json=requestType,proto3"`
-	xxx_hidden_ResponseType string                 `protobuf:"bytes,10,opt,name=response_type,json=responseType,proto3"`
-	xxx_hidden_Policy       *v1.QueuePolicy        `protobuf:"bytes,11,opt,name=policy,proto3"`
-	xxx_hidden_Stats        *QueueStats            `protobuf:"bytes,12,opt,name=stats,proto3"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name           string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_CreateTime     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
+	xxx_hidden_UpdateTime     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
+	xxx_hidden_Etag           string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
+	xxx_hidden_State          QueueState             `protobuf:"varint,5,opt,name=state,proto3,enum=malonaz.scheduler.v1.QueueState"`
+	xxx_hidden_Service        string                 `protobuf:"bytes,6,opt,name=service,proto3"`
+	xxx_hidden_Method         string                 `protobuf:"bytes,7,opt,name=method,proto3"`
+	xxx_hidden_Endpoint       string                 `protobuf:"bytes,8,opt,name=endpoint,proto3"`
+	xxx_hidden_RequestType    string                 `protobuf:"bytes,9,opt,name=request_type,json=requestType,proto3"`
+	xxx_hidden_ResponseType   string                 `protobuf:"bytes,10,opt,name=response_type,json=responseType,proto3"`
+	xxx_hidden_Policy         *v1.QueuePolicy        `protobuf:"bytes,11,opt,name=policy,proto3"`
+	xxx_hidden_Stats          *QueueStats            `protobuf:"bytes,12,opt,name=stats,proto3"`
+	xxx_hidden_PolicyOverride *QueuePolicyOverride   `protobuf:"bytes,13,opt,name=policy_override,json=policyOverride,proto3"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *Queue) Reset() {
@@ -214,6 +215,13 @@ func (x *Queue) GetStats() *QueueStats {
 	return nil
 }
 
+func (x *Queue) GetPolicyOverride() *QueuePolicyOverride {
+	if x != nil {
+		return x.xxx_hidden_PolicyOverride
+	}
+	return nil
+}
+
 func (x *Queue) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -262,6 +270,10 @@ func (x *Queue) SetStats(v *QueueStats) {
 	x.xxx_hidden_Stats = v
 }
 
+func (x *Queue) SetPolicyOverride(v *QueuePolicyOverride) {
+	x.xxx_hidden_PolicyOverride = v
+}
+
 func (x *Queue) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -290,6 +302,13 @@ func (x *Queue) HasStats() bool {
 	return x.xxx_hidden_Stats != nil
 }
 
+func (x *Queue) HasPolicyOverride() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_PolicyOverride != nil
+}
+
 func (x *Queue) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -304,6 +323,10 @@ func (x *Queue) ClearPolicy() {
 
 func (x *Queue) ClearStats() {
 	x.xxx_hidden_Stats = nil
+}
+
+func (x *Queue) ClearPolicyOverride() {
+	x.xxx_hidden_PolicyOverride = nil
 }
 
 type Queue_builder struct {
@@ -342,6 +365,11 @@ type Queue_builder struct {
 	Policy *v1.QueuePolicy
 	// The queue's backlog, computed when the queue is read.
 	Stats *QueueStats
+	// An operator's replacement for `policy`, which the queue's jobs run under
+	// while it is set. Unlike `policy`, the dispatcher never converges it: it
+	// holds across releases until it expires or is cleared. Omitted once expired.
+	// For now it must expire and may only change `policy.max_concurrency`.
+	PolicyOverride *QueuePolicyOverride
 }
 
 func (b0 Queue_builder) Build() *Queue {
@@ -360,8 +388,213 @@ func (b0 Queue_builder) Build() *Queue {
 	x.xxx_hidden_ResponseType = b.ResponseType
 	x.xxx_hidden_Policy = b.Policy
 	x.xxx_hidden_Stats = b.Stats
+	x.xxx_hidden_PolicyOverride = b.PolicyOverride
 	return m0
 }
+
+// A replacement for a queue's declared policy, whole rather than merged.
+type QueuePolicyOverride struct {
+	state                 protoimpl.MessageState           `protogen:"opaque.v1"`
+	xxx_hidden_Policy     *v1.QueuePolicy                  `protobuf:"bytes,1,opt,name=policy,proto3"`
+	xxx_hidden_Expiration isQueuePolicyOverride_Expiration `protobuf_oneof:"expiration"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *QueuePolicyOverride) Reset() {
+	*x = QueuePolicyOverride{}
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueuePolicyOverride) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueuePolicyOverride) ProtoMessage() {}
+
+func (x *QueuePolicyOverride) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *QueuePolicyOverride) GetPolicy() *v1.QueuePolicy {
+	if x != nil {
+		return x.xxx_hidden_Policy
+	}
+	return nil
+}
+
+func (x *QueuePolicyOverride) GetExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_ExpireTime); ok {
+			return x.ExpireTime
+		}
+	}
+	return nil
+}
+
+func (x *QueuePolicyOverride) GetTtl() *durationpb.Duration {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_Ttl); ok {
+			return x.Ttl
+		}
+	}
+	return nil
+}
+
+func (x *QueuePolicyOverride) SetPolicy(v *v1.QueuePolicy) {
+	x.xxx_hidden_Policy = v
+}
+
+func (x *QueuePolicyOverride) SetExpireTime(v *timestamppb.Timestamp) {
+	if v == nil {
+		x.xxx_hidden_Expiration = nil
+		return
+	}
+	x.xxx_hidden_Expiration = &queuePolicyOverride_ExpireTime{v}
+}
+
+func (x *QueuePolicyOverride) SetTtl(v *durationpb.Duration) {
+	if v == nil {
+		x.xxx_hidden_Expiration = nil
+		return
+	}
+	x.xxx_hidden_Expiration = &queuePolicyOverride_Ttl{v}
+}
+
+func (x *QueuePolicyOverride) HasPolicy() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Policy != nil
+}
+
+func (x *QueuePolicyOverride) HasExpiration() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Expiration != nil
+}
+
+func (x *QueuePolicyOverride) HasExpireTime() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_ExpireTime)
+	return ok
+}
+
+func (x *QueuePolicyOverride) HasTtl() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_Ttl)
+	return ok
+}
+
+func (x *QueuePolicyOverride) ClearPolicy() {
+	x.xxx_hidden_Policy = nil
+}
+
+func (x *QueuePolicyOverride) ClearExpiration() {
+	x.xxx_hidden_Expiration = nil
+}
+
+func (x *QueuePolicyOverride) ClearExpireTime() {
+	if _, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_ExpireTime); ok {
+		x.xxx_hidden_Expiration = nil
+	}
+}
+
+func (x *QueuePolicyOverride) ClearTtl() {
+	if _, ok := x.xxx_hidden_Expiration.(*queuePolicyOverride_Ttl); ok {
+		x.xxx_hidden_Expiration = nil
+	}
+}
+
+const QueuePolicyOverride_Expiration_not_set_case case_QueuePolicyOverride_Expiration = 0
+const QueuePolicyOverride_ExpireTime_case case_QueuePolicyOverride_Expiration = 2
+const QueuePolicyOverride_Ttl_case case_QueuePolicyOverride_Expiration = 3
+
+func (x *QueuePolicyOverride) WhichExpiration() case_QueuePolicyOverride_Expiration {
+	if x == nil {
+		return QueuePolicyOverride_Expiration_not_set_case
+	}
+	switch x.xxx_hidden_Expiration.(type) {
+	case *queuePolicyOverride_ExpireTime:
+		return QueuePolicyOverride_ExpireTime_case
+	case *queuePolicyOverride_Ttl:
+		return QueuePolicyOverride_Ttl_case
+	default:
+		return QueuePolicyOverride_Expiration_not_set_case
+	}
+}
+
+type QueuePolicyOverride_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The policy the queue's jobs run under instead of the declared one.
+	Policy *v1.QueuePolicy
+	// When the override ends. Unset, it holds until cleared.
+
+	// Fields of oneof xxx_hidden_Expiration:
+	// The time the override ends.
+	ExpireTime *timestamppb.Timestamp
+	// Input only. How long the override holds, from the update setting it.
+	Ttl *durationpb.Duration
+	// -- end of xxx_hidden_Expiration
+}
+
+func (b0 QueuePolicyOverride_builder) Build() *QueuePolicyOverride {
+	m0 := &QueuePolicyOverride{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Policy = b.Policy
+	if b.ExpireTime != nil {
+		x.xxx_hidden_Expiration = &queuePolicyOverride_ExpireTime{b.ExpireTime}
+	}
+	if b.Ttl != nil {
+		x.xxx_hidden_Expiration = &queuePolicyOverride_Ttl{b.Ttl}
+	}
+	return m0
+}
+
+type case_QueuePolicyOverride_Expiration protoreflect.FieldNumber
+
+func (x case_QueuePolicyOverride_Expiration) String() string {
+	md := file_malonaz_scheduler_v1_queue_proto_msgTypes[1].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isQueuePolicyOverride_Expiration interface {
+	isQueuePolicyOverride_Expiration()
+}
+
+type queuePolicyOverride_ExpireTime struct {
+	// The time the override ends.
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3,oneof"`
+}
+
+type queuePolicyOverride_Ttl struct {
+	// Input only. How long the override holds, from the update setting it.
+	Ttl *durationpb.Duration `protobuf:"bytes,3,opt,name=ttl,proto3,oneof"`
+}
+
+func (*queuePolicyOverride_ExpireTime) isQueuePolicyOverride_Expiration() {}
+
+func (*queuePolicyOverride_Ttl) isQueuePolicyOverride_Expiration() {}
 
 // The backlog of a queue. PENDING jobs split into due and scheduled; retrying
 // is a subset of them.
@@ -379,7 +612,7 @@ type QueueStats struct {
 
 func (x *QueueStats) Reset() {
 	*x = QueueStats{}
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[1]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -391,7 +624,7 @@ func (x *QueueStats) String() string {
 func (*QueueStats) ProtoMessage() {}
 
 func (x *QueueStats) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[1]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +763,7 @@ type QueueStatsSnapshot struct {
 
 func (x *QueueStatsSnapshot) Reset() {
 	*x = QueueStatsSnapshot{}
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[2]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -542,7 +775,7 @@ func (x *QueueStatsSnapshot) String() string {
 func (*QueueStatsSnapshot) ProtoMessage() {}
 
 func (x *QueueStatsSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[2]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -688,7 +921,7 @@ type DurationDistribution struct {
 
 func (x *DurationDistribution) Reset() {
 	*x = DurationDistribution{}
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[3]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -700,7 +933,7 @@ func (x *DurationDistribution) String() string {
 func (*DurationDistribution) ProtoMessage() {}
 
 func (x *DurationDistribution) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[3]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -809,7 +1042,7 @@ type QueueStatsBucket struct {
 
 func (x *QueueStatsBucket) Reset() {
 	*x = QueueStatsBucket{}
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[4]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -821,7 +1054,7 @@ func (x *QueueStatsBucket) String() string {
 func (*QueueStatsBucket) ProtoMessage() {}
 
 func (x *QueueStatsBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[4]
+	mi := &file_malonaz_scheduler_v1_queue_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -898,7 +1131,7 @@ var File_malonaz_scheduler_v1_queue_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_queue_proto_rawDesc = "" +
 	"\n" +
-	" malonaz/scheduler/v1/queue.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a(malonaz/scheduler/policy/v1/policy.proto\"\xdb\x06\n" +
+	" malonaz/scheduler/v1/queue.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a(malonaz/scheduler/policy/v1/policy.proto\"\xb9\a\n" +
 	"\x05Queue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -914,9 +1147,17 @@ const file_malonaz_scheduler_v1_queue_proto_rawDesc = "" +
 	"\rresponse_type\x18\n" +
 	" \x01(\tB'\xbaH$\xc8\x01\x01r\x1f2\x1d^type\\.googleapis\\.com/[^/]+$R\fresponseType\x12N\n" +
 	"\x06policy\x18\v \x01(\v2(.malonaz.scheduler.policy.v1.QueuePolicyB\f\xbaH\x03\xc8\x01\x01\xba\xea\x0f\x02\x10\x01R\x06policy\x12A\n" +
-	"\x05stats\x18\f \x01(\v2 .malonaz.scheduler.v1.QueueStatsB\t\xe0A\x03\xba\xea\x0f\x02(\x01R\x05stats:v\xeaA<\n" +
+	"\x05stats\x18\f \x01(\v2 .malonaz.scheduler.v1.QueueStatsB\t\xe0A\x03\xba\xea\x0f\x02(\x01R\x05stats\x12\\\n" +
+	"\x0fpolicy_override\x18\r \x01(\v2).malonaz.scheduler.v1.QueuePolicyOverrideB\b\xba\xea\x0f\x04\x10\x01 \x01R\x0epolicyOverride:v\xeaA<\n" +
 	"\x1bscheduler.malonaz.com/Queue\x12\x0equeues/{queue}*\x06queues2\x05queueҦ\x04\v\n" +
-	"\tscheduler\x82\xf6,$0b0bf9b6-d8ee-40c0-8483-7b245c19afec\"\xbe\x02\n" +
+	"\tscheduler\x82\xf6,$0b0bf9b6-d8ee-40c0-8483-7b245c19afec\"\xe0\x01\n" +
+	"\x13QueuePolicyOverride\x12H\n" +
+	"\x06policy\x18\x01 \x01(\v2(.malonaz.scheduler.policy.v1.QueuePolicyB\x06\xbaH\x03\xc8\x01\x01R\x06policy\x12=\n" +
+	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\n" +
+	"expireTime\x122\n" +
+	"\x03ttl\x18\x03 \x01(\v2\x19.google.protobuf.DurationB\x03\xe0A\x04H\x00R\x03ttlB\f\n" +
+	"\n" +
+	"expiration\"\xbe\x02\n" +
 	"\n" +
 	"QueueStats\x12#\n" +
 	"\rrunning_count\x18\x02 \x01(\x05R\frunningCount\x12\x1b\n" +
@@ -946,38 +1187,43 @@ const file_malonaz_scheduler_v1_queue_proto_rawDesc = "" +
 	"\x12QUEUE_STATE_PAUSED\x10\x02B/Z-github.com/malonaz/core/genproto/scheduler/v1b\x06proto3"
 
 var file_malonaz_scheduler_v1_queue_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_malonaz_scheduler_v1_queue_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_malonaz_scheduler_v1_queue_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_malonaz_scheduler_v1_queue_proto_goTypes = []any{
 	(QueueState)(0),               // 0: malonaz.scheduler.v1.QueueState
 	(*Queue)(nil),                 // 1: malonaz.scheduler.v1.Queue
-	(*QueueStats)(nil),            // 2: malonaz.scheduler.v1.QueueStats
-	(*QueueStatsSnapshot)(nil),    // 3: malonaz.scheduler.v1.QueueStatsSnapshot
-	(*DurationDistribution)(nil),  // 4: malonaz.scheduler.v1.DurationDistribution
-	(*QueueStatsBucket)(nil),      // 5: malonaz.scheduler.v1.QueueStatsBucket
-	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
-	(*v1.QueuePolicy)(nil),        // 7: malonaz.scheduler.policy.v1.QueuePolicy
-	(*durationpb.Duration)(nil),   // 8: google.protobuf.Duration
-	(*interval.Interval)(nil),     // 9: google.type.Interval
+	(*QueuePolicyOverride)(nil),   // 2: malonaz.scheduler.v1.QueuePolicyOverride
+	(*QueueStats)(nil),            // 3: malonaz.scheduler.v1.QueueStats
+	(*QueueStatsSnapshot)(nil),    // 4: malonaz.scheduler.v1.QueueStatsSnapshot
+	(*DurationDistribution)(nil),  // 5: malonaz.scheduler.v1.DurationDistribution
+	(*QueueStatsBucket)(nil),      // 6: malonaz.scheduler.v1.QueueStatsBucket
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(*v1.QueuePolicy)(nil),        // 8: malonaz.scheduler.policy.v1.QueuePolicy
+	(*durationpb.Duration)(nil),   // 9: google.protobuf.Duration
+	(*interval.Interval)(nil),     // 10: google.type.Interval
 }
 var file_malonaz_scheduler_v1_queue_proto_depIdxs = []int32{
-	6,  // 0: malonaz.scheduler.v1.Queue.create_time:type_name -> google.protobuf.Timestamp
-	6,  // 1: malonaz.scheduler.v1.Queue.update_time:type_name -> google.protobuf.Timestamp
+	7,  // 0: malonaz.scheduler.v1.Queue.create_time:type_name -> google.protobuf.Timestamp
+	7,  // 1: malonaz.scheduler.v1.Queue.update_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: malonaz.scheduler.v1.Queue.state:type_name -> malonaz.scheduler.v1.QueueState
-	7,  // 3: malonaz.scheduler.v1.Queue.policy:type_name -> malonaz.scheduler.policy.v1.QueuePolicy
-	2,  // 4: malonaz.scheduler.v1.Queue.stats:type_name -> malonaz.scheduler.v1.QueueStats
-	6,  // 5: malonaz.scheduler.v1.QueueStats.oldest_due_time:type_name -> google.protobuf.Timestamp
-	4,  // 6: malonaz.scheduler.v1.QueueStatsSnapshot.wait_duration:type_name -> malonaz.scheduler.v1.DurationDistribution
-	4,  // 7: malonaz.scheduler.v1.QueueStatsSnapshot.run_duration:type_name -> malonaz.scheduler.v1.DurationDistribution
-	8,  // 8: malonaz.scheduler.v1.DurationDistribution.p50:type_name -> google.protobuf.Duration
-	8,  // 9: malonaz.scheduler.v1.DurationDistribution.p95:type_name -> google.protobuf.Duration
-	8,  // 10: malonaz.scheduler.v1.DurationDistribution.max:type_name -> google.protobuf.Duration
-	9,  // 11: malonaz.scheduler.v1.QueueStatsBucket.interval:type_name -> google.type.Interval
-	3,  // 12: malonaz.scheduler.v1.QueueStatsBucket.snapshot:type_name -> malonaz.scheduler.v1.QueueStatsSnapshot
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	8,  // 3: malonaz.scheduler.v1.Queue.policy:type_name -> malonaz.scheduler.policy.v1.QueuePolicy
+	3,  // 4: malonaz.scheduler.v1.Queue.stats:type_name -> malonaz.scheduler.v1.QueueStats
+	2,  // 5: malonaz.scheduler.v1.Queue.policy_override:type_name -> malonaz.scheduler.v1.QueuePolicyOverride
+	8,  // 6: malonaz.scheduler.v1.QueuePolicyOverride.policy:type_name -> malonaz.scheduler.policy.v1.QueuePolicy
+	7,  // 7: malonaz.scheduler.v1.QueuePolicyOverride.expire_time:type_name -> google.protobuf.Timestamp
+	9,  // 8: malonaz.scheduler.v1.QueuePolicyOverride.ttl:type_name -> google.protobuf.Duration
+	7,  // 9: malonaz.scheduler.v1.QueueStats.oldest_due_time:type_name -> google.protobuf.Timestamp
+	5,  // 10: malonaz.scheduler.v1.QueueStatsSnapshot.wait_duration:type_name -> malonaz.scheduler.v1.DurationDistribution
+	5,  // 11: malonaz.scheduler.v1.QueueStatsSnapshot.run_duration:type_name -> malonaz.scheduler.v1.DurationDistribution
+	9,  // 12: malonaz.scheduler.v1.DurationDistribution.p50:type_name -> google.protobuf.Duration
+	9,  // 13: malonaz.scheduler.v1.DurationDistribution.p95:type_name -> google.protobuf.Duration
+	9,  // 14: malonaz.scheduler.v1.DurationDistribution.max:type_name -> google.protobuf.Duration
+	10, // 15: malonaz.scheduler.v1.QueueStatsBucket.interval:type_name -> google.type.Interval
+	4,  // 16: malonaz.scheduler.v1.QueueStatsBucket.snapshot:type_name -> malonaz.scheduler.v1.QueueStatsSnapshot
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_scheduler_v1_queue_proto_init() }
@@ -985,13 +1231,17 @@ func file_malonaz_scheduler_v1_queue_proto_init() {
 	if File_malonaz_scheduler_v1_queue_proto != nil {
 		return
 	}
+	file_malonaz_scheduler_v1_queue_proto_msgTypes[1].OneofWrappers = []any{
+		(*queuePolicyOverride_ExpireTime)(nil),
+		(*queuePolicyOverride_Ttl)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_scheduler_v1_queue_proto_rawDesc), len(file_malonaz_scheduler_v1_queue_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

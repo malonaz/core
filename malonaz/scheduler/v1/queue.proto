@@ -98,6 +98,30 @@ message Queue {
     (malonaz.codegen.model.v1.field_opts).skip = true,
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
+
+  // An operator's replacement for `policy`, which the queue's jobs run under
+  // while it is set. Unlike `policy`, the dispatcher never converges it: it
+  // holds across releases until it expires or is cleared. Omitted once expired.
+  // For now it must expire and may only change `policy.max_concurrency`.
+  QueuePolicyOverride policy_override = 13 [(malonaz.codegen.model.v1.field_opts) = {
+    as_json_bytes: true
+    nullable: true
+  }];
+}
+
+// A replacement for a queue's declared policy, whole rather than merged.
+message QueuePolicyOverride {
+  // The policy the queue's jobs run under instead of the declared one.
+  policy.v1.QueuePolicy policy = 1 [(buf.validate.field).required = true];
+
+  // When the override ends. Unset, it holds until cleared.
+  oneof expiration {
+    // The time the override ends.
+    google.protobuf.Timestamp expire_time = 2;
+
+    // Input only. How long the override holds, from the update setting it.
+    google.protobuf.Duration ttl = 3 [(google.api.field_behavior) = INPUT_ONLY];
+  }
 }
 
 // The backlog of a queue. PENDING jobs split into due and scheduled; retrying

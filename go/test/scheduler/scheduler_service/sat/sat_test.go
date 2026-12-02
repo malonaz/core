@@ -42,7 +42,7 @@ const (
 	// A second replica claiming from the same database.
 	schedulerReplicaPort = 9092
 	processorPort        = 9091
-	// A port nothing listens on, for targets pointed at a dead endpoint.
+	// The dispatchers' dead endpoint: served through their startup discovery, then nothing listens.
 	deadPort = 9093
 	// A gRPC server without reflection.
 	barePort = 9094
@@ -177,11 +177,15 @@ func run(ctx context.Context) (func(), error) {
 		return cleanup, err
 	}
 	cleanupFns = append(cleanupFns, stopBare)
+	stopDead, err := serveReflectionOnly(fmt.Sprintf("%s:%d", schedulerServiceHost, deadPort))
+	if err != nil {
+		return cleanup, err
+	}
 
 	config := &sat.Config{
 		SUTS: []sat.SUT{
-			schedulerSUT(schedulerServiceName, schedulerServicePort, 4040, 13434, processorURL),
-			schedulerSUT(schedulerServiceName+"-replica", schedulerReplicaPort, 4041, 13435, processorURL),
+			schedulerSUT(schedulerServiceName, schedulerServicePort, 4040, 13434, processorURL, deadURL),
+			schedulerSUT(schedulerServiceName+"-replica", schedulerReplicaPort, 4041, 13435, processorURL, deadURL),
 		},
 		PostgresServerConfig: sat.PostgresServerConfig{
 			Host:     postgresHost,
@@ -214,6 +218,8 @@ func run(ctx context.Context) (func(), error) {
 		return cleanup, err
 	}
 	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
+	// Both replicas discovered it at startup: from now on attempts at it fail UNAVAILABLE.
+	stopDead()
 
 	grpcOpts := &grpc.ClientOpts{
 		Host:       schedulerServiceHost,

@@ -64,7 +64,8 @@ updated whenever a lore is added, renamed, or removed.
   codes, backoff precedence (RetryInfo, the method's, the configurable default);
   retention: the method annotation's `retention_duration` / `retain_forever`
   oneof over the scheduler default, left unset in the stored policy, applied at
-  completion.
+  completion; policy overrides: `Queue.policy_override`, an expiring whole
+  replacement of the declared policy that outlives releases (concurrency-only for now).
 - `lores/scheduler/longrunning` — AIP-151 operations as scheduler jobs:
   annotations, generated producer/runner split, `{job parent}/operations/{job}`
   naming and why, the per-server Operations server onyx derives from the
