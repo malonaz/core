@@ -66,6 +66,7 @@ const (
 	LibraryService_DeleteNote_FullMethodName             = "/malonaz.test.library.library_service.v1.LibraryService/DeleteNote"
 	LibraryService_UndeleteNote_FullMethodName           = "/malonaz.test.library.library_service.v1.LibraryService/UndeleteNote"
 	LibraryService_ListNotes_FullMethodName              = "/malonaz.test.library.library_service.v1.LibraryService/ListNotes"
+	LibraryService_SearchNotes_FullMethodName            = "/malonaz.test.library.library_service.v1.LibraryService/SearchNotes"
 	LibraryService_BatchCreateNotes_FullMethodName       = "/malonaz.test.library.library_service.v1.LibraryService/BatchCreateNotes"
 	LibraryService_BatchGetNotes_FullMethodName          = "/malonaz.test.library.library_service.v1.LibraryService/BatchGetNotes"
 	LibraryService_CreateCase_FullMethodName             = "/malonaz.test.library.library_service.v1.LibraryService/CreateCase"
@@ -205,6 +206,10 @@ type LibraryServiceClient interface {
 	UndeleteNote(ctx context.Context, in *UndeleteNoteRequest, opts ...grpc.CallOption) (*v1.Note, error)
 	// Lists notes.
 	ListNotes(ctx context.Context, in *ListNotesRequest, opts ...grpc.CallOption) (*ListNotesResponse, error)
+	// Search notes.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*SearchNotesResponse, error)
 	// Creates multiple notes in a single atomic request.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
@@ -685,6 +690,16 @@ func (c *libraryServiceClient) ListNotes(ctx context.Context, in *ListNotesReque
 	return out, nil
 }
 
+func (c *libraryServiceClient) SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*SearchNotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchNotesResponse)
+	err := c.cc.Invoke(ctx, LibraryService_SearchNotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *libraryServiceClient) BatchCreateNotes(ctx context.Context, in *BatchCreateNotesRequest, opts ...grpc.CallOption) (*BatchCreateNotesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BatchCreateNotesResponse)
@@ -912,6 +927,10 @@ type LibraryServiceServer interface {
 	UndeleteNote(context.Context, *UndeleteNoteRequest) (*v1.Note, error)
 	// Lists notes.
 	ListNotes(context.Context, *ListNotesRequest) (*ListNotesResponse, error)
+	// Search notes.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SearchNotes(context.Context, *SearchNotesRequest) (*SearchNotesResponse, error)
 	// Creates multiple notes in a single atomic request.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
@@ -1082,6 +1101,9 @@ func (UnimplementedLibraryServiceServer) UndeleteNote(context.Context, *Undelete
 }
 func (UnimplementedLibraryServiceServer) ListNotes(context.Context, *ListNotesRequest) (*ListNotesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListNotes not implemented")
+}
+func (UnimplementedLibraryServiceServer) SearchNotes(context.Context, *SearchNotesRequest) (*SearchNotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchNotes not implemented")
 }
 func (UnimplementedLibraryServiceServer) BatchCreateNotes(context.Context, *BatchCreateNotesRequest) (*BatchCreateNotesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchCreateNotes not implemented")
@@ -1925,6 +1947,24 @@ func _LibraryService_ListNotes_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LibraryService_SearchNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchNotesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LibraryServiceServer).SearchNotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LibraryService_SearchNotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LibraryServiceServer).SearchNotes(ctx, req.(*SearchNotesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _LibraryService_BatchCreateNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(BatchCreateNotesRequest)
 	if err := dec(in); err != nil {
@@ -2287,6 +2327,10 @@ var LibraryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListNotes",
 			Handler:    _LibraryService_ListNotes_Handler,
+		},
+		{
+			MethodName: "SearchNotes",
+			Handler:    _LibraryService_SearchNotes_Handler,
 		},
 		{
 			MethodName: "BatchCreateNotes",

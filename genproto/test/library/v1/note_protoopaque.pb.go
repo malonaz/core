@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	_ "github.com/malonaz/core/genproto/codegen/model/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -229,7 +230,7 @@ var File_malonaz_test_library_v1_note_proto protoreflect.FileDescriptor
 
 const file_malonaz_test_library_v1_note_proto_rawDesc = "" +
 	"\n" +
-	"\"malonaz/test/library/v1/note.proto\x12\x17malonaz.test.library.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xc9\x06\n" +
+	"\"malonaz/test/library/v1/note.proto\x12\x17malonaz.test.library.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf5\x06\n" +
 	"\x04Note\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -245,9 +246,13 @@ const file_malonaz_test_library_v1_note_proto_rawDesc = "" +
 	"\x04etag\x18\b \x01(\tR\x04etag\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xdf\x01\xeaA\xce\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x8b\x02\xeaA\xce\x01\n" +
 	"\x1dlibrary.test.malonaz.com/Note\x12)organizations/{organization}/notes/{note}\x12:organizations/{organization}/authors/{author}/notes/{note}\x129organizations/{organization}/shelves/{shelf}/notes/{note}*\x05notes2\x04noteҦ\x04\t\n" +
-	"\alibraryB2Z0github.com/malonaz/core/genproto/test/library/v1b\x06proto3"
+	"\alibrary\x9a\xf3-(\n" +
+	"\x10\x10\x01\n" +
+	"\fdisplay_name\n" +
+	"\v\x10\x02\n" +
+	"\acontent\x1a\aenglishB2Z0github.com/malonaz/core/genproto/test/library/v1b\x06proto3"
 
 var file_malonaz_test_library_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_malonaz_test_library_v1_note_proto_goTypes = []any{
