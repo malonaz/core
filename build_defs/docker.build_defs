@@ -143,27 +143,50 @@ def _docker_tarball_rule(name, srcs, dockerfile, base_image, test_only):
     ), dockerfile
 
 # Packs srcs under a directory as root-owned, timestamp-free entries, so a layer's digest only
-# changes with its content.
+# changes with its content. argv: dir, a JSON map of image path to capabilities, then srcs.
+# A capability becomes the security.capability xattr setcap +ep writes (vfs_cap_data revision 2).
 _CRANE_LAYER_PY = """
-import gzip, os, sys, tarfile
+import gzip, json, os, struct, sys, tarfile
+CAPS = {"chown": 0, "dac_override": 1, "dac_read_search": 2, "fowner": 3, "fsetid": 4, "kill": 5,
+    "setgid": 6, "setuid": 7, "setpcap": 8, "linux_immutable": 9, "net_bind_service": 10,
+    "net_broadcast": 11, "net_admin": 12, "net_raw": 13, "ipc_lock": 14, "ipc_owner": 15,
+    "sys_module": 16, "sys_rawio": 17, "sys_chroot": 18, "sys_ptrace": 19, "sys_pacct": 20,
+    "sys_admin": 21, "sys_boot": 22, "sys_nice": 23, "sys_resource": 24, "sys_time": 25,
+    "sys_tty_config": 26, "mknod": 27, "lease": 28, "audit_write": 29, "audit_control": 30,
+    "setfcap": 31, "mac_override": 32, "mac_admin": 33, "syslog": 34, "wake_alarm": 35,
+    "block_suspend": 36, "audit_read": 37, "perfmon": 38, "bpf": 39, "checkpoint_restore": 40}
+def xattr(caps):
+    mask = 0
+    for cap in caps:
+        mask |= 1 << CAPS[cap.lower().removeprefix("cap_")]
+    data = struct.pack("<5I", 0x02000001, mask & 0xffffffff, 0, mask >> 32, 0)
+    return data.decode("utf-8", "surrogateescape")
+capabilities = json.loads(sys.argv[2])
 def root(info):
     info.uid = info.gid = 0
     info.uname = info.gname = "root"
     info.mtime = 0
+    caps = capabilities.pop("/" + info.name, None)
+    if caps:
+        info.pax_headers["SCHILY.xattr.security.capability"] = xattr(caps)
     return info
 with gzip.GzipFile(os.environ["OUT"], "wb", compresslevel=6, mtime=0) as gz:
     with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
-        for src in sys.argv[2:]:
+        for src in sys.argv[3:]:
             tar.add(src, arcname=os.path.join(sys.argv[1], os.path.basename(src)), filter=root)
+if capabilities:
+    sys.exit("capabilities for paths not in the layer: %s" % ", ".join(sorted(capabilities)))
 """
 
-def crane_layer(name, srcs, dir = "/", labels = [], visibility = None):
+def crane_layer(name, srcs, dir = "/", capabilities = {}, labels = [], visibility = None):
     """crane_layer defines an image layer for crane_image, owned by root like a Dockerfile COPY.
 
     Args:
       name: Name of the rule.
       srcs: Files or directories, placed under dir by their base name.
       dir: Directory in the image to place srcs in.
+      capabilities: File capabilities by image path, like setcap +ep, e.g.
+                    {"/usr/local/bin/netns": ["cap_net_admin"]}.
       labels: Labels to tag this rule with, e.g. manual for a layer only deploys build.
       visibility: Visibility of this rule.
     """
@@ -171,7 +194,11 @@ def crane_layer(name, srcs, dir = "/", labels = [], visibility = None):
         name = name,
         srcs = srcs,
         outs = [name + ".tar.gz"],
-        cmd = "python3 -c '%s' %s $SRCS" % (_CRANE_LAYER_PY, _shell_quote(dir.lstrip("/"))),
+        cmd = "python3 -c '%s' %s %s $SRCS" % (
+            _CRANE_LAYER_PY,
+            _shell_quote(dir.lstrip("/")),
+            _shell_quote(json(capabilities)),
+        ),
         labels = labels,
         visibility = visibility,
     )
