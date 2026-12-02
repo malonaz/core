@@ -262,6 +262,30 @@ func (s *ModelService) GetCreateDecisionProvider(ctx context.Context, modelName 
 	return createDecisionClient, model, nil
 }
 
+func (s *ModelService) GetTextToEmbeddingProvider(ctx context.Context, modelName string) (TextToEmbeddingClient, *aipb.Model, error) {
+	getModelRequest := &aiservicepb.GetModelRequest{Name: modelName}
+	model, err := s.GetModel(ctx, getModelRequest)
+	if err != nil {
+		return nil, nil, err
+	}
+	if model.Embedding == nil {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "model %s is not an embedding model", modelName).Err()
+	}
+	modelRn, err := aipb.ParseModelRn(modelName)
+	if err != nil {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "unmarshaling model name: %v", err).Err()
+	}
+	provider, ok := s.providerIdToProvider[modelRn.Provider]
+	if !ok {
+		return nil, nil, status.Errorf(codes.FailedPrecondition, "provider %s is not registered", modelRn.Provider).Err()
+	}
+	textToEmbeddingClient, ok := provider.(TextToEmbeddingClient)
+	if !ok {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "provider %s does not support embeddings", provider.ProviderId()).Err()
+	}
+	return textToEmbeddingClient, model, nil
+}
+
 func (s *ModelService) GetSpeechToTextProvider(ctx context.Context, modelName string) (SpeechToTextClient, *aipb.Model, error) {
 	// Get the model.
 	getModelRequest := &aiservicepb.GetModelRequest{Name: modelName}

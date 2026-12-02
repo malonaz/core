@@ -288,6 +288,13 @@ func RunWithPostgres(
 				panic(fmt.Errorf("run extensions: %w", err))
 			}
 		}
+		manifest, err := migrations.GetManifest(migrationLoader, migrationDirectory)
+		if err != nil {
+			panic(fmt.Errorf("read manifest: %w", err))
+		}
+		if err := postgresMigrator.CreateExtensions(ctx, manifest.Extensions); err != nil {
+			panic(fmt.Errorf("create extensions: %w", err))
+		}
 		if err := postgresMigrator.RunMigrations(ctx, migrationLoader, migrationDirectory); err != nil {
 			panic(fmt.Errorf("run migrations: %w", err))
 		}

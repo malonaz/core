@@ -24,6 +24,19 @@ local p = "providers/mock/models/";
           "input_token_price_per_million": 1.0
         }
       }
+    },
+    {
+      "name": p + "mock-embedding-1",
+      "provider_model_id": "mock-embedding-1",
+      "description": "Offline embedding model for system acceptance tests: a text is the hashed bag of its words, so texts sharing words are close.",
+      "embedding": {
+        "dimensions": 1536,
+        "min_dimensions": 1,
+        "max_input_tokens": 8192,
+        "pricing": {
+          "input_token_price_per_million": 0.02
+        }
+      }
     }
   ]
 }

@@ -89,6 +89,10 @@ updated whenever a lore is added, renamed, or removed.
   (immutable input and questions, answers in question order, no confidence field),
   request_id idempotency (lookup before the model call), the OpenAI, Gemini and TypeSafe
   Jev providers behind `provider.PostJSON` and their quirks, the provider APIs compared.
+- `lores/ai/embeddings` — `TextToEmbedding`: L2-normalized vectors whatever the provider, dimensions
+  and `EmbeddingTask`, `EmbeddingModelConfig`, the OpenAI, Gemini (task as data in provider_settings) and
+  offline mock providers; pgvector: built into the sat postgres, untrusted so created by `init` from the
+  manifest's `extensions`, `POSTGRES_BINARY_DIR`, local docker images.
 - `lores/ai/vertex-streamed-tool-calls` — Vertex's streamed tool-call arguments:
   the chunk sequence (the last call may end at STOP unclosed), calls aborted with
   MALFORMED_FUNCTION_CALL (failed, never emitted), unquoted dotted map keys resolved against the tool schema, the abort

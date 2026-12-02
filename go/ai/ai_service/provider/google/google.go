@@ -79,4 +79,5 @@ func (c *Client) Stop() {}
 var (
 	_ provider.GenerateMessageClient = (*Client)(nil)
 	_ provider.CreateDecisionClient  = (*Client)(nil)
+	_ provider.TextToEmbeddingClient = (*Client)(nil)
 )

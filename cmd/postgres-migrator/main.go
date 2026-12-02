@@ -13,6 +13,7 @@ import (
 	"github.com/malonaz/core/go/logging"
 	"github.com/malonaz/core/go/postgres"
 	"github.com/malonaz/core/go/postgres/migrator"
+	"github.com/malonaz/core/go/postgres/migrator/migrations"
 )
 
 type optsMinimal struct {
@@ -85,7 +86,26 @@ func runInit(ctx context.Context) error {
 	defer postgresClient.Close()
 
 	m := migrator.NewMigrator(postgresClient)
-	return m.InitializeDatabase(ctx, opts.TargetPostgres.Database, opts.TargetPostgres.User, opts.TargetPostgres.Password, opts.Postgres.User, opts.TargetPostgres.IAM)
+	if err := m.InitializeDatabase(ctx, opts.TargetPostgres.Database, opts.TargetPostgres.User, opts.TargetPostgres.Password, opts.Postgres.User, opts.TargetPostgres.IAM); err != nil {
+		return err
+	}
+
+	manifest, err := migrations.GetManifest(os.ReadFile, opts.Directory)
+	if err != nil {
+		return err
+	}
+	if len(manifest.Extensions) == 0 {
+		return nil
+	}
+	// Extensions live in the target database, created there as the superuser.
+	targetDatabaseOpts := *opts.Postgres
+	targetDatabaseOpts.Database = opts.TargetPostgres.Database
+	targetDatabaseClient := postgres.NewClient(&targetDatabaseOpts)
+	if err := targetDatabaseClient.Start(ctx); err != nil {
+		return fmt.Errorf("starting postgres client on the target database: %w", err)
+	}
+	defer targetDatabaseClient.Close()
+	return migrator.NewMigrator(targetDatabaseClient).CreateExtensions(ctx, manifest.Extensions)
 }
 
 func runMigrate(ctx context.Context, databaseDirectory string) error {

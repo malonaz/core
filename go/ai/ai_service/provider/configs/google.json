@@ -543,6 +543,41 @@ local p = "providers/google/models/";
         "REASONING_EFFORT_XHIGH": 24576,
         "REASONING_EFFORT_MAX": 24576
       }
+    },
+    // Embeddings, on the Developer API. provider_settings say how each EmbeddingTask is sent.
+    {
+      "name": p + "gemini-embedding-001",
+      "provider_model_id": "gemini-embedding-001",
+      "description": "Gemini's first text embedding model: 3072 dimensions, shortenable to 128-3072 (768, 1536 and 3072 recommended).",
+      "embedding": {
+        "dimensions": 3072,
+        "min_dimensions": 128,
+        "max_input_tokens": 2048,
+        "pricing": {
+          "input_token_price_per_million": 0.15
+        }
+      },
+      "provider_settings": {
+        "EMBEDDING_TASK_DOCUMENT": { "task_type": "RETRIEVAL_DOCUMENT" },
+        "EMBEDDING_TASK_QUERY": { "task_type": "RETRIEVAL_QUERY" }
+      }
+    },
+    {
+      "name": p + "gemini-embedding-2",
+      "provider_model_id": "gemini-embedding-2",
+      "description": "Gemini's multimodal embedding model, used here for text: 3072 dimensions, shortenable to 128-3072 (768, 1536 and 3072 recommended).",
+      "embedding": {
+        "dimensions": 3072,
+        "min_dimensions": 128,
+        "max_input_tokens": 8192,
+        "pricing": {
+          "input_token_price_per_million": 0.2
+        }
+      },
+      "provider_settings": {
+        "EMBEDDING_TASK_DOCUMENT": { "prefix": "title: none | text: " },
+        "EMBEDDING_TASK_QUERY": { "prefix": "task: search result | query: " }
+      }
     }
   ]
 }

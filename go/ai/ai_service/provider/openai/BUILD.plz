@@ -7,6 +7,7 @@ go_library(
         "openai.go",
         "responses.go",
         "speech_to_text.go",
+        "text_to_embedding.go",
     ],
     visibility = ["//..."],
     deps = [
@@ -36,6 +37,7 @@ go_test(
         "decision_test.go",
         "openai_test.go",
         "responses_test.go",
+        "text_to_embedding_test.go",
     ],
     deps = [
         ":openai",

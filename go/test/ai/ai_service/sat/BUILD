@@ -6,12 +6,16 @@ go_test(
         "generate_message_test.go",
         "sat_test.go",
         "stats_test.go",
+        "text_to_embedding_test.go",
     ],
     data = [
         "//cmd/ai-service",
         "//cmd/postgres-migrator",
         "//go/ai/migrations",
+        "//third_party/misc/postgres",
     ],
+    # Core's distribution, which ships pgvector, rather than the host's postgres.
+    env = {"POSTGRES_BINARY_DIR": "third_party/misc/postgres/postgres/bin"},
     test_outputs = ["sat.log"],
     deps = [
         "//go/ai",

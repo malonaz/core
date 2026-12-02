@@ -325,6 +325,33 @@ local effortsPro = effortsUpToXhigh {
       "provider_model_id": "gpt-transcribe",
       "description": "GPT Transcribe is OpenAI's speech-to-text model for recorded audio, billed by audio duration.",
       "stt": {}
+    },
+    // Embeddings: symmetric (no task), shortened to any size by the API.
+    {
+      "name": p + "text-embedding-3-small",
+      "provider_model_id": "text-embedding-3-small",
+      "description": "OpenAI's small text embedding model: 1536 dimensions, shortenable to any size.",
+      "embedding": {
+        "dimensions": 1536,
+        "min_dimensions": 1,
+        "max_input_tokens": 8192,
+        "pricing": {
+          "input_token_price_per_million": 0.02
+        }
+      }
+    },
+    {
+      "name": p + "text-embedding-3-large",
+      "provider_model_id": "text-embedding-3-large",
+      "description": "OpenAI's large text embedding model: 3072 dimensions, shortenable to any size.",
+      "embedding": {
+        "dimensions": 3072,
+        "min_dimensions": 1,
+        "max_input_tokens": 8192,
+        "pricing": {
+          "input_token_price_per_million": 0.13
+        }
+      }
     }
   ]
 }

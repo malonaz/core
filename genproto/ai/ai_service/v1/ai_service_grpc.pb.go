@@ -31,6 +31,7 @@ const (
 	AiService_TextToSpeech_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/TextToSpeech"
 	AiService_StreamTextToSpeech_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/StreamTextToSpeech"
 	AiService_TextToSpeechStream_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/TextToSpeechStream"
+	AiService_TextToEmbedding_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/TextToEmbedding"
 	AiService_CreateChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/CreateChat"
 	AiService_GetChat_FullMethodName               = "/malonaz.ai.ai_service.v1.AiService/GetChat"
 	AiService_UpdateChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/UpdateChat"
@@ -75,6 +76,7 @@ const (
 //   - Speech-to-text: unary and bidirectional-streaming transcription, with
 //     turn detection on the streaming variant.
 //   - Text-to-speech: unary and server-streaming audio synthesis.
+//   - Text-to-embedding: texts as L2-normalized vectors, for semantic search.
 //   - Chats and messages: multi-turn conversations persisted as
 //     [Chat][malonaz.ai.v1.Chat] resources with child
 //     [Message][malonaz.ai.v1.Message] resources, plus generation methods
@@ -154,6 +156,9 @@ type AiServiceClient interface {
 	// synthesized. Usage and generation metrics are sent at the end of the
 	// stream.
 	TextToSpeechStream(ctx context.Context, in *TextToSpeechStreamRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TextToSpeechStreamResponse], error)
+	// Embeds texts with an embedding model: one L2-normalized vector per text,
+	// in request order. Nothing is persisted.
+	TextToEmbedding(ctx context.Context, in *TextToEmbeddingRequest, opts ...grpc.CallOption) (*TextToEmbeddingResponse, error)
 	// Create a chat.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -422,6 +427,16 @@ func (c *aiServiceClient) TextToSpeechStream(ctx context.Context, in *TextToSpee
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type AiService_TextToSpeechStreamClient = grpc.ServerStreamingClient[TextToSpeechStreamResponse]
+
+func (c *aiServiceClient) TextToEmbedding(ctx context.Context, in *TextToEmbeddingRequest, opts ...grpc.CallOption) (*TextToEmbeddingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TextToEmbeddingResponse)
+	err := c.cc.Invoke(ctx, AiService_TextToEmbedding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 func (c *aiServiceClient) CreateChat(ctx context.Context, in *CreateChatRequest, opts ...grpc.CallOption) (*v1.Chat, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -719,6 +734,7 @@ type AiService_TextToTextStreamClient = grpc.ServerStreamingClient[TextToTextStr
 //   - Speech-to-text: unary and bidirectional-streaming transcription, with
 //     turn detection on the streaming variant.
 //   - Text-to-speech: unary and server-streaming audio synthesis.
+//   - Text-to-embedding: texts as L2-normalized vectors, for semantic search.
 //   - Chats and messages: multi-turn conversations persisted as
 //     [Chat][malonaz.ai.v1.Chat] resources with child
 //     [Message][malonaz.ai.v1.Message] resources, plus generation methods
@@ -798,6 +814,9 @@ type AiServiceServer interface {
 	// synthesized. Usage and generation metrics are sent at the end of the
 	// stream.
 	TextToSpeechStream(*TextToSpeechStreamRequest, grpc.ServerStreamingServer[TextToSpeechStreamResponse]) error
+	// Embeds texts with an embedding model: one L2-normalized vector per text,
+	// in request order. Nothing is persisted.
+	TextToEmbedding(context.Context, *TextToEmbeddingRequest) (*TextToEmbeddingResponse, error)
 	// Create a chat.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -973,6 +992,9 @@ func (UnimplementedAiServiceServer) StreamTextToSpeech(grpc.BidiStreamingServer[
 }
 func (UnimplementedAiServiceServer) TextToSpeechStream(*TextToSpeechStreamRequest, grpc.ServerStreamingServer[TextToSpeechStreamResponse]) error {
 	return status.Error(codes.Unimplemented, "method TextToSpeechStream not implemented")
+}
+func (UnimplementedAiServiceServer) TextToEmbedding(context.Context, *TextToEmbeddingRequest) (*TextToEmbeddingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TextToEmbedding not implemented")
 }
 func (UnimplementedAiServiceServer) CreateChat(context.Context, *CreateChatRequest) (*v1.Chat, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateChat not implemented")
@@ -1240,6 +1262,24 @@ func _AiService_TextToSpeechStream_Handler(srv interface{}, stream grpc.ServerSt
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type AiService_TextToSpeechStreamServer = grpc.ServerStreamingServer[TextToSpeechStreamResponse]
+
+func _AiService_TextToEmbedding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TextToEmbeddingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).TextToEmbedding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_TextToEmbedding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).TextToEmbedding(ctx, req.(*TextToEmbeddingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
 
 func _AiService_CreateChat_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateChatRequest)
@@ -1733,6 +1773,10 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TextToSpeech",
 			Handler:    _AiService_TextToSpeech_Handler,
+		},
+		{
+			MethodName: "TextToEmbedding",
+			Handler:    _AiService_TextToEmbedding_Handler,
 		},
 		{
 			MethodName: "CreateChat",

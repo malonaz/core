@@ -10,6 +10,7 @@ import "malonaz/ai/ai_service/v1/message.proto";
 import "malonaz/ai/ai_service/v1/model.proto";
 import "malonaz/ai/ai_service/v1/speech_to_text.proto";
 import "malonaz/ai/ai_service/v1/stats.proto";
+import "malonaz/ai/ai_service/v1/text_to_embedding.proto";
 import "malonaz/ai/ai_service/v1/text_to_speech.proto";
 import "malonaz/ai/ai_service/v1/text_to_text.proto";
 import "malonaz/ai/ai_service/v1/voice.proto";
@@ -34,6 +35,7 @@ option go_package = "github.com/malonaz/core/genproto/ai/ai_service/v1";
 // - Speech-to-text: unary and bidirectional-streaming transcription, with
 //   turn detection on the streaming variant.
 // - Text-to-speech: unary and server-streaming audio synthesis.
+// - Text-to-embedding: texts as L2-normalized vectors, for semantic search.
 // - Chats and messages: multi-turn conversations persisted as
 //   [Chat][malonaz.ai.v1.Chat] resources with child
 //   [Message][malonaz.ai.v1.Message] resources, plus generation methods
@@ -169,6 +171,16 @@ service AiService {
   rpc TextToSpeechStream(TextToSpeechStreamRequest) returns (stream TextToSpeechStreamResponse) {
     option (google.api.http) = {
       post: "/v1/{model=providers/*/models/*}/text-to-speech:stream"
+      body: "*"
+    };
+  }
+
+  // Embeds texts with an embedding model: one L2-normalized vector per text,
+  // in request order. Nothing is persisted.
+  rpc TextToEmbedding(TextToEmbeddingRequest) returns (TextToEmbeddingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/{model=providers/*/models/*}/text-to-embedding"
       body: "*"
     };
   }

@@ -38,14 +38,9 @@ func TestMigrationsAgainstPostgres(t *testing.T) {
 	}
 	require.NotEmpty(t, expectedMigrations, "no migrations to run")
 
-	// The test server locates initdb and pg_ctl next to whichever postgres it resolves on
-	// PATH, so put our own distribution first. It must be absolute: postgres is started from
-	// a different working directory.
-	postgresBinaryPath, err := filepath.Abs(postgresBinaryDirectory)
-	require.NoError(t, err)
-	_, err = os.Stat(filepath.Join(postgresBinaryPath, "postgres"))
-	require.NoError(t, err, "no postgres binary in %s", postgresBinaryPath)
-	t.Setenv("PATH", postgresBinaryPath+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// The test server runs the distribution POSTGRES_BINARY_DIR names.
+	_, err = os.Stat(filepath.Join(postgresBinaryDirectory, "postgres"))
+	require.NoError(t, err, "no postgres binary in %s", postgresBinaryDirectory)
 
 	// Bring up a postgres instance and run the initializer & migrator against it. The server
 	// defaults to postgres/postgres on localhost:5432, which is also what the migrator's own
@@ -86,4 +81,13 @@ func TestMigrationsAgainstPostgres(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, expectedMigrations, appliedMigrations)
+
+	// The initializer created the extensions the manifest declares.
+	manifest, err := migrations.GetManifest(os.ReadFile, migrationsRootDirectory)
+	require.NoError(t, err)
+	for _, extension := range manifest.Extensions {
+		var installed bool
+		require.NoError(t, client.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = $1)", extension).Scan(&installed))
+		require.True(t, installed, "extension %s is not installed", extension)
+	}
 }

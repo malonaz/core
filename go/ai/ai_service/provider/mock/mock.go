@@ -39,7 +39,8 @@ func Script[M proto.Message](messages ...M) (string, error) {
 	return "[" + strings.Join(parts, ",") + "]", nil
 }
 
-// Client is a scriptable GenerateMessageClient and CreateDecisionClient.
+// Client is a scriptable GenerateMessageClient and CreateDecisionClient, and an
+// offline TextToEmbeddingClient.
 type Client struct{}
 
 // NewClient returns a new mock provider client.
@@ -144,4 +145,5 @@ func joinToolNames(tools []*aipb.Tool) string {
 var (
 	_ provider.GenerateMessageClient = (*Client)(nil)
 	_ provider.CreateDecisionClient  = (*Client)(nil)
+	_ provider.TextToEmbeddingClient = (*Client)(nil)
 )

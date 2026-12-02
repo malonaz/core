@@ -1,6 +1,9 @@
 go_library(
     name = "mock",
-    srcs = ["mock.go"],
+    srcs = [
+        "mock.go",
+        "text_to_embedding.go",
+    ],
     visibility = ["//..."],
     deps = [
         "//go/ai/ai_service/provider",
@@ -10,5 +13,18 @@ go_library(
         "//malonaz/ai/v1",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["text_to_embedding_test.go"],
+    deps = [
+        ":mock",
+        "//go/grpc/require",
+        "//malonaz/ai/ai_service/v1",
+        "//malonaz/ai/v1",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc__codes",
     ],
 )

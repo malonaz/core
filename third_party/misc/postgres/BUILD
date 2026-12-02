@@ -47,13 +47,33 @@ remote_file(
     }),
 )
 
+# pgvector, built from source against the distribution: no prebuilt binaries exist for it.
+# Tracks the version RDS ships.
+_PGVECTOR_VERSION = "0.8.2"
+
+remote_file(
+    name = "pgvector-archive",
+    extract = True,
+    url = f"https://github.com/pgvector/pgvector/archive/refs/tags/v{_PGVECTOR_VERSION}.tar.gz",
+)
+
 # The whole tree is kept intact: postgres resolves share/extension and lib/ relative to the
 # real path of its own binary, and core's test server derives initdb and pg_ctl from
-# whichever directory `postgres` resolves to on PATH.
+# whichever directory `postgres` resolves to on PATH. pgvector is installed into it through
+# PGXS (a host C compiler and make); OPTFLAGS drops pgvector's -march=native so the build
+# runs on any host sharing the cache.
 genrule(
     name = "postgres",
-    srcs = [":postgres-archive"],
+    srcs = {
+        "postgres": [":postgres-archive"],
+        "pgvector": [":pgvector-archive"],
+    },
     outs = ["postgres"],
-    cmd = "mv $(dirname $(dirname $(find $SRCS -type f -name postgres -path '*/bin/*' | head -1))) $OUTS",
+    building_description = "Building pgvector...",
+    cmd = " && ".join([
+        "mv $(dirname $(dirname $(find $SRCS_POSTGRES -type f -name postgres -path '*/bin/*' | head -1))) $OUTS",
+        "PGVECTOR=$(dirname $(find $SRCS_PGVECTOR -maxdepth 2 -name vector.control | head -1))",
+        'make -s -C $PGVECTOR PG_CONFIG=$TMP_DIR/$OUTS/bin/pg_config OPTFLAGS="" install',
+    ]),
     visibility = ["PUBLIC"],
 )
