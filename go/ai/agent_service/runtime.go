@@ -64,11 +64,11 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("instantiating tool router: %w", err)
 	}
-	builtinTools, err := newBuiltinTools(context.Background())
+	builtinTools, err := newBuiltinTools()
 	if err != nil {
 		return nil, fmt.Errorf("instantiating built-in tools: %w", err)
 	}
-	genuiComponents, err := newGenuiComponents(context.Background())
+	genuiComponents, err := newGenuiComponents()
 	if err != nil {
 		return nil, fmt.Errorf("instantiating genui components: %w", err)
 	}

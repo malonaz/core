@@ -12,7 +12,6 @@ import (
 	"buf.build/go/protovalidate"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/reflection"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -41,9 +40,6 @@ const (
 	listSchedulesToolName  = "list_schedules"
 	cancelScheduleToolName = "cancel_schedule"
 
-	// builtinToolFile declares the built-in tools' arguments.
-	builtinToolFile = "malonaz/ai/agent/agent_service/v1/builtin_tool.proto"
-
 	// endTurnHint closes the results of the tools that message agents: replies are messages that wake the caller,
 	// never something to wait for.
 	endTurnHint = "End your turn now: each reply arrives later as a new message that wakes you. Never poll for it."
@@ -59,34 +55,24 @@ type builtinTools struct {
 	nameToBuiltinTool map[string]*builtinTool
 }
 
-// builtinTool is a built-in tool: its arguments are a message of builtinToolFile.
+// builtinTool is a built-in tool: its arguments are a message of builtin_tool.proto.
 type builtinTool struct {
 	tool    *aipb.Tool
 	execute func(ctx context.Context, s *Service, agent *agentpb.Agent, toolCall *aipb.ToolCall) (*aipb.ToolResult, error)
 }
 
-// newInProcessBuilder returns a tool builder over this binary's own descriptors of the given proto files: built-in
-// tools and genui components go through the same schema machinery as RPC tools.
-func newInProcessBuilder(ctx context.Context, files ...string) (*aitool.Builder, error) {
-	serviceInfoProvider, err := pbreflection.NewServiceInfoProvider(protoregistry.GlobalFiles, nil)
+// newInProcessBuilder returns a tool builder over this binary's own descriptors: built-in tools and
+// genui components go through the same schema machinery as RPC tools.
+func newInProcessBuilder() (*aitool.Builder, error) {
+	schema, err := pbreflection.NewSchema(protoregistry.GlobalFiles, nil)
 	if err != nil {
 		return nil, err
-	}
-	reflectionServerOptions := reflection.ServerOptions{
-		Services:           serviceInfoProvider,
-		DescriptorResolver: protoregistry.GlobalFiles,
-		ExtensionResolver:  protoregistry.GlobalTypes,
-	}
-	reflectionClient := pbreflection.NewServerReflectionClientInProc(reflectionServerOptions)
-	schema, err := pbreflection.ResolveSchema(ctx, reflectionClient, pbreflection.WithFiles(files...))
-	if err != nil {
-		return nil, fmt.Errorf("resolving the schema of %v: %w", files, err)
 	}
 	return aitool.NewBuilder(schema), nil
 }
 
-func newBuiltinTools(ctx context.Context) (*builtinTools, error) {
-	builder, err := newInProcessBuilder(ctx, builtinToolFile)
+func newBuiltinTools() (*builtinTools, error) {
+	builder, err := newInProcessBuilder()
 	if err != nil {
 		return nil, err
 	}

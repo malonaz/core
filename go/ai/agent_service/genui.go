@@ -1,7 +1,6 @@
 package agent_service
 
 import (
-	"context"
 	"fmt"
 
 	"buf.build/go/protovalidate"
@@ -19,8 +18,6 @@ import (
 )
 
 const (
-	// genuiComponentFile declares every genui component, through the Component envelope.
-	genuiComponentFile = "malonaz/ai/genui/v1/component.proto"
 	// genuiToolSet is the id of the genui components' tool set.
 	genuiToolSet = "genui"
 )
@@ -44,8 +41,8 @@ type genuiComponents struct {
 	toolNameToComponent map[string]*genuiComponent
 }
 
-func newGenuiComponents(ctx context.Context) (*genuiComponents, error) {
-	builder, err := newInProcessBuilder(ctx, genuiComponentFile)
+func newGenuiComponents() (*genuiComponents, error) {
+	builder, err := newInProcessBuilder()
 	if err != nil {
 		return nil, err
 	}
