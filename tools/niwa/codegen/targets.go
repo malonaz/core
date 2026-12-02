@@ -153,8 +153,8 @@ func attribute(index *index, outputs []string) map[string]destination {
 
 // changed narrows nameToTarget to the targets changed since the merge-base, and those copied
 // nowhere: lint may read them from plz-out (buf lint's imports, uncopied generated Go). It keeps them
-// all without a merge-base, or when files were deleted or renamed since: only a full build tells
-// which copies are stale.
+// all without a merge-base, when files were deleted or renamed since (only a full build tells which
+// copies are stale), or when a change may reach any target (rebuildsEverything).
 func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) (map[string]*target, error) {
 	base := r.MergeBase(ctx)
 	if base == "" {
@@ -164,14 +164,55 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 	if err != nil || len(strings.TrimSpace(string(removed))) > 0 {
 		return nameToTarget, err
 	}
-	output, err := r.Plz(ctx, "query", "changes", "--since", base, "--level", "-1", "--include", "codegen")
+	diff, err := r.Git(ctx, "diff", "--name-only", "-z", base)
 	if err != nil {
 		return nil, err
 	}
-	changedSet := map[string]bool{}
-	for _, name := range strings.Fields(string(output)) {
-		changedSet[name] = true
+	untracked, err := r.Git(ctx, "ls-files", "-z", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
 	}
+	files := append(nulSeparated(diff), nulSeparated(untracked)...)
+	packageSet := map[string]bool{}
+	var packageLabels []string
+	for _, file := range files {
+		if rebuildsEverything(file) {
+			return nameToTarget, nil
+		}
+		if name := path.Base(file); (name == "BUILD" || name == "BUILD.plz") && !packageSet[path.Dir(file)] {
+			packageSet[path.Dir(file)] = true
+			packageLabels = append(packageLabels, "//"+strings.TrimPrefix(path.Dir(file), ".")+":all")
+		}
+	}
+
+	changedSet := map[string]bool{}
+	if len(files) > 0 {
+		// --inexact maps the files to targets without checking the merge-base out, which would rewrite
+		// the working tree under the rest of lint. It misses BUILD file changes, handled below.
+		output, err := r.Plz(ctx, append([]string{"query", "changes", "--inexact", "--level", "-1", "--include", "codegen", "--"}, files...)...)
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range strings.Fields(string(output)) {
+			changedSet[name] = true
+		}
+	}
+	if len(packageLabels) > 0 {
+		// An edited BUILD file may change any target of its package, and so their dependents.
+		output, err := r.Plz(ctx, append([]string{"query", "revdeps", "--level", "-1", "--hidden"}, packageLabels...)...)
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range strings.Fields(string(output)) {
+			changedSet[name] = true
+		}
+		for name := range nameToTarget {
+			if pkg, _, _ := strings.Cut(strings.TrimPrefix(name, "//"), ":"); packageSet[pkg] || (pkg == "" && packageSet["."]) {
+				changedSet[name] = true
+			}
+		}
+	}
+
 	narrowed := map[string]*target{}
 	for name, target := range nameToTarget {
 		if _, copied := target.destination(); changedSet[name] || !copied {
@@ -179,6 +220,17 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 		}
 	}
 	return narrowed, nil
+}
+
+// rebuildsEverything reports whether changing file may change any target, which plz's file to target
+// mapping misses: its configuration, build definitions and plugin pins.
+func rebuildsEverything(file string) bool {
+	return strings.HasPrefix(file, ".plzconfig") || strings.HasSuffix(file, ".build_defs") ||
+		strings.Contains("/"+file, "/build_defs/") || strings.HasPrefix(file, "plugins/")
+}
+
+func nulSeparated(output []byte) []string {
+	return strings.FieldsFunc(string(output), func(c rune) bool { return c == 0 })
 }
 
 // destinationDirectories lists the directories the targets are copied into.
