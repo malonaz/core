@@ -1,5 +1,8 @@
 # Ordered list of every migration in this database.
 # Append-only: never reorder or edit an entry whose migration has been applied.
+# Extensions the initializer creates as the superuser: the owner cannot create untrusted ones.
+extensions:
+  - vector
 migrations:
   - path: chat/001_init.sql
     hash: 0d90d6b09e9ee808d81285a1c575657d

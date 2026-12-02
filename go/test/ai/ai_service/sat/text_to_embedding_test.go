@@ -84,3 +84,13 @@ func TestTextToEmbedding(t *testing.T) {
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 }
+
+// The ai database has pgvector: the initializer created the extension its manifest declares.
+func TestPgvector(t *testing.T) {
+	t.Parallel()
+	client, err := satEnvironment.GetPostgresClient(ctx, "ai")
+	require.NoError(t, err)
+	var distance float64
+	require.NoError(t, client.QueryRow(ctx, `SELECT '[1, 0, 0]'::vector <=> '[0.6, 0.8, 0]'::vector`).Scan(&distance))
+	require.InDelta(t, 0.4, distance, 1e-6)
+}
