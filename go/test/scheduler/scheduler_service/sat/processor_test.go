@@ -56,6 +56,20 @@ func (p *processor) serve(address string) (func(), error) {
 	return server.Stop, nil
 }
 
+// serveReflectionOnly starts a gRPC server serving only reflection: the endpoint the
+// dispatchers own (claims only take jobs of their own endpoints' queues) that
+// answers their startup discovery, then is stopped to stay dead.
+func serveReflectionOnly(address string) (func(), error) {
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return nil, err
+	}
+	server := grpc.NewServer()
+	reflection.Register(server)
+	go server.Serve(listener)
+	return server.Stop, nil
+}
+
 // serveBare starts a gRPC server without reflection, for targets that cannot
 // describe themselves.
 func serveBare(address string) (func(), error) {

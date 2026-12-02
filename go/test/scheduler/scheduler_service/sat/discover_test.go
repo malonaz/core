@@ -119,17 +119,19 @@ func TestDiscover_RevertsDrift(t *testing.T) {
 		clearQueueRequest := &schedulerservicepb.UpdateQueueRequest{Queue: &schedulerpb.Queue{Name: queue.GetName()}, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"policy_override"}}}
 		_, _ = schedulerServiceClient.UpdateQueue(ctx, clearQueueRequest)
 	})
-	undeclared := declareQueue(t, deadURL, newPolicy())
+	// On the replica's own endpoint: it reports only the queues it claims.
+	undeclared := declareQueue(t, processorURL, newPolicy())
 
 	output, err := runReplica(t, processorURL)
 	require.NoError(t, err, output)
+	require.Contains(t, output, "updated queue")
+	require.Contains(t, output, undeclared.GetName())
+
 	reverted := getQueue(t, queue.GetName())
 	grpcrequire.Equal(t, queue.GetPolicy(), reverted.GetPolicy())
 	require.Equal(t, schedulerpb.QueueState_QUEUE_STATE_PAUSED, reverted.GetState())
 	grpcrequire.Equal(t, overridden.GetPolicyOverride(), reverted.GetPolicyOverride())
 	require.NotEqual(t, paused.GetEtag(), reverted.GetEtag())
-	require.Contains(t, output, "updated queue")
-	require.Contains(t, output, undeclared.GetName())
 }
 
 func TestDiscover_Rediscovers(t *testing.T) {
