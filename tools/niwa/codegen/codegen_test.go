@@ -116,3 +116,21 @@ func testSync(t *testing.T, deleteStale bool) {
 		require.ErrorIs(t, err, os.ErrNotExist, file)
 	}
 }
+
+func TestRebuildsEverything(t *testing.T) {
+	fileToWant := map[string]bool{
+		".plzconfig":                          true,
+		".plzconfig.remote":                   true,
+		"tools/proto/github_proto.build_defs": true,
+		"app/build_defs/deploy":               true,
+		"plugins/BUILD":                       true,
+		"gateway/telephony/v1/BUILD":          false,
+		"gateway/telephony/v1/a.proto":        false,
+		"go.mod":                              false,
+	}
+	actual := map[string]bool{}
+	for file := range fileToWant {
+		actual[file] = rebuildsEverything(file)
+	}
+	require.Equal(t, fileToWant, actual)
+}

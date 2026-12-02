@@ -61,10 +61,13 @@ Only what niwa cannot derive:
   merge-base with origin/master** (untracked included): CI (`$CI` set) runs them over every file,
   so master stays clean. Without an origin/master they take every file too.
 - **`--changed-codegen` (`NIWA_CHANGED_CODEGEN`) builds only the codegen targets changed since the
-  merge-base** (`plz query changes`), plus those copied nowhere, which lint reads from plz-out. The
-  committed copies stand in for the rest: `build files` reads generated Go through its copy, and copy
-  deletes stale files only after a full build. CI, no origin/master, or a deleted or renamed file
-  since builds everything. For agent workspaces: plz-out/gen keeps the rest stale, which IDEs read.
+  merge-base**, plus those copied nowhere, which lint reads from plz-out. The changed files go to
+  `plz query changes --inexact` (exact mode checks the merge-base out in the working tree, and fails
+  on a dirty one); an edited BUILD file adds its package's targets and their `revdeps`. The committed
+  copies stand in for the rest: `build files` reads generated Go through its copy, and copy deletes
+  stale files only after a full build. CI, no origin/master, a deleted or renamed file, or a change to
+  `.plzconfig*`, build definitions or `plugins/` builds everything. For agent workspaces: plz-out/gen
+  keeps the rest stale, which IDEs read.
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
   `go mod tidy` keeps them in go.mod.
