@@ -26,6 +26,7 @@ go_test(
         "//go/grpc",
         "//go/grpc/require",
         "//go/pbutil",
+        "//go/postgres",
         "//go/prometheus",
         "//go/sat",
         "//go/uuid",

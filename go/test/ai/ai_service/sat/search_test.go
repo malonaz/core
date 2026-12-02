@@ -14,6 +14,7 @@ import (
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/postgres"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -227,4 +228,34 @@ func TestSearchMessagesReindexed(t *testing.T) {
 	require.NoError(t, err)
 	names, _ = searchMessages(t, aiServiceClient, &aiservicepb.SearchMessagesRequest{Parent: chat, Query: "friday lunch noon menu"})
 	require.Empty(t, names)
+}
+
+// Rows another embedding model embedded are re-embedded by the current one.
+func TestSearchMessagesModelChange(t *testing.T) {
+	t.Parallel()
+	chat := newSearchChat(t, newUserParent())
+	const query = "narwhal tusk measurement survey"
+	message := createMessage(t, chat, aipb.Role_ROLE_USER, textBlock("The narwhal tusk measurement was logged."))
+	waitForSearch(t, &aiservicepb.SearchMessagesRequest{Parent: chat, Query: query}, message.GetName())
+
+	postgresClient := postgres.NewClient(&postgres.Opts{
+		Host: postgresHost, Port: postgresPort, User: "ai", Password: "ai", Database: "ai", MaxConns: 1,
+	})
+	require.NoError(t, postgresClient.Start(ctx))
+	defer postgresClient.Close()
+	messageRn, err := aipb.ParseMessageRn(message.GetName())
+	require.NoError(t, err)
+	selectEmbeddingModel := func() string {
+		var embeddingModel string
+		require.NoError(t, postgresClient.QueryRow(ctx, `SELECT embedding_model FROM message WHERE message_id = $1`, messageRn.Message).Scan(&embeddingModel))
+		return embeddingModel
+	}
+	require.Equal(t, mockEmbeddingModel, selectEmbeddingModel())
+
+	// As an earlier model would have left it.
+	commandTag, err := postgresClient.Exec(ctx, `UPDATE message SET embedding_model = 'providers/mock/models/retired' WHERE message_id = $1`, messageRn.Message)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), commandTag.RowsAffected())
+	require.Eventually(t, func() bool { return selectEmbeddingModel() == mockEmbeddingModel }, 10*time.Second, 50*time.Millisecond)
+	waitForSearch(t, &aiservicepb.SearchMessagesRequest{Parent: chat, Query: query}, message.GetName())
 }
