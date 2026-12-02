@@ -121,3 +121,9 @@ func (p *ListRequestParser[T, R]) Parse(request T) (*ParsedListRequest, error) {
 		OrderingRequest:  orderingRequest,
 	}, nil
 }
+
+// ReadsJoinedFields reports whether the filter or the order_by reads a field a
+// join populates: only then must the joins run before the page is selected.
+func (r *ParsedListRequest) ReadsJoinedFields() bool {
+	return r.FilteringRequest.ReadsJoinedFields() || r.OrderingRequest.ReadsJoinedFields()
+}

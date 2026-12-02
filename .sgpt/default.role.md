@@ -29,7 +29,7 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/aip/codegen/{create,batch-create,get,batch-get,list,update,delete,undelete}`
   — per-RPC behaviour beyond the AIPs: mandatory request_id idempotency,
   atomic request-ordered BatchCreate, tombstone visibility, all-or-nothing
-  BatchGet, list options and offset tokens, update allow-list and etag
+  BatchGet, list options, offset tokens and the page selected before the joins, update allow-list and etag
   retry, the children guard and `force` cascade, mandatory Undelete for
   soft-deletable resources (restores lifecycle singletons only).
 - `lores/aip/codegen/import` — AIP-153 `Import{Plural}`: the enforced request

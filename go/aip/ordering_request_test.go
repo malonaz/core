@@ -454,3 +454,28 @@ func TestOrderingRequestParser_ColumnNameReplacement(t *testing.T) {
 		})
 	}
 }
+
+func TestOrderingRequestParser_ReadsJoinedFields(t *testing.T) {
+	parser, err := NewOrderingRequestParser[*libraryservicepb.ListShelvesRequest, *librarypb.Shelf](WithOrderingFQN())
+	require.NoError(t, err)
+
+	tests := []struct {
+		name              string
+		orderBy           string
+		readsJoinedFields bool
+	}{
+		{name: "default", orderBy: "", readsJoinedFields: false},
+		{name: "stored field", orderBy: "display_name asc", readsJoinedFields: false},
+		{name: "name", orderBy: "name desc", readsJoinedFields: false},
+		{name: "query join", orderBy: "latest_book_title asc", readsJoinedFields: true},
+		{name: "joined field after a stored one", orderBy: "display_name asc, best_book_page_count desc", readsJoinedFields: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			orderingRequest, err := parser.Parse(&libraryservicepb.ListShelvesRequest{OrderBy: tc.orderBy})
+			require.NoError(t, err)
+			require.Equal(t, tc.readsJoinedFields, orderingRequest.ReadsJoinedFields())
+		})
+	}
+}

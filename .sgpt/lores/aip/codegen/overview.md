@@ -95,7 +95,8 @@ registry is per package — cross-package parent/child links do not exist):
   subquery (Create/Update), or chained fields could name different rows.
 - **Joins cost every read**: the lateral joins are in every Get/BatchGet/List whatever the read mask asks, one
   correlated probe per row and query join, so index the descendant on its parent columns + the join's `order_by`
-  (partial on its filter). Join filters address stored scalar columns only: no presence test on a JSONB
+  (partial on its filter). A List probes its page's rows alone unless its filter or order_by reads a joined field
+  (see `lores/aip/codegen/list`). Join filters address stored scalar columns only: no presence test on a JSONB
   (`as_json_bytes`) field, so select on a scalar that carries the same meaning (`Chat.last_generated_message` filters
   `model:*`, not `model_usage:*`). A hand-written query returning a joined resource must append the generated
   `{resource}JoinSubqueryExpr` to `{Resource}WritePostgresColumns` in its RETURNING (`{Resource}PostgresColumns` names

@@ -350,7 +350,9 @@ func (s *Store) BatchGetAuthors(ctx context.Context, organizationIds []string, a
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Author])
 }
 
-func (s *Store) ListAuthors(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Author, error) {
+// ListAuthors selects the page before the LEFT joins, which then run for its rows alone,
+// unless readsJoinedFields: whereClause or orderByClause reads a joined field.
+func (s *Store) ListAuthors(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Author, error) {
 	if columns == nil {
 		columns = AuthorWritePostgresColumns
 	}
@@ -365,6 +367,10 @@ func (s *Store) ListAuthors(ctx context.Context, organizationId string, showDele
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "author") + authorJoinSelectExprs + " FROM library.author " + authorJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+	if !readsJoinedFields {
+		page := "SELECT author.* FROM library.author" + " " + whereClause + " " + orderByClause + " " + paginationClause
+		query = "SELECT " + postgres.QualifyColumns(columns, "author") + authorJoinSelectExprs + " FROM (" + page + ") AS author " + authorJoinClause + " " + orderByClause
+	}
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("selecting authors: %w", err)

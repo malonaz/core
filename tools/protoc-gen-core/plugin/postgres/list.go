@@ -25,8 +25,14 @@ func (mc *msgCtx) generateList() {
 		showDeletedParam = "showDeleted bool, "
 	}
 
-	g.P(fmt.Sprintf("func (s *Store) List%s(ctx context.Context, %s%swhereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*%s, error) {",
-		pluralGoName, parentParam, showDeletedParam, mc.goTypeFqi))
+	readsJoinedFieldsParam := ""
+	if mc.pagesBeforeJoins {
+		readsJoinedFieldsParam = "readsJoinedFields bool, "
+		g.P(fmt.Sprintf("// List%s selects the page before the LEFT joins, which then run for its rows alone,", pluralGoName))
+		g.P("// unless readsJoinedFields: whereClause or orderByClause reads a joined field.")
+	}
+	g.P(fmt.Sprintf("func (s *Store) List%s(ctx context.Context, %s%swhereClause, orderByClause, paginationClause string, %scolumns []string, params ...any) ([]*%s, error) {",
+		pluralGoName, parentParam, showDeletedParam, readsJoinedFieldsParam, mc.goTypeFqi))
 
 	g.P("  if columns == nil {")
 	g.P(fmt.Sprintf("    columns = %s", mc.writeColumns()))
@@ -70,6 +76,13 @@ func (mc *msgCtx) generateList() {
 	}
 
 	g.P(fmt.Sprintf("  query := %s + \" \" + whereClause + \" \" + orderByClause + \" \" + paginationClause", mc.selectExpr("columns")))
+	if mc.pagesBeforeJoins {
+		g.P("  if !readsJoinedFields {")
+		g.P(fmt.Sprintf("    page := %s + \" \" + whereClause + \" \" + orderByClause + \" \" + paginationClause", mc.pageSelectExpr()))
+		g.P(fmt.Sprintf("    query = \"SELECT \" + %s + \" FROM (\" + page + \") AS %s \" + %sJoinClause + \" \" + orderByClause",
+			mc.selectColumnsExpr("columns"), mc.bareTableName, mc.goName))
+		g.P("  }")
+	}
 	g.P("  rows, err := s.client.Query(ctx, query, params...)")
 	g.P("  if err != nil {")
 	g.P(fmt.Sprintf("    return nil, %s(\"selecting %s: %%w\", err)", mc.fmtI("Errorf"), pluralUntitled))

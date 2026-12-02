@@ -19,6 +19,7 @@ var (
 var bookJoinSubqueryExpr = `,(SELECT shelf.ext_id FROM library.shelf AS shelf WHERE shelf.organization_id = book.organization_id AND shelf.shelf_id = book.shelf_id) AS shelf_external_id,(SELECT shelf.genre FROM library.shelf AS shelf WHERE shelf.organization_id = book.organization_id AND shelf.shelf_id = book.shelf_id) AS shelf_genre,(SELECT 'organizations/' || bookmark.organization_id || '/shelves/' || bookmark.shelf_id || '/books/' || bookmark.book_id || '/bookmarks/' || bookmark.bookmark_id FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time DESC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS latest_bookmark,(SELECT bookmark.color FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time DESC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS latest_bookmark_color,(SELECT 'organizations/' || bookmark.organization_id || '/shelves/' || bookmark.shelf_id || '/books/' || bookmark.book_id || '/bookmarks/' || bookmark.bookmark_id FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time ASC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS first_bookmark,(SELECT bookmark.color FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time ASC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS first_bookmark_color`
 var bookJoinSelectExprs = `,shelf.ext_id AS shelf_external_id,shelf.genre AS shelf_genre,latest_bookmark.name AS latest_bookmark,latest_bookmark.color AS latest_bookmark_color,first_bookmark.name AS first_bookmark,first_bookmark.color AS first_bookmark_color`
 var bookJoinClause = `INNER JOIN library.shelf AS shelf ON shelf.organization_id = book.organization_id AND shelf.shelf_id = book.shelf_id LEFT JOIN LATERAL (SELECT bookmark.*, 'organizations/' || bookmark.organization_id || '/shelves/' || bookmark.shelf_id || '/books/' || bookmark.book_id || '/bookmarks/' || bookmark.bookmark_id AS name FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time DESC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS latest_bookmark ON TRUE LEFT JOIN LATERAL (SELECT bookmark.*, 'organizations/' || bookmark.organization_id || '/shelves/' || bookmark.shelf_id || '/books/' || bookmark.book_id || '/bookmarks/' || bookmark.bookmark_id AS name FROM library.bookmark AS bookmark WHERE bookmark.organization_id = book.organization_id AND bookmark.shelf_id = book.shelf_id AND bookmark.book_id = book.book_id ORDER BY bookmark.create_time ASC NULLS LAST, bookmark.bookmark_id LIMIT 1) AS first_bookmark ON TRUE`
+var bookInnerJoinClause = `INNER JOIN library.shelf AS shelf ON shelf.organization_id = book.organization_id AND shelf.shelf_id = book.shelf_id`
 
 func (s *Store) probeBook(ctx context.Context, q querier, organizationId, shelfId, bookId string) (bool, string, error) {
 	query := `SELECT TRUE, etag FROM library.book WHERE organization_id = $1 AND shelf_id = $2 AND book_id = $3`
@@ -285,7 +286,9 @@ func (s *Store) BatchGetBooks(ctx context.Context, organizationIds []string, she
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Book])
 }
 
-func (s *Store) ListBooks(ctx context.Context, organizationId, shelfId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Book, error) {
+// ListBooks selects the page before the LEFT joins, which then run for its rows alone,
+// unless readsJoinedFields: whereClause or orderByClause reads a joined field.
+func (s *Store) ListBooks(ctx context.Context, organizationId, shelfId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Book, error) {
 	if columns == nil {
 		columns = BookWritePostgresColumns
 	}
@@ -300,6 +303,10 @@ func (s *Store) ListBooks(ctx context.Context, organizationId, shelfId string, w
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "book") + bookJoinSelectExprs + " FROM library.book " + bookJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+	if !readsJoinedFields {
+		page := "SELECT book.* FROM library.book " + bookInnerJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+		query = "SELECT " + postgres.QualifyColumns(columns, "book") + bookJoinSelectExprs + " FROM (" + page + ") AS book " + bookJoinClause + " " + orderByClause
+	}
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("selecting books: %w", err)

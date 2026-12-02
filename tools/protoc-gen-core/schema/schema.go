@@ -6,6 +6,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/huandu/xstrings"
@@ -183,6 +184,14 @@ type Join struct {
 	// Aggregate marks an aggregate join: emitted as a LEFT JOIN LATERAL
 	// folding the correlated child rows into a single value.
 	Aggregate *JoinAggregate
+}
+
+// PagesBeforeJoins reports whether a List selects its page before its LEFT
+// joins: each matches at most one row (a reference by its full name, a lateral
+// LIMIT 1, an aggregate), so it neither drops nor repeats a row and can run for
+// the page's rows alone. INNER joins decide which rows exist, so they cannot.
+func PagesBeforeJoins(joins []Join) bool {
+	return slices.ContainsFunc(joins, func(join Join) bool { return join.Left })
 }
 
 // JoinQuery is the resolved SQL of a query join's row selection over the

@@ -356,7 +356,9 @@ func (s *Store) BatchGetShelves(ctx context.Context, organizationIds []string, s
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Shelf])
 }
 
-func (s *Store) ListShelves(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Shelf, error) {
+// ListShelves selects the page before the LEFT joins, which then run for its rows alone,
+// unless readsJoinedFields: whereClause or orderByClause reads a joined field.
+func (s *Store) ListShelves(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Shelf, error) {
 	if columns == nil {
 		columns = ShelfWritePostgresColumns
 	}
@@ -371,6 +373,10 @@ func (s *Store) ListShelves(ctx context.Context, organizationId string, showDele
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "shelf") + shelfJoinSelectExprs + " FROM library.shelf " + shelfJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+	if !readsJoinedFields {
+		page := "SELECT shelf.* FROM library.shelf" + " " + whereClause + " " + orderByClause + " " + paginationClause
+		query = "SELECT " + postgres.QualifyColumns(columns, "shelf") + shelfJoinSelectExprs + " FROM (" + page + ") AS shelf " + shelfJoinClause + " " + orderByClause
+	}
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("selecting shelves: %w", err)

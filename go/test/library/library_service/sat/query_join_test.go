@@ -1,6 +1,7 @@
 package sat
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	libraryservicepb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 	librarypb "github.com/malonaz/core/genproto/test/library/v1"
+	"github.com/malonaz/core/go/aip"
 )
 
 // createTestBookWithPageCount creates a book with an explicit page count, to
@@ -211,5 +213,68 @@ func TestQueryJoin_TieBreak(t *testing.T) {
 		updated := updateShelf(t, &librarypb.Shelf{Name: shelf.Name, DisplayName: "QueryJoin Tie Shelf Renamed"}, []string{"display_name"})
 		require.Equal(t, first.Name, updated.LatestBook)
 		require.Equal(t, "Tie A", updated.LatestBookTitle)
+	})
+}
+
+// A List reading no joined field selects each page before its LEFT joins, which
+// then run for the page's rows alone: every row keeps its own joined values.
+func TestQueryJoin_ListPagesBeforeJoins(t *testing.T) {
+	t.Parallel()
+
+	t.Run("Shelves", func(t *testing.T) {
+		t.Parallel()
+		organizationParent := getOrganizationParent()
+		author := createTestAuthor(t, organizationParent, "PagesBeforeJoins Author")
+		var shelves []*librarypb.Shelf
+		shelfNameToLatestBook := map[string]string{}
+		for i := range 3 {
+			shelf := createTestShelf(t, organizationParent, fmt.Sprintf("PagesBeforeJoins Shelf %d", i), librarypb.ShelfGenre_SHELF_GENRE_FICTION)
+			book := createTestBook(t, shelf.Name, author.Name, fmt.Sprintf("PagesBeforeJoins Book %d", i))
+			shelves = append(shelves, shelf)
+			shelfNameToLatestBook[shelf.Name] = book.Name
+		}
+
+		listShelvesRequest := &libraryservicepb.ListShelvesRequest{
+			Parent:   organizationParent,
+			OrderBy:  "create_time asc",
+			PageSize: 1,
+		}
+		gotShelves, err := aip.Paginate[*librarypb.Shelf](ctx, listShelvesRequest, libraryServiceClient.ListShelves)
+		require.NoError(t, err)
+		require.Len(t, gotShelves, len(shelves))
+		for i, gotShelf := range gotShelves {
+			require.Equal(t, shelves[i].Name, gotShelf.Name)
+			require.Equal(t, shelfNameToLatestBook[gotShelf.Name], gotShelf.LatestBook)
+		}
+	})
+
+	// Books also join their shelf, an INNER join the page keeps.
+	t.Run("Books", func(t *testing.T) {
+		t.Parallel()
+		organizationParent := getOrganizationParent()
+		author := createTestAuthor(t, organizationParent, "PagesBeforeJoins Books Author")
+		shelf := createTestShelf(t, organizationParent, "PagesBeforeJoins Books Shelf", librarypb.ShelfGenre_SHELF_GENRE_NON_FICTION)
+		var books []*librarypb.Book
+		bookNameToLatestBookmark := map[string]string{}
+		for i := range 3 {
+			book := createTestBook(t, shelf.Name, author.Name, fmt.Sprintf("PagesBeforeJoins Book %d", i))
+			bookmark := createTestBookmark(t, book.Name, fmt.Sprintf("PagesBeforeJoins Bookmark %d", i))
+			books = append(books, book)
+			bookNameToLatestBookmark[book.Name] = bookmark.Name
+		}
+
+		listBooksRequest := &libraryservicepb.ListBooksRequest{
+			Parent:   shelf.Name,
+			OrderBy:  "create_time asc",
+			PageSize: 1,
+		}
+		gotBooks, err := aip.Paginate[*librarypb.Book](ctx, listBooksRequest, libraryServiceClient.ListBooks)
+		require.NoError(t, err)
+		require.Len(t, gotBooks, len(books))
+		for i, gotBook := range gotBooks {
+			require.Equal(t, books[i].Name, gotBook.Name)
+			require.Equal(t, librarypb.ShelfGenre_SHELF_GENRE_NON_FICTION, gotBook.ShelfGenre)
+			require.Equal(t, bookNameToLatestBookmark[gotBook.Name], gotBook.LatestBookmark)
+		}
 	})
 }

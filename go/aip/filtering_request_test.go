@@ -2119,3 +2119,28 @@ func TestNewFilterDeclarations_CorrelatedRejectsShadowingField(t *testing.T) {
 	_, _, _, err := NewFilterDeclarations(tree, true, &Tree{})
 	require.ErrorContains(t, err, `field "this" shadows the correlated row`)
 }
+
+func TestFilteringRequestParser_ReadsJoinedFields(t *testing.T) {
+	parser := MustNewFilteringRequestParser[*libraryservicepb.ListShelvesRequest, *librarypb.Shelf](WithFQN())
+
+	tests := []struct {
+		name              string
+		filter            string
+		readsJoinedFields bool
+	}{
+		{name: "no filter", filter: "", readsJoinedFields: false},
+		{name: "stored field", filter: `display_name = "Fiction"`, readsJoinedFields: false},
+		{name: "query join", filter: `latest_book_title = "Dune"`, readsJoinedFields: true},
+		{name: "reference join", filter: "best_book_page_count > 100", readsJoinedFields: true},
+		{name: "presence of a joined field", filter: "NOT latest_book:*", readsJoinedFields: true},
+		{name: "joined field beside a stored one", filter: `display_name = "Fiction" OR latest_book_title = "Dune"`, readsJoinedFields: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			filteringRequest, err := parser.Parse(&libraryservicepb.ListShelvesRequest{Filter: tc.filter})
+			require.NoError(t, err)
+			require.Equal(t, tc.readsJoinedFields, filteringRequest.ReadsJoinedFields())
+		})
+	}
+}

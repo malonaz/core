@@ -1,6 +1,6 @@
 ---
 title: AIP codegen — List
-description: What the generated List{Plural} does beyond AIP-132 — the three request-message options that drive it, offset page tokens, parent wildcards, show_deleted, and how filters/order_by become SQL.
+description: What the generated List{Plural} does beyond AIP-132 — the three request-message options that drive it, offset page tokens, parent wildcards, show_deleted, how filters/order_by become SQL, and the page selected before the joins.
 labels:
     lang: go, protobuf
     repo: core
@@ -50,6 +50,17 @@ than hand-rolled loops.
 Resources with `delete_time` get `bool show_deleted` on the request;
 default hides tombstones (`delete_time IS NULL`). There is no "deleted only"
 mode — filter on `delete_time:*` with `show_deleted: true`.
+
+## Joins
+
+A resource with a LEFT join (nullable reference, query, aggregate; `schema.PagesBeforeJoins`) selects the
+page first: `SELECT t.* FROM t <INNER joins> WHERE … ORDER BY … LIMIT` as a subquery aliased `t`, then
+every join over its rows and the same ORDER BY again. A LEFT join matches at most one row, so it can
+neither drop nor repeat one; INNER joins (ancestors, non-nullable references) decide which rows exist and
+stay in the page. Only when the filter or order_by reads a joined field
+(`ParsedListRequest.ReadsJoinedFields`, passed to the store's `List` as `readsJoinedFields`) do the joins
+run for every candidate row, as before: on a large table that is the slow List (6.4M chats, a query join
+probed per matching chat: 8.3s → 0.1s). Export's reader passes its filter's answer the same way.
 
 ## Response shaping
 
