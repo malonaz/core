@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
@@ -345,4 +347,13 @@ func TestTools_RequestIDsDeriveFromTheCall(t *testing.T) {
 	listDefinitionsResponse, err := service.ListDefinitions(context.Background(), listDefinitionsRequest)
 	require.NoError(t, err)
 	require.Len(t, listDefinitionsResponse.Definitions, 1)
+}
+
+func TestTools_OversizedResponsesAreRefused(t *testing.T) {
+	_, err := responseContent(wrapperspb.String(strings.Repeat("a", maxToolResponseBytes)))
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
+
+	content, err := responseContent(wrapperspb.String("small"))
+	require.NoError(t, err)
+	require.Equal(t, "small", content.GetStringValue())
 }

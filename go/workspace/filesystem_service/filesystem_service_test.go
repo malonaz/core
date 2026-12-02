@@ -377,6 +377,30 @@ func TestRunCreateSnapshot(t *testing.T) {
 	})
 }
 
+func TestListSnapshots(t *testing.T) {
+	service, _, user := newTestService(t)
+	filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+	workspace := createWorkspace(t, service, user, "w1", pb.Workspace_STATE_RUNNING, "node-a")
+	_, err := attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
+	require.NoError(t, err)
+	createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{Parent: filesystem, Snapshot: &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_IDLE}}
+	snapshot, err := service.RunCreateSnapshot(jobContext(newJob()), createSnapshotRequest)
+	require.NoError(t, err)
+
+	// Listed without its paths.
+	listSnapshotsRequest := &filesystemservicepb.ListSnapshotsRequest{Parent: filesystem}
+	listSnapshotsResponse, err := service.ListSnapshots(context.Background(), listSnapshotsRequest)
+	require.NoError(t, err)
+	expected := &pb.Snapshot{Name: snapshot.GetName(), CreateTime: snapshot.GetCreateTime(), Trigger: pb.Snapshot_TRIGGER_IDLE, SizeBytes: 42}
+	grpcrequire.Equal(t, &filesystemservicepb.ListSnapshotsResponse{Snapshots: []*pb.Snapshot{expected}}, listSnapshotsResponse)
+
+	// Got with them.
+	getSnapshotRequest := &filesystemservicepb.GetSnapshotRequest{Name: snapshot.GetName()}
+	got, err := service.GetSnapshot(context.Background(), getSnapshotRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, snapshot, got)
+}
+
 func TestRunCreateSnapshotOutsideJob(t *testing.T) {
 	service, _, user := newTestService(t)
 	filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()

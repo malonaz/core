@@ -66,6 +66,7 @@ export type Snapshot = Message<"malonaz.workspace.v1.Snapshot"> & {
 
   /**
    * The paths, relative to the filesystem's root, created since the snapshot before.
+   * added, changed and deleted are left out of ListSnapshots: read them with GetSnapshot.
    *
    * @generated from field: repeated string added = 6;
    */

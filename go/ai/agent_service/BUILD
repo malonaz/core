@@ -151,5 +151,6 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
     ],
 )

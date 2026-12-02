@@ -63,6 +63,7 @@ message Snapshot {
   int64 size_bytes = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The paths, relative to the filesystem's root, created since the snapshot before.
+  // added, changed and deleted are left out of ListSnapshots: read them with GetSnapshot.
   repeated string added = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The paths whose content or mode changed since the snapshot before.

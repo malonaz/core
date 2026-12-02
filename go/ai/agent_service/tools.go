@@ -427,15 +427,30 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
+	content, err := responseContent(response)
+	if err != nil {
+		return nil, err
+	}
+	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
+}
+
+// maxToolResponseBytes bounds a method tool's response: one result must not fill the model's context.
+const maxToolResponseBytes = 128 << 10
+
+// responseContent is a method's response as a tool result's content, refused over maxToolResponseBytes.
+func responseContent(response proto.Message) (*structpb.Value, error) {
 	responseBytes, err := pbutil.JSONMarshal(response)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
+	}
+	if len(responseBytes) > maxToolResponseBytes {
+		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold: narrow the request (a filter, a smaller page_size, a Get of one resource)", len(responseBytes), maxToolResponseBytes).Err()
 	}
 	content := &structpb.Value{}
 	if err := pbutil.JSONUnmarshal(responseBytes, content); err != nil {
 		return nil, status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
 	}
-	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
+	return content, nil
 }
 
 // uniformMessage re-reads a message as a dynamic message of one descriptor, its nested messages included.
