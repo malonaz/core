@@ -278,6 +278,15 @@ func (c *Client) ListMessages(
 	return c.server.ListMessages(ctx, request)
 }
 
+// SearchMessages searches messages by the text of their text blocks.
+func (c *Client) SearchMessages(
+	ctx context.Context,
+	request *aiservicepb.SearchMessagesRequest,
+	opts ...grpc.CallOption,
+) (*aiservicepb.SearchMessagesResponse, error) {
+	return c.server.SearchMessages(ctx, request)
+}
+
 // BatchGetMessages retrieves multiple messages by their resource names.
 func (c *Client) BatchGetMessages(
 	ctx context.Context,

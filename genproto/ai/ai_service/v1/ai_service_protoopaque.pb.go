@@ -29,7 +29,7 @@ var File_malonaz_ai_ai_service_v1_ai_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_service_v1_ai_service_proto_rawDesc = "" +
 	"\n" +
-	")malonaz/ai/ai_service/v1/ai_service.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#malonaz/ai/ai_service/v1/chat.proto\x1a'malonaz/ai/ai_service/v1/decision.proto\x1a&malonaz/ai/ai_service/v1/message.proto\x1a$malonaz/ai/ai_service/v1/model.proto\x1a-malonaz/ai/ai_service/v1/speech_to_text.proto\x1a$malonaz/ai/ai_service/v1/stats.proto\x1a-malonaz/ai/ai_service/v1/text_to_speech.proto\x1a+malonaz/ai/ai_service/v1/text_to_text.proto\x1a$malonaz/ai/ai_service/v1/voice.proto\x1a\x18malonaz/ai/v1/chat.proto\x1a\x1cmalonaz/ai/v1/decision.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x19malonaz/ai/v1/model.proto\x1a\x19malonaz/ai/v1/voice.proto\x1a malonaz/codegen/aip/v1/aip.proto2\xa86\n" +
+	")malonaz/ai/ai_service/v1/ai_service.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#malonaz/ai/ai_service/v1/chat.proto\x1a'malonaz/ai/ai_service/v1/decision.proto\x1a&malonaz/ai/ai_service/v1/message.proto\x1a$malonaz/ai/ai_service/v1/model.proto\x1a-malonaz/ai/ai_service/v1/speech_to_text.proto\x1a$malonaz/ai/ai_service/v1/stats.proto\x1a-malonaz/ai/ai_service/v1/text_to_speech.proto\x1a+malonaz/ai/ai_service/v1/text_to_text.proto\x1a$malonaz/ai/ai_service/v1/voice.proto\x1a\x18malonaz/ai/v1/chat.proto\x1a\x1cmalonaz/ai/v1/decision.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x19malonaz/ai/v1/model.proto\x1a\x19malonaz/ai/v1/voice.proto\x1a malonaz/codegen/aip/v1/aip.proto2\x928\n" +
 	"\tAiService\x12\x89\x01\n" +
 	"\vCreateModel\x12,.malonaz.ai.ai_service.v1.CreateModelRequest\x1a\x14.malonaz.ai.v1.Model\"6\xdaA\fparent,model\x82\xd3\xe4\x93\x02!\"\x1f/v1/{parent=providers/*}/models\x12~\n" +
 	"\bGetModel\x12).malonaz.ai.ai_service.v1.GetModelRequest\x1a\x14.malonaz.ai.v1.Model\"1\xdaA\x04name\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{name=providers/*/models/*}\x90\x02\x01\x12\x9c\x01\n" +
@@ -75,7 +75,9 @@ const file_malonaz_ai_ai_service_v1_ai_service_proto_rawDesc = "" +
 	"\x0fUndeleteMessage\x120.malonaz.ai.ai_service.v1.UndeleteMessageRequest\x1a\x16.malonaz.ai.v1.Message\"l\xdaA\x04name´-\x18\n" +
 	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{name=organizations/*/users/*/chats/*/messages/*}:undelete\x12\xd4\x01\n" +
 	"\fListMessages\x12-.malonaz.ai.ai_service.v1.ListMessagesRequest\x1a..malonaz.ai.ai_service.v1.ListMessagesResponse\"e\xdaA\x06parent´-\x18\n" +
-	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/users/*/chats/*}/messages\x90\x02\x01\x12\xef\x01\n" +
+	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/users/*/chats/*}/messages\x90\x02\x01\x12\xe7\x01\n" +
+	"\x0eSearchMessages\x12/.malonaz.ai.ai_service.v1.SearchMessagesRequest\x1a0.malonaz.ai.ai_service.v1.SearchMessagesResponse\"r\xdaA\fparent,query´-\x18\n" +
+	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x02>\x12</v1/{parent=organizations/*/users/*/chats/*}/messages:search\x90\x02\x01\x12\xef\x01\n" +
 	"\x10BatchGetMessages\x121.malonaz.ai.ai_service.v1.BatchGetMessagesRequest\x1a2.malonaz.ai.ai_service.v1.BatchGetMessagesResponse\"t\xdaA\fparent,names´-\x18\n" +
 	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x02@\x12>/v1/{parent=organizations/*/users/*/chats/*}/messages:batchGet\x90\x02\x01\x12\xc1\x01\n" +
 	"\x0fGenerateMessage\x120.malonaz.ai.ai_service.v1.GenerateMessageRequest\x1a1.malonaz.ai.ai_service.v1.GenerateMessageResponse\"I\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/users/*/chats/*}/messages:generate\x12\xd5\x01\n" +
@@ -124,41 +126,43 @@ var file_malonaz_ai_ai_service_v1_ai_service_proto_goTypes = []any{
 	(*DeleteMessageRequest)(nil),          // 21: malonaz.ai.ai_service.v1.DeleteMessageRequest
 	(*UndeleteMessageRequest)(nil),        // 22: malonaz.ai.ai_service.v1.UndeleteMessageRequest
 	(*ListMessagesRequest)(nil),           // 23: malonaz.ai.ai_service.v1.ListMessagesRequest
-	(*BatchGetMessagesRequest)(nil),       // 24: malonaz.ai.ai_service.v1.BatchGetMessagesRequest
-	(*GenerateMessageRequest)(nil),        // 25: malonaz.ai.ai_service.v1.GenerateMessageRequest
-	(*CreateDecisionRequest)(nil),         // 26: malonaz.ai.ai_service.v1.CreateDecisionRequest
-	(*GetDecisionRequest)(nil),            // 27: malonaz.ai.ai_service.v1.GetDecisionRequest
-	(*UpdateDecisionRequest)(nil),         // 28: malonaz.ai.ai_service.v1.UpdateDecisionRequest
-	(*DeleteDecisionRequest)(nil),         // 29: malonaz.ai.ai_service.v1.DeleteDecisionRequest
-	(*UndeleteDecisionRequest)(nil),       // 30: malonaz.ai.ai_service.v1.UndeleteDecisionRequest
-	(*ListDecisionsRequest)(nil),          // 31: malonaz.ai.ai_service.v1.ListDecisionsRequest
-	(*BatchGetDecisionsRequest)(nil),      // 32: malonaz.ai.ai_service.v1.BatchGetDecisionsRequest
-	(*ComputeStatsRequest)(nil),           // 33: malonaz.ai.ai_service.v1.ComputeStatsRequest
-	(*TextToTextRequest)(nil),             // 34: malonaz.ai.ai_service.v1.TextToTextRequest
-	(*TextToTextStreamRequest)(nil),       // 35: malonaz.ai.ai_service.v1.TextToTextStreamRequest
-	(*v1.Model)(nil),                      // 36: malonaz.ai.v1.Model
-	(*ListModelsResponse)(nil),            // 37: malonaz.ai.ai_service.v1.ListModelsResponse
-	(*v1.Voice)(nil),                      // 38: malonaz.ai.v1.Voice
-	(*ListVoicesResponse)(nil),            // 39: malonaz.ai.ai_service.v1.ListVoicesResponse
-	(*SpeechToTextResponse)(nil),          // 40: malonaz.ai.ai_service.v1.SpeechToTextResponse
-	(*SpeechToTextStreamResponse)(nil),    // 41: malonaz.ai.ai_service.v1.SpeechToTextStreamResponse
-	(*TextToSpeechResponse)(nil),          // 42: malonaz.ai.ai_service.v1.TextToSpeechResponse
-	(*StreamTextToSpeechResponse)(nil),    // 43: malonaz.ai.ai_service.v1.StreamTextToSpeechResponse
-	(*TextToSpeechStreamResponse)(nil),    // 44: malonaz.ai.ai_service.v1.TextToSpeechStreamResponse
-	(*v1.Chat)(nil),                       // 45: malonaz.ai.v1.Chat
-	(*ListChatsResponse)(nil),             // 46: malonaz.ai.ai_service.v1.ListChatsResponse
-	(*BatchGetChatsResponse)(nil),         // 47: malonaz.ai.ai_service.v1.BatchGetChatsResponse
-	(*v1.Message)(nil),                    // 48: malonaz.ai.v1.Message
-	(*ListMessagesResponse)(nil),          // 49: malonaz.ai.ai_service.v1.ListMessagesResponse
-	(*BatchGetMessagesResponse)(nil),      // 50: malonaz.ai.ai_service.v1.BatchGetMessagesResponse
-	(*GenerateMessageResponse)(nil),       // 51: malonaz.ai.ai_service.v1.GenerateMessageResponse
-	(*StreamGenerateMessageResponse)(nil), // 52: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse
-	(*v1.Decision)(nil),                   // 53: malonaz.ai.v1.Decision
-	(*ListDecisionsResponse)(nil),         // 54: malonaz.ai.ai_service.v1.ListDecisionsResponse
-	(*BatchGetDecisionsResponse)(nil),     // 55: malonaz.ai.ai_service.v1.BatchGetDecisionsResponse
-	(*ComputeStatsResponse)(nil),          // 56: malonaz.ai.ai_service.v1.ComputeStatsResponse
-	(*TextToTextResponse)(nil),            // 57: malonaz.ai.ai_service.v1.TextToTextResponse
-	(*TextToTextStreamResponse)(nil),      // 58: malonaz.ai.ai_service.v1.TextToTextStreamResponse
+	(*SearchMessagesRequest)(nil),         // 24: malonaz.ai.ai_service.v1.SearchMessagesRequest
+	(*BatchGetMessagesRequest)(nil),       // 25: malonaz.ai.ai_service.v1.BatchGetMessagesRequest
+	(*GenerateMessageRequest)(nil),        // 26: malonaz.ai.ai_service.v1.GenerateMessageRequest
+	(*CreateDecisionRequest)(nil),         // 27: malonaz.ai.ai_service.v1.CreateDecisionRequest
+	(*GetDecisionRequest)(nil),            // 28: malonaz.ai.ai_service.v1.GetDecisionRequest
+	(*UpdateDecisionRequest)(nil),         // 29: malonaz.ai.ai_service.v1.UpdateDecisionRequest
+	(*DeleteDecisionRequest)(nil),         // 30: malonaz.ai.ai_service.v1.DeleteDecisionRequest
+	(*UndeleteDecisionRequest)(nil),       // 31: malonaz.ai.ai_service.v1.UndeleteDecisionRequest
+	(*ListDecisionsRequest)(nil),          // 32: malonaz.ai.ai_service.v1.ListDecisionsRequest
+	(*BatchGetDecisionsRequest)(nil),      // 33: malonaz.ai.ai_service.v1.BatchGetDecisionsRequest
+	(*ComputeStatsRequest)(nil),           // 34: malonaz.ai.ai_service.v1.ComputeStatsRequest
+	(*TextToTextRequest)(nil),             // 35: malonaz.ai.ai_service.v1.TextToTextRequest
+	(*TextToTextStreamRequest)(nil),       // 36: malonaz.ai.ai_service.v1.TextToTextStreamRequest
+	(*v1.Model)(nil),                      // 37: malonaz.ai.v1.Model
+	(*ListModelsResponse)(nil),            // 38: malonaz.ai.ai_service.v1.ListModelsResponse
+	(*v1.Voice)(nil),                      // 39: malonaz.ai.v1.Voice
+	(*ListVoicesResponse)(nil),            // 40: malonaz.ai.ai_service.v1.ListVoicesResponse
+	(*SpeechToTextResponse)(nil),          // 41: malonaz.ai.ai_service.v1.SpeechToTextResponse
+	(*SpeechToTextStreamResponse)(nil),    // 42: malonaz.ai.ai_service.v1.SpeechToTextStreamResponse
+	(*TextToSpeechResponse)(nil),          // 43: malonaz.ai.ai_service.v1.TextToSpeechResponse
+	(*StreamTextToSpeechResponse)(nil),    // 44: malonaz.ai.ai_service.v1.StreamTextToSpeechResponse
+	(*TextToSpeechStreamResponse)(nil),    // 45: malonaz.ai.ai_service.v1.TextToSpeechStreamResponse
+	(*v1.Chat)(nil),                       // 46: malonaz.ai.v1.Chat
+	(*ListChatsResponse)(nil),             // 47: malonaz.ai.ai_service.v1.ListChatsResponse
+	(*BatchGetChatsResponse)(nil),         // 48: malonaz.ai.ai_service.v1.BatchGetChatsResponse
+	(*v1.Message)(nil),                    // 49: malonaz.ai.v1.Message
+	(*ListMessagesResponse)(nil),          // 50: malonaz.ai.ai_service.v1.ListMessagesResponse
+	(*SearchMessagesResponse)(nil),        // 51: malonaz.ai.ai_service.v1.SearchMessagesResponse
+	(*BatchGetMessagesResponse)(nil),      // 52: malonaz.ai.ai_service.v1.BatchGetMessagesResponse
+	(*GenerateMessageResponse)(nil),       // 53: malonaz.ai.ai_service.v1.GenerateMessageResponse
+	(*StreamGenerateMessageResponse)(nil), // 54: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse
+	(*v1.Decision)(nil),                   // 55: malonaz.ai.v1.Decision
+	(*ListDecisionsResponse)(nil),         // 56: malonaz.ai.ai_service.v1.ListDecisionsResponse
+	(*BatchGetDecisionsResponse)(nil),     // 57: malonaz.ai.ai_service.v1.BatchGetDecisionsResponse
+	(*ComputeStatsResponse)(nil),          // 58: malonaz.ai.ai_service.v1.ComputeStatsResponse
+	(*TextToTextResponse)(nil),            // 59: malonaz.ai.ai_service.v1.TextToTextResponse
+	(*TextToTextStreamResponse)(nil),      // 60: malonaz.ai.ai_service.v1.TextToTextStreamResponse
 }
 var file_malonaz_ai_ai_service_v1_ai_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.ai.ai_service.v1.AiService.CreateModel:input_type -> malonaz.ai.ai_service.v1.CreateModelRequest
@@ -185,58 +189,60 @@ var file_malonaz_ai_ai_service_v1_ai_service_proto_depIdxs = []int32{
 	21, // 21: malonaz.ai.ai_service.v1.AiService.DeleteMessage:input_type -> malonaz.ai.ai_service.v1.DeleteMessageRequest
 	22, // 22: malonaz.ai.ai_service.v1.AiService.UndeleteMessage:input_type -> malonaz.ai.ai_service.v1.UndeleteMessageRequest
 	23, // 23: malonaz.ai.ai_service.v1.AiService.ListMessages:input_type -> malonaz.ai.ai_service.v1.ListMessagesRequest
-	24, // 24: malonaz.ai.ai_service.v1.AiService.BatchGetMessages:input_type -> malonaz.ai.ai_service.v1.BatchGetMessagesRequest
-	25, // 25: malonaz.ai.ai_service.v1.AiService.GenerateMessage:input_type -> malonaz.ai.ai_service.v1.GenerateMessageRequest
-	25, // 26: malonaz.ai.ai_service.v1.AiService.StreamGenerateMessage:input_type -> malonaz.ai.ai_service.v1.GenerateMessageRequest
-	26, // 27: malonaz.ai.ai_service.v1.AiService.CreateDecision:input_type -> malonaz.ai.ai_service.v1.CreateDecisionRequest
-	27, // 28: malonaz.ai.ai_service.v1.AiService.GetDecision:input_type -> malonaz.ai.ai_service.v1.GetDecisionRequest
-	28, // 29: malonaz.ai.ai_service.v1.AiService.UpdateDecision:input_type -> malonaz.ai.ai_service.v1.UpdateDecisionRequest
-	29, // 30: malonaz.ai.ai_service.v1.AiService.DeleteDecision:input_type -> malonaz.ai.ai_service.v1.DeleteDecisionRequest
-	30, // 31: malonaz.ai.ai_service.v1.AiService.UndeleteDecision:input_type -> malonaz.ai.ai_service.v1.UndeleteDecisionRequest
-	31, // 32: malonaz.ai.ai_service.v1.AiService.ListDecisions:input_type -> malonaz.ai.ai_service.v1.ListDecisionsRequest
-	32, // 33: malonaz.ai.ai_service.v1.AiService.BatchGetDecisions:input_type -> malonaz.ai.ai_service.v1.BatchGetDecisionsRequest
-	33, // 34: malonaz.ai.ai_service.v1.AiService.ComputeStats:input_type -> malonaz.ai.ai_service.v1.ComputeStatsRequest
-	34, // 35: malonaz.ai.ai_service.v1.AiService.TextToText:input_type -> malonaz.ai.ai_service.v1.TextToTextRequest
-	35, // 36: malonaz.ai.ai_service.v1.AiService.TextToTextStream:input_type -> malonaz.ai.ai_service.v1.TextToTextStreamRequest
-	36, // 37: malonaz.ai.ai_service.v1.AiService.CreateModel:output_type -> malonaz.ai.v1.Model
-	36, // 38: malonaz.ai.ai_service.v1.AiService.GetModel:output_type -> malonaz.ai.v1.Model
-	37, // 39: malonaz.ai.ai_service.v1.AiService.ListModels:output_type -> malonaz.ai.ai_service.v1.ListModelsResponse
-	38, // 40: malonaz.ai.ai_service.v1.AiService.CreateVoice:output_type -> malonaz.ai.v1.Voice
-	38, // 41: malonaz.ai.ai_service.v1.AiService.GetVoice:output_type -> malonaz.ai.v1.Voice
-	39, // 42: malonaz.ai.ai_service.v1.AiService.ListVoices:output_type -> malonaz.ai.ai_service.v1.ListVoicesResponse
-	40, // 43: malonaz.ai.ai_service.v1.AiService.SpeechToText:output_type -> malonaz.ai.ai_service.v1.SpeechToTextResponse
-	41, // 44: malonaz.ai.ai_service.v1.AiService.SpeechToTextStream:output_type -> malonaz.ai.ai_service.v1.SpeechToTextStreamResponse
-	42, // 45: malonaz.ai.ai_service.v1.AiService.TextToSpeech:output_type -> malonaz.ai.ai_service.v1.TextToSpeechResponse
-	43, // 46: malonaz.ai.ai_service.v1.AiService.StreamTextToSpeech:output_type -> malonaz.ai.ai_service.v1.StreamTextToSpeechResponse
-	44, // 47: malonaz.ai.ai_service.v1.AiService.TextToSpeechStream:output_type -> malonaz.ai.ai_service.v1.TextToSpeechStreamResponse
-	45, // 48: malonaz.ai.ai_service.v1.AiService.CreateChat:output_type -> malonaz.ai.v1.Chat
-	45, // 49: malonaz.ai.ai_service.v1.AiService.GetChat:output_type -> malonaz.ai.v1.Chat
-	45, // 50: malonaz.ai.ai_service.v1.AiService.UpdateChat:output_type -> malonaz.ai.v1.Chat
-	45, // 51: malonaz.ai.ai_service.v1.AiService.DeleteChat:output_type -> malonaz.ai.v1.Chat
-	45, // 52: malonaz.ai.ai_service.v1.AiService.UndeleteChat:output_type -> malonaz.ai.v1.Chat
-	46, // 53: malonaz.ai.ai_service.v1.AiService.ListChats:output_type -> malonaz.ai.ai_service.v1.ListChatsResponse
-	47, // 54: malonaz.ai.ai_service.v1.AiService.BatchGetChats:output_type -> malonaz.ai.ai_service.v1.BatchGetChatsResponse
-	48, // 55: malonaz.ai.ai_service.v1.AiService.CreateMessage:output_type -> malonaz.ai.v1.Message
-	48, // 56: malonaz.ai.ai_service.v1.AiService.GetMessage:output_type -> malonaz.ai.v1.Message
-	48, // 57: malonaz.ai.ai_service.v1.AiService.UpdateMessage:output_type -> malonaz.ai.v1.Message
-	48, // 58: malonaz.ai.ai_service.v1.AiService.DeleteMessage:output_type -> malonaz.ai.v1.Message
-	48, // 59: malonaz.ai.ai_service.v1.AiService.UndeleteMessage:output_type -> malonaz.ai.v1.Message
-	49, // 60: malonaz.ai.ai_service.v1.AiService.ListMessages:output_type -> malonaz.ai.ai_service.v1.ListMessagesResponse
-	50, // 61: malonaz.ai.ai_service.v1.AiService.BatchGetMessages:output_type -> malonaz.ai.ai_service.v1.BatchGetMessagesResponse
-	51, // 62: malonaz.ai.ai_service.v1.AiService.GenerateMessage:output_type -> malonaz.ai.ai_service.v1.GenerateMessageResponse
-	52, // 63: malonaz.ai.ai_service.v1.AiService.StreamGenerateMessage:output_type -> malonaz.ai.ai_service.v1.StreamGenerateMessageResponse
-	53, // 64: malonaz.ai.ai_service.v1.AiService.CreateDecision:output_type -> malonaz.ai.v1.Decision
-	53, // 65: malonaz.ai.ai_service.v1.AiService.GetDecision:output_type -> malonaz.ai.v1.Decision
-	53, // 66: malonaz.ai.ai_service.v1.AiService.UpdateDecision:output_type -> malonaz.ai.v1.Decision
-	53, // 67: malonaz.ai.ai_service.v1.AiService.DeleteDecision:output_type -> malonaz.ai.v1.Decision
-	53, // 68: malonaz.ai.ai_service.v1.AiService.UndeleteDecision:output_type -> malonaz.ai.v1.Decision
-	54, // 69: malonaz.ai.ai_service.v1.AiService.ListDecisions:output_type -> malonaz.ai.ai_service.v1.ListDecisionsResponse
-	55, // 70: malonaz.ai.ai_service.v1.AiService.BatchGetDecisions:output_type -> malonaz.ai.ai_service.v1.BatchGetDecisionsResponse
-	56, // 71: malonaz.ai.ai_service.v1.AiService.ComputeStats:output_type -> malonaz.ai.ai_service.v1.ComputeStatsResponse
-	57, // 72: malonaz.ai.ai_service.v1.AiService.TextToText:output_type -> malonaz.ai.ai_service.v1.TextToTextResponse
-	58, // 73: malonaz.ai.ai_service.v1.AiService.TextToTextStream:output_type -> malonaz.ai.ai_service.v1.TextToTextStreamResponse
-	37, // [37:74] is the sub-list for method output_type
-	0,  // [0:37] is the sub-list for method input_type
+	24, // 24: malonaz.ai.ai_service.v1.AiService.SearchMessages:input_type -> malonaz.ai.ai_service.v1.SearchMessagesRequest
+	25, // 25: malonaz.ai.ai_service.v1.AiService.BatchGetMessages:input_type -> malonaz.ai.ai_service.v1.BatchGetMessagesRequest
+	26, // 26: malonaz.ai.ai_service.v1.AiService.GenerateMessage:input_type -> malonaz.ai.ai_service.v1.GenerateMessageRequest
+	26, // 27: malonaz.ai.ai_service.v1.AiService.StreamGenerateMessage:input_type -> malonaz.ai.ai_service.v1.GenerateMessageRequest
+	27, // 28: malonaz.ai.ai_service.v1.AiService.CreateDecision:input_type -> malonaz.ai.ai_service.v1.CreateDecisionRequest
+	28, // 29: malonaz.ai.ai_service.v1.AiService.GetDecision:input_type -> malonaz.ai.ai_service.v1.GetDecisionRequest
+	29, // 30: malonaz.ai.ai_service.v1.AiService.UpdateDecision:input_type -> malonaz.ai.ai_service.v1.UpdateDecisionRequest
+	30, // 31: malonaz.ai.ai_service.v1.AiService.DeleteDecision:input_type -> malonaz.ai.ai_service.v1.DeleteDecisionRequest
+	31, // 32: malonaz.ai.ai_service.v1.AiService.UndeleteDecision:input_type -> malonaz.ai.ai_service.v1.UndeleteDecisionRequest
+	32, // 33: malonaz.ai.ai_service.v1.AiService.ListDecisions:input_type -> malonaz.ai.ai_service.v1.ListDecisionsRequest
+	33, // 34: malonaz.ai.ai_service.v1.AiService.BatchGetDecisions:input_type -> malonaz.ai.ai_service.v1.BatchGetDecisionsRequest
+	34, // 35: malonaz.ai.ai_service.v1.AiService.ComputeStats:input_type -> malonaz.ai.ai_service.v1.ComputeStatsRequest
+	35, // 36: malonaz.ai.ai_service.v1.AiService.TextToText:input_type -> malonaz.ai.ai_service.v1.TextToTextRequest
+	36, // 37: malonaz.ai.ai_service.v1.AiService.TextToTextStream:input_type -> malonaz.ai.ai_service.v1.TextToTextStreamRequest
+	37, // 38: malonaz.ai.ai_service.v1.AiService.CreateModel:output_type -> malonaz.ai.v1.Model
+	37, // 39: malonaz.ai.ai_service.v1.AiService.GetModel:output_type -> malonaz.ai.v1.Model
+	38, // 40: malonaz.ai.ai_service.v1.AiService.ListModels:output_type -> malonaz.ai.ai_service.v1.ListModelsResponse
+	39, // 41: malonaz.ai.ai_service.v1.AiService.CreateVoice:output_type -> malonaz.ai.v1.Voice
+	39, // 42: malonaz.ai.ai_service.v1.AiService.GetVoice:output_type -> malonaz.ai.v1.Voice
+	40, // 43: malonaz.ai.ai_service.v1.AiService.ListVoices:output_type -> malonaz.ai.ai_service.v1.ListVoicesResponse
+	41, // 44: malonaz.ai.ai_service.v1.AiService.SpeechToText:output_type -> malonaz.ai.ai_service.v1.SpeechToTextResponse
+	42, // 45: malonaz.ai.ai_service.v1.AiService.SpeechToTextStream:output_type -> malonaz.ai.ai_service.v1.SpeechToTextStreamResponse
+	43, // 46: malonaz.ai.ai_service.v1.AiService.TextToSpeech:output_type -> malonaz.ai.ai_service.v1.TextToSpeechResponse
+	44, // 47: malonaz.ai.ai_service.v1.AiService.StreamTextToSpeech:output_type -> malonaz.ai.ai_service.v1.StreamTextToSpeechResponse
+	45, // 48: malonaz.ai.ai_service.v1.AiService.TextToSpeechStream:output_type -> malonaz.ai.ai_service.v1.TextToSpeechStreamResponse
+	46, // 49: malonaz.ai.ai_service.v1.AiService.CreateChat:output_type -> malonaz.ai.v1.Chat
+	46, // 50: malonaz.ai.ai_service.v1.AiService.GetChat:output_type -> malonaz.ai.v1.Chat
+	46, // 51: malonaz.ai.ai_service.v1.AiService.UpdateChat:output_type -> malonaz.ai.v1.Chat
+	46, // 52: malonaz.ai.ai_service.v1.AiService.DeleteChat:output_type -> malonaz.ai.v1.Chat
+	46, // 53: malonaz.ai.ai_service.v1.AiService.UndeleteChat:output_type -> malonaz.ai.v1.Chat
+	47, // 54: malonaz.ai.ai_service.v1.AiService.ListChats:output_type -> malonaz.ai.ai_service.v1.ListChatsResponse
+	48, // 55: malonaz.ai.ai_service.v1.AiService.BatchGetChats:output_type -> malonaz.ai.ai_service.v1.BatchGetChatsResponse
+	49, // 56: malonaz.ai.ai_service.v1.AiService.CreateMessage:output_type -> malonaz.ai.v1.Message
+	49, // 57: malonaz.ai.ai_service.v1.AiService.GetMessage:output_type -> malonaz.ai.v1.Message
+	49, // 58: malonaz.ai.ai_service.v1.AiService.UpdateMessage:output_type -> malonaz.ai.v1.Message
+	49, // 59: malonaz.ai.ai_service.v1.AiService.DeleteMessage:output_type -> malonaz.ai.v1.Message
+	49, // 60: malonaz.ai.ai_service.v1.AiService.UndeleteMessage:output_type -> malonaz.ai.v1.Message
+	50, // 61: malonaz.ai.ai_service.v1.AiService.ListMessages:output_type -> malonaz.ai.ai_service.v1.ListMessagesResponse
+	51, // 62: malonaz.ai.ai_service.v1.AiService.SearchMessages:output_type -> malonaz.ai.ai_service.v1.SearchMessagesResponse
+	52, // 63: malonaz.ai.ai_service.v1.AiService.BatchGetMessages:output_type -> malonaz.ai.ai_service.v1.BatchGetMessagesResponse
+	53, // 64: malonaz.ai.ai_service.v1.AiService.GenerateMessage:output_type -> malonaz.ai.ai_service.v1.GenerateMessageResponse
+	54, // 65: malonaz.ai.ai_service.v1.AiService.StreamGenerateMessage:output_type -> malonaz.ai.ai_service.v1.StreamGenerateMessageResponse
+	55, // 66: malonaz.ai.ai_service.v1.AiService.CreateDecision:output_type -> malonaz.ai.v1.Decision
+	55, // 67: malonaz.ai.ai_service.v1.AiService.GetDecision:output_type -> malonaz.ai.v1.Decision
+	55, // 68: malonaz.ai.ai_service.v1.AiService.UpdateDecision:output_type -> malonaz.ai.v1.Decision
+	55, // 69: malonaz.ai.ai_service.v1.AiService.DeleteDecision:output_type -> malonaz.ai.v1.Decision
+	55, // 70: malonaz.ai.ai_service.v1.AiService.UndeleteDecision:output_type -> malonaz.ai.v1.Decision
+	56, // 71: malonaz.ai.ai_service.v1.AiService.ListDecisions:output_type -> malonaz.ai.ai_service.v1.ListDecisionsResponse
+	57, // 72: malonaz.ai.ai_service.v1.AiService.BatchGetDecisions:output_type -> malonaz.ai.ai_service.v1.BatchGetDecisionsResponse
+	58, // 73: malonaz.ai.ai_service.v1.AiService.ComputeStats:output_type -> malonaz.ai.ai_service.v1.ComputeStatsResponse
+	59, // 74: malonaz.ai.ai_service.v1.AiService.TextToText:output_type -> malonaz.ai.ai_service.v1.TextToTextResponse
+	60, // 75: malonaz.ai.ai_service.v1.AiService.TextToTextStream:output_type -> malonaz.ai.ai_service.v1.TextToTextStreamResponse
+	38, // [38:76] is the sub-list for method output_type
+	0,  // [0:38] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

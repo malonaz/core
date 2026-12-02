@@ -5,6 +5,7 @@ go_test(
         "decision_test.go",
         "generate_message_test.go",
         "sat_test.go",
+        "search_test.go",
         "stats_test.go",
     ],
     data = [
