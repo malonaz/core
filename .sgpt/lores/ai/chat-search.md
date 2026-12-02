@@ -45,9 +45,9 @@ keyword arm) was measured against it on 250k synthetic messages (PG16, warm cach
 | | 400-message user | 50k-message user |
 |---|---|---|
 | lexical (this), top 11 with snippets | 2-4 ms | 6-30 ms; 60 ms for a term in 30% of messages |
-| semantic arm, exact cosine over 1536-d vectors | 7 ms | 300 ms, plus embedding the query (a provider call) |
+| semantic arm alone, exact cosine, 1536-d / 512-d | 7 / 5 ms | 300 / 210 ms, plus embedding the query (a provider call) |
 
-Lexical costs ~350 bytes of index per message (88 MB for 250k) against ~8 KB per vector, needs no provider, no
+Lexical costs ~350 bytes of index per message (88 MB for 250k) against ~1-6 KB per vector, needs no provider, no
 extension a superuser installs, no background indexer, and a message is searchable the moment it is written. What it
 cannot do is match meaning without a shared word ("no releases over Christmas" for "holiday code freeze"): the tool
 description makes the model try the synonyms.
