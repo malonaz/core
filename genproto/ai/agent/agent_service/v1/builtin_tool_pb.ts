@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/agent_service/v1/builtin_tool.proto.
  */
 export const file_malonaz_ai_agent_agent_service_v1_builtin_tool: GenFile = /*@__PURE__*/
-  fileDesc("CjRtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYnVpbHRpbl90b29sLnByb3RvEiFtYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEi5wIKGUNyZWF0ZUFnZW50c1Rvb2xBcmd1bWVudHMSXwoGYWdlbnRzGAEgAygLMkUubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLkNyZWF0ZUFnZW50c1Rvb2xBcmd1bWVudHMuU3ViQWdlbnRCCLpIBZIBAggBGugBCghTdWJBZ2VudBIaCgV0aXRsZRgBIAEoCUILukgIcgMYgATIAQESFAoEdGFzaxgCIAEoCUIGukgDyAEBEhIKCmRlZmluaXRpb24YAyABKAkSFAoMaW5zdHJ1Y3Rpb25zGAQgASgJEg0KBW1vZGVsGAUgASgJEjgKEHJlYXNvbmluZ19lZmZvcnQYBiABKA4yHi5tYWxvbmF6LmFpLnYxLlJlYXNvbmluZ0VmZm9ydBI3CgV0b29scxgHIAMoCzIoLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudCJLChlNZXNzYWdlQWdlbnRUb29sQXJndW1lbnRzEhUKBWFnZW50GAEgASgJQga6SAPIAQESFwoHbWVzc2FnZRgCIAEoCUIGukgDyAEBIhkKF0xpc3RBZ2VudHNUb29sQXJndW1lbnRzIqsBChlVcGRhdGVMYWJlbHNUb29sQXJndW1lbnRzElIKA3NldBgBIAMoCzJFLm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5VcGRhdGVMYWJlbHNUb29sQXJndW1lbnRzLlNldEVudHJ5Eg4KBnJlbW92ZRgCIAMoCRoqCghTZXRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIqwDChVTY2hlZHVsZVRvb2xBcmd1bWVudHMSGgoEY3JvbhgBIAEoCUIKukgHcgUQARiAAkgAEioKBHRpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASNAoFZGVsYXkYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CCLpIBaoBAioASAASGgoJdGltZV96b25lGAQgASgJQge6SARyAhhAEhoKB21lc3NhZ2UYBSABKAlCB7pIBHICEAFIARJaCglzdWJfYWdlbnQYBiABKAsyRS5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuQ3JlYXRlQWdlbnRzVG9vbEFyZ3VtZW50cy5TdWJBZ2VudEgBOmO6SGAaXgoXc2NoZWR1bGUuY3Jvbl90aW1lX3pvbmUSGmEgY3JvbiBuZWVkcyBpdHMgdGltZV96b25lGichaGFzKHRoaXMuY3JvbikgfHwgdGhpcy50aW1lX3pvbmUgIT0gJydCDQoEd2hlbhIFukgCCAFCDQoEd2FrZRIFukgCCAEiHAoaTGlzdFNjaGVkdWxlc1Rvb2xBcmd1bWVudHMiMwobQ2FuY2VsU2NoZWR1bGVUb29sQXJndW1lbnRzEhQKBG5hbWUYASABKAlCBrpIA8gBAUI8WjpnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9hZ2VudC9hZ2VudF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_duration, file_google_protobuf_timestamp, file_malonaz_ai_agent_v1_definition, file_malonaz_ai_v1_message]);
+  fileDesc("CjRtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYnVpbHRpbl90b29sLnByb3RvEiFtYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEi5wIKGUNyZWF0ZUFnZW50c1Rvb2xBcmd1bWVudHMSXwoGYWdlbnRzGAEgAygLMkUubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLkNyZWF0ZUFnZW50c1Rvb2xBcmd1bWVudHMuU3ViQWdlbnRCCLpIBZIBAggBGugBCghTdWJBZ2VudBIaCgV0aXRsZRgBIAEoCUILukgIcgMYgATIAQESFAoEdGFzaxgCIAEoCUIGukgDyAEBEhIKCmRlZmluaXRpb24YAyABKAkSFAoMaW5zdHJ1Y3Rpb25zGAQgASgJEg0KBW1vZGVsGAUgASgJEjgKEHJlYXNvbmluZ19lZmZvcnQYBiABKA4yHi5tYWxvbmF6LmFpLnYxLlJlYXNvbmluZ0VmZm9ydBI3CgV0b29scxgHIAMoCzIoLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudCJLChlNZXNzYWdlQWdlbnRUb29sQXJndW1lbnRzEhUKBWFnZW50GAEgASgJQga6SAPIAQESFwoHbWVzc2FnZRgCIAEoCUIGukgDyAEBIhkKF0xpc3RBZ2VudHNUb29sQXJndW1lbnRzIqsBChlVcGRhdGVMYWJlbHNUb29sQXJndW1lbnRzElIKA3NldBgBIAMoCzJFLm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5VcGRhdGVMYWJlbHNUb29sQXJndW1lbnRzLlNldEVudHJ5Eg4KBnJlbW92ZRgCIAMoCRoqCghTZXRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIqwDChVTY2hlZHVsZVRvb2xBcmd1bWVudHMSGgoEY3JvbhgBIAEoCUIKukgHcgUQARiAAkgAEioKBHRpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASNAoFZGVsYXkYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CCLpIBaoBAioASAASGgoJdGltZV96b25lGAQgASgJQge6SARyAhhAEhoKB21lc3NhZ2UYBSABKAlCB7pIBHICEAFIARJaCglzdWJfYWdlbnQYBiABKAsyRS5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuQ3JlYXRlQWdlbnRzVG9vbEFyZ3VtZW50cy5TdWJBZ2VudEgBOmO6SGAaXgoXc2NoZWR1bGUuY3Jvbl90aW1lX3pvbmUSGmEgY3JvbiBuZWVkcyBpdHMgdGltZV96b25lGichaGFzKHRoaXMuY3JvbikgfHwgdGhpcy50aW1lX3pvbmUgIT0gJydCDQoEd2hlbhIFukgCCAFCDQoEd2FrZRIFukgCCAEiHAoaTGlzdFNjaGVkdWxlc1Rvb2xBcmd1bWVudHMiMwobQ2FuY2VsU2NoZWR1bGVUb29sQXJndW1lbnRzEhQKBG5hbWUYASABKAlCBrpIA8gBASJQChhTZWFyY2hDaGF0c1Rvb2xBcmd1bWVudHMSGgoFcXVlcnkYASABKAlCC7pICHIDGIAIyAEBEhgKBWxpbWl0GAIgASgFQgm6SAYaBBgyKABCPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvYWdlbnRfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_duration, file_google_protobuf_timestamp, file_malonaz_ai_agent_v1_definition, file_malonaz_ai_v1_message]);
 
 /**
  * The arguments of the built-in create_agents tool.
@@ -482,4 +482,53 @@ export type CancelScheduleToolArgumentsValid = Message<"malonaz.ai.agent.agent_s
  */
 export const CancelScheduleToolArgumentsSchema: GenMessage<CancelScheduleToolArguments, {validType: CancelScheduleToolArgumentsValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_agent_service_v1_builtin_tool, 6);
+
+/**
+ * The arguments of the built-in search_chats tool.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments
+ */
+export type SearchChatsToolArguments = Message<"malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments"> & {
+  /**
+   * What to recall: keywords or a description of it, matched by keyword and by meaning.
+   *
+   * @generated from field: string query = 1;
+   */
+  query: string;
+
+  /**
+   * The most messages to return. Defaults to 10.
+   *
+   * @generated from field: int32 limit = 2;
+   */
+  limit: number;
+};
+
+/**
+ * The arguments of the built-in search_chats tool.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments
+ */
+export type SearchChatsToolArgumentsValid = Message<"malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments"> & {
+  /**
+   * What to recall: keywords or a description of it, matched by keyword and by meaning.
+   *
+   * @generated from field: string query = 1;
+   */
+  query: string;
+
+  /**
+   * The most messages to return. Defaults to 10.
+   *
+   * @generated from field: int32 limit = 2;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments.
+ * Use `create(SearchChatsToolArgumentsSchema)` to create a new message.
+ */
+export const SearchChatsToolArgumentsSchema: GenMessage<SearchChatsToolArguments, {validType: SearchChatsToolArgumentsValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_builtin_tool, 7);
 

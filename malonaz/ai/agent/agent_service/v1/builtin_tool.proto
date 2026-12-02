@@ -122,3 +122,18 @@ message CancelScheduleToolArguments {
   // Format: organizations/{organization}/users/{user}/jobs/{job}
   string name = 1 [(buf.validate.field).required = true];
 }
+
+// The arguments of the built-in search_chats tool.
+message SearchChatsToolArguments {
+  // What to recall: keywords or a description of it, matched by keyword and by meaning.
+  string query = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 1024
+  ];
+
+  // The most messages to return. Defaults to 10.
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 50
+  }];
+}

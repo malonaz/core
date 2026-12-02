@@ -18,6 +18,7 @@ import (
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	aippb "github.com/malonaz/core/genproto/aip/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
 	coregrpc "github.com/malonaz/core/go/grpc"
@@ -55,6 +56,9 @@ type fakeAiService struct {
 	lastCreateTime    time.Time
 	// defaultGeneration, if set, plays when a chat has no scripted generation left.
 	defaultGeneration *fakeGeneration
+	// searchResults are what SearchMessages finds, in rank order, whatever it is asked; searchRequests what it was asked.
+	searchResults  []*aipb.Message
+	searchRequests []*aiservicepb.SearchMessagesRequest
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -399,4 +403,32 @@ func newToolCall(id, name string, arguments map[string]any) *aipb.ToolCall {
 		panic(err)
 	}
 	return &aipb.ToolCall{Id: id, Name: name, Arguments: argumentsStruct}
+}
+
+// SearchMessages pages through the scripted search results, each one's snippet highlighting its text.
+func (c *fakeAiService) SearchMessages(ctx context.Context, request *aiservicepb.SearchMessagesRequest, _ ...grpc.CallOption) (*aiservicepb.SearchMessagesResponse, error) {
+	if err := authenticate(ctx); err != nil {
+		return nil, err
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.searchRequests = append(c.searchRequests, proto.CloneOf(request))
+	offset := 0
+	if request.PageToken != "" {
+		var err error
+		if offset, err = strconv.Atoi(request.PageToken); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing page token: %v", err).Err()
+		}
+	}
+	end := min(offset+int(request.PageSize), len(c.searchResults))
+	searchMessagesResponse := &aiservicepb.SearchMessagesResponse{}
+	for _, message := range c.searchResults[offset:end] {
+		searchMessagesResponse.Messages = append(searchMessagesResponse.Messages, proto.CloneOf(message))
+		match := &aippb.SearchSnippetMatch{Path: "blocks.text", Match: "**" + message.GetBlocks()[0].GetText() + "**"}
+		searchMessagesResponse.Snippets = append(searchMessagesResponse.Snippets, &aippb.SearchSnippet{Matches: []*aippb.SearchSnippetMatch{match}})
+	}
+	if end < len(c.searchResults) {
+		searchMessagesResponse.NextPageToken = strconv.Itoa(end)
+	}
+	return searchMessagesResponse, nil
 }
