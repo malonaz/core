@@ -55,7 +55,8 @@ coded (429 → `ResourceExhausted`, 5xx → `Unavailable`, 4xx → `InvalidArgum
 - **Mock** (`providers/mock/models/mock-embedding-1`, 1536, any size from 1, 8192 words): offline and
   deterministic. A text is the signed, hashed bag of its lowercased words (letters and digits), one word
   one token; a text with none is one token. Texts sharing words are close (4 of 5 words shared ≈ 0.8),
-  unrelated ones ≈ 0 barring hash collisions, and stop words count: sats asserting a similarity floor
+  unrelated ones ≈ 0 barring hash collisions (words whose signs cancel out to a zero vector embed as the
+  whole text instead: a provider never returns one), and stop words count: sats asserting a similarity floor
   should keep it above ~0.1 and avoid sharing filler words. The task is ignored.
 - Not called against the real APIs yet (no keys where it was built, 2026-12): the wire shapes follow the
   docs and, for Gemini, the SDK's request mapping. Verify with the decisions lore's harness before relying
