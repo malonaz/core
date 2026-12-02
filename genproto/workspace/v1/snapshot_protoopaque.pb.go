@@ -236,6 +236,7 @@ type Snapshot_builder struct {
 	// The bytes the snapshot added to storage: what changed since the one before.
 	SizeBytes int64
 	// The paths, relative to the filesystem's root, created since the snapshot before.
+	// added, changed and deleted are left out of ListSnapshots: read them with GetSnapshot.
 	Added []string
 	// The paths whose content or mode changed since the snapshot before.
 	Changed []string

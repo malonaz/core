@@ -18,6 +18,7 @@ go_library(
         "attachments.go",
         "create_snapshot.go",
         "delete_filesystem.go",
+        "list_snapshots.go",
         "nodes.go",
         "runtime.go",
         ":service.tmpl.go",

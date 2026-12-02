@@ -97,6 +97,7 @@ type Snapshot struct {
 	// The bytes the snapshot added to storage: what changed since the one before.
 	SizeBytes int64 `protobuf:"varint,5,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
 	// The paths, relative to the filesystem's root, created since the snapshot before.
+	// added, changed and deleted are left out of ListSnapshots: read them with GetSnapshot.
 	Added []string `protobuf:"bytes,6,rep,name=added,proto3" json:"added,omitempty"`
 	// The paths whose content or mode changed since the snapshot before.
 	Changed []string `protobuf:"bytes,7,rep,name=changed,proto3" json:"changed,omitempty"`
@@ -246,6 +247,7 @@ type Snapshot_builder struct {
 	// The bytes the snapshot added to storage: what changed since the one before.
 	SizeBytes int64
 	// The paths, relative to the filesystem's root, created since the snapshot before.
+	// added, changed and deleted are left out of ListSnapshots: read them with GetSnapshot.
 	Added []string
 	// The paths whose content or mode changed since the snapshot before.
 	Changed []string
