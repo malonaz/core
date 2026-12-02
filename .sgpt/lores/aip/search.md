@@ -119,8 +119,12 @@ See `go/test/library/migrations/library/012_book_search_id.sql`.
 Multi-tenant tables should use a composite GIN index —
 `USING gin (parent_id, search_document)` via `CREATE EXTENSION btree_gin` — so
 token lookups scope to the tenant instead of scanning all orgs then
-bitmap-ANDing. The library test uses a plain GIN only because the SAT
-toolchain postgres lacks contrib extensions.
+bitmap-ANDing. btree_gin is trusted: the migration creates it
+(`CREATE EXTENSION IF NOT EXISTS btree_gin`). Reference: `ai.v1.Message`
+(`gin (organization_id, user_id, search_document)`, `lores/ai/chat-search`).
+The library test keeps a plain GIN because its SAT runs the host's postgres,
+which may lack contrib; core's distribution (`//third_party/misc/postgres`,
+`POSTGRES_BINARY_DIR`, every `migration_sat_test`) ships it.
 
 ## Semantics & limits
 
