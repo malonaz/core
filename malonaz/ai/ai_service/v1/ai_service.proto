@@ -340,6 +340,17 @@ service AiService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/Message";
   }
 
+  // Search messages by the text of their text blocks: by keyword, and by
+  // meaning when the service indexes embeddings (`--embedding-model`).
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc SearchMessages(SearchMessagesRequest) returns (SearchMessagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/users/*/chats/*}/messages:search"};
+    option (google.api.method_signature) = "parent,query";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/Message";
+  }
+
   // Get multiple messages in a single request.
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
