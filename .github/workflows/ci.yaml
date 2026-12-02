@@ -40,9 +40,11 @@ jobs:
           fi
 
       # Ubuntu 24.04 blocks unprivileged user namespaces, which plz's test sandbox needs.
+      # cmd/speech-to-text-stream links portaudio through cgo.
       - name: Set up runner
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -q && sudo apt-get install -yq portaudio19-dev
           curl -fsSL https://get.please.build | bash
           echo "$HOME/.please/bin" >> "$GITHUB_PATH"
 
