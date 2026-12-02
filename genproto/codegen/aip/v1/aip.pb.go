@@ -271,9 +271,14 @@ type SearchOptions struct {
 	//
 	// Nothing is copied onto this resource, at the price of its search index:
 	// every row under the searched parent is matched.
-	Ancestor      string `protobuf:"bytes,2,opt,name=ancestor,proto3" json:"ancestor,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Ancestor string `protobuf:"bytes,2,opt,name=ancestor,proto3" json:"ancestor,omitempty"`
+	// The postgres text search configuration the document and queries are
+	// parsed with, e.g. "english" to stem words ("freezing" finds "freeze") and
+	// drop stop words. Defaults to "simple": lowercased words, no stemming, no
+	// stop words. An ancestor searched alongside must share it.
+	TextSearchConfig string `protobuf:"bytes,3,opt,name=text_search_config,json=textSearchConfig,proto3" json:"text_search_config,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SearchOptions) Reset() {
@@ -315,12 +320,23 @@ func (x *SearchOptions) GetAncestor() string {
 	return ""
 }
 
+func (x *SearchOptions) GetTextSearchConfig() string {
+	if x != nil {
+		return x.TextSearchConfig
+	}
+	return ""
+}
+
 func (x *SearchOptions) SetFields(v []*SearchOptions_Field) {
 	x.Fields = v
 }
 
 func (x *SearchOptions) SetAncestor(v string) {
 	x.Ancestor = v
+}
+
+func (x *SearchOptions) SetTextSearchConfig(v string) {
+	x.TextSearchConfig = v
 }
 
 type SearchOptions_builder struct {
@@ -339,6 +355,11 @@ type SearchOptions_builder struct {
 	// Nothing is copied onto this resource, at the price of its search index:
 	// every row under the searched parent is matched.
 	Ancestor string
+	// The postgres text search configuration the document and queries are
+	// parsed with, e.g. "english" to stem words ("freezing" finds "freeze") and
+	// drop stop words. Defaults to "simple": lowercased words, no stemming, no
+	// stop words. An ancestor searched alongside must share it.
+	TextSearchConfig string
 }
 
 func (b0 SearchOptions_builder) Build() *SearchOptions {
@@ -347,6 +368,7 @@ func (b0 SearchOptions_builder) Build() *SearchOptions {
 	_, _ = b, x
 	x.Fields = b.Fields
 	x.Ancestor = b.Ancestor
+	x.TextSearchConfig = b.TextSearchConfig
 	return m0
 }
 
@@ -992,10 +1014,11 @@ const file_malonaz_codegen_aip_v1_aip_proto_rawDesc = "" +
 	"\x12ExportFieldOptions\x12\x18\n" +
 	"\aexclude\x18\x01 \x01(\bR\aexclude\"(\n" +
 	"\x10FilteringOptions\x12\x14\n" +
-	"\x05paths\x18\x01 \x03(\tR\x05paths\"\xc5\x04\n" +
+	"\x05paths\x18\x01 \x03(\tR\x05paths\"\x90\x05\n" +
 	"\rSearchOptions\x12M\n" +
 	"\x06fields\x18\x01 \x03(\v2+.malonaz.codegen.aip.v1.SearchOptions.FieldB\b\xbaH\x05\x92\x01\x02\b\x01R\x06fields\x12\x1a\n" +
-	"\bancestor\x18\x02 \x01(\tR\bancestor\x1a\x9d\x02\n" +
+	"\bancestor\x18\x02 \x01(\tR\bancestor\x12I\n" +
+	"\x12text_search_config\x18\x03 \x01(\tB\x1b\xbaH\x18\xd8\x01\x01r\x132\x11^[a-z][a-z0-9_]*$R\x10textSearchConfig\x1a\x9d\x02\n" +
 	"\x05Field\x12\x1d\n" +
 	"\x04path\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x04path\x12\x19\n" +
 	"\x02id\x18\x05 \x01(\bB\a\xbaH\x04j\x02\b\x01H\x00R\x02id\x12N\n" +

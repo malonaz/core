@@ -134,6 +134,15 @@ message SearchOptions {
   // Nothing is copied onto this resource, at the price of its search index:
   // every row under the searched parent is matched.
   string ancestor = 2;
+
+  // The postgres text search configuration the document and queries are
+  // parsed with, e.g. "english" to stem words ("freezing" finds "freeze") and
+  // drop stop words. Defaults to "simple": lowercased words, no stemming, no
+  // stop words. An ancestor searched alongside must share it.
+  string text_search_config = 3 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^[a-z][a-z0-9_]*$"}
+  }];
 }
 
 // Options for pagination.

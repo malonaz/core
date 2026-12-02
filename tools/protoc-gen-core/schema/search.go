@@ -56,6 +56,10 @@ const SearchPhoneNumberTokensFunction = "core_phone_number_tokens"
 //	AS $$ SELECT coalesce(string_agg(j #>> '{}', ' '), '') FROM jsonb_path_query($1, $2) AS j $$;
 const SearchJSONBPathTextFunction = "core_jsonb_path_text"
 
+// DefaultTextSearchConfig parses search documents and queries unless a resource
+// names another text search configuration: lowercased words, no stemming.
+const DefaultTextSearchConfig = "simple"
+
 // SearchIDSnippetPath is the snippet path of an `id` search field's matches:
 // the same key on every resource.
 const SearchIDSnippetPath = "id"
@@ -77,14 +81,15 @@ func SearchDocument(message *protogen.Message) (*SearchDoc, error) {
 	if err != nil {
 		return nil, err
 	}
-	expression, snippetFields, err := searchFields(source, searchOptions, "")
+	config := textSearchConfig(searchOptions)
+	expression, snippetFields, err := searchFields(source, searchOptions, config, "")
 	if err != nil {
 		return nil, err
 	}
-	searchDoc := &SearchDoc{Expression: expression, SnippetFields: snippetFields}
+	searchDoc := &SearchDoc{Expression: expression, Config: config, SnippetFields: snippetFields}
 
 	if searchOptions.GetAncestor() != "" {
-		if searchDoc.Ancestor, snippetFields, err = searchAncestor(parsedResource, searchOptions.GetAncestor()); err != nil {
+		if searchDoc.Ancestor, snippetFields, err = searchAncestor(parsedResource, searchOptions.GetAncestor(), config); err != nil {
 			return nil, fmt.Errorf("search ancestor of %s: %w", message.GoIdent.GoName, err)
 		}
 		searchDoc.SnippetFields = append(searchDoc.SnippetFields, snippetFields...)
@@ -118,10 +123,19 @@ func searchOptionsOf(message *protogen.Message) (*aippb.SearchOptions, error) {
 	return searchOptions, nil
 }
 
+// textSearchConfig returns the text search configuration a resource's search options name. Its
+// buf.validate pattern, checked with the options, keeps it an identifier: it is spliced into SQL.
+func textSearchConfig(searchOptions *aippb.SearchOptions) string {
+	if config := searchOptions.GetTextSearchConfig(); config != "" {
+		return config
+	}
+	return DefaultTextSearchConfig
+}
+
 // searchFields resolves a resource's search fields into the expression
-// composing its search document and the fields headlined into snippets, their
-// paths under pathPrefix.
-func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, pathPrefix string) (string, []SnippetField, error) {
+// composing its search document under the text search configuration and the
+// fields headlined into snippets, their paths under pathPrefix.
+func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, config, pathPrefix string) (string, []SnippetField, error) {
 	message := source.message
 	// Queries reach the resource's row under its bare table name, ancestor joins included.
 	columnPrefix := TableOf(source.resource, source.modelOpts).Name + "."
@@ -157,7 +171,7 @@ func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, pathPr
 			return "", nil, fmt.Errorf("search field %q on %s: %w", snippetField.Path, message.GoIdent.GoName, err)
 		}
 		expressions = append(expressions, fmt.Sprintf(
-			"setweight(to_tsvector('simple', %s), '%s')", expression, weightLetter(searchField.GetWeight()),
+			"setweight(to_tsvector('%s', %s), '%s')", config, expression, weightLetter(searchField.GetWeight()),
 		))
 
 		// Every search field is snippet-eligible; the client opts in per
@@ -174,8 +188,9 @@ func searchFields(source *joinSource, searchOptions *aippb.SearchOptions, pathPr
 
 // searchAncestor resolves the ancestor a resource is also searched by: the
 // join reaching its row, and its snippet fields under its singular, e.g.
-// "shelf.display_name".
-func searchAncestor(parsedResource *resource.ParsedResource, ancestorType string) (*Join, []SnippetField, error) {
+// "shelf.display_name". Its documents must be parsed with the resource's
+// text search configuration, as one query matches both.
+func searchAncestor(parsedResource *resource.ParsedResource, ancestorType, config string) (*Join, []SnippetField, error) {
 	pattern, err := parsedResource.SinglePattern()
 	if err != nil {
 		return nil, nil, err
@@ -198,13 +213,16 @@ func searchAncestor(parsedResource *resource.ParsedResource, ancestorType string
 	if searchOptions == nil {
 		return nil, nil, fmt.Errorf("%q declares no search options", ancestorType)
 	}
+	if ancestorConfig := textSearchConfig(searchOptions); ancestorConfig != config {
+		return nil, nil, fmt.Errorf("%q parses its document with text search configuration %q, not %q", ancestorType, ancestorConfig, config)
+	}
 	conditions, err := ancestorJoinConditions(ancestorType)
 	if err != nil {
 		return nil, nil, err
 	}
 	table := TableOf(source.resource, source.modelOpts)
 	join := &Join{Key: ancestorJoinKey(ancestorType), Table: table, Alias: table.Name, Conditions: conditions}
-	_, snippetFields, err := searchFields(source, searchOptions, source.resource.SingularSnakeCase()+".")
+	_, snippetFields, err := searchFields(source, searchOptions, config, source.resource.SingularSnakeCase()+".")
 	return join, snippetFields, err
 }
 
@@ -212,6 +230,8 @@ func searchAncestor(parsedResource *resource.ParsedResource, ancestorType string
 type SearchDoc struct {
 	// Expression is the SQL expression composing the tsvector document.
 	Expression string
+	// Config is the text search configuration parsing the document and queries.
+	Config string
 	// Ancestor joins the ancestor whose stored search document is matched
 	// alongside the resource's own; nil when it is searched by its fields alone.
 	Ancestor *Join

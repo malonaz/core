@@ -281,3 +281,39 @@ func TestSearchDocument_RepeatedPaths(t *testing.T) {
 		require.ErrorContains(t, err, "takes no max_length")
 	})
 }
+
+func TestSearchDocument_TextSearchConfig(t *testing.T) {
+	const (
+		book      = "malonaz.test.library.v1.Book"
+		shelf     = "malonaz.test.library.v1.Shelf"
+		shelfType = "library.test.malonaz.com/Shelf"
+	)
+	title := &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Path{Path: "title"}, Weight: aippb.SearchOptions_WEIGHT_A}
+
+	t.Run("DefaultsToSimple", func(t *testing.T) {
+		searchDoc, err := searchDocument(t, book, title)
+		require.NoError(t, err)
+		require.Equal(t, "simple", searchDoc.Config)
+	})
+
+	t.Run("ParsesDocument", func(t *testing.T) {
+		searchDoc, err := searchDocumentOf(t, book, &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, TextSearchConfig: "english"})
+		require.NoError(t, err)
+		require.Equal(t, "english", searchDoc.Config)
+		require.Equal(t, "setweight(to_tsvector('english', coalesce(title, '')), 'A')", searchDoc.Expression)
+	})
+
+	t.Run("NonIdentifierRejected", func(t *testing.T) {
+		_, err := searchDocumentOf(t, book, &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, TextSearchConfig: "english'); DROP TABLE book; --"})
+		require.ErrorContains(t, err, "validating extension")
+	})
+
+	t.Run("AncestorMustShareIt", func(t *testing.T) {
+		message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			searchOptions := &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, Ancestor: shelfType, TextSearchConfig: "english"}
+			proto.SetExtension(messageProto(book).Options, aippb.E_Search, searchOptions)
+		})
+		_, err := schema.SearchDocument(message)
+		require.ErrorContains(t, err, `parses its document with text search configuration "simple", not "english"`)
+	})
+}
