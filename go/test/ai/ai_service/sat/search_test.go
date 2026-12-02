@@ -123,3 +123,35 @@ func TestSearchMessagesDeleted(t *testing.T) {
 	names, _ = searchMessages(t, aiServiceClient, &aiservicepb.SearchMessagesRequest{Parent: chat, Query: "quokka", ShowDeleted: true})
 	require.Equal(t, []string{message.GetName()}, names)
 }
+
+// Messages are parsed as English and queries take OR and "phrases": the recall an agent widens itself.
+func TestSearchMessagesLexical(t *testing.T) {
+	t.Parallel()
+	chat := newSearchChat(t, newUserParent())
+	freeze := createMessage(t, chat, aipb.Role_ROLE_USER, textBlock("Are we freezing deploys over the holidays?"))
+	moratorium := createMessage(t, chat, aipb.Role_ROLE_ASSISTANT, textBlock("Yes: the release moratorium starts Friday, and we need a rollback plan."))
+	both := createMessage(t, chat, aipb.Role_ROLE_ASSISTANT, textBlock("The deploy freeze is the moratorium: no deploys until January."))
+	createMessage(t, chat, aipb.Role_ROLE_USER, textBlock("Plan the rollback of the planet service."))
+
+	for _, tc := range []struct {
+		name     string
+		query    string
+		expected []string
+		// The best match, ranked first; unchecked when empty.
+		first string
+	}{
+		{name: "Stemmed", query: "freeze deployment", expected: []string{freeze.GetName(), both.GetName()}},
+		{name: "Or", query: "moratorium OR freeze", expected: []string{both.GetName(), freeze.GetName(), moratorium.GetName()}, first: both.GetName()},
+		{name: "OrAlternatives", query: `"deploy freeze" OR "release moratorium"`, expected: []string{both.GetName(), moratorium.GetName()}},
+		{name: "Phrase", query: `"rollback plan"`, expected: []string{moratorium.GetName()}},
+		{name: "StopWordsOnly", query: "the OR we"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			names, _ := searchMessages(t, aiServiceClient, &aiservicepb.SearchMessagesRequest{Parent: chat, Query: tc.query})
+			require.ElementsMatch(t, tc.expected, names)
+			if tc.first != "" {
+				require.Equal(t, tc.first, names[0])
+			}
+		})
+	}
+}

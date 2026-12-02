@@ -328,7 +328,7 @@ func (s *Store) ListMessages(ctx context.Context, organizationId, userId, chatId
 // tsvector search document. The "search_document" column must be declared in migrations as:
 //
 //	search_document tsvector GENERATED ALWAYS AS (<expression>) STORED
-const MessageSearchDocumentExpression = `setweight(to_tsvector('simple', left(core_jsonb_path_text(blocks, 'lax $[*].text'), 100000)), 'A')`
+const MessageSearchDocumentExpression = `setweight(to_tsvector('english', left(core_jsonb_path_text(blocks, 'lax $[*].text'), 100000)), 'A')`
 
 type messageSearchRow struct {
 	model.Message
@@ -360,10 +360,10 @@ func (s *Store) SearchMessages(ctx context.Context, organizationId, userId, chat
 	var snippetColumns []string
 	orderByClause := "ORDER BY message.create_time DESC"
 	if tsQuery != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("message.search_document @@ to_tsquery('simple', $%d)", len(params)+1))
-		orderByClause = fmt.Sprintf("ORDER BY ts_rank(message.search_document, to_tsquery('simple', $%d)) DESC, message.create_time DESC", len(params)+1)
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("message.search_document @@ to_tsquery('english', $%d)", len(params)+1))
+		orderByClause = fmt.Sprintf("ORDER BY ts_rank(message.search_document, to_tsquery('english', $%d)) DESC, message.create_time DESC", len(params)+1)
 		if includeSnippets {
-			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', left(core_jsonb_path_text(message.blocks, 'lax $[*].text'), 100000), to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_0`, len(params)+1))
+			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('english', left(core_jsonb_path_text(message.blocks, 'lax $[*].text'), 100000), to_tsquery('english', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_0`, len(params)+1))
 		}
 		params = append(params, tsQuery)
 	}

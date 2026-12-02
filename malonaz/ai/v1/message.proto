@@ -38,6 +38,8 @@ message Message {
         max_length: 100000
       }
     ]
+    // Prose: stemmed, so "freezing" finds "freeze".
+    text_search_config: "english"
   };
   option (buf.validate.message).cel = {
     id: "system_role_blocks"
