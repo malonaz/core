@@ -11,11 +11,12 @@ import (
 	"github.com/malonaz/core/tools/niwa/repo"
 )
 
-// Go simplifies and formats every Go file.
+// Go simplifies and formats the changed Go files.
 func Go(r *repo.Repo) pipeline.Step {
 	return pipeline.Task("gofmt", func(ctx context.Context) (string, error) {
-		files, err := r.Files(ctx, "*.go")
-		if err != nil {
+		files, err := r.ChangedFiles(ctx, "*.go")
+		// gofmt given no files formats stdin.
+		if err != nil || len(files) == 0 {
 			return "", err
 		}
 		// gofmt formats its files concurrently: one process beats a fan-out.
@@ -27,7 +28,7 @@ func Go(r *repo.Repo) pipeline.Step {
 	})
 }
 
-// Proto formats every protobuf file with buf.
+// Proto formats the changed protobuf files with buf.
 func Proto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 	return pipeline.Task("buf format", func(ctx context.Context) (string, error) {
 		files, args, err := bufArgs(ctx, r, defaultBufConfig, "format", "--write", "--diff")
@@ -48,7 +49,7 @@ func Proto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 	})
 }
 
-// LintProto lints every protobuf file with buf. Imports resolve from plz-out/gen: run it after codegen.
+// LintProto lints the changed protobuf files with buf. Imports resolve from plz-out/gen: run it after codegen.
 func LintProto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 	return pipeline.Task("buf lint", func(ctx context.Context) (string, error) {
 		files, args, err := bufArgs(ctx, r, defaultBufConfig, "lint", "--error-format", "text")
@@ -62,10 +63,10 @@ func LintProto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 	})
 }
 
-// bufArgs lists the protobuf files and the arguments running a buf command on them, under the
+// bufArgs lists the changed protobuf files and the arguments running a buf command on them, under the
 // repository's buf.yaml or defaultBufConfig when it has none.
 func bufArgs(ctx context.Context, r *repo.Repo, defaultBufConfig, command string, flags ...string) ([]string, []string, error) {
-	files, err := r.Files(ctx, "*.proto")
+	files, err := r.ChangedFiles(ctx, "*.proto")
 	if err != nil {
 		return nil, nil, err
 	}
