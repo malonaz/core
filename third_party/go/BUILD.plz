@@ -6228,23 +6228,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "github.com__joschi__pgq",
-    _tag = "download",
-    module = "github.com/joschi/pgq",
-    version = "v0.0.6",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__joschi__pgq__internal__pg",
-    download = ":_github.com__joschi__pgq#download",
-    install = ["internal/pg"],
-    module = "github.com/joschi/pgq",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__jpillora__backoff",
     _tag = "download",
     module = "github.com/jpillora/backoff",
@@ -6903,23 +6886,6 @@ go_module(
     module = "github.com/lib/pq",
     visibility = ["PUBLIC"],
     deps = [],
-)
-
-go_mod_download(
-    name = "github.com__malonaz__pgq",
-    _tag = "download",
-    module = "github.com/malonaz/pgq",
-    version = "v0.0.0-20251114112516-9240ed92bf50",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__malonaz__pgq__x__schema",
-    download = ":_github.com__malonaz__pgq#download",
-    install = ["x/schema"],
-    module = "github.com/malonaz/pgq",
-    visibility = ["PUBLIC"],
-    deps = [":github.com__joschi__pgq__internal__pg"],
 )
 
 go_mod_download(

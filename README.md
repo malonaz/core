@@ -59,7 +59,6 @@ Production-ready Go packages:
 | `mock` | gRPC and HTTP mock servers |
 | `nats` | NATS client abstractions |
 | `pbutil` | Protobuf utilities |
-| `pgq` | PostgreSQL query builder |
 | `postgres` | PostgreSQL client with connection pooling |
 | `prometheus` | Metrics collection and exposition |
 | `proxy` | HTTP/gRPC proxy utilities |
