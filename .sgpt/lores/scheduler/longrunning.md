@@ -42,7 +42,7 @@ scheduler's `x-scheduler-job` metadata (`longrunning.IsRun`):
 
 | Caller | Path |
 |---|---|
-| a client | `longrunning.Start`: `scheduler.CreateJob(ctx, client, parent, request, WithRequestID(id))` → returns the operation, not done |
+| a client | `longrunning.Start(ctx, client, request, opts...)` (e.g. `scheduler.WithPriority(-10)`): `scheduler.CreateJob(ctx, client, parent, payload, opts..., WithRequestID(id))`, the request id last so it always wins → returns the operation, not done |
 | the dispatcher | `s.runner.Run{Method}(ctx, request)`, then `longrunning.Done`/`Failed` wrap the outcome as a **done** operation |
 
 The service implements `Run{Method}(ctx, request) (*Response, error)`. Return

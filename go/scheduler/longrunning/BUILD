@@ -29,6 +29,11 @@ go_test(
     srcs = ["operation_test.go"],
     deps = [
         ":longrunning",
+        "//go/scheduler",
+        "//malonaz/scheduler/scheduler_service/v1",
+        "//malonaz/scheduler/v1",
         "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc",
+        "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
     ],
 )
