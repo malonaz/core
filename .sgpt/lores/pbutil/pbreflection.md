@@ -29,8 +29,8 @@ its proxy's), resource descriptors and parent formats. Its consumers: AI tool de
   does, over its local descriptor sets).
 - `WithSourceInfo` only indexes the set by file name; a file's `SourceCodeInfo` is parsed the first
   time one of its comments is read, and a descriptor's comment is looked up by its source path.
-- `ResolveSchema` exists for remote servers: never stand up an in-process reflection server over
-  descriptors you already hold (it serializes and rebuilds them twice); use `NewSchema`.
+- `ResolveSchema` is for remote servers only: descriptors a process already holds (linked, or a
+  descriptor set it reads) go straight to `NewSchema`.
 - The gateway plugin requires a gateway to import the proto of every method it `proxy`s, so
   `GetStandardMethodType` errors when a proxy target is missing.
 
