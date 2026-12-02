@@ -25,39 +25,46 @@ type ClaimedJob struct {
 	QueueResponseType *string `db:"queue_response_type"`
 }
 
-// jobClaimCandidatesQuery ranks due PENDING jobs within their queue and keeps
-// those fitting under the queue's remaining concurrency. Only jobs of queues
-// on the claiming dispatcher's endpoints are candidates, so dispatchers that
-// reach different endpoints can share one database. Jobs of PAUSED queues
-// are skipped; jobs whose queue is gone are claimed so the worker can fail
-// them. A keyed job waits while another job of its key has started: claiming
-// it would violate job_unique_key_live_idx and abort the whole claim. FOR
-// UPDATE is illegal beside window functions, so the chosen rows are locked by a
-// second statement.
+// jobClaimCandidatesQuery picks the due PENDING jobs fitting under their queue's
+// remaining concurrency, in claim order. Only queues on the dispatcher's
+// endpoints are claimed from, PAUSED ones skipped; jobs whose queue is gone are
+// claimed so the worker can fail them. A keyed job waits while another job of
+// its key has started: claiming it would violate job_unique_key_live_idx. Each
+// queue yields its first jobs off job_claim_idx, the queues listed by a loose
+// index scan, so a claim never reads the backlog.
 const jobClaimCandidatesQuery = `
-WITH running AS (
+WITH RECURSIVE pending_queue AS (
+    (SELECT queue FROM scheduler.job WHERE state = $1 ORDER BY queue LIMIT 1)
+    UNION ALL
+    SELECT (SELECT job.queue FROM scheduler.job WHERE job.state = $1 AND job.queue > pending_queue.queue ORDER BY job.queue LIMIT 1)
+    FROM pending_queue WHERE pending_queue.queue IS NOT NULL
+), running AS (
     SELECT queue, count(*) AS count FROM scheduler.job WHERE state = $2 GROUP BY queue
-), candidate AS (
-    SELECT job.job_id, job.priority, COALESCE(job.schedule_time, job.create_time) AS due_time, job.create_time,
-        row_number() OVER (PARTITION BY job.queue ORDER BY job.priority DESC, COALESCE(job.schedule_time, job.create_time), job.create_time) AS rank,
-        COALESCE((` + queuePolicyColumn + `->>'max_concurrency')::int, 0) AS max_concurrency,
-        COALESCE(running.count, 0) AS running_count
+), claimable AS (
+    SELECT pending_queue.queue,
+        COALESCE(NULLIF((` + queuePolicyColumn + `->>'max_concurrency')::int, 0) - COALESCE(running.count, 0), $5) AS slots
+    FROM pending_queue
+    LEFT JOIN scheduler.queue ON 'queues/' || queue.queue_id = pending_queue.queue
+    LEFT JOIN running ON running.queue = pending_queue.queue
+    WHERE pending_queue.queue IS NOT NULL
+        AND (queue.queue_id IS NULL OR (queue.state = $4 AND queue.endpoint = ANY($6)))
+)
+SELECT candidate.job_id FROM claimable
+CROSS JOIN LATERAL (
+    SELECT job.job_id, job.priority, COALESCE(job.schedule_time, job.create_time) AS due_time, job.create_time
     FROM scheduler.job
-    LEFT JOIN scheduler.queue ON 'queues/' || queue.queue_id = job.queue
-    LEFT JOIN running ON running.queue = job.queue
-    WHERE job.state = $1
+    WHERE job.queue = claimable.queue AND job.state = $1
         AND COALESCE(job.schedule_time, job.create_time) <= $3
         AND (job.expire_time IS NULL OR job.expire_time > $3)
-        AND (queue.queue_id IS NULL OR (queue.state = $4 AND queue.endpoint = ANY($6)))
         AND NOT EXISTS (
             SELECT 1 FROM scheduler.job sibling
             WHERE sibling.unique_key = job.unique_key AND sibling.job_id <> job.job_id
                 AND sibling.state IN ($1, $2) AND sibling.start_time IS NOT NULL
         )
-)
-SELECT job_id FROM candidate
-WHERE max_concurrency = 0 OR rank <= max_concurrency - running_count
-ORDER BY priority DESC, due_time, create_time
+    ORDER BY job.priority DESC, COALESCE(job.schedule_time, job.create_time), job.create_time
+    LIMIT GREATEST(claimable.slots, 0)
+) candidate
+ORDER BY candidate.priority DESC, candidate.due_time, candidate.create_time
 LIMIT $5`
 
 var jobClaimLockQuery = "SELECT " + postgres.QualifyColumns(JobPostgresColumns, "job") + `, queue.endpoint AS queue_endpoint, queue.response_type AS queue_response_type, ` + queuePolicyColumn + ` AS queue_policy
