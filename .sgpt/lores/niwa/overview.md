@@ -48,6 +48,7 @@ Only what niwa cannot derive:
 - **Copies follow `copy_generated_code:{strip_prefix}:{dest_dir}` labels.** A declared output belongs
   to its own target; outputs of output-dir-only targets to the nearest such target above them. Only
   changed files are written; stale files, BUILD.plz files and empty dirs under each dest are deleted.
+  `build files` reads a copied generator's Go from its copy, which the copy step just synced.
 - **A failed codegen build touches no copy.** An unparseable Go file or an import no target builds
   fails `build files` (its package is left unwritten); nothing is dropped silently.
 - **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go`
@@ -59,6 +60,11 @@ Only what niwa cannot derive:
 - **Outside CI, `buf format`, `gofmt` and `buf lint` take only the files changed since the
   merge-base with origin/master** (untracked included): CI (`$CI` set) runs them over every file,
   so master stays clean. Without an origin/master they take every file too.
+- **`--changed-codegen` (`NIWA_CHANGED_CODEGEN`) builds only the codegen targets changed since the
+  merge-base** (`plz query changes`), plus those copied nowhere, which lint reads from plz-out. The
+  committed copies stand in for the rest: `build files` reads generated Go through its copy, and copy
+  deletes stale files only after a full build. CI, no origin/master, or a deleted or renamed file
+  since builds everything. For agent workspaces: plz-out/gen keeps the rest stale, which IDEs read.
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
   `go mod tidy` keeps them in go.mod.

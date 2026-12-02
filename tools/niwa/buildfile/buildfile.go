@@ -19,8 +19,9 @@ import (
 	"github.com/malonaz/core/tools/niwa/repo"
 )
 
-// Step updates every first-party Go rule's srcs and deps, creating rules for new packages.
-func Step(r *repo.Repo) pipeline.Step {
+// Step updates every first-party Go rule's srcs and deps, creating rules for new packages. source is
+// where to read a generated file below plz-out/gen from.
+func Step(r *repo.Repo, source func(generated string) string) pipeline.Step {
 	return pipeline.Task("build files", func(ctx context.Context) (string, error) {
 		var importPathToTarget map[string]string
 		var dirToPkg map[string]*pkg
@@ -45,6 +46,7 @@ func Step(r *repo.Repo) pipeline.Step {
 			remap:              r.Config.Go.Remap,
 			importPathToTarget: importPathToTarget,
 			dirToPkg:           dirToPkg,
+			source:             source,
 		}
 		outcomes, err := update(ctx, r.Root, resolver)
 		if err != nil {

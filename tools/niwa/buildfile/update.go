@@ -337,7 +337,8 @@ func (u *packageUpdate) dependencies(srcs []string) ([]string, error) {
 	return deps, nil
 }
 
-// sources returns the Go files of a src: itself, or those its rule generated, read from plz-out.
+// sources returns the Go files of a src: itself, or those its rule generated, read from plz-out or
+// their copy.
 func (u *packageUpdate) sources(src string) ([]*source, error) {
 	if !strings.HasPrefix(src, ":") {
 		if file, ok := u.nameToSource[src]; ok {
@@ -348,7 +349,7 @@ func (u *packageUpdate) sources(src string) ([]*source, error) {
 	generator := u.ruleToGenerator[src[1:]]
 	var sources []*source
 	for _, file := range generator.files {
-		path := filepath.Join("plz-out/gen", u.dir, file)
+		path := u.resolver.generated(filepath.Join("plz-out/gen", u.dir, file))
 		generated, err := parseSource(filepath.Join(u.root, path))
 		switch {
 		case errors.Is(err, os.ErrNotExist) && generator.optional:
