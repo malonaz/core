@@ -137,15 +137,18 @@ func (mc *msgCtx) generateSearch(searchDoc *schema.SearchDoc) {
 	// semantics otherwise.
 	g.P(fmt.Sprintf("  orderByClause := \"ORDER BY %screate_time DESC\"", colPrefix))
 	g.P("  if tsQuery != \"\" {")
-	g.P(fmt.Sprintf("    whereClause = %s(whereClause, %s(\"%s @@ to_tsquery('simple', $%%d)\", len(params) + 1))",
-		mc.postgres("AddToWhereClause"), mc.fmtI("Sprintf"), document))
-	g.P(fmt.Sprintf("    orderByClause = %s(\"ORDER BY ts_rank(%s, to_tsquery('simple', $%%d)) DESC, %screate_time DESC\", len(params) + 1)",
-		mc.fmtI("Sprintf"), document, colPrefix))
+	// ts_rank, unnormalized: OR-ed terms score by how many distinct ones match (repeats saturate),
+	// AND-ed ones by proximity; ts_rank_cd would let one repeated term win an OR query.
+	tsQuery := fmt.Sprintf("to_tsquery('%s', $%%d)", searchDoc.Config)
+	g.P(fmt.Sprintf("    whereClause = %s(whereClause, %s(\"%s @@ %s\", len(params) + 1))",
+		mc.postgres("AddToWhereClause"), mc.fmtI("Sprintf"), document, tsQuery))
+	g.P(fmt.Sprintf("    orderByClause = %s(\"ORDER BY ts_rank(%s, %s) DESC, %screate_time DESC\", len(params) + 1)",
+		mc.fmtI("Sprintf"), document, tsQuery, colPrefix))
 	if hasSnippets {
 		g.P("    if includeSnippets {")
 		for i, snippetField := range searchDoc.SnippetFields {
-			g.P(fmt.Sprintf("    snippetColumns = append(snippetColumns, %s(`ts_headline('simple', %s, to_tsquery('simple', $%%d), '%s') AS %s`, len(params) + 1))",
-				mc.fmtI("Sprintf"), snippetField.Expression, headlineOptions, snippetColumn(i)))
+			g.P(fmt.Sprintf("    snippetColumns = append(snippetColumns, %s(`ts_headline('%s', %s, %s, '%s') AS %s`, len(params) + 1))",
+				mc.fmtI("Sprintf"), searchDoc.Config, snippetField.Expression, tsQuery, headlineOptions, snippetColumn(i)))
 		}
 		g.P("    }")
 	}

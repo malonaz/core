@@ -9,6 +9,8 @@ import { file_google_api_field_behavior } from "../../../../../google/api/field_
 import { file_google_api_resource } from "../../../../../google/api/resource_pb";
 import type { FieldMask } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
+import type { SearchSnippet } from "../../../../aip/v1/aip_pb";
+import { file_malonaz_aip_v1_aip } from "../../../../aip/v1/aip_pb";
 import { file_malonaz_codegen_aip_v1_aip } from "../../../../codegen/aip/v1/aip_pb";
 import type { Note, NoteValid } from "../../v1/note_pb";
 import { file_malonaz_test_library_v1_note } from "../../v1/note_pb";
@@ -18,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/test/library/library_service/v1/note.proto.
  */
 export const file_malonaz_test_library_library_service_v1_note: GenFile = /*@__PURE__*/
-  fileDesc("CjJtYWxvbmF6L3Rlc3QvbGlicmFyeS9saWJyYXJ5X3NlcnZpY2UvdjEvbm90ZS5wcm90bxInbWFsb25hei50ZXN0LmxpYnJhcnkubGlicmFyeV9zZXJ2aWNlLnYxIvUBChFDcmVhdGVOb3RlUmVxdWVzdBI7CgZwYXJlbnQYASABKAlCK+BBAvpBHxIdbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGW6SAPIAQESNgoHbm90ZV9pZBgCIAEoCUIlukgich0QARg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJNgBARIzCgRub3RlGAMgASgLMh0ubWFsb25hei50ZXN0LmxpYnJhcnkudjEuTm90ZUIGukgDyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYBSABKAgiSwoOR2V0Tm90ZVJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBASLsAQoRVXBkYXRlTm90ZVJlcXVlc3QSMwoEbm90ZRgBIAEoCzIdLm1hbG9uYXoudGVzdC5saWJyYXJ5LnYxLk5vdGVCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATppukhCGkAKEm5vdGUubmFtZV9yZXF1aXJlZBIVbm90ZS5uYW1lIG11c3QgYmUgc2V0GhNoYXModGhpcy5ub3RlLm5hbWUp6pzBAx8KDGRpc3BsYXlfbmFtZQoHY29udGVudAoGbGFiZWxzInMKEURlbGV0ZU5vdGVSZXF1ZXN0EjkKBG5hbWUYASABKAlCK+BBAvpBHwodbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGW6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJIl4KE1VuZGVsZXRlTm90ZVJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBARIMCgRldGFnGAIgASgJIocCChBMaXN0Tm90ZXNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfEh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBARIOCgZmaWx0ZXIYAiABKAkSFAoMc2hvd19kZWxldGVkGAMgASgIEhAKCG9yZGVyX2J5GAQgASgJEh0KCXBhZ2Vfc2l6ZRgFIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAYgASgJOkuC8y0CCGSK8y06CgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUKDGRpc3BsYXlfbmFtZRIQY3JlYXRlX3RpbWUgZGVzY5LzLQMKASoiWgoRTGlzdE5vdGVzUmVzcG9uc2USLAoFbm90ZXMYASADKAsyHS5tYWxvbmF6LnRlc3QubGlicmFyeS52MS5Ob3RlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSKuAQoXQmF0Y2hDcmVhdGVOb3Rlc1JlcXVlc3QSMgoGcGFyZW50GAEgASgJQiL6QR8SHWxpYnJhcnkudGVzdC5tYWxvbmF6LmNvbS9Ob3RlEl8KCHJlcXVlc3RzGAIgAygLMjoubWFsb25hei50ZXN0LmxpYnJhcnkubGlicmFyeV9zZXJ2aWNlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0QhHgQQK6SAuSAQUIARDoB8gBASJIChhCYXRjaENyZWF0ZU5vdGVzUmVzcG9uc2USLAoFbm90ZXMYASADKAsyHS5tYWxvbmF6LnRlc3QubGlicmFyeS52MS5Ob3RlIpABChRCYXRjaEdldE5vdGVzUmVxdWVzdBIyCgZwYXJlbnQYASABKAlCIvpBHxIdbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGUSRAoFbmFtZXMYAiADKAlCNfpBHwodbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGW6SBCSAQ0IARDoBxgBIgRyAhABIkUKFUJhdGNoR2V0Tm90ZXNSZXNwb25zZRIsCgVub3RlcxgBIAMoCzIdLm1hbG9uYXoudGVzdC5saWJyYXJ5LnYxLk5vdGVCQlpAZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vdGVzdC9saWJyYXJ5L2xpYnJhcnlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_codegen_aip_v1_aip, file_malonaz_test_library_v1_note]);
+  fileDesc("CjJtYWxvbmF6L3Rlc3QvbGlicmFyeS9saWJyYXJ5X3NlcnZpY2UvdjEvbm90ZS5wcm90bxInbWFsb25hei50ZXN0LmxpYnJhcnkubGlicmFyeV9zZXJ2aWNlLnYxIvUBChFDcmVhdGVOb3RlUmVxdWVzdBI7CgZwYXJlbnQYASABKAlCK+BBAvpBHxIdbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGW6SAPIAQESNgoHbm90ZV9pZBgCIAEoCUIlukgich0QARg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJNgBARIzCgRub3RlGAMgASgLMh0ubWFsb25hei50ZXN0LmxpYnJhcnkudjEuTm90ZUIGukgDyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYBSABKAgiSwoOR2V0Tm90ZVJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBASLsAQoRVXBkYXRlTm90ZVJlcXVlc3QSMwoEbm90ZRgBIAEoCzIdLm1hbG9uYXoudGVzdC5saWJyYXJ5LnYxLk5vdGVCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATppukhCGkAKEm5vdGUubmFtZV9yZXF1aXJlZBIVbm90ZS5uYW1lIG11c3QgYmUgc2V0GhNoYXModGhpcy5ub3RlLm5hbWUp6pzBAx8KDGRpc3BsYXlfbmFtZQoHY29udGVudAoGbGFiZWxzInMKEURlbGV0ZU5vdGVSZXF1ZXN0EjkKBG5hbWUYASABKAlCK+BBAvpBHwodbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGW6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJIl4KE1VuZGVsZXRlTm90ZVJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBARIMCgRldGFnGAIgASgJIocCChBMaXN0Tm90ZXNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfEh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBARIOCgZmaWx0ZXIYAiABKAkSFAoMc2hvd19kZWxldGVkGAMgASgIEhAKCG9yZGVyX2J5GAQgASgJEh0KCXBhZ2Vfc2l6ZRgFIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAYgASgJOkuC8y0CCGSK8y06CgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUKDGRpc3BsYXlfbmFtZRIQY3JlYXRlX3RpbWUgZGVzY5LzLQMKASoiWgoRTGlzdE5vdGVzUmVzcG9uc2USLAoFbm90ZXMYASADKAsyHS5tYWxvbmF6LnRlc3QubGlicmFyeS52MS5Ob3RlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLvAQoSU2VhcmNoTm90ZXNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfEh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIA8gBARIaCgVxdWVyeRgCIAEoCUILukgIcgMYgALIAQESDgoGZmlsdGVyGAMgASgJEhQKDHNob3dfZGVsZXRlZBgEIAEoCBIdCglwYWdlX3NpemUYBSABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgGIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAcgASgIOg2C8y0CCGSS8y0DCgEqIo0BChNTZWFyY2hOb3Rlc1Jlc3BvbnNlEiwKBW5vdGVzGAEgAygLMh0ubWFsb25hei50ZXN0LmxpYnJhcnkudjEuTm90ZRIvCghzbmlwcGV0cxgCIAMoCzIdLm1hbG9uYXouYWlwLnYxLlNlYXJjaFNuaXBwZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAMgASgJIq4BChdCYXRjaENyZWF0ZU5vdGVzUmVxdWVzdBIyCgZwYXJlbnQYASABKAlCIvpBHxIdbGlicmFyeS50ZXN0Lm1hbG9uYXouY29tL05vdGUSXwoIcmVxdWVzdHMYAiADKAsyOi5tYWxvbmF6LnRlc3QubGlicmFyeS5saWJyYXJ5X3NlcnZpY2UudjEuQ3JlYXRlTm90ZVJlcXVlc3RCEeBBArpIC5IBBQgBEOgHyAEBIkgKGEJhdGNoQ3JlYXRlTm90ZXNSZXNwb25zZRIsCgVub3RlcxgBIAMoCzIdLm1hbG9uYXoudGVzdC5saWJyYXJ5LnYxLk5vdGUikAEKFEJhdGNoR2V0Tm90ZXNSZXF1ZXN0EjIKBnBhcmVudBgBIAEoCUIi+kEfEh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZRJECgVuYW1lcxgCIAMoCUI1+kEfCh1saWJyYXJ5LnRlc3QubWFsb25hei5jb20vTm90ZbpIEJIBDQgBEOgHGAEiBHICEAEiRQoVQmF0Y2hHZXROb3Rlc1Jlc3BvbnNlEiwKBW5vdGVzGAEgAygLMh0ubWFsb25hei50ZXN0LmxpYnJhcnkudjEuTm90ZUJCWkBnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90ZXN0L2xpYnJhcnkvbGlicmFyeV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip, file_malonaz_test_library_v1_note]);
 
 /**
  * Request message for LibraryService.CreateNote.
@@ -467,6 +469,170 @@ export const ListNotesResponseSchema: GenMessage<ListNotesResponse, {validType: 
   messageDesc(file_malonaz_test_library_library_service_v1_note, 6);
 
 /**
+ * Request message for LibraryService.SearchNotes.
+ *
+ * @generated from message malonaz.test.library.library_service.v1.SearchNotesRequest
+ */
+export type SearchNotesRequest = Message<"malonaz.test.library.library_service.v1.SearchNotesRequest"> & {
+  /**
+   * The parent to search notes under.
+   * Format: organizations/{organization}
+   * Format: organizations/{organization}/authors/{author}
+   * Format: organizations/{organization}/shelves/{shelf}
+   *
+   * @generated from field: string parent = 1;
+   */
+  parent: string;
+
+  /**
+   * The free-text search query. Results are ranked by relevance.
+   * Must contain at least one searchable term.
+   *
+   * @generated from field: string query = 2;
+   */
+  query: string;
+
+  /**
+   * An optional filter, ANDed with the query.
+   *
+   * @generated from field: string filter = 3;
+   */
+  filter: string;
+
+  /**
+   * If set to true, soft deleted resources will be shown.
+   *
+   * @generated from field: bool show_deleted = 4;
+   */
+  showDeleted: boolean;
+
+  /**
+   * Requested page size.
+   *
+   * @generated from field: int32 page_size = 5;
+   */
+  pageSize: number;
+
+  /**
+   * A page token, received from a previous `SearchNotes` call.
+   *
+   * @generated from field: string page_token = 6;
+   */
+  pageToken: string;
+
+  /**
+   * If true, highlighted snippets are computed and returned for each result.
+   *
+   * @generated from field: bool include_snippets = 7;
+   */
+  includeSnippets: boolean;
+};
+
+/**
+ * Request message for LibraryService.SearchNotes.
+ *
+ * @generated from message malonaz.test.library.library_service.v1.SearchNotesRequest
+ */
+export type SearchNotesRequestValid = Message<"malonaz.test.library.library_service.v1.SearchNotesRequest"> & {
+  /**
+   * The parent to search notes under.
+   * Format: organizations/{organization}
+   * Format: organizations/{organization}/authors/{author}
+   * Format: organizations/{organization}/shelves/{shelf}
+   *
+   * @generated from field: string parent = 1;
+   */
+  parent: string;
+
+  /**
+   * The free-text search query. Results are ranked by relevance.
+   * Must contain at least one searchable term.
+   *
+   * @generated from field: string query = 2;
+   */
+  query: string;
+
+  /**
+   * An optional filter, ANDed with the query.
+   *
+   * @generated from field: string filter = 3;
+   */
+  filter: string;
+
+  /**
+   * If set to true, soft deleted resources will be shown.
+   *
+   * @generated from field: bool show_deleted = 4;
+   */
+  showDeleted: boolean;
+
+  /**
+   * Requested page size.
+   *
+   * @generated from field: int32 page_size = 5;
+   */
+  pageSize: number;
+
+  /**
+   * A page token, received from a previous `SearchNotes` call.
+   *
+   * @generated from field: string page_token = 6;
+   */
+  pageToken: string;
+
+  /**
+   * If true, highlighted snippets are computed and returned for each result.
+   *
+   * @generated from field: bool include_snippets = 7;
+   */
+  includeSnippets: boolean;
+};
+
+/**
+ * Describes the message malonaz.test.library.library_service.v1.SearchNotesRequest.
+ * Use `create(SearchNotesRequestSchema)` to create a new message.
+ */
+export const SearchNotesRequestSchema: GenMessage<SearchNotesRequest, {validType: SearchNotesRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 7);
+
+/**
+ * Response message for LibraryService.SearchNotes.
+ *
+ * @generated from message malonaz.test.library.library_service.v1.SearchNotesResponse
+ */
+export type SearchNotesResponse = Message<"malonaz.test.library.library_service.v1.SearchNotesResponse"> & {
+  /**
+   * The notes matching the query, ranked by relevance.
+   *
+   * @generated from field: repeated malonaz.test.library.v1.Note notes = 1;
+   */
+  notes: Note[];
+
+  /**
+   * Highlighted snippets, index-aligned with `notes`.
+   *
+   * @generated from field: repeated malonaz.aip.v1.SearchSnippet snippets = 2;
+   */
+  snippets: SearchSnippet[];
+
+  /**
+   * A token to retrieve the next page.
+   *
+   * @generated from field: string next_page_token = 3;
+   */
+  nextPageToken: string;
+};
+
+export type SearchNotesResponseValid = SearchNotesResponse;
+
+/**
+ * Describes the message malonaz.test.library.library_service.v1.SearchNotesResponse.
+ * Use `create(SearchNotesResponseSchema)` to create a new message.
+ */
+export const SearchNotesResponseSchema: GenMessage<SearchNotesResponse, {validType: SearchNotesResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 8);
+
+/**
  * Request message for LibraryService.BatchCreateNotes.
  *
  * @generated from message malonaz.test.library.library_service.v1.BatchCreateNotesRequest
@@ -525,7 +691,7 @@ export type BatchCreateNotesRequestValid = Message<"malonaz.test.library.library
  * Use `create(BatchCreateNotesRequestSchema)` to create a new message.
  */
 export const BatchCreateNotesRequestSchema: GenMessage<BatchCreateNotesRequest, {validType: BatchCreateNotesRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_test_library_library_service_v1_note, 7);
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 9);
 
 /**
  * Response message for LibraryService.BatchCreateNotes.
@@ -548,7 +714,7 @@ export type BatchCreateNotesResponseValid = BatchCreateNotesResponse;
  * Use `create(BatchCreateNotesResponseSchema)` to create a new message.
  */
 export const BatchCreateNotesResponseSchema: GenMessage<BatchCreateNotesResponse, {validType: BatchCreateNotesResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_test_library_library_service_v1_note, 8);
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 10);
 
 /**
  * Request message for LibraryService.BatchGetNotes.
@@ -583,7 +749,7 @@ export type BatchGetNotesRequestValid = BatchGetNotesRequest;
  * Use `create(BatchGetNotesRequestSchema)` to create a new message.
  */
 export const BatchGetNotesRequestSchema: GenMessage<BatchGetNotesRequest, {validType: BatchGetNotesRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_test_library_library_service_v1_note, 9);
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 11);
 
 /**
  * Response message for LibraryService.BatchGetNotes.
@@ -606,5 +772,5 @@ export type BatchGetNotesResponseValid = BatchGetNotesResponse;
  * Use `create(BatchGetNotesResponseSchema)` to create a new message.
  */
 export const BatchGetNotesResponseSchema: GenMessage<BatchGetNotesResponse, {validType: BatchGetNotesResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_test_library_library_service_v1_note, 10);
+  messageDesc(file_malonaz_test_library_library_service_v1_note, 12);
 

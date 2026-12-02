@@ -425,3 +425,91 @@ func (s *Store) ListNotes(ctx context.Context, organizationId, authorId, shelfId
 	}
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Note])
 }
+
+// NoteSearchDocumentExpression is the SQL expression composing the resource's
+// tsvector search document. The "search_document" column must be declared in migrations as:
+//
+//	search_document tsvector GENERATED ALWAYS AS (<expression>) STORED
+const NoteSearchDocumentExpression = `setweight(to_tsvector('english', coalesce(display_name, '')), 'A') || setweight(to_tsvector('english', coalesce(content, '')), 'B')`
+
+type noteSearchRow struct {
+	model.Note
+	Snippet0 *string `db:"__snippet_0"`
+	Snippet1 *string `db:"__snippet_1"`
+}
+
+func (s *Store) SearchNotes(ctx context.Context, organizationId, authorId, shelfId string, showDeleted bool, includeSnippets bool, tsQuery, whereClause, paginationClause string, columns []string, params ...any) ([]*model.Note, []map[string]string, error) {
+	if columns == nil {
+		columns = NotePostgresColumns
+	}
+
+	if organizationId != "-" && organizationId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("note.organization_id = $%d", len(params)+1))
+		params = append(params, organizationId)
+	}
+	if authorId == "-" {
+		whereClause = postgres.AddToWhereClause(whereClause, "note.author_id IS NOT NULL")
+	} else if authorId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("note.author_id = $%d", len(params)+1))
+		params = append(params, authorId)
+	} else {
+		whereClause = postgres.AddToWhereClause(whereClause, "note.author_id IS NULL")
+	}
+	if shelfId == "-" {
+		whereClause = postgres.AddToWhereClause(whereClause, "note.shelf_id IS NOT NULL")
+	} else if shelfId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("note.shelf_id = $%d", len(params)+1))
+		params = append(params, shelfId)
+	} else {
+		whereClause = postgres.AddToWhereClause(whereClause, "note.shelf_id IS NULL")
+	}
+
+	if !showDeleted {
+		whereClause = postgres.AddToWhereClause(whereClause, "note.delete_time IS NULL")
+	}
+
+	var snippetColumns []string
+	orderByClause := "ORDER BY note.create_time DESC"
+	if tsQuery != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("note.search_document @@ to_tsquery('english', $%d)", len(params)+1))
+		orderByClause = fmt.Sprintf("ORDER BY ts_rank(note.search_document, to_tsquery('english', $%d)) DESC, note.create_time DESC", len(params)+1)
+		if includeSnippets {
+			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('english', coalesce(note.display_name, ''), to_tsquery('english', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_0`, len(params)+1))
+			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('english', coalesce(note.content, ''), to_tsquery('english', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_1`, len(params)+1))
+		}
+		params = append(params, tsQuery)
+	}
+
+	selectColumns := postgres.QualifyColumns(columns, "note")
+	for _, snippetColumn := range snippetColumns {
+		selectColumns += "," + snippetColumn
+	}
+	query := "SELECT " + selectColumns + " FROM library.note" + " " + whereClause + " " + orderByClause + " " + paginationClause
+
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
+		return nil, nil, fmt.Errorf("selecting notes: %w", err)
+	}
+	searchRows, err := v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[noteSearchRow])
+	if err != nil {
+		return nil, nil, fmt.Errorf("collecting rows: %w", err)
+	}
+	notes := make([]*model.Note, 0, len(searchRows))
+	var snippets []map[string]string
+	for _, searchRow := range searchRows {
+		row := searchRow.Note
+		notes = append(notes, &row)
+		if !includeSnippets {
+			continue
+		}
+		snippet := map[string]string{}
+		if searchRow.Snippet0 != nil && strings.Contains(*searchRow.Snippet0, "**") {
+			snippet["display_name"] = *searchRow.Snippet0
+		}
+		if searchRow.Snippet1 != nil && strings.Contains(*searchRow.Snippet1, "**") {
+			snippet["content"] = *searchRow.Snippet1
+		}
+		snippets = append(snippets, snippet)
+	}
+	return notes, snippets, nil
+}

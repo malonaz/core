@@ -2459,6 +2459,7 @@ type libraryService_NoteStore interface {
 	GetNote(ctx context.Context, organizationId, authorId, shelfId, noteId string) (*model.Note, error)
 	BatchGetNotes(ctx context.Context, organizationIds []string, authorIds []string, shelfIds []string, noteIds []string) ([]*model.Note, error)
 	ListNotes(ctx context.Context, organizationId, authorId, shelfId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Note, error)
+	SearchNotes(ctx context.Context, organizationId, authorId, shelfId string, showDeleted bool, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Note, []map[string]string, error)
 }
 
 type libraryService_NoteServer struct {
@@ -2847,6 +2848,84 @@ func (s *libraryService_NoteServer) ListNotes(ctx context.Context, request *v12.
 	// Create and return response.
 	return &v12.ListNotesResponse{
 		Notes:         notes,
+		NextPageToken: nextPageToken,
+	}, nil
+}
+
+var searchNotesRequestParser = aip.MustNewSearchRequestParser[*v12.SearchNotesRequest, *v14.Note](aip.WithFQN())
+
+func (s *libraryService_NoteServer) SearchNotes(ctx context.Context, request *v12.SearchNotesRequest) (*v12.SearchNotesResponse, error) {
+	// Parse parent names
+	var organizationId, authorId, shelfId string
+	switch {
+	case resourcename.Match("organizations/{organization}/authors/{author}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/authors/{author}", &organizationId, &authorId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	case resourcename.Match("organizations/{organization}/shelves/{shelf}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/shelves/{shelf}", &organizationId, &shelfId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	case resourcename.Match("organizations/{organization}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := searchNotesRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbNotes, dbSnippets, err := s.store.SearchNotes(ctx, organizationId, authorId, shelfId, request.ShowDeleted, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "searching notes").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbNotes))
+	if nextPageToken != "" {
+		dbNotes = dbNotes[:len(dbNotes)-1]
+		if len(dbSnippets) > 0 {
+			dbSnippets = dbSnippets[:len(dbSnippets)-1]
+		}
+	}
+
+	var snippets []*v15.SearchSnippet
+	if request.IncludeSnippets {
+		snippets = make([]*v15.SearchSnippet, len(dbNotes))
+		for i := range snippets {
+			snippet := &v15.SearchSnippet{}
+			if dbSnippets != nil {
+				if match, ok := dbSnippets[i]["display_name"]; ok {
+					snippet.Matches = append(snippet.Matches, &v15.SearchSnippetMatch{Path: "display_name", Match: match})
+				}
+				if match, ok := dbSnippets[i]["content"]; ok {
+					snippet.Matches = append(snippet.Matches, &v15.SearchSnippetMatch{Path: "content", Match: match})
+				}
+			}
+			snippets[i] = snippet
+		}
+	}
+
+	// Convert back to proto.
+	notes := make([]*v14.Note, 0, len(dbNotes))
+	for _, dbNote := range dbNotes {
+		note, err := dbNote.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Note to Note: %v", err).Err()
+		}
+		notes = append(notes, note)
+	}
+
+	// Create and return response.
+	return &v12.SearchNotesResponse{
+		Notes:         notes,
+		Snippets:      snippets,
 		NextPageToken: nextPageToken,
 	}, nil
 }

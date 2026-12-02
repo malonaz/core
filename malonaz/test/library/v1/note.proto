@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
 
 option go_package = "github.com/malonaz/core/genproto/test/library/v1";
@@ -21,6 +22,20 @@ message Note {
     plural: "notes"
   };
   option (malonaz.codegen.model.v1.model_opts) = {schema_name: "library"};
+  option (malonaz.codegen.aip.v1.search) = {
+    fields: [
+      {
+        path: "display_name"
+        weight: WEIGHT_A
+      },
+      {
+        path: "content"
+        weight: WEIGHT_B
+      }
+    ]
+    // Prose: stemmed, so "freezing" finds "freeze".
+    text_search_config: "english"
+  };
 
   // The resource name of the note.
   // Format: organizations/{organization}/authors/{author}/notes/{note}

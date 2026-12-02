@@ -215,6 +215,10 @@ class LibraryServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def SearchNotes(self, stream: 'grpclib.server.Stream[malonaz.test.library.library_service.v1.note_pb2.SearchNotesRequest, malonaz.test.library.library_service.v1.note_pb2.SearchNotesResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def BatchCreateNotes(self, stream: 'grpclib.server.Stream[malonaz.test.library.library_service.v1.note_pb2.BatchCreateNotesRequest, malonaz.test.library.library_service.v1.note_pb2.BatchCreateNotesResponse]') -> None:
         pass
 
@@ -519,6 +523,12 @@ class LibraryServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.test.library.library_service.v1.note_pb2.ListNotesRequest,
                 malonaz.test.library.library_service.v1.note_pb2.ListNotesResponse,
+            ),
+            '/malonaz.test.library.library_service.v1.LibraryService/SearchNotes': grpclib.const.Handler(
+                self.SearchNotes,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.test.library.library_service.v1.note_pb2.SearchNotesRequest,
+                malonaz.test.library.library_service.v1.note_pb2.SearchNotesResponse,
             ),
             '/malonaz.test.library.library_service.v1.LibraryService/BatchCreateNotes': grpclib.const.Handler(
                 self.BatchCreateNotes,
@@ -849,6 +859,12 @@ class LibraryServiceStub:
             '/malonaz.test.library.library_service.v1.LibraryService/ListNotes',
             malonaz.test.library.library_service.v1.note_pb2.ListNotesRequest,
             malonaz.test.library.library_service.v1.note_pb2.ListNotesResponse,
+        )
+        self.SearchNotes = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.test.library.library_service.v1.LibraryService/SearchNotes',
+            malonaz.test.library.library_service.v1.note_pb2.SearchNotesRequest,
+            malonaz.test.library.library_service.v1.note_pb2.SearchNotesResponse,
         )
         self.BatchCreateNotes = grpclib.client.UnaryUnaryMethod(
             channel,

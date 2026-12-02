@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v11 "github.com/malonaz/core/genproto/aip/v1"
 	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	v1 "github.com/malonaz/core/genproto/test/library/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -697,6 +698,252 @@ func (b0 ListNotesResponse_builder) Build() *ListNotesResponse {
 	return m0
 }
 
+// Request message for LibraryService.SearchNotes.
+type SearchNotesRequest struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Parent          string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
+	xxx_hidden_Query           string                 `protobuf:"bytes,2,opt,name=query,proto3"`
+	xxx_hidden_Filter          string                 `protobuf:"bytes,3,opt,name=filter,proto3"`
+	xxx_hidden_ShowDeleted     bool                   `protobuf:"varint,4,opt,name=show_deleted,json=showDeleted,proto3"`
+	xxx_hidden_PageSize        int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3"`
+	xxx_hidden_PageToken       string                 `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3"`
+	xxx_hidden_IncludeSnippets bool                   `protobuf:"varint,7,opt,name=include_snippets,json=includeSnippets,proto3"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *SearchNotesRequest) Reset() {
+	*x = SearchNotesRequest{}
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchNotesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchNotesRequest) ProtoMessage() {}
+
+func (x *SearchNotesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SearchNotesRequest) GetParent() string {
+	if x != nil {
+		return x.xxx_hidden_Parent
+	}
+	return ""
+}
+
+func (x *SearchNotesRequest) GetQuery() string {
+	if x != nil {
+		return x.xxx_hidden_Query
+	}
+	return ""
+}
+
+func (x *SearchNotesRequest) GetFilter() string {
+	if x != nil {
+		return x.xxx_hidden_Filter
+	}
+	return ""
+}
+
+func (x *SearchNotesRequest) GetShowDeleted() bool {
+	if x != nil {
+		return x.xxx_hidden_ShowDeleted
+	}
+	return false
+}
+
+func (x *SearchNotesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.xxx_hidden_PageSize
+	}
+	return 0
+}
+
+func (x *SearchNotesRequest) GetPageToken() string {
+	if x != nil {
+		return x.xxx_hidden_PageToken
+	}
+	return ""
+}
+
+func (x *SearchNotesRequest) GetIncludeSnippets() bool {
+	if x != nil {
+		return x.xxx_hidden_IncludeSnippets
+	}
+	return false
+}
+
+func (x *SearchNotesRequest) SetParent(v string) {
+	x.xxx_hidden_Parent = v
+}
+
+func (x *SearchNotesRequest) SetQuery(v string) {
+	x.xxx_hidden_Query = v
+}
+
+func (x *SearchNotesRequest) SetFilter(v string) {
+	x.xxx_hidden_Filter = v
+}
+
+func (x *SearchNotesRequest) SetShowDeleted(v bool) {
+	x.xxx_hidden_ShowDeleted = v
+}
+
+func (x *SearchNotesRequest) SetPageSize(v int32) {
+	x.xxx_hidden_PageSize = v
+}
+
+func (x *SearchNotesRequest) SetPageToken(v string) {
+	x.xxx_hidden_PageToken = v
+}
+
+func (x *SearchNotesRequest) SetIncludeSnippets(v bool) {
+	x.xxx_hidden_IncludeSnippets = v
+}
+
+type SearchNotesRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The parent to search notes under.
+	// Format: organizations/{organization}
+	// Format: organizations/{organization}/authors/{author}
+	// Format: organizations/{organization}/shelves/{shelf}
+	Parent string
+	// The free-text search query. Results are ranked by relevance.
+	// Must contain at least one searchable term.
+	Query string
+	// An optional filter, ANDed with the query.
+	Filter string
+	// If set to true, soft deleted resources will be shown.
+	ShowDeleted bool
+	// Requested page size.
+	PageSize int32
+	// A page token, received from a previous `SearchNotes` call.
+	PageToken string
+	// If true, highlighted snippets are computed and returned for each result.
+	IncludeSnippets bool
+}
+
+func (b0 SearchNotesRequest_builder) Build() *SearchNotesRequest {
+	m0 := &SearchNotesRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Parent = b.Parent
+	x.xxx_hidden_Query = b.Query
+	x.xxx_hidden_Filter = b.Filter
+	x.xxx_hidden_ShowDeleted = b.ShowDeleted
+	x.xxx_hidden_PageSize = b.PageSize
+	x.xxx_hidden_PageToken = b.PageToken
+	x.xxx_hidden_IncludeSnippets = b.IncludeSnippets
+	return m0
+}
+
+// Response message for LibraryService.SearchNotes.
+type SearchNotesResponse struct {
+	state                    protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Notes         *[]*v1.Note            `protobuf:"bytes,1,rep,name=notes,proto3"`
+	xxx_hidden_Snippets      *[]*v11.SearchSnippet  `protobuf:"bytes,2,rep,name=snippets,proto3"`
+	xxx_hidden_NextPageToken string                 `protobuf:"bytes,3,opt,name=next_page_token,json=nextPageToken,proto3"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *SearchNotesResponse) Reset() {
+	*x = SearchNotesResponse{}
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchNotesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchNotesResponse) ProtoMessage() {}
+
+func (x *SearchNotesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SearchNotesResponse) GetNotes() []*v1.Note {
+	if x != nil {
+		if x.xxx_hidden_Notes != nil {
+			return *x.xxx_hidden_Notes
+		}
+	}
+	return nil
+}
+
+func (x *SearchNotesResponse) GetSnippets() []*v11.SearchSnippet {
+	if x != nil {
+		if x.xxx_hidden_Snippets != nil {
+			return *x.xxx_hidden_Snippets
+		}
+	}
+	return nil
+}
+
+func (x *SearchNotesResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.xxx_hidden_NextPageToken
+	}
+	return ""
+}
+
+func (x *SearchNotesResponse) SetNotes(v []*v1.Note) {
+	x.xxx_hidden_Notes = &v
+}
+
+func (x *SearchNotesResponse) SetSnippets(v []*v11.SearchSnippet) {
+	x.xxx_hidden_Snippets = &v
+}
+
+func (x *SearchNotesResponse) SetNextPageToken(v string) {
+	x.xxx_hidden_NextPageToken = v
+}
+
+type SearchNotesResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The notes matching the query, ranked by relevance.
+	Notes []*v1.Note
+	// Highlighted snippets, index-aligned with `notes`.
+	Snippets []*v11.SearchSnippet
+	// A token to retrieve the next page.
+	NextPageToken string
+}
+
+func (b0 SearchNotesResponse_builder) Build() *SearchNotesResponse {
+	m0 := &SearchNotesResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Notes = &b.Notes
+	x.xxx_hidden_Snippets = &b.Snippets
+	x.xxx_hidden_NextPageToken = b.NextPageToken
+	return m0
+}
+
 // Request message for LibraryService.BatchCreateNotes.
 type BatchCreateNotesRequest struct {
 	state               protoimpl.MessageState `protogen:"opaque.v1"`
@@ -708,7 +955,7 @@ type BatchCreateNotesRequest struct {
 
 func (x *BatchCreateNotesRequest) Reset() {
 	*x = BatchCreateNotesRequest{}
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[7]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -720,7 +967,7 @@ func (x *BatchCreateNotesRequest) String() string {
 func (*BatchCreateNotesRequest) ProtoMessage() {}
 
 func (x *BatchCreateNotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[7]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +1036,7 @@ type BatchCreateNotesResponse struct {
 
 func (x *BatchCreateNotesResponse) Reset() {
 	*x = BatchCreateNotesResponse{}
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[8]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -801,7 +1048,7 @@ func (x *BatchCreateNotesResponse) String() string {
 func (*BatchCreateNotesResponse) ProtoMessage() {}
 
 func (x *BatchCreateNotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[8]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,7 +1098,7 @@ type BatchGetNotesRequest struct {
 
 func (x *BatchGetNotesRequest) Reset() {
 	*x = BatchGetNotesRequest{}
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[9]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +1110,7 @@ func (x *BatchGetNotesRequest) String() string {
 func (*BatchGetNotesRequest) ProtoMessage() {}
 
 func (x *BatchGetNotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[9]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -929,7 +1176,7 @@ type BatchGetNotesResponse struct {
 
 func (x *BatchGetNotesResponse) Reset() {
 	*x = BatchGetNotesResponse{}
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[10]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -941,7 +1188,7 @@ func (x *BatchGetNotesResponse) String() string {
 func (*BatchGetNotesResponse) ProtoMessage() {}
 
 func (x *BatchGetNotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[10]
+	mi := &file_malonaz_test_library_library_service_v1_note_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1231,7 @@ var File_malonaz_test_library_library_service_v1_note_proto protoreflect.FileDes
 
 const file_malonaz_test_library_library_service_v1_note_proto_rawDesc = "" +
 	"\n" +
-	"2malonaz/test/library/library_service/v1/note.proto\x12'malonaz.test.library.library_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/test/library/v1/note.proto\"\xa4\x02\n" +
+	"2malonaz/test/library/library_service/v1/note.proto\x12'malonaz.test.library.library_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x18malonaz/aip/v1/aip.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/test/library/v1/note.proto\"\xa4\x02\n" +
 	"\x11CreateNoteRequest\x12C\n" +
 	"\x06parent\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\x12\x1dlibrary.test.malonaz.com/Note\xbaH\x03\xc8\x01\x01R\x06parent\x12>\n" +
 	"\anote_id\x18\x02 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\x06noteId\x129\n" +
@@ -1027,7 +1274,22 @@ const file_malonaz_test_library_library_service_v1_note_proto_rawDesc = "" +
 	"\x01*\"p\n" +
 	"\x11ListNotesResponse\x123\n" +
 	"\x05notes\x18\x01 \x03(\v2\x1d.malonaz.test.library.v1.NoteR\x05notes\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xc0\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb9\x02\n" +
+	"\x12SearchNotesRequest\x12C\n" +
+	"\x06parent\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\x12\x1dlibrary.test.malonaz.com/Note\xbaH\x03\xc8\x01\x01R\x06parent\x12!\n" +
+	"\x05query\x18\x02 \x01(\tB\v\xbaH\b\xc8\x01\x01r\x03\x18\x80\x02R\x05query\x12\x16\n" +
+	"\x06filter\x18\x03 \x01(\tR\x06filter\x12!\n" +
+	"\fshow_deleted\x18\x04 \x01(\bR\vshowDeleted\x12'\n" +
+	"\tpage_size\x18\x05 \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\xe8\a(\x00R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x06 \x01(\tR\tpageToken\x12)\n" +
+	"\x10include_snippets\x18\a \x01(\bR\x0fincludeSnippets:\r\x82\xf3-\x02\bd\x92\xf3-\x03\n" +
+	"\x01*\"\xad\x01\n" +
+	"\x13SearchNotesResponse\x123\n" +
+	"\x05notes\x18\x01 \x03(\v2\x1d.malonaz.test.library.v1.NoteR\x05notes\x129\n" +
+	"\bsnippets\x18\x02 \x03(\v2\x1d.malonaz.aip.v1.SearchSnippetR\bsnippets\x12&\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"\xc0\x01\n" +
 	"\x17BatchCreateNotesRequest\x12:\n" +
 	"\x06parent\x18\x01 \x01(\tB\"\xfaA\x1f\x12\x1dlibrary.test.malonaz.com/NoteR\x06parent\x12i\n" +
 	"\brequests\x18\x02 \x03(\v2:.malonaz.test.library.library_service.v1.CreateNoteRequestB\x11\xe0A\x02\xbaH\v\xc8\x01\x01\x92\x01\x05\b\x01\x10\xe8\aR\brequests\"O\n" +
@@ -1040,7 +1302,7 @@ const file_malonaz_test_library_library_service_v1_note_proto_rawDesc = "" +
 	"\x15BatchGetNotesResponse\x123\n" +
 	"\x05notes\x18\x01 \x03(\v2\x1d.malonaz.test.library.v1.NoteR\x05notesBBZ@github.com/malonaz/core/genproto/test/library/library_service/v1b\x06proto3"
 
-var file_malonaz_test_library_library_service_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_malonaz_test_library_library_service_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_malonaz_test_library_library_service_v1_note_proto_goTypes = []any{
 	(*CreateNoteRequest)(nil),        // 0: malonaz.test.library.library_service.v1.CreateNoteRequest
 	(*GetNoteRequest)(nil),           // 1: malonaz.test.library.library_service.v1.GetNoteRequest
@@ -1049,26 +1311,31 @@ var file_malonaz_test_library_library_service_v1_note_proto_goTypes = []any{
 	(*UndeleteNoteRequest)(nil),      // 4: malonaz.test.library.library_service.v1.UndeleteNoteRequest
 	(*ListNotesRequest)(nil),         // 5: malonaz.test.library.library_service.v1.ListNotesRequest
 	(*ListNotesResponse)(nil),        // 6: malonaz.test.library.library_service.v1.ListNotesResponse
-	(*BatchCreateNotesRequest)(nil),  // 7: malonaz.test.library.library_service.v1.BatchCreateNotesRequest
-	(*BatchCreateNotesResponse)(nil), // 8: malonaz.test.library.library_service.v1.BatchCreateNotesResponse
-	(*BatchGetNotesRequest)(nil),     // 9: malonaz.test.library.library_service.v1.BatchGetNotesRequest
-	(*BatchGetNotesResponse)(nil),    // 10: malonaz.test.library.library_service.v1.BatchGetNotesResponse
-	(*v1.Note)(nil),                  // 11: malonaz.test.library.v1.Note
-	(*fieldmaskpb.FieldMask)(nil),    // 12: google.protobuf.FieldMask
+	(*SearchNotesRequest)(nil),       // 7: malonaz.test.library.library_service.v1.SearchNotesRequest
+	(*SearchNotesResponse)(nil),      // 8: malonaz.test.library.library_service.v1.SearchNotesResponse
+	(*BatchCreateNotesRequest)(nil),  // 9: malonaz.test.library.library_service.v1.BatchCreateNotesRequest
+	(*BatchCreateNotesResponse)(nil), // 10: malonaz.test.library.library_service.v1.BatchCreateNotesResponse
+	(*BatchGetNotesRequest)(nil),     // 11: malonaz.test.library.library_service.v1.BatchGetNotesRequest
+	(*BatchGetNotesResponse)(nil),    // 12: malonaz.test.library.library_service.v1.BatchGetNotesResponse
+	(*v1.Note)(nil),                  // 13: malonaz.test.library.v1.Note
+	(*fieldmaskpb.FieldMask)(nil),    // 14: google.protobuf.FieldMask
+	(*v11.SearchSnippet)(nil),        // 15: malonaz.aip.v1.SearchSnippet
 }
 var file_malonaz_test_library_library_service_v1_note_proto_depIdxs = []int32{
-	11, // 0: malonaz.test.library.library_service.v1.CreateNoteRequest.note:type_name -> malonaz.test.library.v1.Note
-	11, // 1: malonaz.test.library.library_service.v1.UpdateNoteRequest.note:type_name -> malonaz.test.library.v1.Note
-	12, // 2: malonaz.test.library.library_service.v1.UpdateNoteRequest.update_mask:type_name -> google.protobuf.FieldMask
-	11, // 3: malonaz.test.library.library_service.v1.ListNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
-	0,  // 4: malonaz.test.library.library_service.v1.BatchCreateNotesRequest.requests:type_name -> malonaz.test.library.library_service.v1.CreateNoteRequest
-	11, // 5: malonaz.test.library.library_service.v1.BatchCreateNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
-	11, // 6: malonaz.test.library.library_service.v1.BatchGetNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	13, // 0: malonaz.test.library.library_service.v1.CreateNoteRequest.note:type_name -> malonaz.test.library.v1.Note
+	13, // 1: malonaz.test.library.library_service.v1.UpdateNoteRequest.note:type_name -> malonaz.test.library.v1.Note
+	14, // 2: malonaz.test.library.library_service.v1.UpdateNoteRequest.update_mask:type_name -> google.protobuf.FieldMask
+	13, // 3: malonaz.test.library.library_service.v1.ListNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
+	13, // 4: malonaz.test.library.library_service.v1.SearchNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
+	15, // 5: malonaz.test.library.library_service.v1.SearchNotesResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	0,  // 6: malonaz.test.library.library_service.v1.BatchCreateNotesRequest.requests:type_name -> malonaz.test.library.library_service.v1.CreateNoteRequest
+	13, // 7: malonaz.test.library.library_service.v1.BatchCreateNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
+	13, // 8: malonaz.test.library.library_service.v1.BatchGetNotesResponse.notes:type_name -> malonaz.test.library.v1.Note
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_test_library_library_service_v1_note_proto_init() }
@@ -1082,7 +1349,7 @@ func file_malonaz_test_library_library_service_v1_note_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_test_library_library_service_v1_note_proto_rawDesc), len(file_malonaz_test_library_library_service_v1_note_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

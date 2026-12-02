@@ -59,8 +59,7 @@ func (p *ParsedSearchRequest) GetQuery() string {
 }
 
 // GetTSQuery returns the postgres tsquery expression derived from the raw
-// query, with prefix matching on every token. Returns "" when the query
-// holds no indexable token.
+// query (BuildPrefixTSQuery). Returns "" when the query holds no indexable token.
 func (p *ParsedSearchRequest) GetTSQuery() string {
 	return BuildPrefixTSQuery(p.query)
 }

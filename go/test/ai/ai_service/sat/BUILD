@@ -5,13 +5,17 @@ go_test(
         "decision_test.go",
         "generate_message_test.go",
         "sat_test.go",
+        "search_test.go",
         "stats_test.go",
     ],
     data = [
         "//cmd/ai-service",
         "//cmd/postgres-migrator",
         "//go/ai/migrations",
+        "//third_party/misc/postgres",
     ],
+    # Core's distribution, which ships btree_gin, rather than the host's postgres.
+    env = {"POSTGRES_BINARY_DIR": "third_party/misc/postgres/postgres/bin"},
     test_outputs = ["sat.log"],
     deps = [
         "//go/ai",

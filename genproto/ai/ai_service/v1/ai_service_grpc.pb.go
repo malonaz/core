@@ -44,6 +44,7 @@ const (
 	AiService_DeleteMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/DeleteMessage"
 	AiService_UndeleteMessage_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/UndeleteMessage"
 	AiService_ListMessages_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/ListMessages"
+	AiService_SearchMessages_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/SearchMessages"
 	AiService_BatchGetMessages_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/BatchGetMessages"
 	AiService_GenerateMessage_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/GenerateMessage"
 	AiService_StreamGenerateMessage_FullMethodName = "/malonaz.ai.ai_service.v1.AiService/StreamGenerateMessage"
@@ -217,6 +218,10 @@ type AiServiceClient interface {
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListMessages(ctx context.Context, in *ListMessagesRequest, opts ...grpc.CallOption) (*ListMessagesResponse, error)
+	// Search messages by the text of their text blocks.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SearchMessages(ctx context.Context, in *SearchMessagesRequest, opts ...grpc.CallOption) (*SearchMessagesResponse, error)
 	// Get multiple messages in a single request.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
@@ -553,6 +558,16 @@ func (c *aiServiceClient) ListMessages(ctx context.Context, in *ListMessagesRequ
 	return out, nil
 }
 
+func (c *aiServiceClient) SearchMessages(ctx context.Context, in *SearchMessagesRequest, opts ...grpc.CallOption) (*SearchMessagesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchMessagesResponse)
+	err := c.cc.Invoke(ctx, AiService_SearchMessages_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *aiServiceClient) BatchGetMessages(ctx context.Context, in *BatchGetMessagesRequest, opts ...grpc.CallOption) (*BatchGetMessagesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BatchGetMessagesResponse)
@@ -861,6 +876,10 @@ type AiServiceServer interface {
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListMessages(context.Context, *ListMessagesRequest) (*ListMessagesResponse, error)
+	// Search messages by the text of their text blocks.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SearchMessages(context.Context, *SearchMessagesRequest) (*SearchMessagesResponse, error)
 	// Get multiple messages in a single request.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
@@ -1012,6 +1031,9 @@ func (UnimplementedAiServiceServer) UndeleteMessage(context.Context, *UndeleteMe
 }
 func (UnimplementedAiServiceServer) ListMessages(context.Context, *ListMessagesRequest) (*ListMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMessages not implemented")
+}
+func (UnimplementedAiServiceServer) SearchMessages(context.Context, *SearchMessagesRequest) (*SearchMessagesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchMessages not implemented")
 }
 func (UnimplementedAiServiceServer) BatchGetMessages(context.Context, *BatchGetMessagesRequest) (*BatchGetMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchGetMessages not implemented")
@@ -1475,6 +1497,24 @@ func _AiService_ListMessages_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AiService_SearchMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchMessagesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).SearchMessages(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_SearchMessages_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).SearchMessages(ctx, req.(*SearchMessagesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AiService_BatchGetMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(BatchGetMessagesRequest)
 	if err := dec(in); err != nil {
@@ -1785,6 +1825,10 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMessages",
 			Handler:    _AiService_ListMessages_Handler,
+		},
+		{
+			MethodName: "SearchMessages",
+			Handler:    _AiService_SearchMessages_Handler,
 		},
 		{
 			MethodName: "BatchGetMessages",

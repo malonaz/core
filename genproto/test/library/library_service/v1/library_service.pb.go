@@ -34,7 +34,7 @@ var File_malonaz_test_library_library_service_v1_library_service_proto protorefl
 
 const file_malonaz_test_library_library_service_v1_library_service_proto_rawDesc = "" +
 	"\n" +
-	"=malonaz/test/library/library_service/v1/library_service.proto\x12'malonaz.test.library.library_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#google/longrunning/operations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a*malonaz/canonicalize/v1/canonicalize.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a4malonaz/test/library/library_service/v1/author.proto\x1a<malonaz/test/library/library_service/v1/author_profile.proto\x1a2malonaz/test/library/library_service/v1/book.proto\x1a9malonaz/test/library/library_service/v1/book_review.proto\x1a2malonaz/test/library/library_service/v1/case.proto\x1a<malonaz/test/library/library_service/v1/library_config.proto\x1a2malonaz/test/library/library_service/v1/note.proto\x1a3malonaz/test/library/library_service/v1/shelf.proto\x1a$malonaz/test/library/v1/author.proto\x1a,malonaz/test/library/v1/author_profile.proto\x1a\"malonaz/test/library/v1/book.proto\x1a)malonaz/test/library/v1/book_review.proto\x1a\"malonaz/test/library/v1/case.proto\x1a,malonaz/test/library/v1/library_config.proto\x1a\"malonaz/test/library/v1/note.proto\x1a#malonaz/test/library/v1/shelf.proto2\xcfl\n" +
+	"=malonaz/test/library/library_service/v1/library_service.proto\x12'malonaz.test.library.library_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#google/longrunning/operations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a*malonaz/canonicalize/v1/canonicalize.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a4malonaz/test/library/library_service/v1/author.proto\x1a<malonaz/test/library/library_service/v1/author_profile.proto\x1a2malonaz/test/library/library_service/v1/book.proto\x1a9malonaz/test/library/library_service/v1/book_review.proto\x1a2malonaz/test/library/library_service/v1/case.proto\x1a<malonaz/test/library/library_service/v1/library_config.proto\x1a2malonaz/test/library/library_service/v1/note.proto\x1a3malonaz/test/library/library_service/v1/shelf.proto\x1a$malonaz/test/library/v1/author.proto\x1a,malonaz/test/library/v1/author_profile.proto\x1a\"malonaz/test/library/v1/book.proto\x1a)malonaz/test/library/v1/book_review.proto\x1a\"malonaz/test/library/v1/case.proto\x1a,malonaz/test/library/v1/library_config.proto\x1a\"malonaz/test/library/v1/note.proto\x1a#malonaz/test/library/v1/shelf.proto2\xafo\n" +
 	"\x0eLibraryService\x12\xd8\x01\n" +
 	"\fCreateAuthor\x12<.malonaz.test.library.library_service.v1.CreateAuthorRequest\x1a\x1f.malonaz.test.library.v1.Author\"i\xdaA\rparent,author´-!\n" +
 	"\x1flibrary.test.malonaz.com/Author\x82\xd3\xe4\x93\x02.:\x06author\"$/v1/{parent=organizations/*}/authors\x12\xc1\x01\n" +
@@ -143,7 +143,9 @@ const file_malonaz_test_library_library_service_v1_library_service_proto_rawDesc
 	"\fUndeleteNote\x12<.malonaz.test.library.library_service.v1.UndeleteNoteRequest\x1a\x1d.malonaz.test.library.v1.Note\"\xd9\x01\xdaA\x04name´-\x1f\n" +
 	"\x1dlibrary.test.malonaz.com/Note\x82\xd3\xe4\x93\x02\xa8\x01:\x01*Z::\x01*\"5/v1/{name=organizations/*/authors/*/notes/*}:undeleteZ::\x01*\"5/v1/{name=organizations/*/shelves/*/notes/*}:undelete\"+/v1/{name=organizations/*/notes/*}:undelete\x12\xbc\x02\n" +
 	"\tListNotes\x129.malonaz.test.library.library_service.v1.ListNotesRequest\x1a:.malonaz.test.library.library_service.v1.ListNotesResponse\"\xb7\x01\xdaA\x06parent´-\x1f\n" +
-	"\x1dlibrary.test.malonaz.com/Note\x82\xd3\xe4\x93\x02\x84\x01Z.\x12,/v1/{parent=organizations/*/authors/*}/notesZ.\x12,/v1/{parent=organizations/*/shelves/*}/notes\x12\"/v1/{parent=organizations/*}/notes\x12\x87\x03\n" +
+	"\x1dlibrary.test.malonaz.com/Note\x82\xd3\xe4\x93\x02\x84\x01Z.\x12,/v1/{parent=organizations/*/authors/*}/notesZ.\x12,/v1/{parent=organizations/*/shelves/*}/notes\x12\"/v1/{parent=organizations/*}/notes\x12\xdd\x02\n" +
+	"\vSearchNotes\x12;.malonaz.test.library.library_service.v1.SearchNotesRequest\x1a<.malonaz.test.library.library_service.v1.SearchNotesResponse\"\xd2\x01\xdaA\fparent,query´-\x1f\n" +
+	"\x1dlibrary.test.malonaz.com/Note\x82\xd3\xe4\x93\x02\x99\x01Z5\x123/v1/{parent=organizations/*/authors/*}/notes:searchZ5\x123/v1/{parent=organizations/*/shelves/*}/notes:search\x12)/v1/{parent=organizations/*}/notes:search\x12\x87\x03\n" +
 	"\x10BatchCreateNotes\x12@.malonaz.test.library.library_service.v1.BatchCreateNotesRequest\x1aA.malonaz.test.library.library_service.v1.BatchCreateNotesResponse\"\xed\x01\xdaA\x0fparent,requests´-\x1f\n" +
 	"\x1dlibrary.test.malonaz.com/Note\x82\xd3\xe4\x93\x02\xb1\x01:\x01*Z=:\x01*\"8/v1/{parent=organizations/*/authors/*}/notes:batchCreateZ=:\x01*\"8/v1/{parent=organizations/*/shelves/*}/notes:batchCreate\"./v1/{parent=organizations/*}/notes:batchCreate\x12\xe9\x02\n" +
 	"\rBatchGetNotes\x12=.malonaz.test.library.library_service.v1.BatchGetNotesRequest\x1a>.malonaz.test.library.library_service.v1.BatchGetNotesResponse\"\xd8\x01\xdaA\fparent,names´-\x1f\n" +
@@ -216,47 +218,49 @@ var file_malonaz_test_library_library_service_v1_library_service_proto_goTypes =
 	(*DeleteNoteRequest)(nil),              // 41: malonaz.test.library.library_service.v1.DeleteNoteRequest
 	(*UndeleteNoteRequest)(nil),            // 42: malonaz.test.library.library_service.v1.UndeleteNoteRequest
 	(*ListNotesRequest)(nil),               // 43: malonaz.test.library.library_service.v1.ListNotesRequest
-	(*BatchCreateNotesRequest)(nil),        // 44: malonaz.test.library.library_service.v1.BatchCreateNotesRequest
-	(*BatchGetNotesRequest)(nil),           // 45: malonaz.test.library.library_service.v1.BatchGetNotesRequest
-	(*CreateCaseRequest)(nil),              // 46: malonaz.test.library.library_service.v1.CreateCaseRequest
-	(*GetCaseRequest)(nil),                 // 47: malonaz.test.library.library_service.v1.GetCaseRequest
-	(*UpdateCaseRequest)(nil),              // 48: malonaz.test.library.library_service.v1.UpdateCaseRequest
-	(*DeleteCaseRequest)(nil),              // 49: malonaz.test.library.library_service.v1.DeleteCaseRequest
-	(*UndeleteCaseRequest)(nil),            // 50: malonaz.test.library.library_service.v1.UndeleteCaseRequest
-	(*ListCasesRequest)(nil),               // 51: malonaz.test.library.library_service.v1.ListCasesRequest
-	(*BatchCreateCasesRequest)(nil),        // 52: malonaz.test.library.library_service.v1.BatchCreateCasesRequest
-	(*BatchGetCasesRequest)(nil),           // 53: malonaz.test.library.library_service.v1.BatchGetCasesRequest
-	(*v1.Author)(nil),                      // 54: malonaz.test.library.v1.Author
-	(*ListAuthorsResponse)(nil),            // 55: malonaz.test.library.library_service.v1.ListAuthorsResponse
-	(*BatchGetAuthorsResponse)(nil),        // 56: malonaz.test.library.library_service.v1.BatchGetAuthorsResponse
-	(*BatchCreateAuthorsResponse)(nil),     // 57: malonaz.test.library.library_service.v1.BatchCreateAuthorsResponse
-	(*SearchAuthorsResponse)(nil),          // 58: malonaz.test.library.library_service.v1.SearchAuthorsResponse
-	(*v1.AuthorProfile)(nil),               // 59: malonaz.test.library.v1.AuthorProfile
-	(*ListAuthorProfilesResponse)(nil),     // 60: malonaz.test.library.library_service.v1.ListAuthorProfilesResponse
-	(*BatchGetAuthorProfilesResponse)(nil), // 61: malonaz.test.library.library_service.v1.BatchGetAuthorProfilesResponse
-	(*v1.LibraryConfig)(nil),               // 62: malonaz.test.library.v1.LibraryConfig
-	(*BatchGetLibraryConfigsResponse)(nil), // 63: malonaz.test.library.library_service.v1.BatchGetLibraryConfigsResponse
-	(*v1.Shelf)(nil),                       // 64: malonaz.test.library.v1.Shelf
-	(*ListShelvesResponse)(nil),            // 65: malonaz.test.library.library_service.v1.ListShelvesResponse
-	(*longrunningpb.Operation)(nil),        // 66: google.longrunning.Operation
-	(*BatchCreateShelvesResponse)(nil),     // 67: malonaz.test.library.library_service.v1.BatchCreateShelvesResponse
-	(*BatchGetShelvesResponse)(nil),        // 68: malonaz.test.library.library_service.v1.BatchGetShelvesResponse
-	(*v1.Book)(nil),                        // 69: malonaz.test.library.v1.Book
-	(*emptypb.Empty)(nil),                  // 70: google.protobuf.Empty
-	(*SearchBooksResponse)(nil),            // 71: malonaz.test.library.library_service.v1.SearchBooksResponse
-	(*ListBooksResponse)(nil),              // 72: malonaz.test.library.library_service.v1.ListBooksResponse
-	(*BatchGetBooksResponse)(nil),          // 73: malonaz.test.library.library_service.v1.BatchGetBooksResponse
-	(*v1.BookReview)(nil),                  // 74: malonaz.test.library.v1.BookReview
-	(*ListBookReviewsResponse)(nil),        // 75: malonaz.test.library.library_service.v1.ListBookReviewsResponse
-	(*BatchGetBookReviewsResponse)(nil),    // 76: malonaz.test.library.library_service.v1.BatchGetBookReviewsResponse
-	(*v1.Note)(nil),                        // 77: malonaz.test.library.v1.Note
-	(*ListNotesResponse)(nil),              // 78: malonaz.test.library.library_service.v1.ListNotesResponse
-	(*BatchCreateNotesResponse)(nil),       // 79: malonaz.test.library.library_service.v1.BatchCreateNotesResponse
-	(*BatchGetNotesResponse)(nil),          // 80: malonaz.test.library.library_service.v1.BatchGetNotesResponse
-	(*v1.Case)(nil),                        // 81: malonaz.test.library.v1.Case
-	(*ListCasesResponse)(nil),              // 82: malonaz.test.library.library_service.v1.ListCasesResponse
-	(*BatchCreateCasesResponse)(nil),       // 83: malonaz.test.library.library_service.v1.BatchCreateCasesResponse
-	(*BatchGetCasesResponse)(nil),          // 84: malonaz.test.library.library_service.v1.BatchGetCasesResponse
+	(*SearchNotesRequest)(nil),             // 44: malonaz.test.library.library_service.v1.SearchNotesRequest
+	(*BatchCreateNotesRequest)(nil),        // 45: malonaz.test.library.library_service.v1.BatchCreateNotesRequest
+	(*BatchGetNotesRequest)(nil),           // 46: malonaz.test.library.library_service.v1.BatchGetNotesRequest
+	(*CreateCaseRequest)(nil),              // 47: malonaz.test.library.library_service.v1.CreateCaseRequest
+	(*GetCaseRequest)(nil),                 // 48: malonaz.test.library.library_service.v1.GetCaseRequest
+	(*UpdateCaseRequest)(nil),              // 49: malonaz.test.library.library_service.v1.UpdateCaseRequest
+	(*DeleteCaseRequest)(nil),              // 50: malonaz.test.library.library_service.v1.DeleteCaseRequest
+	(*UndeleteCaseRequest)(nil),            // 51: malonaz.test.library.library_service.v1.UndeleteCaseRequest
+	(*ListCasesRequest)(nil),               // 52: malonaz.test.library.library_service.v1.ListCasesRequest
+	(*BatchCreateCasesRequest)(nil),        // 53: malonaz.test.library.library_service.v1.BatchCreateCasesRequest
+	(*BatchGetCasesRequest)(nil),           // 54: malonaz.test.library.library_service.v1.BatchGetCasesRequest
+	(*v1.Author)(nil),                      // 55: malonaz.test.library.v1.Author
+	(*ListAuthorsResponse)(nil),            // 56: malonaz.test.library.library_service.v1.ListAuthorsResponse
+	(*BatchGetAuthorsResponse)(nil),        // 57: malonaz.test.library.library_service.v1.BatchGetAuthorsResponse
+	(*BatchCreateAuthorsResponse)(nil),     // 58: malonaz.test.library.library_service.v1.BatchCreateAuthorsResponse
+	(*SearchAuthorsResponse)(nil),          // 59: malonaz.test.library.library_service.v1.SearchAuthorsResponse
+	(*v1.AuthorProfile)(nil),               // 60: malonaz.test.library.v1.AuthorProfile
+	(*ListAuthorProfilesResponse)(nil),     // 61: malonaz.test.library.library_service.v1.ListAuthorProfilesResponse
+	(*BatchGetAuthorProfilesResponse)(nil), // 62: malonaz.test.library.library_service.v1.BatchGetAuthorProfilesResponse
+	(*v1.LibraryConfig)(nil),               // 63: malonaz.test.library.v1.LibraryConfig
+	(*BatchGetLibraryConfigsResponse)(nil), // 64: malonaz.test.library.library_service.v1.BatchGetLibraryConfigsResponse
+	(*v1.Shelf)(nil),                       // 65: malonaz.test.library.v1.Shelf
+	(*ListShelvesResponse)(nil),            // 66: malonaz.test.library.library_service.v1.ListShelvesResponse
+	(*longrunningpb.Operation)(nil),        // 67: google.longrunning.Operation
+	(*BatchCreateShelvesResponse)(nil),     // 68: malonaz.test.library.library_service.v1.BatchCreateShelvesResponse
+	(*BatchGetShelvesResponse)(nil),        // 69: malonaz.test.library.library_service.v1.BatchGetShelvesResponse
+	(*v1.Book)(nil),                        // 70: malonaz.test.library.v1.Book
+	(*emptypb.Empty)(nil),                  // 71: google.protobuf.Empty
+	(*SearchBooksResponse)(nil),            // 72: malonaz.test.library.library_service.v1.SearchBooksResponse
+	(*ListBooksResponse)(nil),              // 73: malonaz.test.library.library_service.v1.ListBooksResponse
+	(*BatchGetBooksResponse)(nil),          // 74: malonaz.test.library.library_service.v1.BatchGetBooksResponse
+	(*v1.BookReview)(nil),                  // 75: malonaz.test.library.v1.BookReview
+	(*ListBookReviewsResponse)(nil),        // 76: malonaz.test.library.library_service.v1.ListBookReviewsResponse
+	(*BatchGetBookReviewsResponse)(nil),    // 77: malonaz.test.library.library_service.v1.BatchGetBookReviewsResponse
+	(*v1.Note)(nil),                        // 78: malonaz.test.library.v1.Note
+	(*ListNotesResponse)(nil),              // 79: malonaz.test.library.library_service.v1.ListNotesResponse
+	(*SearchNotesResponse)(nil),            // 80: malonaz.test.library.library_service.v1.SearchNotesResponse
+	(*BatchCreateNotesResponse)(nil),       // 81: malonaz.test.library.library_service.v1.BatchCreateNotesResponse
+	(*BatchGetNotesResponse)(nil),          // 82: malonaz.test.library.library_service.v1.BatchGetNotesResponse
+	(*v1.Case)(nil),                        // 83: malonaz.test.library.v1.Case
+	(*ListCasesResponse)(nil),              // 84: malonaz.test.library.library_service.v1.ListCasesResponse
+	(*BatchCreateCasesResponse)(nil),       // 85: malonaz.test.library.library_service.v1.BatchCreateCasesResponse
+	(*BatchGetCasesResponse)(nil),          // 86: malonaz.test.library.library_service.v1.BatchGetCasesResponse
 }
 var file_malonaz_test_library_library_service_v1_library_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.test.library.library_service.v1.LibraryService.CreateAuthor:input_type -> malonaz.test.library.library_service.v1.CreateAuthorRequest
@@ -303,72 +307,74 @@ var file_malonaz_test_library_library_service_v1_library_service_proto_depIdxs =
 	41, // 41: malonaz.test.library.library_service.v1.LibraryService.DeleteNote:input_type -> malonaz.test.library.library_service.v1.DeleteNoteRequest
 	42, // 42: malonaz.test.library.library_service.v1.LibraryService.UndeleteNote:input_type -> malonaz.test.library.library_service.v1.UndeleteNoteRequest
 	43, // 43: malonaz.test.library.library_service.v1.LibraryService.ListNotes:input_type -> malonaz.test.library.library_service.v1.ListNotesRequest
-	44, // 44: malonaz.test.library.library_service.v1.LibraryService.BatchCreateNotes:input_type -> malonaz.test.library.library_service.v1.BatchCreateNotesRequest
-	45, // 45: malonaz.test.library.library_service.v1.LibraryService.BatchGetNotes:input_type -> malonaz.test.library.library_service.v1.BatchGetNotesRequest
-	46, // 46: malonaz.test.library.library_service.v1.LibraryService.CreateCase:input_type -> malonaz.test.library.library_service.v1.CreateCaseRequest
-	47, // 47: malonaz.test.library.library_service.v1.LibraryService.GetCase:input_type -> malonaz.test.library.library_service.v1.GetCaseRequest
-	48, // 48: malonaz.test.library.library_service.v1.LibraryService.UpdateCase:input_type -> malonaz.test.library.library_service.v1.UpdateCaseRequest
-	49, // 49: malonaz.test.library.library_service.v1.LibraryService.DeleteCase:input_type -> malonaz.test.library.library_service.v1.DeleteCaseRequest
-	50, // 50: malonaz.test.library.library_service.v1.LibraryService.UndeleteCase:input_type -> malonaz.test.library.library_service.v1.UndeleteCaseRequest
-	51, // 51: malonaz.test.library.library_service.v1.LibraryService.ListCases:input_type -> malonaz.test.library.library_service.v1.ListCasesRequest
-	52, // 52: malonaz.test.library.library_service.v1.LibraryService.BatchCreateCases:input_type -> malonaz.test.library.library_service.v1.BatchCreateCasesRequest
-	53, // 53: malonaz.test.library.library_service.v1.LibraryService.BatchGetCases:input_type -> malonaz.test.library.library_service.v1.BatchGetCasesRequest
-	54, // 54: malonaz.test.library.library_service.v1.LibraryService.CreateAuthor:output_type -> malonaz.test.library.v1.Author
-	54, // 55: malonaz.test.library.library_service.v1.LibraryService.GetAuthor:output_type -> malonaz.test.library.v1.Author
-	54, // 56: malonaz.test.library.library_service.v1.LibraryService.UpdateAuthor:output_type -> malonaz.test.library.v1.Author
-	54, // 57: malonaz.test.library.library_service.v1.LibraryService.DeleteAuthor:output_type -> malonaz.test.library.v1.Author
-	54, // 58: malonaz.test.library.library_service.v1.LibraryService.UndeleteAuthor:output_type -> malonaz.test.library.v1.Author
-	55, // 59: malonaz.test.library.library_service.v1.LibraryService.ListAuthors:output_type -> malonaz.test.library.library_service.v1.ListAuthorsResponse
-	56, // 60: malonaz.test.library.library_service.v1.LibraryService.BatchGetAuthors:output_type -> malonaz.test.library.library_service.v1.BatchGetAuthorsResponse
-	57, // 61: malonaz.test.library.library_service.v1.LibraryService.BatchCreateAuthors:output_type -> malonaz.test.library.library_service.v1.BatchCreateAuthorsResponse
-	58, // 62: malonaz.test.library.library_service.v1.LibraryService.SearchAuthors:output_type -> malonaz.test.library.library_service.v1.SearchAuthorsResponse
-	59, // 63: malonaz.test.library.library_service.v1.LibraryService.GetAuthorProfile:output_type -> malonaz.test.library.v1.AuthorProfile
-	59, // 64: malonaz.test.library.library_service.v1.LibraryService.UpdateAuthorProfile:output_type -> malonaz.test.library.v1.AuthorProfile
-	60, // 65: malonaz.test.library.library_service.v1.LibraryService.ListAuthorProfiles:output_type -> malonaz.test.library.library_service.v1.ListAuthorProfilesResponse
-	61, // 66: malonaz.test.library.library_service.v1.LibraryService.BatchGetAuthorProfiles:output_type -> malonaz.test.library.library_service.v1.BatchGetAuthorProfilesResponse
-	62, // 67: malonaz.test.library.library_service.v1.LibraryService.GetLibraryConfig:output_type -> malonaz.test.library.v1.LibraryConfig
-	62, // 68: malonaz.test.library.library_service.v1.LibraryService.UpdateLibraryConfig:output_type -> malonaz.test.library.v1.LibraryConfig
-	63, // 69: malonaz.test.library.library_service.v1.LibraryService.BatchGetLibraryConfigs:output_type -> malonaz.test.library.library_service.v1.BatchGetLibraryConfigsResponse
-	64, // 70: malonaz.test.library.library_service.v1.LibraryService.CreateShelf:output_type -> malonaz.test.library.v1.Shelf
-	64, // 71: malonaz.test.library.library_service.v1.LibraryService.GetShelf:output_type -> malonaz.test.library.v1.Shelf
-	64, // 72: malonaz.test.library.library_service.v1.LibraryService.UpdateShelf:output_type -> malonaz.test.library.v1.Shelf
-	64, // 73: malonaz.test.library.library_service.v1.LibraryService.DeleteShelf:output_type -> malonaz.test.library.v1.Shelf
-	64, // 74: malonaz.test.library.library_service.v1.LibraryService.UndeleteShelf:output_type -> malonaz.test.library.v1.Shelf
-	65, // 75: malonaz.test.library.library_service.v1.LibraryService.ListShelves:output_type -> malonaz.test.library.library_service.v1.ListShelvesResponse
-	66, // 76: malonaz.test.library.library_service.v1.LibraryService.ExportShelves:output_type -> google.longrunning.Operation
-	67, // 77: malonaz.test.library.library_service.v1.LibraryService.BatchCreateShelves:output_type -> malonaz.test.library.library_service.v1.BatchCreateShelvesResponse
-	68, // 78: malonaz.test.library.library_service.v1.LibraryService.BatchGetShelves:output_type -> malonaz.test.library.library_service.v1.BatchGetShelvesResponse
-	69, // 79: malonaz.test.library.library_service.v1.LibraryService.CreateBook:output_type -> malonaz.test.library.v1.Book
-	69, // 80: malonaz.test.library.library_service.v1.LibraryService.GetBook:output_type -> malonaz.test.library.v1.Book
-	69, // 81: malonaz.test.library.library_service.v1.LibraryService.UpdateBook:output_type -> malonaz.test.library.v1.Book
-	70, // 82: malonaz.test.library.library_service.v1.LibraryService.DeleteBook:output_type -> google.protobuf.Empty
-	71, // 83: malonaz.test.library.library_service.v1.LibraryService.SearchBooks:output_type -> malonaz.test.library.library_service.v1.SearchBooksResponse
-	72, // 84: malonaz.test.library.library_service.v1.LibraryService.ListBooks:output_type -> malonaz.test.library.library_service.v1.ListBooksResponse
-	73, // 85: malonaz.test.library.library_service.v1.LibraryService.BatchGetBooks:output_type -> malonaz.test.library.library_service.v1.BatchGetBooksResponse
-	66, // 86: malonaz.test.library.library_service.v1.LibraryService.ImportBooks:output_type -> google.longrunning.Operation
-	66, // 87: malonaz.test.library.library_service.v1.LibraryService.ExportBooks:output_type -> google.longrunning.Operation
-	74, // 88: malonaz.test.library.library_service.v1.LibraryService.GetBookReview:output_type -> malonaz.test.library.v1.BookReview
-	74, // 89: malonaz.test.library.library_service.v1.LibraryService.UpdateBookReview:output_type -> malonaz.test.library.v1.BookReview
-	75, // 90: malonaz.test.library.library_service.v1.LibraryService.ListBookReviews:output_type -> malonaz.test.library.library_service.v1.ListBookReviewsResponse
-	76, // 91: malonaz.test.library.library_service.v1.LibraryService.BatchGetBookReviews:output_type -> malonaz.test.library.library_service.v1.BatchGetBookReviewsResponse
-	77, // 92: malonaz.test.library.library_service.v1.LibraryService.CreateNote:output_type -> malonaz.test.library.v1.Note
-	77, // 93: malonaz.test.library.library_service.v1.LibraryService.GetNote:output_type -> malonaz.test.library.v1.Note
-	77, // 94: malonaz.test.library.library_service.v1.LibraryService.UpdateNote:output_type -> malonaz.test.library.v1.Note
-	77, // 95: malonaz.test.library.library_service.v1.LibraryService.DeleteNote:output_type -> malonaz.test.library.v1.Note
-	77, // 96: malonaz.test.library.library_service.v1.LibraryService.UndeleteNote:output_type -> malonaz.test.library.v1.Note
-	78, // 97: malonaz.test.library.library_service.v1.LibraryService.ListNotes:output_type -> malonaz.test.library.library_service.v1.ListNotesResponse
-	79, // 98: malonaz.test.library.library_service.v1.LibraryService.BatchCreateNotes:output_type -> malonaz.test.library.library_service.v1.BatchCreateNotesResponse
-	80, // 99: malonaz.test.library.library_service.v1.LibraryService.BatchGetNotes:output_type -> malonaz.test.library.library_service.v1.BatchGetNotesResponse
-	81, // 100: malonaz.test.library.library_service.v1.LibraryService.CreateCase:output_type -> malonaz.test.library.v1.Case
-	81, // 101: malonaz.test.library.library_service.v1.LibraryService.GetCase:output_type -> malonaz.test.library.v1.Case
-	81, // 102: malonaz.test.library.library_service.v1.LibraryService.UpdateCase:output_type -> malonaz.test.library.v1.Case
-	81, // 103: malonaz.test.library.library_service.v1.LibraryService.DeleteCase:output_type -> malonaz.test.library.v1.Case
-	81, // 104: malonaz.test.library.library_service.v1.LibraryService.UndeleteCase:output_type -> malonaz.test.library.v1.Case
-	82, // 105: malonaz.test.library.library_service.v1.LibraryService.ListCases:output_type -> malonaz.test.library.library_service.v1.ListCasesResponse
-	83, // 106: malonaz.test.library.library_service.v1.LibraryService.BatchCreateCases:output_type -> malonaz.test.library.library_service.v1.BatchCreateCasesResponse
-	84, // 107: malonaz.test.library.library_service.v1.LibraryService.BatchGetCases:output_type -> malonaz.test.library.library_service.v1.BatchGetCasesResponse
-	54, // [54:108] is the sub-list for method output_type
-	0,  // [0:54] is the sub-list for method input_type
+	44, // 44: malonaz.test.library.library_service.v1.LibraryService.SearchNotes:input_type -> malonaz.test.library.library_service.v1.SearchNotesRequest
+	45, // 45: malonaz.test.library.library_service.v1.LibraryService.BatchCreateNotes:input_type -> malonaz.test.library.library_service.v1.BatchCreateNotesRequest
+	46, // 46: malonaz.test.library.library_service.v1.LibraryService.BatchGetNotes:input_type -> malonaz.test.library.library_service.v1.BatchGetNotesRequest
+	47, // 47: malonaz.test.library.library_service.v1.LibraryService.CreateCase:input_type -> malonaz.test.library.library_service.v1.CreateCaseRequest
+	48, // 48: malonaz.test.library.library_service.v1.LibraryService.GetCase:input_type -> malonaz.test.library.library_service.v1.GetCaseRequest
+	49, // 49: malonaz.test.library.library_service.v1.LibraryService.UpdateCase:input_type -> malonaz.test.library.library_service.v1.UpdateCaseRequest
+	50, // 50: malonaz.test.library.library_service.v1.LibraryService.DeleteCase:input_type -> malonaz.test.library.library_service.v1.DeleteCaseRequest
+	51, // 51: malonaz.test.library.library_service.v1.LibraryService.UndeleteCase:input_type -> malonaz.test.library.library_service.v1.UndeleteCaseRequest
+	52, // 52: malonaz.test.library.library_service.v1.LibraryService.ListCases:input_type -> malonaz.test.library.library_service.v1.ListCasesRequest
+	53, // 53: malonaz.test.library.library_service.v1.LibraryService.BatchCreateCases:input_type -> malonaz.test.library.library_service.v1.BatchCreateCasesRequest
+	54, // 54: malonaz.test.library.library_service.v1.LibraryService.BatchGetCases:input_type -> malonaz.test.library.library_service.v1.BatchGetCasesRequest
+	55, // 55: malonaz.test.library.library_service.v1.LibraryService.CreateAuthor:output_type -> malonaz.test.library.v1.Author
+	55, // 56: malonaz.test.library.library_service.v1.LibraryService.GetAuthor:output_type -> malonaz.test.library.v1.Author
+	55, // 57: malonaz.test.library.library_service.v1.LibraryService.UpdateAuthor:output_type -> malonaz.test.library.v1.Author
+	55, // 58: malonaz.test.library.library_service.v1.LibraryService.DeleteAuthor:output_type -> malonaz.test.library.v1.Author
+	55, // 59: malonaz.test.library.library_service.v1.LibraryService.UndeleteAuthor:output_type -> malonaz.test.library.v1.Author
+	56, // 60: malonaz.test.library.library_service.v1.LibraryService.ListAuthors:output_type -> malonaz.test.library.library_service.v1.ListAuthorsResponse
+	57, // 61: malonaz.test.library.library_service.v1.LibraryService.BatchGetAuthors:output_type -> malonaz.test.library.library_service.v1.BatchGetAuthorsResponse
+	58, // 62: malonaz.test.library.library_service.v1.LibraryService.BatchCreateAuthors:output_type -> malonaz.test.library.library_service.v1.BatchCreateAuthorsResponse
+	59, // 63: malonaz.test.library.library_service.v1.LibraryService.SearchAuthors:output_type -> malonaz.test.library.library_service.v1.SearchAuthorsResponse
+	60, // 64: malonaz.test.library.library_service.v1.LibraryService.GetAuthorProfile:output_type -> malonaz.test.library.v1.AuthorProfile
+	60, // 65: malonaz.test.library.library_service.v1.LibraryService.UpdateAuthorProfile:output_type -> malonaz.test.library.v1.AuthorProfile
+	61, // 66: malonaz.test.library.library_service.v1.LibraryService.ListAuthorProfiles:output_type -> malonaz.test.library.library_service.v1.ListAuthorProfilesResponse
+	62, // 67: malonaz.test.library.library_service.v1.LibraryService.BatchGetAuthorProfiles:output_type -> malonaz.test.library.library_service.v1.BatchGetAuthorProfilesResponse
+	63, // 68: malonaz.test.library.library_service.v1.LibraryService.GetLibraryConfig:output_type -> malonaz.test.library.v1.LibraryConfig
+	63, // 69: malonaz.test.library.library_service.v1.LibraryService.UpdateLibraryConfig:output_type -> malonaz.test.library.v1.LibraryConfig
+	64, // 70: malonaz.test.library.library_service.v1.LibraryService.BatchGetLibraryConfigs:output_type -> malonaz.test.library.library_service.v1.BatchGetLibraryConfigsResponse
+	65, // 71: malonaz.test.library.library_service.v1.LibraryService.CreateShelf:output_type -> malonaz.test.library.v1.Shelf
+	65, // 72: malonaz.test.library.library_service.v1.LibraryService.GetShelf:output_type -> malonaz.test.library.v1.Shelf
+	65, // 73: malonaz.test.library.library_service.v1.LibraryService.UpdateShelf:output_type -> malonaz.test.library.v1.Shelf
+	65, // 74: malonaz.test.library.library_service.v1.LibraryService.DeleteShelf:output_type -> malonaz.test.library.v1.Shelf
+	65, // 75: malonaz.test.library.library_service.v1.LibraryService.UndeleteShelf:output_type -> malonaz.test.library.v1.Shelf
+	66, // 76: malonaz.test.library.library_service.v1.LibraryService.ListShelves:output_type -> malonaz.test.library.library_service.v1.ListShelvesResponse
+	67, // 77: malonaz.test.library.library_service.v1.LibraryService.ExportShelves:output_type -> google.longrunning.Operation
+	68, // 78: malonaz.test.library.library_service.v1.LibraryService.BatchCreateShelves:output_type -> malonaz.test.library.library_service.v1.BatchCreateShelvesResponse
+	69, // 79: malonaz.test.library.library_service.v1.LibraryService.BatchGetShelves:output_type -> malonaz.test.library.library_service.v1.BatchGetShelvesResponse
+	70, // 80: malonaz.test.library.library_service.v1.LibraryService.CreateBook:output_type -> malonaz.test.library.v1.Book
+	70, // 81: malonaz.test.library.library_service.v1.LibraryService.GetBook:output_type -> malonaz.test.library.v1.Book
+	70, // 82: malonaz.test.library.library_service.v1.LibraryService.UpdateBook:output_type -> malonaz.test.library.v1.Book
+	71, // 83: malonaz.test.library.library_service.v1.LibraryService.DeleteBook:output_type -> google.protobuf.Empty
+	72, // 84: malonaz.test.library.library_service.v1.LibraryService.SearchBooks:output_type -> malonaz.test.library.library_service.v1.SearchBooksResponse
+	73, // 85: malonaz.test.library.library_service.v1.LibraryService.ListBooks:output_type -> malonaz.test.library.library_service.v1.ListBooksResponse
+	74, // 86: malonaz.test.library.library_service.v1.LibraryService.BatchGetBooks:output_type -> malonaz.test.library.library_service.v1.BatchGetBooksResponse
+	67, // 87: malonaz.test.library.library_service.v1.LibraryService.ImportBooks:output_type -> google.longrunning.Operation
+	67, // 88: malonaz.test.library.library_service.v1.LibraryService.ExportBooks:output_type -> google.longrunning.Operation
+	75, // 89: malonaz.test.library.library_service.v1.LibraryService.GetBookReview:output_type -> malonaz.test.library.v1.BookReview
+	75, // 90: malonaz.test.library.library_service.v1.LibraryService.UpdateBookReview:output_type -> malonaz.test.library.v1.BookReview
+	76, // 91: malonaz.test.library.library_service.v1.LibraryService.ListBookReviews:output_type -> malonaz.test.library.library_service.v1.ListBookReviewsResponse
+	77, // 92: malonaz.test.library.library_service.v1.LibraryService.BatchGetBookReviews:output_type -> malonaz.test.library.library_service.v1.BatchGetBookReviewsResponse
+	78, // 93: malonaz.test.library.library_service.v1.LibraryService.CreateNote:output_type -> malonaz.test.library.v1.Note
+	78, // 94: malonaz.test.library.library_service.v1.LibraryService.GetNote:output_type -> malonaz.test.library.v1.Note
+	78, // 95: malonaz.test.library.library_service.v1.LibraryService.UpdateNote:output_type -> malonaz.test.library.v1.Note
+	78, // 96: malonaz.test.library.library_service.v1.LibraryService.DeleteNote:output_type -> malonaz.test.library.v1.Note
+	78, // 97: malonaz.test.library.library_service.v1.LibraryService.UndeleteNote:output_type -> malonaz.test.library.v1.Note
+	79, // 98: malonaz.test.library.library_service.v1.LibraryService.ListNotes:output_type -> malonaz.test.library.library_service.v1.ListNotesResponse
+	80, // 99: malonaz.test.library.library_service.v1.LibraryService.SearchNotes:output_type -> malonaz.test.library.library_service.v1.SearchNotesResponse
+	81, // 100: malonaz.test.library.library_service.v1.LibraryService.BatchCreateNotes:output_type -> malonaz.test.library.library_service.v1.BatchCreateNotesResponse
+	82, // 101: malonaz.test.library.library_service.v1.LibraryService.BatchGetNotes:output_type -> malonaz.test.library.library_service.v1.BatchGetNotesResponse
+	83, // 102: malonaz.test.library.library_service.v1.LibraryService.CreateCase:output_type -> malonaz.test.library.v1.Case
+	83, // 103: malonaz.test.library.library_service.v1.LibraryService.GetCase:output_type -> malonaz.test.library.v1.Case
+	83, // 104: malonaz.test.library.library_service.v1.LibraryService.UpdateCase:output_type -> malonaz.test.library.v1.Case
+	83, // 105: malonaz.test.library.library_service.v1.LibraryService.DeleteCase:output_type -> malonaz.test.library.v1.Case
+	83, // 106: malonaz.test.library.library_service.v1.LibraryService.UndeleteCase:output_type -> malonaz.test.library.v1.Case
+	84, // 107: malonaz.test.library.library_service.v1.LibraryService.ListCases:output_type -> malonaz.test.library.library_service.v1.ListCasesResponse
+	85, // 108: malonaz.test.library.library_service.v1.LibraryService.BatchCreateCases:output_type -> malonaz.test.library.library_service.v1.BatchCreateCasesResponse
+	86, // 109: malonaz.test.library.library_service.v1.LibraryService.BatchGetCases:output_type -> malonaz.test.library.library_service.v1.BatchGetCasesResponse
+	55, // [55:110] is the sub-list for method output_type
+	0,  // [0:55] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

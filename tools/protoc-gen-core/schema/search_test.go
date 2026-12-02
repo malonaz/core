@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 
 	aippb "github.com/malonaz/core/genproto/codegen/aip/v1"
+	modelpb "github.com/malonaz/core/genproto/codegen/model/v1"
 	"github.com/malonaz/core/tools/protoc-gen-core/schema"
 )
 
@@ -162,4 +163,157 @@ func TestSearchDocument_JSONColumn(t *testing.T) {
 
 	// Snippets headline the string leaves, never raw JSON.
 	require.Equal(t, `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(shelf.labels, 'strict $.** ? (@.type() == "string")') AS j), '')`, searchDoc.SnippetFields[0].Expression)
+}
+
+// searchDocumentWithParts resolves the search document of a Book carrying
+//
+//	repeated Part parts [json]; Section section [json];
+//	message Part    { string text; repeated string tags; Inner inner; }
+//	message Inner   { string value; }
+//	message Section { repeated Part parts; }
+func searchDocumentWithParts(t *testing.T, fields ...*aippb.SearchOptions_Field) (*schema.SearchDoc, error) {
+	t.Helper()
+	const book = "malonaz.test.library.v1.Book"
+	jsonOptions := &descriptorpb.FieldOptions{}
+	proto.SetExtension(jsonOptions, modelpb.E_FieldOpts, &modelpb.FieldOpts{AsJsonBytes: true, Nullable: true})
+	optional := descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum()
+	repeated := descriptorpb.FieldDescriptorProto_LABEL_REPEATED.Enum()
+	newField := func(name string, number int32, label *descriptorpb.FieldDescriptorProto_Label, typeName string, options *descriptorpb.FieldOptions) *descriptorpb.FieldDescriptorProto {
+		fieldDescriptor := &descriptorpb.FieldDescriptorProto{
+			Name: proto.String(name), JsonName: proto.String(name), Number: proto.Int32(number), Label: label,
+			Type: descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(), Options: options,
+		}
+		if typeName != "" {
+			fieldDescriptor.Type = descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum()
+			fieldDescriptor.TypeName = proto.String("." + book + "." + typeName)
+		}
+		return fieldDescriptor
+	}
+	message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+		mutated := messageProto(book)
+		mutated.NestedType = append(mutated.NestedType,
+			&descriptorpb.DescriptorProto{Name: proto.String("Part"), Field: []*descriptorpb.FieldDescriptorProto{
+				newField("text", 1, optional, "", nil),
+				newField("tags", 2, repeated, "", nil),
+				newField("inner", 3, optional, "Inner", nil),
+			}},
+			&descriptorpb.DescriptorProto{Name: proto.String("Inner"), Field: []*descriptorpb.FieldDescriptorProto{
+				newField("value", 1, optional, "", nil),
+			}},
+			&descriptorpb.DescriptorProto{Name: proto.String("Section"), Field: []*descriptorpb.FieldDescriptorProto{
+				newField("parts", 1, repeated, "Part", nil),
+			}},
+		)
+		mutated.Field = append(mutated.Field,
+			newField("parts", 1000, repeated, "Part", jsonOptions),
+			newField("section", 1001, optional, "Section", jsonOptions),
+		)
+		proto.SetExtension(mutated.Options, aippb.E_Search, &aippb.SearchOptions{Fields: fields})
+	})
+	return schema.SearchDocument(message)
+}
+
+func TestSearchDocument_RepeatedPaths(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		path        string
+		maxLength   int32
+		wantBase    string
+		wantSnippet string
+		wantError   string
+	}{
+		{
+			name:        "RepeatedColumn",
+			path:        "parts.text",
+			wantBase:    "core_jsonb_path_text(parts, 'lax $[*].text')",
+			wantSnippet: "core_jsonb_path_text(book.parts, 'lax $[*].text')",
+		},
+		{
+			name:        "RepeatedIntermediate",
+			path:        "section.parts.inner.value",
+			wantBase:    "core_jsonb_path_text(section, 'lax $.parts[*].inner.value')",
+			wantSnippet: "core_jsonb_path_text(book.section, 'lax $.parts[*].inner.value')",
+		},
+		{
+			name:        "RepeatedStringTerminal",
+			path:        "parts.tags",
+			wantBase:    "core_jsonb_path_text(parts, 'lax $[*].tags[*]')",
+			wantSnippet: "core_jsonb_path_text(book.parts, 'lax $[*].tags[*]')",
+		},
+		{
+			// Non-repeated paths keep plain JSONB extraction: deployed expressions are unchanged.
+			name:        "NotRepeated",
+			path:        "metadata.summary",
+			wantBase:    "coalesce(metadata #>> '{summary}', '')",
+			wantSnippet: "coalesce(book.metadata #>> '{summary}', '')",
+		},
+		{
+			name:        "MaxLength",
+			path:        "parts.text",
+			maxLength:   100,
+			wantBase:    "left(core_jsonb_path_text(parts, 'lax $[*].text'), 100)",
+			wantSnippet: "left(core_jsonb_path_text(book.parts, 'lax $[*].text'), 100)",
+		},
+		{
+			name:      "MessageTerminalAfterRepeated",
+			path:      "parts.inner",
+			wantError: "must end in a string or repeated string",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			field := &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Path{Path: tc.path}, MaxLength: tc.maxLength}
+			searchDoc, err := searchDocumentWithParts(t, field)
+			if tc.wantError != "" {
+				require.ErrorContains(t, err, tc.wantError)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, "setweight(to_tsvector('simple', "+tc.wantBase+"), 'D')", searchDoc.Expression)
+			require.Equal(t, []schema.SnippetField{
+				{Path: tc.path, Expression: tc.wantSnippet, Weight: "D", MaxLength: tc.maxLength},
+			}, searchDoc.SnippetFields)
+		})
+	}
+
+	t.Run("IDMaxLengthRejected", func(t *testing.T) {
+		field := &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Id{Id: true}, MaxLength: 10}
+		_, err := searchDocumentWithParts(t, field)
+		require.ErrorContains(t, err, "takes no max_length")
+	})
+}
+
+func TestSearchDocument_TextSearchConfig(t *testing.T) {
+	const (
+		book      = "malonaz.test.library.v1.Book"
+		shelf     = "malonaz.test.library.v1.Shelf"
+		shelfType = "library.test.malonaz.com/Shelf"
+	)
+	title := &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Path{Path: "title"}, Weight: aippb.SearchOptions_WEIGHT_A}
+
+	t.Run("DefaultsToSimple", func(t *testing.T) {
+		searchDoc, err := searchDocument(t, book, title)
+		require.NoError(t, err)
+		require.Equal(t, "simple", searchDoc.Config)
+	})
+
+	t.Run("ParsesDocument", func(t *testing.T) {
+		searchDoc, err := searchDocumentOf(t, book, &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, TextSearchConfig: "english"})
+		require.NoError(t, err)
+		require.Equal(t, "english", searchDoc.Config)
+		require.Equal(t, "setweight(to_tsvector('english', coalesce(title, '')), 'A')", searchDoc.Expression)
+	})
+
+	t.Run("NonIdentifierRejected", func(t *testing.T) {
+		_, err := searchDocumentOf(t, book, &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, TextSearchConfig: "english'); DROP TABLE book; --"})
+		require.ErrorContains(t, err, "validating extension")
+	})
+
+	t.Run("AncestorMustShareIt", func(t *testing.T) {
+		message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			searchOptions := &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{title}, Ancestor: shelfType, TextSearchConfig: "english"}
+			proto.SetExtension(messageProto(book).Options, aippb.E_Search, searchOptions)
+		})
+		_, err := schema.SearchDocument(message)
+		require.ErrorContains(t, err, `parses its document with text search configuration "simple", not "english"`)
+	})
 }
