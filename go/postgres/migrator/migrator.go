@@ -91,6 +91,19 @@ func (m *Migrator) InitializeDatabase(ctx context.Context, database, user, passw
 	return nil
 }
 
+// CreateExtensions creates extensions in the database the client is connected to. It must run as
+// a superuser (rds_superuser on RDS): the extensions a manifest declares are those its owner
+// cannot create.
+func (m *Migrator) CreateExtensions(ctx context.Context, extensions []string) error {
+	for _, extension := range extensions {
+		m.log.InfoContext(ctx, "creating extension", "extension", extension)
+		if _, err := m.client.Exec(ctx, fmt.Sprintf(`CREATE EXTENSION IF NOT EXISTS "%s"`, extension)); err != nil {
+			return fmt.Errorf("creating extension %s: %w", extension, err)
+		}
+	}
+	return nil
+}
+
 // RunMigrations runs every migration listed in the database manifest, in the
 // single total order it declares.
 func (m *Migrator) RunMigrations(ctx context.Context, fileLoader migrations.FileLoader, databaseDirectory string) error {

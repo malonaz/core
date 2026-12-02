@@ -33,6 +33,9 @@ func (m *Migration) Name() string {
 // migration in the database, each entry a "{directory}/{filename}" path. This
 // is the total ordering of the database's migrations.
 type File struct {
+	// Extensions the database needs that its owner cannot create (untrusted ones, such as
+	// vector): the initializer creates them as the superuser, before any migration runs.
+	Extensions []string `yaml:"extensions"`
 	Migrations []struct {
 		Path string `yaml:"path"`
 		Hash string `yaml:"hash"`
@@ -48,16 +51,25 @@ func ComputeMigrationHash(str string) string {
 
 }
 
-// GetMigrations loads every migration listed in a database manifest,
-// preserving the order in which they are declared.
-func GetMigrations(fileLoader FileLoader, databaseDirectory string) ([]*Migration, error) {
+// GetManifest parses a database manifest.
+func GetManifest(fileLoader FileLoader, databaseDirectory string) (*File, error) {
 	bytes, err := fileLoader(databaseDirectory + "/manifest.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("could not read manifest: %w", err)
 	}
-	migrationsFile := File{}
-	if err := yaml.Unmarshal(bytes, &migrationsFile); err != nil {
+	manifest := &File{}
+	if err := yaml.Unmarshal(bytes, manifest); err != nil {
 		return nil, fmt.Errorf("could not parse manifest: %w", err)
+	}
+	return manifest, nil
+}
+
+// GetMigrations loads every migration listed in a database manifest,
+// preserving the order in which they are declared.
+func GetMigrations(fileLoader FileLoader, databaseDirectory string) ([]*Migration, error) {
+	migrationsFile, err := GetManifest(fileLoader, databaseDirectory)
+	if err != nil {
+		return nil, err
 	}
 
 	migrations := make([]*Migration, 0, len(migrationsFile.Migrations))
