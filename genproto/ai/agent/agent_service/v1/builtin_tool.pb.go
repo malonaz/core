@@ -792,6 +792,82 @@ func (b0 CancelScheduleToolArguments_builder) Build() *CancelScheduleToolArgumen
 	return m0
 }
 
+// The arguments of the built-in search_chats tool.
+type SearchChatsToolArguments struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// What to recall: words a message must all hold, "quoted phrases", OR between alternatives.
+	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// The most messages to return. Defaults to 10.
+	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchChatsToolArguments) Reset() {
+	*x = SearchChatsToolArguments{}
+	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchChatsToolArguments) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchChatsToolArguments) ProtoMessage() {}
+
+func (x *SearchChatsToolArguments) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SearchChatsToolArguments) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchChatsToolArguments) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *SearchChatsToolArguments) SetQuery(v string) {
+	x.Query = v
+}
+
+func (x *SearchChatsToolArguments) SetLimit(v int32) {
+	x.Limit = v
+}
+
+type SearchChatsToolArguments_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// What to recall: words a message must all hold, "quoted phrases", OR between alternatives.
+	Query string
+	// The most messages to return. Defaults to 10.
+	Limit int32
+}
+
+func (b0 SearchChatsToolArguments_builder) Build() *SearchChatsToolArguments {
+	m0 := &SearchChatsToolArguments{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Query = b.Query
+	x.Limit = b.Limit
+	return m0
+}
+
 // A sub-agent to launch.
 type CreateAgentsToolArguments_SubAgent struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -819,7 +895,7 @@ type CreateAgentsToolArguments_SubAgent struct {
 
 func (x *CreateAgentsToolArguments_SubAgent) Reset() {
 	*x = CreateAgentsToolArguments_SubAgent{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[7]
+	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -831,7 +907,7 @@ func (x *CreateAgentsToolArguments_SubAgent) String() string {
 func (*CreateAgentsToolArguments_SubAgent) ProtoMessage() {}
 
 func (x *CreateAgentsToolArguments_SubAgent) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[7]
+	mi := &file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -996,9 +1072,12 @@ const file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_rawDesc = "" +
 	"\x04wake\x12\x05\xbaH\x02\b\x01\"\x1c\n" +
 	"\x1aListSchedulesToolArguments\"9\n" +
 	"\x1bCancelScheduleToolArguments\x12\x1a\n" +
-	"\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04nameB<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
+	"\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04name\"^\n" +
+	"\x18SearchChatsToolArguments\x12!\n" +
+	"\x05query\x18\x01 \x01(\tB\v\xbaH\b\xc8\x01\x01r\x03\x18\x80\bR\x05query\x12\x1f\n" +
+	"\x05limit\x18\x02 \x01(\x05B\t\xbaH\x06\x1a\x04\x182(\x00R\x05limitB<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
 
-var file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_goTypes = []any{
 	(*CreateAgentsToolArguments)(nil),          // 0: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments
 	(*MessageAgentToolArguments)(nil),          // 1: malonaz.ai.agent.agent_service.v1.MessageAgentToolArguments
@@ -1007,21 +1086,22 @@ var file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_goTypes = []any{
 	(*ScheduleToolArguments)(nil),              // 4: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments
 	(*ListSchedulesToolArguments)(nil),         // 5: malonaz.ai.agent.agent_service.v1.ListSchedulesToolArguments
 	(*CancelScheduleToolArguments)(nil),        // 6: malonaz.ai.agent.agent_service.v1.CancelScheduleToolArguments
-	(*CreateAgentsToolArguments_SubAgent)(nil), // 7: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	nil,                             // 8: malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.SetEntry
-	(*timestamppb.Timestamp)(nil),   // 9: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),     // 10: google.protobuf.Duration
-	(v1.ReasoningEffort)(0),         // 11: malonaz.ai.v1.ReasoningEffort
-	(*v11.AgentSpec_ToolGrant)(nil), // 12: malonaz.ai.agent.v1.AgentSpec.ToolGrant
+	(*SearchChatsToolArguments)(nil),           // 7: malonaz.ai.agent.agent_service.v1.SearchChatsToolArguments
+	(*CreateAgentsToolArguments_SubAgent)(nil), // 8: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	nil,                             // 9: malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.SetEntry
+	(*timestamppb.Timestamp)(nil),   // 10: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),     // 11: google.protobuf.Duration
+	(v1.ReasoningEffort)(0),         // 12: malonaz.ai.v1.ReasoningEffort
+	(*v11.AgentSpec_ToolGrant)(nil), // 13: malonaz.ai.agent.v1.AgentSpec.ToolGrant
 }
 var file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_depIdxs = []int32{
-	7,  // 0: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.agents:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	8,  // 1: malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.set:type_name -> malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.SetEntry
-	9,  // 2: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.time:type_name -> google.protobuf.Timestamp
-	10, // 3: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.delay:type_name -> google.protobuf.Duration
-	7,  // 4: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	11, // 5: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	12, // 6: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent.tools:type_name -> malonaz.ai.agent.v1.AgentSpec.ToolGrant
+	8,  // 0: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.agents:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	9,  // 1: malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.set:type_name -> malonaz.ai.agent.agent_service.v1.UpdateLabelsToolArguments.SetEntry
+	10, // 2: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.time:type_name -> google.protobuf.Timestamp
+	11, // 3: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.delay:type_name -> google.protobuf.Duration
+	8,  // 4: malonaz.ai.agent.agent_service.v1.ScheduleToolArguments.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	12, // 5: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	13, // 6: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent.tools:type_name -> malonaz.ai.agent.v1.AgentSpec.ToolGrant
 	7,  // [7:7] is the sub-list for method output_type
 	7,  // [7:7] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
@@ -1047,7 +1127,7 @@ func file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_rawDesc), len(file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
