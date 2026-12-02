@@ -16,6 +16,8 @@ import (
 	"testing"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/format/index"
 	"github.com/klauspost/compress/zstd"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -303,6 +305,84 @@ func TestSnapshotFindsEditKeepingSizeAndModTime(t *testing.T) {
 	snapshot, err := node.snapshot(t, uuid.MustNewV7().String())
 	require.NoError(t, err)
 	require.Equal(t, [3][]string{nil, {"a.txt"}, nil}, snapshotPaths(snapshot))
+}
+
+// writeTestIndex writes a git index tracking names into a repository's .git.
+func writeTestIndex(t *testing.T, gitDir string, names ...string) {
+	t.Helper()
+	idx := &index.Index{Version: 2}
+	for _, name := range names {
+		idx.Entries = append(idx.Entries, &index.Entry{Name: name, Mode: filemode.Regular})
+	}
+	var buffer bytes.Buffer
+	require.NoError(t, index.NewEncoder(&buffer).Encode(idx))
+	writeTestFile(t, filepath.Join(gitDir, "index"), buffer.String())
+}
+
+func TestWalkCopyLeavesOutIgnoredFiles(t *testing.T) {
+	copyPath := t.TempDir()
+	for name, content := range map[string]string{
+		// Outside any repository nothing is ignored.
+		"notes.log": "",
+		// The repository: info/exclude, then .gitignore files, the deeper taking precedence.
+		"repo/.git/info/exclude": "*.log\n",
+		"repo/.gitignore":        "# build outputs\nplz-out/\nbuild/\n!keep.log\n",
+		"repo/a.go":              "",
+		"repo/x.log":             "",
+		"repo/keep.log":          "",
+		"repo/plz-out/bin/tool":  "",
+		"repo/build/out.o":       "",
+		"repo/build/tracked.txt": "",
+		"repo/sub/.gitignore":    "*.tmp\n",
+		"repo/sub/c.tmp":         "",
+		"repo/c.tmp":             "",
+		// A nested repository has only its own rules.
+		"repo/vendor/lib/.git/HEAD":  "",
+		"repo/vendor/lib/.gitignore": "*.go\n",
+		"repo/vendor/lib/x.go":       "",
+		"repo/vendor/lib/y.log":      "",
+		// A linked worktree's index lives elsewhere: it ignores nothing.
+		"worktree/.git":       "gitdir: /elsewhere",
+		"worktree/.gitignore": "*.log\n",
+		"worktree/z.log":      "",
+	} {
+		writeTestFile(t, filepath.Join(copyPath, name), content)
+	}
+	// Tracked files are kept though a pattern matches them.
+	writeTestIndex(t, filepath.Join(copyPath, "repo", ".git"), "a.go", "build/tracked.txt")
+
+	root, err := os.OpenRoot(copyPath)
+	require.NoError(t, err)
+	defer root.Close()
+	files, err := walkCopy(root)
+	require.NoError(t, err)
+	expected := []string{
+		"notes.log",
+		"repo",
+		"repo/.git",
+		"repo/.git/index",
+		"repo/.git/info",
+		"repo/.git/info/exclude",
+		"repo/.gitignore",
+		"repo/a.go",
+		"repo/build",
+		"repo/build/tracked.txt",
+		"repo/c.tmp",
+		"repo/keep.log",
+		"repo/sub",
+		"repo/sub/.gitignore",
+		"repo/vendor",
+		"repo/vendor/lib",
+		"repo/vendor/lib/.git",
+		"repo/vendor/lib/.git/HEAD",
+		"repo/vendor/lib/.gitignore",
+		"repo/vendor/lib/y.log",
+		"worktree",
+		"worktree/.git",
+		"worktree/.gitignore",
+		"worktree/z.log",
+	}
+	require.Equal(t, expected, filePaths(files))
 }
 
 func TestDiffCopy(t *testing.T) {

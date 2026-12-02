@@ -189,15 +189,28 @@ func (r *runtime) removeCopy(filesystem string) error {
 	return nil
 }
 
-// walkCopy returns every regular file, directory and symlink in a copy, sorted by path. Symlinks
-// are not followed.
+// walkCopy returns every regular file, directory and symlink in a copy that git does not ignore,
+// sorted by path. Symlinks are not followed. Ignored files (build outputs, dependencies) stay on the
+// node: snapshots leave them out.
 func walkCopy(root *os.Root) ([]*nodeservicepb.CopyFile, error) {
 	var files []*nodeservicepb.CopyFile
+	ignorer := &ignorer{root: root}
 	walk := func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if path == "." {
+		if entry.IsDir() {
+			skip, err := ignorer.enterDirectory(path)
+			if err != nil {
+				return err
+			}
+			if skip {
+				return fs.SkipDir
+			}
+			if path == "." {
+				return nil
+			}
+		} else if ignorer.ignored(path, false) {
 			return nil
 		}
 		info, err := entry.Info()
