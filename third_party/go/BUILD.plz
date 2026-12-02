@@ -376,23 +376,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "dario.cat__mergo",
-    _tag = "download",
-    module = "dario.cat/mergo",
-    version = "v1.0.1",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "dario.cat__mergo",
-    download = ":_dario.cat__mergo#download",
-    install = ["."],
-    module = "dario.cat/mergo",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__AlexxIT__go2rtc",
     _tag = "download",
     module = "github.com/AlexxIT/go2rtc",
@@ -471,23 +454,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "github.com__Masterminds__semver__v3",
-    _tag = "download",
-    module = "github.com/Masterminds/semver/v3",
-    version = "v3.3.0",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__Masterminds__semver__v3",
-    download = ":_github.com__Masterminds__semver__v3#download",
-    install = ["."],
-    module = "github.com/Masterminds/semver/v3",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__Masterminds__sprig",
     _tag = "download",
     module = "github.com/Masterminds/sprig",
@@ -508,34 +474,6 @@ go_module(
         ":github.com__huandu__xstrings",
         ":github.com__imdario__mergo",
         ":github.com__mitchellh__copystructure",
-        ":golang.org__x__crypto__scrypt",
-    ],
-)
-
-go_mod_download(
-    name = "github.com__Masterminds__sprig__v3",
-    _tag = "download",
-    module = "github.com/Masterminds/sprig/v3",
-    version = "v3.3.0",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__Masterminds__sprig__v3",
-    download = ":_github.com__Masterminds__sprig__v3#download",
-    install = ["."],
-    module = "github.com/Masterminds/sprig/v3",
-    visibility = ["PUBLIC"],
-    deps = [
-        ":dario.cat__mergo",
-        ":github.com__Masterminds__goutils",
-        ":github.com__Masterminds__semver__v3",
-        ":github.com__google__uuid",
-        ":github.com__huandu__xstrings",
-        ":github.com__mitchellh__copystructure",
-        ":github.com__shopspring__decimal",
-        ":github.com__spf13__cast",
-        ":golang.org__x__crypto__bcrypt",
         ":golang.org__x__crypto__scrypt",
     ],
 )
@@ -8475,23 +8413,6 @@ go_module(
     download = ":_github.com__sigurn__crc8#download",
     install = ["."],
     module = "github.com/sigurn/crc8",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
-    name = "github.com__spf13__cast",
-    _tag = "download",
-    module = "github.com/spf13/cast",
-    version = "v1.7.0",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__spf13__cast",
-    download = ":_github.com__spf13__cast#download",
-    install = ["."],
-    module = "github.com/spf13/cast",
     visibility = ["PUBLIC"],
     deps = [],
 )
