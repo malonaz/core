@@ -8,6 +8,8 @@ NC='\033[0m'
 
 HOST_PORT=""
 NAME=""
+# pgvector's build of the official image: the ai database needs the vector extension.
+IMAGE="pgvector/pgvector:pg17"
 POSITIONAL_ARGS=()
 
 while [[ $# -gt 0 ]]; do
@@ -18,6 +20,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --name)
       NAME="$2"
+      shift 2
+      ;;
+    --image)
+      IMAGE="$2"
       shift 2
       ;;
     *)
@@ -31,13 +37,13 @@ ACTION="${POSITIONAL_ARGS[0]}"
 
 if [[ -z "$NAME" ]]; then
   echo -e "${RED}Error: --name is required${NC}"
-  echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT"
+  echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT [--image IMAGE]"
   exit 1
 fi
 
 if [[ -z "$HOST_PORT" ]]; then
   echo -e "${RED}Error: --port is required${NC}"
-  echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT"
+  echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT [--image IMAGE]"
   exit 1
 fi
 
@@ -55,7 +61,7 @@ case "$ACTION" in
       -e POSTGRES_USER=$POSTGRES_USER \
       -e POSTGRES_DB=postgres \
       -p $HOST_PORT:$CONTAINER_PORT \
-      postgres:latest >/dev/null
+      "$IMAGE" >/dev/null
 
     if [ $? -eq 0 ]; then
       echo -e "${GREEN}PostgreSQL '$CONTAINER_NAME' started successfully on port $HOST_PORT${NC}"
@@ -76,7 +82,7 @@ case "$ACTION" in
   reset)
     echo -e "${YELLOW}Resetting PostgreSQL container '$CONTAINER_NAME'...${NC}"
     $0 stop --name $NAME --port $HOST_PORT
-    $0 start --name $NAME --port $HOST_PORT
+    $0 start --name $NAME --port $HOST_PORT --image "$IMAGE"
     ;;
 
   connect)
@@ -86,7 +92,7 @@ case "$ACTION" in
     ;;
 
   *)
-    echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT"
+    echo "Usage: $0 {start|stop|reset|connect [db_name]} --name NAME --port PORT [--image IMAGE]"
     exit 1
     ;;
 esac
