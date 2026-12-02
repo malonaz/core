@@ -467,7 +467,11 @@ func (gen *generator) generateResourceLevel(si *serviceInfo, mi *methodInfo) err
 	if mc.softDeletable {
 		listSig += "showDeleted bool, "
 	}
-	listSig += fmt.Sprintf("whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*%s, error)", goTypeQgi)
+	listSig += "whereClause, orderByClause, paginationClause string, "
+	if mc.pagesBeforeJoins {
+		listSig += "readsJoinedFields bool, "
+	}
+	listSig += fmt.Sprintf("dbColumns []string, whereParams ...any) ([]*%s, error)", goTypeQgi)
 	g.P(listSig)
 
 	// Search (only when the service declares a Search RPC for this resource).
@@ -699,6 +703,9 @@ type methodCtx struct {
 	hasEtag       bool
 	// gated is true when live descendants block deletion unless forced.
 	gated bool
+	// pagesBeforeJoins is true when the store's List selects its page before
+	// the LEFT joins, so it must be told whether the request reads them.
+	pagesBeforeJoins bool
 
 	singletonChildren []schema.SingletonChild
 	natsStreamGoName  string
@@ -738,6 +745,10 @@ func (gen *generator) newMethodCtx(si *serviceInfo, mi *methodInfo) (*methodCtx,
 		return nil, err
 	}
 	descendants, err := schema.Descendants(mi.rpc.Message, pr)
+	if err != nil {
+		return nil, err
+	}
+	joins, err := schema.ParseJoins(mi.rpc.Message)
 	if err != nil {
 		return nil, err
 	}
@@ -793,6 +804,8 @@ func (gen *generator) newMethodCtx(si *serviceInfo, mi *methodInfo) (*methodCtx,
 		softDeletable: mi.rpc.Message.Desc.Fields().ByName("delete_time") != nil,
 		hasEtag:       mi.rpc.Message.Desc.Fields().ByName("etag") != nil,
 		gated:         schema.AnyGating(descendants),
+
+		pagesBeforeJoins: schema.PagesBeforeJoins(joins),
 
 		singletonChildren: singletonChildren,
 		outbox:            outbox,

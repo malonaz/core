@@ -197,6 +197,18 @@ func (t *Tree) FilterableNodes() iter.Seq[*Node] {
 	}
 }
 
+// JoinedFieldSet returns the top-level fields a join populates: a filter or
+// order_by reading any path under one reads a joined column.
+func (t *Tree) JoinedFieldSet() map[string]struct{} {
+	joinedFieldSet := map[string]struct{}{}
+	for _, node := range t.Nodes {
+		if node.Depth == 0 && node.JoinTableName != "" {
+			joinedFieldSet[node.Path] = struct{}{}
+		}
+	}
+	return joinedFieldSet
+}
+
 // UpdatableNodes returns an iterator over nodes that can be updated.
 // Excludes IDENTIFIER, OUTPUT_ONLY, and IMMUTABLE fields.
 func (t *Tree) UpdatableNodes() iter.Seq[*Node] {

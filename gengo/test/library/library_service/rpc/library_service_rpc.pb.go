@@ -121,7 +121,7 @@ type libraryService_AuthorStore interface {
 	UndeleteAuthor(ctx context.Context, organizationId, authorId string, etag, newEtag string) (*model.Author, error)
 	GetAuthor(ctx context.Context, organizationId, authorId string) (*model.Author, error)
 	BatchGetAuthors(ctx context.Context, organizationIds []string, authorIds []string) ([]*model.Author, error)
-	ListAuthors(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Author, error)
+	ListAuthors(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Author, error)
 	SearchAuthors(ctx context.Context, organizationId string, showDeleted bool, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Author, []map[string]string, error)
 }
 
@@ -482,7 +482,7 @@ func (s *libraryService_AuthorServer) ListAuthors(ctx context.Context, request *
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbAuthors, err := s.store.ListAuthors(ctx, organizationId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbAuthors, err := s.store.ListAuthors(ctx, organizationId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing authors").Err()
 	}
@@ -1176,7 +1176,7 @@ type libraryService_ShelfStore interface {
 	GetShelf(ctx context.Context, organizationId, shelfId string) (*model.Shelf, error)
 	Journal() *outbox.Journal
 	BatchGetShelves(ctx context.Context, organizationIds []string, shelfIds []string) ([]*model.Shelf, error)
-	ListShelves(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Shelf, error)
+	ListShelves(ctx context.Context, organizationId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Shelf, error)
 }
 
 type libraryService_ShelfServer struct {
@@ -1551,7 +1551,7 @@ func (s *libraryService_ShelfServer) ListShelves(ctx context.Context, request *v
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbShelfs, err := s.store.ListShelves(ctx, organizationId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbShelfs, err := s.store.ListShelves(ctx, organizationId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing shelves").Err()
 	}
@@ -1701,7 +1701,7 @@ type libraryService_BookStore interface {
 	DeleteBook(ctx context.Context, organizationId, shelfId, bookId string, etag string, force bool) (*model.Book, error)
 	GetBook(ctx context.Context, organizationId, shelfId, bookId string) (*model.Book, error)
 	BatchGetBooks(ctx context.Context, organizationIds []string, shelfIds []string, bookIds []string) ([]*model.Book, error)
-	ListBooks(ctx context.Context, organizationId, shelfId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Book, error)
+	ListBooks(ctx context.Context, organizationId, shelfId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Book, error)
 	SearchBooks(ctx context.Context, organizationId, shelfId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Book, []map[string]string, error)
 }
 
@@ -2124,7 +2124,7 @@ func (s *libraryService_BookServer) ListBooks(ctx context.Context, request *v12.
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbBooks, err := s.store.ListBooks(ctx, organizationId, shelfId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbBooks, err := s.store.ListBooks(ctx, organizationId, shelfId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing books").Err()
 	}
@@ -3558,12 +3558,13 @@ var exportShelvesRequestFilteringParser = aip.MustNewFilteringRequestParser[*v12
 // the request's parent matching its filter, a page at a time in primary key order, each
 // counted as exported in the operation's metadata.
 type ExportShelvesReader struct {
-	server         *libraryService_ShelfServer
-	request        *v12.ExportShelvesRequest
-	organizationId string
-	whereClause    string
-	whereParams    []any
-	progress       *longrunning.ExportProgress
+	server            *libraryService_ShelfServer
+	request           *v12.ExportShelvesRequest
+	organizationId    string
+	whereClause       string
+	whereParams       []any
+	readsJoinedFields bool
+	progress          *longrunning.ExportProgress
 	// The key of the last row read, which the next page starts after; nil before the first.
 	after []any
 	done  bool
@@ -3584,12 +3585,13 @@ func (s *LibraryServiceServer) newExportShelvesReader(request *v12.ExportShelves
 	}
 	whereClause, whereParams = filteringRequest.GetSQLWhereClause()
 	return &ExportShelvesReader{
-		server:         s.libraryService_ShelfServer,
-		request:        request,
-		organizationId: organizationId,
-		whereClause:    whereClause,
-		whereParams:    whereParams,
-		progress:       longrunning.NewExportProgress(s.schedulerServiceClient),
+		server:            s.libraryService_ShelfServer,
+		request:           request,
+		organizationId:    organizationId,
+		whereClause:       whereClause,
+		whereParams:       whereParams,
+		readsJoinedFields: filteringRequest.ReadsJoinedFields(),
+		progress:          longrunning.NewExportProgress(s.schedulerServiceClient),
 	}, nil
 }
 
@@ -3605,7 +3607,7 @@ func (r *ExportShelvesReader) Next(ctx context.Context) ([]*v14.Shelf, error) {
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("(shelf.organization_id, shelf.shelf_id) > ($%d, $%d)", len(whereParams)+1, len(whereParams)+2))
 		whereParams = append(whereParams, r.after...)
 	}
-	dbShelves, err := r.server.store.ListShelves(ctx, r.organizationId, r.request.GetShowDeleted(), whereClause, "ORDER BY shelf.organization_id, shelf.shelf_id", "LIMIT 500", nil, whereParams...)
+	dbShelves, err := r.server.store.ListShelves(ctx, r.organizationId, r.request.GetShowDeleted(), whereClause, "ORDER BY shelf.organization_id, shelf.shelf_id", "LIMIT 500", r.readsJoinedFields, nil, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing shelves").Err()
 	}
@@ -3905,6 +3907,7 @@ type ExportBooksReader struct {
 	organizationId, shelfId string
 	whereClause             string
 	whereParams             []any
+	readsJoinedFields       bool
 	progress                *longrunning.ExportProgress
 	// The key of the last row read, which the next page starts after; nil before the first.
 	after []any
@@ -3926,13 +3929,14 @@ func (s *LibraryServiceServer) newExportBooksReader(request *v12.ExportBooksRequ
 	}
 	whereClause, whereParams = filteringRequest.GetSQLWhereClause()
 	return &ExportBooksReader{
-		server:         s.libraryService_BookServer,
-		request:        request,
-		organizationId: organizationId,
-		shelfId:        shelfId,
-		whereClause:    whereClause,
-		whereParams:    whereParams,
-		progress:       longrunning.NewExportProgress(s.schedulerServiceClient),
+		server:            s.libraryService_BookServer,
+		request:           request,
+		organizationId:    organizationId,
+		shelfId:           shelfId,
+		whereClause:       whereClause,
+		whereParams:       whereParams,
+		readsJoinedFields: filteringRequest.ReadsJoinedFields(),
+		progress:          longrunning.NewExportProgress(s.schedulerServiceClient),
 	}, nil
 }
 
@@ -3948,7 +3952,7 @@ func (r *ExportBooksReader) Next(ctx context.Context) ([]*v14.Book, error) {
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("(book.organization_id, book.shelf_id, book.book_id) > ($%d, $%d, $%d)", len(whereParams)+1, len(whereParams)+2, len(whereParams)+3))
 		whereParams = append(whereParams, r.after...)
 	}
-	dbBooks, err := r.server.store.ListBooks(ctx, r.organizationId, r.shelfId, whereClause, "ORDER BY book.organization_id, book.shelf_id, book.book_id", "LIMIT 500", nil, whereParams...)
+	dbBooks, err := r.server.store.ListBooks(ctx, r.organizationId, r.shelfId, whereClause, "ORDER BY book.organization_id, book.shelf_id, book.book_id", "LIMIT 500", r.readsJoinedFields, nil, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing books").Err()
 	}

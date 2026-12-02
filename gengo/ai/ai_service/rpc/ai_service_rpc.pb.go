@@ -55,7 +55,7 @@ type aiService_ChatStore interface {
 	UndeleteChat(ctx context.Context, organizationId, userId, chatId string, etag, newEtag string) (*model.Chat, error)
 	GetChat(ctx context.Context, organizationId, userId, chatId string) (*model.Chat, error)
 	BatchGetChats(ctx context.Context, organizationIds []string, userIds []string, chatIds []string) ([]*model.Chat, error)
-	ListChats(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Chat, error)
+	ListChats(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Chat, error)
 }
 
 type aiService_ChatServer struct {
@@ -398,7 +398,7 @@ func (s *aiService_ChatServer) ListChats(ctx context.Context, request *v1.ListCh
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbChats, err := s.store.ListChats(ctx, organizationId, userId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbChats, err := s.store.ListChats(ctx, organizationId, userId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing chats").Err()
 	}

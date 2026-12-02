@@ -52,7 +52,11 @@ func (mc *methodCtx) generateList() {
 	if mc.softDeletable {
 		listArgs += "request.ShowDeleted, "
 	}
-	listArgs += "whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams..."
+	listArgs += "whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), "
+	if mc.pagesBeforeJoins {
+		listArgs += "parsedRequest.ReadsJoinedFields(), "
+	}
+	listArgs += "dbColumns, whereParams..."
 	g.P(fmt.Sprintf("  %ss, err := s.store.%s(%s)", dbName, method.GoName, listArgs))
 	g.P("  if err != nil {")
 	g.P(fmt.Sprintf("    return nil, %s(err, \"listing %s\").Err()",

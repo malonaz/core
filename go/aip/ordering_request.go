@@ -41,6 +41,7 @@ type OrderingRequestParser[T orderingRequest, R proto.Message] struct {
 	tree                  *Tree
 	pathToAllow           map[string]bool
 	pathToNode            map[string]*Node
+	joinedFieldSet        map[string]struct{}
 	withFQN               bool
 	compositeKeyColumnSet map[string]struct{}
 	tableName             string
@@ -93,12 +94,13 @@ func NewOrderingRequestParser[T orderingRequest, R proto.Message](opts ...Orderi
 	}
 
 	parser := &OrderingRequestParser[T, R]{
-		options:     orderingOptions,
-		tree:        tree,
-		pathToAllow: pathToAllow,
-		pathToNode:  pathToNode,
-		withFQN:     options.withFQN,
-		tableName:   tableName,
+		options:        orderingOptions,
+		tree:           tree,
+		pathToAllow:    pathToAllow,
+		pathToNode:     pathToNode,
+		joinedFieldSet: tree.JoinedFieldSet(),
+		withFQN:        options.withFQN,
+		tableName:      tableName,
 	}
 
 	// Columns produced by expanding "name" are DB columns, not proto paths,
@@ -129,6 +131,7 @@ func (p *OrderingRequestParser[T, R]) Parse(request T) (*OrderingRequest, error)
 	}
 
 	// Validate and resolve each field to its column name (optionally fully qualified).
+	var readsJoinedFields bool
 	for i, field := range orderBy.Fields {
 		// Composite key columns come from "name" expansion and are implicitly allowed.
 		if _, ok := p.compositeKeyColumnSet[field.Path]; ok {
@@ -144,12 +147,16 @@ func (p *OrderingRequestParser[T, R]) Parse(request T) (*OrderingRequest, error)
 		if !allow {
 			return nil, fmt.Errorf("ordering by path %s not allowed", field.Path)
 		}
+		if _, ok := p.joinedFieldSet[p.pathToNode[field.Path].RootNodePath()]; ok {
+			readsJoinedFields = true
+		}
 		orderBy.Fields[i].Path = p.resolveFieldPath(field.Path)
 	}
 
 	return &OrderingRequest{
-		request: request,
-		orderBy: orderBy,
+		request:           request,
+		orderBy:           orderBy,
+		readsJoinedFields: readsJoinedFields,
 	}, nil
 }
 
@@ -243,8 +250,9 @@ func (p *OrderingRequestParser[T, R]) getCompositeKeyFields() []string {
 
 // ////////////////////////////// PARSED REQUEST //////////////////////////
 type OrderingRequest struct {
-	request orderingRequest
-	orderBy ordering.OrderBy
+	request           orderingRequest
+	orderBy           ordering.OrderBy
+	readsJoinedFields bool
 }
 
 func (p *OrderingRequest) GetSQLOrderByClause() string {
@@ -253,4 +261,9 @@ func (p *OrderingRequest) GetSQLOrderByClause() string {
 
 func (p *OrderingRequest) GetOrderBy() ordering.OrderBy {
 	return p.orderBy
+}
+
+// ReadsJoinedFields reports whether the order_by reads a field a join populates.
+func (p *OrderingRequest) ReadsJoinedFields() bool {
+	return p.readsJoinedFields
 }

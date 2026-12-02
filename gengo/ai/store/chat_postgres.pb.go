@@ -334,7 +334,9 @@ func (s *Store) BatchGetChats(ctx context.Context, organizationIds []string, use
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Chat])
 }
 
-func (s *Store) ListChats(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Chat, error) {
+// ListChats selects the page before the LEFT joins, which then run for its rows alone,
+// unless readsJoinedFields: whereClause or orderByClause reads a joined field.
+func (s *Store) ListChats(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Chat, error) {
 	if columns == nil {
 		columns = ChatWritePostgresColumns
 	}
@@ -353,6 +355,10 @@ func (s *Store) ListChats(ctx context.Context, organizationId, userId string, sh
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "chat") + chatJoinSelectExprs + " FROM chat " + chatJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+	if !readsJoinedFields {
+		page := "SELECT chat.* FROM chat" + " " + whereClause + " " + orderByClause + " " + paginationClause
+		query = "SELECT " + postgres.QualifyColumns(columns, "chat") + chatJoinSelectExprs + " FROM (" + page + ") AS chat " + chatJoinClause + " " + orderByClause
+	}
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("selecting chats: %w", err)

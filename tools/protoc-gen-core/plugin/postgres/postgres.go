@@ -3,6 +3,7 @@ package postgres
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/huandu/xstrings"
@@ -257,10 +258,16 @@ type msgCtx struct {
 
 	hasJoins bool
 	joins    []schema.Join
+	// pagesBeforeJoins is true when List selects its page before the LEFT
+	// joins, unless the filter or order_by reads a joined field.
+	pagesBeforeJoins bool
 
 	joinSubqueryExpr string
 	joinSelectExprs  string
 	joinClause       string
+	// innerJoinClause holds the INNER joins alone: they decide which rows exist,
+	// so a page selected before the LEFT joins still runs them.
+	innerJoinClause string
 }
 
 func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.ModelOpts, pr *resource.ParsedResource) (*msgCtx, error) {
@@ -356,6 +363,12 @@ func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.Mo
 		joinSelectExprs = buildJoinSelectExprs(joins)
 		joinClauseStr = buildJoinClause(joins, table.Name)
 	}
+	pagesBeforeJoins := schema.PagesBeforeJoins(joins)
+	var innerJoinClause string
+	if pagesBeforeJoins {
+		innerJoins := slices.DeleteFunc(slices.Clone(joins), func(join schema.Join) bool { return join.Left })
+		innerJoinClause = buildJoinClause(innerJoins, table.Name)
+	}
 
 	return &msgCtx{
 		gen:     gen,
@@ -398,9 +411,11 @@ func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.Mo
 
 		hasJoins:         hasJoins,
 		joins:            joins,
+		pagesBeforeJoins: pagesBeforeJoins,
 		joinSubqueryExpr: joinSubqueryExpr,
 		joinSelectExprs:  joinSelectExprs,
 		joinClause:       joinClauseStr,
+		innerJoinClause:  innerJoinClause,
 	}, nil
 }
 
@@ -523,6 +538,9 @@ func (mc *msgCtx) generateJoinVars() {
 	g.P(fmt.Sprintf("var %sJoinSubqueryExpr = `%s`", mc.goName, mc.joinSubqueryExpr))
 	g.P(fmt.Sprintf("var %sJoinSelectExprs = `%s`", mc.goName, mc.joinSelectExprs))
 	g.P(fmt.Sprintf("var %sJoinClause = `%s`", mc.goName, mc.joinClause))
+	if mc.innerJoinClause != "" {
+		g.P(fmt.Sprintf("var %sInnerJoinClause = `%s`", mc.goName, mc.innerJoinClause))
+	}
 	g.P()
 }
 
@@ -560,6 +578,15 @@ func (mc *msgCtx) fromExpr() string {
 		return fmt.Sprintf("\" FROM %s \" + %sJoinClause", mc.tableName, mc.goName)
 	}
 	return fmt.Sprintf("\" FROM %s\"", mc.tableName)
+}
+
+// pageSelectExpr is the Go expression selecting a page before the LEFT joins:
+// the table's rows, through its INNER joins.
+func (mc *msgCtx) pageSelectExpr() string {
+	if mc.innerJoinClause == "" {
+		return fmt.Sprintf("\"SELECT %s.* FROM %s\"", mc.bareTableName, mc.tableName)
+	}
+	return fmt.Sprintf("\"SELECT %s.* FROM %s \" + %sInnerJoinClause", mc.bareTableName, mc.tableName, mc.goName)
 }
 
 // selectExpr is the Go expression of "SELECT <columns> FROM <table> <joins>".

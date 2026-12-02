@@ -40,6 +40,7 @@ type FilteringRequestParser[T filteringRequest, R proto.Message] struct {
 	macroDeclarations *filtering.Declarations
 	macros            []filtering.Macro
 	tree              *Tree
+	joinedFieldSet    map[string]struct{}
 }
 
 func MustNewFilteringRequestParser[T filteringRequest, R proto.Message](opts ...FilteringRequestOpt) *FilteringRequestParser[T, R] {
@@ -82,6 +83,7 @@ func NewFilteringRequestParser[T filteringRequest, R proto.Message](opts ...Filt
 		macroDeclarations: macroDeclarations,
 		macros:            macros,
 		tree:              tree,
+		joinedFieldSet:    tree.JoinedFieldSet(),
 	}, nil
 }
 
@@ -90,6 +92,8 @@ func (p *FilteringRequestParser[T, R]) Parse(request T) (*FilteringRequest, erro
 	if err != nil {
 		return nil, fmt.Errorf("parsing filter: %w", err)
 	}
+	// Read before the macros rewrite field paths into column references.
+	readsJoinedFields := p.readsJoinedFields(filter)
 	if filter.CheckedExpr != nil {
 		filter, err = filtering.ApplyMacros(filter, p.macroDeclarations, p.macros...)
 		if err != nil {
@@ -101,18 +105,33 @@ func (p *FilteringRequestParser[T, R]) Parse(request T) (*FilteringRequest, erro
 		return nil, fmt.Errorf("transpiling filter to SQL: %w", err)
 	}
 	return &FilteringRequest{
-		request:     request,
-		filter:      filter,
-		whereClause: whereClause,
-		whereParams: whereParams,
+		request:           request,
+		filter:            filter,
+		whereClause:       whereClause,
+		whereParams:       whereParams,
+		readsJoinedFields: readsJoinedFields,
 	}, nil
 }
 
+// readsJoinedFields reports whether the filter reads a field a join populates:
+// every path is rooted at an ident, so checking idents covers nested paths.
+func (p *FilteringRequestParser[T, R]) readsJoinedFields(filter filtering.Filter) bool {
+	var readsJoinedFields bool
+	filtering.Walk(func(currExpr, _ *expr.Expr) bool {
+		if _, ok := p.joinedFieldSet[currExpr.GetIdentExpr().GetName()]; ok {
+			readsJoinedFields = true
+		}
+		return !readsJoinedFields
+	}, filter.CheckedExpr.GetExpr())
+	return readsJoinedFields
+}
+
 type FilteringRequest struct {
-	request     filtering.Request
-	filter      filtering.Filter
-	whereClause string
-	whereParams []any
+	request           filtering.Request
+	filter            filtering.Filter
+	whereClause       string
+	whereParams       []any
+	readsJoinedFields bool
 }
 
 func (f *FilteringRequest) GetSQLWhereClause() (string, []any) {
@@ -121,6 +140,11 @@ func (f *FilteringRequest) GetSQLWhereClause() (string, []any) {
 
 func (f *FilteringRequest) GetFilter() filtering.Filter {
 	return f.filter
+}
+
+// ReadsJoinedFields reports whether the filter reads a field a join populates.
+func (f *FilteringRequest) ReadsJoinedFields() bool {
+	return f.readsJoinedFields
 }
 
 // CorrelatedRoot prefixes the correlated row's fields in a filter, e.g.

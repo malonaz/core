@@ -227,6 +227,11 @@ func (mc *methodCtx) generateExportReader(exp *exportMethod, table string, bindi
 	}
 	g.P("  whereClause string")
 	g.P("  whereParams []any")
+	// The store must know whether the filter reads a joined field.
+	trackReadsJoinedFields := mc.pagesBeforeJoins && exp.filter != nil
+	if trackReadsJoinedFields {
+		g.P("  readsJoinedFields bool")
+	}
 	g.P(fmt.Sprintf("  progress *%s", mc.gen.ident(longrunningPkg, "ExportProgress")))
 	g.P("  // The key of the last row read, which the next page starts after; nil before the first.")
 	g.P("  after []any")
@@ -253,6 +258,9 @@ func (mc *methodCtx) generateExportReader(exp *exportMethod, table string, bindi
 	}
 	g.P("    whereClause: whereClause,")
 	g.P("    whereParams: whereParams,")
+	if trackReadsJoinedFields {
+		g.P("    readsJoinedFields: filteringRequest.ReadsJoinedFields(),")
+	}
 	g.P(fmt.Sprintf("    progress: %s(s.schedulerServiceClient),", mc.gen.ident(longrunningPkg, "NewExportProgress")))
 	g.P("  }, nil")
 	g.P("}")
@@ -270,7 +278,15 @@ func (mc *methodCtx) generateExportReader(exp *exportMethod, table string, bindi
 			listArgs = append(listArgs, "false")
 		}
 	}
-	listArgs = append(listArgs, "whereClause", fmt.Sprintf("%q", orderBy), fmt.Sprintf("\"LIMIT %d\"", exportPageSize), "nil", "whereParams...")
+	listArgs = append(listArgs, "whereClause", fmt.Sprintf("%q", orderBy), fmt.Sprintf("\"LIMIT %d\"", exportPageSize))
+	switch {
+	case trackReadsJoinedFields:
+		listArgs = append(listArgs, "r.readsJoinedFields")
+	case mc.pagesBeforeJoins:
+		// No filter, and the keyset and its order read no joined field.
+		listArgs = append(listArgs, "false")
+	}
+	listArgs = append(listArgs, "nil", "whereParams...")
 
 	g.P(fmt.Sprintf("// Next returns the next %s, nil once the export is exhausted. They are counted", pr.Desc.Plural))
 	g.P("// as exported; the error returned means the operation was cancelled or the read")
