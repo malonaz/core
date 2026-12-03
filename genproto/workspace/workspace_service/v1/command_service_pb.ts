@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/command_service.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_command_service: GenFile = /*@__PURE__*/
-  fileDesc("CjxtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9jb21tYW5kX3NlcnZpY2UucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxIpUDCgdDb21tYW5kEhEKBG5hbWUYASABKAlCA+BBCBIXCgdjb21tYW5kGAIgASgJQga6SAPIAQESGQoRd29ya2luZ19kaXJlY3RvcnkYAyABKAkSIwoPdGltZW91dF9zZWNvbmRzGAQgASgFQgq6SAcaBRjYBCgAEkkKBXN0YXRlGAUgASgOMjUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZC5TdGF0ZUID4EEDEhYKCWV4aXRfY29kZRgGIAEoBUID4EEDEhMKBm91dHB1dBgHIAEoCUID4EEDEhYKCXRpbWVkX291dBgIIAEoCEID4EEDIkMKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASEQoNU1RBVEVfUlVOTklORxABEhAKDFNUQVRFX0VYSVRFRBACOknqQUYKHXdvcmtzcGFjZS5tYWxvbmF6LmNvbS9Db21tYW5kEhJjb21tYW5kcy97Y29tbWFuZH0qCGNvbW1hbmRzMgdjb21tYW5kIpsBChRDcmVhdGVDb21tYW5kUmVxdWVzdBJICgdjb21tYW5kGAEgASgLMi8ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZEIGukgDyAEBEjkKCmNvbW1hbmRfaWQYAiABKAlCJbpIInIdEAEYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiTYAQEiTwoSV2FpdENvbW1hbmRSZXF1ZXN0EjkKBG5hbWUYASABKAlCK+BBAvpBHwodd29ya3NwYWNlLm1hbG9uYXouY29tL0NvbW1hbmS6SAPIAQEiUQoUQ2FuY2VsQ29tbWFuZFJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh13b3Jrc3BhY2UubWFsb25hei5jb20vQ29tbWFuZLpIA8gBATKYBAoOQ29tbWFuZFNlcnZpY2USnQEKDUNyZWF0ZUNvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DcmVhdGVDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFyIML3YxL2NvbW1hbmRzOgdjb21tYW5kEqEBCgtXYWl0Q29tbWFuZBI6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLldhaXRDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJYLT5JMCHyIaL3YxL3tuYW1lPWNvbW1hbmRzLyp9OndhaXQ6ASoSpwEKDUNhbmNlbENvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DYW5jZWxDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJ4LT5JMCISIcL3YxL3tuYW1lPWNvbW1hbmRzLyp9OmNhbmNlbDoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource]);
+  fileDesc("CjxtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9jb21tYW5kX3NlcnZpY2UucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxIpUDCgdDb21tYW5kEhEKBG5hbWUYASABKAlCA+BBCBIXCgdjb21tYW5kGAIgASgJQga6SAPIAQESGQoRd29ya2luZ19kaXJlY3RvcnkYAyABKAkSIwoPdGltZW91dF9zZWNvbmRzGAQgASgFQgq6SAcaBRjYBCgAEkkKBXN0YXRlGAUgASgOMjUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZC5TdGF0ZUID4EEDEhYKCWV4aXRfY29kZRgGIAEoBUID4EEDEhMKBm91dHB1dBgHIAEoCUID4EEDEhYKCXRpbWVkX291dBgIIAEoCEID4EEDIkMKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASEQoNU1RBVEVfUlVOTklORxABEhAKDFNUQVRFX0VYSVRFRBACOknqQUYKHXdvcmtzcGFjZS5tYWxvbmF6LmNvbS9Db21tYW5kEhJjb21tYW5kcy97Y29tbWFuZH0qCGNvbW1hbmRzMgdjb21tYW5kIpsBChRDcmVhdGVDb21tYW5kUmVxdWVzdBJICgdjb21tYW5kGAEgASgLMi8ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZEIGukgDyAEBEjkKCmNvbW1hbmRfaWQYAiABKAlCJbpIInIdEAEYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiTYAQEiTgoRR2V0Q29tbWFuZFJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh13b3Jrc3BhY2UubWFsb25hei5jb20vQ29tbWFuZLpIA8gBASJPChJXYWl0Q29tbWFuZFJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh13b3Jrc3BhY2UubWFsb25hei5jb20vQ29tbWFuZLpIA8gBASJRChRDYW5jZWxDb21tYW5kUmVxdWVzdBI5CgRuYW1lGAEgASgJQivgQQL6QR8KHXdvcmtzcGFjZS5tYWxvbmF6LmNvbS9Db21tYW5kukgDyAEBMrIFCg5Db21tYW5kU2VydmljZRKdAQoNQ3JlYXRlQ29tbWFuZBI8Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNyZWF0ZUNvbW1hbmRSZXF1ZXN0Gi8ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZCIdgtPkkwIXIgwvdjEvY29tbWFuZHM6B2NvbW1hbmQSlwEKCkdldENvbW1hbmQSOS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5HZXRDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFxIVL3YxL3tuYW1lPWNvbW1hbmRzLyp9EqEBCgtXYWl0Q29tbWFuZBI6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLldhaXRDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJYLT5JMCHyIaL3YxL3tuYW1lPWNvbW1hbmRzLyp9OndhaXQ6ASoSpwEKDUNhbmNlbENvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DYW5jZWxDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJ4LT5JMCISIcL3YxL3tuYW1lPWNvbW1hbmRzLyp9OmNhbmNlbDoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource]);
 
 /**
  * A bash command run in the workspace's pod.
@@ -246,6 +246,43 @@ export const CreateCommandRequestSchema: GenMessage<CreateCommandRequest, {valid
   messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 1);
 
 /**
+ * Request message for CommandService.GetCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.GetCommandRequest
+ */
+export type GetCommandRequest = Message<"malonaz.workspace.workspace_service.v1.GetCommandRequest"> & {
+  /**
+   * The resource name of the command to get.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Request message for CommandService.GetCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.GetCommandRequest
+ */
+export type GetCommandRequestValid = Message<"malonaz.workspace.workspace_service.v1.GetCommandRequest"> & {
+  /**
+   * The resource name of the command to get.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.GetCommandRequest.
+ * Use `create(GetCommandRequestSchema)` to create a new message.
+ */
+export const GetCommandRequestSchema: GenMessage<GetCommandRequest, {validType: GetCommandRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 2);
+
+/**
  * Request message for CommandService.WaitCommand.
  *
  * @generated from message malonaz.workspace.workspace_service.v1.WaitCommandRequest
@@ -280,7 +317,7 @@ export type WaitCommandRequestValid = Message<"malonaz.workspace.workspace_servi
  * Use `create(WaitCommandRequestSchema)` to create a new message.
  */
 export const WaitCommandRequestSchema: GenMessage<WaitCommandRequest, {validType: WaitCommandRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 2);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 3);
 
 /**
  * Request message for CommandService.CancelCommand.
@@ -317,7 +354,7 @@ export type CancelCommandRequestValid = Message<"malonaz.workspace.workspace_ser
  * Use `create(CancelCommandRequestSchema)` to create a new message.
  */
 export const CancelCommandRequestSchema: GenMessage<CancelCommandRequest, {validType: CancelCommandRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 3);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 4);
 
 /**
  * This API runs commands in one workspace's pod. The workspace gateway calls
@@ -341,6 +378,19 @@ export const CommandService: GenService<{
   createCommand: {
     methodKind: "unary";
     input: typeof CreateCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Get a command: running, or exited with its outcome. NOT_FOUND when the
+   * pod keeps no command by that name.
+   *
+   * See: https://google.aip.dev/131 (Standard methods: Get).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.CommandService.GetCommand
+   */
+  getCommand: {
+    methodKind: "unary";
+    input: typeof GetCommandRequestSchema;
     output: typeof CommandSchema;
   },
   /**

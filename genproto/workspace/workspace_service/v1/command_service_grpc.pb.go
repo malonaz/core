@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CommandService_CreateCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.CommandService/CreateCommand"
+	CommandService_GetCommand_FullMethodName    = "/malonaz.workspace.workspace_service.v1.CommandService/GetCommand"
 	CommandService_WaitCommand_FullMethodName   = "/malonaz.workspace.workspace_service.v1.CommandService/WaitCommand"
 	CommandService_CancelCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.CommandService/CancelCommand"
 )
@@ -40,6 +41,11 @@ type CommandServiceClient interface {
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Get a command: running, or exited with its outcome. NOT_FOUND when the
+	// pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetCommand(ctx context.Context, in *GetCommandRequest, opts ...grpc.CallOption) (*Command, error)
 	// Wait for a command to exit and return it, at once if it already exited.
 	// NOT_FOUND when the pod keeps no command by that name.
 	//
@@ -65,6 +71,16 @@ func (c *commandServiceClient) CreateCommand(ctx context.Context, in *CreateComm
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Command)
 	err := c.cc.Invoke(ctx, CommandService_CreateCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *commandServiceClient) GetCommand(ctx context.Context, in *GetCommandRequest, opts ...grpc.CallOption) (*Command, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, CommandService_GetCommand_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +123,11 @@ type CommandServiceServer interface {
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateCommand(context.Context, *CreateCommandRequest) (*Command, error)
+	// Get a command: running, or exited with its outcome. NOT_FOUND when the
+	// pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetCommand(context.Context, *GetCommandRequest) (*Command, error)
 	// Wait for a command to exit and return it, at once if it already exited.
 	// NOT_FOUND when the pod keeps no command by that name.
 	//
@@ -129,6 +150,9 @@ type UnimplementedCommandServiceServer struct{}
 
 func (UnimplementedCommandServiceServer) CreateCommand(context.Context, *CreateCommandRequest) (*Command, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateCommand not implemented")
+}
+func (UnimplementedCommandServiceServer) GetCommand(context.Context, *GetCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCommand not implemented")
 }
 func (UnimplementedCommandServiceServer) WaitCommand(context.Context, *WaitCommandRequest) (*Command, error) {
 	return nil, status.Error(codes.Unimplemented, "method WaitCommand not implemented")
@@ -170,6 +194,24 @@ func _CommandService_CreateCommand_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CommandServiceServer).CreateCommand(ctx, req.(*CreateCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CommandService_GetCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CommandServiceServer).GetCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CommandService_GetCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CommandServiceServer).GetCommand(ctx, req.(*GetCommandRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -220,6 +262,10 @@ var CommandService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateCommand",
 			Handler:    _CommandService_CreateCommand_Handler,
+		},
+		{
+			MethodName: "GetCommand",
+			Handler:    _CommandService_GetCommand_Handler,
 		},
 		{
 			MethodName: "WaitCommand",

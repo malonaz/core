@@ -30,6 +30,14 @@ service CommandService {
     };
   }
 
+  // Get a command: running, or exited with its outcome. NOT_FOUND when the
+  // pod keeps no command by that name.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetCommand(GetCommandRequest) returns (Command) {
+    option (google.api.http) = {get: "/v1/{name=commands/*}"};
+  }
+
   // Wait for a command to exit and return it, at once if it already exited.
   // NOT_FOUND when the pod keeps no command by that name.
   //
@@ -120,6 +128,17 @@ message CreateCommandRequest {
       pattern: "^[a-z0-9](-?[a-z0-9])*$"
     },
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// Request message for CommandService.GetCommand.
+message GetCommandRequest {
+  // The resource name of the command to get.
+  // Format: commands/{command}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Command",
+    (buf.validate.field).required = true
   ];
 }
 

@@ -158,6 +158,14 @@ func TestCreateCommandWithIDRunsDetached(t *testing.T) {
 	_, err = service.CreateCommand(context.Background(), createCommandRequest)
 	grpcrequire.Error(t, codes.AlreadyExists, err)
 
+	// A get reads it running without waiting.
+	getCommandRequest := &pb.GetCommandRequest{Name: "commands/job-1"}
+	got, err := service.GetCommand(context.Background(), getCommandRequest)
+	require.NoError(t, err)
+	running := proto.CloneOf(command)
+	running.Name, running.State = "commands/job-1", pb.Command_STATE_RUNNING
+	grpcrequire.Equal(t, running, got)
+
 	// A caller reattaches while it runs.
 	waitCommandRequest := &pb.WaitCommandRequest{Name: "commands/job-1"}
 	exited, err := service.WaitCommand(context.Background(), waitCommandRequest)
@@ -166,7 +174,10 @@ func TestCreateCommandWithIDRunsDetached(t *testing.T) {
 	expected.Name = "commands/job-1"
 	grpcrequire.Equal(t, expected, exited)
 
-	// Once exited, the pod keeps it for its retention: a wait reads it, and a create is still refused.
+	// Once exited, the pod keeps it for its retention: a get or wait reads it, and a create is still refused.
+	got, err = service.GetCommand(context.Background(), getCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expected, got)
 	exited, err = service.WaitCommand(context.Background(), waitCommandRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, expected, exited)
@@ -178,6 +189,8 @@ func TestCreateCommandWithIDRunsDetached(t *testing.T) {
 		_, err := service.WaitCommand(context.Background(), waitCommandRequest)
 		return status.HasCode(err, codes.NotFound)
 	}, 2*time.Second, 50*time.Millisecond)
+	_, err = service.GetCommand(context.Background(), getCommandRequest)
+	grpcrequire.Error(t, codes.NotFound, err)
 	exited, err = service.CreateCommand(context.Background(), createCommandRequest)
 	require.NoError(t, err)
 	expected.Output = "run\nrun\n"

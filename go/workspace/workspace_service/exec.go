@@ -54,6 +54,15 @@ func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRe
 	return waitCommand(ctx, running)
 }
 
+// GetCommand implements the interface.
+func (s *Service) GetCommand(ctx context.Context, request *pb.GetCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
+	}
+	return running.current(), nil
+}
+
 // WaitCommand implements the interface.
 func (s *Service) WaitCommand(ctx context.Context, request *pb.WaitCommandRequest) (*pb.Command, error) {
 	running, err := s.getCommand(request.GetName())
@@ -70,18 +79,22 @@ func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRe
 		return nil, err
 	}
 	running.cancel()
+	return running.current(), nil
+}
+
+// current returns the command as it is now: running, exited, or killed by a cancel before it exited on its own.
+func (r *runningCommand) current() *pb.Command {
 	select {
-	case <-running.done:
-		if running.exited != nil {
-			return proto.CloneOf(running.exited), nil
-		}
-		// A cancel killed it before it exited on its own.
-		killed := proto.CloneOf(running.started)
-		killed.State, killed.ExitCode = pb.Command_STATE_EXITED, -1
-		return killed, nil
+	case <-r.done:
 	default:
+		return proto.CloneOf(r.started)
 	}
-	return proto.CloneOf(running.started), nil
+	if r.exited != nil {
+		return proto.CloneOf(r.exited)
+	}
+	killed := proto.CloneOf(r.started)
+	killed.State, killed.ExitCode = pb.Command_STATE_EXITED, -1
+	return killed
 }
 
 // getCommand returns the command of a name, running or exited.

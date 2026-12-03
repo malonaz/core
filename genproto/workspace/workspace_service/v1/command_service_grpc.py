@@ -24,6 +24,10 @@ class CommandServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def GetCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.GetCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def WaitCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.WaitCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.Command]') -> None:
         pass
 
@@ -37,6 +41,12 @@ class CommandServiceBase(abc.ABC):
                 self.CreateCommand,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.command_service_pb2.CreateCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.CommandService/GetCommand': grpclib.const.Handler(
+                self.GetCommand,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.GetCommandRequest,
                 malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
             ),
             '/malonaz.workspace.workspace_service.v1.CommandService/WaitCommand': grpclib.const.Handler(
@@ -61,6 +71,12 @@ class CommandServiceStub:
             channel,
             '/malonaz.workspace.workspace_service.v1.CommandService/CreateCommand',
             malonaz.workspace.workspace_service.v1.command_service_pb2.CreateCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
+        )
+        self.GetCommand = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.CommandService/GetCommand',
+            malonaz.workspace.workspace_service.v1.command_service_pb2.GetCommandRequest,
             malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
         )
         self.WaitCommand = grpclib.client.UnaryUnaryMethod(

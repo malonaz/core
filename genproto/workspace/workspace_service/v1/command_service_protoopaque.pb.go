@@ -327,6 +327,66 @@ func (b0 CreateCommandRequest_builder) Build() *CreateCommandRequest {
 	return m0
 }
 
+// Request message for CommandService.GetCommand.
+type GetCommandRequest struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetCommandRequest) Reset() {
+	*x = GetCommandRequest{}
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCommandRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCommandRequest) ProtoMessage() {}
+
+func (x *GetCommandRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *GetCommandRequest) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *GetCommandRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+type GetCommandRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the command to get.
+	// Format: commands/{command}
+	Name string
+}
+
+func (b0 GetCommandRequest_builder) Build() *GetCommandRequest {
+	m0 := &GetCommandRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Name = b.Name
+	return m0
+}
+
 // Request message for CommandService.WaitCommand.
 type WaitCommandRequest struct {
 	state           protoimpl.MessageState `protogen:"opaque.v1"`
@@ -337,7 +397,7 @@ type WaitCommandRequest struct {
 
 func (x *WaitCommandRequest) Reset() {
 	*x = WaitCommandRequest{}
-	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -349,7 +409,7 @@ func (x *WaitCommandRequest) String() string {
 func (*WaitCommandRequest) ProtoMessage() {}
 
 func (x *WaitCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -397,7 +457,7 @@ type CancelCommandRequest struct {
 
 func (x *CancelCommandRequest) Reset() {
 	*x = CancelCommandRequest{}
-	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -409,7 +469,7 @@ func (x *CancelCommandRequest) String() string {
 func (*CancelCommandRequest) ProtoMessage() {}
 
 func (x *CancelCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -470,38 +530,46 @@ const file_malonaz_workspace_workspace_service_v1_command_service_proto_rawDesc 
 	"\x14CreateCommandRequest\x12Q\n" +
 	"\acommand\x18\x01 \x01(\v2/.malonaz.workspace.workspace_service.v1.CommandB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12D\n" +
 	"\n" +
-	"command_id\x18\x02 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\tcommandId\"U\n" +
+	"command_id\x18\x02 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\tcommandId\"T\n" +
+	"\x11GetCommandRequest\x12?\n" +
+	"\x04name\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\n" +
+	"\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01R\x04name\"U\n" +
 	"\x12WaitCommandRequest\x12?\n" +
 	"\x04name\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\n" +
 	"\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01R\x04name\"W\n" +
 	"\x14CancelCommandRequest\x12?\n" +
 	"\x04name\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\n" +
-	"\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01R\x04name2\x98\x04\n" +
+	"\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01R\x04name2\xb2\x05\n" +
 	"\x0eCommandService\x12\x9d\x01\n" +
-	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\xa1\x01\n" +
+	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\x97\x01\n" +
+	"\n" +
+	"GetCommand\x129.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n" +
 	"\vWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/{name=commands/*}:wait\x12\xa7\x01\n" +
 	"\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/{name=commands/*}:cancel\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_service_v1_command_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_malonaz_workspace_workspace_service_v1_command_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_workspace_workspace_service_v1_command_service_proto_goTypes = []any{
 	(Command_State)(0),           // 0: malonaz.workspace.workspace_service.v1.Command.State
 	(*Command)(nil),              // 1: malonaz.workspace.workspace_service.v1.Command
 	(*CreateCommandRequest)(nil), // 2: malonaz.workspace.workspace_service.v1.CreateCommandRequest
-	(*WaitCommandRequest)(nil),   // 3: malonaz.workspace.workspace_service.v1.WaitCommandRequest
-	(*CancelCommandRequest)(nil), // 4: malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	(*GetCommandRequest)(nil),    // 3: malonaz.workspace.workspace_service.v1.GetCommandRequest
+	(*WaitCommandRequest)(nil),   // 4: malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	(*CancelCommandRequest)(nil), // 5: malonaz.workspace.workspace_service.v1.CancelCommandRequest
 }
 var file_malonaz_workspace_workspace_service_v1_command_service_proto_depIdxs = []int32{
 	0, // 0: malonaz.workspace.workspace_service.v1.Command.state:type_name -> malonaz.workspace.workspace_service.v1.Command.State
 	1, // 1: malonaz.workspace.workspace_service.v1.CreateCommandRequest.command:type_name -> malonaz.workspace.workspace_service.v1.Command
 	2, // 2: malonaz.workspace.workspace_service.v1.CommandService.CreateCommand:input_type -> malonaz.workspace.workspace_service.v1.CreateCommandRequest
-	3, // 3: malonaz.workspace.workspace_service.v1.CommandService.WaitCommand:input_type -> malonaz.workspace.workspace_service.v1.WaitCommandRequest
-	4, // 4: malonaz.workspace.workspace_service.v1.CommandService.CancelCommand:input_type -> malonaz.workspace.workspace_service.v1.CancelCommandRequest
-	1, // 5: malonaz.workspace.workspace_service.v1.CommandService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	1, // 6: malonaz.workspace.workspace_service.v1.CommandService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	1, // 7: malonaz.workspace.workspace_service.v1.CommandService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
+	3, // 3: malonaz.workspace.workspace_service.v1.CommandService.GetCommand:input_type -> malonaz.workspace.workspace_service.v1.GetCommandRequest
+	4, // 4: malonaz.workspace.workspace_service.v1.CommandService.WaitCommand:input_type -> malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	5, // 5: malonaz.workspace.workspace_service.v1.CommandService.CancelCommand:input_type -> malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	1, // 6: malonaz.workspace.workspace_service.v1.CommandService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	1, // 7: malonaz.workspace.workspace_service.v1.CommandService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	1, // 8: malonaz.workspace.workspace_service.v1.CommandService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	1, // 9: malonaz.workspace.workspace_service.v1.CommandService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -518,7 +586,7 @@ func file_malonaz_workspace_workspace_service_v1_command_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_command_service_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_command_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
