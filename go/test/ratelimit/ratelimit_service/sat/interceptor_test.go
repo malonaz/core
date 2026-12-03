@@ -121,8 +121,8 @@ func TestInterceptor_HoldsARequestField(t *testing.T) {
 	defer response.Body.Close()
 	metrics, err := io.ReadAll(response.Body)
 	require.NoError(t, err)
-	require.Regexp(t, `ratelimit_refused_total\{dry_run="true",rule="trial"\} [1-9]`, string(metrics))
-	require.Regexp(t, `ratelimit_refused_total\{dry_run="false",rule="by-message"\} [1-9]`, string(metrics))
+	require.Regexp(t, `ratelimit_refused_total\{dry_run="true",grpc_method="Echo",grpc_service="malonaz.test.mock.v1.MockService",rule="trial"\} [1-9]`, string(metrics))
+	require.Regexp(t, `ratelimit_refused_total\{dry_run="false",grpc_method="Echo",grpc_service="malonaz.test.mock.v1.MockService",rule="by-message"\} [1-9]`, string(metrics))
 }
 
 func TestInterceptor_CountsAStreamAsItOpens(t *testing.T) {

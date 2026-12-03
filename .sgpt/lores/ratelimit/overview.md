@@ -56,8 +56,10 @@ server there, never a call.
   alert on that, as nothing else shows the limits are off. For the same reason the
   RateLimitService is in no server's health.
 - **Dry runs** (`dry_run: true`) are counted apart from the enforced rules, in a second call, and
-  refuse nothing: `ratelimit_refused_total{rule, dry_run}` and an INFO line say what they would
-  have refused. Try a limit on real traffic before enforcing it.
+  refuse nothing: `ratelimit_refused_total{grpc_service, grpc_method, rule, dry_run}` and an INFO
+  line say what they would have refused. Try a limit on real traffic before enforcing it. The
+  method labels are gRPC's own server metrics', so an alert on RESOURCE_EXHAUSTED subtracts the
+  enforced refusals from `grpc_server_handled_total` by them.
 - Its calls to the RateLimitService ride the handler's context: made as the account serving the
   limited method, carrying the caller's session. That account needs a rule allowing
   `AcquirePermits` over `*` (a host's `carrier` role does).
@@ -121,7 +123,8 @@ Core ships the service (`//go/ratelimit/ratelimit_service:manifest`), its migrat
 2. lists `INTERCEPTOR_RATE_LIMIT` after `INTERCEPTOR_AUTHENTICATION` on the servers to limit and
    sets `RATE_LIMIT_CONFIG`; onyx dials the service in-process and starts its server first;
 3. lets the accounts serving the limited methods call `AcquirePermits`;
-4. leaves refusals out of any alert on RESOURCE_EXHAUSTED, and alerts on `ratelimit_uncounted_total`.
+4. subtracts `ratelimit_refused_total{dry_run="false"}` from any alert on RESOURCE_EXHAUSTED, and
+   alerts on `ratelimit_uncounted_total`.
 
 The service depends on Postgres alone, so anything may depend on it without a cycle.
 

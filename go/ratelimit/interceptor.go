@@ -40,8 +40,9 @@ var (
 	refusedCounter = promauto.NewCounterVec(prometheus.CounterOpts{
 		Namespace: "ratelimit",
 		Name:      "refused_total",
-		Help:      "Calls over a rate limit, by rule and whether the rule is a dry run, which refuses none.",
-	}, []string{"rule", "dry_run"})
+		Help:      "Calls over a rate limit, by method, rule and whether the rule is a dry run, which refuses none.",
+		// The method as gRPC's own server metrics label it, so that refusals subtract from their RESOURCE_EXHAUSTED.
+	}, []string{"grpc_service", "grpc_method", "rule", "dry_run"})
 
 	uncountedCounter = promauto.NewCounter(prometheus.CounterOpts{
 		Namespace: "ratelimit",
@@ -140,7 +141,8 @@ func (i *Interceptor) limit(ctx context.Context, method string, request any) err
 		if refusedBy == nil {
 			continue
 		}
-		refusedCounter.WithLabelValues(refusedBy.GetId(), strconv.FormatBool(dryRun)).Inc()
+		grpcService, grpcMethod := middleware.MustParseFullMethod(method)
+		refusedCounter.WithLabelValues(grpcService, grpcMethod, refusedBy.GetId(), strconv.FormatBool(dryRun)).Inc()
 		if dryRun {
 			i.log.InfoContext(ctx, "rate limit dry run: would refuse", "method", method, "rule", refusedBy.GetId(), "retry_delay", retryDelay)
 			continue
