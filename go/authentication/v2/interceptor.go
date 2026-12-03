@@ -73,7 +73,7 @@ func NewInterceptor(ctx context.Context, opts *Opts, authenticators ...Authentic
 	interceptor := &Interceptor{
 		authenticators:            authenticators,
 		cookieName:                opts.CookieName,
-		methodToDescriptor:        registeredMethods(),
+		methodToDescriptor:        middleware.RegisteredMethods(),
 		serviceAccountIDToAccount: map[string]*serviceAccount{},
 		serviceToAccount:          map[string]*serviceAccount{},
 	}

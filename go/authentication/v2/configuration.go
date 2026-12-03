@@ -2,17 +2,15 @@ package authentication
 
 import (
 	"fmt"
-	"regexp"
-	"strings"
 
 	"buf.build/go/protovalidate"
 	"github.com/google/cel-go/cel"
 	"github.com/google/cel-go/ext"
 	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/dynamicpb"
 
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/jsonnet"
 	"github.com/malonaz/core/go/pbutil"
 )
@@ -122,7 +120,7 @@ func (c *roleCompiler) resolve(roleID string) (methodToConditions, error) {
 
 	resolved := methodToConditions{}
 	for _, rule := range role.GetRules() {
-		methods, err := c.expand(rule.GetMethods())
+		methods, err := middleware.ExpandMethods(rule.GetMethods(), c.methodToDescriptor)
 		if err != nil {
 			return nil, fmt.Errorf("role %q: %w", roleID, err)
 		}
@@ -145,45 +143,6 @@ func (c *roleCompiler) resolve(roleID string) (methodToConditions, error) {
 	}
 	c.roleIDToMethodToConditions[roleID] = resolved
 	return resolved, nil
-}
-
-// expand turns method patterns into registered methods. "*" matches any run of characters, dots and slashes
-// included; every pattern must match a registered method.
-func (c *roleCompiler) expand(patterns []string) ([]string, error) {
-	var methods []string
-	for _, pattern := range patterns {
-		if !strings.Contains(pattern, "*") {
-			if _, ok := c.methodToDescriptor[pattern]; !ok {
-				return nil, fmt.Errorf("method %q is not registered", pattern)
-			}
-			methods = append(methods, pattern)
-			continue
-		}
-		expression, err := compileMethodPattern(pattern)
-		if err != nil {
-			return nil, err
-		}
-		matched := false
-		for method := range c.methodToDescriptor {
-			if expression.MatchString(method) {
-				methods = append(methods, method)
-				matched = true
-			}
-		}
-		if !matched {
-			return nil, fmt.Errorf("method pattern %q matches no registered method", pattern)
-		}
-	}
-	return methods, nil
-}
-
-func compileMethodPattern(pattern string) (*regexp.Regexp, error) {
-	expression := strings.ReplaceAll("^"+regexp.QuoteMeta(pattern)+"$", `\*`, `.*`)
-	compiled, err := regexp.Compile(expression)
-	if err != nil {
-		return nil, fmt.Errorf("compiling method pattern %q: %w", pattern, err)
-	}
-	return compiled, nil
 }
 
 // condition compiles a condition for a method. Most conditions do not read `request`: compiled without it, they
@@ -219,22 +178,4 @@ func (c *roleCompiler) condition(expression string, method protoreflect.MethodDe
 	}
 	c.keyToCondition[withRequest] = &condition{program: program, readsRequest: true}
 	return c.keyToCondition[withRequest], nil
-}
-
-// registeredMethods returns every method of every service registered in the process.
-func registeredMethods() map[string]protoreflect.MethodDescriptor {
-	methodToDescriptor := map[string]protoreflect.MethodDescriptor{}
-	protoregistry.GlobalFiles.RangeFiles(func(file protoreflect.FileDescriptor) bool {
-		services := file.Services()
-		for i := range services.Len() {
-			service := services.Get(i)
-			methods := service.Methods()
-			for j := range methods.Len() {
-				method := methods.Get(j)
-				methodToDescriptor["/"+string(service.FullName())+"/"+string(method.Name())] = method
-			}
-		}
-		return true
-	})
-	return methodToDescriptor
 }

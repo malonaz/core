@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	grpc_middleware "github.com/grpc-ecosystem/go-grpc-middleware/v2"
@@ -64,4 +65,53 @@ func StreamServerMethodDescriptor() grpc.StreamServerInterceptor {
 		ctx := context.WithValue(stream.Context(), methodDescriptorKey, methodDescriptor)
 		return handler(srv, &grpc_middleware.WrappedServerStream{ServerStream: stream, WrappedContext: ctx})
 	}
+}
+
+// RegisteredMethods returns every method of every service registered in the process, by full
+// method name ("/package.Service/Method").
+func RegisteredMethods() map[string]protoreflect.MethodDescriptor {
+	methodToDescriptor := map[string]protoreflect.MethodDescriptor{}
+	protoregistry.GlobalFiles.RangeFiles(func(file protoreflect.FileDescriptor) bool {
+		services := file.Services()
+		for i := range services.Len() {
+			service := services.Get(i)
+			methods := service.Methods()
+			for j := range methods.Len() {
+				method := methods.Get(j)
+				methodToDescriptor["/"+string(service.FullName())+"/"+string(method.Name())] = method
+			}
+		}
+		return true
+	})
+	return methodToDescriptor
+}
+
+// ExpandMethods turns the method patterns of a configuration into the methods they name. "*"
+// matches any run of characters, dots and slashes included; every pattern must match a method.
+func ExpandMethods(patterns []string, methodToDescriptor map[string]protoreflect.MethodDescriptor) ([]string, error) {
+	var methods []string
+	for _, pattern := range patterns {
+		if !strings.Contains(pattern, "*") {
+			if _, ok := methodToDescriptor[pattern]; !ok {
+				return nil, fmt.Errorf("method %q is not registered", pattern)
+			}
+			methods = append(methods, pattern)
+			continue
+		}
+		expression, err := regexp.Compile(strings.ReplaceAll("^"+regexp.QuoteMeta(pattern)+"$", `\*`, `.*`))
+		if err != nil {
+			return nil, fmt.Errorf("compiling method pattern %q: %w", pattern, err)
+		}
+		matched := false
+		for method := range methodToDescriptor {
+			if expression.MatchString(method) {
+				methods = append(methods, method)
+				matched = true
+			}
+		}
+		if !matched {
+			return nil, fmt.Errorf("method pattern %q matches no registered method", pattern)
+		}
+	}
+	return methods, nil
 }

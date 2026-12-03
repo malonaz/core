@@ -7,66 +7,15 @@ import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import type { Duration } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_duration } from "@bufbuild/protobuf/wkt";
+import type { Limit, LimitValid } from "../../v1/ratelimit_pb";
+import { file_malonaz_ratelimit_v1_ratelimit } from "../../v1/ratelimit_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto.
  */
 export const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiXwoFTGltaXQSHAoHcGVybWl0cxgBIAEoBUILukgIGgYYwIQ9IAASOAoGcGVyaW9kGAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQg26SAqqAQQyAggByAEBImcKBkJ1Y2tldBIXCgNrZXkYASABKAlCCrpIB3IFEAEYgAISRAoFbGltaXQYAiABKAsyLS5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5MaW1pdEIGukgDyAEBIr8BChVBY3F1aXJlUGVybWl0c1JlcXVlc3QSpQEKB2J1Y2tldHMYASADKAsyLi5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5CdWNrZXRCZLpIYZIBBAgBEAq6AVcKEnVuaXF1ZV9idWNrZXRfa2V5cxIaYnVja2V0IGtleXMgbXVzdCBiZSB1bmlxdWUaJXRoaXMubWFwKGJ1Y2tldCwgYnVja2V0LmtleSkudW5pcXVlKCkicgoWQWNxdWlyZVBlcm1pdHNSZXNwb25zZRIQCghhY3F1aXJlZBgBIAEoCBIuCgtyZXRyeV9kZWxheRgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIWCg5leGhhdXN0ZWRfa2V5cxgDIAMoCTKkAQoQUmF0ZUxpbWl0U2VydmljZRKPAQoOQWNxdWlyZVBlcm1pdHMSPS5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5BY3F1aXJlUGVybWl0c1JlcXVlc3QaPi5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5BY3F1aXJlUGVybWl0c1Jlc3BvbnNlQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_duration]);
-
-/**
- * Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
- * them one at a time, evenly through the period.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.Limit
- */
-export type Limit = Message<"malonaz.ratelimit.ratelimit_service.v1.Limit"> & {
-  /**
-   * Permits a full bucket holds, regained over one period.
-   *
-   * @generated from field: int32 permits = 1;
-   */
-  permits: number;
-
-  /**
-   * The period the permits are regained over. At least a second, so that with the cap on `permits`
-   * a permit is never regained faster than the bucket's clock resolves.
-   *
-   * @generated from field: google.protobuf.Duration period = 2;
-   */
-  period?: Duration;
-};
-
-/**
- * Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
- * them one at a time, evenly through the period.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.Limit
- */
-export type LimitValid = Message<"malonaz.ratelimit.ratelimit_service.v1.Limit"> & {
-  /**
-   * Permits a full bucket holds, regained over one period.
-   *
-   * @generated from field: int32 permits = 1;
-   */
-  permits: number;
-
-  /**
-   * The period the permits are regained over. At least a second, so that with the cap on `permits`
-   * a permit is never regained faster than the bucket's clock resolves.
-   *
-   * @generated from field: google.protobuf.Duration period = 2;
-   */
-  period: Duration;
-};
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.Limit.
- * Use `create(LimitSchema)` to create a new message.
- */
-export const LimitSchema: GenMessage<Limit, {validType: LimitValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 0);
+  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiVQoGQnVja2V0EhcKA2tleRgBIAEoCUIKukgHcgUQARiAAhIyCgVsaW1pdBgCIAEoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qga6SAPIAQEivwEKFUFjcXVpcmVQZXJtaXRzUmVxdWVzdBKlAQoHYnVja2V0cxgBIAMoCzIuLm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkJ1Y2tldEJkukhhkgEECAEQCroBVwoSdW5pcXVlX2J1Y2tldF9rZXlzEhpidWNrZXQga2V5cyBtdXN0IGJlIHVuaXF1ZRoldGhpcy5tYXAoYnVja2V0LCBidWNrZXQua2V5KS51bmlxdWUoKSJyChZBY3F1aXJlUGVybWl0c1Jlc3BvbnNlEhAKCGFjcXVpcmVkGAEgASgIEi4KC3JldHJ5X2RlbGF5GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhYKDmV4aGF1c3RlZF9rZXlzGAMgAygJMqQBChBSYXRlTGltaXRTZXJ2aWNlEo8BCg5BY3F1aXJlUGVybWl0cxI9Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVxdWVzdBo+Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVzcG9uc2VCQVo/Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vcmF0ZWxpbWl0L3JhdGVsaW1pdF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_duration, file_malonaz_ratelimit_v1_ratelimit]);
 
 /**
  * Bucket is where a limit is counted: the permits left to one key.
@@ -86,7 +35,7 @@ export type Bucket = Message<"malonaz.ratelimit.ratelimit_service.v1.Bucket"> & 
    * The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
    * limit applies from the next call.
    *
-   * @generated from field: malonaz.ratelimit.ratelimit_service.v1.Limit limit = 2;
+   * @generated from field: malonaz.ratelimit.v1.Limit limit = 2;
    */
   limit?: Limit;
 };
@@ -109,7 +58,7 @@ export type BucketValid = Message<"malonaz.ratelimit.ratelimit_service.v1.Bucket
    * The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
    * limit applies from the next call.
    *
-   * @generated from field: malonaz.ratelimit.ratelimit_service.v1.Limit limit = 2;
+   * @generated from field: malonaz.ratelimit.v1.Limit limit = 2;
    */
   limit: LimitValid;
 };
@@ -119,7 +68,7 @@ export type BucketValid = Message<"malonaz.ratelimit.ratelimit_service.v1.Bucket
  * Use `create(BucketSchema)` to create a new message.
  */
 export const BucketSchema: GenMessage<Bucket, {validType: BucketValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 1);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 0);
 
 /**
  * Request message for RateLimitService.AcquirePermits.
@@ -154,7 +103,7 @@ export type AcquirePermitsRequestValid = Message<"malonaz.ratelimit.ratelimit_se
  * Use `create(AcquirePermitsRequestSchema)` to create a new message.
  */
 export const AcquirePermitsRequestSchema: GenMessage<AcquirePermitsRequest, {validType: AcquirePermitsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 1);
 
 /**
  * Response message for RateLimitService.AcquirePermits.
@@ -191,7 +140,7 @@ export type AcquirePermitsResponseValid = AcquirePermitsResponse;
  * Use `create(AcquirePermitsResponseSchema)` to create a new message.
  */
 export const AcquirePermitsResponseSchema: GenMessage<AcquirePermitsResponse, {validType: AcquirePermitsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 3);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
 
 /**
  * RateLimitService holds the buckets rate limits are counted in, shared by every replica of its

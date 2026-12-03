@@ -11,6 +11,7 @@ if typing.TYPE_CHECKING:
 
 import buf.validate.validate_pb2
 import google.protobuf.duration_pb2
+import malonaz.ratelimit.v1.ratelimit_pb2
 import malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2
 
 

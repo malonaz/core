@@ -4,6 +4,7 @@ package malonaz.ratelimit.ratelimit_service.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/duration.proto";
+import "malonaz/ratelimit/v1/ratelimit.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1";
 
@@ -19,22 +20,6 @@ service RateLimitService {
   rpc AcquirePermits(AcquirePermitsRequest) returns (AcquirePermitsResponse);
 }
 
-// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
-// them one at a time, evenly through the period.
-message Limit {
-  // Permits a full bucket holds, regained over one period.
-  int32 permits = 1 [(buf.validate.field).int32 = {
-    gt: 0
-    lte: 1000000
-  }];
-  // The period the permits are regained over. At least a second, so that with the cap on `permits`
-  // a permit is never regained faster than the bucket's clock resolves.
-  google.protobuf.Duration period = 2 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).duration.gte = {seconds: 1}
-  ];
-}
-
 // Bucket is where a limit is counted: the permits left to one key.
 message Bucket {
   // Key of the bucket, opaque to the service: whatever the caller limits by, such as a rule and a
@@ -45,7 +30,7 @@ message Bucket {
   }];
   // The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
   // limit applies from the next call.
-  Limit limit = 2 [(buf.validate.field).required = true];
+  malonaz.ratelimit.v1.Limit limit = 2 [(buf.validate.field).required = true];
 }
 
 // Request message for RateLimitService.AcquirePermits.

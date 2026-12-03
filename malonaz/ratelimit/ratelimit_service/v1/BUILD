@@ -7,6 +7,7 @@ grpc_library(
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],
     deps = [
+        "//malonaz/ratelimit/v1",
         "//third_party/proto:validate",
     ],
 )

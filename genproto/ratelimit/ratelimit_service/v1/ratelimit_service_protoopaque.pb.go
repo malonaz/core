@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v1 "github.com/malonaz/core/genproto/ratelimit/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
@@ -24,105 +25,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
-// them one at a time, evenly through the period.
-type Limit struct {
-	state              protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Permits int32                  `protobuf:"varint,1,opt,name=permits,proto3"`
-	xxx_hidden_Period  *durationpb.Duration   `protobuf:"bytes,2,opt,name=period,proto3"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
-}
-
-func (x *Limit) Reset() {
-	*x = Limit{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Limit) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Limit) ProtoMessage() {}
-
-func (x *Limit) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *Limit) GetPermits() int32 {
-	if x != nil {
-		return x.xxx_hidden_Permits
-	}
-	return 0
-}
-
-func (x *Limit) GetPeriod() *durationpb.Duration {
-	if x != nil {
-		return x.xxx_hidden_Period
-	}
-	return nil
-}
-
-func (x *Limit) SetPermits(v int32) {
-	x.xxx_hidden_Permits = v
-}
-
-func (x *Limit) SetPeriod(v *durationpb.Duration) {
-	x.xxx_hidden_Period = v
-}
-
-func (x *Limit) HasPeriod() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Period != nil
-}
-
-func (x *Limit) ClearPeriod() {
-	x.xxx_hidden_Period = nil
-}
-
-type Limit_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// Permits a full bucket holds, regained over one period.
-	Permits int32
-	// The period the permits are regained over. At least a second, so that with the cap on `permits`
-	// a permit is never regained faster than the bucket's clock resolves.
-	Period *durationpb.Duration
-}
-
-func (b0 Limit_builder) Build() *Limit {
-	m0 := &Limit{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Permits = b.Permits
-	x.xxx_hidden_Period = b.Period
-	return m0
-}
-
 // Bucket is where a limit is counted: the permits left to one key.
 type Bucket struct {
 	state            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Key   string                 `protobuf:"bytes,1,opt,name=key,proto3"`
-	xxx_hidden_Limit *Limit                 `protobuf:"bytes,2,opt,name=limit,proto3"`
+	xxx_hidden_Limit *v1.Limit              `protobuf:"bytes,2,opt,name=limit,proto3"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Bucket) Reset() {
 	*x = Bucket{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[1]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -134,7 +48,7 @@ func (x *Bucket) String() string {
 func (*Bucket) ProtoMessage() {}
 
 func (x *Bucket) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[1]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -152,7 +66,7 @@ func (x *Bucket) GetKey() string {
 	return ""
 }
 
-func (x *Bucket) GetLimit() *Limit {
+func (x *Bucket) GetLimit() *v1.Limit {
 	if x != nil {
 		return x.xxx_hidden_Limit
 	}
@@ -163,7 +77,7 @@ func (x *Bucket) SetKey(v string) {
 	x.xxx_hidden_Key = v
 }
 
-func (x *Bucket) SetLimit(v *Limit) {
+func (x *Bucket) SetLimit(v *v1.Limit) {
 	x.xxx_hidden_Limit = v
 }
 
@@ -186,7 +100,7 @@ type Bucket_builder struct {
 	Key string
 	// The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
 	// limit applies from the next call.
-	Limit *Limit
+	Limit *v1.Limit
 }
 
 func (b0 Bucket_builder) Build() *Bucket {
@@ -208,7 +122,7 @@ type AcquirePermitsRequest struct {
 
 func (x *AcquirePermitsRequest) Reset() {
 	*x = AcquirePermitsRequest{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[2]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -220,7 +134,7 @@ func (x *AcquirePermitsRequest) String() string {
 func (*AcquirePermitsRequest) ProtoMessage() {}
 
 func (x *AcquirePermitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[2]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +185,7 @@ type AcquirePermitsResponse struct {
 
 func (x *AcquirePermitsResponse) Reset() {
 	*x = AcquirePermitsResponse{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[3]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -283,7 +197,7 @@ func (x *AcquirePermitsResponse) String() string {
 func (*AcquirePermitsResponse) ProtoMessage() {}
 
 func (x *AcquirePermitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[3]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -363,15 +277,11 @@ var File_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto protoref
 
 const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"p\n" +
-	"\x05Limit\x12%\n" +
-	"\apermits\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84= \x00R\apermits\x12@\n" +
-	"\x06period\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\r\xbaH\n" +
-	"\xc8\x01\x01\xaa\x01\x042\x02\b\x01R\x06period\"s\n" +
+	">malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a$malonaz/ratelimit/v1/ratelimit.proto\"a\n" +
 	"\x06Bucket\x12\x1c\n" +
 	"\x03key\x18\x01 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x03key\x12K\n" +
-	"\x05limit\x18\x02 \x01(\v2-.malonaz.ratelimit.ratelimit_service.v1.LimitB\x06\xbaH\x03\xc8\x01\x01R\x05limit\"\xc8\x01\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x03key\x129\n" +
+	"\x05limit\x18\x02 \x01(\v2\x1b.malonaz.ratelimit.v1.LimitB\x06\xbaH\x03\xc8\x01\x01R\x05limit\"\xc8\x01\n" +
 	"\x15AcquirePermitsRequest\x12\xae\x01\n" +
 	"\abuckets\x18\x01 \x03(\v2..malonaz.ratelimit.ratelimit_service.v1.BucketBd\xbaHa\xba\x01W\n" +
 	"\x12unique_bucket_keys\x12\x1abucket keys must be unique\x1a%this.map(bucket, bucket.key).unique()\x92\x01\x04\b\x01\x10\n" +
@@ -384,26 +294,25 @@ const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDes
 	"\x10RateLimitService\x12\x8f\x01\n" +
 	"\x0eAcquirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3"
 
-var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_goTypes = []any{
-	(*Limit)(nil),                  // 0: malonaz.ratelimit.ratelimit_service.v1.Limit
-	(*Bucket)(nil),                 // 1: malonaz.ratelimit.ratelimit_service.v1.Bucket
-	(*AcquirePermitsRequest)(nil),  // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
-	(*AcquirePermitsResponse)(nil), // 3: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
+	(*Bucket)(nil),                 // 0: malonaz.ratelimit.ratelimit_service.v1.Bucket
+	(*AcquirePermitsRequest)(nil),  // 1: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
+	(*AcquirePermitsResponse)(nil), // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
+	(*v1.Limit)(nil),               // 3: malonaz.ratelimit.v1.Limit
 	(*durationpb.Duration)(nil),    // 4: google.protobuf.Duration
 }
 var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_depIdxs = []int32{
-	4, // 0: malonaz.ratelimit.ratelimit_service.v1.Limit.period:type_name -> google.protobuf.Duration
-	0, // 1: malonaz.ratelimit.ratelimit_service.v1.Bucket.limit:type_name -> malonaz.ratelimit.ratelimit_service.v1.Limit
-	1, // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.buckets:type_name -> malonaz.ratelimit.ratelimit_service.v1.Bucket
-	4, // 3: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse.retry_delay:type_name -> google.protobuf.Duration
-	2, // 4: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
-	3, // 5: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	3, // 0: malonaz.ratelimit.ratelimit_service.v1.Bucket.limit:type_name -> malonaz.ratelimit.v1.Limit
+	0, // 1: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.buckets:type_name -> malonaz.ratelimit.ratelimit_service.v1.Bucket
+	4, // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse.retry_delay:type_name -> google.protobuf.Duration
+	1, // 3: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
+	2, // 4: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
+	4, // [4:5] is the sub-list for method output_type
+	3, // [3:4] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_init() }
@@ -417,7 +326,7 @@ func file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_init() 
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDesc), len(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
