@@ -255,7 +255,8 @@ the exchanging service's).
   peer back through X-Forwarded-For (every line, as one chain): each proxy appends the address it
   received the call from, so what stands left of that address is only the client's word. Behind
   trusted proxies alone it is the furthest; an entry that is no address ends the chain; a peer on
-  a local socket (the gateway, the grpc-web proxy) is no hop. `--authentication.trusted-proxies`
+  a local socket (the gateway, the grpc-web proxy) is no hop: both append the address they received
+  the call from, as a proxy does. `--authentication.trusted-proxies`
   names the networks, by default the private, loopback and link-local ones: a load balancer in the
   platform's own network. A proxy with public addresses (a CDN) must be added, or every client
   reads as that proxy. v1 and v2 until 2026-12 read the leftmost entry, which the caller writes.

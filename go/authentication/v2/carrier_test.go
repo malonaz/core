@@ -326,7 +326,7 @@ func TestServeAndAs(t *testing.T) {
 }
 
 // The edge relays the outside caller's own credential and nothing more: neither the grpc-gateway's connection nor the
-// grpc-web proxy's carries a server token, so the library sees the caller itself, from no other server.
+// grpc-web proxy's carries a server token, so the library sees the caller itself, from no other server, at its address.
 func TestEdgeRelaysOnlyTheOutsideCredential(t *testing.T) {
 	f := newFixture(t)
 	p := newPlatform(t, f)
@@ -337,6 +337,8 @@ func TestEdgeRelaysOnlyTheOutsideCredential(t *testing.T) {
 		seen := p.library.last()
 		require.Equal(t, "users/alice", seen.session.GetPrincipal().GetSubject())
 		require.Nil(t, seen.session.GetCaller())
+		// The edge forwards the address it received the call from: the test's own, on loopback.
+		require.Contains(t, []string{"127.0.0.1", "::1"}, seen.session.GetClient().GetIpAddress())
 	}
 
 	t.Run("grpc-gateway", func(t *testing.T) {
