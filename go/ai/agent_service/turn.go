@@ -3,12 +3,14 @@ package agent_service
 import (
 	"cmp"
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"slices"
 	"strings"
+	"text/template"
 
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
@@ -334,19 +336,30 @@ func (r *turnRunner) ensureInstructions(ctx context.Context) error {
 	return nil
 }
 
-// agentInstructions returns an agent's system message: its name and its user's, which tools take as parents, then
-// the spec's instructions.
+// instructionsTemplate opens every agent's system message, before its spec's instructions.
+//
+//go:embed instructions.tmpl
+var instructionsTemplate string
+
+var parsedInstructionsTemplate = template.Must(template.New("instructions").Parse(instructionsTemplate))
+
+// agentInstructions returns an agent's system message: its name and its user's, which tools take as parents, and
+// what every agent must know, then the spec's instructions.
 func agentInstructions(agent *agentpb.Agent) (string, error) {
 	agentRn, err := agentpb.ParseAgentRn(agent.GetName())
 	if err != nil {
 		return "", status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 	}
-	identity := fmt.Sprintf("You are the agent %s, of the user %s: use their names, never a wildcard (-), where a "+
-		"request names a resource of yours or your user's.", agentRn, agentRn.UserRn())
-	if instructions := agent.GetSpec().GetInstructions(); instructions != "" {
-		return identity + "\n\n" + instructions, nil
+	builder := &strings.Builder{}
+	data := map[string]string{"Agent": agentRn.String(), "User": agentRn.UserRn().String()}
+	if err := parsedInstructionsTemplate.Execute(builder, data); err != nil {
+		return "", status.Errorf(codes.Internal, "executing instructions template: %v", err).Err()
 	}
-	return identity, nil
+	preamble := strings.TrimSpace(builder.String())
+	if instructions := agent.GetSpec().GetInstructions(); instructions != "" {
+		return preamble + "\n\n" + instructions, nil
+	}
+	return preamble, nil
 }
 
 // resume reads the end of the chat, where a turn interrupted on another replica left off, and answers the tool calls

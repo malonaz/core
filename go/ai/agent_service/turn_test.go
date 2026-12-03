@@ -47,12 +47,17 @@ func TestTurn_TheSystemMessageNamesTheAgentAndItsUser(t *testing.T) {
 		waitForIdle(t, service, testAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 	}
 
-	identity := func(agent *agentpb.Agent) string {
+	preamble := func(agent *agentpb.Agent) string {
 		return "You are the agent " + agent.Name + ", of the user " + user + ": use their names, never a wildcard (-), " +
-			"where a request names a resource of yours or your user's."
+			"where a request names a resource of yours or your user's.\n\n" +
+			"You keep no memory between conversations: a later one sees only its instructions and what its tools can read. " +
+			"When your user corrects you or asks how you will avoid a mistake, don't promise to do better next time, as a " +
+			"later conversation won't know. If you are working on a repository's code, put the lesson where a later agent " +
+			"will read it: the repository's docs for agents, in a pull request. Otherwise, suggest the wording your user " +
+			"could add to your instructions."
 	}
-	require.Equal(t, identity(agent)+"\n\nBe helpful.", service.aiService.messages(agent.Chat)[0].GetBlocks()[0].GetText())
-	require.Equal(t, identity(bare), service.aiService.messages(bare.Chat)[0].GetBlocks()[0].GetText())
+	require.Equal(t, preamble(agent)+"\n\nBe helpful.", service.aiService.messages(agent.Chat)[0].GetBlocks()[0].GetText())
+	require.Equal(t, preamble(bare), service.aiService.messages(bare.Chat)[0].GetBlocks()[0].GetText())
 }
 
 func TestTurn_AMessageQueuedDuringAFailedTurnRunsTheNextTurn(t *testing.T) {

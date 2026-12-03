@@ -27,9 +27,12 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   `agent.ai.malonaz.com/agent` and `agent.ai.malonaz.com/purpose=title` (request id from the agent's name: a replay
   reuses it). The title lands only if the agent is still untitled (a rename meanwhile wins), then on its chat
   (`UpdateChat`, mask `title`). Agents whose spec has no model are skipped.
-- The chat's system message (`instructions`, written once) opens with the agent's name and its user's
-  (`agentInstructions`), then the spec's instructions: tools take them as parents, and an agent knowing neither guesses
-  `users/-`, which hosts' owner checks refuse.
+- The chat's system message (`instructions`, written once) opens with the preamble every agent gets
+  (`agentInstructions`, the embedded `instructions.tmpl`), then the spec's instructions. The preamble names the agent and
+  its user, which tools take as parents (an agent knowing neither guesses `users/-`, which hosts' owner checks refuse),
+  and says agents keep no memory between conversations: a lesson goes into a repository's agent docs in a PR when the
+  agent works on its code, else into wording the user could add to its instructions, never a promise. A change reaches
+  new agents only.
 
 ## Turns and leases
 
