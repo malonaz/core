@@ -1,21 +1,71 @@
 ---
-title: Rate limit service
+title: Rate limits
 description: >-
-  RateLimitService (malonaz.ratelimit.ratelimit_service.v1, go/ratelimit): AcquirePermits over buckets kept in Postgres, shared by replicas and outliving deployments; the contract (several buckets taken all or none, opaque keys, the limit brought by each call, a refusal as a response), the algorithm (GCRA under per-key advisory locks, one round trip, on the database clock; why not SERIALIZABLE), the table, hosting it, the measured cost, what was left out on purpose.
+  Rate limits in core: the interceptor (go/ratelimit, onyx INTERCEPTOR_RATE_LIMIT) holding a server's methods to a jsonnet configuration of rules (methods, a CEL key over principal, actor, client and request, limits, dry runs), what it counts and skips, the error a refused caller gets, failing open, its metrics, adopting it; and RateLimitService (malonaz.ratelimit.ratelimit_service.v1): AcquirePermits over buckets kept in Postgres, shared by replicas and outliving deployments; the contract (several buckets taken all or none, opaque keys, the limit brought by each call, a refusal as a response), the algorithm (GCRA under per-key advisory locks, one round trip, on the database clock; why not SERIALIZABLE), the table, hosting it, the measured cost, what was left out on purpose.
 labels:
     lang: go, protobuf
     repo: core
     topic: ratelimit, grpc, postgres
 ---
 
-# Rate limit service
+# Rate limits
 
-`RateLimitService.AcquirePermits(buckets)` answers whether a call fits every limit it is held to,
-counting in Postgres so that every replica of the caller shares the count and a deployment does
-not reset it. It is a counter, not a policy: who is limited, on which methods and by how much is
-the caller's (an interceptor reading its own configuration).
+Two parts. The **interceptor** (`go/ratelimit`) decides who is limited: it holds the calls of a
+server's methods to the rules of a configuration. The **RateLimitService**
+(`go/ratelimit/ratelimit_service`) only counts: `AcquirePermits(buckets)` answers whether a call
+fits every limit it is held to, in Postgres so that every replica shares the count and a
+deployment does not reset it.
 
-## Contract
+## The interceptor
+
+One per binary, on the gRPC servers listing `INTERCEPTOR_RATE_LIMIT` after
+`INTERCEPTOR_AUTHENTICATION` (`lores/onyx/overview`): a host lists it on its edge. Its
+configuration is one jsonnet file (`--rate-limit.config`, `malonaz.ratelimit.v1.Configuration`),
+parsed strictly and **compiled entirely at startup**, like authentication's: a fault fails the
+server there, never a call.
+
+```jsonnet
+{ rules: [{
+  id: 'sign-in-code',
+  methods: ['/app.v1.Gateway/SendCode'],          // "*" as in authentication's rules
+  key_cel: 'client.ip_address',
+  limits: [{ permits: 5, period: '60s' }, { permits: 50, period: '86400s' }],
+  dry_run: false,
+}] }
+```
+
+- **The key** is a CEL string over `principal`, `actor` (each empty when absent), `client`
+  (`client.ip_address`, see the trusted proxies of `lores/authentication/overview`) and, on a
+  unary method, `request`. A stream is counted once, as it opens, with no `request`. An **empty
+  key counts nothing**, which is how a rule picks its calls:
+  `principal.subject == "" ? client.ip_address : ""` holds the anonymous ones alone.
+- A call is held to every rule naming its method, all in **one** `AcquirePermits`: a bucket per
+  limit, keyed `{rule}/{period}/{sha256 of the key}`, so a refused call spends nothing anywhere
+  and no address or phone number is stored. A method is held to at most 10 limits.
+- **Only calls from outside are counted.** A call another server presents (a session with a
+  `caller`) was counted at the edge; this also keeps the interceptor's own call to the
+  RateLimitService out. Health checks are skipped, and a call authentication refuses never
+  reaches the interceptor: guessing credentials is not limited here.
+- **A refused call** gets RESOURCE_EXHAUSTED (HTTP 429 through the gateway) with a
+  `LocalizedMessage` ("Too many requests. Try again in 2 minutes."), `google.rpc.RetryInfo`, an
+  `ErrorInfo` (`ratelimit.ErrorInfoReason`, metadata `rule`), and a `retry-after` header in
+  seconds, which the gateway sends as `Grpc-Metadata-Retry-After` unless the host allows the
+  header through. The call's log line gains `rate_limit_rule`.
+- **It fails open.** A call it cannot count within `--rate-limit.timeout` (500ms), or whose key
+  fails to evaluate, goes through, logged at WARN and counted in `ratelimit_uncounted_total`:
+  alert on that, as nothing else shows the limits are off. For the same reason the
+  RateLimitService is in no server's health.
+- **Dry runs** (`dry_run: true`) are counted apart from the enforced rules, in a second call, and
+  refuse nothing: `ratelimit_refused_total{rule, dry_run}` and an INFO line say what they would
+  have refused. Try a limit on real traffic before enforcing it.
+- Its calls to the RateLimitService ride the handler's context: made as the account serving the
+  limited method, carrying the caller's session. That account needs a rule allowing
+  `AcquirePermits` over `*` (a host's `carrier` role does).
+- Not built: the `rn.*` functions of authentication's conditions in keys, a message per rule.
+
+## The service
+
+### Contract
 
 - **A bucket is `{key, limit}`, and a call names up to 10**: one per limit it is held to (60 a
   minute and 1000 a day; per address and per principal). A permit is taken from every bucket or
@@ -34,7 +84,7 @@ the caller's (an interceptor reading its own configuration).
 - No HTTP binding and no resources: one custom method (AIP-136), called on the hot path.
 - The request names no resource, so only a grant over `*` allows it (`lores/authentication/overview`).
 
-## How it counts
+### How it counts
 
 `go/ratelimit/ratelimit_service/permit.go`, the generic cell rate algorithm. `ratelimit.bucket` is
 `(key, replenish_time)`: the time the bucket is full again. A permit moves it one interval on, and
@@ -60,14 +110,20 @@ the bucket has one only while that stays within a period of `now()`.
 Measured on one machine (gRPC over loopback, local Postgres 16, 2026-12): 0.8 to 0.9 ms a call,
 one bucket or two, granted or refused.
 
-## Hosting it
+## Adopting it
 
 Core ships the service (`//go/ratelimit/ratelimit_service:manifest`), its migrations
-(`//go/ratelimit/migrations`, database and schema `ratelimit`) and a test-only binary for the sat
-(`//go/test/ratelimit/ratelimit_service/sat`). A host adds the service to a gRPC server of its
-binary, runs the migrations, sets `RATELIMIT_POSTGRES_*`, and, with the authentication
-interceptor, declares a `rate-limit-service` service account. The service depends on Postgres
-alone, so anything may depend on it without a cycle.
+(`//go/ratelimit/migrations`, database and schema `ratelimit`) and a test-only binary whose sat
+(`//go/test/ratelimit/ratelimit_service/sat`) runs both parts over two replicas. A host:
+
+1. adds the service to an internal gRPC server of its binary, runs the migrations, sets
+   `RATELIMIT_POSTGRES_*`, and declares a `rate-limit-service` service account (no grants);
+2. lists `INTERCEPTOR_RATE_LIMIT` after `INTERCEPTOR_AUTHENTICATION` on the servers to limit and
+   sets `RATE_LIMIT_CONFIG`; onyx dials the service in-process and starts its server first;
+3. lets the accounts serving the limited methods call `AcquirePermits`;
+4. leaves refusals out of any alert on RESOURCE_EXHAUSTED, and alerts on `ratelimit_uncounted_total`.
+
+The service depends on Postgres alone, so anything may depend on it without a cycle.
 
 ## Left out on purpose
 

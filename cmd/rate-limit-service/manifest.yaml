@@ -2,7 +2,17 @@ name: rate-limit-service
 servers:
   - name: rate-limit-service
     grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
       services:
         - service: rate-limit-service
           proto: //malonaz/ratelimit/ratelimit_service/v1
           manifest: //go/ratelimit/ratelimit_service:manifest
+  # The edge: the one server whose calls are held to rate limits.
+  - name: mock-service
+    port: 9091
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION, INTERCEPTOR_RATE_LIMIT]
+      services:
+        - service: mock-service
+          proto: //malonaz/test/mock/v1
+          manifest: //go/test/ratelimit/mock_service:manifest

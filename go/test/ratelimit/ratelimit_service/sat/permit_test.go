@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	pb "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1"
+	ratelimitpb "github.com/malonaz/core/genproto/ratelimit/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
@@ -163,12 +164,12 @@ func TestAcquirePermits_Validation(t *testing.T) {
 		"no limit":           {{Key: key}},
 		"no permits":         {newBucket(key, 0, time.Hour)},
 		"permits over 1e6":   {newBucket(key, 1_000_001, time.Hour)},
-		"no period":          {{Key: key, Limit: &pb.Limit{Permits: 1}}},
+		"no period":          {{Key: key, Limit: &ratelimitpb.Limit{Permits: 1}}},
 		"period under 1s":    {newBucket(key, 1, 999*time.Millisecond)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			acquirePermitsRequest := &pb.AcquirePermitsRequest{Buckets: buckets}
-			_, err := rateLimitServiceClients[0].AcquirePermits(ctx, acquirePermitsRequest)
+			_, err := rateLimitServiceClients[0].AcquirePermits(withAPIKey(apiKeySAT), acquirePermitsRequest)
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		})
 	}

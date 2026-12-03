@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -83,24 +84,27 @@ func (i *Interceptor) WithLogger(logger *slog.Logger) *Interceptor {
 	return i
 }
 
-// Unary returns the unary server interceptor. It runs after authentication's: keys read the session.
+// Unary returns the unary server interceptor. It runs after authentication's, whose session keys
+// read, and like it skips health checks, which carry none.
 func (i *Interceptor) Unary() grpc.UnaryServerInterceptor {
-	return func(ctx context.Context, request any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	interceptor := func(ctx context.Context, request any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		if err := i.limit(ctx, info.FullMethod, request); err != nil {
 			return nil, err
 		}
 		return handler(ctx, request)
 	}
+	return grpc_selector.UnaryServerInterceptor(interceptor, middleware.AllButHealth)
 }
 
 // Stream returns the stream server interceptor. A stream is counted once, as it opens.
 func (i *Interceptor) Stream() grpc.StreamServerInterceptor {
-	return func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	interceptor := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		if err := i.limit(stream.Context(), info.FullMethod, nil); err != nil {
 			return err
 		}
 		return handler(srv, stream)
 	}
+	return grpc_selector.StreamServerInterceptor(interceptor, middleware.AllButHealth)
 }
 
 // limit counts a call against the rules of its method, and refuses it when one is over its limit.

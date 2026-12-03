@@ -6,7 +6,9 @@ onyx_manifest(
     test_only = True,
     deps = [
         "//go/ratelimit/ratelimit_service:manifest",
+        "//go/test/ratelimit/mock_service:manifest",
         "//malonaz/ratelimit/ratelimit_service/v1",
+        "//malonaz/test/mock/v1",
     ],
 )
 
@@ -16,6 +18,7 @@ go_binary(
     test_only = True,
     visibility = ["//go/test/..."],
     deps = [
+        "//go/authentication/v2",
         "//go/certs",
         "//go/flags",
         "//go/grpc",
@@ -24,8 +27,13 @@ go_binary(
         "//go/postgres",
         "//go/pprof",
         "//go/prometheus",
+        "//go/ratelimit",
         "//go/ratelimit/ratelimit_service",
         "//go/sentry",
+        "//go/test/ratelimit/mock_service",
+        "//malonaz/authentication/v2",
         "//malonaz/ratelimit/ratelimit_service/v1",
+        "//malonaz/test/mock/v1",
+        "//third_party/go:google.golang.org__grpc",
     ],
 )

@@ -17,6 +17,7 @@ go_library(
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__google__cel-go__cel",
         "//third_party/go:github.com__google__cel-go__ext",
+        "//third_party/go:github.com__grpc-ecosystem__go-grpc-middleware__v2__interceptors__selector",
         "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__prometheus__client_golang__prometheus__promauto",
         "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",

@@ -8,9 +8,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	grpc2 "google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	pb "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1"
+	ratelimitpb "github.com/malonaz/core/genproto/ratelimit/v1"
+	mockpb "github.com/malonaz/core/genproto/test/mock/v1"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/prometheus"
 	"github.com/malonaz/core/go/sat"
@@ -19,8 +23,10 @@ import (
 
 var (
 	ctx = context.Background()
-	// One client per replica, both counting in the same database.
+	// One client per replica, both counting in the same database: of the rate limit service, and of
+	// the mock service its interceptor holds to the limits of ratelimit.jsonnet.
 	rateLimitServiceClients []pb.RateLimitServiceClient
+	mockServiceClients      []mockpb.MockServiceClient
 	satEnvironment          *sat.SAT
 )
 
@@ -28,7 +34,15 @@ const (
 	rateLimitServicePath = "cmd/rate-limit-service/rate-limit-service"
 	rateLimitServiceHost = "localhost"
 	rateLimitServicePort = 9090
-	rateLimitReplicaPort = 9091
+	mockServicePort      = 9091
+	rateLimitReplicaPort = 9092
+	mockReplicaPort      = 9093
+	prometheusPort       = 13434
+
+	configurationDirectory = "go/test/ratelimit/ratelimit_service/sat/"
+	// The API keys of authentication.jsonnet's accounts.
+	apiKeys   = "sat:sat-key,alice:alice-key,bob:bob-key"
+	apiKeySAT = "sat-key"
 
 	postgresHost = "localhost"
 	postgresPort = 5432
@@ -65,7 +79,7 @@ func TestMain(m *testing.M) {
 
 // rateLimitSUT describes one replica. Every replica needs its own health and metrics ports or the
 // second dies at boot.
-func rateLimitSUT(name string, port, healthPort, prometheusPort int) sat.SUT {
+func rateLimitSUT(name string, port, mockPort, healthPort, prometheusPort int) sat.SUT {
 	return sat.SUT{
 		Name: name,
 		Path: rateLimitServicePath,
@@ -73,6 +87,12 @@ func rateLimitSUT(name string, port, healthPort, prometheusPort int) sat.SUT {
 		Args: []string{
 			"--rate-limit-service-grpc.port", strconv.Itoa(port),
 			"--rate-limit-service-grpc.disable-tls",
+			"--mock-service-grpc.port", strconv.Itoa(mockPort),
+			"--mock-service-grpc.disable-tls",
+			"--authentication.config", configurationDirectory + "authentication.jsonnet",
+			"--authentication.server-secret", "a-secret-only-the-servers-of-the-sat-share",
+			"--authentication.api-keys", apiKeys,
+			"--rate-limit.config", configurationDirectory + "ratelimit.jsonnet",
 			"--health.port", strconv.Itoa(healthPort),
 			"--prometheus.port", strconv.Itoa(prometheusPort),
 			"--rate-limit-service.purge-interval", purgeInterval.String(),
@@ -97,8 +117,8 @@ func run(ctx context.Context) (func(), error) {
 	}
 	config := &sat.Config{
 		SUTS: []sat.SUT{
-			rateLimitSUT("rate-limit-service", rateLimitServicePort, 4040, 13434),
-			rateLimitSUT("rate-limit-service-replica", rateLimitReplicaPort, 4041, 13435),
+			rateLimitSUT("rate-limit-service", rateLimitServicePort, mockServicePort, 4040, prometheusPort),
+			rateLimitSUT("rate-limit-service-replica", rateLimitReplicaPort, mockReplicaPort, 4041, prometheusPort+1),
 		},
 		PostgresServerConfig: sat.PostgresServerConfig{
 			Host:     postgresHost,
@@ -116,7 +136,7 @@ func run(ctx context.Context) (func(), error) {
 	}
 	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
 
-	for _, port := range []int{rateLimitServicePort, rateLimitReplicaPort} {
+	connect := func(port int) (grpc2.ClientConnInterface, error) {
 		grpcOpts := &grpc.ClientOpts{
 			Host:       rateLimitServiceHost,
 			Port:       port,
@@ -124,13 +144,27 @@ func run(ctx context.Context) (func(), error) {
 		}
 		connection, err := grpc.NewConnection(grpcOpts, nil, &prometheus.Opts{})
 		if err != nil {
-			return cleanup, err
+			return nil, err
 		}
 		if err := connection.Connect(ctx); err != nil {
-			return cleanup, err
+			return nil, err
 		}
 		cleanupFns = append(cleanupFns, func() { connection.Close() })
-		rateLimitServiceClients = append(rateLimitServiceClients, pb.NewRateLimitServiceClient(connection.Get()))
+		return connection.Get(), nil
+	}
+	for _, port := range []int{rateLimitServicePort, rateLimitReplicaPort} {
+		connection, err := connect(port)
+		if err != nil {
+			return cleanup, err
+		}
+		rateLimitServiceClients = append(rateLimitServiceClients, pb.NewRateLimitServiceClient(connection))
+	}
+	for _, port := range []int{mockServicePort, mockReplicaPort} {
+		connection, err := connect(port)
+		if err != nil {
+			return cleanup, err
+		}
+		mockServiceClients = append(mockServiceClients, mockpb.NewMockServiceClient(connection))
 	}
 	return cleanup, nil
 }
@@ -142,14 +176,19 @@ func newKey() string {
 
 // newBucket returns the bucket of a key, held to permits per period.
 func newBucket(key string, permits int32, period time.Duration) *pb.Bucket {
-	return &pb.Bucket{Key: key, Limit: &pb.Limit{Permits: permits, Period: durationpb.New(period)}}
+	return &pb.Bucket{Key: key, Limit: &ratelimitpb.Limit{Permits: permits, Period: durationpb.New(period)}}
 }
 
 // acquirePermits asks a replica for a permit from every bucket.
 func acquirePermits(t *testing.T, replica int, buckets ...*pb.Bucket) *pb.AcquirePermitsResponse {
 	t.Helper()
 	acquirePermitsRequest := &pb.AcquirePermitsRequest{Buckets: buckets}
-	acquirePermitsResponse, err := rateLimitServiceClients[replica].AcquirePermits(ctx, acquirePermitsRequest)
+	acquirePermitsResponse, err := rateLimitServiceClients[replica].AcquirePermits(withAPIKey(apiKeySAT), acquirePermitsRequest)
 	require.NoError(t, err)
 	return acquirePermitsResponse
+}
+
+// withAPIKey returns a context whose calls present the API key.
+func withAPIKey(apiKey string) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, "x-api-key", apiKey)
 }
