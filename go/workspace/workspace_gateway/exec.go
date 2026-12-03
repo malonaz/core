@@ -32,6 +32,9 @@ var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 // operation was cancelled.
 var progressInterval = 10 * time.Second
 
+// cancelCommandTimeout bounds killing the command of a job cancelled under a call that already ended.
+const cancelCommandTimeout = 10 * time.Second
+
 // RunExec implements the interface: it runs an attempt of an Exec operation on the pod of the request's
 // workspace. The command runs on the pod under the operation's name, so an attempt retried after this
 // gateway or the scheduler lost the call waits for the same command, and only a lost pod runs it again.
@@ -78,6 +81,12 @@ func (s *Service) RunExec(ctx context.Context, request *workspaceservicepb.ExecR
 	}
 	runCommandResponse, err := client.RunCommand(runCtx, runCommandRequest)
 	if err != nil {
+		// The dispatcher cancels the call once the job left RUNNING, which can beat watchCancellation to it.
+		if ctx.Err() != nil {
+			cancelCtx, cancelTimeout := context.WithTimeout(context.WithoutCancel(ctx), cancelCommandTimeout)
+			defer cancelTimeout()
+			s.cancelStoppedCommand(cancelCtx, client, jobName, request.GetName(), attempt)
+		}
 		return nil, status.FromError(err, "running command").Err()
 	}
 	return &workspaceservicepb.ExecResponse{
@@ -118,21 +127,29 @@ func (s *Service) watchCancellation(ctx context.Context, cancel context.CancelFu
 			return
 		case <-ticker.C:
 		}
-		_, err := s.reportExecProgress(ctx, jobName, workspace, attempt)
-		if err == nil {
-			continue
+		if s.cancelStoppedCommand(ctx, client, jobName, workspace, attempt) {
+			cancel()
+			return
 		}
-		if !status.HasCode(err, codes.FailedPrecondition) {
-			s.log.WarnContext(ctx, "reporting exec progress", "job", jobName, "error", err)
-			continue
-		}
-		cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Id: jobName}
-		if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil {
-			s.log.WarnContext(ctx, "cancelling command", "job", jobName, "error", err)
-		}
-		cancel()
-		return
 	}
+}
+
+// cancelStoppedCommand reports progress and, once the job left RUNNING, kills the pod's command. It reports
+// whether the job left RUNNING.
+func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceservicepb.CommandServiceClient, jobName, workspace string, attempt int32) bool {
+	_, err := s.reportExecProgress(ctx, jobName, workspace, attempt)
+	if err == nil {
+		return false
+	}
+	if !status.HasCode(err, codes.FailedPrecondition) {
+		s.log.WarnContext(ctx, "reporting exec progress", "job", jobName, "error", err)
+		return false
+	}
+	cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Id: jobName}
+	if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil {
+		s.log.WarnContext(ctx, "cancelling command", "job", jobName, "error", err)
+	}
+	return true
 }
 
 // runningPod returns the workspace's ready pod, starting the workspace first when it is not running or

@@ -253,6 +253,43 @@ func TestRunExecCancelled(t *testing.T) {
 	require.Equal(t, []string{testJob}, environment.server.cancelled)
 }
 
+func TestRunExecCancelledByDispatcher(t *testing.T) {
+	// The dispatcher cancels the call of a job that left RUNNING before the progress report notices.
+	progressInterval = time.Hour
+	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
+	environment.server.block = true
+	ctx, cancel := context.WithCancel(asJob())
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		environment.scheduler.mutex.Lock()
+		environment.scheduler.cancelled = true
+		environment.scheduler.mutex.Unlock()
+		cancel()
+	}()
+	_, err := environment.service.RunExec(ctx, &workspaceservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
+	grpcrequire.Error(t, codes.Canceled, err)
+	environment.server.mutex.Lock()
+	defer environment.server.mutex.Unlock()
+	require.Equal(t, []string{testJob}, environment.server.cancelled)
+}
+
+func TestRunExecLostCall(t *testing.T) {
+	// A call lost while the job still runs leaves the command for the retry to reattach to.
+	progressInterval = time.Hour
+	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
+	environment.server.block = true
+	ctx, cancel := context.WithCancel(asJob())
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		cancel()
+	}()
+	_, err := environment.service.RunExec(ctx, &workspaceservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
+	grpcrequire.Error(t, codes.Canceled, err)
+	environment.server.mutex.Lock()
+	defer environment.server.mutex.Unlock()
+	require.Empty(t, environment.server.cancelled)
+}
+
 func TestRunExecErrors(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 	environment.manager.startError = grpcstatus.New(codes.FailedPrecondition, "workspace is stopping")
