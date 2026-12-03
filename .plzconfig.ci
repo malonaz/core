@@ -1,0 +1,13 @@
+; CI profile: overlays .plzconfig on the core-k8s runner pods (.github/workflows/ci.yaml), as
+; onikisu's .plzconfig.ci does on its runners, whose nodes and dir cache they share.
+
+[cache]
+dir = /home/runner/.cache/plz
+; The node's disk, shared with onikisu's runners: the same marks as onikisu's .plzconfig.ci.
+dirCacheHighWaterMark = 60GiB
+dirCacheLowWaterMark = 30GiB
+dirCacheMinFreeSpace = 25%
+
+[display]
+; No TTY in CI; stats output is just noise in logs.
+systemstats = false
