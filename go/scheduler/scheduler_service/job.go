@@ -322,15 +322,24 @@ func (s *Service) cancel(now time.Time) jobTransition {
 	}
 }
 
-// WaitJob polls the job until it is terminal or the timeout elapses and
+// WaitJob re-reads the job until it is terminal or the timeout elapses and
 // returns it either way: timing out is the caller's to detect from `state`.
-// The timeout is silently capped so a client cannot pin a server goroutine.
+// It re-reads when the job is notified done, or every poll interval should
+// the notification be lost. The timeout is silently capped so a client cannot
+// pin a server goroutine.
 func (s *Service) WaitJob(ctx context.Context, request *pb.WaitJobRequest) (*schedulerpb.Job, error) {
 	timeout := s.opts.WaitJobMaxTimeout
 	if request.GetTimeout() != nil && request.GetTimeout().AsDuration() < timeout {
 		timeout = request.GetTimeout().AsDuration()
 	}
 	deadline := time.Now().Add(timeout)
+	_, _, jobID, err := model.ParseJobName(request.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+	// Registered before the first read, so a transition after it is not missed.
+	waiter, removeWaiter := s.addWaiter(jobID)
+	defer removeWaiter()
 	getJobRequest := &pb.GetJobRequest{Name: request.GetName()}
 	for {
 		job, err := s.GetJob(ctx, getJobRequest)
@@ -344,6 +353,7 @@ func (s *Service) WaitJob(ctx context.Context, request *pb.WaitJobRequest) (*sch
 		select {
 		case <-ctx.Done():
 			return nil, status.FromError(ctx.Err(), "waiting for job").Err()
+		case <-waiter:
 		case <-time.After(min(s.opts.WaitJobPollInterval, remaining)):
 		}
 	}

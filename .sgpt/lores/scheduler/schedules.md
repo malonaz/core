@@ -69,7 +69,7 @@ window closes, then counted missed; `scheduler_schedule_ticks_total{outcome}`
 counts `created`/`missed`/`failed`, `scheduler_schedules_overdue` the enabled
 schedules more than a tick interval late.
 
-Nothing wakes the dispatcher: the job is claimed by its ordinary poll.
+The job insert wakes the dispatchers over LISTEN/NOTIFY (`lores/scheduler/longrunning`, Waiting on an operation).
 
 ## Pause / resume
 

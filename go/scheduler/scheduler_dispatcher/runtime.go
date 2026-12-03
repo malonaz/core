@@ -7,6 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/malonaz/core/gengo/scheduler/store"
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	"github.com/malonaz/core/go/routine"
 	"github.com/malonaz/core/go/scheduler"
@@ -15,7 +18,7 @@ import (
 
 type Opts struct {
 	MaxParallelJobs    int           `long:"max-parallel-jobs" env:"MAX_PARALLEL_JOBS" default:"50" description:"Jobs this instance processes concurrently"`
-	PollInterval       time.Duration `long:"poll-interval" env:"POLL_INTERVAL" default:"1s" description:"Interval between claim scans while idle"`
+	PollInterval       time.Duration `long:"poll-interval" env:"POLL_INTERVAL" default:"1s" description:"Interval between claim scans while idle; a backstop, as job writes wake the claim loop over Postgres LISTEN/NOTIFY"`
 	LeaseDuration      time.Duration `long:"lease-duration" env:"LEASE_DURATION" default:"60s" description:"Lease held on a running job, renewed while its handler call is in flight. Must match the scheduler-service's"`
 	DrainTimeout       time.Duration `long:"drain-timeout" env:"DRAIN_TIMEOUT" default:"20s" description:"How long a stopping instance lets in-flight jobs finish before releasing them; keep it under the orchestrator's stop timeout"`
 	Retention          time.Duration `long:"retention" env:"RETENTION" default:"720h" description:"How long terminal jobs of queues declaring no retention are kept; 0 keeps them forever. Must match the scheduler-service's"`
@@ -87,8 +90,10 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	workerCtx, cancelWorkers := context.WithCancel(ctx)
 	claim := routine.New("scheduler-claim", func(ctx context.Context) error { return s.claim(ctx, workerCtx) }).
 		WithTicker(s.opts.PollInterval).WithSignal(s.claimSignal).WithConstantBackOff(1).WithMetrics().WithLogger(s.log).Start(ctx)
+	listen := routine.New("scheduler-claim-listen", s.listen).WithConstantBackOff(1).WithMetrics().WithLogger(s.log).Start(ctx)
 	return func() {
 		rediscover()
+		listen.Close()
 		claim.Close()
 		s.log.InfoContext(ctx, "draining in-flight jobs", "timeout", s.opts.DrainTimeout, "in_flight", len(s.slots))
 		if !s.drain(s.opts.DrainTimeout) {
@@ -98,6 +103,13 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		s.workers.Wait()
 		s.endpoints.Close()
 	}, nil
+}
+
+// listen wakes the claim loop on every claimable notification until the
+// connection fails. A burst folds into one scan: wakes queue at most one pass.
+// Notifications missed while not listening are caught up by a scan.
+func (s *Service) listen(ctx context.Context) error {
+	return s.schedulerPostgresStore.Listen(ctx, []string{store.JobClaimableChannel}, s.wakeClaim, func(*pgconn.Notification) { s.wakeClaim() })
 }
 
 // drain waits for every in-flight job to complete, giving up after timeout.

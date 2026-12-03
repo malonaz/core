@@ -4,6 +4,7 @@ go_library(
         "claim.go",
         "job.go",
         "job_postgres.pb.go",
+        "notify.go",
         "queue.go",
         "queue_postgres.pb.go",
         "schedule.go",
