@@ -147,6 +147,10 @@ func (f *fakeCommandServer) WaitCommand(ctx context.Context, request *workspaces
 	return exitedCommand(request.GetName(), f.commands[0].GetCommand().GetCommand()), nil
 }
 
+func (f *fakeCommandServer) GetCommand(ctx context.Context, request *workspaceservicepb.GetCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.Command, error) {
+	return &workspaceservicepb.Command{Name: request.GetName(), State: workspaceservicepb.Command_STATE_RUNNING, Output: "so far"}, nil
+}
+
 func (f *fakeCommandServer) CancelCommand(ctx context.Context, request *workspaceservicepb.CancelCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.Command, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
@@ -290,6 +294,12 @@ func TestRunExecCancelled(t *testing.T) {
 	environment.server.mutex.Lock()
 	defer environment.server.mutex.Unlock()
 	require.Equal(t, []string{"commands/job-1"}, environment.server.cancelled)
+
+	// The attempt's start reports no output; each progress report while it runs carries its output so far.
+	progress := environment.scheduler.progress
+	require.GreaterOrEqual(t, len(progress), 2)
+	expected := []*workspacegatewayservicepb.ExecMetadata{{Name: testWorkspace, Attempt: 1}, {Name: testWorkspace, Attempt: 1, Output: "so far"}}
+	require.Empty(t, cmp.Diff(expected, progress[:2], protocmp.Transform()))
 }
 
 func TestRunExecCancelledByDispatcher(t *testing.T) {

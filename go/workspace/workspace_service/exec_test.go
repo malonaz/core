@@ -197,6 +197,24 @@ func TestCreateCommandWithIDRunsDetached(t *testing.T) {
 	grpcrequire.Equal(t, expected, exited)
 }
 
+func TestGetCommandReadsOutputSoFar(t *testing.T) {
+	service, _ := newTestService(t)
+	createCommandRequest := &pb.CreateCommandRequest{Command: &pb.Command{Command: "echo started; sleep 10"}, CommandId: "job-1"}
+	go service.CreateCommand(context.Background(), createCommandRequest)
+
+	getCommandRequest := &pb.GetCommandRequest{Name: "commands/job-1"}
+	require.Eventually(t, func() bool {
+		command, err := service.GetCommand(context.Background(), getCommandRequest)
+		return err == nil && command.GetOutput() == "started\n"
+	}, 2*time.Second, 20*time.Millisecond)
+	command, err := service.GetCommand(context.Background(), getCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &pb.Command{Name: "commands/job-1", Command: "echo started; sleep 10", State: pb.Command_STATE_RUNNING, Output: "started\n"}, command)
+
+	_, err = service.CancelCommand(context.Background(), &pb.CancelCommandRequest{Name: "commands/job-1"})
+	require.NoError(t, err)
+}
+
 func TestCancelCommand(t *testing.T) {
 	service, _ := newTestService(t)
 	command := &pb.Command{Command: "sleep 10"}

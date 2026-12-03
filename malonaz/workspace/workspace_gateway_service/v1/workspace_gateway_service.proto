@@ -120,7 +120,8 @@ message ExecResponse {
   bool rerun = 4;
 }
 
-// Metadata of WorkspaceGatewayService.Exec's operation, set when an attempt starts.
+// Metadata of WorkspaceGatewayService.Exec's operation, set when an attempt
+// starts and refreshed every 5s while it runs.
 message ExecMetadata {
   // The workspace the command runs in.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
@@ -128,4 +129,8 @@ message ExecMetadata {
 
   // The attempt running the command, from 1.
   int32 attempt = 2;
+
+  // The command's combined stdout and stderr so far, keeping its head and tail
+  // when long.
+  string output = 3;
 }

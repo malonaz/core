@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -34,8 +35,9 @@ var commandRetention = 15 * time.Minute
 // it exited.
 type runningCommand struct {
 	cancel context.CancelFunc
-	// started is the command as it runs.
+	// started is the command as it runs, and output what it printed so far.
 	started *pb.Command
+	output  *cappedBuffer
 	// done is closed once exited or err is set.
 	done   chan struct{}
 	exited *pb.Command
@@ -45,7 +47,7 @@ type runningCommand struct {
 // CreateCommand implements the interface.
 func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRequest) (*pb.Command, error) {
 	if request.GetCommandId() == "" {
-		return s.runCommand(ctx, "", request.GetCommand())
+		return s.runCommand(ctx, "", request.GetCommand(), newCappedBuffer(outputLimit/2))
 	}
 	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand())
 	if err != nil {
@@ -82,12 +84,14 @@ func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRe
 	return running.current(), nil
 }
 
-// current returns the command as it is now: running, exited, or killed by a cancel before it exited on its own.
+// current returns the command as it is now: running with its output so far, exited, or killed by a cancel before it exited on its own.
 func (r *runningCommand) current() *pb.Command {
 	select {
 	case <-r.done:
 	default:
-		return proto.CloneOf(r.started)
+		running := proto.CloneOf(r.started)
+		running.Output = r.output.String()
+		return running
 	}
 	if r.exited != nil {
 		return proto.CloneOf(r.exited)
@@ -120,11 +124,11 @@ func (s *Service) startCommand(name string, command *pb.Command) (*runningComman
 	started := proto.CloneOf(command)
 	started.Name, started.State = name, pb.Command_STATE_RUNNING
 	started.ExitCode, started.Output, started.TimedOut = 0, "", false
-	running := &runningCommand{cancel: cancel, started: started, done: make(chan struct{})}
+	running := &runningCommand{cancel: cancel, started: started, output: newCappedBuffer(outputLimit / 2), done: make(chan struct{})}
 	s.nameToCommand[name] = running
 	go func() {
 		defer cancel()
-		running.exited, running.err = s.runCommand(ctx, name, command)
+		running.exited, running.err = s.runCommand(ctx, name, command, running.output)
 		close(running.done)
 		time.AfterFunc(commandRetention, func() {
 			s.commandsMutex.Lock()
@@ -148,8 +152,9 @@ func waitCommand(ctx context.Context, running *runningCommand) (*pb.Command, err
 	return proto.CloneOf(running.exited), nil
 }
 
-// runCommand runs a command until it exits, its timeout or ctx ends, and returns it exited.
-func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command) (*pb.Command, error) {
+// runCommand runs a command until it exits, its timeout or ctx ends, and returns it exited. Its output goes to
+// output.
+func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command, output *cappedBuffer) (*pb.Command, error) {
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
@@ -165,7 +170,6 @@ func (s *Service) runCommand(ctx context.Context, name string, request *pb.Comma
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
 	// Stops a background process holding the output pipe from blocking the call.
 	command.WaitDelay = time.Second
-	output := newCappedBuffer(outputLimit / 2)
 	defer output.Close()
 	command.Stdout = output
 	command.Stderr = output
@@ -195,7 +199,9 @@ func (s *Service) runCommand(ctx context.Context, name string, request *pb.Comma
 // cappedBuffer keeps the head and tail of what is written to it, so a
 // command's output costs bounded memory however much it prints. Once it
 // truncates, the full output goes to a file, so it can be grepped, not rerun.
+// It is read while the command writes to it.
 type cappedBuffer struct {
+	mutex sync.Mutex
 	limit int
 	head  []byte
 	tail  []byte
@@ -211,6 +217,8 @@ func newCappedBuffer(limit int) *cappedBuffer {
 }
 
 func (b *cappedBuffer) Write(p []byte) (int, error) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	if b.total+len(p) > 2*b.limit {
 		b.saveToFile(p)
 	}
@@ -251,6 +259,8 @@ func (b *cappedBuffer) saveToFile(p []byte) {
 
 // Close closes the output file, removing it if it could not be fully written.
 func (b *cappedBuffer) Close() error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	if b.file == nil {
 		return nil
 	}
@@ -264,6 +274,8 @@ func (b *cappedBuffer) Close() error {
 // String returns the output kept, marking what was dropped. Proto strings must
 // be UTF-8, so invalid bytes are replaced.
 func (b *cappedBuffer) String() string {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	tail := b.tail
 	if len(tail) > b.limit {
 		tail = tail[len(tail)-b.limit:]

@@ -255,11 +255,13 @@ func (b0 ExecResponse_builder) Build() *ExecResponse {
 	return m0
 }
 
-// Metadata of WorkspaceGatewayService.Exec's operation, set when an attempt starts.
+// Metadata of WorkspaceGatewayService.Exec's operation, set when an attempt
+// starts and refreshed every 5s while it runs.
 type ExecMetadata struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name    string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_Attempt int32                  `protobuf:"varint,2,opt,name=attempt,proto3"`
+	xxx_hidden_Output  string                 `protobuf:"bytes,3,opt,name=output,proto3"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -303,12 +305,23 @@ func (x *ExecMetadata) GetAttempt() int32 {
 	return 0
 }
 
+func (x *ExecMetadata) GetOutput() string {
+	if x != nil {
+		return x.xxx_hidden_Output
+	}
+	return ""
+}
+
 func (x *ExecMetadata) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
 func (x *ExecMetadata) SetAttempt(v int32) {
 	x.xxx_hidden_Attempt = v
+}
+
+func (x *ExecMetadata) SetOutput(v string) {
+	x.xxx_hidden_Output = v
 }
 
 type ExecMetadata_builder struct {
@@ -319,6 +332,9 @@ type ExecMetadata_builder struct {
 	Name string
 	// The attempt running the command, from 1.
 	Attempt int32
+	// The command's combined stdout and stderr so far, keeping its head and tail
+	// when long.
+	Output string
 }
 
 func (b0 ExecMetadata_builder) Build() *ExecMetadata {
@@ -327,6 +343,7 @@ func (b0 ExecMetadata_builder) Build() *ExecMetadata {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Attempt = b.Attempt
+	x.xxx_hidden_Output = b.Output
 	return m0
 }
 
@@ -348,10 +365,11 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\tR\x06output\x12\x1b\n" +
 	"\ttimed_out\x18\x03 \x01(\bR\btimedOut\x12\x14\n" +
-	"\x05rerun\x18\x04 \x01(\bR\x05rerun\"<\n" +
+	"\x05rerun\x18\x04 \x01(\bR\x05rerun\"T\n" +
 	"\fExecMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\aattempt\x18\x02 \x01(\x05R\aattempt2\xed\x01\n" +
+	"\aattempt\x18\x02 \x01(\x05R\aattempt\x12\x16\n" +
+	"\x06output\x18\x03 \x01(\tR\x06output2\xed\x01\n" +
 	"\x17WorkspaceGatewayService\x12\xb7\x01\n" +
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +

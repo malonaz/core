@@ -48,7 +48,7 @@ func (s *Service) RunExec(ctx context.Context, request *workspacegatewayservicep
 	if !ok {
 		return nil, status.Errorf(codes.FailedPrecondition, "not running a job").Err()
 	}
-	attempt, err := s.reportExecProgress(ctx, jobName, request.GetName(), 0)
+	attempt, err := s.reportExecProgress(ctx, jobName, request.GetName(), 0, "")
 	if err != nil {
 		return nil, err
 	}
@@ -124,10 +124,10 @@ func commandName(jobName string) string {
 	return "commands/" + path.Base(jobName)
 }
 
-// reportExecProgress records the attempt's metadata on its job and returns the attempt. It fails
-// FAILED_PRECONDITION once the job left RUNNING.
-func (s *Service) reportExecProgress(ctx context.Context, jobName, workspace string, attempt int32) (int32, error) {
-	execMetadata := &workspacegatewayservicepb.ExecMetadata{Name: workspace, Attempt: attempt}
+// reportExecProgress records the attempt's metadata and the command's output so far on its job, and returns the
+// attempt. It fails FAILED_PRECONDITION once the job left RUNNING.
+func (s *Service) reportExecProgress(ctx context.Context, jobName, workspace string, attempt int32, output string) (int32, error) {
+	execMetadata := &workspacegatewayservicepb.ExecMetadata{Name: workspace, Attempt: attempt, Output: output}
 	if attempt == 0 {
 		getJobRequest := &schedulerservicepb.GetJobRequest{Name: jobName}
 		job, err := s.schedulerServiceClient.GetJob(ctx, getJobRequest)
@@ -160,10 +160,15 @@ func (s *Service) watchCancellation(ctx context.Context, cancel context.CancelFu
 	}
 }
 
-// cancelStoppedCommand reports progress and, once the job left RUNNING, kills the pod's command. It reports
-// whether the job left RUNNING.
+// cancelStoppedCommand reports progress with the command's output so far and, once the job left RUNNING, kills
+// the pod's command. It reports whether the job left RUNNING.
 func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceservicepb.WorkspaceServiceClient, jobName, workspace string, attempt int32) bool {
-	_, err := s.reportExecProgress(ctx, jobName, workspace, attempt)
+	getCommandRequest := &workspaceservicepb.GetCommandRequest{Name: commandName(jobName)}
+	command, err := client.GetCommand(ctx, getCommandRequest)
+	if err != nil && !status.HasCode(err, codes.NotFound) {
+		s.log.WarnContext(ctx, "getting exec command", "job", jobName, "error", err)
+	}
+	_, err = s.reportExecProgress(ctx, jobName, workspace, attempt, command.GetOutput())
 	if err == nil {
 		return false
 	}
