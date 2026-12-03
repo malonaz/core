@@ -295,7 +295,7 @@ var File_malonaz_workspace_node_service_v1_node_service_proto protoreflect.FileD
 
 const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"\n" +
-	"4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/snapshot.proto\"\x8b\x01\n" +
+	"4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/snapshot.proto\"\x8b\x01\n" +
 	"\x19SnapshotFilesystemRequest\x12B\n" +
 	"\bsnapshot\x18\x01 \x01(\v2\x1e.malonaz.workspace.v1.SnapshotB\x06\xbaH\x03\xc8\x01\x01R\bsnapshot\x12*\n" +
 	"\n" +
@@ -312,10 +312,11 @@ const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"filesystem\"@\n" +
 	"\x1fMeasureSharedFilesystemResponse\x12\x1d\n" +
 	"\n" +
-	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xa9\x03\n" +
-	"\vNodeService\x12r\n" +
-	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\x12d\n" +
-	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\x12\xa5\x01\n" +
+	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xde\x04\n" +
+	"\vNodeService\x12\xcf\x01\n" +
+	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"[\xdaA\bsnapshot\x82\xd3\xe4\x93\x02J:\x01*\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}\x12\xba\x01\n" +
+	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\"T\xdaA\n" +
+	"filesystem\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge\x12\xa5\x01\n" +
 	"\x17MeasureSharedFilesystem\x12A.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1aB.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
 
 var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
