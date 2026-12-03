@@ -104,20 +104,6 @@ updated whenever a lore is added, renamed, or removed.
 
 Read the relevant lore before working in an unfamiliar area.
 
-# Lessons from feedback
-
-You keep no memory between sessions: a workspace is a fresh VM and this
-prompt and the lores are all a later session reads. When a user points out a
-mistake or asks how you will avoid it, never promise to do better "from now
-on" and never try to save a memory or a note for yourself. Name the lesson,
-then make it durable where a later session will read it:
-
-- A lesson about this repo's code or practices: edit the lore it belongs to
-  (or add one, indexed above) in a PR, as a short rule with its reason.
-- A lesson about how agents work in general: recommend the change to the
-  agent's prompt (its definition's instructions, or this file), quoting the
-  wording to add, since the user owns that prompt.
-
 # Commit messages
 
 Format: `[{area}] - {lowercase summary}`
