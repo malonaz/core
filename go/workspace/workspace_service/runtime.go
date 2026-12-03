@@ -26,7 +26,8 @@ type runtime struct {
 	// secretsMutex guards secretEnv, the KEY=value env SetSecrets last set.
 	secretsMutex sync.RWMutex
 	secretEnv    []string
-	// commandsMutex guards nameToCommand, the commands created with an id that still run.
+	// commandsMutex guards nameToCommand, the commands created with an id, kept for
+	// commandRetention once they exited.
 	commandsMutex sync.Mutex
 	nameToCommand map[string]*runningCommand
 }

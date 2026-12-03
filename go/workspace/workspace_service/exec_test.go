@@ -17,6 +17,7 @@ import (
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 func TestCreateCommand(t *testing.T) {
@@ -141,6 +142,9 @@ func TestCappedBuffer(t *testing.T) {
 }
 
 func TestCreateCommandWithIDRunsDetached(t *testing.T) {
+	retention := commandRetention
+	commandRetention = 500 * time.Millisecond
+	t.Cleanup(func() { commandRetention = retention })
 	service, directory := newTestService(t)
 	marker := filepath.Join(directory, "runs")
 	command := &pb.Command{Command: "sleep 1; echo run >> " + marker + "; cat " + marker}
@@ -162,9 +166,18 @@ func TestCreateCommandWithIDRunsDetached(t *testing.T) {
 	expected.Name = "commands/job-1"
 	grpcrequire.Equal(t, expected, exited)
 
-	// Once exited, the pod forgets it: the same id runs it again.
-	_, err = service.WaitCommand(context.Background(), waitCommandRequest)
-	grpcrequire.Error(t, codes.NotFound, err)
+	// Once exited, the pod keeps it for its retention: a wait reads it, and a create is still refused.
+	exited, err = service.WaitCommand(context.Background(), waitCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expected, exited)
+	_, err = service.CreateCommand(context.Background(), createCommandRequest)
+	grpcrequire.Error(t, codes.AlreadyExists, err)
+
+	// Past its retention, the pod forgets it: the same id runs it again.
+	require.Eventually(t, func() bool {
+		_, err := service.WaitCommand(context.Background(), waitCommandRequest)
+		return status.HasCode(err, codes.NotFound)
+	}, 2*time.Second, 50*time.Millisecond)
 	exited, err = service.CreateCommand(context.Background(), createCommandRequest)
 	require.NoError(t, err)
 	expected.Output = "run\nrun\n"
@@ -187,7 +200,12 @@ func TestCancelCommand(t *testing.T) {
 	grpcrequire.Error(t, codes.Canceled, err)
 	require.Less(t, time.Since(start), 2*time.Second)
 
+	// Cancelling it again returns it killed; a name the pod never ran is not found.
 	cancelCommandRequest := &pb.CancelCommandRequest{Name: "commands/job-1"}
+	cancelled, err := service.CancelCommand(context.Background(), cancelCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &pb.Command{Name: "commands/job-1", Command: "sleep 10", State: pb.Command_STATE_EXITED, ExitCode: -1}, cancelled)
+	cancelCommandRequest.Name = "commands/job-2"
 	_, err = service.CancelCommand(context.Background(), cancelCommandRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }

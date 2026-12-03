@@ -94,7 +94,7 @@ func (s *Service) RunExec(ctx context.Context, request *workspaceservicepb.ExecR
 }
 
 // runCommand runs an attempt's command on the pod under its job's id, reattaching to the command an earlier attempt
-// started while it still runs. It reports whether it reattached.
+// started while the pod keeps it. It reports whether it reattached.
 func runCommand(ctx context.Context, client workspaceservicepb.CommandServiceClient, jobName string, request *workspaceservicepb.ExecRequest) (*workspaceservicepb.Command, bool, error) {
 	createCommandRequest := &workspaceservicepb.CreateCommandRequest{
 		CommandId: path.Base(jobName),
@@ -113,7 +113,7 @@ func runCommand(ctx context.Context, client workspaceservicepb.CommandServiceCli
 	if !status.HasCode(err, codes.NotFound) {
 		return command, true, err
 	}
-	// It exited between the two calls and the pod forgot its outcome: run it again.
+	// It exited longer than the pod's retention ago, so the pod dropped it: run it again.
 	command, err = client.CreateCommand(ctx, createCommandRequest)
 	return command, false, err
 }

@@ -26,7 +26,12 @@ const (
 	outputFileLimit = 64 << 20
 )
 
-// runningCommand is a command created with an id, running detached from its calls.
+// commandRetention is how long the pod keeps a command once it exited, so a caller that lost its call can still read
+// its outcome rather than run it again.
+var commandRetention = 15 * time.Minute
+
+// runningCommand is a command created with an id, running detached from its calls, kept for commandRetention once
+// it exited.
 type runningCommand struct {
 	cancel context.CancelFunc
 	// started is the command as it runs.
@@ -65,10 +70,21 @@ func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRe
 		return nil, err
 	}
 	running.cancel()
+	select {
+	case <-running.done:
+		if running.exited != nil {
+			return proto.CloneOf(running.exited), nil
+		}
+		// A cancel killed it before it exited on its own.
+		killed := proto.CloneOf(running.started)
+		killed.State, killed.ExitCode = pb.Command_STATE_EXITED, -1
+		return killed, nil
+	default:
+	}
 	return proto.CloneOf(running.started), nil
 }
 
-// getCommand returns the running command of a name.
+// getCommand returns the command of a name, running or exited.
 func (s *Service) getCommand(name string) (*runningCommand, error) {
 	s.commandsMutex.Lock()
 	defer s.commandsMutex.Unlock()
@@ -79,13 +95,13 @@ func (s *Service) getCommand(name string) (*runningCommand, error) {
 	return running, nil
 }
 
-// startCommand starts a command under a name, detached from the call. It fails ALREADY_EXISTS while a command
-// runs under that name; the pod forgets a command once it exited.
+// startCommand starts a command under a name, detached from the call. It fails ALREADY_EXISTS while the pod keeps a
+// command under that name: until commandRetention after it exited.
 func (s *Service) startCommand(name string, command *pb.Command) (*runningCommand, error) {
 	s.commandsMutex.Lock()
 	defer s.commandsMutex.Unlock()
 	if _, ok := s.nameToCommand[name]; ok {
-		return nil, status.Errorf(codes.AlreadyExists, "command %s already runs", name).Err()
+		return nil, status.Errorf(codes.AlreadyExists, "command %s already exists", name).Err()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	started := proto.CloneOf(command)
@@ -95,12 +111,13 @@ func (s *Service) startCommand(name string, command *pb.Command) (*runningComman
 	s.nameToCommand[name] = running
 	go func() {
 		defer cancel()
-		exited, err := s.runCommand(ctx, name, command)
-		s.commandsMutex.Lock()
-		delete(s.nameToCommand, name)
-		s.commandsMutex.Unlock()
-		running.exited, running.err = exited, err
+		running.exited, running.err = s.runCommand(ctx, name, command)
 		close(running.done)
+		time.AfterFunc(commandRetention, func() {
+			s.commandsMutex.Lock()
+			defer s.commandsMutex.Unlock()
+			delete(s.nameToCommand, name)
+		})
 	}()
 	return running, nil
 }

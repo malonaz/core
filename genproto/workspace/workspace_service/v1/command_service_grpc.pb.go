@@ -33,21 +33,21 @@ const (
 type CommandServiceClient interface {
 	// Run a bash command and return it once it exited. A command created with
 	// an id runs detached from the call: only its timeout or CancelCommand kills
-	// it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
-	// caller that lost its call reattaches with WaitCommand. The pod forgets a
-	// command once it exited. A command without an id has no name and is
-	// killed when its call ends.
+	// it. The pod keeps it for 15 minutes once it exited, and until then a
+	// create with the same id fails ALREADY_EXISTS, so a caller that lost its
+	// call reads its outcome with WaitCommand. A command without an id has no
+	// name and is killed when its call ends.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error)
-	// Wait for a running command to exit and return it. NOT_FOUND when the pod
-	// runs no command by that name, including one that already exited.
+	// Wait for a command to exit and return it, at once if it already exited.
+	// NOT_FOUND when the pod keeps no command by that name.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WaitCommand(ctx context.Context, in *WaitCommandRequest, opts ...grpc.CallOption) (*Command, error)
-	// Cancel a running command: kill it and every process it started, and
-	// return it as it is then. NOT_FOUND when the pod runs no command by that
-	// name.
+	// Cancel a command: kill it and every process it started, and return it as
+	// it is then. A command that already exited is returned unchanged. NOT_FOUND
+	// when the pod keeps no command by that name.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error)
@@ -100,21 +100,21 @@ func (c *commandServiceClient) CancelCommand(ctx context.Context, in *CancelComm
 type CommandServiceServer interface {
 	// Run a bash command and return it once it exited. A command created with
 	// an id runs detached from the call: only its timeout or CancelCommand kills
-	// it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
-	// caller that lost its call reattaches with WaitCommand. The pod forgets a
-	// command once it exited. A command without an id has no name and is
-	// killed when its call ends.
+	// it. The pod keeps it for 15 minutes once it exited, and until then a
+	// create with the same id fails ALREADY_EXISTS, so a caller that lost its
+	// call reads its outcome with WaitCommand. A command without an id has no
+	// name and is killed when its call ends.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateCommand(context.Context, *CreateCommandRequest) (*Command, error)
-	// Wait for a running command to exit and return it. NOT_FOUND when the pod
-	// runs no command by that name, including one that already exited.
+	// Wait for a command to exit and return it, at once if it already exited.
+	// NOT_FOUND when the pod keeps no command by that name.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WaitCommand(context.Context, *WaitCommandRequest) (*Command, error)
-	// Cancel a running command: kill it and every process it started, and
-	// return it as it is then. NOT_FOUND when the pod runs no command by that
-	// name.
+	// Cancel a command: kill it and every process it started, and return it as
+	// it is then. A command that already exited is returned unchanged. NOT_FOUND
+	// when the pod keeps no command by that name.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelCommand(context.Context, *CancelCommandRequest) (*Command, error)

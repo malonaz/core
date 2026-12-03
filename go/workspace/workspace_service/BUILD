@@ -38,6 +38,7 @@ go_test(
     deps = [
         ":workspace_service",
         "//go/grpc/require",
+        "//go/grpc/status",
         "//malonaz/workspace/workspace_service/v1",
         "//third_party/go:github.com__stretchr__testify__assert",
         "//third_party/go:github.com__stretchr__testify__require",
