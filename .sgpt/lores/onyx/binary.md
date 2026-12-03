@@ -1,6 +1,6 @@
 ---
 title: Onyx — what the generated main does
-description: The runtime model of an onyx binary — one service instance per manifest, in-process gRPC dependencies dialed through the server's own opts, servers started in dependency order behind Listen(), what each health entry checks, shutdown order (processors and stop_before_servers services ahead of the servers), and the validations (cycles, collisions) that fail generation.
+description: The runtime model of an onyx binary — one service instance per manifest, in-process gRPC dependencies (matched by full name) dialed through the server's own opts, servers started in dependency order behind Listen(), the authentication and rate limit interceptors, what each health entry checks, shutdown order (processors and stop_before_servers services ahead of the servers), and the validations (cycles, collisions) that fail generation.
 labels:
     lang: go
     repo: core
@@ -21,7 +21,8 @@ see it; this lore is the rules behind it.
   constructed and `Start`ed once, at the first server in start order that
   hosts it, and registered on each.
 - **A gRPC dependency is in-process when a grpc server of the binary
-  serves that `proto:service`.** The first such server wins. In-process
+  serves that gRPC service**, matched by its full name whatever label each
+  side gives its proto. The first such server wins. In-process
   clients get no `{service}-grpc` flags: they dial
   `opts.{Server}GRPC.ClientOpts()`, i.e. the server's own socket or
   `localhost:port`, TLS mirrored. Only dependencies nobody in the binary
@@ -37,7 +38,8 @@ see it; this lore is the rules behind it.
 ## Start order
 
 Servers start in **dependency order**: a server after every server whose
-services one of its own services dials in-process. Manifest order is kept
+services one of its own services, or its rate limit interceptor, dials
+in-process. Manifest order is kept
 otherwise. Within a server: construct + `Start()` its not-yet-started
 services, build the server, then `Listen(ctx)` **synchronously**, then
 `Serve` in a goroutine.
@@ -99,6 +101,21 @@ A `Start` calling an in-process dependency before its own server listens
 presents the `As` token to an interceptor that is already built and served:
 dependency order (above) binds the callee first.
 
+## Rate limiting
+
+With `INTERCEPTOR_RATE_LIMIT`, the main builds one
+`ratelimit.NewInterceptor(opts.RateLimit, rateLimitServiceClient)` once the
+connections exist, before any server is bound, and puts it only on the servers
+listing it, at its place in their list. Its client is an ordinary gRPC client of
+`malonaz.ratelimit.ratelimit_service.v1.RateLimitService`, a constant of the
+generator as the service is core's: the first `grpc_client` on it a service
+declares (shared), else its own, in-process through the serving server's opts or
+remote under `rate-limit-service-grpc`. That in-process dial orders servers as a
+service's does (cycles rejected, a server serving it and listing it fine). It
+fails open, so the RateLimitService is in no health entry. Like services, it
+logs to `logging.Init`'s default logger. `rateLimitInterceptor` and
+`opts.RateLimit`, like authentication's, are claimed against collisions.
+
 ## Health
 
 `healthServer` (`/health`, the `health` flags) aggregates one entry per
@@ -106,13 +123,10 @@ server name. Each entry is:
 
 | Server | Entry checks |
 |---|---|
-| grpc | the server's gRPC health, one service per registration: that service's postgres `Ping`s and the health of every in-process/remote gRPC dependency **except itself** |
+| grpc | the server's gRPC health, one service per registration: that service's postgres `Ping`s, **not** the gRPC services it dials (their health would cascade to every caller) |
 | http | same, keyed by service name |
 | processor | the service's own `HealthCheck` |
 | grpc_web_proxy | the proxy's backend check |
-
-Because cycles are rejected, dependency health checks across servers in
-the same binary cannot deadlock at `NOT_SERVING`.
 
 ## Shutdown
 

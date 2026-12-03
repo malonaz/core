@@ -94,10 +94,14 @@ servers:
 
 Server kinds: `grpc`, `http`, `grpc_web_proxy`, `processor` (a service with
 no listener — started and health-checked). Interceptors are the
-`Interceptor` enum, outermost first. Its one value, `INTERCEPTOR_AUTHENTICATION`
-(go/authentication/v2, `lores/authentication/overview`), authenticates,
-authorizes and carries every call: a binary listing it lists it on every gRPC
-server (generation fails otherwise). v1's seven values are reserved. **Order
+`Interceptor` enum, outermost first, each listed once.
+`INTERCEPTOR_AUTHENTICATION` (go/authentication/v2,
+`lores/authentication/overview`) authenticates, authorizes and carries every
+call: a binary listing it lists it on every gRPC server (generation fails
+otherwise). `INTERCEPTOR_RATE_LIMIT` (go/ratelimit) holds the configured
+methods' calls to rate limits, on the servers listing it only (a host's
+external gateway), after `INTERCEPTOR_AUTHENTICATION` in the same list, whose
+session it reads (generation fails otherwise). v1's seven values are reserved. **Order
 servers however you like: the generator starts them in
 dependency order** (`lores/onyx/binary`).
 
@@ -270,9 +274,10 @@ Every namespace is also an env prefix (`twilio-service-grpc` →
 |---|---|---|
 | `logging`, `health`, `prometheus`, `certs`, `sentry` | core opts | always |
 | `authentication` | `go/authentication/v2` `Opts` | when a grpc server lists `INTERCEPTOR_AUTHENTICATION` |
+| `rate-limit` | `go/ratelimit` `Opts` | when a grpc server lists `INTERCEPTOR_RATE_LIMIT` |
 | `{database}-postgres` | `postgres.Opts` | each database |
 | `nats` | `nats.Opts` | when any service depends on nats |
-| `{service}-grpc` | `grpc.ClientOpts` | **only** gRPC dependencies not served by this binary |
+| `{service}-grpc` | `grpc.ClientOpts` | **only** gRPC dependencies not served by this binary, the rate limit interceptor's included (`rate-limit-service-grpc`) |
 | `{server}-grpc`, `{server}-grpc-gateway` | `grpc.ServerOpts`, `grpc.GatewayOpts` | each grpc server (+ gateway if any service has `gateway: true`) |
 | `{server}-http`, `{server}-grpcwebproxy` | `http.Opts`, `grpcwebproxy.Opts` | each http / proxy server |
 | `{name}-service` | component `Opts` | each `service` dependency |

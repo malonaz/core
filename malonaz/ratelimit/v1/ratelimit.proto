@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package malonaz.ratelimit.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ratelimit/v1";
+
+// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
+// them one at a time, evenly through the period.
+message Limit {
+  // Permits a full bucket holds, regained over one period.
+  int32 permits = 1 [(buf.validate.field).int32 = {
+    gt: 0
+    lte: 1000000
+  }];
+  // The period the permits are regained over. At least a second, so that with the cap on `permits`
+  // a permit is never regained faster than the bucket's clock resolves.
+  google.protobuf.Duration period = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).duration.gte = {seconds: 1}
+  ];
+}
+
+// Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
+// day for each address.
+message Rule {
+  // Unique identifier of the rule: what a refused caller, the logs and the metrics name it by.
+  string id = 1 [(buf.validate.field).string = {
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    max_len: 63
+  }];
+  // Full method names ("/library.v1.LibraryService/GetBook"); "*" matches any run of characters.
+  // Each must match a registered method.
+  repeated string methods = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    unique: true
+  }];
+  // CEL expression naming what a call is counted by, a string: `client.ip_address`,
+  // `principal.subject`, `request.destination`. It reads `principal` and `actor` (the subject of
+  // each is empty when absent), `client`, and on a unary method `request`. A call whose key is
+  // empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
+  // the anonymous calls alone.
+  string key_cel = 3 [(buf.validate.field).string.min_len = 1];
+  // The limits every key is held to, all at once. No two share a period.
+  repeated Limit limits = 4 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
+  // Count and report the calls the rule would refuse, without refusing them: how a limit is tried
+  // on real traffic before it is enforced.
+  bool dry_run = 5;
+}
+
+// Configuration is the rate limits of a server's methods.
+message Configuration {
+  // The rules. A call is held to every rule naming its method.
+  repeated Rule rules = 1 [(buf.validate.field).cel = {
+    id: "unique_rule_ids"
+    message: "rule ids must be unique"
+    expression: "this.map(rule, rule.id).unique()"
+  }];
+}

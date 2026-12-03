@@ -29,12 +29,13 @@ Core protobuf schemas providing standardized functionality:
 - **`ai/`** — AI service definitions (chat, TTS, STT, models, GenUI components)
 - **`aip/`** — AIP (API Improvement Proposals) extensions and labels
 - **`audio/`** — Audio format definitions (PCM, μ-law)
-- **`authentication/`** — Session management, RBAC, rate limiting
+- **`authentication/`** — Sessions, issuers, roles and grants
 - **`canonicalize/`** — Data canonicalization annotations
 - **`codegen/`** — Code generation annotations (model, AIP, gateway, NATS)
 - **`grpc/`** — gRPC extensions (HTTP gateway, cookies, metadata)
 - **`json/`** — JSON schema definitions
 - **`nats/`** — NATS streaming definitions
+- **`ratelimit/`** — Rate limit buckets shared across replicas and deployments
 
 ### Go Libraries (`go/`)
 

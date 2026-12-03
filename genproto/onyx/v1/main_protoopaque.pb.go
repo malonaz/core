@@ -80,6 +80,9 @@ const (
 	Interceptor_INTERCEPTOR_UNSPECIFIED Interceptor = 0
 	// Authenticates, authorizes and carries every call (go/authentication/v2).
 	Interceptor_INTERCEPTOR_AUTHENTICATION Interceptor = 8
+	// Holds the calls of the configured methods to rate limits (go/ratelimit). Listed after
+	// INTERCEPTOR_AUTHENTICATION, whose session it reads.
+	Interceptor_INTERCEPTOR_RATE_LIMIT Interceptor = 9
 )
 
 // Enum value maps for Interceptor.
@@ -87,10 +90,12 @@ var (
 	Interceptor_name = map[int32]string{
 		0: "INTERCEPTOR_UNSPECIFIED",
 		8: "INTERCEPTOR_AUTHENTICATION",
+		9: "INTERCEPTOR_RATE_LIMIT",
 	}
 	Interceptor_value = map[string]int32{
 		"INTERCEPTOR_UNSPECIFIED":    0,
 		"INTERCEPTOR_AUTHENTICATION": 8,
+		"INTERCEPTOR_RATE_LIMIT":     9,
 	}
 )
 
@@ -1357,7 +1362,7 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\n" +
 	"Quantities\x129\n" +
 	"\x03cpu\x18\x01 \x01(\tB'\xbaH$\xd8\x01\x01r\x1f2\x1d^([0-9]+m|[0-9]+(\\.[0-9]+)?)$R\x03cpu\x12@\n" +
-	"\x06memory\x18\x02 \x01(\tB(\xbaH%\xd8\x01\x01r 2\x1e^[0-9]+(Ki|Mi|Gi|Ti|k|M|G|T)?$R\x06memory\"\xc4\f\n" +
+	"\x06memory\x18\x02 \x01(\tB(\xbaH%\xd8\x01\x01r 2\x1e^[0-9]+(Ki|Mi|Gi|Ti|k|M|G|T)?$R\x06memory\"\xc6\f\n" +
 	"\x06Server\x123\n" +
 	"\x04name\x18\x01 \x01(\tB\x1f\xbaH\x1cr\x1a2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04name\x122\n" +
 	"\x04grpc\x18\x02 \x01(\v2\x1c.malonaz.onyx.v1.Server.GrpcH\x00R\x04grpc\x122\n" +
@@ -1366,9 +1371,9 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\tprocessor\x18\x05 \x01(\v2!.malonaz.onyx.v1.Server.ProcessorH\x00R\tprocessor\x12\"\n" +
 	"\x04port\x18\x06 \x01(\x05B\x0e\xbaH\v\xd8\x01\x01\x1a\x06\x18\xff\xff\x03(\x01R\x04port\x12\x1a\n" +
 	"\binternal\x18\a \x01(\bR\binternal\x12\x16\n" +
-	"\x06public\x18\b \x01(\bR\x06public\x1a\xb7\x04\n" +
-	"\x04Grpc\x12Q\n" +
-	"\finterceptors\x18\x01 \x03(\x0e2\x1c.malonaz.onyx.v1.InterceptorB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\finterceptors\x12%\n" +
+	"\x06public\x18\b \x01(\bR\x06public\x1a\xb9\x04\n" +
+	"\x04Grpc\x12S\n" +
+	"\finterceptors\x18\x01 \x03(\x0e2\x1c.malonaz.onyx.v1.InterceptorB\x11\xbaH\x0e\x92\x01\v\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\finterceptors\x12%\n" +
 	"\x0edescriptor_set\x18\x02 \x01(\tR\rdescriptorSet\x12J\n" +
 	"\bservices\x18\x03 \x03(\v2$.malonaz.onyx.v1.Server.Grpc.ServiceB\b\xbaH\x05\x92\x01\x02\b\x01R\bservices\x121\n" +
 	"\fgateway_port\x18\x04 \x01(\x05B\x0e\xbaH\v\xd8\x01\x01\x1a\x06\x18\xff\xff\x03(\x01R\vgatewayPort\x1a\xa2\x01\n" +
@@ -1392,10 +1397,11 @@ const file_malonaz_onyx_v1_main_proto_rawDesc = "" +
 	"\bWorkload\x12\x18\n" +
 	"\x14WORKLOAD_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13WORKLOAD_DEPLOYMENT\x10\x01\x12\x17\n" +
-	"\x13WORKLOAD_DAEMON_SET\x10\x02*\xee\x02\n" +
+	"\x13WORKLOAD_DAEMON_SET\x10\x02*\x8a\x03\n" +
 	"\vInterceptor\x12\x1b\n" +
 	"\x17INTERCEPTOR_UNSPECIFIED\x10\x00\x12\x1e\n" +
-	"\x1aINTERCEPTOR_AUTHENTICATION\x10\b\"\x04\b\x01\x10\a**INTERCEPTOR_SESSION_LOCAL_CONTEXT_INJECTOR*+INTERCEPTOR_EXTERNAL_API_KEY_AUTHENTICATION*+INTERCEPTOR_INTERNAL_SERVICE_AUTHENTICATION*\x1eINTERCEPTOR_JWT_AUTHENTICATION*%INTERCEPTOR_PERMISSION_AUTHENTICATION* INTERCEPTOR_SESSION_LOG_INJECTOR*-INTERCEPTOR_SESSION_OUTGOING_CONTEXT_INJECTORB*Z(github.com/malonaz/core/genproto/onyx/v1b\x06proto3"
+	"\x1aINTERCEPTOR_AUTHENTICATION\x10\b\x12\x1a\n" +
+	"\x16INTERCEPTOR_RATE_LIMIT\x10\t\"\x04\b\x01\x10\a**INTERCEPTOR_SESSION_LOCAL_CONTEXT_INJECTOR*+INTERCEPTOR_EXTERNAL_API_KEY_AUTHENTICATION*+INTERCEPTOR_INTERNAL_SERVICE_AUTHENTICATION*\x1eINTERCEPTOR_JWT_AUTHENTICATION*%INTERCEPTOR_PERMISSION_AUTHENTICATION* INTERCEPTOR_SESSION_LOG_INJECTOR*-INTERCEPTOR_SESSION_OUTGOING_CONTEXT_INJECTORB*Z(github.com/malonaz/core/genproto/onyx/v1b\x06proto3"
 
 var file_malonaz_onyx_v1_main_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_malonaz_onyx_v1_main_proto_msgTypes = make([]protoimpl.MessageInfo, 11)

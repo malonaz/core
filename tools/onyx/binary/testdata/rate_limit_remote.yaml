@@ -1,0 +1,13 @@
+name: test
+servers:
+  - name: external
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION, INTERCEPTOR_RATE_LIMIT]
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_service:manifest(tools/onyx/binary/testdata/b_service.yaml)
+  # Its grpc_client on the RateLimitService is the interceptor's too.
+  - name: limited-processor
+    processor:
+      manifest: //limited/limited_processor:manifest(tools/onyx/binary/testdata/limited_processor.yaml)

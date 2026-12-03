@@ -1,0 +1,2 @@
+name: rate-limit-service
+target: //ratelimit/ratelimit_service

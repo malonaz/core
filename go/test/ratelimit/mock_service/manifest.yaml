@@ -1,0 +1,3 @@
+name: mock-service
+target: //go/test/ratelimit/mock_service
+include_runtime: true

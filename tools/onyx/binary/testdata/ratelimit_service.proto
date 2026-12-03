@@ -1,0 +1,8 @@
+syntax = "proto3";
+package malonaz.ratelimit.ratelimit_service.v1;
+
+option go_package = "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1";
+service RateLimitService {
+  rpc Ping(Empty) returns (Empty);
+}
+message Empty {}

@@ -1,0 +1,27 @@
+name: test
+servers:
+  # Its rate limit interceptor calls the RateLimitService in-process: started after rate-limit-service.
+  - name: external
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION, INTERCEPTOR_RATE_LIMIT]
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_service:manifest(tools/onyx/binary/testdata/b_service.yaml)
+  - name: scheduler-service
+    internal: true
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: scheduler-service
+          proto: //scheduler/v1(tools/onyx/binary/testdata/scheduler.proto)
+          manifest: //scheduler/scheduler_service:manifest(tools/onyx/binary/testdata/scheduler_service.yaml)
+  # Limits calls to the RateLimitService it serves, under a host's label for core's proto.
+  - name: rate-limit-service
+    internal: true
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION, INTERCEPTOR_RATE_LIMIT]
+      services:
+        - service: rate-limit-service
+          proto: //third_party/proto/malonaz/ratelimit/ratelimit_service/v1(tools/onyx/binary/testdata/ratelimit_service.proto)
+          manifest: //ratelimit/ratelimit_service:manifest(tools/onyx/binary/testdata/rate_limit_service.yaml)

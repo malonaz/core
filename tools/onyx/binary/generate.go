@@ -30,6 +30,12 @@ func (g *generator) authenticationPackage() string {
 	return g.ImportAs(core+"/authentication/v2", "authentication")
 }
 
+// interceptorVars are the variables of the built-in interceptors.
+var interceptorVars = map[onyxpb.Interceptor]string{
+	onyxpb.Interceptor_INTERCEPTOR_AUTHENTICATION: "authenticationInterceptor",
+	onyxpb.Interceptor_INTERCEPTOR_RATE_LIMIT:     "rateLimitInterceptor",
+}
+
 // listens reports whether any server binds a listener: processors alone never call runServer.
 func (g *generator) listens() bool {
 	for _, s := range g.b.Servers {
@@ -129,6 +135,7 @@ func (g *generator) generate() {
 	}
 
 	g.grpcClients()
+	g.rateLimitInterceptor()
 	g.postgres()
 	g.nats()
 	g.components()
@@ -235,6 +242,9 @@ func (g *generator) opts() {
 	if g.b.Authentication {
 		g.P()
 		g.P("Authentication *", g.authenticationPackage(), ".Opts ", gen.Tag("Authentication", "authentication"))
+	}
+	if g.b.RateLimit != nil {
+		g.P("RateLimit *", g.Qual(core+"/ratelimit", "Opts"), " ", gen.Tag("Rate Limit", "rate-limit"))
 	}
 
 	if len(g.b.Components) > 0 {
@@ -449,6 +459,20 @@ func (g *generator) authenticationInterceptor() {
 	g.P()
 }
 
+// rateLimitInterceptor builds the binary's one rate limit interceptor over its RateLimitService client, before any
+// server is bound.
+func (g *generator) rateLimitInterceptor() {
+	if g.b.RateLimit == nil {
+		return
+	}
+	fmt_ := g.Import("fmt")
+	g.P()
+	g.P("rateLimitInterceptor, err := ", g.Qual(core+"/ratelimit", "NewInterceptor"), "(opts.RateLimit, ", clientVar(g.b.RateLimit), ")")
+	g.P("if err != nil {")
+	g.P("return ", fmt_, `.Errorf("instantiating rate limit interceptor: %w", err)`)
+	g.P("}")
+}
+
 func (g *generator) service(s *Service) {
 	fmt_ := g.Import("fmt")
 	v := serviceVar(s)
@@ -515,10 +539,12 @@ func (g *generator) grpcServer(s *Server) {
 	fmt_ := g.Import("fmt")
 	v := serverVar(s, "GRPCServer")
 	g.P(v, ", err := ", grpc, ".NewServer(", serverOpts(s, "GRPC"), ", opts.Certs, opts.Prometheus, \"", s.GetName(), "\", ", grpc, ".ServerOptions{")
-	if g.b.Authentication {
+	if interceptors := s.GetGrpc().GetInterceptors(); len(interceptors) > 0 {
 		for _, kind := range []string{"Unary", "Stream"} {
 			g.P(kind, "Interceptors: []", g.Qual("google.golang.org/grpc", kind+"ServerInterceptor"), "{")
-			g.P("authenticationInterceptor.", kind, "(),")
+			for _, interceptor := range interceptors {
+				g.P(interceptorVars[interceptor], ".", kind, "(),")
+			}
 			g.P("},")
 		}
 	}
@@ -547,6 +573,7 @@ func (g *generator) grpcServer(s *Server) {
 	g.P("}")
 	g.P("gracefulStopFns = append(gracefulStopFns, ", v, ".GracefulStop)")
 	g.P("stopFns = append(stopFns, ", v, ".Stop)")
+	// Not the rate limit interceptor's RateLimitService: it fails open, so a limiter down must not drain the server.
 	for _, registration := range s.GRPC {
 		checks := append([]string{gen.PB(g.File, registration.GRPC) + "." + registration.GRPC.GoName + "_ServiceDesc.ServiceName"}, g.healthChecks(registration.Service)...)
 		g.P(v, ".GetHealthServer().RegisterService(", strings.Join(checks, ", "), ")")
