@@ -1,0 +1,8 @@
+name: rate-limit-service
+servers:
+  - name: rate-limit-service
+    grpc:
+      services:
+        - service: rate-limit-service
+          proto: //malonaz/ratelimit/ratelimit_service/v1
+          manifest: //go/ratelimit/ratelimit_service:manifest

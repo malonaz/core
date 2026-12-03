@@ -95,6 +95,11 @@ updated whenever a lore is added, renamed, or removed.
   rate, and `ai.JSONSchemaMarshal` for every schema sent to a provider.
 - `lores/tasks/search-json-fields` — task: support JSONB (as_json_bytes)
   paths in the Search framework.
+- `lores/ratelimit/overview` — RateLimitService: `AcquirePermits` over Postgres buckets shared by
+  replicas and outliving deployments; the contract (several buckets taken all or none, opaque
+  keys, the limit brought by each call, a refusal as a response), GCRA under per-key advisory
+  locks in one round trip (why not SERIALIZABLE), the index-free table, hosting it, the measured
+  cost, what was left out.
 
 Read the relevant lore before working in an unfamiliar area.
 

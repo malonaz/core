@@ -1,0 +1,5 @@
+# Ordered list of every migration in this database.
+# Append-only: never reorder or edit an entry whose migration has been applied.
+migrations:
+  - path: bucket/001_init.sql
+    hash: 7d1e778494b4c0f8dd5f5db0c0c47f11
