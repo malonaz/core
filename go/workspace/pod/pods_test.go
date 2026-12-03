@@ -16,7 +16,7 @@ import (
 
 func newTestPods(t *testing.T) (*Pods, *corev1.Pod) {
 	t.Helper()
-	pod, err := Spec(testConfig(), testWorkspace(), testFilesystemNameToKind)
+	pod, err := Spec(testConfig(), testWorkspace(), testFilesystemNameToFilesystem)
 	require.NoError(t, err)
 	return NewPods(fake.NewClientset(), testNamespace), pod
 }

@@ -52,15 +52,15 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 		return nil, err
 	}
 
-	filesystemNameToKind := map[string]pb.Filesystem_Kind{}
+	filesystemNameToFilesystem := map[string]*pb.Filesystem{}
 	for _, mount := range workspace.GetMounts() {
 		filesystem, err := s.getFilesystem(ctx, mount.GetFilesystem())
 		if err != nil {
 			return nil, err
 		}
-		filesystemNameToKind[filesystem.GetName()] = filesystem.GetKind()
+		filesystemNameToFilesystem[filesystem.GetName()] = filesystem
 	}
-	spec, err := pod.Spec(s.podConfig, workspace, filesystemNameToKind)
+	spec, err := pod.Spec(s.podConfig, workspace, filesystemNameToFilesystem)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "building pod: %v", err).Err()
 	}

@@ -170,8 +170,25 @@ func (r *runtime) writeState(filesystem string, state *nodeservicepb.Copy) error
 	return nil
 }
 
-// removeCopy removes a filesystem's copy and its state from the node. Missing ones are not an error.
+// removeCopy removes a filesystem's copy and its state from the node, and lifts its project's
+// limits. Missing ones are not an error.
 func (r *runtime) removeCopy(filesystem string) error {
+	state, err := r.readState(filesystem)
+	if err != nil {
+		return err
+	}
+	if err := r.removeCopyFiles(filesystem); err != nil {
+		return err
+	}
+	if state.GetProject() != 0 {
+		if err := r.quotas.SetLimit(state.GetProject(), 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *runtime) removeCopyFiles(filesystem string) error {
 	if err := os.Remove(r.statePath(filesystem)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("removing state: %w", err)
 	}

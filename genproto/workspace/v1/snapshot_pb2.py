@@ -30,7 +30,7 @@ from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1
 from malonaz.codegen.model.v1 import model_pb2 as malonaz_dot_codegen_dot_model_dot_v1_dot_model__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#malonaz/workspace/v1/snapshot.proto\x12\x14malonaz.workspace.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xb5\x04\n\x08Snapshot\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x34\n\x0b\x63reate_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x46\n\x07trigger\x18\x03 \x01(\x0e\x32&.malonaz.workspace.v1.Snapshot.TriggerB\r\xe0\x41\x05\xbaH\x07\x82\x01\x04\x10\x01 \x00\x12\x19\n\x04turn\x18\x04 \x01(\tB\x0b\xe0\x41\x05\xbaH\x05r\x03\x18\x80\x02\x12\x17\n\nsize_bytes\x18\x05 \x01(\x03\x42\x03\xe0\x41\x03\x12\x12\n\x05\x61\x64\x64\x65\x64\x18\x06 \x03(\tB\x03\xe0\x41\x03\x12\x14\n\x07\x63hanged\x18\x07 \x03(\tB\x03\xe0\x41\x03\x12\x14\n\x07\x64\x65leted\x18\x08 \x03(\tB\x03\xe0\x41\x03\"X\n\x07Trigger\x12\x17\n\x13TRIGGER_UNSPECIFIED\x10\x00\x12\x10\n\x0cTRIGGER_TURN\x10\x01\x12\x10\n\x0cTRIGGER_IDLE\x10\x02\x12\x10\n\x0cTRIGGER_STOP\x10\x03:\xc9\x01\xea\x41\x8e\x01\n\x1eworkspace.malonaz.com/Snapshot\x12Worganizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}*\tsnapshots2\x08snapshot\xd2\xa6\x04\x0b\n\tworkspace\x82\xf6,$8a518fce-716d-4875-a9d0-fb9842f49573B/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#malonaz/workspace/v1/snapshot.proto\x12\x14malonaz.workspace.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xce\x04\n\x08Snapshot\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x34\n\x0b\x63reate_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x46\n\x07trigger\x18\x03 \x01(\x0e\x32&.malonaz.workspace.v1.Snapshot.TriggerB\r\xe0\x41\x05\xbaH\x07\x82\x01\x04\x10\x01 \x00\x12\x19\n\x04turn\x18\x04 \x01(\tB\x0b\xe0\x41\x05\xbaH\x05r\x03\x18\x80\x02\x12\x17\n\nsize_bytes\x18\x05 \x01(\x03\x42\x03\xe0\x41\x03\x12\x12\n\x05\x61\x64\x64\x65\x64\x18\x06 \x03(\tB\x03\xe0\x41\x03\x12\x14\n\x07\x63hanged\x18\x07 \x03(\tB\x03\xe0\x41\x03\x12\x14\n\x07\x64\x65leted\x18\x08 \x03(\tB\x03\xe0\x41\x03\x12\x17\n\nused_bytes\x18\t \x01(\x03\x42\x03\xe0\x41\x03\"X\n\x07Trigger\x12\x17\n\x13TRIGGER_UNSPECIFIED\x10\x00\x12\x10\n\x0cTRIGGER_TURN\x10\x01\x12\x10\n\x0cTRIGGER_IDLE\x10\x02\x12\x10\n\x0cTRIGGER_STOP\x10\x03:\xc9\x01\xea\x41\x8e\x01\n\x1eworkspace.malonaz.com/Snapshot\x12Worganizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}*\tsnapshots2\x08snapshot\xd2\xa6\x04\x0b\n\tworkspace\x82\xf6,$8a518fce-716d-4875-a9d0-fb9842f49573B/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -54,10 +54,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SNAPSHOT'].fields_by_name['changed']._serialized_options = b'\340A\003'
   _globals['_SNAPSHOT'].fields_by_name['deleted']._loaded_options = None
   _globals['_SNAPSHOT'].fields_by_name['deleted']._serialized_options = b'\340A\003'
+  _globals['_SNAPSHOT'].fields_by_name['used_bytes']._loaded_options = None
+  _globals['_SNAPSHOT'].fields_by_name['used_bytes']._serialized_options = b'\340A\003'
   _globals['_SNAPSHOT']._loaded_options = None
   _globals['_SNAPSHOT']._serialized_options = b'\352A\216\001\n\036workspace.malonaz.com/Snapshot\022Worganizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}*\tsnapshots2\010snapshot\322\246\004\013\n\tworkspace\202\366,$8a518fce-716d-4875-a9d0-fb9842f49573'
   _globals['_SNAPSHOT']._serialized_start=256
-  _globals['_SNAPSHOT']._serialized_end=821
-  _globals['_SNAPSHOT_TRIGGER']._serialized_start=529
-  _globals['_SNAPSHOT_TRIGGER']._serialized_end=617
+  _globals['_SNAPSHOT']._serialized_end=846
+  _globals['_SNAPSHOT_TRIGGER']._serialized_start=554
+  _globals['_SNAPSHOT_TRIGGER']._serialized_end=642
 # @@protoc_insertion_point(module_scope)

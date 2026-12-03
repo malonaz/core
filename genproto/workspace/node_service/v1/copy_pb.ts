@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/node_service/v1/copy.proto.
  */
 export const file_malonaz_workspace_node_service_v1_copy: GenFile = /*@__PURE__*/
-  fileDesc("CixtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvY29weS5wcm90bxIhbWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxItsBCgRDb3B5EhAKCHNlcXVlbmNlGAEgASgDEhIKCmZ1bGxfYnl0ZXMYAiABKAMSFAoMaW5jcmVtZW50YWxzGAMgASgFEhkKEWluY3JlbWVudGFsX2J5dGVzGAQgASgDEjoKBWZpbGVzGAUgAygLMisubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLkNvcHlGaWxlEkAKCHJlcXVlc3RzGAYgAygLMi4ubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLkNvcHlSZXF1ZXN0IngKCENvcHlGaWxlEgwKBHBhdGgYASABKAkSDAoEbW9kZRgCIAEoDRIMCgRzaXplGAMgASgDEhAKCG1vZF90aW1lGAQgASgDEhMKC2NoYW5nZV90aW1lGAUgASgDEg0KBWlub2RlGAYgASgEEgwKBGxpbmsYByABKAkiUwoLQ29weVJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIwCghzbmFwc2hvdBgCIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90QjxaOmdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_malonaz_workspace_v1_snapshot]);
+  fileDesc("CixtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvY29weS5wcm90bxIhbWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxIuwBCgRDb3B5EhAKCHNlcXVlbmNlGAEgASgDEhIKCmZ1bGxfYnl0ZXMYAiABKAMSFAoMaW5jcmVtZW50YWxzGAMgASgFEhkKEWluY3JlbWVudGFsX2J5dGVzGAQgASgDEjoKBWZpbGVzGAUgAygLMisubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLkNvcHlGaWxlEkAKCHJlcXVlc3RzGAYgAygLMi4ubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLkNvcHlSZXF1ZXN0Eg8KB3Byb2plY3QYByABKA0ieAoIQ29weUZpbGUSDAoEcGF0aBgBIAEoCRIMCgRtb2RlGAIgASgNEgwKBHNpemUYAyABKAMSEAoIbW9kX3RpbWUYBCABKAMSEwoLY2hhbmdlX3RpbWUYBSABKAMSDQoFaW5vZGUYBiABKAQSDAoEbGluaxgHIAEoCSJTCgtDb3B5UmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEjAKCHNuYXBzaG90GAIgASgLMh4ubWFsb25hei53b3Jrc3BhY2UudjEuU25hcHNob3RCPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL25vZGVfc2VydmljZS92MWIGcHJvdG8z", [file_malonaz_workspace_v1_snapshot]);
 
 /**
  * A Copy is what a node knows of its copy of a LOCAL filesystem, kept on its
@@ -63,6 +63,14 @@ export type Copy = Message<"malonaz.workspace.node_service.v1.Copy"> & {
    * @generated from field: repeated malonaz.workspace.node_service.v1.CopyRequest requests = 6;
    */
   requests: CopyRequest[];
+
+  /**
+   * The XFS project the copy's files are accounted to, its limits the
+   * filesystem's quota; 0 for a copy made before quotas.
+   *
+   * @generated from field: uint32 project = 7;
+   */
+  project: number;
 };
 
 export type CopyValid = Copy;

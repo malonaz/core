@@ -60,6 +60,9 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 		if err != nil {
 			return nil, status.FromError(err, "snapshotting filesystem").Err()
 		}
+	} else {
+		// Nothing wrote it since: it holds what it last did.
+		snapshot.UsedBytes = filesystem.GetUsedBytes()
 	}
 	snapshot.CreateTime = timestamppb.Now()
 
@@ -80,11 +83,12 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 	}
 
 	setLatestSnapshot := func(filesystem *pb.Filesystem) (bool, error) {
-		changed := filesystem.GetLatestSnapshot() != snapshot.GetName()
+		changed := filesystem.GetLatestSnapshot() != snapshot.GetName() || filesystem.GetUsedBytes() != snapshot.GetUsedBytes()
 		filesystem.LatestSnapshot = snapshot.GetName()
+		filesystem.UsedBytes = snapshot.GetUsedBytes()
 		return changed, nil
 	}
-	if _, err := s.updateFilesystem(ctx, request.GetParent(), setLatestSnapshot, "latest_snapshot"); err != nil {
+	if _, err := s.updateFilesystem(ctx, request.GetParent(), setLatestSnapshot, "latest_snapshot", "used_bytes"); err != nil {
 		return nil, err
 	}
 	return snapshot, nil

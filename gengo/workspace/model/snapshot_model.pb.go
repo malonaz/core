@@ -29,6 +29,7 @@ type Snapshot struct {
 	Added          []string  `db:"added" schema:"workspace" table:"snapshot"`
 	Changed        []string  `db:"changed" schema:"workspace" table:"snapshot"`
 	Deleted        []string  `db:"deleted" schema:"workspace" table:"snapshot"`
+	UsedBytes      int64     `db:"used_bytes" schema:"workspace" table:"snapshot"`
 }
 
 func SnapshotFromPb(m *v1.Snapshot) (*Snapshot, error) {
@@ -68,6 +69,7 @@ func SnapshotFromPb(m *v1.Snapshot) (*Snapshot, error) {
 		Added:          Added,
 		Changed:        Changed,
 		Deleted:        Deleted,
+		UsedBytes:      m.UsedBytes,
 	}, nil
 }
 
@@ -90,6 +92,7 @@ func (m *Snapshot) ToPb() (*v1.Snapshot, error) {
 		Added:      m.Added,
 		Changed:    m.Changed,
 		Deleted:    m.Deleted,
+		UsedBytes:  m.UsedBytes,
 	}, nil
 }
 

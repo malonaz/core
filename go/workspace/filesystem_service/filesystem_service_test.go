@@ -64,6 +64,7 @@ func (f *fakeNodes) SnapshotFilesystem(ctx context.Context, request *nodeservice
 	f.snapshots = append(f.snapshots, request)
 	snapshot := proto.CloneOf(request.GetSnapshot())
 	snapshot.SizeBytes = 42
+	snapshot.UsedBytes = 4096
 	snapshot.Added = []string{"main.go"}
 	return snapshot, nil
 }
@@ -335,6 +336,7 @@ func TestRunCreateSnapshot(t *testing.T) {
 			Turn:       "turn-1",
 			SizeBytes:  42,
 			Added:      []string{"main.go"},
+			UsedBytes:  4096,
 		}
 		grpcrequire.Equal(t, expected, snapshot)
 		require.Equal(t, []string{"node-a"}, nodes.nodes)
@@ -347,6 +349,7 @@ func TestRunCreateSnapshot(t *testing.T) {
 		stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
 		require.NoError(t, err)
 		require.Equal(t, snapshot.GetName(), stored.GetLatestSnapshot())
+		require.Equal(t, int64(4096), stored.GetUsedBytes())
 
 		// A retry of the job returns its first attempt's snapshot.
 		retried, err := service.RunCreateSnapshot(jobContext(job), createSnapshotRequest)
@@ -391,7 +394,7 @@ func TestListSnapshots(t *testing.T) {
 	listSnapshotsRequest := &filesystemservicepb.ListSnapshotsRequest{Parent: filesystem}
 	listSnapshotsResponse, err := service.ListSnapshots(context.Background(), listSnapshotsRequest)
 	require.NoError(t, err)
-	expected := &pb.Snapshot{Name: snapshot.GetName(), CreateTime: snapshot.GetCreateTime(), Trigger: pb.Snapshot_TRIGGER_IDLE, SizeBytes: 42}
+	expected := &pb.Snapshot{Name: snapshot.GetName(), CreateTime: snapshot.GetCreateTime(), Trigger: pb.Snapshot_TRIGGER_IDLE, SizeBytes: 42, UsedBytes: 4096}
 	grpcrequire.Equal(t, &filesystemservicepb.ListSnapshotsResponse{Snapshots: []*pb.Snapshot{expected}}, listSnapshotsResponse)
 
 	// Got with them.

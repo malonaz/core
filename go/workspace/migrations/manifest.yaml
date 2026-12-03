@@ -7,3 +7,5 @@ migrations:
     hash: 0420ca5b89a7faa9bb030afc8dc86a2a
   - path: snapshot/001_init.sql
     hash: b421e319dc39c6f485cd2e6316f6a4cc
+  - path: snapshot/002_add_used_bytes.sql
+    hash: b289af4fb741579224230f262182a1a7

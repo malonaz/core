@@ -92,6 +92,7 @@ type Snapshot struct {
 	xxx_hidden_Added      []string               `protobuf:"bytes,6,rep,name=added,proto3"`
 	xxx_hidden_Changed    []string               `protobuf:"bytes,7,rep,name=changed,proto3"`
 	xxx_hidden_Deleted    []string               `protobuf:"bytes,8,rep,name=deleted,proto3"`
+	xxx_hidden_UsedBytes  int64                  `protobuf:"varint,9,opt,name=used_bytes,json=usedBytes,proto3"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -177,6 +178,13 @@ func (x *Snapshot) GetDeleted() []string {
 	return nil
 }
 
+func (x *Snapshot) GetUsedBytes() int64 {
+	if x != nil {
+		return x.xxx_hidden_UsedBytes
+	}
+	return 0
+}
+
 func (x *Snapshot) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -207,6 +215,10 @@ func (x *Snapshot) SetChanged(v []string) {
 
 func (x *Snapshot) SetDeleted(v []string) {
 	x.xxx_hidden_Deleted = v
+}
+
+func (x *Snapshot) SetUsedBytes(v int64) {
+	x.xxx_hidden_UsedBytes = v
 }
 
 func (x *Snapshot) HasCreateTime() bool {
@@ -242,6 +254,9 @@ type Snapshot_builder struct {
 	Changed []string
 	// The paths deleted since the snapshot before.
 	Deleted []string
+	// The bytes the filesystem held on its node when the snapshot was taken,
+	// ignored files included: what its quota limits.
+	UsedBytes int64
 }
 
 func (b0 Snapshot_builder) Build() *Snapshot {
@@ -256,6 +271,7 @@ func (b0 Snapshot_builder) Build() *Snapshot {
 	x.xxx_hidden_Added = b.Added
 	x.xxx_hidden_Changed = b.Changed
 	x.xxx_hidden_Deleted = b.Deleted
+	x.xxx_hidden_UsedBytes = b.UsedBytes
 	return m0
 }
 
@@ -263,7 +279,7 @@ var File_malonaz_workspace_v1_snapshot_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_snapshot_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/workspace/v1/snapshot.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfa\x04\n" +
+	"#malonaz/workspace/v1/snapshot.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x9e\x05\n" +
 	"\bSnapshot\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -274,7 +290,9 @@ const file_malonaz_workspace_v1_snapshot_proto_rawDesc = "" +
 	"size_bytes\x18\x05 \x01(\x03B\x03\xe0A\x03R\tsizeBytes\x12\x19\n" +
 	"\x05added\x18\x06 \x03(\tB\x03\xe0A\x03R\x05added\x12\x1d\n" +
 	"\achanged\x18\a \x03(\tB\x03\xe0A\x03R\achanged\x12\x1d\n" +
-	"\adeleted\x18\b \x03(\tB\x03\xe0A\x03R\adeleted\"X\n" +
+	"\adeleted\x18\b \x03(\tB\x03\xe0A\x03R\adeleted\x12\"\n" +
+	"\n" +
+	"used_bytes\x18\t \x01(\x03B\x03\xe0A\x03R\tusedBytes\"X\n" +
 	"\aTrigger\x12\x17\n" +
 	"\x13TRIGGER_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTRIGGER_TURN\x10\x01\x12\x10\n" +

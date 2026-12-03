@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unsafe"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -121,10 +122,43 @@ func (f *fakeMounter) Unmount(target string) error {
 	return nil
 }
 
+// fakeQuotas records projects and limits instead of setting them.
+type fakeQuotas struct {
+	mutex          sync.Mutex
+	pathToProject  map[string]uint32
+	projectToLimit map[uint32]int64
+	projectToUsage map[uint32]quotaUsage
+}
+
+func (f *fakeQuotas) SetProject(path string, project uint32) error {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.pathToProject[path] = project
+	return nil
+}
+
+func (f *fakeQuotas) SetLimit(project uint32, quotaBytes int64) error {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if quotaBytes == 0 {
+		delete(f.projectToLimit, project)
+		return nil
+	}
+	f.projectToLimit[project] = quotaBytes
+	return nil
+}
+
+func (f *fakeQuotas) Usage(project uint32) (quotaUsage, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	return f.projectToUsage[project], nil
+}
+
 // testNode is one node's agent over its own disk.
 type testNode struct {
 	service *Service
 	mounter *fakeMounter
+	quotas  *fakeQuotas
 	csi     *nodeServer
 }
 
@@ -133,20 +167,23 @@ func newTestNode(t *testing.T, objects *fakeObjects) *testNode {
 	service, err := New(&Opts{Directory: t.TempDir(), NodeName: "node"})
 	require.NoError(t, err)
 	mounter := &fakeMounter{targetToBind: map[string]bind{}}
-	service.objects, service.mounter = objects, mounter
+	quotas := &fakeQuotas{pathToProject: map[string]uint32{}, projectToLimit: map[uint32]int64{}, projectToUsage: map[uint32]quotaUsage{}}
+	service.objects, service.mounter, service.quotas = objects, mounter, quotas
 	require.NoError(t, service.createLayout())
-	return &testNode{service: service, mounter: mounter, csi: &nodeServer{service: service}}
+	return &testNode{service: service, mounter: mounter, quotas: quotas, csi: &nodeServer{service: service}}
 }
 
 // publish mounts the test filesystem as a workspace pod would, and returns its copy's path.
 func (n *testNode) publish(t *testing.T, kind string, readOnly bool) string {
 	t.Helper()
+	volumeContext := map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kind, "readOnly": "false"}
+	return n.publishVolume(t, volumeContext, readOnly)
+}
+
+func (n *testNode) publishVolume(t *testing.T, volumeContext map[string]string, readOnly bool) string {
+	t.Helper()
 	target := filepath.Join(t.TempDir(), "mount")
-	request := &csi.NodePublishVolumeRequest{
-		TargetPath:    target,
-		Readonly:      readOnly,
-		VolumeContext: map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kind, "readOnly": "false"},
-	}
+	request := &csi.NodePublishVolumeRequest{TargetPath: target, Readonly: readOnly, VolumeContext: volumeContext}
 	_, err := n.csi.NodePublishVolume(context.Background(), request)
 	require.NoError(t, err)
 	return n.mounter.targetToBind[target].Source
@@ -402,6 +439,71 @@ func TestDiffCopy(t *testing.T) {
 	}
 	changes := diffCopy(previous, current)
 	require.Equal(t, [3][]string{{"a/c", "new"}, {"a.txt"}, {"gone"}}, [3][]string{filePaths(changes.added), filePaths(changes.changed), changes.deleted})
+}
+
+func TestQuotas(t *testing.T) {
+	objects := newFakeObjects()
+	node := newTestNode(t, objects)
+	publishWithQuota := func(quotaBytes string) string {
+		volumeContext := map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kindLocal, quotaBytesAttribute: quotaBytes}
+		return node.publishVolume(t, volumeContext, false)
+	}
+	readProject := func() uint32 {
+		state, err := node.service.readState(testFilesystem)
+		require.NoError(t, err)
+		return state.GetProject()
+	}
+
+	// A restored copy is restored into a project of its own, then limited.
+	copyPath := publishWithQuota("1048576")
+	project := readProject()
+	require.NotZero(t, project)
+	require.Equal(t, []uint32{project}, slices.Collect(maps.Values(node.quotas.pathToProject)))
+	require.Equal(t, map[uint32]int64{project: 1 << 20}, node.quotas.projectToLimit)
+
+	// A snapshot reports the project's usage.
+	writeTestFile(t, filepath.Join(copyPath, "a.txt"), "a")
+	node.quotas.projectToUsage[project] = quotaUsage{Bytes: 4096, Inodes: 2}
+	snapshot, err := node.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Equal(t, int64(4096), snapshot.GetUsedBytes())
+
+	// A kept copy takes a changed quota.
+	publishWithQuota("2097152")
+	require.Equal(t, map[uint32]int64{project: 2 << 20}, node.quotas.projectToLimit)
+
+	// A kept copy made before quotas joins a project, every directory and file in it.
+	state, err := node.service.readState(testFilesystem)
+	require.NoError(t, err)
+	state.Project = 0
+	require.NoError(t, node.service.writeState(testFilesystem, state))
+	clear(node.quotas.pathToProject)
+	clear(node.quotas.projectToLimit)
+	publishWithQuota("1048576")
+	project = readProject()
+	require.NotZero(t, project)
+	expectedPathToProject := map[string]uint32{copyPath: project, filepath.Join(copyPath, "a.txt"): project}
+	require.Equal(t, expectedPathToProject, node.quotas.pathToProject)
+	require.Equal(t, map[uint32]int64{project: 1 << 20}, node.quotas.projectToLimit)
+
+	// Purging lifts the limits.
+	purgeFilesystemRequest := &nodeservicepb.PurgeFilesystemRequest{Filesystem: testFilesystem}
+	_, err = node.service.PurgeFilesystem(context.Background(), purgeFilesystemRequest)
+	require.NoError(t, err)
+	require.Empty(t, node.quotas.projectToLimit)
+
+	// An invalid quota is refused.
+	for _, quotaBytes := range []string{"-1", "ten"} {
+		target := filepath.Join(t.TempDir(), "mount")
+		volumeContext := map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kindLocal, quotaBytesAttribute: quotaBytes}
+		request := &csi.NodePublishVolumeRequest{TargetPath: target, VolumeContext: volumeContext}
+		_, err := node.csi.NodePublishVolume(context.Background(), request)
+		grpcrequire.Error(t, codes.InvalidArgument, err)
+	}
+}
+
+func TestQuotaStructsMatchKernel(t *testing.T) {
+	require.Equal(t, [2]uintptr{28, 112}, [2]uintptr{unsafe.Sizeof(fsxattr{}), unsafe.Sizeof(diskQuota{})})
 }
 
 func TestSnapshotWithoutCopy(t *testing.T) {
