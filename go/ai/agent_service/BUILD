@@ -106,10 +106,13 @@ go_test(
         "tools_test.go",
         "turn_test.go",
     ],
-    data = [
-        "//cmd/workspace-server:descriptor_set",
-        "//go/ai/agent/migrations",
-    ],
+    data = {
+        "data": [
+            "//cmd/workspace-server:descriptor_set",
+            "//go/ai/agent/migrations",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     deps = [
         ":agent_service",
         "//go/ai",

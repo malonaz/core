@@ -10,12 +10,15 @@ go_test(
         "sat_test.go",
         "update_test.go",
     ],
-    data = [
-        "//cmd/postgres-migrator",
-        "//cmd/user-service",
-        "//go/test/user/migrations",
-        "//go/test/user/user_service",
-    ],
+    data = {
+        "app": [
+            "//cmd/postgres-migrator",
+            "//cmd/user-service",
+            "//go/test/user/migrations",
+            "//go/test/user/user_service",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     test_outputs = ["sat.log"],
     deps = [
         "//go/grpc",
