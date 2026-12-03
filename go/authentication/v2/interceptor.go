@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
 
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
@@ -60,6 +61,7 @@ type Interceptor struct {
 	methodToResources          map[string]resourcesFunc
 	publicGrants               []*authenticationpb.Grant
 	serviceToAccount           map[string]*serviceAccount
+	trustedProxies             []netip.Prefix
 }
 
 // NewInterceptor loads the configuration and compiles all of it: a fault in it fails here, never on a call.
@@ -76,6 +78,9 @@ func NewInterceptor(ctx context.Context, opts *Opts, authenticators ...Authentic
 		serviceToAccount:          map[string]*serviceAccount{},
 	}
 	interceptor.methodToResources = deriveResources(interceptor.methodToDescriptor)
+	if interceptor.trustedProxies, err = parseTrustedProxies(opts.TrustedProxies); err != nil {
+		return nil, err
+	}
 	if interceptor.roleIDToMethodToConditions, err = compileRoles(configuration.GetRoles(), interceptor.methodToDescriptor); err != nil {
 		return nil, err
 	}
@@ -213,7 +218,7 @@ func (i *Interceptor) authenticate(ctx context.Context, fullMethod string) (*aut
 		}
 	}
 	if call.session.Client == nil {
-		client, err := newClient(ctx, md)
+		client, err := newClient(ctx, md, i.trustedProxies)
 		if err != nil {
 			return nil, err
 		}

@@ -80,8 +80,8 @@ func TestGetSession(t *testing.T) {
 	require.Same(t, session, got)
 }
 
-// The client is read from the call's headers: the IP address is X-Forwarded-For's leftmost entry, else the peer's; the
-// user agent the gateway's, else the forwarded one, else gRPC's.
+// The client is read from the call's headers: the IP address is the first, from the peer back through X-Forwarded-For,
+// that is not a trusted proxy's; the user agent the gateway's, else the forwarded one, else gRPC's.
 func TestClient(t *testing.T) {
 	interceptor := newFixture(t).interceptor(t)
 	call := func(ctx context.Context, md metadata.MD) (*authenticationpb.Client, error) {
@@ -94,47 +94,71 @@ func TestClient(t *testing.T) {
 		_, err := interceptor.Unary()(metadata.NewIncomingContext(ctx, md), nil, &grpc.UnaryServerInfo{FullMethod: echoMethod}, handler)
 		return client, err
 	}
-	peerContext := peer.NewContext(context.Background(), &peer.Peer{Addr: &net.TCPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 5555}})
+	withPeer := func(addr net.Addr) context.Context {
+		return peer.NewContext(context.Background(), &peer.Peer{Addr: addr})
+	}
+	// A stranger connected straight to the server, a load balancer of the platform, the gateway of the server's process.
+	strangerContext := withPeer(&net.TCPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 5555})
+	proxyContext := withPeer(&net.TCPAddr{IP: net.IPv4(10, 0, 0, 2), Port: 5555})
+	socketContext := withPeer(&net.UnixAddr{Name: "/tmp/server.socket", Net: "unix"})
+	for name, test := range map[string]struct {
+		ctx  context.Context
+		md   metadata.MD
+		want string
+	}{
+		"a stranger":                     {strangerContext, metadata.MD{}, "192.0.2.1"},
+		"a stranger's word is not taken": {strangerContext, metadata.Pairs("x-forwarded-for", "203.0.113.7"), "192.0.2.1"},
+		"a proxy":                        {proxyContext, metadata.MD{}, "10.0.0.2"},
+		"a proxy's client":               {proxyContext, metadata.Pairs("x-forwarded-for", "203.0.113.7"), "203.0.113.7"},
+		"a chain of proxies":             {proxyContext, metadata.Pairs("x-forwarded-for", "203.0.113.7, 10.0.0.1"), "203.0.113.7"},
+		"what the client forged is left of itself": {proxyContext, metadata.Pairs("x-forwarded-for", "198.51.100.9, 10.0.0.9, 203.0.113.7, 10.0.0.1"), "203.0.113.7"},
+		"spaces":                     {proxyContext, metadata.Pairs("x-forwarded-for", "  203.0.113.7 ,10.0.0.1"), "203.0.113.7"},
+		"two headers are one chain":  {proxyContext, metadata.Pairs("x-forwarded-for", "198.51.100.9", "x-forwarded-for", "203.0.113.7,10.0.0.1"), "203.0.113.7"},
+		"a port":                     {proxyContext, metadata.Pairs("x-forwarded-for", "203.0.113.7:4444"), "203.0.113.7"},
+		"IPv6":                       {proxyContext, metadata.Pairs("x-forwarded-for", "2001:db8::7"), "2001:db8::7"},
+		"IPv4 mapped in IPv6":        {proxyContext, metadata.Pairs("x-forwarded-for", "203.0.113.7, ::ffff:10.0.0.1"), "203.0.113.7"},
+		"only proxies: the furthest": {proxyContext, metadata.Pairs("x-forwarded-for", "10.0.0.7, 10.0.0.1"), "10.0.0.7"},
+		"no address ends the chain":  {proxyContext, metadata.Pairs("x-forwarded-for", "203.0.113.7, unknown, 10.0.0.1"), "10.0.0.1"},
+		"a local socket is no hop":   {socketContext, metadata.Pairs("x-forwarded-for", "198.51.100.9, 203.0.113.7, 10.0.0.1"), "203.0.113.7"},
+		"a local socket alone":       {socketContext, metadata.MD{}, ""},
+		"no peer":                    {context.Background(), metadata.MD{}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, err := call(test.ctx, test.md)
+			require.NoError(t, err)
+			require.Equal(t, test.want, client.GetIpAddress())
+		})
+	}
 	for name, test := range map[string]struct {
 		md   metadata.MD
 		want *authenticationpb.Client
 	}{
-		"no headers":            {metadata.MD{}, &authenticationpb.Client{IpAddress: "192.0.2.1:5555"}},
-		"one forwarded address": {metadata.Pairs("x-forwarded-for", "203.0.113.7"), &authenticationpb.Client{IpAddress: "203.0.113.7"}},
-		"a chain":               {metadata.Pairs("x-forwarded-for", "203.0.113.7, 10.0.0.1, 10.0.0.2"), &authenticationpb.Client{IpAddress: "203.0.113.7"}},
-		"spaces":                {metadata.Pairs("x-forwarded-for", "  203.0.113.7 ,10.0.0.1"), &authenticationpb.Client{IpAddress: "203.0.113.7"}},
-		"two headers":           {metadata.Pairs("x-forwarded-for", "203.0.113.7,10.0.0.1", "x-forwarded-for", "10.0.0.2"), &authenticationpb.Client{IpAddress: "203.0.113.7"}},
 		"gateway user agent": {
 			metadata.Pairs("grpcgateway-user-agent", "gateway", "x-forwarded-user-agent", "forwarded", "user-agent", "grpc"),
-			&authenticationpb.Client{IpAddress: "192.0.2.1:5555", UserAgent: "gateway"},
+			&authenticationpb.Client{IpAddress: "192.0.2.1", UserAgent: "gateway"},
 		},
 		"forwarded user agent": {
 			metadata.Pairs("x-forwarded-user-agent", "forwarded", "user-agent", "grpc"),
-			&authenticationpb.Client{IpAddress: "192.0.2.1:5555", UserAgent: "forwarded"},
+			&authenticationpb.Client{IpAddress: "192.0.2.1", UserAgent: "forwarded"},
 		},
-		"user agent": {metadata.Pairs("user-agent", "grpc"), &authenticationpb.Client{IpAddress: "192.0.2.1:5555", UserAgent: "grpc"}},
+		"user agent": {metadata.Pairs("user-agent", "grpc"), &authenticationpb.Client{IpAddress: "192.0.2.1", UserAgent: "grpc"}},
 		"platform, version, time zone": {
 			metadata.Pairs("x-client-platform", "ios", "x-client-version", "3.12.1", "x-client-timezone", "America/New_York"),
 			&authenticationpb.Client{
-				IpAddress: "192.0.2.1:5555", Platform: "ios", TimeZone: "America/New_York",
+				IpAddress: "192.0.2.1", Platform: "ios", TimeZone: "America/New_York",
 				Version: &authenticationpb.ClientVersion{Major: 3, Minor: 12, Patch: 1},
 			},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			client, err := call(peerContext, test.md)
+			client, err := call(strangerContext, test.md)
 			require.NoError(t, err)
 			require.True(t, proto.Equal(test.want, client), "%v", client)
 		})
 	}
-	t.Run("no peer", func(t *testing.T) {
-		client, err := call(context.Background(), metadata.MD{})
-		require.NoError(t, err)
-		require.Empty(t, client.GetIpAddress())
-	})
 	for _, version := range []string{"3.x.1", "3.1"} {
 		t.Run("version "+version, func(t *testing.T) {
-			_, err := call(peerContext, metadata.Pairs("x-client-version", version))
+			_, err := call(strangerContext, metadata.Pairs("x-client-version", version))
 			require.Equal(t, codes.InvalidArgument, code(err), "%v", err)
 		})
 	}

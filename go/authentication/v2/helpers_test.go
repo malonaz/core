@@ -102,6 +102,8 @@ func newFixture(t testing.TB) *fixture {
 			APIKeyHeader: "x-api-key",
 			CookieName:   cookieName,
 			ServerSecret: serverSecret,
+			// The load balancers of the tests' platform.
+			TrustedProxies: "10.0.0.0/8, 127.0.0.0/8",
 		},
 	}
 }

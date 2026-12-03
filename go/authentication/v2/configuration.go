@@ -24,6 +24,8 @@ type Opts struct {
 	APIKeyHeader string `long:"api-key-header" env:"API_KEY_HEADER" description:"Header carrying an API key" default:"x-api-key"`
 	CookieName   string `long:"cookie-name" env:"COOKIE_NAME" description:"Cookie read for a token when the call carries no other credential" default:"access_token"`
 	ServerSecret string `long:"server-secret" env:"SERVER_SECRET" description:"HS256 secret the platform's servers sign and verify their tokens with" required:"true"`
+	// Private, loopback and link-local networks: a load balancer inside the platform's own network.
+	TrustedProxies string `long:"trusted-proxies" env:"TRUSTED_PROXIES" description:"Comma-separated networks of the proxies in front of the servers, the only ones believed about X-Forwarded-For" default:"127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fc00::/7,fe80::/10"`
 }
 
 // LoadConfiguration evaluates a jsonnet configuration, strictly, and validates it.

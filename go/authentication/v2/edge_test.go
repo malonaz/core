@@ -423,4 +423,10 @@ func TestEdge_FaultyConfigurationRefusesToStart(t *testing.T) {
 		_, err := authentication.NewInterceptor(context.Background(), &opts)
 		require.ErrorContains(t, err, "unknown")
 	})
+	t.Run("a trusted proxy that is no network", func(t *testing.T) {
+		f := newFixture(t)
+		f.opts.TrustedProxies = "10.0.0.0/8, 10.0.0.1"
+		_, err := f.build(t)
+		require.ErrorContains(t, err, `parsing trusted proxy "10.0.0.1"`)
+	})
 }
