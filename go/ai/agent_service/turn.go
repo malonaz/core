@@ -401,14 +401,15 @@ func (r *turnRunner) resume(ctx context.Context) error {
 
 // settle answers the calls an interrupted or paused turn left without a result: the results users supplied and
 // the approved calls, run now, for the calls the turn awaited; for the others, the turn's policy again, which awaits
-// gated calls and answers the rest as interrupted. A call approved and started before was interrupted too. The turn
-// pauses again if calls still await a user.
+// gated calls and answers the rest as interrupted. A call approved and started before was interrupted too, unless it
+// is reattachable: a long-running call runs again and gets its operation back. The turn pauses again if calls still
+// await a user.
 func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.ToolCall) error {
 	toolCallIDToAwaitedToolCall := map[string]*agentpb.AwaitedToolCall{}
 	for _, awaitedToolCall := range r.agent.GetLatestTurn().GetAwaitedToolCalls() {
 		toolCallIDToAwaitedToolCall[awaitedToolCall.GetToolCallId()] = awaitedToolCall
 	}
-	var approvedToolCalls []*aipb.ToolCall
+	var approvedToolCalls, reattachedToolCalls []*aipb.ToolCall
 	var stillAwaitedToolCalls []*agentpb.AwaitedToolCall
 	r.toolCallIDToApprover = map[string]requester{}
 	for _, toolCall := range unansweredToolCalls {
@@ -425,6 +426,10 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 				approvedToolCalls = append(approvedToolCalls, toolCall)
 				r.toolCallIDToApprover[toolCall.GetId()] = resolverOf(resolution)
 				continue
+			case r.toolbox.reattachable(toolCall):
+				reattachedToolCalls = append(reattachedToolCalls, toolCall)
+				r.toolCallIDToApprover[toolCall.GetId()] = resolverOf(resolution)
+				continue
 			default:
 				toolResult = ai.NewErrorToolResult(toolCall.GetName(), toolCall.GetId(), errToolCallInterrupted)
 				resolverOf(resolution).stamp(toolResult, agentpb.Annotations.ApprovedBy)
@@ -433,6 +438,10 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 		if toolResult == nil {
 			if reason, tool, ok := r.toolbox.await(toolCall); ok {
 				stillAwaitedToolCalls = append(stillAwaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool))
+				continue
+			}
+			if r.toolbox.reattachable(toolCall) {
+				reattachedToolCalls = append(reattachedToolCalls, toolCall)
 				continue
 			}
 			toolResult = ai.NewErrorToolResult(toolCall.GetName(), toolCall.GetId(), errToolCallInterrupted)
@@ -451,6 +460,11 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 			return err
 		}
 		if err := r.runToolCalls(ctx, approvedToolCalls); err != nil {
+			return err
+		}
+	}
+	if len(reattachedToolCalls) > 0 {
+		if err := r.runToolCalls(ctx, reattachedToolCalls); err != nil {
 			return err
 		}
 	}

@@ -1,0 +1,288 @@
+package agent_service
+
+import (
+	"context"
+	"net"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"cloud.google.com/go/longrunning/autogen/longrunningpb"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/reflection"
+	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/emptypb"
+
+	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
+	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
+	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	authentication "github.com/malonaz/core/go/authentication/v2"
+	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/uuid"
+)
+
+const (
+	// importBooksGrant and importBooksTool are LibraryService.ImportBooks, a long-running method, as specs grant it
+	// and as a tool.
+	importBooksGrant = "toolSets/" + libraryService + "/tools/ImportBooks"
+	importBooksTool  = "LibraryService_ImportBooks"
+	// The methods the fake long-running target records.
+	importBooksMethod     = "ImportBooks"
+	waitOperationMethod   = "WaitOperation"
+	cancelOperationMethod = "CancelOperation"
+)
+
+// operationCall is a call the fake long-running target received: the operation it named and who called.
+type operationCall struct {
+	method    string
+	operation string
+	subject   string
+	// The timeout of a WaitOperation.
+	timeout time.Duration
+}
+
+// fakeImport is an import the fake long-running target started.
+type fakeImport struct {
+	titles []string
+	waits  int
+	// blocked is set once a wait on a "block" import blocked.
+	blocked bool
+}
+
+// fakeLongRunningTarget serves LibraryService.ImportBooks and the Operations of its imports, one operation per request
+// id. An import is done after as many waits as it has titles, its first title making it done on return ("now"), done
+// with an error ("fail"), or its first wait block until cancelled ("block").
+type fakeLongRunningTarget struct {
+	librarypb.UnimplementedLibraryServiceServer
+	longrunningpb.UnimplementedOperationsServer
+	mutex             sync.Mutex
+	operationToImport map[string]*fakeImport
+	calls             []operationCall
+	// blocked is closed once a wait blocks.
+	blocked chan struct{}
+}
+
+// newTestLongRunningTarget serves a fake long-running target with reflection on its own unix socket and returns its
+// endpoint.
+func newTestLongRunningTarget(t *testing.T) (*fakeLongRunningTarget, string) {
+	t.Helper()
+	socketDirectory, err := os.MkdirTemp("", "operation")
+	require.NoError(t, err)
+	socketPath := filepath.Join(socketDirectory, "grpc.sock")
+	listener, err := net.Listen("unix", socketPath)
+	require.NoError(t, err)
+	target := &fakeLongRunningTarget{operationToImport: map[string]*fakeImport{}, blocked: make(chan struct{})}
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(testInterceptor.Unary()), grpc.ChainStreamInterceptor(testInterceptor.Stream()))
+	librarypb.RegisterLibraryServiceServer(server, target)
+	longrunningpb.RegisterOperationsServer(server, target)
+	reflection.Register(server)
+	go server.Serve(listener)
+	t.Cleanup(func() {
+		server.Stop()
+		os.RemoveAll(socketDirectory)
+	})
+	return target, "unix:" + socketPath
+}
+
+// record records a call. Callers hold the mutex.
+func (f *fakeLongRunningTarget) record(ctx context.Context, call operationCall) {
+	session, _ := authentication.GetSession(ctx)
+	call.subject = session.GetPrincipal().GetSubject()
+	f.calls = append(f.calls, call)
+}
+
+func (f *fakeLongRunningTarget) recordedCalls() []operationCall {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	return slices.Clone(f.calls)
+}
+
+// operation returns an import's operation as it stands. Callers hold the mutex.
+func (f *fakeLongRunningTarget) operation(name string) (*longrunningpb.Operation, error) {
+	fakeImport := f.operationToImport[name]
+	operation := &longrunningpb.Operation{Name: name}
+	if fakeImport.titles[0] != "now" && fakeImport.waits < len(fakeImport.titles) {
+		return operation, nil
+	}
+	operation.Done = true
+	if fakeImport.titles[0] == "fail" {
+		operation.Result = &longrunningpb.Operation_Error{Error: grpcstatus.New(codes.FailedPrecondition, "the shelf is full").Proto()}
+		return operation, nil
+	}
+	importBooksResponse := &librarypb.ImportBooksResponse{}
+	for _, title := range fakeImport.titles {
+		importBooksResponse.Names = append(importBooksResponse.Names, "organizations/o/shelves/s/books/"+title)
+	}
+	response, err := anypb.New(importBooksResponse)
+	if err != nil {
+		return nil, err
+	}
+	operation.Result = &longrunningpb.Operation_Response{Response: response}
+	return operation, nil
+}
+
+func (f *fakeLongRunningTarget) ImportBooks(ctx context.Context, request *librarypb.ImportBooksRequest) (*longrunningpb.Operation, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	name := "organizations/o/operations/" + request.GetRequestId()
+	f.record(ctx, operationCall{method: importBooksMethod, operation: name})
+	if _, ok := f.operationToImport[name]; !ok {
+		f.operationToImport[name] = &fakeImport{titles: request.GetTitlesSource().GetTitles()}
+	}
+	return f.operation(name)
+}
+
+func (f *fakeLongRunningTarget) WaitOperation(ctx context.Context, request *longrunningpb.WaitOperationRequest) (*longrunningpb.Operation, error) {
+	f.mutex.Lock()
+	f.record(ctx, operationCall{method: waitOperationMethod, operation: request.GetName(), timeout: request.GetTimeout().AsDuration()})
+	fakeImport, ok := f.operationToImport[request.GetName()]
+	if !ok {
+		f.mutex.Unlock()
+		return nil, status.Errorf(codes.NotFound, "operation %s does not exist", request.GetName()).Err()
+	}
+	if fakeImport.titles[0] == "block" && !fakeImport.blocked {
+		fakeImport.blocked = true
+		close(f.blocked)
+		f.mutex.Unlock()
+		<-ctx.Done()
+		return nil, status.FromError(ctx.Err(), "waiting").Err()
+	}
+	defer f.mutex.Unlock()
+	fakeImport.waits++
+	return f.operation(request.GetName())
+}
+
+func (f *fakeLongRunningTarget) CancelOperation(ctx context.Context, request *longrunningpb.CancelOperationRequest) (*emptypb.Empty, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.record(ctx, operationCall{method: cancelOperationMethod, operation: request.GetName()})
+	return &emptypb.Empty{}, nil
+}
+
+// newLongRunningTestReplica returns a replica routing the library service to a fake long-running target, and an agent
+// granted ImportBooks.
+func newLongRunningTestReplica(t *testing.T) (*testReplica, *fakeLongRunningTarget, *agentpb.Agent) {
+	t.Helper()
+	target, endpoint := newTestLongRunningTarget(t)
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
+		opts.ToolTargets = map[string]string{libraryService: endpoint}
+	})
+	return service, target, createTestAgent(t, service, importBooksGrant)
+}
+
+// importCall is a call of ImportBooks importing books of titles.
+func importCall(id string, titles ...string) *aipb.ToolCall {
+	titleValues := make([]any, 0, len(titles))
+	for _, title := range titles {
+		titleValues = append(titleValues, title)
+	}
+	return newToolCall(id, importBooksTool, map[string]any{
+		"tool_call_title": "Import books",
+		"parent":          "organizations/o/shelves/s",
+		"titles_source":   map[string]any{"author": "organizations/o/authors/a", "titles": titleValues},
+	})
+}
+
+// importOperation returns the name of the operation a call of ImportBooks starts: its request id derives from the call.
+func importOperation(agent *agentpb.Agent, toolCallID string) string {
+	return "organizations/o/operations/" + uuid.NewV5(toolRequestIDNamespace, agent.Name+"/"+toolCallID).String()
+}
+
+func TestOperation_TheResponseOfADoneOperationIsTheResult(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "dune", "emma")), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/dune", "organizations/o/shelves/s/books/emma"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	// Waited on as the owner, on the target's Operations, until done.
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_AnOperationDoneWithAnErrorFailsTheCall(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "fail")), textGeneration("failed"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Equal(t, int32(codes.FailedPrecondition), toolResult.GetError().GetCode())
+	require.Equal(t, "the shelf is full", toolResult.GetError().GetMessage())
+	require.Len(t, target.recordedCalls(), 2)
+}
+
+func TestOperation_AnOperationDoneOnReturnIsNotWaitedOn(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "now")), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/now"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	expectedCalls := []operationCall{{method: importBooksMethod, operation: importOperation(agent, "call-1"), subject: userOf(t, agent)}}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_ACancelledTurnCancelsTheOperation(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "block")))
+	sendText(t, service, agent.Name, "import")
+	<-target.blocked
+
+	cancelAgentRequest := &agentservicepb.CancelAgentRequest{Name: agent.Name}
+	cancelledAgent, err := service.CancelAgent(ownerContext(t, cancelAgentRequest.Name), cancelAgentRequest)
+
+	require.NoError(t, err)
+	require.Equal(t, agentpb.Turn_OUTCOME_CANCELLED, cancelledAgent.GetLatestTurn().GetOutcome())
+	require.Contains(t, toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError().GetMessage(), "cancelled")
+	// The cancellation follows the turn's end, best effort.
+	require.Eventually(t, func() bool { return len(target.recordedCalls()) == 3 }, waitTimeout, waitTick)
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+		{method: cancelOperationMethod, operation: operation, subject: owner},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_ALostLeaseLeavesTheOperationToTheTakeover(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "block")), textGeneration("imported"))
+	sendText(t, service, agent.Name, "import")
+	<-target.blocked
+
+	// The heartbeat finds the lease lost: the turn stops, and once the lease expires the claim loop takes it over.
+	service.turns.cancel(agent.Name, errLeaseLost)
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/block"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	// The takeover calls again with the same request id, gets the same operation back and waits on it: nothing cancels it.
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}

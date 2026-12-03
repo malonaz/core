@@ -21,6 +21,7 @@ import (
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 	"github.com/malonaz/core/go/pbutil/pbjson"
+	"github.com/malonaz/core/go/pbutil/pbreflection"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -52,6 +53,8 @@ type methodTool struct {
 	resourceName  string
 	method        protoreflect.MethodDescriptor
 	schemaBuilder *pbjson.SchemaBuilder
+	// The schema the tool was built from: it resolves a long-running method's response.
+	schema *pbreflection.Schema
 	// Whether a call awaits the user's approval.
 	approvalRequired bool
 }
@@ -296,6 +299,7 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 				resourceName:     toolRn.String(),
 				method:           method,
 				schemaBuilder:    builder.SchemaBuilder(),
+				schema:           schema,
 				approvalRequired: approvalRequired(grants.approval(toolRn), method),
 			}
 		}
@@ -412,6 +416,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 		return nil, err
 	}
 	if field := requestIDField(methodTool.method); field != nil {
+		// A replica taking the call over sends the same request id: a long-running method returns the same operation.
 		requestID := uuid.NewV5(toolRequestIDNamespace, b.agent.GetName()+"/"+toolCall.GetId()).String()
 		request.ProtoReflect().Set(field, protoreflect.ValueOfString(requestID))
 	}
@@ -426,6 +431,11 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	response, err := b.service.toolRouter.invoke(ownerCtx, methodTool.method, request)
 	if err != nil {
 		return nil, err
+	}
+	if longRunning(methodTool.method) {
+		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
+			return nil, err
+		}
 	}
 	content, err := responseContent(response)
 	if err != nil {

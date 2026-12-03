@@ -111,6 +111,9 @@ connection, i.e. the Operations of the server serving that service — and calls
 `WaitOperation` (capped by `--scheduler-service.wait-job-max-timeout`, 5m) or
 polls `GetOperation`. The response is an `Any` of the method's `response_type`.
 
+The AgentService waits on LRO tools generically: an agent's call of any method returning an operation is waited on
+until done, on its tool target's Operations (`lores/domain/agent`, Tools and identity).
+
 An operation's latency floor is two polls, not the work: the dispatcher claims
 the job on its next scan (`--scheduler-dispatcher.poll-interval`, 1s) and
 `WaitJob` sees it terminal on its next re-read of the row

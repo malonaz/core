@@ -129,6 +129,14 @@ snapshots do not carry the chat.
   each call; a refused exchange fails a tool call (its result), and a generation's turn. The host serves the
   TokenService and decides who exchanges for whom (core's `lores/authentication/overview`, Exchange). The token goes
   to every tool target.
+- Long-running tools: a method returning `google.longrunning.Operation` (AIP-151) is waited on until done
+  (`operation.go`), its outcome the call's result: the response unpacked with the target's reflected schema, or the
+  error status. It calls `Operations.WaitOperation` (timeout 5m, each call its own deadline just above it, not the tool
+  call timeout) on the method's target, which serves Operations beside the service, as the owner; an operation done on
+  return is not waited on. A cancelled turn (`errTurnCancelled`) cancels the operation, best effort; a lost lease or a
+  stopping replica leaves it: the replica taking the turn over runs the unanswered call again (`reattachable`: a
+  long-running method with a request_id) and gets the same operation back by its request id, where any other call
+  started before is answered as interrupted.
 - Which models an owner's agents use is the host's rule on `AiService.StreamGenerateMessage` (a condition on
   `request.model`), decided per generation: a refused model fails the turn with the AiService's PERMISSION_DENIED
   ("generating message with {model} as the agent's owner: ..."). Nothing checks the model earlier: CreateAgent,
