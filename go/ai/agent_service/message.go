@@ -32,8 +32,12 @@ var queuedMessageNamespace = uuid.MustParse("4c7e2a91-58d3-4b6f-9e0a-1f3b6d8c2e5
 
 // MessageAgent queues a message from the caller on an agent, waking it if idle.
 func (s *Service) MessageAgent(ctx context.Context, request *agentservicepb.MessageAgentRequest) (*agentpb.Agent, error) {
-	if _, err := agentpb.ParseAgentRn(request.Name); err != nil {
+	agentRn, err := agentpb.ParseAgentRn(request.Name)
+	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
+	}
+	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+		return nil, err
 	}
 	if request.Message.GetRole() != aipb.Role_ROLE_USER {
 		return nil, status.Errorf(codes.InvalidArgument, "message must be a USER message").Err()

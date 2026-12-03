@@ -143,6 +143,17 @@ snapshots do not carry the chat.
   CreateDefinition and `create_agents` accept it, and a sub-agent on a refused model fails its first turn, whose
   report ("My turn failed: ...") tells its parent, free to launch it again on another model.
 
+## Spend limits
+
+- `OrganizationSpendLimit` (`organizations/{o}/spendLimit`) and `UserSpendLimit` (`organizations/{o}/users/{u}/spendLimit`)
+  are lazy singletons holding an optional `SpendCap` (`monthly_usd`, UTC calendar month, 0 blocks all spend; clearing
+  `cap` reverts to defaults). Managed via `Get*`, `Update*`, `BatchGet*`, and `GetSpendLimitDefaults`.
+- Defaults come from `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`,
+  taking the highest matching role from the caller's session grants when no explicit user cap is set).
+- Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `Update*` refreshes the local cache entry
+  immediately. `CreateAgent`, `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent` and each turn's
+  `generate` check current UTC-month spend via `AiService.ComputeStats` and return `RESOURCE_EXHAUSTED` once over limit.
+
 ## Deletion and cancellation
 
 `CancelAgent` ends the running turn wherever it runs. `DeleteAgent` soft-deletes, cancels the turn and the agent's

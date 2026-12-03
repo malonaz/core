@@ -37,8 +37,15 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 		return nil, status.Errorf(codes.FailedPrecondition, "WakeAgent runs only as a scheduler job").Err()
 	}
 	requestID := func(part string) string { return uuid.NewV5(wakeNamespace, job+"/"+part).String() }
+	agentRn, err := agentpb.ParseAgentRn(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
+	}
 	// A run acts as the service, as turns do.
 	ctx = s.asService(ctx)
+	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+		return nil, err
+	}
 
 	switch wake := request.Wake.(type) {
 	case *agentservicepb.WakeAgentRequest_Message:

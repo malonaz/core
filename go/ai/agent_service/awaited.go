@@ -124,8 +124,12 @@ func (s *Service) settleToolCall(
 	ctx context.Context, name, toolCallID string,
 	settle func(agent *agentpb.Agent, awaitedToolCall *agentpb.AwaitedToolCall, resolver requester) (bool, error),
 ) (*agentpb.Agent, error) {
-	if _, err := agentpb.ParseAgentRn(name); err != nil {
+	agentRn, err := agentpb.ParseAgentRn(name)
+	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
+	}
+	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+		return nil, err
 	}
 	resolver, err := requesterOf(ctx)
 	if err != nil {

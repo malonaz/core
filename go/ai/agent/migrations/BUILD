@@ -6,6 +6,7 @@ postgres_migrations(
         "agent",
         "agent_lease",
         "definition",
+        "spend_limit",
     ],
     visibility = ["PUBLIC"],
 )

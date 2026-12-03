@@ -58,6 +58,8 @@ type fakeAiService struct {
 	// GenerateMessage plays a user's scripted generations: the AgentService generates only titles with it.
 	userToTitleGenerations map[string][]*fakeGeneration
 	titleRequests          []*aiservicepb.GenerateMessageRequest
+	// nameToSpend maps an organization or user resource name to its monthly AI spend.
+	nameToSpend map[string]float64
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -95,6 +97,7 @@ func newFakeAiService() *fakeAiService {
 		chatToGenerations:  map[string][]*fakeGeneration{},
 
 		userToTitleGenerations: map[string][]*fakeGeneration{},
+		nameToSpend:            map[string]float64{},
 	}
 }
 
@@ -494,4 +497,24 @@ func newToolCall(id, name string, arguments map[string]any) *aipb.ToolCall {
 		panic(err)
 	}
 	return &aipb.ToolCall{Id: id, Name: name, Arguments: argumentsStruct}
+}
+
+func (f *fakeAiService) setSpend(name string, spend float64) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.nameToSpend[name] = spend
+}
+
+func (f *fakeAiService) ComputeStats(ctx context.Context, request *aiservicepb.ComputeStatsRequest, _ ...grpc.CallOption) (*aiservicepb.ComputeStatsResponse, error) {
+	if err := authenticate(ctx); err != nil {
+		return nil, err
+	}
+	f.mutex.Lock()
+	spend := f.nameToSpend[request.GetName()]
+	f.mutex.Unlock()
+	return &aiservicepb.ComputeStatsResponse{
+		Totals: &aipb.StatsSnapshot{
+			Messages: &aipb.MessageStats{Price: spend},
+		},
+	}, nil
 }

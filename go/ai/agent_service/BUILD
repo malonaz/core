@@ -34,6 +34,7 @@ go_library(
         "requester.go",
         "runtime.go",
         "schedule.go",
+        "spend_limit.go",
         "stream.go",
         "title.go",
         "tool_catalogue.go",
@@ -87,6 +88,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/proto:google__longrunning__operations",
+        "//third_party/proto:google__type__interval",
     ],
 )
 
@@ -105,6 +107,7 @@ go_test(
         "schedule_test.go",
         "search_test.go",
         "service_test.go",
+        "spend_limit_test.go",
         "stream_test.go",
         "title_test.go",
         "tool_catalogue_test.go",

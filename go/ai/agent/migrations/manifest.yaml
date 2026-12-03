@@ -7,3 +7,5 @@ migrations:
     hash: 3997a2672b398a48fefd879f913aa4a4
   - path: agent_lease/001_init.sql
     hash: d290846f3fda2ef98863739cf917605e
+  - path: spend_limit/001_init.sql
+    hash: 58c3320cc0c5d8fcb98d3e2f4f48ac25

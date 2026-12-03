@@ -5,6 +5,7 @@ go_library(
         "agent_postgres.pb.go",
         "definition_postgres.pb.go",
         "lease.go",
+        "spend_limit_postgres.pb.go",
         "transaction.go",
     ],
     visibility = ["//gengo/ai/agent/..."],

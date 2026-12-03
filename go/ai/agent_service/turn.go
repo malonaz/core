@@ -616,6 +616,13 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 	if err := r.fence(ctx); err != nil {
 		return nil, err
 	}
+	agentRn, err := agentpb.ParseAgentRn(r.agent.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+	}
+	if err := r.service.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+		return nil, err
+	}
 	// The stream is left once the generated message arrives: cancel it then.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

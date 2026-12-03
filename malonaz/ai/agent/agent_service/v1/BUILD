@@ -5,6 +5,7 @@ filegroup(
         "agent_service.proto",
         "builtin_tool.proto",
         "definition.proto",
+        "spend_limit.proto",
         "tool.proto",
     ],
     visibility = ["PUBLIC"],
@@ -17,6 +18,7 @@ grpc_library(
         "agent_service.proto",
         "builtin_tool.proto",
         "definition.proto",
+        "spend_limit.proto",
         "tool.proto",
     ],
     additional_context = {
