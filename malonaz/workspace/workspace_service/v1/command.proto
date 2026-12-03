@@ -37,10 +37,10 @@ message Command {
   // The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
   string working_directory = 3;
 
-  // Seconds before the command is killed. Defaults to 120, at most 600.
+  // Seconds before the command is killed. Defaults to 120, at most 3600.
   int32 timeout_seconds = 4 [(buf.validate.field).int32 = {
     gte: 0
-    lte: 600
+    lte: 3600
   }];
 
   // The state of the command.

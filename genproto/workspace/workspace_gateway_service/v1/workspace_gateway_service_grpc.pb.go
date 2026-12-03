@@ -56,7 +56,9 @@ type WorkspaceGatewayServiceClient interface {
 	// with `grep`, `head` or `tail`, and read files by range rather than whole.
 	// A truncated output's marker names a file holding all of it: grep that
 	// file rather than rerunning the command. On timeout, the command and every
-	// process it started are killed.
+	// process it started are killed. Run long commands, such as builds and test
+	// suites, in the foreground with a `timeout_seconds` covering them: the call
+	// waits for them. Never background a command and poll it with `sleep`.
 	//
 	// The operation is a scheduler job run by the workspace gateway, so it
 	// outlives any caller: cancelling it kills the command. An attempt lost with
@@ -117,7 +119,9 @@ type WorkspaceGatewayServiceServer interface {
 	// with `grep`, `head` or `tail`, and read files by range rather than whole.
 	// A truncated output's marker names a file holding all of it: grep that
 	// file rather than rerunning the command. On timeout, the command and every
-	// process it started are killed.
+	// process it started are killed. Run long commands, such as builds and test
+	// suites, in the foreground with a `timeout_seconds` covering them: the call
+	// waits for them. Never background a command and poll it with `sleep`.
 	//
 	// The operation is a scheduler job run by the workspace gateway, so it
 	// outlives any caller: cancelling it kills the command. An attempt lost with

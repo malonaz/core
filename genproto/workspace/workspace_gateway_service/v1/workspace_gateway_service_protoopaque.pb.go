@@ -126,7 +126,7 @@ type ExecRequest_builder struct {
 	Command string
 	// The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
 	WorkingDirectory string
-	// Seconds before the command is killed. Defaults to 120, at most 600.
+	// Seconds before the command is killed. Defaults to 120, at most 3600.
 	TimeoutSeconds int32
 	// The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
@@ -356,7 +356,7 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\acommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
 	"\x11working_directory\x18\x02 \x01(\tR\x10workingDirectory\x123\n" +
 	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\x12>\n" +
+	"\xbaH\a\x1a\x05\x18\x90\x1c(\x00R\x0etimeoutSeconds\x12>\n" +
 	"\x04name\x18\x04 \x01(\tB*\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12*\n" +
 	"\n" +
@@ -374,7 +374,7 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
 	"\x11\n" +
-	"\x03\b\x84\a\x10\x03*\x02\x0e\n" +
+	"\x03\b\xbc\x1e\x10\x03*\x02\x0e\n" +
 	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
