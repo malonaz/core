@@ -96,10 +96,12 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:k8s.io__api__core__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",
+        "//third_party/go:k8s.io__apimachinery__pkg__runtime",
         "//third_party/go:k8s.io__apimachinery__pkg__types",
         "//third_party/go:k8s.io__apimachinery__pkg__watch",
         "//third_party/go:k8s.io__client-go__kubernetes__fake",
         "//third_party/go:k8s.io__client-go__kubernetes__typed__core__v1",
+        "//third_party/go:k8s.io__client-go__testing",
         "//third_party/proto:google__longrunning__operations",
     ],
 )

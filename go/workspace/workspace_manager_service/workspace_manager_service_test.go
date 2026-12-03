@@ -24,10 +24,12 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/kubernetes/fake"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/malonaz/core/gengo/workspace/model"
 	"github.com/malonaz/core/gengo/workspace/store"
@@ -465,6 +467,29 @@ func TestRunStartWorkspaceLostPod(t *testing.T) {
 	restarted := environment.startWorkspace(t, created.GetName())
 	require.Equal(t, pb.Workspace_STATE_RUNNING, restarted.GetState())
 	require.Equal(t, []string{pod.Name(created.GetName())}, environment.podNames(t))
+}
+
+func TestRunStartWorkspaceRacingStart(t *testing.T) {
+	environment := newTestEnvironment(t)
+	created, err := environment.createWorkspace(t, "w1")
+	require.NoError(t, err)
+	environment.startWorkspace(t, created.GetName())
+
+	// Mid-start, a racing start records the workspace RUNNING first.
+	starting := &pb.Workspace{State: pb.Workspace_STATE_STARTING}
+	_, err = environment.service.updateWorkspace(context.Background(), created.GetName(), nil, starting, "state")
+	require.NoError(t, err)
+	var once sync.Once
+	environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+		once.Do(func() {
+			running := &pb.Workspace{State: pb.Workspace_STATE_RUNNING}
+			_, err = environment.service.updateWorkspace(context.Background(), created.GetName(), nil, running, "state")
+		})
+		return false, nil, nil
+	})
+	started := environment.startWorkspace(t, created.GetName())
+	require.NoError(t, err)
+	require.Equal(t, pb.Workspace_STATE_RUNNING, started.GetState())
 }
 
 func TestRunStartWorkspaceOverQuota(t *testing.T) {
