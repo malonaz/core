@@ -21,6 +21,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/postgres"
 	testserver "github.com/malonaz/core/go/postgres/test_server"
 )
@@ -102,7 +103,7 @@ func newTestReplica(t *testing.T, aiService *fakeAiService, configure func(*Opts
 	schedulerService := newFakeSchedulerService()
 	service, err := New(opts, newTestStore(), aiService, schedulerService, testTokenService)
 	require.NoError(t, err)
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(testInterceptor.Unary()), grpc.ChainStreamInterceptor(testInterceptor.Stream()))
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(testInterceptor.Unary(), middleware.UnaryServerFieldMask()), grpc.ChainStreamInterceptor(testInterceptor.Stream()))
 	agentservicepb.RegisterAgentServiceServer(server, service)
 	for _, registerService := range register {
 		registerService(server)

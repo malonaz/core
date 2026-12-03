@@ -17,6 +17,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	aitool "github.com/malonaz/core/go/ai/tool"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
@@ -196,7 +197,7 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 	}
 
 	grants := newToolGrants(agent.GetSpec().GetTools())
-	schemaConfiguration := aitool.NewSchemaConfiguration(aitool.WithTitle(toolCallTitleDescription))
+	schemaConfiguration := aitool.NewSchemaConfiguration(aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask())
 	for _, grant := range agent.GetSpec().GetTools() {
 		toolSet, toolID := grant.GetToolSet(), ""
 		if toolSet == "" {
@@ -348,9 +349,10 @@ func messageRequestIDField(message protoreflect.MessageDescriptor) protoreflect.
 	return field
 }
 
-// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, without a request id.
+// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, read-masked, without a
+// request id.
 func methodSchemaConfiguration(method protoreflect.MethodDescriptor) *aienginepb.SchemaConfiguration {
-	options := []aitool.Option{aitool.WithTitle(toolCallTitleDescription)}
+	options := []aitool.Option{aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask()}
 	if requestIDField(method) != nil {
 		var paths []string
 		fields := method.Input().Fields()
@@ -423,6 +425,10 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
+	// The target prunes its response to the fields the model asked for: strict, so a bad path is the model's to fix.
+	if readMask, ok := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap()); ok {
+		ownerCtx = middleware.WithReadMaskStrict(ownerCtx, strings.Join(readMask.GetPaths(), ","))
+	}
 	response, err := b.service.toolRouter.invoke(ownerCtx, methodTool.method, request)
 	if err != nil {
 		return nil, err
@@ -444,7 +450,7 @@ func responseContent(response proto.Message) (*structpb.Value, error) {
 		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
 	}
 	if len(responseBytes) > maxToolResponseBytes {
-		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold: narrow the request (a filter, a smaller page_size, a Get of one resource)", len(responseBytes), maxToolResponseBytes).Err()
+		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold: narrow the request (a response_read_mask of the fields you need, a filter, a smaller page_size, a Get of one resource)", len(responseBytes), maxToolResponseBytes).Err()
 	}
 	content := &structpb.Value{}
 	if err := pbutil.JSONUnmarshal(responseBytes, content); err != nil {
