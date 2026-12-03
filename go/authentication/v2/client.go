@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,8 +28,8 @@ const (
 )
 
 // newClient describes the client a call came from, read from its headers.
-func newClient(ctx context.Context, md metadata.MD) (*authenticationpb.Client, error) {
-	client := &authenticationpb.Client{IpAddress: clientIPAddress(ctx, md)}
+func newClient(ctx context.Context, md metadata.MD, trustedProxies []netip.Prefix) (*authenticationpb.Client, error) {
+	client := &authenticationpb.Client{IpAddress: clientIPAddress(ctx, md, trustedProxies)}
 	if values := md.Get(metadataKeyGatewayUserAgent); len(values) > 0 {
 		client.UserAgent = values[0]
 	} else if values := md.Get(metadataKeyForwardedUserAgent); len(values) > 0 {
@@ -51,15 +53,62 @@ func newClient(ctx context.Context, md metadata.MD) (*authenticationpb.Client, e
 	return client, nil
 }
 
-// clientIPAddress is X-Forwarded-For's leftmost entry, which the caller controls; else the peer's.
-func clientIPAddress(ctx context.Context, md metadata.MD) string {
-	if values := md.Get(metadataKeyForwardedFor); len(values) > 0 {
-		return strings.TrimSpace(strings.SplitN(values[0], ",", 2)[0])
+// parseTrustedProxies parses the comma-separated networks of the proxies in front of the servers.
+func parseTrustedProxies(networks string) ([]netip.Prefix, error) {
+	var trustedProxies []netip.Prefix
+	for network := range strings.SplitSeq(networks, ",") {
+		if network = strings.TrimSpace(network); network == "" {
+			continue
+		}
+		trustedProxy, err := netip.ParsePrefix(network)
+		if err != nil {
+			return nil, fmt.Errorf("parsing trusted proxy %q: %w", network, err)
+		}
+		trustedProxies = append(trustedProxies, trustedProxy)
 	}
+	return trustedProxies, nil
+}
+
+// clientIPAddress is the address of the client as the platform's own proxies saw it. Each proxy
+// appends the address it received the call from to X-Forwarded-For, and the peer is the last hop:
+// read from the right, the first address that is not a trusted proxy's is the client's, and
+// everything to its left is only the client's word. Behind trusted proxies alone, it is the furthest.
+func clientIPAddress(ctx context.Context, md metadata.MD, trustedProxies []netip.Prefix) string {
+	var hops []netip.Addr
+	for entry := range strings.SplitSeq(strings.Join(md.Get(metadataKeyForwardedFor), ","), ",") {
+		hops = append(hops, parseIPAddress(entry))
+	}
+	// A peer without an address is a local socket: the process itself, not a hop.
 	if p, ok := peer.FromContext(ctx); ok {
-		return p.Addr.String()
+		if ipAddress := parseIPAddress(p.Addr.String()); ipAddress.IsValid() {
+			hops = append(hops, ipAddress)
+		}
 	}
-	return ""
+	var client netip.Addr
+	for _, hop := range slices.Backward(hops) {
+		// An entry that is no address ends what the proxies vouch for.
+		if !hop.IsValid() {
+			break
+		}
+		client = hop
+		if !slices.ContainsFunc(trustedProxies, func(trustedProxy netip.Prefix) bool { return trustedProxy.Contains(hop) }) {
+			break
+		}
+	}
+	if !client.IsValid() {
+		return ""
+	}
+	return client.String()
+}
+
+// parseIPAddress parses an IP address, with or without a port: the zero address when it is neither.
+func parseIPAddress(value string) netip.Addr {
+	value = strings.TrimSpace(value)
+	if addrPort, err := netip.ParseAddrPort(value); err == nil {
+		return addrPort.Addr().Unmap().WithZone("")
+	}
+	ipAddress, _ := netip.ParseAddr(value)
+	return ipAddress.Unmap().WithZone("")
 }
 
 func parseClientVersion(raw string) (*authenticationpb.ClientVersion, error) {

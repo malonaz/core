@@ -140,7 +140,7 @@ stays). A stream is authenticated before its first message is read. The tests in
 | scoped grant, call names no resource (or none derivable) | that grant does not allow |
 | nothing allows | PERMISSION_DENIED; UNAUTHENTICATED when anonymous |
 | a condition errors and nothing allows | INTERNAL (UNAUTHENTICATED when anonymous) |
-| unknown method/role/include, include cycle, non-bool condition, `request` on a bidi stream, duplicate id, service account scoped grant on a method whose resources are not derived or with a wildcard scope, stale public method | the server refuses to start |
+| unknown method/role/include, include cycle, non-bool condition, a trusted proxy that is no network, `request` on a bidi stream, duplicate id, service account scoped grant on a method whose resources are not derived or with a wildcard scope, stale public method | the server refuses to start |
 | API key of an account the configuration lacks | skipped with a warning naming the account: that key proves nothing |
 | key set URL unreachable during a call | INTERNAL |
 
@@ -243,7 +243,7 @@ the exchanging service's).
 
 - onyx: `interceptors: [INTERCEPTOR_AUTHENTICATION]` (`lores/onyx/binary`);
   flags under `authentication` (`AUTHENTICATION_CONFIG`, `_API_KEYS`,
-  `_API_KEY_HEADER`, `_COOKIE_NAME`, `_SERVER_SECRET`). Every gRPC server of
+  `_API_KEY_HEADER`, `_COOKIE_NAME`, `_SERVER_SECRET`, `_TRUSTED_PROXIES`). Every gRPC server of
   such a binary must list it (generation fails otherwise).
 - Every onyx service needs a service account of its name (onyx calls `As`
   and `Serve` with it). The scheduler dispatcher calls its endpoints, and
@@ -251,8 +251,14 @@ the exchanging service's).
   caller's session: their grants (or `carrier`) must allow
   `/grpc.reflection.v1.ServerReflection/ServerReflectionInfo` and, for the
   dispatcher, the scheduler-run methods it delivers.
-- The client IP is X-Forwarded-For's leftmost entry, as v1 read it: the
-  caller controls it.
+- The client IP (`client.go`) is the first address that is not a trusted proxy's, read from the
+  peer back through X-Forwarded-For (every line, as one chain): each proxy appends the address it
+  received the call from, so what stands left of that address is only the client's word. Behind
+  trusted proxies alone it is the furthest; an entry that is no address ends the chain; a peer on
+  a local socket (the gateway, the grpc-web proxy) is no hop. `--authentication.trusted-proxies`
+  names the networks, by default the private, loopback and link-local ones: a load balancer in the
+  platform's own network. A proxy with public addresses (a CDN) must be added, or every client
+  reads as that proxy. v1 and v2 until 2026-12 read the leftmost entry, which the caller writes.
 - v1's rule texts run unchanged: wrap each as
   `cel.bind(claims, principal.attributes, cel.bind(subject, principal.subject, (<v1 text>)))`
   (conditions have CEL's bindings extension; `TestRuleConditions`). They
