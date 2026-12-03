@@ -24,11 +24,13 @@ var granularityToDateTruncField = map[aipb.StatsGranularity]string{
 
 // ComputeStats aggregates a user's or an organization's chats, messages and
 // decisions into interval totals and, when a granularity is requested, a time series.
-// Nothing is stored: the response is computed per request.
+// Every user of an organization (organizations/{organization}/users/-) adds one
+// breakdown per user. Nothing is stored: the response is computed per request.
 func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequest) (*pb.ComputeStatsResponse, error) {
 	// The name is polymorphic: a user or an organization. An empty user ID
 	// tells the store to aggregate across the whole organization.
 	var organizationID, userID string
+	var breakDownByUser bool
 	switch {
 	case aipb.MatchUserRn(request.GetName()):
 		userRn, err := aipb.ParseUserRn(request.GetName())
@@ -36,6 +38,12 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 			return nil, status.Errorf(codes.InvalidArgument, "parsing user name: %v", err).Err()
 		}
 		organizationID, userID = userRn.Organization, userRn.User
+		if userID == "-" {
+			if organizationID == "-" {
+				return nil, status.Errorf(codes.InvalidArgument, "a per-user breakdown needs one organization").Err()
+			}
+			userID, breakDownByUser = "", true
+		}
 	case aipb.MatchOrganizationRn(request.GetName()):
 		organizationRn, err := aipb.ParseOrganizationRn(request.GetName())
 		if err != nil {
@@ -66,17 +74,17 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	eg, ctxEg := errgroup.WithContext(ctx)
 	eg.Go(func() error {
 		var err error
-		chatStatsRows, err = s.aiPostgresStore.ComputeChatStats(ctxEg, organizationID, userID, startTime, endTime, dateTruncField)
+		chatStatsRows, err = s.aiPostgresStore.ComputeChatStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
 		return err
 	})
 	eg.Go(func() error {
 		var err error
-		messageStatsRows, err = s.aiPostgresStore.ComputeMessageStats(ctxEg, organizationID, userID, startTime, endTime, dateTruncField)
+		messageStatsRows, err = s.aiPostgresStore.ComputeMessageStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
 		return err
 	})
 	eg.Go(func() error {
 		var err error
-		decisionStatsRows, err = s.aiPostgresStore.ComputeDecisionStats(ctxEg, organizationID, userID, startTime, endTime, dateTruncField)
+		decisionStatsRows, err = s.aiPostgresStore.ComputeDecisionStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
 		return err
 	})
 	if err := eg.Wait(); err != nil {
@@ -85,34 +93,35 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 
 	// Totals are folded from the same rows as the buckets: when a granularity is
 	// requested each row feeds both its bucket's aggregator and the totals one,
-	// so the database is queried exactly once per resource kind.
-	totalsAggregator := newStatsAggregator()
-	bucketStartToAggregator := map[time.Time]*statsAggregator{}
-	aggregatorsFor := func(bucket *time.Time) []*statsAggregator {
-		aggregators := []*statsAggregator{totalsAggregator}
-		if bucket == nil {
+	// so the database is queried exactly once per resource kind. A breakdown's
+	// rows also feed their user's series.
+	series := newStatsSeries()
+	userIDToSeries := map[string]*statsSeries{}
+	aggregatorsFor := func(userID string, bucket *time.Time) []*statsAggregator {
+		aggregators := series.aggregatorsFor(bucket)
+		if !breakDownByUser {
 			return aggregators
 		}
-		aggregator, ok := bucketStartToAggregator[*bucket]
+		userSeries, ok := userIDToSeries[userID]
 		if !ok {
-			aggregator = newStatsAggregator()
-			bucketStartToAggregator[*bucket] = aggregator
+			userSeries = newStatsSeries()
+			userIDToSeries[userID] = userSeries
 		}
-		return append(aggregators, aggregator)
+		return append(aggregators, userSeries.aggregatorsFor(bucket)...)
 	}
 
 	for _, row := range chatStatsRows {
-		for _, aggregator := range aggregatorsFor(row.Bucket) {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
 			aggregator.addChatStatsRow(row)
 		}
 	}
 	for _, row := range messageStatsRows {
-		for _, aggregator := range aggregatorsFor(row.Bucket) {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
 			aggregator.messages.add(row)
 		}
 	}
 	for _, row := range decisionStatsRows {
-		for _, aggregator := range aggregatorsFor(row.Bucket) {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
 			aggregator.decisions.add(row)
 		}
 	}
@@ -120,25 +129,74 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	response := &pb.ComputeStatsResponse{
 		Interval:    request.GetInterval(),
 		ComputeTime: timestamppb.Now(),
-		Totals:      totalsAggregator.snapshot(),
+		Totals:      series.totals.snapshot(),
+		Buckets:     series.buckets(granularity),
 	}
 
-	bucketStarts := make([]time.Time, 0, len(bucketStartToAggregator))
-	for bucketStart := range bucketStartToAggregator {
-		bucketStarts = append(bucketStarts, bucketStart)
+	userIDs := make([]string, 0, len(userIDToSeries))
+	for userID := range userIDToSeries {
+		userIDs = append(userIDs, userID)
 	}
-	sort.Slice(bucketStarts, func(i, j int) bool { return bucketStarts[i].Before(bucketStarts[j]) })
-	for _, bucketStart := range bucketStarts {
-		response.Buckets = append(response.Buckets, &aipb.StatsBucket{
-			Interval: &intervalpb.Interval{
-				StartTime: timestamppb.New(bucketStart),
-				EndTime:   timestamppb.New(bucketEndTime(bucketStart, granularity)),
-			},
-			Snapshot: bucketStartToAggregator[bucketStart].snapshot(),
+	sort.Strings(userIDs)
+	organizationRn := &aipb.OrganizationRn{Organization: organizationID}
+	for _, userID := range userIDs {
+		userSeries := userIDToSeries[userID]
+		response.UserStats = append(response.UserStats, &pb.UserStats{
+			User:    organizationRn.UserRn(userID).String(),
+			Totals:  userSeries.totals.snapshot(),
+			Buckets: userSeries.buckets(granularity),
 		})
 	}
 
 	return response, nil
+}
+
+// statsSeries folds rows into interval totals and one snapshot per bucket.
+type statsSeries struct {
+	totals                  *statsAggregator
+	bucketStartToAggregator map[time.Time]*statsAggregator
+}
+
+func newStatsSeries() *statsSeries {
+	return &statsSeries{
+		totals:                  newStatsAggregator(),
+		bucketStartToAggregator: map[time.Time]*statsAggregator{},
+	}
+}
+
+// aggregatorsFor returns the aggregators a row of the given bucket feeds: the
+// totals and, when bucketed, its bucket's.
+func (s *statsSeries) aggregatorsFor(bucket *time.Time) []*statsAggregator {
+	aggregators := []*statsAggregator{s.totals}
+	if bucket == nil {
+		return aggregators
+	}
+	aggregator, ok := s.bucketStartToAggregator[*bucket]
+	if !ok {
+		aggregator = newStatsAggregator()
+		s.bucketStartToAggregator[*bucket] = aggregator
+	}
+	return append(aggregators, aggregator)
+}
+
+// buckets returns the series' buckets ordered by start.
+func (s *statsSeries) buckets(granularity aipb.StatsGranularity) []*aipb.StatsBucket {
+	bucketStarts := make([]time.Time, 0, len(s.bucketStartToAggregator))
+	for bucketStart := range s.bucketStartToAggregator {
+		bucketStarts = append(bucketStarts, bucketStart)
+	}
+	sort.Slice(bucketStarts, func(i, j int) bool { return bucketStarts[i].Before(bucketStarts[j]) })
+	buckets := make([]*aipb.StatsBucket, 0, len(bucketStarts))
+	for _, bucketStart := range bucketStarts {
+		buckets = append(buckets, &aipb.StatsBucket{
+			Interval: &intervalpb.Interval{
+				StartTime: timestamppb.New(bucketStart),
+				EndTime:   timestamppb.New(bucketEndTime(bucketStart, granularity)),
+			},
+			Snapshot: s.bucketStartToAggregator[bucketStart].snapshot(),
+		})
+	}
+	return buckets
 }
 
 // statsAggregator folds aggregated rows into one snapshot; one instance

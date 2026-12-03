@@ -11,11 +11,11 @@ import (
 	"github.com/malonaz/core/gengo/ai/model"
 )
 
-// buildStatsClauses assembles the shared bucket column, where clause and
-// params for stats aggregation queries. Columns are qualified with alias
+// buildStatsClauses assembles the shared bucket and user columns, where clause
+// and params for stats aggregation queries. Columns are qualified with alias
 // (the chat, message or decision table). Empty organizationID/userID are
-// treated as wildcards.
-func buildStatsClauses(alias, organizationID, userID string, startTime, endTime *time.Time, dateTruncField string) (string, string, []any) {
+// treated as wildcards; groupByUser selects the user so rows split per user.
+func buildStatsClauses(alias, organizationID, userID string, groupByUser bool, startTime, endTime *time.Time, dateTruncField string) (string, string, string, []any) {
 	params := []any{}
 	whereClauses := []string{fmt.Sprintf("%s.delete_time IS NULL", alias)}
 	if organizationID != "" {
@@ -28,11 +28,15 @@ func buildStatsClauses(alias, organizationID, userID string, startTime, endTime 
 	}
 
 	// A constant NULL bucket keeps a single query shape whether or not a time
-	// series is requested.
+	// series is requested; a constant empty user does the same for users.
 	bucketColumn := "NULL::timestamp"
 	if dateTruncField != "" {
 		params = append(params, dateTruncField)
 		bucketColumn = fmt.Sprintf("date_trunc($%d, %s.create_time)", len(params), alias)
+	}
+	userColumn := "''::text"
+	if groupByUser {
+		userColumn = fmt.Sprintf("%s.user_id", alias)
 	}
 
 	if startTime != nil {
@@ -43,26 +47,29 @@ func buildStatsClauses(alias, organizationID, userID string, startTime, endTime 
 		params = append(params, *endTime)
 		whereClauses = append(whereClauses, fmt.Sprintf("%s.create_time < $%d", alias, len(params)))
 	}
-	return bucketColumn, strings.Join(whereClauses, " AND "), params
+	return bucketColumn, userColumn, strings.Join(whereClauses, " AND "), params
 }
 
-// ComputeChatStats aggregates chat counts and price, grouped by bucket.
+// ComputeChatStats aggregates chat counts and price, grouped by bucket and,
+// when groupByUser, by user.
 func (s *Store) ComputeChatStats(
 	ctx context.Context,
 	organizationID, userID string,
+	groupByUser bool,
 	startTime, endTime *time.Time,
 	dateTruncField string,
 ) ([]*model.ChatStatsRow, error) {
-	bucketColumn, whereClause, params := buildStatsClauses("c", organizationID, userID, startTime, endTime, dateTruncField)
+	bucketColumn, userColumn, whereClause, params := buildStatsClauses("c", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 	query := fmt.Sprintf(`
     SELECT
       %s AS bucket,
+      %s AS user_id,
       COUNT(*)::int AS count,
       COALESCE(SUM(c.price), 0) AS price
     FROM chat c
     WHERE %s
-    GROUP BY 1`,
-		bucketColumn, whereClause,
+    GROUP BY 1, 2`,
+		bucketColumn, userColumn, whereClause,
 	)
 
 	rows, err := s.client.Query(ctx, query, params...)
@@ -111,26 +118,29 @@ func resourceConsumptionColumns() string {
 }
 
 // ComputeMessageStats aggregates message counts, price and per-category
-// resource consumption, grouped by (bucket, model). Messages with no model
+// resource consumption, grouped by (bucket, user, model), user only when
+// groupByUser. Messages with no model
 // (user, system, tool) group under an empty model.
 func (s *Store) ComputeMessageStats(
 	ctx context.Context,
 	organizationID, userID string,
+	groupByUser bool,
 	startTime, endTime *time.Time,
 	dateTruncField string,
 ) ([]*model.ModelStatsRow, error) {
-	return s.computeModelStats(ctx, "message", organizationID, userID, startTime, endTime, dateTruncField)
+	return s.computeModelStats(ctx, "message", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 }
 
 // ComputeDecisionStats aggregates decision counts, price and per-category
-// resource consumption, grouped by (bucket, model).
+// resource consumption, grouped by (bucket, user, model), user only when groupByUser.
 func (s *Store) ComputeDecisionStats(
 	ctx context.Context,
 	organizationID, userID string,
+	groupByUser bool,
 	startTime, endTime *time.Time,
 	dateTruncField string,
 ) ([]*model.ModelStatsRow, error) {
-	return s.computeModelStats(ctx, "decision", organizationID, userID, startTime, endTime, dateTruncField)
+	return s.computeModelStats(ctx, "decision", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 }
 
 // computeModelStats aggregates the rows of a table carrying a model, a price
@@ -139,21 +149,23 @@ func (s *Store) computeModelStats(
 	ctx context.Context,
 	table string,
 	organizationID, userID string,
+	groupByUser bool,
 	startTime, endTime *time.Time,
 	dateTruncField string,
 ) ([]*model.ModelStatsRow, error) {
-	bucketColumn, whereClause, params := buildStatsClauses("m", organizationID, userID, startTime, endTime, dateTruncField)
+	bucketColumn, userColumn, whereClause, params := buildStatsClauses("m", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 	query := fmt.Sprintf(`
     SELECT
       %s AS bucket,
+      %s AS user_id,
       COALESCE(m.model, '') AS model,
       COUNT(*)::int AS count,
       COALESCE(SUM(m.price), 0) AS price,
       %s
     FROM %s m
     WHERE %s
-    GROUP BY 1, 2`,
-		bucketColumn, resourceConsumptionColumns(), table, whereClause,
+    GROUP BY 1, 2, 3`,
+		bucketColumn, userColumn, resourceConsumptionColumns(), table, whereClause,
 	)
 
 	rows, err := s.client.Query(ctx, query, params...)
