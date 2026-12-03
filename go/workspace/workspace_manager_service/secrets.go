@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	pb "github.com/malonaz/core/genproto/workspace/v1"
@@ -13,7 +14,7 @@ import (
 	"github.com/malonaz/core/go/workspace/pod"
 )
 
-// SetWorkspaceSecrets implements the interface: the pod's workspace-server writes them.
+// SetWorkspaceSecrets implements the interface: the pod's workspace-server holds them in its environment.
 func (s *Service) SetWorkspaceSecrets(ctx context.Context, request *workspacemanagerservicepb.SetWorkspaceSecretsRequest) (*workspacemanagerservicepb.SetWorkspaceSecretsResponse, error) {
 	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: request.GetName()}
 	workspace, err := s.GetWorkspace(ctx, getWorkspaceRequest)
@@ -39,8 +40,11 @@ func (s *Service) SetWorkspaceSecrets(ctx context.Context, request *workspaceman
 		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
 	}
 	defer closeClient()
-	setSecretsRequest := &workspaceservicepb.SetSecretsRequest{Secrets: request.GetSecrets()}
-	if _, err := client.SetSecrets(ctx, setSecretsRequest); err != nil {
+	updateEnvironmentRequest := &workspaceservicepb.UpdateEnvironmentRequest{
+		Environment: &workspaceservicepb.Environment{Name: "environment", Secrets: request.GetSecrets()},
+		UpdateMask:  &fieldmaskpb.FieldMask{Paths: []string{"secrets"}},
+	}
+	if _, err := client.UpdateEnvironment(ctx, updateEnvironmentRequest); err != nil {
 		return nil, status.FromError(err, "setting secrets").Err()
 	}
 	return &workspacemanagerservicepb.SetWorkspaceSecretsResponse{Applied: true}, nil

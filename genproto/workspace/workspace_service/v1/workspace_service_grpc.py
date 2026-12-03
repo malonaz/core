@@ -12,7 +12,7 @@ if typing.TYPE_CHECKING:
 import google.api.annotations_pb2
 import google.api.client_pb2
 import malonaz.workspace.workspace_service.v1.command_pb2
-import malonaz.workspace.workspace_service.v1.secret_pb2
+import malonaz.workspace.workspace_service.v1.environment_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 
 
@@ -35,7 +35,11 @@ class WorkspaceServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def SetSecrets(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest, malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse]') -> None:
+    async def GetEnvironment(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.environment_pb2.GetEnvironmentRequest, malonaz.workspace.workspace_service.v1.environment_pb2.Environment]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def UpdateEnvironment(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest, malonaz.workspace.workspace_service.v1.environment_pb2.Environment]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -64,11 +68,17 @@ class WorkspaceServiceBase(abc.ABC):
                 malonaz.workspace.workspace_service.v1.command_pb2.CancelCommandRequest,
                 malonaz.workspace.workspace_service.v1.command_pb2.Command,
             ),
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets': grpclib.const.Handler(
-                self.SetSecrets,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment': grpclib.const.Handler(
+                self.GetEnvironment,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest,
-                malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse,
+                malonaz.workspace.workspace_service.v1.environment_pb2.GetEnvironmentRequest,
+                malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment': grpclib.const.Handler(
+                self.UpdateEnvironment,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
+                malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
             ),
         }
 
@@ -100,9 +110,15 @@ class WorkspaceServiceStub:
             malonaz.workspace.workspace_service.v1.command_pb2.CancelCommandRequest,
             malonaz.workspace.workspace_service.v1.command_pb2.Command,
         )
-        self.SetSecrets = grpclib.client.UnaryUnaryMethod(
+        self.GetEnvironment = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets',
-            malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest,
-            malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment',
+            malonaz.workspace.workspace_service.v1.environment_pb2.GetEnvironmentRequest,
+            malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+        )
+        self.UpdateEnvironment = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment',
+            malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
+            malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
         )

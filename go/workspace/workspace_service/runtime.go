@@ -23,9 +23,10 @@ type Opts struct {
 
 type runtime struct {
 	directory string
-	// secretsMutex guards secretEnv, the KEY=value env SetSecrets last set.
-	secretsMutex sync.RWMutex
-	secretEnv    []string
+	// secretsMutex guards the environment UpdateEnvironment last set: its secrets' env vars, and their KEY=value env.
+	secretsMutex  sync.RWMutex
+	secretEnvVars []string
+	secretEnv     []string
 	// commandsMutex guards nameToCommand, the commands created with an id, kept for
 	// commandRetention once they exited.
 	commandsMutex sync.Mutex

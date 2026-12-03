@@ -27,38 +27,41 @@ var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoref
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a3malonaz/workspace/workspace_service/v1/secret.proto2\xdf\x06\n" +
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto2\xbb\b\n" +
 	"\x10WorkspaceService\x12\x9d\x01\n" +
 	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\x97\x01\n" +
 	"\n" +
 	"GetCommand\x129.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n" +
 	"\vWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/{name=commands/*}:wait\x12\xa7\x01\n" +
-	"\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/{name=commands/*}:cancel\x12\xa8\x01\n" +
-	"\n" +
-	"SetSecrets\x129.malonaz.workspace.workspace_service.v1.SetSecretsRequest\x1a:.malonaz.workspace.workspace_service.v1.SetSecretsResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/workspace:setSecrets\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/{name=commands/*}:cancel\x12\xa4\x01\n" +
+	"\x0eGetEnvironment\x12=.malonaz.workspace.workspace_service.v1.GetEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/{name=environment}\x12\xdd\x01\n" +
+	"\x11UpdateEnvironment\x12@.malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"Q\xdaA\x17environment,update_mask\x82\xd3\xe4\x93\x021:\venvironment2\"/v1/{environment.name=environment}\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = []any{
-	(*CreateCommandRequest)(nil), // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest
-	(*GetCommandRequest)(nil),    // 1: malonaz.workspace.workspace_service.v1.GetCommandRequest
-	(*WaitCommandRequest)(nil),   // 2: malonaz.workspace.workspace_service.v1.WaitCommandRequest
-	(*CancelCommandRequest)(nil), // 3: malonaz.workspace.workspace_service.v1.CancelCommandRequest
-	(*SetSecretsRequest)(nil),    // 4: malonaz.workspace.workspace_service.v1.SetSecretsRequest
-	(*Command)(nil),              // 5: malonaz.workspace.workspace_service.v1.Command
-	(*SetSecretsResponse)(nil),   // 6: malonaz.workspace.workspace_service.v1.SetSecretsResponse
+	(*CreateCommandRequest)(nil),     // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest
+	(*GetCommandRequest)(nil),        // 1: malonaz.workspace.workspace_service.v1.GetCommandRequest
+	(*WaitCommandRequest)(nil),       // 2: malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	(*CancelCommandRequest)(nil),     // 3: malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	(*GetEnvironmentRequest)(nil),    // 4: malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
+	(*UpdateEnvironmentRequest)(nil), // 5: malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
+	(*Command)(nil),                  // 6: malonaz.workspace.workspace_service.v1.Command
+	(*Environment)(nil),              // 7: malonaz.workspace.workspace_service.v1.Environment
 }
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs = []int32{
 	0, // 0: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:input_type -> malonaz.workspace.workspace_service.v1.CreateCommandRequest
 	1, // 1: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:input_type -> malonaz.workspace.workspace_service.v1.GetCommandRequest
 	2, // 2: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:input_type -> malonaz.workspace.workspace_service.v1.WaitCommandRequest
 	3, // 3: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:input_type -> malonaz.workspace.workspace_service.v1.CancelCommandRequest
-	4, // 4: malonaz.workspace.workspace_service.v1.WorkspaceService.SetSecrets:input_type -> malonaz.workspace.workspace_service.v1.SetSecretsRequest
-	5, // 5: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	5, // 6: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	5, // 7: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	5, // 8: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	6, // 9: malonaz.workspace.workspace_service.v1.WorkspaceService.SetSecrets:output_type -> malonaz.workspace.workspace_service.v1.SetSecretsResponse
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
+	4, // 4: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:input_type -> malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
+	5, // 5: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:input_type -> malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
+	6, // 6: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 7: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 8: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 9: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	7, // 10: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	7, // 11: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	6, // [6:12] is the sub-list for method output_type
+	0, // [0:6] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -70,7 +73,7 @@ func file_malonaz_workspace_workspace_service_v1_workspace_service_proto_init() 
 		return
 	}
 	file_malonaz_workspace_workspace_service_v1_command_proto_init()
-	file_malonaz_workspace_workspace_service_v1_secret_proto_init()
+	file_malonaz_workspace_workspace_service_v1_environment_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

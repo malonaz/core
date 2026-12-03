@@ -5,13 +5,14 @@
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
+import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/workspace_service/v1/secret.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_secret: GenFile = /*@__PURE__*/
-  fileDesc("CjNtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9zZWNyZXQucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxImEKBlNlY3JldBIwCgdlbnZfdmFyGAIgASgJQh+6SBxyFxiAATISXltBLVpfXVtBLVowLTlfXSokyAEBEhsKBXZhbHVlGAMgASgMQgyAAQG6SAZ6BBiAgARKBAgBEAJSAmlkIl4KEVNldFNlY3JldHNSZXF1ZXN0EkkKB3NlY3JldHMYASADKAsyLi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5TZWNyZXRCCLpIBZIBAhBAIhQKElNldFNlY3JldHNSZXNwb25zZUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate]);
+  fileDesc("CjNtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9zZWNyZXQucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxImQKBlNlY3JldBIwCgdlbnZfdmFyGAIgASgJQh+6SBxyFxiAATISXltBLVpfXVtBLVowLTlfXSokyAEBEh4KBXZhbHVlGAMgASgMQg+AAQHgQQS6SAZ6BBiAgARKBAgBEAJSAmlkQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior]);
 
 /**
  * A Secret is an env var every command in a workspace gets, held in memory only.
@@ -27,7 +28,7 @@ export type Secret = Message<"malonaz.workspace.workspace_service.v1.Secret"> & 
   envVar: string;
 
   /**
-   * The secret's value. An env var cannot hold a NUL byte.
+   * The secret's value. An env var cannot hold a NUL byte. Never returned.
    *
    * @generated from field: bytes value = 3;
    */
@@ -48,7 +49,7 @@ export type SecretValid = Message<"malonaz.workspace.workspace_service.v1.Secret
   envVar: string;
 
   /**
-   * The secret's value. An env var cannot hold a NUL byte.
+   * The secret's value. An env var cannot hold a NUL byte. Never returned.
    *
    * @generated from field: bytes value = 3;
    */
@@ -61,56 +62,4 @@ export type SecretValid = Message<"malonaz.workspace.workspace_service.v1.Secret
  */
 export const SecretSchema: GenMessage<Secret, {validType: SecretValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_service_v1_secret, 0);
-
-/**
- * Request message for WorkspaceService.SetSecrets.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.SetSecretsRequest
- */
-export type SetSecretsRequest = Message<"malonaz.workspace.workspace_service.v1.SetSecretsRequest"> & {
-  /**
-   * The secrets, replacing every one the workspace holds.
-   *
-   * @generated from field: repeated malonaz.workspace.workspace_service.v1.Secret secrets = 1;
-   */
-  secrets: Secret[];
-};
-
-/**
- * Request message for WorkspaceService.SetSecrets.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.SetSecretsRequest
- */
-export type SetSecretsRequestValid = Message<"malonaz.workspace.workspace_service.v1.SetSecretsRequest"> & {
-  /**
-   * The secrets, replacing every one the workspace holds.
-   *
-   * @generated from field: repeated malonaz.workspace.workspace_service.v1.Secret secrets = 1;
-   */
-  secrets: SecretValid[];
-};
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.SetSecretsRequest.
- * Use `create(SetSecretsRequestSchema)` to create a new message.
- */
-export const SetSecretsRequestSchema: GenMessage<SetSecretsRequest, {validType: SetSecretsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_secret, 1);
-
-/**
- * Response message for WorkspaceService.SetSecrets.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.SetSecretsResponse
- */
-export type SetSecretsResponse = Message<"malonaz.workspace.workspace_service.v1.SetSecretsResponse"> & {
-};
-
-export type SetSecretsResponseValid = SetSecretsResponse;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.SetSecretsResponse.
- * Use `create(SetSecretsResponseSchema)` to create a new message.
- */
-export const SetSecretsResponseSchema: GenMessage<SetSecretsResponse, {validType: SetSecretsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_secret, 2);
 

@@ -25,10 +25,10 @@ _sym_db = _symbol_database.Default()
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
 from google.api import client_pb2 as google_dot_api_dot_client__pb2
 from malonaz.workspace.workspace_service.v1 import command_pb2 as malonaz_dot_workspace_dot_workspace__service_dot_v1_dot_command__pb2
-from malonaz.workspace.workspace_service.v1 import secret_pb2 as malonaz_dot_workspace_dot_workspace__service_dot_v1_dot_secret__pb2
+from malonaz.workspace.workspace_service.v1 import environment_pb2 as malonaz_dot_workspace_dot_workspace__service_dot_v1_dot_environment__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x34malonaz/workspace/workspace_service/v1/command.proto\x1a\x33malonaz/workspace/workspace_service/v1/secret.proto2\xdf\x06\n\x10WorkspaceService\x12\x9d\x01\n\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\"\x0c/v1/commands:\x07\x63ommand\x12\x97\x01\n\nGetCommand\x12\x39.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n\x0bWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f\"\x1a/v1/{name=commands/*}:wait:\x01*\x12\xa7\x01\n\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/{name=commands/*}:cancel:\x01*\x12\xa8\x01\n\nSetSecrets\x12\x39.malonaz.workspace.workspace_service.v1.SetSecretsRequest\x1a:.malonaz.workspace.workspace_service.v1.SetSecretsResponse\"#\x82\xd3\xe4\x93\x02\x1d\"\x18/v1/workspace:setSecrets:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x34malonaz/workspace/workspace_service/v1/command.proto\x1a\x38malonaz/workspace/workspace_service/v1/environment.proto2\xbb\x08\n\x10WorkspaceService\x12\x9d\x01\n\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\"\x0c/v1/commands:\x07\x63ommand\x12\x97\x01\n\nGetCommand\x12\x39.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n\x0bWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f\"\x1a/v1/{name=commands/*}:wait:\x01*\x12\xa7\x01\n\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/{name=commands/*}:cancel:\x01*\x12\xa4\x01\n\x0eGetEnvironment\x12=.malonaz.workspace.workspace_service.v1.GetEnvironmentRequest\x1a\x33.malonaz.workspace.workspace_service.v1.Environment\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/{name=environment}\x12\xdd\x01\n\x11UpdateEnvironment\x12@.malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest\x1a\x33.malonaz.workspace.workspace_service.v1.Environment\"Q\xda\x41\x17\x65nvironment,update_mask\x82\xd3\xe4\x93\x02\x31\x32\"/v1/{environment.name=environment}:\x0b\x65nvironment\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -46,8 +46,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_WORKSPACESERVICE'].methods_by_name['WaitCommand']._serialized_options = b'\202\323\344\223\002\037\"\032/v1/{name=commands/*}:wait:\001*'
   _globals['_WORKSPACESERVICE'].methods_by_name['CancelCommand']._loaded_options = None
   _globals['_WORKSPACESERVICE'].methods_by_name['CancelCommand']._serialized_options = b'\202\323\344\223\002!\"\034/v1/{name=commands/*}:cancel:\001*'
-  _globals['_WORKSPACESERVICE'].methods_by_name['SetSecrets']._loaded_options = None
-  _globals['_WORKSPACESERVICE'].methods_by_name['SetSecrets']._serialized_options = b'\202\323\344\223\002\035\"\030/v1/workspace:setSecrets:\001*'
-  _globals['_WORKSPACESERVICE']._serialized_start=269
-  _globals['_WORKSPACESERVICE']._serialized_end=1132
+  _globals['_WORKSPACESERVICE'].methods_by_name['GetEnvironment']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['GetEnvironment']._serialized_options = b'\202\323\344\223\002\030\022\026/v1/{name=environment}'
+  _globals['_WORKSPACESERVICE'].methods_by_name['UpdateEnvironment']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['UpdateEnvironment']._serialized_options = b'\332A\027environment,update_mask\202\323\344\223\00212\"/v1/{environment.name=environment}:\013environment'
+  _globals['_WORKSPACESERVICE']._serialized_start=274
+  _globals['_WORKSPACESERVICE']._serialized_end=1357
 # @@protoc_insertion_point(module_scope)

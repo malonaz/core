@@ -2,6 +2,7 @@ filegroup(
     name = "proto",
     srcs = [
         "command.proto",
+        "environment.proto",
         "secret.proto",
         "workspace_service.proto",
     ],
@@ -12,6 +13,7 @@ grpc_library(
     name = "v1",
     srcs = [
         "command.proto",
+        "environment.proto",
         "secret.proto",
         "workspace_service.proto",
     ],

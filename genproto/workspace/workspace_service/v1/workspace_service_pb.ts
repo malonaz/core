@@ -8,17 +8,17 @@ import { file_google_api_annotations } from "../../../../google/api/annotations_
 import { file_google_api_client } from "../../../../google/api/client_pb";
 import type { CancelCommandRequestSchema, CommandSchema, CreateCommandRequestSchema, GetCommandRequestSchema, WaitCommandRequestSchema } from "./command_pb";
 import { file_malonaz_workspace_workspace_service_v1_command } from "./command_pb";
-import type { SetSecretsRequestSchema, SetSecretsResponseSchema } from "./secret_pb";
-import { file_malonaz_workspace_workspace_service_v1_secret } from "./secret_pb";
+import type { EnvironmentSchema, GetEnvironmentRequestSchema, UpdateEnvironmentRequestSchema } from "./environment_pb";
+import { file_malonaz_workspace_workspace_service_v1_environment } from "./environment_pb";
 
 /**
  * Describes the file malonaz/workspace/workspace_service/v1/workspace_service.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_workspace_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEy3wYKEFdvcmtzcGFjZVNlcnZpY2USnQEKDUNyZWF0ZUNvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DcmVhdGVDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFyIML3YxL2NvbW1hbmRzOgdjb21tYW5kEpcBCgpHZXRDb21tYW5kEjkubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuR2V0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIh2C0+STAhcSFS92MS97bmFtZT1jb21tYW5kcy8qfRKhAQoLV2FpdENvbW1hbmQSOi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5XYWl0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIiWC0+STAh8iGi92MS97bmFtZT1jb21tYW5kcy8qfTp3YWl0OgEqEqcBCg1DYW5jZWxDb21tYW5kEjwubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ2FuY2VsQ29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIieC0+STAiEiHC92MS97bmFtZT1jb21tYW5kcy8qfTpjYW5jZWw6ASoSqAEKClNldFNlY3JldHMSOS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5TZXRTZWNyZXRzUmVxdWVzdBo6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLlNldFNlY3JldHNSZXNwb25zZSIjgtPkkwIdIhgvdjEvd29ya3NwYWNlOnNldFNlY3JldHM6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_client, file_malonaz_workspace_workspace_service_v1_command, file_malonaz_workspace_workspace_service_v1_secret]);
+  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEyuwgKEFdvcmtzcGFjZVNlcnZpY2USnQEKDUNyZWF0ZUNvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DcmVhdGVDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFyIML3YxL2NvbW1hbmRzOgdjb21tYW5kEpcBCgpHZXRDb21tYW5kEjkubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuR2V0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIh2C0+STAhcSFS92MS97bmFtZT1jb21tYW5kcy8qfRKhAQoLV2FpdENvbW1hbmQSOi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5XYWl0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIiWC0+STAh8iGi92MS97bmFtZT1jb21tYW5kcy8qfTp3YWl0OgEqEqcBCg1DYW5jZWxDb21tYW5kEjwubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ2FuY2VsQ29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIieC0+STAiEiHC92MS97bmFtZT1jb21tYW5kcy8qfTpjYW5jZWw6ASoSpAEKDkdldEVudmlyb25tZW50Ej0ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuR2V0RW52aXJvbm1lbnRSZXF1ZXN0GjMubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuRW52aXJvbm1lbnQiHoLT5JMCGBIWL3YxL3tuYW1lPWVudmlyb25tZW50fRLdAQoRVXBkYXRlRW52aXJvbm1lbnQSQC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5VcGRhdGVFbnZpcm9ubWVudFJlcXVlc3QaMy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5FbnZpcm9ubWVudCJR2kEXZW52aXJvbm1lbnQsdXBkYXRlX21hc2uC0+STAjEyIi92MS97ZW52aXJvbm1lbnQubmFtZT1lbnZpcm9ubWVudH06C2Vudmlyb25tZW50GhjKQRV3b3Jrc3BhY2UubWFsb25hei5jb21CQVo/Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_client, file_malonaz_workspace_workspace_service_v1_command, file_malonaz_workspace_workspace_service_v1_environment]);
 
 /**
- * This API is a workspace's pod: it runs commands and holds secrets. Only the
+ * This API is a workspace's pod: it runs commands in its environment. Only the
  * workspace cluster calls it: the workspace gateway runs each Exec's attempt
  * through it, and the workspace manager sets secrets. It is never an agent
  * tool target.
@@ -84,15 +84,31 @@ export const WorkspaceService: GenService<{
     output: typeof CommandSchema;
   },
   /**
-   * Replace every secret the workspace holds. They are kept in memory only and
-   * set as env vars on each command run after. An empty list removes them all.
+   * Get the pod's environment: the env vars its secrets set, without their
+   * values.
    *
-   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.SetSecrets
+   * See: https://google.aip.dev/131 (Standard methods: Get).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment
    */
-  setSecrets: {
+  getEnvironment: {
     methodKind: "unary";
-    input: typeof SetSecretsRequestSchema;
-    output: typeof SetSecretsResponseSchema;
+    input: typeof GetEnvironmentRequestSchema;
+    output: typeof EnvironmentSchema;
+  },
+  /**
+   * Update the pod's environment. Updating `secrets` replaces every one the
+   * pod holds; they are kept in memory only and set as env vars on each
+   * command run after. An empty list removes them all.
+   *
+   * See: https://google.aip.dev/134 (Standard methods: Update).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment
+   */
+  updateEnvironment: {
+    methodKind: "unary";
+    input: typeof UpdateEnvironmentRequestSchema;
+    output: typeof EnvironmentSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 0);

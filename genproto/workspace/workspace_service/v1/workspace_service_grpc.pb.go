@@ -19,18 +19,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WorkspaceService_CreateCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
-	WorkspaceService_GetCommand_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
-	WorkspaceService_WaitCommand_FullMethodName   = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
-	WorkspaceService_CancelCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
-	WorkspaceService_SetSecrets_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets"
+	WorkspaceService_CreateCommand_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
+	WorkspaceService_GetCommand_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
+	WorkspaceService_WaitCommand_FullMethodName       = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
+	WorkspaceService_CancelCommand_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
+	WorkspaceService_GetEnvironment_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
+	WorkspaceService_UpdateEnvironment_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// This API is a workspace's pod: it runs commands and holds secrets. Only the
+// This API is a workspace's pod: it runs commands in its environment. Only the
 // workspace cluster calls it: the workspace gateway runs each Exec's attempt
 // through it, and the workspace manager sets secrets. It is never an agent
 // tool target.
@@ -60,9 +61,17 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error)
-	// Replace every secret the workspace holds. They are kept in memory only and
-	// set as env vars on each command run after. An empty list removes them all.
-	SetSecrets(ctx context.Context, in *SetSecretsRequest, opts ...grpc.CallOption) (*SetSecretsResponse, error)
+	// Get the pod's environment: the env vars its secrets set, without their
+	// values.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetEnvironment(ctx context.Context, in *GetEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
+	// Update the pod's environment. Updating `secrets` replaces every one the
+	// pod holds; they are kept in memory only and set as env vars on each
+	// command run after. An empty list removes them all.
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
 }
 
 type workspaceServiceClient struct {
@@ -113,10 +122,20 @@ func (c *workspaceServiceClient) CancelCommand(ctx context.Context, in *CancelCo
 	return out, nil
 }
 
-func (c *workspaceServiceClient) SetSecrets(ctx context.Context, in *SetSecretsRequest, opts ...grpc.CallOption) (*SetSecretsResponse, error) {
+func (c *workspaceServiceClient) GetEnvironment(ctx context.Context, in *GetEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SetSecretsResponse)
-	err := c.cc.Invoke(ctx, WorkspaceService_SetSecrets_FullMethodName, in, out, cOpts...)
+	out := new(Environment)
+	err := c.cc.Invoke(ctx, WorkspaceService_GetEnvironment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Environment)
+	err := c.cc.Invoke(ctx, WorkspaceService_UpdateEnvironment_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +146,7 @@ func (c *workspaceServiceClient) SetSecrets(ctx context.Context, in *SetSecretsR
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
 //
-// This API is a workspace's pod: it runs commands and holds secrets. Only the
+// This API is a workspace's pod: it runs commands in its environment. Only the
 // workspace cluster calls it: the workspace gateway runs each Exec's attempt
 // through it, and the workspace manager sets secrets. It is never an agent
 // tool target.
@@ -157,9 +176,17 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelCommand(context.Context, *CancelCommandRequest) (*Command, error)
-	// Replace every secret the workspace holds. They are kept in memory only and
-	// set as env vars on each command run after. An empty list removes them all.
-	SetSecrets(context.Context, *SetSecretsRequest) (*SetSecretsResponse, error)
+	// Get the pod's environment: the env vars its secrets set, without their
+	// values.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetEnvironment(context.Context, *GetEnvironmentRequest) (*Environment, error)
+	// Update the pod's environment. Updating `secrets` replaces every one the
+	// pod holds; they are kept in memory only and set as env vars on each
+	// command run after. An empty list removes them all.
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -181,8 +208,11 @@ func (UnimplementedWorkspaceServiceServer) WaitCommand(context.Context, *WaitCom
 func (UnimplementedWorkspaceServiceServer) CancelCommand(context.Context, *CancelCommandRequest) (*Command, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelCommand not implemented")
 }
-func (UnimplementedWorkspaceServiceServer) SetSecrets(context.Context, *SetSecretsRequest) (*SetSecretsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetSecrets not implemented")
+func (UnimplementedWorkspaceServiceServer) GetEnvironment(context.Context, *GetEnvironmentRequest) (*Environment, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetEnvironment not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateEnvironment not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -276,20 +306,38 @@ func _WorkspaceService_CancelCommand_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _WorkspaceService_SetSecrets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetSecretsRequest)
+func _WorkspaceService_GetEnvironment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetEnvironmentRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(WorkspaceServiceServer).SetSecrets(ctx, in)
+		return srv.(WorkspaceServiceServer).GetEnvironment(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: WorkspaceService_SetSecrets_FullMethodName,
+		FullMethod: WorkspaceService_GetEnvironment_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WorkspaceServiceServer).SetSecrets(ctx, req.(*SetSecretsRequest))
+		return srv.(WorkspaceServiceServer).GetEnvironment(ctx, req.(*GetEnvironmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_UpdateEnvironment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateEnvironmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).UpdateEnvironment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_UpdateEnvironment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).UpdateEnvironment(ctx, req.(*UpdateEnvironmentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -318,8 +366,12 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _WorkspaceService_CancelCommand_Handler,
 		},
 		{
-			MethodName: "SetSecrets",
-			Handler:    _WorkspaceService_SetSecrets_Handler,
+			MethodName: "GetEnvironment",
+			Handler:    _WorkspaceService_GetEnvironment_Handler,
+		},
+		{
+			MethodName: "UpdateEnvironment",
+			Handler:    _WorkspaceService_UpdateEnvironment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
