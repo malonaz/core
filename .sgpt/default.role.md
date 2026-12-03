@@ -11,7 +11,7 @@ generated outputs under `genproto/`/`gengo/` (never edit by hand).
 This repo's durable knowledge, under `.sgpt/lores/`. Keep this list
 updated whenever a lore is added, renamed, or removed.
 
-- `lores/style/go` — Go style guide and preferred core libraries: gRPC
+- `lores/style/go` — Go style guide, reviewing failure paths, and preferred core libraries: gRPC
   errors, pbutil, field masks, AIP pagination, errgroup, resource names,
   grpc ServerOpts/ClientOpts + Listen.
 - `lores/style/protobuf` — protobuf style guide: AIP resource patterns,
