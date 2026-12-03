@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
@@ -25,79 +26,100 @@ const (
 	outputFileLimit = 64 << 20
 )
 
-// commandRetention is how long a finished command with an id stays for its caller to reattach.
-const commandRetention = 15 * time.Minute
-
-// detachedCommand is a command run detached from its calls, under its id.
-type detachedCommand struct {
+// runningCommand is a command created with an id, running detached from its calls.
+type runningCommand struct {
 	cancel context.CancelFunc
-	// done is closed once response or err is set.
-	done     chan struct{}
-	response *pb.RunCommandResponse
-	err      error
-	// doneTime is set with the outcome, under the commands mutex.
-	doneTime time.Time
+	// started is the command as it runs.
+	started *pb.Command
+	// done is closed once exited or err is set.
+	done   chan struct{}
+	exited *pb.Command
+	err    error
 }
 
-// RunCommand implements the interface.
-func (s *Service) RunCommand(ctx context.Context, request *pb.RunCommandRequest) (*pb.RunCommandResponse, error) {
-	if request.GetId() == "" {
-		return s.runCommand(ctx, request)
+// CreateCommand implements the interface.
+func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRequest) (*pb.Command, error) {
+	if request.GetCommandId() == "" {
+		return s.runCommand(ctx, "", request.GetCommand())
 	}
-	command, attached := s.startCommand(request)
-	select {
-	case <-ctx.Done():
-		return nil, status.FromError(ctx.Err(), "waiting for command").Err()
-	case <-command.done:
+	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand())
+	if err != nil {
+		return nil, err
 	}
-	if command.err != nil {
-		return nil, command.err
+	return waitCommand(ctx, running)
+}
+
+// WaitCommand implements the interface.
+func (s *Service) WaitCommand(ctx context.Context, request *pb.WaitCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
 	}
-	response := proto.CloneOf(command.response)
-	response.Attached = attached
-	return response, nil
+	return waitCommand(ctx, running)
 }
 
 // CancelCommand implements the interface.
-func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRequest) (*pb.CancelCommandResponse, error) {
-	s.commandsMutex.Lock()
-	defer s.commandsMutex.Unlock()
-	if command, ok := s.idToCommand[request.GetId()]; ok {
-		command.cancel()
+func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
 	}
-	return &pb.CancelCommandResponse{}, nil
+	running.cancel()
+	return proto.CloneOf(running.started), nil
 }
 
-// startCommand returns the command running or recently run under the request's id, else starts it.
-// It reports whether the command was already there.
-func (s *Service) startCommand(request *pb.RunCommandRequest) (*detachedCommand, bool) {
+// getCommand returns the running command of a name.
+func (s *Service) getCommand(name string) (*runningCommand, error) {
 	s.commandsMutex.Lock()
 	defer s.commandsMutex.Unlock()
-	now := time.Now()
-	for id, command := range s.idToCommand {
-		if !command.doneTime.IsZero() && now.Sub(command.doneTime) > commandRetention {
-			delete(s.idToCommand, id)
-		}
+	running, ok := s.nameToCommand[name]
+	if !ok {
+		return nil, status.Errorf(codes.NotFound, "command %s does not exist", name).Err()
 	}
-	if command, ok := s.idToCommand[request.GetId()]; ok {
-		return command, true
+	return running, nil
+}
+
+// startCommand starts a command under a name, detached from the call. It fails ALREADY_EXISTS while a command
+// runs under that name; the pod forgets a command once it exited.
+func (s *Service) startCommand(name string, command *pb.Command) (*runningCommand, error) {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	if _, ok := s.nameToCommand[name]; ok {
+		return nil, status.Errorf(codes.AlreadyExists, "command %s already runs", name).Err()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	command := &detachedCommand{cancel: cancel, done: make(chan struct{})}
-	s.idToCommand[request.GetId()] = command
+	started := proto.CloneOf(command)
+	started.Name, started.State = name, pb.Command_STATE_RUNNING
+	started.ExitCode, started.Output, started.TimedOut = 0, "", false
+	running := &runningCommand{cancel: cancel, started: started, done: make(chan struct{})}
+	s.nameToCommand[name] = running
 	go func() {
 		defer cancel()
-		response, err := s.runCommand(ctx, request)
+		exited, err := s.runCommand(ctx, name, command)
 		s.commandsMutex.Lock()
-		command.response, command.err, command.doneTime = response, err, time.Now()
+		delete(s.nameToCommand, name)
 		s.commandsMutex.Unlock()
-		close(command.done)
+		running.exited, running.err = exited, err
+		close(running.done)
 	}()
-	return command, false
+	return running, nil
 }
 
-// runCommand runs a command until it exits, its timeout or ctx ends.
-func (s *Service) runCommand(ctx context.Context, request *pb.RunCommandRequest) (*pb.RunCommandResponse, error) {
+// waitCommand waits for a running command to exit, or ctx to end.
+func waitCommand(ctx context.Context, running *runningCommand) (*pb.Command, error) {
+	select {
+	case <-ctx.Done():
+		return nil, status.FromError(ctx.Err(), "waiting for command").Err()
+	case <-running.done:
+	}
+	if running.err != nil {
+		return nil, running.err
+	}
+	return proto.CloneOf(running.exited), nil
+}
+
+// runCommand runs a command until it exits, its timeout or ctx ends, and returns it exited.
+func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command) (*pb.Command, error) {
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
@@ -122,19 +144,22 @@ func (s *Service) runCommand(ctx context.Context, request *pb.RunCommandRequest)
 		return nil, status.FromError(ctx.Err(), "running command").Err()
 	}
 
+	exited := proto.CloneOf(request)
+	exited.Name, exited.State, exited.Output = name, pb.Command_STATE_EXITED, output.String()
 	var exitError *exec.ExitError
 	switch {
 	case timeoutCtx.Err() != nil:
-		return &pb.RunCommandResponse{ExitCode: -1, Output: output.String(), TimedOut: true}, nil
+		exited.ExitCode, exited.TimedOut = -1, true
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):
 		// ErrWaitDelay follows a clean exit: a background process kept the pipe open.
-		return &pb.RunCommandResponse{Output: output.String()}, nil
+		exited.ExitCode, exited.TimedOut = 0, false
 	case errors.As(err, &exitError):
 		// ExitCode is -1 when a signal killed the command.
-		return &pb.RunCommandResponse{ExitCode: int32(exitError.ExitCode()), Output: output.String()}, nil
+		exited.ExitCode, exited.TimedOut = int32(exitError.ExitCode()), false
 	default:
 		return nil, fileError(err)
 	}
+	return exited, nil
 }
 
 // cappedBuffer keeps the head and tail of what is written to it, so a

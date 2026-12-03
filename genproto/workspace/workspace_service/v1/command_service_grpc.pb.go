@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CommandService_RunCommand_FullMethodName    = "/malonaz.workspace.workspace_service.v1.CommandService/RunCommand"
+	CommandService_CreateCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.CommandService/CreateCommand"
+	CommandService_WaitCommand_FullMethodName   = "/malonaz.workspace.workspace_service.v1.CommandService/WaitCommand"
 	CommandService_CancelCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.CommandService/CancelCommand"
 )
 
@@ -30,15 +31,26 @@ const (
 // This API runs commands in one workspace's pod. The workspace gateway calls
 // it to run an Exec's attempt; it is never an agent tool.
 type CommandServiceClient interface {
-	// Run a bash command and return its outcome once it exits. A command with
-	// an id runs detached from the call: a call naming an id the pod runs or
-	// ran recently waits for that command instead of starting another, so a
-	// caller that lost its call reattaches. Only its timeout or CancelCommand
-	// kills it. A command without an id is killed when its call ends.
-	RunCommand(ctx context.Context, in *RunCommandRequest, opts ...grpc.CallOption) (*RunCommandResponse, error)
-	// Kill a command started with an id, and every process it started. A no-op
-	// for an id the pod does not run.
-	CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*CancelCommandResponse, error)
+	// Run a bash command and return it once it exited. A command created with
+	// an id runs detached from the call: only its timeout or CancelCommand kills
+	// it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
+	// caller that lost its call reattaches with WaitCommand. The pod forgets a
+	// command once it exited. A command without an id has no name and is
+	// killed when its call ends.
+	//
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Wait for a running command to exit and return it. NOT_FOUND when the pod
+	// runs no command by that name, including one that already exited.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	WaitCommand(ctx context.Context, in *WaitCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Cancel a running command: kill it and every process it started, and
+	// return it as it is then. NOT_FOUND when the pod runs no command by that
+	// name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error)
 }
 
 type commandServiceClient struct {
@@ -49,19 +61,29 @@ func NewCommandServiceClient(cc grpc.ClientConnInterface) CommandServiceClient {
 	return &commandServiceClient{cc}
 }
 
-func (c *commandServiceClient) RunCommand(ctx context.Context, in *RunCommandRequest, opts ...grpc.CallOption) (*RunCommandResponse, error) {
+func (c *commandServiceClient) CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RunCommandResponse)
-	err := c.cc.Invoke(ctx, CommandService_RunCommand_FullMethodName, in, out, cOpts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, CommandService_CreateCommand_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *commandServiceClient) CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*CancelCommandResponse, error) {
+func (c *commandServiceClient) WaitCommand(ctx context.Context, in *WaitCommandRequest, opts ...grpc.CallOption) (*Command, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CancelCommandResponse)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, CommandService_WaitCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *commandServiceClient) CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Command)
 	err := c.cc.Invoke(ctx, CommandService_CancelCommand_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -76,15 +98,26 @@ func (c *commandServiceClient) CancelCommand(ctx context.Context, in *CancelComm
 // This API runs commands in one workspace's pod. The workspace gateway calls
 // it to run an Exec's attempt; it is never an agent tool.
 type CommandServiceServer interface {
-	// Run a bash command and return its outcome once it exits. A command with
-	// an id runs detached from the call: a call naming an id the pod runs or
-	// ran recently waits for that command instead of starting another, so a
-	// caller that lost its call reattaches. Only its timeout or CancelCommand
-	// kills it. A command without an id is killed when its call ends.
-	RunCommand(context.Context, *RunCommandRequest) (*RunCommandResponse, error)
-	// Kill a command started with an id, and every process it started. A no-op
-	// for an id the pod does not run.
-	CancelCommand(context.Context, *CancelCommandRequest) (*CancelCommandResponse, error)
+	// Run a bash command and return it once it exited. A command created with
+	// an id runs detached from the call: only its timeout or CancelCommand kills
+	// it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
+	// caller that lost its call reattaches with WaitCommand. The pod forgets a
+	// command once it exited. A command without an id has no name and is
+	// killed when its call ends.
+	//
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateCommand(context.Context, *CreateCommandRequest) (*Command, error)
+	// Wait for a running command to exit and return it. NOT_FOUND when the pod
+	// runs no command by that name, including one that already exited.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	WaitCommand(context.Context, *WaitCommandRequest) (*Command, error)
+	// Cancel a running command: kill it and every process it started, and
+	// return it as it is then. NOT_FOUND when the pod runs no command by that
+	// name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CancelCommand(context.Context, *CancelCommandRequest) (*Command, error)
 }
 
 // UnimplementedCommandServiceServer should be embedded to have
@@ -94,10 +127,13 @@ type CommandServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedCommandServiceServer struct{}
 
-func (UnimplementedCommandServiceServer) RunCommand(context.Context, *RunCommandRequest) (*RunCommandResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RunCommand not implemented")
+func (UnimplementedCommandServiceServer) CreateCommand(context.Context, *CreateCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCommand not implemented")
 }
-func (UnimplementedCommandServiceServer) CancelCommand(context.Context, *CancelCommandRequest) (*CancelCommandResponse, error) {
+func (UnimplementedCommandServiceServer) WaitCommand(context.Context, *WaitCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method WaitCommand not implemented")
+}
+func (UnimplementedCommandServiceServer) CancelCommand(context.Context, *CancelCommandRequest) (*Command, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelCommand not implemented")
 }
 func (UnimplementedCommandServiceServer) testEmbeddedByValue() {}
@@ -120,20 +156,38 @@ func RegisterCommandServiceServer(s grpc.ServiceRegistrar, srv CommandServiceSer
 	s.RegisterService(&CommandService_ServiceDesc, srv)
 }
 
-func _CommandService_RunCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunCommandRequest)
+func _CommandService_CreateCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCommandRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(CommandServiceServer).RunCommand(ctx, in)
+		return srv.(CommandServiceServer).CreateCommand(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: CommandService_RunCommand_FullMethodName,
+		FullMethod: CommandService_CreateCommand_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CommandServiceServer).RunCommand(ctx, req.(*RunCommandRequest))
+		return srv.(CommandServiceServer).CreateCommand(ctx, req.(*CreateCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CommandService_WaitCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WaitCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CommandServiceServer).WaitCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CommandService_WaitCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CommandServiceServer).WaitCommand(ctx, req.(*WaitCommandRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -164,8 +218,12 @@ var CommandService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*CommandServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "RunCommand",
-			Handler:    _CommandService_RunCommand_Handler,
+			MethodName: "CreateCommand",
+			Handler:    _CommandService_CreateCommand_Handler,
+		},
+		{
+			MethodName: "WaitCommand",
+			Handler:    _CommandService_WaitCommand_Handler,
 		},
 		{
 			MethodName: "CancelCommand",

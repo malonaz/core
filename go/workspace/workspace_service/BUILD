@@ -39,7 +39,9 @@ go_test(
         ":workspace_service",
         "//go/grpc/require",
         "//malonaz/workspace/workspace_service/v1",
+        "//third_party/go:github.com__stretchr__testify__assert",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__protobuf__proto",
     ],
 )

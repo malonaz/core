@@ -12,32 +12,44 @@ if typing.TYPE_CHECKING:
 import buf.validate.validate_pb2
 import google.api.annotations_pb2
 import google.api.client_pb2
+import google.api.field_behavior_pb2
+import google.api.resource_pb2
 import malonaz.workspace.workspace_service.v1.command_service_pb2
 
 
 class CommandServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def RunCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandResponse]') -> None:
+    async def CreateCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.CreateCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.Command]') -> None:
         pass
 
     @abc.abstractmethod
-    async def CancelCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandResponse]') -> None:
+    async def WaitCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.WaitCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def CancelCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandRequest, malonaz.workspace.workspace_service.v1.command_service_pb2.Command]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
-            '/malonaz.workspace.workspace_service.v1.CommandService/RunCommand': grpclib.const.Handler(
-                self.RunCommand,
+            '/malonaz.workspace.workspace_service.v1.CommandService/CreateCommand': grpclib.const.Handler(
+                self.CreateCommand,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandRequest,
-                malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandResponse,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.CreateCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.CommandService/WaitCommand': grpclib.const.Handler(
+                self.WaitCommand,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.WaitCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
             ),
             '/malonaz.workspace.workspace_service.v1.CommandService/CancelCommand': grpclib.const.Handler(
                 self.CancelCommand,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandRequest,
-                malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandResponse,
+                malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
             ),
         }
 
@@ -45,15 +57,21 @@ class CommandServiceBase(abc.ABC):
 class CommandServiceStub:
 
     def __init__(self, channel: grpclib.client.Channel) -> None:
-        self.RunCommand = grpclib.client.UnaryUnaryMethod(
+        self.CreateCommand = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.workspace.workspace_service.v1.CommandService/RunCommand',
-            malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandRequest,
-            malonaz.workspace.workspace_service.v1.command_service_pb2.RunCommandResponse,
+            '/malonaz.workspace.workspace_service.v1.CommandService/CreateCommand',
+            malonaz.workspace.workspace_service.v1.command_service_pb2.CreateCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
+        )
+        self.WaitCommand = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.CommandService/WaitCommand',
+            malonaz.workspace.workspace_service.v1.command_service_pb2.WaitCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
         )
         self.CancelCommand = grpclib.client.UnaryUnaryMethod(
             channel,
             '/malonaz.workspace.workspace_service.v1.CommandService/CancelCommand',
             malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandRequest,
-            malonaz.workspace.workspace_service.v1.command_service_pb2.CancelCommandResponse,
+            malonaz.workspace.workspace_service.v1.command_service_pb2.Command,
         )

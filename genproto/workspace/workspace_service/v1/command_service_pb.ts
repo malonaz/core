@@ -2,31 +2,34 @@
 // @generated from file malonaz/workspace/workspace_service/v1/command_service.proto (package malonaz.workspace.workspace_service.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_annotations } from "../../../../google/api/annotations_pb";
 import { file_google_api_client } from "../../../../google/api/client_pb";
+import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
+import { file_google_api_resource } from "../../../../google/api/resource_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/workspace_service/v1/command_service.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_command_service: GenFile = /*@__PURE__*/
-  fileDesc("CjxtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9jb21tYW5kX3NlcnZpY2UucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxIngKEVJ1bkNvbW1hbmRSZXF1ZXN0EgoKAmlkGAEgASgJEhcKB2NvbW1hbmQYAiABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgDIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYBCABKAVCCrpIBxoFGNgEKAAiXAoSUnVuQ29tbWFuZFJlc3BvbnNlEhEKCWV4aXRfY29kZRgBIAEoBRIOCgZvdXRwdXQYAiABKAkSEQoJdGltZWRfb3V0GAMgASgIEhAKCGF0dGFjaGVkGAQgASgIIisKFENhbmNlbENvbW1hbmRSZXF1ZXN0EhMKAmlkGAEgASgJQge6SARyAhABIhcKFUNhbmNlbENvbW1hbmRSZXNwb25zZTKMAwoOQ29tbWFuZFNlcnZpY2USqAEKClJ1bkNvbW1hbmQSOS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5SdW5Db21tYW5kUmVxdWVzdBo6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLlJ1bkNvbW1hbmRSZXNwb25zZSIjgtPkkwIdIhgvdjEvd29ya3NwYWNlOnJ1bkNvbW1hbmQ6ASoStAEKDUNhbmNlbENvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DYW5jZWxDb21tYW5kUmVxdWVzdBo9Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNhbmNlbENvbW1hbmRSZXNwb25zZSImgtPkkwIgIhsvdjEvd29ya3NwYWNlOmNhbmNlbENvbW1hbmQ6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client]);
+  fileDesc("CjxtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9jb21tYW5kX3NlcnZpY2UucHJvdG8SJm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxIpUDCgdDb21tYW5kEhEKBG5hbWUYASABKAlCA+BBCBIXCgdjb21tYW5kGAIgASgJQga6SAPIAQESGQoRd29ya2luZ19kaXJlY3RvcnkYAyABKAkSIwoPdGltZW91dF9zZWNvbmRzGAQgASgFQgq6SAcaBRjYBCgAEkkKBXN0YXRlGAUgASgOMjUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZC5TdGF0ZUID4EEDEhYKCWV4aXRfY29kZRgGIAEoBUID4EEDEhMKBm91dHB1dBgHIAEoCUID4EEDEhYKCXRpbWVkX291dBgIIAEoCEID4EEDIkMKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASEQoNU1RBVEVfUlVOTklORxABEhAKDFNUQVRFX0VYSVRFRBACOknqQUYKHXdvcmtzcGFjZS5tYWxvbmF6LmNvbS9Db21tYW5kEhJjb21tYW5kcy97Y29tbWFuZH0qCGNvbW1hbmRzMgdjb21tYW5kIpsBChRDcmVhdGVDb21tYW5kUmVxdWVzdBJICgdjb21tYW5kGAEgASgLMi8ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ29tbWFuZEIGukgDyAEBEjkKCmNvbW1hbmRfaWQYAiABKAlCJbpIInIdEAEYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiTYAQEiTwoSV2FpdENvbW1hbmRSZXF1ZXN0EjkKBG5hbWUYASABKAlCK+BBAvpBHwodd29ya3NwYWNlLm1hbG9uYXouY29tL0NvbW1hbmS6SAPIAQEiUQoUQ2FuY2VsQ29tbWFuZFJlcXVlc3QSOQoEbmFtZRgBIAEoCUIr4EEC+kEfCh13b3Jrc3BhY2UubWFsb25hei5jb20vQ29tbWFuZLpIA8gBATKYBAoOQ29tbWFuZFNlcnZpY2USnQEKDUNyZWF0ZUNvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DcmVhdGVDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFyIML3YxL2NvbW1hbmRzOgdjb21tYW5kEqEBCgtXYWl0Q29tbWFuZBI6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLldhaXRDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJYLT5JMCHyIaL3YxL3tuYW1lPWNvbW1hbmRzLyp9OndhaXQ6ASoSpwEKDUNhbmNlbENvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DYW5jZWxDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiJ4LT5JMCISIcL3YxL3tuYW1lPWNvbW1hbmRzLyp9OmNhbmNlbDoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource]);
 
 /**
- * Request message for CommandService.RunCommand.
+ * A bash command run in the workspace's pod.
  *
- * @generated from message malonaz.workspace.workspace_service.v1.RunCommandRequest
+ * @generated from message malonaz.workspace.workspace_service.v1.Command
  */
-export type RunCommandRequest = Message<"malonaz.workspace.workspace_service.v1.RunCommandRequest"> & {
+export type Command = Message<"malonaz.workspace.workspace_service.v1.Command"> & {
   /**
-   * The command's id, e.g. the operation running it. Empty runs it bound to the call.
+   * The resource name of the command.
+   * Format: commands/{command}
    *
-   * @generated from field: string id = 1;
+   * @generated from field: string name = 1;
    */
-  id: string;
+  name: string;
 
   /**
    * The bash command to run.
@@ -48,94 +51,236 @@ export type RunCommandRequest = Message<"malonaz.workspace.workspace_service.v1.
    * @generated from field: int32 timeout_seconds = 4;
    */
   timeoutSeconds: number;
-};
 
-/**
- * Request message for CommandService.RunCommand.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.RunCommandRequest
- */
-export type RunCommandRequestValid = Message<"malonaz.workspace.workspace_service.v1.RunCommandRequest"> & {
   /**
-   * The command's id, e.g. the operation running it. Empty runs it bound to the call.
+   * The state of the command.
    *
-   * @generated from field: string id = 1;
+   * @generated from field: malonaz.workspace.workspace_service.v1.Command.State state = 5;
    */
-  id: string;
+  state: Command_State;
 
   /**
-   * The bash command to run.
+   * The command's exit code once it exited. -1 when it was killed.
    *
-   * @generated from field: string command = 2;
-   */
-  command: string;
-
-  /**
-   * The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
-   *
-   * @generated from field: string working_directory = 3;
-   */
-  workingDirectory: string;
-
-  /**
-   * Seconds before the command is killed. Defaults to 120, at most 600.
-   *
-   * @generated from field: int32 timeout_seconds = 4;
-   */
-  timeoutSeconds: number;
-};
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.RunCommandRequest.
- * Use `create(RunCommandRequestSchema)` to create a new message.
- */
-export const RunCommandRequestSchema: GenMessage<RunCommandRequest, {validType: RunCommandRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 0);
-
-/**
- * Response message for CommandService.RunCommand.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.RunCommandResponse
- */
-export type RunCommandResponse = Message<"malonaz.workspace.workspace_service.v1.RunCommandResponse"> & {
-  /**
-   * The command's exit code. -1 when it was killed.
-   *
-   * @generated from field: int32 exit_code = 1;
+   * @generated from field: int32 exit_code = 6;
    */
   exitCode: number;
 
   /**
-   * The command's combined stdout and stderr, keeping its head and tail when
-   * long, with a marker naming the file that holds the full output.
+   * The command's combined stdout and stderr once it exited, keeping its head
+   * and tail when long, with a marker naming the file that holds the full output.
    *
-   * @generated from field: string output = 2;
+   * @generated from field: string output = 7;
    */
   output: string;
 
   /**
    * If true, the command timed out and was killed.
    *
-   * @generated from field: bool timed_out = 3;
+   * @generated from field: bool timed_out = 8;
    */
   timedOut: boolean;
-
-  /**
-   * If true, the call attached to a command an earlier call with its id started.
-   *
-   * @generated from field: bool attached = 4;
-   */
-  attached: boolean;
 };
 
-export type RunCommandResponseValid = RunCommandResponse;
+/**
+ * A bash command run in the workspace's pod.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.Command
+ */
+export type CommandValid = Message<"malonaz.workspace.workspace_service.v1.Command"> & {
+  /**
+   * The resource name of the command.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The bash command to run.
+   *
+   * @generated from field: string command = 2;
+   */
+  command: string;
+
+  /**
+   * The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
+   *
+   * @generated from field: string working_directory = 3;
+   */
+  workingDirectory: string;
+
+  /**
+   * Seconds before the command is killed. Defaults to 120, at most 600.
+   *
+   * @generated from field: int32 timeout_seconds = 4;
+   */
+  timeoutSeconds: number;
+
+  /**
+   * The state of the command.
+   *
+   * @generated from field: malonaz.workspace.workspace_service.v1.Command.State state = 5;
+   */
+  state: Command_State;
+
+  /**
+   * The command's exit code once it exited. -1 when it was killed.
+   *
+   * @generated from field: int32 exit_code = 6;
+   */
+  exitCode: number;
+
+  /**
+   * The command's combined stdout and stderr once it exited, keeping its head
+   * and tail when long, with a marker naming the file that holds the full output.
+   *
+   * @generated from field: string output = 7;
+   */
+  output: string;
+
+  /**
+   * If true, the command timed out and was killed.
+   *
+   * @generated from field: bool timed_out = 8;
+   */
+  timedOut: boolean;
+};
 
 /**
- * Describes the message malonaz.workspace.workspace_service.v1.RunCommandResponse.
- * Use `create(RunCommandResponseSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_service.v1.Command.
+ * Use `create(CommandSchema)` to create a new message.
  */
-export const RunCommandResponseSchema: GenMessage<RunCommandResponse, {validType: RunCommandResponseValid}> = /*@__PURE__*/
+export const CommandSchema: GenMessage<Command, {validType: CommandValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 0);
+
+/**
+ * The state of a command.
+ *
+ * @generated from enum malonaz.workspace.workspace_service.v1.Command.State
+ */
+export enum Command_State {
+  /**
+   * Unspecified.
+   *
+   * @generated from enum value: STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The command runs.
+   *
+   * @generated from enum value: STATE_RUNNING = 1;
+   */
+  RUNNING = 1,
+
+  /**
+   * The command exited, timed out or was killed.
+   *
+   * @generated from enum value: STATE_EXITED = 2;
+   */
+  EXITED = 2,
+}
+
+/**
+ * Describes the enum malonaz.workspace.workspace_service.v1.Command.State.
+ */
+export const Command_StateSchema: GenEnum<Command_State> = /*@__PURE__*/
+  enumDesc(file_malonaz_workspace_workspace_service_v1_command_service, 0, 0);
+
+/**
+ * Request message for CommandService.CreateCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.CreateCommandRequest
+ */
+export type CreateCommandRequest = Message<"malonaz.workspace.workspace_service.v1.CreateCommandRequest"> & {
+  /**
+   * The command to run.
+   *
+   * @generated from field: malonaz.workspace.workspace_service.v1.Command command = 1;
+   */
+  command?: Command;
+
+  /**
+   * The ID to use for the command, which will become the final component of
+   * its resource name, e.g. the id of the operation running it. Empty runs it
+   * bound to the call.
+   * This value should be 1-63 characters, and valid characters
+   * are /[a-z][0-9]-/.
+   *
+   * @generated from field: string command_id = 2;
+   */
+  commandId: string;
+};
+
+/**
+ * Request message for CommandService.CreateCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.CreateCommandRequest
+ */
+export type CreateCommandRequestValid = Message<"malonaz.workspace.workspace_service.v1.CreateCommandRequest"> & {
+  /**
+   * The command to run.
+   *
+   * @generated from field: malonaz.workspace.workspace_service.v1.Command command = 1;
+   */
+  command: CommandValid;
+
+  /**
+   * The ID to use for the command, which will become the final component of
+   * its resource name, e.g. the id of the operation running it. Empty runs it
+   * bound to the call.
+   * This value should be 1-63 characters, and valid characters
+   * are /[a-z][0-9]-/.
+   *
+   * @generated from field: string command_id = 2;
+   */
+  commandId: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.CreateCommandRequest.
+ * Use `create(CreateCommandRequestSchema)` to create a new message.
+ */
+export const CreateCommandRequestSchema: GenMessage<CreateCommandRequest, {validType: CreateCommandRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 1);
+
+/**
+ * Request message for CommandService.WaitCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.WaitCommandRequest
+ */
+export type WaitCommandRequest = Message<"malonaz.workspace.workspace_service.v1.WaitCommandRequest"> & {
+  /**
+   * The resource name of the command to wait for.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Request message for CommandService.WaitCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.WaitCommandRequest
+ */
+export type WaitCommandRequestValid = Message<"malonaz.workspace.workspace_service.v1.WaitCommandRequest"> & {
+  /**
+   * The resource name of the command to wait for.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.WaitCommandRequest.
+ * Use `create(WaitCommandRequestSchema)` to create a new message.
+ */
+export const WaitCommandRequestSchema: GenMessage<WaitCommandRequest, {validType: WaitCommandRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 2);
 
 /**
  * Request message for CommandService.CancelCommand.
@@ -144,37 +289,34 @@ export const RunCommandResponseSchema: GenMessage<RunCommandResponse, {validType
  */
 export type CancelCommandRequest = Message<"malonaz.workspace.workspace_service.v1.CancelCommandRequest"> & {
   /**
-   * The id the command was started with.
+   * The resource name of the command to cancel.
+   * Format: commands/{command}
    *
-   * @generated from field: string id = 1;
+   * @generated from field: string name = 1;
    */
-  id: string;
+  name: string;
 };
 
-export type CancelCommandRequestValid = CancelCommandRequest;
+/**
+ * Request message for CommandService.CancelCommand.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.CancelCommandRequest
+ */
+export type CancelCommandRequestValid = Message<"malonaz.workspace.workspace_service.v1.CancelCommandRequest"> & {
+  /**
+   * The resource name of the command to cancel.
+   * Format: commands/{command}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
 
 /**
  * Describes the message malonaz.workspace.workspace_service.v1.CancelCommandRequest.
  * Use `create(CancelCommandRequestSchema)` to create a new message.
  */
 export const CancelCommandRequestSchema: GenMessage<CancelCommandRequest, {validType: CancelCommandRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 2);
-
-/**
- * Response message for CommandService.CancelCommand.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.CancelCommandResponse
- */
-export type CancelCommandResponse = Message<"malonaz.workspace.workspace_service.v1.CancelCommandResponse"> & {
-};
-
-export type CancelCommandResponseValid = CancelCommandResponse;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.CancelCommandResponse.
- * Use `create(CancelCommandResponseSchema)` to create a new message.
- */
-export const CancelCommandResponseSchema: GenMessage<CancelCommandResponse, {validType: CancelCommandResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_service_v1_command_service, 3);
 
 /**
@@ -185,29 +327,48 @@ export const CancelCommandResponseSchema: GenMessage<CancelCommandResponse, {val
  */
 export const CommandService: GenService<{
   /**
-   * Run a bash command and return its outcome once it exits. A command with
-   * an id runs detached from the call: a call naming an id the pod runs or
-   * ran recently waits for that command instead of starting another, so a
-   * caller that lost its call reattaches. Only its timeout or CancelCommand
-   * kills it. A command without an id is killed when its call ends.
+   * Run a bash command and return it once it exited. A command created with
+   * an id runs detached from the call: only its timeout or CancelCommand kills
+   * it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
+   * caller that lost its call reattaches with WaitCommand. The pod forgets a
+   * command once it exited. A command without an id has no name and is
+   * killed when its call ends.
    *
-   * @generated from rpc malonaz.workspace.workspace_service.v1.CommandService.RunCommand
+   * See: https://google.aip.dev/133 (Standard methods: Create).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.CommandService.CreateCommand
    */
-  runCommand: {
+  createCommand: {
     methodKind: "unary";
-    input: typeof RunCommandRequestSchema;
-    output: typeof RunCommandResponseSchema;
+    input: typeof CreateCommandRequestSchema;
+    output: typeof CommandSchema;
   },
   /**
-   * Kill a command started with an id, and every process it started. A no-op
-   * for an id the pod does not run.
+   * Wait for a running command to exit and return it. NOT_FOUND when the pod
+   * runs no command by that name, including one that already exited.
+   *
+   * See: https://google.aip.dev/136 (Custom methods).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.CommandService.WaitCommand
+   */
+  waitCommand: {
+    methodKind: "unary";
+    input: typeof WaitCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Cancel a running command: kill it and every process it started, and
+   * return it as it is then. NOT_FOUND when the pod runs no command by that
+   * name.
+   *
+   * See: https://google.aip.dev/136 (Custom methods).
    *
    * @generated from rpc malonaz.workspace.workspace_service.v1.CommandService.CancelCommand
    */
   cancelCommand: {
     methodKind: "unary";
     input: typeof CancelCommandRequestSchema;
-    output: typeof CancelCommandResponseSchema;
+    output: typeof CommandSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_workspace_service_v1_command_service, 0);

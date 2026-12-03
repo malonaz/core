@@ -2,7 +2,6 @@ package workspace_gateway
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -101,14 +100,17 @@ func (f *fakeScheduler) ReportJobProgress(ctx context.Context, request *schedule
 }
 
 // fakeCommandServer is a pod's CommandService: it records what it ran and where. block holds a command until it
-// is cancelled.
+// is cancelled; running refuses the first create, as for an earlier attempt's command, and forgotten has that
+// command exit before the wait.
 type fakeCommandServer struct {
 	workspaceservicepb.CommandServiceClient
 	mutex     sync.Mutex
 	podIPs    []string
-	commands  []*workspaceservicepb.RunCommandRequest
+	commands  []*workspaceservicepb.CreateCommandRequest
+	waited    []string
 	cancelled []string
-	attached  bool
+	running   bool
+	forgotten bool
 	block     bool
 }
 
@@ -119,22 +121,41 @@ func (f *fakeCommandServer) dial(ctx context.Context, workspacePod *corev1.Pod) 
 	return f, func() error { return nil }, nil
 }
 
-func (f *fakeCommandServer) RunCommand(ctx context.Context, request *workspaceservicepb.RunCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.RunCommandResponse, error) {
+func (f *fakeCommandServer) CreateCommand(ctx context.Context, request *workspaceservicepb.CreateCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.Command, error) {
 	f.mutex.Lock()
 	f.commands = append(f.commands, request)
+	refused := f.running && len(f.commands) == 1
 	f.mutex.Unlock()
+	if refused {
+		return nil, grpcstatus.Error(codes.AlreadyExists, "command already runs")
+	}
 	if f.block {
 		<-ctx.Done()
 		return nil, grpcstatus.FromContextError(ctx.Err()).Err()
 	}
-	return &workspaceservicepb.RunCommandResponse{Output: "ran " + request.GetCommand(), Attached: f.attached}, nil
+	return exitedCommand("commands/"+request.GetCommandId(), request.GetCommand().GetCommand()), nil
 }
 
-func (f *fakeCommandServer) CancelCommand(ctx context.Context, request *workspaceservicepb.CancelCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.CancelCommandResponse, error) {
+func (f *fakeCommandServer) WaitCommand(ctx context.Context, request *workspaceservicepb.WaitCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.Command, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	f.cancelled = append(f.cancelled, request.GetId())
-	return &workspaceservicepb.CancelCommandResponse{}, nil
+	f.waited = append(f.waited, request.GetName())
+	if f.forgotten {
+		return nil, grpcstatus.Error(codes.NotFound, "command does not exist")
+	}
+	return exitedCommand(request.GetName(), f.commands[0].GetCommand().GetCommand()), nil
+}
+
+func (f *fakeCommandServer) CancelCommand(ctx context.Context, request *workspaceservicepb.CancelCommandRequest, _ ...grpc.CallOption) (*workspaceservicepb.Command, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.cancelled = append(f.cancelled, request.GetName())
+	return &workspaceservicepb.Command{Name: request.GetName(), State: workspaceservicepb.Command_STATE_RUNNING}, nil
+}
+
+// exitedCommand is a command that exited cleanly, printing what it ran.
+func exitedCommand(name, command string) *workspaceservicepb.Command {
+	return &workspaceservicepb.Command{Name: name, Command: command, State: workspaceservicepb.Command_STATE_EXITED, Output: "ran " + command}
 }
 
 func readyPod(workspace string) *corev1.Pod {
@@ -190,7 +211,7 @@ func TestRunExecRunningWorkspace(t *testing.T) {
 	require.Empty(t, environment.manager.starts)
 	expected := &fakeCommandServer{
 		podIPs:   []string{"10.0.0.7"},
-		commands: []*workspaceservicepb.RunCommandRequest{{Id: testJob, Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5}},
+		commands: []*workspaceservicepb.CreateCommandRequest{{CommandId: "job-1", Command: &workspaceservicepb.Command{Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5}}},
 	}
 	require.Empty(t, cmp.Diff(expected.commands, environment.server.commands, protocmp.Transform()))
 	require.Equal(t, expected.podIPs, environment.server.podIPs)
@@ -222,15 +243,32 @@ func TestRunExecStartsWorkspace(t *testing.T) {
 }
 
 func TestRunExecRetry(t *testing.T) {
-	for _, attached := range []bool{false, true} {
-		t.Run(fmt.Sprint("attached=", attached), func(t *testing.T) {
-			// A retry that reattaches to the pod's command did not run it again.
+	for _, tc := range []struct {
+		name      string
+		running   bool
+		forgotten bool
+		// The response, and the creates and waits the attempt made.
+		expected *workspaceservicepb.ExecResponse
+		creates  int
+		waited   []string
+	}{
+		// The earlier attempt's command is gone with its pod: it runs again.
+		{name: "new pod", expected: &workspaceservicepb.ExecResponse{Output: "ran make", Rerun: true}, creates: 1},
+		// It still runs: the attempt reattaches and nothing runs again.
+		{name: "still running", running: true, expected: &workspaceservicepb.ExecResponse{Output: "ran make"}, creates: 1, waited: []string{"commands/job-1"}},
+		// It exited between the create and the wait, its outcome forgotten: it runs again.
+		{name: "exited before the wait", running: true, forgotten: true, expected: &workspaceservicepb.ExecResponse{Output: "ran make", Rerun: true}, creates: 2, waited: []string{"commands/job-1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 			environment.scheduler.attempt = 2
-			environment.server.attached = attached
-			response, err := environment.service.RunExec(asJob(), &workspaceservicepb.ExecRequest{Name: testWorkspace, Command: "make"})
+			environment.server.running, environment.server.forgotten = tc.running, tc.forgotten
+			execRequest := &workspaceservicepb.ExecRequest{Name: testWorkspace, Command: "make"}
+			response, err := environment.service.RunExec(asJob(), execRequest)
 			require.NoError(t, err)
-			grpcrequire.Equal(t, &workspaceservicepb.ExecResponse{Output: "ran make", Rerun: !attached}, response)
+			grpcrequire.Equal(t, tc.expected, response)
+			require.Len(t, environment.server.commands, tc.creates)
+			require.Equal(t, tc.waited, environment.server.waited)
 			require.Empty(t, cmp.Diff([]*workspaceservicepb.ExecMetadata{{Name: testWorkspace, Attempt: 2}}, environment.scheduler.progress, protocmp.Transform()))
 		})
 	}
@@ -250,7 +288,7 @@ func TestRunExecCancelled(t *testing.T) {
 	grpcrequire.Error(t, codes.Canceled, err)
 	environment.server.mutex.Lock()
 	defer environment.server.mutex.Unlock()
-	require.Equal(t, []string{testJob}, environment.server.cancelled)
+	require.Equal(t, []string{"commands/job-1"}, environment.server.cancelled)
 }
 
 func TestRunExecCancelledByDispatcher(t *testing.T) {
@@ -270,7 +308,7 @@ func TestRunExecCancelledByDispatcher(t *testing.T) {
 	grpcrequire.Error(t, codes.Canceled, err)
 	environment.server.mutex.Lock()
 	defer environment.server.mutex.Unlock()
-	require.Equal(t, []string{testJob}, environment.server.cancelled)
+	require.Equal(t, []string{"commands/job-1"}, environment.server.cancelled)
 }
 
 func TestRunExecLostCall(t *testing.T) {

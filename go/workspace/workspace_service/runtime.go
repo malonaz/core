@@ -26,9 +26,9 @@ type runtime struct {
 	// secretsMutex guards secretEnv, the KEY=value env SetSecrets last set.
 	secretsMutex sync.RWMutex
 	secretEnv    []string
-	// commandsMutex guards idToCommand, the commands RunCommand runs or ran under an id.
+	// commandsMutex guards nameToCommand, the commands created with an id that still run.
 	commandsMutex sync.Mutex
-	idToCommand   map[string]*detachedCommand
+	nameToCommand map[string]*runningCommand
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -43,7 +43,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
-	return &runtime{directory: directory, idToCommand: map[string]*detachedCommand{}}, nil
+	return &runtime{directory: directory, nameToCommand: map[string]*runningCommand{}}, nil
 }
 
 func (s *Service) start(context.Context) (func(), error) {

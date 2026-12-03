@@ -25,9 +25,11 @@ _sym_db = _symbol_database.Default()
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
 from google.api import client_pb2 as google_dot_api_dot_client__pb2
+from google.api import field_behavior_pb2 as google_dot_api_dot_field__behavior__pb2
+from google.api import resource_pb2 as google_dot_api_dot_resource__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n<malonaz/workspace/workspace_service/v1/command_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\"x\n\x11RunCommandRequest\x12\n\n\x02id\x18\x01 \x01(\t\x12\x17\n\x07\x63ommand\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x19\n\x11working_directory\x18\x03 \x01(\t\x12#\n\x0ftimeout_seconds\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xd8\x04(\x00\"\\\n\x12RunCommandResponse\x12\x11\n\texit_code\x18\x01 \x01(\x05\x12\x0e\n\x06output\x18\x02 \x01(\t\x12\x11\n\ttimed_out\x18\x03 \x01(\x08\x12\x10\n\x08\x61ttached\x18\x04 \x01(\x08\"+\n\x14\x43\x61ncelCommandRequest\x12\x13\n\x02id\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\"\x17\n\x15\x43\x61ncelCommandResponse2\x8c\x03\n\x0e\x43ommandService\x12\xa8\x01\n\nRunCommand\x12\x39.malonaz.workspace.workspace_service.v1.RunCommandRequest\x1a:.malonaz.workspace.workspace_service.v1.RunCommandResponse\"#\x82\xd3\xe4\x93\x02\x1d\"\x18/v1/workspace:runCommand:\x01*\x12\xb4\x01\n\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a=.malonaz.workspace.workspace_service.v1.CancelCommandResponse\"&\x82\xd3\xe4\x93\x02 \"\x1b/v1/workspace:cancelCommand:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n<malonaz/workspace/workspace_service/v1/command_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\"\x95\x03\n\x07\x43ommand\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x17\n\x07\x63ommand\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x19\n\x11working_directory\x18\x03 \x01(\t\x12#\n\x0ftimeout_seconds\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xd8\x04(\x00\x12I\n\x05state\x18\x05 \x01(\x0e\x32\x35.malonaz.workspace.workspace_service.v1.Command.StateB\x03\xe0\x41\x03\x12\x16\n\texit_code\x18\x06 \x01(\x05\x42\x03\xe0\x41\x03\x12\x13\n\x06output\x18\x07 \x01(\tB\x03\xe0\x41\x03\x12\x16\n\ttimed_out\x18\x08 \x01(\x08\x42\x03\xe0\x41\x03\"C\n\x05State\x12\x15\n\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n\rSTATE_RUNNING\x10\x01\x12\x10\n\x0cSTATE_EXITED\x10\x02:I\xea\x41\x46\n\x1dworkspace.malonaz.com/Command\x12\x12\x63ommands/{command}*\x08\x63ommands2\x07\x63ommand\"\x9b\x01\n\x14\x43reateCommandRequest\x12H\n\x07\x63ommand\x18\x01 \x01(\x0b\x32/.malonaz.workspace.workspace_service.v1.CommandB\x06\xbaH\x03\xc8\x01\x01\x12\x39\n\ncommand_id\x18\x02 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\"O\n\x12WaitCommandRequest\x12\x39\n\x04name\x18\x01 \x01(\tB+\xe0\x41\x02\xfa\x41\x1f\n\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01\"Q\n\x14\x43\x61ncelCommandRequest\x12\x39\n\x04name\x18\x01 \x01(\tB+\xe0\x41\x02\xfa\x41\x1f\n\x1dworkspace.malonaz.com/Command\xbaH\x03\xc8\x01\x01\x32\x98\x04\n\x0e\x43ommandService\x12\x9d\x01\n\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\"\x0c/v1/commands:\x07\x63ommand\x12\xa1\x01\n\x0bWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f\"\x1a/v1/{name=commands/*}:wait:\x01*\x12\xa7\x01\n\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/{name=commands/*}:cancel:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,26 +37,48 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.workspace.workspace
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1'
-  _globals['_RUNCOMMANDREQUEST'].fields_by_name['command']._loaded_options = None
-  _globals['_RUNCOMMANDREQUEST'].fields_by_name['command']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_RUNCOMMANDREQUEST'].fields_by_name['timeout_seconds']._loaded_options = None
-  _globals['_RUNCOMMANDREQUEST'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\007\032\005\030\330\004(\000'
-  _globals['_CANCELCOMMANDREQUEST'].fields_by_name['id']._loaded_options = None
-  _globals['_CANCELCOMMANDREQUEST'].fields_by_name['id']._serialized_options = b'\272H\004r\002\020\001'
+  _globals['_COMMAND'].fields_by_name['name']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['name']._serialized_options = b'\340A\010'
+  _globals['_COMMAND'].fields_by_name['command']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['command']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_COMMAND'].fields_by_name['timeout_seconds']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\007\032\005\030\330\004(\000'
+  _globals['_COMMAND'].fields_by_name['state']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['state']._serialized_options = b'\340A\003'
+  _globals['_COMMAND'].fields_by_name['exit_code']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['exit_code']._serialized_options = b'\340A\003'
+  _globals['_COMMAND'].fields_by_name['output']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['output']._serialized_options = b'\340A\003'
+  _globals['_COMMAND'].fields_by_name['timed_out']._loaded_options = None
+  _globals['_COMMAND'].fields_by_name['timed_out']._serialized_options = b'\340A\003'
+  _globals['_COMMAND']._loaded_options = None
+  _globals['_COMMAND']._serialized_options = b'\352AF\n\035workspace.malonaz.com/Command\022\022commands/{command}*\010commands2\007command'
+  _globals['_CREATECOMMANDREQUEST'].fields_by_name['command']._loaded_options = None
+  _globals['_CREATECOMMANDREQUEST'].fields_by_name['command']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_CREATECOMMANDREQUEST'].fields_by_name['command_id']._loaded_options = None
+  _globals['_CREATECOMMANDREQUEST'].fields_by_name['command_id']._serialized_options = b'\272H\"r\035\020\001\030?2\027^[a-z0-9](-?[a-z0-9])*$\330\001\001'
+  _globals['_WAITCOMMANDREQUEST'].fields_by_name['name']._loaded_options = None
+  _globals['_WAITCOMMANDREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\037\n\035workspace.malonaz.com/Command\272H\003\310\001\001'
+  _globals['_CANCELCOMMANDREQUEST'].fields_by_name['name']._loaded_options = None
+  _globals['_CANCELCOMMANDREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\037\n\035workspace.malonaz.com/Command\272H\003\310\001\001'
   _globals['_COMMANDSERVICE']._loaded_options = None
   _globals['_COMMANDSERVICE']._serialized_options = b'\312A\025workspace.malonaz.com'
-  _globals['_COMMANDSERVICE'].methods_by_name['RunCommand']._loaded_options = None
-  _globals['_COMMANDSERVICE'].methods_by_name['RunCommand']._serialized_options = b'\202\323\344\223\002\035\"\030/v1/workspace:runCommand:\001*'
+  _globals['_COMMANDSERVICE'].methods_by_name['CreateCommand']._loaded_options = None
+  _globals['_COMMANDSERVICE'].methods_by_name['CreateCommand']._serialized_options = b'\202\323\344\223\002\027\"\014/v1/commands:\007command'
+  _globals['_COMMANDSERVICE'].methods_by_name['WaitCommand']._loaded_options = None
+  _globals['_COMMANDSERVICE'].methods_by_name['WaitCommand']._serialized_options = b'\202\323\344\223\002\037\"\032/v1/{name=commands/*}:wait:\001*'
   _globals['_COMMANDSERVICE'].methods_by_name['CancelCommand']._loaded_options = None
-  _globals['_COMMANDSERVICE'].methods_by_name['CancelCommand']._serialized_options = b'\202\323\344\223\002 \"\033/v1/workspace:cancelCommand:\001*'
-  _globals['_RUNCOMMANDREQUEST']._serialized_start=188
-  _globals['_RUNCOMMANDREQUEST']._serialized_end=308
-  _globals['_RUNCOMMANDRESPONSE']._serialized_start=310
-  _globals['_RUNCOMMANDRESPONSE']._serialized_end=402
-  _globals['_CANCELCOMMANDREQUEST']._serialized_start=404
-  _globals['_CANCELCOMMANDREQUEST']._serialized_end=447
-  _globals['_CANCELCOMMANDRESPONSE']._serialized_start=449
-  _globals['_CANCELCOMMANDRESPONSE']._serialized_end=472
-  _globals['_COMMANDSERVICE']._serialized_start=475
-  _globals['_COMMANDSERVICE']._serialized_end=871
+  _globals['_COMMANDSERVICE'].methods_by_name['CancelCommand']._serialized_options = b'\202\323\344\223\002!\"\034/v1/{name=commands/*}:cancel:\001*'
+  _globals['_COMMAND']._serialized_start=249
+  _globals['_COMMAND']._serialized_end=654
+  _globals['_COMMAND_STATE']._serialized_start=512
+  _globals['_COMMAND_STATE']._serialized_end=579
+  _globals['_CREATECOMMANDREQUEST']._serialized_start=657
+  _globals['_CREATECOMMANDREQUEST']._serialized_end=812
+  _globals['_WAITCOMMANDREQUEST']._serialized_start=814
+  _globals['_WAITCOMMANDREQUEST']._serialized_end=893
+  _globals['_CANCELCOMMANDREQUEST']._serialized_start=895
+  _globals['_CANCELCOMMANDREQUEST']._serialized_end=976
+  _globals['_COMMANDSERVICE']._serialized_start=979
+  _globals['_COMMANDSERVICE']._serialized_end=1515
 # @@protoc_insertion_point(module_scope)

@@ -3,6 +3,7 @@ package workspace_gateway
 import (
 	"context"
 	"errors"
+	"path"
 	"time"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
@@ -73,13 +74,7 @@ func (s *Service) RunExec(ctx context.Context, request *workspaceservicepb.ExecR
 	defer closeClient()
 	go s.watchCancellation(runCtx, cancel, client, jobName, request.GetName(), attempt)
 
-	runCommandRequest := &workspaceservicepb.RunCommandRequest{
-		Id:               jobName,
-		Command:          request.GetCommand(),
-		WorkingDirectory: request.GetWorkingDirectory(),
-		TimeoutSeconds:   request.GetTimeoutSeconds(),
-	}
-	runCommandResponse, err := client.RunCommand(runCtx, runCommandRequest)
+	command, attached, err := runCommand(runCtx, client, jobName, request)
 	if err != nil {
 		// The dispatcher cancels the call once the job left RUNNING, which can beat watchCancellation to it.
 		if ctx.Err() != nil {
@@ -90,12 +85,42 @@ func (s *Service) RunExec(ctx context.Context, request *workspaceservicepb.ExecR
 		return nil, status.FromError(err, "running command").Err()
 	}
 	return &workspaceservicepb.ExecResponse{
-		ExitCode: runCommandResponse.GetExitCode(),
-		Output:   runCommandResponse.GetOutput(),
-		TimedOut: runCommandResponse.GetTimedOut(),
+		ExitCode: command.GetExitCode(),
+		Output:   command.GetOutput(),
+		TimedOut: command.GetTimedOut(),
 		// A later attempt that did not reattach started the command anew.
-		Rerun: attempt > 1 && !runCommandResponse.GetAttached(),
+		Rerun: attempt > 1 && !attached,
 	}, nil
+}
+
+// runCommand runs an attempt's command on the pod under its job's id, reattaching to the command an earlier attempt
+// started while it still runs. It reports whether it reattached.
+func runCommand(ctx context.Context, client workspaceservicepb.CommandServiceClient, jobName string, request *workspaceservicepb.ExecRequest) (*workspaceservicepb.Command, bool, error) {
+	createCommandRequest := &workspaceservicepb.CreateCommandRequest{
+		CommandId: path.Base(jobName),
+		Command: &workspaceservicepb.Command{
+			Command:          request.GetCommand(),
+			WorkingDirectory: request.GetWorkingDirectory(),
+			TimeoutSeconds:   request.GetTimeoutSeconds(),
+		},
+	}
+	command, err := client.CreateCommand(ctx, createCommandRequest)
+	if !status.HasCode(err, codes.AlreadyExists) {
+		return command, false, err
+	}
+	waitCommandRequest := &workspaceservicepb.WaitCommandRequest{Name: commandName(jobName)}
+	command, err = client.WaitCommand(ctx, waitCommandRequest)
+	if !status.HasCode(err, codes.NotFound) {
+		return command, true, err
+	}
+	// It exited between the two calls and the pod forgot its outcome: run it again.
+	command, err = client.CreateCommand(ctx, createCommandRequest)
+	return command, false, err
+}
+
+// commandName is the name of the pod's command running a job's attempts.
+func commandName(jobName string) string {
+	return "commands/" + path.Base(jobName)
 }
 
 // reportExecProgress records the attempt's metadata on its job and returns the attempt. It fails
@@ -145,8 +170,8 @@ func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceserv
 		s.log.WarnContext(ctx, "reporting exec progress", "job", jobName, "error", err)
 		return false
 	}
-	cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Id: jobName}
-	if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil {
+	cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Name: commandName(jobName)}
+	if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil && !status.HasCode(err, codes.NotFound) {
 		s.log.WarnContext(ctx, "cancelling command", "job", jobName, "error", err)
 	}
 	return true

@@ -5,6 +5,8 @@ package malonaz.workspace.workspace_service.v1;
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
@@ -13,32 +15,67 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_servic
 service CommandService {
   option (google.api.default_host) = "workspace.malonaz.com";
 
-  // Run a bash command and return its outcome once it exits. A command with
-  // an id runs detached from the call: a call naming an id the pod runs or
-  // ran recently waits for that command instead of starting another, so a
-  // caller that lost its call reattaches. Only its timeout or CancelCommand
-  // kills it. A command without an id is killed when its call ends.
-  rpc RunCommand(RunCommandRequest) returns (RunCommandResponse) {
+  // Run a bash command and return it once it exited. A command created with
+  // an id runs detached from the call: only its timeout or CancelCommand kills
+  // it, and while it runs a create with the same id fails ALREADY_EXISTS, so a
+  // caller that lost its call reattaches with WaitCommand. The pod forgets a
+  // command once it exited. A command without an id has no name and is
+  // killed when its call ends.
+  //
+  // See: https://google.aip.dev/133 (Standard methods: Create).
+  rpc CreateCommand(CreateCommandRequest) returns (Command) {
     option (google.api.http) = {
-      post: "/v1/workspace:runCommand"
+      post: "/v1/commands"
+      body: "command"
+    };
+  }
+
+  // Wait for a running command to exit and return it. NOT_FOUND when the pod
+  // runs no command by that name, including one that already exited.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc WaitCommand(WaitCommandRequest) returns (Command) {
+    option (google.api.http) = {
+      post: "/v1/{name=commands/*}:wait"
       body: "*"
     };
   }
 
-  // Kill a command started with an id, and every process it started. A no-op
-  // for an id the pod does not run.
-  rpc CancelCommand(CancelCommandRequest) returns (CancelCommandResponse) {
+  // Cancel a running command: kill it and every process it started, and
+  // return it as it is then. NOT_FOUND when the pod runs no command by that
+  // name.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc CancelCommand(CancelCommandRequest) returns (Command) {
     option (google.api.http) = {
-      post: "/v1/workspace:cancelCommand"
+      post: "/v1/{name=commands/*}:cancel"
       body: "*"
     };
   }
 }
 
-// Request message for CommandService.RunCommand.
-message RunCommandRequest {
-  // The command's id, e.g. the operation running it. Empty runs it bound to the call.
-  string id = 1;
+// A bash command run in the workspace's pod.
+message Command {
+  option (google.api.resource) = {
+    type: "workspace.malonaz.com/Command"
+    pattern: "commands/{command}"
+    singular: "command"
+    plural: "commands"
+  };
+
+  // The state of a command.
+  enum State {
+    // Unspecified.
+    STATE_UNSPECIFIED = 0;
+    // The command runs.
+    STATE_RUNNING = 1;
+    // The command exited, timed out or was killed.
+    STATE_EXITED = 2;
+  }
+
+  // The resource name of the command.
+  // Format: commands/{command}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // The bash command to run.
   string command = 2 [(buf.validate.field).required = true];
@@ -51,29 +88,59 @@ message RunCommandRequest {
     gte: 0
     lte: 600
   }];
-}
 
-// Response message for CommandService.RunCommand.
-message RunCommandResponse {
-  // The command's exit code. -1 when it was killed.
-  int32 exit_code = 1;
+  // The state of the command.
+  State state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The command's combined stdout and stderr, keeping its head and tail when
-  // long, with a marker naming the file that holds the full output.
-  string output = 2;
+  // The command's exit code once it exited. -1 when it was killed.
+  int32 exit_code = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The command's combined stdout and stderr once it exited, keeping its head
+  // and tail when long, with a marker naming the file that holds the full output.
+  string output = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // If true, the command timed out and was killed.
-  bool timed_out = 3;
+  bool timed_out = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
 
-  // If true, the call attached to a command an earlier call with its id started.
-  bool attached = 4;
+// Request message for CommandService.CreateCommand.
+message CreateCommandRequest {
+  // The command to run.
+  Command command = 1 [(buf.validate.field).required = true];
+
+  // The ID to use for the command, which will become the final component of
+  // its resource name, e.g. the id of the operation running it. Empty runs it
+  // bound to the call.
+  // This value should be 1-63 characters, and valid characters
+  // are /[a-z][0-9]-/.
+  string command_id = 2 [
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// Request message for CommandService.WaitCommand.
+message WaitCommandRequest {
+  // The resource name of the command to wait for.
+  // Format: commands/{command}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Command",
+    (buf.validate.field).required = true
+  ];
 }
 
 // Request message for CommandService.CancelCommand.
 message CancelCommandRequest {
-  // The id the command was started with.
-  string id = 1 [(buf.validate.field).string.min_len = 1];
+  // The resource name of the command to cancel.
+  // Format: commands/{command}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Command",
+    (buf.validate.field).required = true
+  ];
 }
-
-// Response message for CommandService.CancelCommand.
-message CancelCommandResponse {}
