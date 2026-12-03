@@ -18,6 +18,7 @@ go_library(
         "//third_party/go:github.com__jackc__pgx__v5__pgconn",
         "//third_party/go:github.com__jackc__pgx__v5__pgtype",
         "//third_party/go:github.com__jackc__pgx__v5__pgxpool",
+        "//third_party/go:github.com__jackc__pgxlisten",
         "//third_party/proto:google__type__date",
     ],
 )

@@ -44,6 +44,7 @@ require (
 	github.com/improbable-eng/grpc-web v0.15.0
 	github.com/jackc/pgerrcode v0.0.0-20250907135507-afb5586c32a6
 	github.com/jackc/pgx/v5 v5.7.6
+	github.com/jackc/pgxlisten v0.0.0-20250802141604-12b92425684c
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/karminski/streaming-json-go v0.0.4
 	github.com/klauspost/compress v1.18.3

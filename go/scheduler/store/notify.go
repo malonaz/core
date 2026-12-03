@@ -17,7 +17,7 @@ const (
 )
 
 // Listen calls onNotification with each notification on the channels until
-// ctx ends or the connection fails; see postgres.Client.Listen.
+// ctx ends, reconnecting after a failure; see postgres.Client.Listen.
 func (s *Store) Listen(ctx context.Context, channels []string, onListen func(), onNotification func(*pgconn.Notification)) error {
 	return s.client.Listen(ctx, channels, onListen, onNotification)
 }

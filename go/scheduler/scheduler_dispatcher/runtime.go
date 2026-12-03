@@ -105,9 +105,9 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	}, nil
 }
 
-// listen wakes the claim loop on every claimable notification until the
-// connection fails. A burst folds into one scan: wakes queue at most one pass.
-// Notifications missed while not listening are caught up by a scan.
+// listen wakes the claim loop on every claimable notification until ctx ends.
+// A burst folds into one scan: wakes queue at most one pass. Notifications
+// missed while not listening are caught up by a scan on every (re)connect.
 func (s *Service) listen(ctx context.Context) error {
 	return s.schedulerPostgresStore.Listen(ctx, []string{store.JobClaimableChannel}, s.wakeClaim, func(*pgconn.Notification) { s.wakeClaim() })
 }

@@ -75,8 +75,8 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	}, nil
 }
 
-// listen wakes the waiters of each job notified done until the connection
-// fails. Every waiter is woken once listening, to catch up on what was missed.
+// listen wakes the waiters of each job notified done until ctx ends. Every
+// waiter is woken on each (re)connect, to catch up on what was missed.
 func (s *Service) listen(ctx context.Context) error {
 	return s.schedulerPostgresStore.Listen(ctx, []string{store.JobDoneChannel}, func() { s.wakeWaiters("") }, func(notification *pgconn.Notification) {
 		s.wakeWaiters(notification.Payload)
