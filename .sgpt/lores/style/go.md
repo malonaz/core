@@ -1,6 +1,6 @@
 ---
 title: Go style guide (core)
-description: 'Go style guide and preferred core libraries: gRPC errors, pbutil marshaling, field masks, AIP pagination, errgroup, resource names, grpc ServerOpts/ClientOpts and Listen.'
+description: 'Go style guide, reviewing failure paths, and preferred core libraries: gRPC errors, pbutil marshaling, field masks, AIP pagination, errgroup, resource names, grpc ServerOpts/ClientOpts and Listen.'
 labels:
     lang: go
     repo: core
@@ -48,6 +48,13 @@ if err != nil {
 listChatsResponse, err := s.chatServiceClient.ListChats(ctx, listChatsRequest)
 if err != nil {}
 ```
+
+### Failure paths
+Review how a change fails, not only how it works. For every fallible call added to an existing path:
+- **Find every caller** of the function it lands in, and compare each one's outcome before and after: anything that used to succeed and now fails needs a reason. A cleanup (purge, delete, remove) should still clean up when a side read fails.
+- **Decide whether the failure is worth failing for.** A reporting-only value (usage, metrics, a count) is logged and left zero; it never blocks the operation it rides on. Don't copy the surrounding `return status.Errorf(codes.Internal, ...)` by reflex.
+- **Read the contract of each helper you rely on**, nil and zero results especially (one nil can mean several things), rather than assuming it.
+- **Make fakes able to fail** (an error field on the fake) and test each new failure path. A fake that always succeeds tests only the happy path.
 
 ---
 

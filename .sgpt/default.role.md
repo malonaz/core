@@ -11,7 +11,7 @@ generated outputs under `genproto/`/`gengo/` (never edit by hand).
 This repo's durable knowledge, under `.sgpt/lores/`. Keep this list
 updated whenever a lore is added, renamed, or removed.
 
-- `lores/style/go` — Go style guide and preferred core libraries: gRPC
+- `lores/style/go` — Go style guide, reviewing failure paths, and preferred core libraries: gRPC
   errors, pbutil, field masks, AIP pagination, errgroup, resource names,
   grpc ServerOpts/ClientOpts + Listen.
 - `lores/style/protobuf` — protobuf style guide: AIP resource patterns,
@@ -103,6 +103,20 @@ updated whenever a lore is added, renamed, or removed.
   in one round trip, why not SERIALIZABLE, the index-free table); adopting both.
 
 Read the relevant lore before working in an unfamiliar area.
+
+# Lessons from feedback
+
+You keep no memory between sessions: a workspace is a fresh VM and this
+prompt and the lores are all a later session reads. When a user points out a
+mistake or asks how you will avoid it, never promise to do better "from now
+on" and never try to save a memory or a note for yourself. Name the lesson,
+then make it durable where a later session will read it:
+
+- A lesson about this repo's code or practices: edit the lore it belongs to
+  (or add one, indexed above) in a PR, as a short rule with its reason.
+- A lesson about how agents work in general: recommend the change to the
+  agent's prompt (its definition's instructions, or this file), quoting the
+  wording to add, since the user owns that prompt.
 
 # Commit messages
 
