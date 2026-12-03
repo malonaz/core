@@ -3,6 +3,7 @@ syntax = "proto3";
 package malonaz.workspace.node_service.v1;
 
 import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
@@ -21,11 +22,23 @@ service NodeService {
   // since its last snapshot and return the snapshot with its size and paths
   // filled in. Idempotent: a request repeating a `request_id` returns the
   // first one's snapshot.
-  rpc SnapshotFilesystem(SnapshotFilesystemRequest) returns (malonaz.workspace.v1.Snapshot);
+  rpc SnapshotFilesystem(SnapshotFilesystemRequest) returns (malonaz.workspace.v1.Snapshot) {
+    option (google.api.http) = {
+      post: "/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}"
+      body: "*"
+    };
+    option (google.api.method_signature) = "snapshot";
+  }
 
   // Delete a filesystem's history from object storage and its files from
   // this node. Idempotent: deleting a filesystem with neither is not an error.
-  rpc PurgeFilesystem(PurgeFilesystemRequest) returns (google.protobuf.Empty);
+  rpc PurgeFilesystem(PurgeFilesystemRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/{filesystem=organizations/*/users/*/filesystems/*}:purge"
+      body: "*"
+    };
+    option (google.api.method_signature) = "filesystem";
+  }
 
   // Measure a SHARED filesystem's directory on the network filesystem, as
   // `du` would: allocated blocks, hard links counted once, symlinks not
