@@ -11,6 +11,7 @@ package v1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
+	_ "github.com/malonaz/core/genproto/ai/v1"
 	_ "github.com/malonaz/core/genproto/codegen/scheduler/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -35,7 +36,7 @@ type ExecRequest struct {
 	WorkingDirectory string `protobuf:"bytes,2,opt,name=working_directory,json=workingDirectory,proto3" json:"working_directory,omitempty"`
 	// Seconds before the command is killed. Defaults to 120, at most 600.
 	TimeoutSeconds int32 `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
-	// The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+	// The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
 	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	// A unique identifier for this request. Must be a UUID. Repeating a request
@@ -134,7 +135,7 @@ type ExecRequest_builder struct {
 	WorkingDirectory string
 	// Seconds before the command is killed. Defaults to 120, at most 600.
 	TimeoutSeconds int32
-	// The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+	// The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
 	Name string
 	// A unique identifier for this request. Must be a UUID. Repeating a request
@@ -350,14 +351,14 @@ var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoref
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xf7\x01\n" +
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xfd\x01\n" +
 	"\vExecRequest\x12 \n" +
 	"\acommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
 	"\x11working_directory\x18\x02 \x01(\tR\x10workingDirectory\x123\n" +
 	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\x128\n" +
-	"\x04name\x18\x04 \x01(\tB$\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/WorkspaceR\x04name\x12*\n" +
+	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\x12>\n" +
+	"\x04name\x18\x04 \x01(\tB*\xfaA!\n" +
+	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12*\n" +
 	"\n" +
 	"request_id\x18\x05 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"v\n" +
 	"\fExecResponse\x12\x1b\n" +

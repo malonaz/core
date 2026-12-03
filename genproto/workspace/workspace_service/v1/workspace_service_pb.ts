@@ -10,6 +10,7 @@ import { file_google_api_client } from "../../../../google/api/client_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
 import type { OperationSchema } from "../../../../google/longrunning/operations_pb";
 import { file_google_longrunning_operations } from "../../../../google/longrunning/operations_pb";
+import { file_malonaz_ai_v1_options } from "../../../ai/v1/options_pb";
 import { file_malonaz_codegen_scheduler_v1_scheduler } from "../../../codegen/scheduler/v1/scheduler_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -17,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/workspace_service.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_workspace_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiuwEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGNgEKAASMgoEbmFtZRgEIAEoCUIk+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCItCgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFMt4BChBXb3Jrc3BhY2VTZXJ2aWNlEq8BCgRFeGVjEjMubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuRXhlY1JlcXVlc3QaHS5nb29nbGUubG9uZ3J1bm5pbmcuT3BlcmF0aW9uIlPKQRwKDEV4ZWNSZXNwb25zZRIMRXhlY01ldGFkYXRhws8kEwoRCgMIhAcQAyoCDgoyBAiAowWC0+STAhciEi92MS93b3Jrc3BhY2U6ZXhlYzoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_codegen_scheduler_v1_scheduler]);
+  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGNgEKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCItCgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFMt4BChBXb3Jrc3BhY2VTZXJ2aWNlEq8BCgRFeGVjEjMubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuRXhlY1JlcXVlc3QaHS5nb29nbGUubG9uZ3J1bm5pbmcuT3BlcmF0aW9uIlPKQRwKDEV4ZWNSZXNwb25zZRIMRXhlY01ldGFkYXRhws8kEwoRCgMIhAcQAyoCDgoyBAiAowWC0+STAhciEi92MS93b3Jrc3BhY2U6ZXhlYzoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
 
 /**
  * Request message for WorkspaceService.Exec.
@@ -47,7 +48,7 @@ export type ExecRequest = Message<"malonaz.workspace.workspace_service.v1.ExecRe
   timeoutSeconds: number;
 
   /**
-   * The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+   * The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
    *
    * @generated from field: string name = 4;
@@ -91,7 +92,7 @@ export type ExecRequestValid = Message<"malonaz.workspace.workspace_service.v1.E
   timeoutSeconds: number;
 
   /**
-   * The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+   * The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
    *
    * @generated from field: string name = 4;

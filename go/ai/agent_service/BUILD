@@ -128,6 +128,7 @@ go_test(
         "//go/certs",
         "//go/grpc",
         "//go/grpc/middleware",
+        "//go/grpc/require",
         "//go/grpc/status",
         "//go/health",
         "//go/pbutil",

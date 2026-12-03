@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package malonaz.ai.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/v1";
+
+extend google.protobuf.FieldOptions {
+  // Options for a request field when its method is offered as a tool.
+  ToolFieldOptions tool_field = 76001;
+}
+
+// Options for a request field when its method is offered as a tool.
+message ToolFieldOptions {
+  // Leave this field out of the tool's schema: the tool's target sets it, never the model.
+  bool exclude = 1;
+}

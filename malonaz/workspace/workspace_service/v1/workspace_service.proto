@@ -7,6 +7,7 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/resource.proto";
 import "google/longrunning/operations.proto";
+import "malonaz/ai/v1/options.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
@@ -86,9 +87,12 @@ message ExecRequest {
     lte: 600
   }];
 
-  // The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+  // The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-  string name = 4 [(google.api.resource_reference).type = "workspace.malonaz.com/Workspace"];
+  string name = 4 [
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
+    (malonaz.ai.v1.tool_field).exclude = true
+  ];
 
   // A unique identifier for this request. Must be a UUID. Repeating a request
   // with the same ID returns the operation it started instead of starting another.

@@ -14,6 +14,7 @@ import google.api.annotations_pb2
 import google.api.client_pb2
 import google.api.resource_pb2
 import google.longrunning.operations_pb2
+import malonaz.ai.v1.options_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 

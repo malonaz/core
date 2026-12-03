@@ -10,6 +10,7 @@ go_library(
     ],
     visibility = ["//..."],
     deps = [
+        "//malonaz/ai/v1",
         "//malonaz/codegen/scheduler/v1",
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",

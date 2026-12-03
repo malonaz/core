@@ -14,6 +14,7 @@ go_library(
         "metrics.pb.go",
         "model.pb.go",
         "model_aip.pb.go",
+        "options.pb.go",
         "stats.pb.go",
         "tool.pb.go",
         "voice.pb.go",

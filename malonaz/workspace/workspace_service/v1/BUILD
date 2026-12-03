@@ -21,6 +21,7 @@ grpc_library(
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],
     deps = [
+        "//malonaz/ai/v1",
         "//malonaz/codegen/scheduler/v1",
         "//third_party/proto:google__api__annotations",
         "//third_party/proto:google__longrunning__operations",
