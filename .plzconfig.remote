@@ -1,0 +1,17 @@
+; Remote execution on staging-onikisu's NativeLink, over the VPN or from an agent workspace:
+; `plz build -p --profile remote //...`. Mirrors onikisu's .plzconfig.remote, which deploys the cluster.
+[remote]
+url = build.staging.gethearth.com:50051
+; Most actions are tiny, so round trips, not the workers, bound a build: queue the rest at the scheduler.
+numexecutors = 128
+timeout = 2m
+; TLS ends at the scheduler's NLB, with the *.staging.gethearth.com certificate.
+secure = true
+; plz sends output symlinks' empty digests to FindMissingBlobs when verifying, which NativeLink rejects.
+verifyoutputs = false
+; plz caches remote results locally and trusts them over the server, so expire them.
+cacheduration = 1h
+
+; Every [buildenv] variable keys every remote action: keep it in step with onikisu's.
+[buildenv]
+remote-cache-epoch = 1
