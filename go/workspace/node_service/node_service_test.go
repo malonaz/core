@@ -502,8 +502,12 @@ func TestQuotas(t *testing.T) {
 	}
 }
 
-func TestQuotaStructsMatchKernel(t *testing.T) {
+// TestQuotaABIMatchesKernel checks the structs and derived requests against the values the
+// kernel headers expand to on amd64.
+func TestQuotaABIMatchesKernel(t *testing.T) {
 	require.Equal(t, [2]uintptr{28, 112}, [2]uintptr{unsafe.Sizeof(fsxattr{}), unsafe.Sizeof(diskQuota{})})
+	expected := [4]uintptr{0x801c581f, 0x401c5820, 0x580302, 0x580402}
+	require.Equal(t, expected, [4]uintptr{fsIocFSGetXattr, fsIocFSSetXattr, quotaCommand(xqmGetQuota), quotaCommand(xqmSetLimits)})
 }
 
 func TestSnapshotWithoutCopy(t *testing.T) {

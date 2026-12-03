@@ -22,19 +22,43 @@ const (
 	maxProjectAttempts = 8
 )
 
-// The kernel's XFS quota and fsxattr ABI (linux/dqblk_xfs.h, linux/fs.h), absent from x/sys/unix.
+// The kernel's fsxattr and XFS quota ABI, which x/sys/unix lacks. Values cite their headers.
 const (
-	fsIocFSGetXattr      = 0x801c581f // _IOR('X', 31, struct fsxattr)
-	fsIocFSSetXattr      = 0x401c5820 // _IOW('X', 32, struct fsxattr)
-	fsXflagProjinherit   = 0x200
-	projectQuota         = 2      // PRJQUOTA
-	quotaGetXFS          = 0x5803 // Q_XGETQUOTA
-	quotaSetXFSLimits    = 0x5804 // Q_XSETQLIM
-	diskQuotaVersion     = 1      // FS_DQUOT_VERSION
-	diskQuotaFlagProject = 2      // FS_PROJ_QUOTA
-	// FS_DQ_ISOFT | FS_DQ_IHARD | FS_DQ_BSOFT | FS_DQ_BHARD.
-	diskQuotaLimitsMask = 1 | 2 | 4 | 8
+	// FS_XFLAG_PROJINHERIT (linux/fs.h).
+	fsXflagProjinherit = 0x200
+	// PRJQUOTA (linux/quota.h).
+	projectQuota = 2
+	// Q_XGETQUOTA and Q_XSETQLIM are XQM_CMD(3) and XQM_CMD(4) (linux/dqblk_xfs.h).
+	xqmGetQuota  = 3
+	xqmSetLimits = 4
+	// FS_DQUOT_VERSION, FS_PROJ_QUOTA and FS_DQ_{ISOFT,IHARD,BSOFT,BHARD} (linux/dqblk_xfs.h).
+	diskQuotaVersion     = 1
+	diskQuotaFlagProject = 2
+	diskQuotaLimitsMask  = 1 | 2 | 4 | 8
 )
+
+// FS_IOC_FSGETXATTR and FS_IOC_FSSETXATTR are _IOR('X', 31, struct fsxattr) and
+// _IOW('X', 32, struct fsxattr) (linux/fs.h).
+var (
+	fsIocFSGetXattr = ioctlRequest(ioctlRead, 'X', 31, unsafe.Sizeof(fsxattr{}))
+	fsIocFSSetXattr = ioctlRequest(ioctlWrite, 'X', 32, unsafe.Sizeof(fsxattr{}))
+)
+
+// _IOC_WRITE and _IOC_READ (asm-generic/ioctl.h).
+const (
+	ioctlWrite = 1
+	ioctlRead  = 2
+)
+
+// ioctlRequest is _IOC(direction, kind, number, size) (asm-generic/ioctl.h).
+func ioctlRequest(direction, kind, number, size uintptr) uintptr {
+	return direction<<30 | size<<16 | kind<<8 | number
+}
+
+// quotaCommand is QCMD(XQM_CMD(command), PRJQUOTA) (linux/quota.h, linux/dqblk_xfs.h).
+func quotaCommand(command uintptr) uintptr {
+	return ('X'<<8+command)<<8 | projectQuota
+}
 
 // fsxattr is the kernel's struct fsxattr.
 type fsxattr struct {
@@ -148,7 +172,7 @@ func (x *xfsQuotas) SetLimit(project uint32, quotaBytes int64) error {
 		blockHardLimit: uint64((quotaBytes + basicBlockBytes - 1) / basicBlockBytes),
 		inodeHardLimit: uint64(quotaBytes / inodeBytes),
 	}
-	if err := x.quotactl(quotaSetXFSLimits, project, diskQuota); err != nil {
+	if err := x.quotactl(xqmSetLimits, project, diskQuota); err != nil {
 		return fmt.Errorf("setting limits of project %d: %w", project, err)
 	}
 	return nil
@@ -157,7 +181,7 @@ func (x *xfsQuotas) SetLimit(project uint32, quotaBytes int64) error {
 // Usage implements quotas.
 func (x *xfsQuotas) Usage(project uint32) (quotaUsage, error) {
 	diskQuota := &diskQuota{}
-	if err := x.quotactl(quotaGetXFS, project, diskQuota); err != nil {
+	if err := x.quotactl(xqmGetQuota, project, diskQuota); err != nil {
 		if errors.Is(err, unix.ENOENT) {
 			return quotaUsage{}, nil
 		}
@@ -166,10 +190,8 @@ func (x *xfsQuotas) Usage(project uint32) (quotaUsage, error) {
 	return quotaUsage{Bytes: int64(diskQuota.blockCount) * basicBlockBytes, Inodes: int64(diskQuota.inodeCount)}, nil
 }
 
-func (x *xfsQuotas) quotactl(command int, project uint32, diskQuota *diskQuota) error {
-	// QCMD(command, PRJQUOTA).
-	quotaCommand := uintptr(command<<8 | projectQuota)
-	_, _, errno := unix.Syscall6(unix.SYS_QUOTACTL_FD, x.disk.Fd(), quotaCommand, uintptr(project), uintptr(unsafe.Pointer(diskQuota)), 0, 0)
+func (x *xfsQuotas) quotactl(command uintptr, project uint32, diskQuota *diskQuota) error {
+	_, _, errno := unix.Syscall6(unix.SYS_QUOTACTL_FD, x.disk.Fd(), quotaCommand(command), uintptr(project), uintptr(unsafe.Pointer(diskQuota)), 0, 0)
 	if errno != 0 {
 		return errno
 	}
