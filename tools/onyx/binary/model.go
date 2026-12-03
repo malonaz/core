@@ -34,7 +34,9 @@ type Binary struct {
 	Components []*Component
 	// Whether the binary runs go/authentication/v2's interceptor, then on every gRPC server.
 	Authentication bool
-	Nats           bool
+	// The RateLimitService client of go/ratelimit's interceptor, set when a gRPC server lists it.
+	RateLimit *GRPCClient
+	Nats      bool
 }
 
 // Server is one server of the binary.
@@ -51,6 +53,24 @@ type Server struct {
 	SchedulerClient    *GRPCClient
 	// The account its google.longrunning.Operations carries calls to the scheduler as, with authentication.
 	OperationsAccount string
+	// The binary's RateLimitService client, set exactly when it lists INTERCEPTOR_RATE_LIMIT.
+	RateLimitClient *GRPCClient
+}
+
+// grpcClients are the gRPC clients its services and interceptors call.
+func (s *Server) grpcClients() []*GRPCClient {
+	var clients []*GRPCClient
+	for _, service := range s.Services {
+		for _, dep := range service.Dependencies {
+			if dep.GRPCClient != nil {
+				clients = append(clients, dep.GRPCClient)
+			}
+		}
+	}
+	if s.RateLimitClient != nil {
+		clients = append(clients, s.RateLimitClient)
+	}
+	return clients
 }
 
 // Registration is a gRPC service registered on a grpc server.
@@ -101,11 +121,9 @@ type Dependency struct {
 	Nats       bool
 }
 
-// GRPCClient is a distinct gRPC dependency of the binary.
+// GRPCClient is a distinct gRPC dependency of the binary, identified by its service's full name and its own name.
 type GRPCClient struct {
 	*manifest.GRPCService
-	Proto manifest.Label
-	key   string
 	// The server of this binary serving it, else nil: the client is remote.
 	Server *Server
 	// Declared remote: dialled through its flags even when this binary serves it.
@@ -166,21 +184,34 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 	}
 	l.binary.Listeners = listeners
 
-	// Which server serves which gRPC service: the first one wins.
+	// Which server serves which gRPC service, by full name: the first one wins.
 	served := map[string]*Server{}
 	var servers []*Server
 	for _, s := range m.GetServers() {
 		server := &Server{Server: s}
 		servers = append(servers, server)
-		if grpc := s.GetGrpc(); grpc != nil {
-			if slices.Contains(grpc.GetInterceptors(), onyxpb.Interceptor_INTERCEPTOR_AUTHENTICATION) {
-				l.binary.Authentication = true
+		grpc := s.GetGrpc()
+		if grpc == nil {
+			continue
+		}
+		if slices.Contains(grpc.GetInterceptors(), onyxpb.Interceptor_INTERCEPTOR_AUTHENTICATION) {
+			l.binary.Authentication = true
+		}
+		if err := checkRateLimitAfterAuthentication(s); err != nil {
+			return nil, err
+		}
+		for _, svc := range grpc.GetServices() {
+			proto, err := manifest.ParseLabel(svc.GetProto())
+			if err != nil {
+				return nil, fmt.Errorf("server %s: %w", s.GetName(), err)
 			}
-			for _, svc := range grpc.GetServices() {
-				key := grpcKey(svc.GetProto(), svc.GetService())
-				if _, ok := served[key]; !ok {
-					served[key] = server
-				}
+			resolved, err := manifest.ResolveGRPCService(proto, svc.GetService(), l.goImportPath)
+			if err != nil {
+				return nil, fmt.Errorf("server %s: %w", s.GetName(), err)
+			}
+			server.GRPC = append(server.GRPC, &Registration{Server_Grpc_Service: svc, GRPC: resolved})
+			if _, ok := served[resolved.FullName]; !ok {
+				served[resolved.FullName] = server
 			}
 		}
 	}
@@ -193,28 +224,28 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 
 	for _, server := range servers {
 		var manifests []struct {
-			label string
-			grpc  *onyxpb.Server_Grpc_Service
+			label        string
+			registration *Registration
 		}
 		switch kind := server.GetKind().(type) {
 		case *onyxpb.Server_Grpc_:
-			for _, svc := range kind.Grpc.GetServices() {
+			for _, registration := range server.GRPC {
 				manifests = append(manifests, struct {
-					label string
-					grpc  *onyxpb.Server_Grpc_Service
-				}{svc.GetManifest(), svc})
+					label        string
+					registration *Registration
+				}{registration.GetManifest(), registration})
 			}
 		case *onyxpb.Server_Http_:
 			for _, svc := range kind.Http.GetServices() {
 				manifests = append(manifests, struct {
-					label string
-					grpc  *onyxpb.Server_Grpc_Service
+					label        string
+					registration *Registration
 				}{svc.GetManifest(), nil})
 			}
 		case *onyxpb.Server_Processor_:
 			manifests = append(manifests, struct {
-				label string
-				grpc  *onyxpb.Server_Grpc_Service
+				label        string
+				registration *Registration
 			}{kind.Processor.GetManifest(), nil})
 		case *onyxpb.Server_GrpcWebProxy_:
 		default:
@@ -229,19 +260,12 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 				server.Services = append(server.Services, service)
 				service.Servers = append(service.Servers, server)
 			}
-			if entry.grpc != nil {
-				proto, err := manifest.ParseLabel(entry.grpc.GetProto())
-				if err != nil {
-					return nil, err
-				}
-				grpc, err := manifest.ResolveGRPCService(proto, entry.grpc.GetService(), l.goImportPath)
-				if err != nil {
-					return nil, fmt.Errorf("server %s: %w", server.GetName(), err)
-				}
-				server.GRPC = append(server.GRPC, &Registration{Server_Grpc_Service: entry.grpc, Service: service, GRPC: grpc})
+			if entry.registration != nil {
+				entry.registration.Service = service
 			}
 		}
 	}
+	l.resolveRateLimit(servers, served)
 	if err := l.resolveLongrunning(servers); err != nil {
 		return nil, err
 	}
@@ -252,7 +276,7 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 			continue
 		}
 		for _, registration := range client.Server.GRPC {
-			if grpcKey(registration.GetProto(), registration.GetService()) == client.key {
+			if registration.GRPC.FullName == client.FullName {
 				client.Service = registration.Service
 			}
 		}
@@ -278,6 +302,39 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 
 // schedulerServiceFullName is the scheduler running long-running operations.
 const schedulerServiceFullName = "malonaz.scheduler.scheduler_service.v1.SchedulerService"
+
+// rateLimitService is what go/ratelimit's interceptor calls. It is core's own, so it is known by its full name
+// rather than by the label a host gives its proto library.
+var rateLimitService = manifest.GRPCService{
+	Name:         "rate-limit-service",
+	GoName:       "RateLimitService",
+	FullName:     "malonaz.ratelimit.ratelimit_service.v1.RateLimitService",
+	GoImportPath: "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1",
+}
+
+// resolveRateLimit gives the servers listing the rate limit interceptor the binary's RateLimitService client: the
+// first grpc_client on it a service declares, else its own, in-process when the binary serves the service.
+func (l *loader) resolveRateLimit(servers []*Server, served map[string]*Server) {
+	for _, server := range servers {
+		if !slices.Contains(server.GetGrpc().GetInterceptors(), onyxpb.Interceptor_INTERCEPTOR_RATE_LIMIT) {
+			continue
+		}
+		if l.binary.RateLimit == nil {
+			l.binary.RateLimit = l.rateLimitClient(served)
+		}
+		server.RateLimitClient = l.binary.RateLimit
+	}
+}
+
+func (l *loader) rateLimitClient(served map[string]*Server) *GRPCClient {
+	for _, client := range l.binary.GRPCClients {
+		if client.FullName == rateLimitService.FullName {
+			return client
+		}
+	}
+	grpc := rateLimitService
+	return l.grpcClient(&grpc, false, served)
+}
 
 // resolveLongrunning collects the long-running methods each grpc server exposes and the scheduler
 // client their Operations servers read them through. A method's service holds such a client to
@@ -360,12 +417,15 @@ func checkAuthenticationOnEveryServer(servers []*onyxpb.Server) error {
 	return nil
 }
 
-func grpcKey(proto, service string) string {
-	label, err := manifest.ParseLabel(proto)
-	if err != nil {
-		return proto + ":" + service
+// checkRateLimitAfterAuthentication rejects a server whose rate limit interceptor would run before the authentication
+// interceptor puts the session it reads on the call.
+func checkRateLimitAfterAuthentication(server *onyxpb.Server) error {
+	interceptors := server.GetGrpc().GetInterceptors()
+	rateLimit := slices.Index(interceptors, onyxpb.Interceptor_INTERCEPTOR_RATE_LIMIT)
+	if rateLimit >= 0 && !slices.Contains(interceptors[:rateLimit], onyxpb.Interceptor_INTERCEPTOR_AUTHENTICATION) {
+		return fmt.Errorf("server %s lists %s without %s before it, whose session it reads", server.GetName(), onyxpb.Interceptor_INTERCEPTOR_RATE_LIMIT, onyxpb.Interceptor_INTERCEPTOR_AUTHENTICATION)
 	}
-	return label.Target + ":" + service
+	return nil
 }
 
 func (l *loader) service(label string, served map[string]*Server) (*Service, error) {
@@ -405,27 +465,17 @@ func (l *loader) service(label string, served map[string]*Server) (*Service, err
 func (l *loader) dependency(m *onyxpb.ServiceManifest, dep *onyxpb.Dependency, served map[string]*Server) (*Dependency, error) {
 	switch kind := dep.GetKind().(type) {
 	case *onyxpb.Dependency_GrpcClient_:
-		key := grpcKey(kind.GrpcClient.GetProto(), kind.GrpcClient.GetService())
-		name := orDefault(kind.GrpcClient.GetName(), kind.GrpcClient.GetService())
-		// Two names for one service are two clients: the name is the identifier.
-		client, ok := l.grpcClients[key+":"+name]
-		if !ok {
-			proto, err := manifest.ParseLabel(kind.GrpcClient.GetProto())
-			if err != nil {
-				return nil, err
-			}
-			grpc, err := manifest.ResolveGRPCService(proto, kind.GrpcClient.GetService(), l.goImportPath)
-			if err != nil {
-				return nil, err
-			}
-			grpc.Name = name
-			client = &GRPCClient{GRPCService: grpc, Proto: proto, key: key, remote: kind.GrpcClient.GetRemote()}
-			if !client.remote {
-				client.Server = served[key]
-			}
-			l.grpcClients[key+":"+name] = client
-			l.binary.GRPCClients = append(l.binary.GRPCClients, client)
+		proto, err := manifest.ParseLabel(kind.GrpcClient.GetProto())
+		if err != nil {
+			return nil, err
 		}
+		grpc, err := manifest.ResolveGRPCService(proto, kind.GrpcClient.GetService(), l.goImportPath)
+		if err != nil {
+			return nil, err
+		}
+		name := orDefault(kind.GrpcClient.GetName(), kind.GrpcClient.GetService())
+		grpc.Name = name
+		client := l.grpcClient(grpc, kind.GrpcClient.GetRemote(), served)
 		if client.remote != kind.GrpcClient.GetRemote() {
 			return nil, fmt.Errorf("grpc_client %s is remote in one manifest and not in another", name)
 		}
@@ -483,6 +533,22 @@ func (l *loader) dependency(m *onyxpb.ServiceManifest, dep *onyxpb.Dependency, s
 	}
 }
 
+// grpcClient returns the binary's client of the service under its name, adding it the first time. Two names for one
+// service are two clients: the name is the identifier.
+func (l *loader) grpcClient(grpc *manifest.GRPCService, remote bool, served map[string]*Server) *GRPCClient {
+	key := grpc.FullName + ":" + grpc.Name
+	if client, ok := l.grpcClients[key]; ok {
+		return client
+	}
+	client := &GRPCClient{GRPCService: grpc, remote: remote}
+	if !remote {
+		client.Server = served[grpc.FullName]
+	}
+	l.grpcClients[key] = client
+	l.binary.GRPCClients = append(l.binary.GRPCClients, client)
+	return client
+}
+
 func (l *loader) database(name string) *Database {
 	database, ok := l.databases[name]
 	if !ok {
@@ -522,20 +588,16 @@ func (l *loader) checkServiceCycles() error {
 	return fmt.Errorf("services depend on each other: %s", strings.Join(names, " -> "))
 }
 
-// orderServers sorts servers so each comes after the servers its services dial in-process,
-// preserving manifest order otherwise.
+// orderServers sorts servers so each comes after the servers its services and interceptors dial
+// in-process, preserving manifest order otherwise.
 func orderServers(servers []*Server) ([]*Server, error) {
 	edges := map[*Server][]*Server{}
 	for _, server := range servers {
-		for _, service := range server.Services {
-			for _, dep := range service.Dependencies {
-				if dep.GRPCClient == nil || dep.GRPCClient.Server == nil || dep.GRPCClient.Server == server {
-					continue
-				}
-				if !slices.Contains(edges[server], dep.GRPCClient.Server) {
-					edges[server] = append(edges[server], dep.GRPCClient.Server)
-				}
+		for _, client := range server.grpcClients() {
+			if client.Server == nil || client.Server == server || slices.Contains(edges[server], client.Server) {
+				continue
 			}
+			edges[server] = append(edges[server], client.Server)
 		}
 	}
 	if cycle := findCycle(servers, edges); cycle != nil {
@@ -618,7 +680,7 @@ func (l *loader) checkIdentifiers() error {
 		}
 	}
 	for _, client := range l.binary.GRPCClients {
-		owner := fmt.Sprintf("gRPC client %s (%s)", client.Name, client.key)
+		owner := fmt.Sprintf("gRPC client %s (%s)", client.Name, client.FullName)
 		if err := claim(gen.Camel(client.Name)+"Client", owner); err != nil {
 			return err
 		}
@@ -631,6 +693,22 @@ func (l *loader) checkIdentifiers() error {
 			if err := claim("opts."+gen.Pascal(client.Name)+"GRPC", owner); err != nil {
 				return err
 			}
+		}
+	}
+	var interceptors []string
+	if l.binary.Authentication {
+		interceptors = append(interceptors, "authentication")
+	}
+	if l.binary.RateLimit != nil {
+		interceptors = append(interceptors, "rate-limit")
+	}
+	for _, interceptor := range interceptors {
+		owner := "the " + gen.Human(interceptor) + " interceptor"
+		if err := claim(gen.Camel(interceptor)+"Interceptor", owner); err != nil {
+			return err
+		}
+		if err := claim("opts."+gen.Pascal(interceptor), owner); err != nil {
+			return err
 		}
 	}
 	for _, store := range l.binary.Stores {

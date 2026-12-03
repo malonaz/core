@@ -153,10 +153,13 @@ message Server {
     };
 
     // Outermost first.
-    repeated Interceptor interceptors = 1 [(buf.validate.field).repeated.items.enum = {
-      defined_only: true
-      not_in: [0]
-    }];
+    repeated Interceptor interceptors = 1 [
+      (buf.validate.field).repeated.unique = true,
+      (buf.validate.field).repeated.items.enum = {
+        defined_only: true
+        not_in: [0]
+      }
+    ];
 
     // Path, relative to the main package, of a FileDescriptorSet to embed for reflection.
     string descriptor_set = 2;
@@ -235,4 +238,8 @@ enum Interceptor {
 
   // Authenticates, authorizes and carries every call (go/authentication/v2).
   INTERCEPTOR_AUTHENTICATION = 8;
+
+  // Holds the calls of the configured methods to rate limits (go/ratelimit). Listed after
+  // INTERCEPTOR_AUTHENTICATION, whose session it reads.
+  INTERCEPTOR_RATE_LIMIT = 9;
 }

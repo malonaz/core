@@ -258,3 +258,67 @@ func TestLoadRejectsServerWithoutAuthentication(t *testing.T) {
 	_, err := load(t, "authentication_partial.yaml")
 	require.ErrorContains(t, err, "server b-service does not list INTERCEPTOR_AUTHENTICATION, which every gRPC server of the binary must")
 }
+
+// The rate limit interceptor is on the servers listing it only, at its position, over the RateLimitService client the
+// binary serves in-process: found by its full name whatever the label of its proto, and started first.
+func TestGenerateRateLimit(t *testing.T) {
+	b, err := load(t, "rate_limit.yaml")
+	require.NoError(t, err)
+	// external's interceptor dials rate-limit-service, whose own listing of it is a self edge.
+	require.Equal(t, []string{"rate-limit-service", "external", "scheduler-service"}, names(b.Servers))
+	require.Equal(t, "rate-limit-service", b.RateLimit.Server.GetName())
+	require.Equal(t, "rate-limit-service", b.RateLimit.Service.GetName())
+	require.Len(t, b.GRPCClients, 2)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	golden := "tools/onyx/binary/testdata/rate_limit.golden"
+	if os.Getenv("UPDATE_GOLDEN") != "" {
+		require.NoError(t, os.WriteFile(golden, source, 0o644))
+	}
+	expected, err := os.ReadFile(golden)
+	require.NoError(t, err)
+	require.Equal(t, string(expected), string(source))
+
+	main := string(source)
+	require.Contains(t, main, `RateLimit      *ratelimit.Opts      `+"`"+`group:"Rate Limit" namespace:"rate-limit" env-namespace:"RATE_LIMIT"`+"`")
+	require.NotContains(t, main, "RateLimitServiceGRPC *grpc.ClientOpts")
+	connect := strings.Index(main, "rateLimitServiceConnection, err := connect(opts.RateLimitServiceGRPC.ClientOpts())")
+	construct := strings.Index(main, "rateLimitInterceptor, err := ratelimit.NewInterceptor(opts.RateLimit, rateLimitServiceClient)")
+	firstListen := strings.Index(main, ".Listen(ctx)")
+	require.True(t, connect >= 0 && connect < construct && construct < firstListen, "built over its client, before any server listens")
+	require.Equal(t, 2, strings.Count(main, "authenticationInterceptor.Unary(),\n\t\t\trateLimitInterceptor.Unary(),\n"))
+	require.Equal(t, 2, strings.Count(main, "rateLimitInterceptor.Stream(),"))
+	// It fails open: the RateLimitService is no part of any server's health.
+	require.Contains(t, main, "externalGRPCServer.GetHealthServer().RegisterService(bservicepb.BService_ServiceDesc.ServiceName)\n")
+}
+
+// With the RateLimitService outside the binary, the interceptor dials its flags, on the client a service declares.
+func TestGenerateRateLimitRemote(t *testing.T) {
+	b, err := load(t, "rate_limit_remote.yaml")
+	require.NoError(t, err)
+	require.Len(t, b.GRPCClients, 2)
+	require.Same(t, b.GRPCClients[1], b.RateLimit)
+	require.Nil(t, b.RateLimit.Server)
+	require.Nil(t, b.Servers[1].RateLimitClient)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	main := string(source)
+	require.Contains(t, main, `RateLimitServiceGRPC *grpc.ClientOpts `+"`"+`group:"Rate Limit Service GRPC (Client)" namespace:"rate-limit-service-grpc" env-namespace:"RATE_LIMIT_SERVICE_GRPC"`+"`")
+	require.Equal(t, 1, strings.Count(main, "connect(opts.RateLimitServiceGRPC)"))
+	require.Contains(t, main, "ratelimit.NewInterceptor(opts.RateLimit, rateLimitServiceClient)")
+	require.Contains(t, main, "limitedprocessor.New(opts.LimitedProcessor, rateLimitServiceClient)")
+}
+
+func TestLoadRejectsRateLimitWithoutAuthentication(t *testing.T) {
+	const message = "server external lists INTERCEPTOR_RATE_LIMIT without INTERCEPTOR_AUTHENTICATION before it, whose session it reads"
+	_, err := load(t, "rate_limit_unauthenticated.yaml")
+	require.ErrorContains(t, err, message)
+	_, err = load(t, "rate_limit_misordered.yaml")
+	require.ErrorContains(t, err, message)
+}
+
+// An interceptor's in-process dial orders servers as a service's does, cycles included.
+func TestLoadRejectsRateLimitServerCycle(t *testing.T) {
+	_, err := load(t, "rate_limit_cycle.yaml")
+	require.ErrorContains(t, err, "servers depend on each other: external -> rate-limit-service -> external")
+}

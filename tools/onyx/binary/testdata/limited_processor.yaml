@@ -1,0 +1,6 @@
+name: limited-processor
+target: //limited/limited_processor
+dependencies:
+  - grpc_client:
+      service: rate-limit-service
+      proto: //malonaz/ratelimit/ratelimit_service/v1(tools/onyx/binary/testdata/ratelimit_service.proto)

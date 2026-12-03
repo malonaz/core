@@ -1,0 +1,21 @@
+name: test
+servers:
+  - name: external
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION, INTERCEPTOR_RATE_LIMIT]
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_service:manifest(tools/onyx/binary/testdata/b_service.yaml)
+  # Its a-service dials b-service on external, whose rate limit interceptor calls the RateLimitService here.
+  - name: rate-limit-service
+    internal: true
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: rate-limit-service
+          proto: //malonaz/ratelimit/ratelimit_service/v1(tools/onyx/binary/testdata/ratelimit_service.proto)
+          manifest: //ratelimit/ratelimit_service:manifest(tools/onyx/binary/testdata/rate_limit_service.yaml)
+        - service: a-service
+          proto: //a/v1(tools/onyx/binary/testdata/a.proto)
+          manifest: //a/a_service:manifest(tools/onyx/binary/testdata/a_service.yaml)
