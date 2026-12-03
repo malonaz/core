@@ -31,6 +31,7 @@ Target = //plugins:shell
 
 [Plugin "python"]
 Target = //plugins:python
+DefaultInterpreter = //third_party/cc/cpython:cpython|python
 ModuleDir = third_party.proto
 ModuleDir = third_party.python
 

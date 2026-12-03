@@ -1,6 +1,6 @@
 package(default_visibility = ["PUBLIC"])
 
-subinclude("//build_defs/proto:python")
+subinclude("//build_defs/proto:python", "//tools/node:build_defs")
 
 # Protoc dependency - referenced in .plzconfig.
 protoc_binary(
@@ -106,8 +106,14 @@ genrule(
     srcs = ["protoc-gen-es.json"],
     outs = ["protoc-gen-es"],
     building_description = "fetching node modules for protoc-gen-es",
-    cmd = "mv $SRCS $PKG/package.json && yarn --cwd $PKG_DIR --cache-folder $PWD/.yarn-cache install && mkdir protoc-gen-es && mv $PKG_DIR/node_modules protoc-gen-es",
+    cmd = [
+        NODE_PATH,
+        "mv $SRCS package.json && pnpm install && mkdir protoc-gen-es && mv node_modules protoc-gen-es",
+        # js_proto_library runs the pnpm bin shim, which prefers a node beside it over PATH.
+        "cp $TOOLS_NODE/bin/node protoc-gen-es/node_modules/.bin/node",
+    ],
     output_is_complete = True,
+    tools = NODE_TOOLS,
     visibility = ["PUBLIC"],
 )
 
