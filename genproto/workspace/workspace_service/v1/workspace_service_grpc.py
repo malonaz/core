@@ -12,13 +12,16 @@ if typing.TYPE_CHECKING:
 import buf.validate.validate_pb2
 import google.api.annotations_pb2
 import google.api.client_pb2
+import google.api.resource_pb2
+import google.longrunning.operations_pb2
+import malonaz.codegen.scheduler.v1.scheduler_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 
 
 class WorkspaceServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def Exec(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest, malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecResponse]') -> None:
+    async def Exec(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest, google.longrunning.operations_pb2.Operation]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -27,7 +30,7 @@ class WorkspaceServiceBase(abc.ABC):
                 self.Exec,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest,
-                malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecResponse,
+                google.longrunning.operations_pb2.Operation,
             ),
         }
 
@@ -39,5 +42,5 @@ class WorkspaceServiceStub:
             channel,
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/Exec',
             malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest,
-            malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecResponse,
+            google.longrunning.operations_pb2.Operation,
         )
