@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"unsafe"
 
@@ -689,4 +690,81 @@ func TestExtractStaysInsideCopy(t *testing.T) {
 func TestUnescapeMountPoint(t *testing.T) {
 	require.Equal(t, "/var/lib/a b", unescapeMountPoint(`/var/lib/a\040b`))
 	require.Equal(t, "/plain", unescapeMountPoint("/plain"))
+}
+
+// allocatedBytes sums the blocks allocated to paths, as du counts them.
+func allocatedBytes(t *testing.T, paths ...string) int64 {
+	t.Helper()
+	var total int64
+	for _, path := range paths {
+		info, err := os.Lstat(path)
+		require.NoError(t, err)
+		total += info.Sys().(*syscall.Stat_t).Blocks * 512
+	}
+	return total
+}
+
+func TestMeasureSharedFilesystem(t *testing.T) {
+	node := newTestNode(t, newFakeObjects())
+	notes := node.service.sharedPath(testFilesystem)
+	writeTestFile(t, filepath.Join(notes, "a.txt"), strings.Repeat("a", 10000))
+	writeTestFile(t, filepath.Join(notes, "directory", "b.txt"), "b")
+	// A hard link counts once, a symlink is not followed.
+	require.NoError(t, os.Link(filepath.Join(notes, "a.txt"), filepath.Join(notes, "directory", "hard")))
+	outside := filepath.Join(t.TempDir(), "outside.txt")
+	writeTestFile(t, outside, strings.Repeat("o", 100000))
+	require.NoError(t, os.Symlink(outside, filepath.Join(notes, "link")))
+	// Another filesystem's files are not counted.
+	writeTestFile(t, node.service.sharedPath("organizations/o/users/u/filesystems/other/c.txt"), strings.Repeat("c", 10000))
+
+	measureSharedFilesystemRequest := &nodeservicepb.MeasureSharedFilesystemRequest{Filesystem: testFilesystem}
+	response, err := node.service.MeasureSharedFilesystem(context.Background(), measureSharedFilesystemRequest)
+	require.NoError(t, err)
+	expected := &nodeservicepb.MeasureSharedFilesystemResponse{
+		UsedBytes: allocatedBytes(t, notes, filepath.Join(notes, "a.txt"), filepath.Join(notes, "directory"),
+			filepath.Join(notes, "directory", "b.txt"), filepath.Join(notes, "link")),
+	}
+	grpcrequire.Equal(t, expected, response)
+	require.Greater(t, response.GetUsedBytes(), int64(10000))
+
+	// A filesystem without a directory holds nothing.
+	measureSharedFilesystemRequest = &nodeservicepb.MeasureSharedFilesystemRequest{Filesystem: "organizations/o/users/u/filesystems/missing"}
+	response, err = node.service.MeasureSharedFilesystem(context.Background(), measureSharedFilesystemRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &nodeservicepb.MeasureSharedFilesystemResponse{}, response)
+
+	measureSharedFilesystemRequest = &nodeservicepb.MeasureSharedFilesystemRequest{Filesystem: "../escape"}
+	_, err = node.service.MeasureSharedFilesystem(context.Background(), measureSharedFilesystemRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+}
+
+func TestRequireSharedMount(t *testing.T) {
+	node := newTestNode(t, newFakeObjects())
+	node.service.opts.RequireSharedMount = true
+	target := filepath.Join(t.TempDir(), "mount")
+	publishRequest := &csi.NodePublishVolumeRequest{
+		TargetPath:    target,
+		VolumeContext: map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kindShared},
+	}
+	measureSharedFilesystemRequest := &nodeservicepb.MeasureSharedFilesystemRequest{Filesystem: testFilesystem}
+
+	// Nothing mounted at shared/: SHARED files would land on the node's disk.
+	_, err := node.csi.NodePublishVolume(context.Background(), publishRequest)
+	grpcrequire.Error(t, codes.Unavailable, err)
+	_, err = node.service.MeasureSharedFilesystem(context.Background(), measureSharedFilesystemRequest)
+	grpcrequire.Error(t, codes.Unavailable, err)
+	require.NoDirExists(t, node.service.sharedPath(testFilesystem))
+	require.Empty(t, node.mounter.targetToBind)
+
+	// A LOCAL filesystem mounts regardless.
+	node.publish(t, kindLocal, false)
+
+	sharedRoot := filepath.Join(node.service.directory, sharedDirectory)
+	require.NoError(t, node.mounter.Bind("efs", sharedRoot, false))
+	_, err = node.csi.NodePublishVolume(context.Background(), publishRequest)
+	require.NoError(t, err)
+	_, err = node.service.MeasureSharedFilesystem(context.Background(), measureSharedFilesystemRequest)
+	require.NoError(t, err)
+	expected := bind{Source: node.service.sharedPath(testFilesystem)}
+	require.Equal(t, expected, node.mounter.targetToBind[target])
 }

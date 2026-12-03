@@ -21,8 +21,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NodeService_SnapshotFilesystem_FullMethodName = "/malonaz.workspace.node_service.v1.NodeService/SnapshotFilesystem"
-	NodeService_PurgeFilesystem_FullMethodName    = "/malonaz.workspace.node_service.v1.NodeService/PurgeFilesystem"
+	NodeService_SnapshotFilesystem_FullMethodName      = "/malonaz.workspace.node_service.v1.NodeService/SnapshotFilesystem"
+	NodeService_PurgeFilesystem_FullMethodName         = "/malonaz.workspace.node_service.v1.NodeService/PurgeFilesystem"
+	NodeService_MeasureSharedFilesystem_FullMethodName = "/malonaz.workspace.node_service.v1.NodeService/MeasureSharedFilesystem"
 )
 
 // NodeServiceClient is the client API for NodeService service.
@@ -41,6 +42,10 @@ type NodeServiceClient interface {
 	// Delete a filesystem's history from object storage and its files from
 	// this node. Idempotent: deleting a filesystem with neither is not an error.
 	PurgeFilesystem(ctx context.Context, in *PurgeFilesystemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Measure a SHARED filesystem's directory on the network filesystem, as
+	// `du` would: allocated blocks, hard links counted once, symlinks not
+	// followed. A filesystem without a directory holds 0 bytes.
+	MeasureSharedFilesystem(ctx context.Context, in *MeasureSharedFilesystemRequest, opts ...grpc.CallOption) (*MeasureSharedFilesystemResponse, error)
 }
 
 type nodeServiceClient struct {
@@ -71,6 +76,16 @@ func (c *nodeServiceClient) PurgeFilesystem(ctx context.Context, in *PurgeFilesy
 	return out, nil
 }
 
+func (c *nodeServiceClient) MeasureSharedFilesystem(ctx context.Context, in *MeasureSharedFilesystemRequest, opts ...grpc.CallOption) (*MeasureSharedFilesystemResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MeasureSharedFilesystemResponse)
+	err := c.cc.Invoke(ctx, NodeService_MeasureSharedFilesystem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NodeServiceServer is the server API for NodeService service.
 // All implementations should embed UnimplementedNodeServiceServer
 // for forward compatibility.
@@ -87,6 +102,10 @@ type NodeServiceServer interface {
 	// Delete a filesystem's history from object storage and its files from
 	// this node. Idempotent: deleting a filesystem with neither is not an error.
 	PurgeFilesystem(context.Context, *PurgeFilesystemRequest) (*emptypb.Empty, error)
+	// Measure a SHARED filesystem's directory on the network filesystem, as
+	// `du` would: allocated blocks, hard links counted once, symlinks not
+	// followed. A filesystem without a directory holds 0 bytes.
+	MeasureSharedFilesystem(context.Context, *MeasureSharedFilesystemRequest) (*MeasureSharedFilesystemResponse, error)
 }
 
 // UnimplementedNodeServiceServer should be embedded to have
@@ -101,6 +120,9 @@ func (UnimplementedNodeServiceServer) SnapshotFilesystem(context.Context, *Snaps
 }
 func (UnimplementedNodeServiceServer) PurgeFilesystem(context.Context, *PurgeFilesystemRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method PurgeFilesystem not implemented")
+}
+func (UnimplementedNodeServiceServer) MeasureSharedFilesystem(context.Context, *MeasureSharedFilesystemRequest) (*MeasureSharedFilesystemResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MeasureSharedFilesystem not implemented")
 }
 func (UnimplementedNodeServiceServer) testEmbeddedByValue() {}
 
@@ -158,6 +180,24 @@ func _NodeService_PurgeFilesystem_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NodeService_MeasureSharedFilesystem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeasureSharedFilesystemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServiceServer).MeasureSharedFilesystem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NodeService_MeasureSharedFilesystem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServiceServer).MeasureSharedFilesystem(ctx, req.(*MeasureSharedFilesystemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NodeService_ServiceDesc is the grpc.ServiceDesc for NodeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -172,6 +212,10 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PurgeFilesystem",
 			Handler:    _NodeService_PurgeFilesystem_Handler,
+		},
+		{
+			MethodName: "MeasureSharedFilesystem",
+			Handler:    _NodeService_MeasureSharedFilesystem_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

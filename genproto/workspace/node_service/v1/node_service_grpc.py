@@ -28,6 +28,10 @@ class NodeServiceBase(abc.ABC):
     async def PurgeFilesystem(self, stream: 'grpclib.server.Stream[malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest, google.protobuf.empty_pb2.Empty]') -> None:
         pass
 
+    @abc.abstractmethod
+    async def MeasureSharedFilesystem(self, stream: 'grpclib.server.Stream[malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemRequest, malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemResponse]') -> None:
+        pass
+
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
             '/malonaz.workspace.node_service.v1.NodeService/SnapshotFilesystem': grpclib.const.Handler(
@@ -41,6 +45,12 @@ class NodeServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest,
                 google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.workspace.node_service.v1.NodeService/MeasureSharedFilesystem': grpclib.const.Handler(
+                self.MeasureSharedFilesystem,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemRequest,
+                malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemResponse,
             ),
         }
 
@@ -59,4 +69,10 @@ class NodeServiceStub:
             '/malonaz.workspace.node_service.v1.NodeService/PurgeFilesystem',
             malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest,
             google.protobuf.empty_pb2.Empty,
+        )
+        self.MeasureSharedFilesystem = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.node_service.v1.NodeService/MeasureSharedFilesystem',
+            malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemRequest,
+            malonaz.workspace.node_service.v1.node_service_pb2.MeasureSharedFilesystemResponse,
         )

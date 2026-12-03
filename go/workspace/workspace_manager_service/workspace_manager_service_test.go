@@ -77,6 +77,8 @@ type fakeFilesystems struct {
 	refuse      map[string]bool
 	calls       []call
 	snapshots   []*filesystemservicepb.CreateSnapshotRequest
+	measures    []*filesystemservicepb.MeasureFilesystemRequest
+	measureErr  error
 }
 
 func (f *fakeFilesystems) AttachFilesystem(ctx context.Context, request *filesystemservicepb.AttachFilesystemRequest, _ ...grpc.CallOption) (*pb.Filesystem, error) {
@@ -142,6 +144,17 @@ func (f *fakeFilesystems) GetFilesystem(ctx context.Context, request *filesystem
 		return nil, status.Errorf(codes.NotFound, "filesystem does not exist").Err()
 	}
 	return filesystem, nil
+}
+
+// MeasureFilesystem records the measure, and fails with measureErr.
+func (f *fakeFilesystems) MeasureFilesystem(ctx context.Context, request *filesystemservicepb.MeasureFilesystemRequest, _ ...grpc.CallOption) (*pb.Filesystem, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.measures = append(f.measures, request)
+	if f.measureErr != nil {
+		return nil, f.measureErr
+	}
+	return f.filesystems[request.GetName()], nil
 }
 
 // CreateSnapshot returns a done operation.
@@ -452,6 +465,84 @@ func TestRunStartWorkspaceLostPod(t *testing.T) {
 	restarted := environment.startWorkspace(t, created.GetName())
 	require.Equal(t, pb.Workspace_STATE_RUNNING, restarted.GetState())
 	require.Equal(t, []string{pod.Name(created.GetName())}, environment.podNames(t))
+}
+
+func TestRunStartWorkspaceOverQuota(t *testing.T) {
+	environment := newTestEnvironment(t)
+	environment.filesystems.filesystems[environment.shared].QuotaBytes = 100
+	environment.filesystems.filesystems[environment.shared].UsedBytes = 101
+	mounts := []*pb.Mount{{Filesystem: environment.shared, Path: "/shared", Mode: pb.Mount_MODE_READ_WRITE}}
+	createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+		Parent:      environment.user,
+		WorkspaceId: "w1",
+		Workspace:   &pb.Workspace{Mounts: mounts},
+	}
+	created, err := environment.service.CreateWorkspace(context.Background(), createWorkspaceRequest)
+	require.NoError(t, err)
+
+	// The pod mounts it read-only; the workspace keeps its read-write mount.
+	running := environment.startWorkspace(t, created.GetName())
+	requireProtosEqual(t, mounts, running.GetMounts())
+	workspacePod, err := environment.service.pods.Get(context.Background(), pod.Name(created.GetName()))
+	require.NoError(t, err)
+	readOnly := true
+	expected := corev1.PodSpec{
+		Volumes: []corev1.Volume{{Name: "mount-0", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+			Driver:           "workspaces.onikisu",
+			ReadOnly:         &readOnly,
+			VolumeAttributes: map[string]string{"filesystem": environment.shared, "kind": "shared", "readOnly": "true", "quotaBytes": "100"},
+		}}}},
+		Containers: []corev1.Container{{VolumeMounts: []corev1.VolumeMount{{Name: "mount-0", MountPath: "/shared", ReadOnly: true}}}},
+	}
+	actual := corev1.PodSpec{
+		Volumes:    workspacePod.Spec.Volumes[1:],
+		Containers: []corev1.Container{{VolumeMounts: workspacePod.Spec.Containers[0].VolumeMounts[1:]}},
+	}
+	require.Equal(t, expected, actual)
+	require.True(t, pod.HasMounts(workspacePod, running.GetMounts()))
+}
+
+func TestSnapshotWorkspaceMeasuresShared(t *testing.T) {
+	environment := newTestEnvironment(t)
+	createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+		Parent:      environment.user,
+		WorkspaceId: "w1",
+		Workspace: &pb.Workspace{Mounts: []*pb.Mount{
+			{Filesystem: environment.repo, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+			{Filesystem: environment.shared, Path: "/shared", Mode: pb.Mount_MODE_READ_WRITE},
+		}},
+	}
+	created, err := environment.service.CreateWorkspace(context.Background(), createWorkspaceRequest)
+	require.NoError(t, err)
+	environment.startWorkspace(t, created.GetName())
+
+	// A turn snapshots the LOCAL mount and measures the SHARED one on the workspace's node.
+	snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{Name: created.GetName(), Turn: "turn-1"}
+	snapshotWorkspaceResponse, err := environment.service.RunSnapshotWorkspace(jobContext("jobs/snapshot"), snapshotWorkspaceRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &workspacemanagerservicepb.SnapshotWorkspaceResponse{Snapshots: []string{environment.repo + "/snapshots/s1"}}, snapshotWorkspaceResponse)
+
+	// A failed measure does not fail the stop.
+	environment.filesystems.measureErr = status.Errorf(codes.Unavailable, "agent down").Err()
+	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: created.GetName()}
+	stopped, err := environment.service.RunStopWorkspace(jobContext("jobs/stop"), stopWorkspaceRequest)
+	require.NoError(t, err)
+	require.Equal(t, pb.Workspace_STATE_STOPPED, stopped.GetState())
+
+	measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{Name: environment.shared, Node: testNode}
+	requireProtosEqual(t, []*filesystemservicepb.MeasureFilesystemRequest{measureFilesystemRequest, measureFilesystemRequest}, environment.filesystems.measures)
+	requireProtosEqual(t, []*filesystemservicepb.CreateSnapshotRequest{
+		{
+			Parent:    environment.repo,
+			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_TURN, Turn: "turn-1"},
+			RequestId: uuid.NewV5(snapshotNamespace, "jobs/snapshot/"+environment.repo).String(),
+		},
+		{
+			Parent:    environment.repo,
+			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_STOP},
+			RequestId: uuid.NewV5(snapshotNamespace, "jobs/stop/"+environment.repo).String(),
+		},
+	}, environment.filesystems.snapshots)
 }
 
 func TestUpdateWorkspaceMounts(t *testing.T) {

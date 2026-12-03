@@ -18,6 +18,7 @@ go_library(
         "csi.go",
         "filesystems.go",
         "ignore.go",
+        "measure.go",
         "metrics.go",
         "objects.go",
         "quotas.go",

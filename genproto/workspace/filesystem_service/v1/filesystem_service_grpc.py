@@ -48,6 +48,10 @@ class FilesystemServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def MeasureFilesystem(self, stream: 'grpclib.server.Stream[malonaz.workspace.filesystem_service.v1.filesystem_pb2.MeasureFilesystemRequest, malonaz.workspace.v1.filesystem_pb2.Filesystem]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def CreateSnapshot(self, stream: 'grpclib.server.Stream[malonaz.workspace.filesystem_service.v1.snapshot_pb2.CreateSnapshotRequest, google.longrunning.operations_pb2.Operation]') -> None:
         pass
 
@@ -95,6 +99,12 @@ class FilesystemServiceBase(abc.ABC):
                 self.DetachFilesystem,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.filesystem_service.v1.filesystem_pb2.DetachFilesystemRequest,
+                malonaz.workspace.v1.filesystem_pb2.Filesystem,
+            ),
+            '/malonaz.workspace.filesystem_service.v1.FilesystemService/MeasureFilesystem': grpclib.const.Handler(
+                self.MeasureFilesystem,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.filesystem_service.v1.filesystem_pb2.MeasureFilesystemRequest,
                 malonaz.workspace.v1.filesystem_pb2.Filesystem,
             ),
             '/malonaz.workspace.filesystem_service.v1.FilesystemService/CreateSnapshot': grpclib.const.Handler(
@@ -155,6 +165,12 @@ class FilesystemServiceStub:
             channel,
             '/malonaz.workspace.filesystem_service.v1.FilesystemService/DetachFilesystem',
             malonaz.workspace.filesystem_service.v1.filesystem_pb2.DetachFilesystemRequest,
+            malonaz.workspace.v1.filesystem_pb2.Filesystem,
+        )
+        self.MeasureFilesystem = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.filesystem_service.v1.FilesystemService/MeasureFilesystem',
+            malonaz.workspace.filesystem_service.v1.filesystem_pb2.MeasureFilesystemRequest,
             malonaz.workspace.v1.filesystem_pb2.Filesystem,
         )
         self.CreateSnapshot = grpclib.client.UnaryUnaryMethod(

@@ -16,9 +16,11 @@ go_library(
     name = "filesystem_service",
     srcs = [
         "attachments.go",
+        "create_filesystem.go",
         "create_snapshot.go",
         "delete_filesystem.go",
         "list_snapshots.go",
+        "measure_filesystem.go",
         "nodes.go",
         "runtime.go",
         ":service.tmpl.go",

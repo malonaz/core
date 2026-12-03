@@ -169,3 +169,20 @@ message DetachFilesystemRequest {
     (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
   ];
 }
+
+// Request message for FilesystemService.MeasureFilesystem.
+message MeasureFilesystemRequest {
+  // The SHARED filesystem to measure.
+  // Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
+  ];
+
+  // The node whose agent measures it: that of the workspace mounting it.
+  string node = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
