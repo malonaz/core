@@ -26,6 +26,8 @@ const (
 	// The volume attributes a workspace pod's CSI volume carries.
 	filesystemAttribute = "filesystem"
 	kindAttribute       = "kind"
+	// quotaBytesAttribute limits a LOCAL copy; missing or 0 for none.
+	quotaBytesAttribute = "quotaBytes"
 	kindLocal           = "local"
 	kindShared          = "shared"
 )
@@ -89,7 +91,13 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 	var sourcePath string
 	switch kind := request.GetVolumeContext()[kindAttribute]; kind {
 	case kindLocal:
-		if sourcePath, err = n.service.prepareLocal(ctx, filesystem); err != nil {
+		var quotaBytes int64
+		if value := request.GetVolumeContext()[quotaBytesAttribute]; value != "" {
+			if quotaBytes, err = strconv.ParseInt(value, 10, 64); err != nil || quotaBytes < 0 {
+				return nil, status.Errorf(codes.InvalidArgument, "invalid quota bytes %q", value).Err()
+			}
+		}
+		if sourcePath, err = n.service.prepareLocal(ctx, filesystem, quotaBytes); err != nil {
 			return nil, status.Errorf(codes.Unavailable, "preparing %s: %v", filesystem, err).Err()
 		}
 	case kindShared:

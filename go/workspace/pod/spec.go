@@ -67,9 +67,9 @@ func Name(workspaceName string) string {
 	return "ws-" + hex.EncodeToString(sum[:])[:20]
 }
 
-// Spec builds the pod of a workspace with its mounts. filesystemNameToKind holds the kind of
-// every mounted filesystem: it decides how the node mounts it.
-func Spec(config *Config, workspace *pb.Workspace, filesystemNameToKind map[string]pb.Filesystem_Kind) (*corev1.Pod, error) {
+// Spec builds the pod of a workspace with its mounts. filesystemNameToFilesystem holds every
+// mounted filesystem: its kind decides how the node mounts it, its quota how much it may hold.
+func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem map[string]*pb.Filesystem) (*corev1.Pod, error) {
 	// Copies: the pod must not alias the shared defaults.
 	tmpSizeLimit := tmpSizeLimit.DeepCopy()
 	runtimeClassName := runtimeClassName
@@ -78,8 +78,9 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToKind map[stri
 		{Name: tmpVolume, VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: &tmpSizeLimit}}},
 	}
 	for i, mount := range workspace.GetMounts() {
-		kind, ok := filesystemNameToKind[mount.GetFilesystem()]
-		if !ok || kind == pb.Filesystem_KIND_UNSPECIFIED {
+		filesystem := filesystemNameToFilesystem[mount.GetFilesystem()]
+		kind := filesystem.GetKind()
+		if kind == pb.Filesystem_KIND_UNSPECIFIED {
 			return nil, fmt.Errorf("no kind for filesystem %s", mount.GetFilesystem())
 		}
 		readOnly := mount.GetMode() == pb.Mount_MODE_READ_ONLY
@@ -92,6 +93,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToKind map[stri
 					"filesystem": mount.GetFilesystem(),
 					"kind":       strings.ToLower(strings.TrimPrefix(kind.String(), "KIND_")),
 					"readOnly":   strconv.FormatBool(readOnly),
+					"quotaBytes": strconv.FormatInt(filesystem.GetQuotaBytes(), 10),
 				},
 			}},
 		}

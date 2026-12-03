@@ -71,4 +71,8 @@ message Snapshot {
 
   // The paths deleted since the snapshot before.
   repeated string deleted = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The bytes the filesystem held on its node when the snapshot was taken,
+  // ignored files included: what its quota limits.
+  int64 used_bytes = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

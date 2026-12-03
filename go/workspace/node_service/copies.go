@@ -125,6 +125,21 @@ func (r *runtime) listSnapshotObjects(ctx context.Context, filesystem string) ([
 
 // readState returns the node's state of a filesystem's copy, or nil with no copy.
 func (r *runtime) readState(filesystem string) (*nodeservicepb.Copy, error) {
+	state, err := r.readStateFile(filesystem)
+	if err != nil || state == nil {
+		return nil, err
+	}
+	if _, err := os.Lstat(r.localPath(filesystem)); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("reading copy: %w", err)
+	}
+	return state, nil
+}
+
+// readStateFile returns a filesystem's state file, or nil with none, whether its copy is there or not.
+func (r *runtime) readStateFile(filesystem string) (*nodeservicepb.Copy, error) {
 	compressed, err := os.ReadFile(r.statePath(filesystem))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -139,12 +154,6 @@ func (r *runtime) readState(filesystem string) (*nodeservicepb.Copy, error) {
 	state := &nodeservicepb.Copy{}
 	if err := pbutil.Unmarshal(bytes, state); err != nil {
 		return nil, fmt.Errorf("decoding state: %w", err)
-	}
-	if _, err := os.Lstat(r.localPath(filesystem)); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("reading copy: %w", err)
 	}
 	return state, nil
 }
@@ -170,8 +179,25 @@ func (r *runtime) writeState(filesystem string, state *nodeservicepb.Copy) error
 	return nil
 }
 
-// removeCopy removes a filesystem's copy and its state from the node. Missing ones are not an error.
-func (r *runtime) removeCopy(filesystem string) error {
+// removeCopy removes a filesystem's copy and its state from the node, and lifts its project's
+// limits. Missing ones are not an error; an unreadable state leaves the limits.
+func (s *Service) removeCopy(ctx context.Context, filesystem string) error {
+	state, err := s.readStateFile(filesystem)
+	if err != nil {
+		s.log.WarnContext(ctx, "removing copy without its state: its project keeps its limits", "filesystem", filesystem, "error", err)
+	}
+	if err := s.removeCopyFiles(filesystem); err != nil {
+		return err
+	}
+	if state.GetProject() != 0 {
+		if err := s.quotas.SetLimit(state.GetProject(), 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *runtime) removeCopyFiles(filesystem string) error {
 	if err := os.Remove(r.statePath(filesystem)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("removing state: %w", err)
 	}

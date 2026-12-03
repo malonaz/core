@@ -43,9 +43,9 @@ func testWorkspace() *pb.Workspace {
 	}
 }
 
-var testFilesystemNameToKind = map[string]pb.Filesystem_Kind{
-	repoFilesystem:   pb.Filesystem_KIND_LOCAL,
-	sharedFilesystem: pb.Filesystem_KIND_SHARED,
+var testFilesystemNameToFilesystem = map[string]*pb.Filesystem{
+	repoFilesystem:   {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 10 << 30},
+	sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED},
 }
 
 func TestName(t *testing.T) {
@@ -57,7 +57,7 @@ func TestName(t *testing.T) {
 
 func TestSpec(t *testing.T) {
 	t.Run("mounts", func(t *testing.T) {
-		pod, err := Spec(testConfig(), testWorkspace(), testFilesystemNameToKind)
+		pod, err := Spec(testConfig(), testWorkspace(), testFilesystemNameToFilesystem)
 		require.NoError(t, err)
 
 		readWrite, readOnly, disabled := false, true, false
@@ -102,12 +102,12 @@ func TestSpec(t *testing.T) {
 					{Name: "mount-0", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
 						Driver:           "workspaces.onikisu",
 						ReadOnly:         &readWrite,
-						VolumeAttributes: map[string]string{"filesystem": repoFilesystem, "kind": "local", "readOnly": "false"},
+						VolumeAttributes: map[string]string{"filesystem": repoFilesystem, "kind": "local", "readOnly": "false", "quotaBytes": "10737418240"},
 					}}},
 					{Name: "mount-1", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
 						Driver:           "workspaces.onikisu",
 						ReadOnly:         &readOnly,
-						VolumeAttributes: map[string]string{"filesystem": sharedFilesystem, "kind": "shared", "readOnly": "true"},
+						VolumeAttributes: map[string]string{"filesystem": sharedFilesystem, "kind": "shared", "readOnly": "true", "quotaBytes": "0"},
 					}}},
 				},
 			},
@@ -124,14 +124,14 @@ func TestSpec(t *testing.T) {
 	})
 
 	t.Run("unknown filesystem kind", func(t *testing.T) {
-		_, err := Spec(testConfig(), testWorkspace(), map[string]pb.Filesystem_Kind{repoFilesystem: pb.Filesystem_KIND_LOCAL})
+		_, err := Spec(testConfig(), testWorkspace(), map[string]*pb.Filesystem{repoFilesystem: testFilesystemNameToFilesystem[repoFilesystem]})
 		require.ErrorContains(t, err, "no kind for filesystem "+sharedFilesystem)
 	})
 }
 
 func TestClientOpts(t *testing.T) {
 	config := testConfig()
-	pod, err := Spec(config, testWorkspace(), testFilesystemNameToKind)
+	pod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
 	require.NoError(t, err)
 
 	_, err = config.ClientOpts(pod)
@@ -144,7 +144,7 @@ func TestClientOpts(t *testing.T) {
 
 func TestHasMounts(t *testing.T) {
 	workspace := testWorkspace()
-	pod, err := Spec(testConfig(), workspace, testFilesystemNameToKind)
+	pod, err := Spec(testConfig(), workspace, testFilesystemNameToFilesystem)
 	require.NoError(t, err)
 	require.True(t, HasMounts(pod, workspace.GetMounts()))
 	require.False(t, HasMounts(pod, workspace.GetMounts()[:1]))

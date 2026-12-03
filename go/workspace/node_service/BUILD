@@ -20,6 +20,7 @@ go_library(
         "ignore.go",
         "metrics.go",
         "objects.go",
+        "quotas.go",
         "runtime.go",
         ":service.tmpl.go",
     ],

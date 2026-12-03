@@ -67,6 +67,15 @@ func (s *Service) SnapshotFilesystem(ctx context.Context, request *nodeservicepb
 	snapshotPathsCounter.WithLabelValues("changed").Add(float64(len(changes.changed)))
 	snapshotPathsCounter.WithLabelValues("deleted").Add(float64(len(changes.deleted)))
 	timer.with("files", len(files), "added", len(changes.added), "changed", len(changes.changed), "deleted", len(changes.deleted))
+	if state.GetProject() != 0 {
+		// Reporting only: a failed read leaves used_bytes 0 rather than failing the snapshot.
+		if usage, err := s.quotas.Usage(state.GetProject()); err != nil {
+			s.log.WarnContext(ctx, "reading copy's usage", "filesystem", filesystem, "error", err)
+		} else {
+			snapshot.UsedBytes = usage.Bytes
+			timer.with("used_bytes", usage.Bytes)
+		}
+	}
 
 	// A full snapshot keeps restores to about one: the first, and once increments pile up.
 	full := state.Sequence == 0 ||
@@ -173,7 +182,7 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
 	}
 	timer.phase("delete_objects")
-	if err := s.removeCopy(filesystem); err != nil {
+	if err := s.removeCopy(ctx, filesystem); err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
 	timer.phase("remove_copy")
@@ -181,9 +190,10 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 	return &emptypb.Empty{}, nil
 }
 
-// prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot and returns its
-// path: a copy already there is used as is, any other is replaced by a restore.
-func (s *Service) prepareLocal(ctx context.Context, filesystem string) (_ string, err error) {
+// prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot, limits its
+// project to quotaBytes and returns its path: a copy already there is used as is, any other is
+// replaced by a restore.
+func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaBytes int64) (_ string, err error) {
 	timer := newOperationTimer(operationPrepare, "filesystem", filesystem)
 	defer func() { s.endOperation(ctx, timer, err) }()
 	unlock := s.lockFilesystem(filesystem)
@@ -207,13 +217,29 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string) (_ string
 	timer.phase("read_state")
 	timer.with("sequence", latest)
 	if state != nil && state.Sequence == latest {
+		// A copy made before quotas joins a project of its own.
+		if state.Project == 0 {
+			if state.Project, err = s.allocateProject(); err != nil {
+				return "", err
+			}
+			if err := s.setProjectTree(path, state.Project); err != nil {
+				return "", err
+			}
+			if err := s.writeState(filesystem, state); err != nil {
+				return "", err
+			}
+			timer.phase("set_project")
+		}
+		if err := s.quotas.SetLimit(state.Project, quotaBytes); err != nil {
+			return "", err
+		}
 		prepareCounter.WithLabelValues("kept").Inc()
-		timer.with("outcome", "kept")
+		timer.with("outcome", "kept", "project", state.Project)
 		return path, nil
 	}
 
 	// Restore from the last full snapshot and the increments after it.
-	if err := s.removeCopy(filesystem); err != nil {
+	if err := s.removeCopy(ctx, filesystem); err != nil {
 		return "", err
 	}
 	timer.phase("remove_copy")
@@ -242,6 +268,13 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string) (_ string
 	}
 	defer root.Close()
 	state = &nodeservicepb.Copy{Sequence: latest}
+	// The project is set before the restore, inherited by every file it writes.
+	if state.Project, err = s.allocateProject(); err != nil {
+		return "", err
+	}
+	if err := s.quotas.SetProject(temporaryPath, state.Project); err != nil {
+		return "", err
+	}
 	var restoreBytes int64
 	for _, snapshotObject := range snapshotObjects[start:] {
 		if err := s.extractObject(ctx, root, snapshotObject.key); err != nil {
@@ -271,8 +304,12 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string) (_ string
 		return "", err
 	}
 	timer.phase("write_state")
+	// Limited only once restored: a snapshot over a lowered quota still restores whole.
+	if err := s.quotas.SetLimit(state.Project, quotaBytes); err != nil {
+		return "", err
+	}
 	prepareCounter.WithLabelValues("restored").Inc()
-	timer.with("outcome", "restored")
+	timer.with("outcome", "restored", "project", state.Project)
 	return path, nil
 }
 

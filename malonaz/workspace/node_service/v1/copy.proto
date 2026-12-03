@@ -27,6 +27,10 @@ message Copy {
   // The latest snapshot requests answered, oldest first, to answer their
   // retries alike.
   repeated CopyRequest requests = 6;
+
+  // The XFS project the copy's files are accounted to, its limits the
+  // filesystem's quota; 0 for a copy made before quotas.
+  uint32 project = 7;
 }
 
 // A CopyFile is what tells a path's change apart, as git's index does:

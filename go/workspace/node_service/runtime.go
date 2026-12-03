@@ -48,9 +48,10 @@ type Opts struct {
 
 type runtime struct {
 	directory string
-	// objects and mounter are set on start, or by tests.
+	// objects, mounter and quotas are set on start, or by tests.
 	objects objects
 	mounter mounter
+	quotas  quotas
 	// filesystemToMutex serializes the work on each filesystem's copy.
 	filesystemToMutex sync.Map
 }
@@ -77,6 +78,13 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	}
 	if s.mounter == nil {
 		s.mounter = bindMounter{}
+	}
+	if s.quotas == nil {
+		xfsQuotas, err := newXFSQuotas(s.directory)
+		if err != nil {
+			return nil, err
+		}
+		s.quotas = xfsQuotas
 	}
 
 	// Kubelet dials the socket in plaintext, as the node's root.
