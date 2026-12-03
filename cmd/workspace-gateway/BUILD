@@ -5,6 +5,7 @@ onyx_manifest(
     binary = "workspace-gateway",
     deps = [
         "//go/workspace/workspace_gateway:manifest",
+        "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/workspace/workspace_manager_service/v1",
         "//malonaz/workspace/workspace_service/v1",
     ],
@@ -22,8 +23,10 @@ go_binary(
         "//go/logging",
         "//go/pprof",
         "//go/prometheus",
+        "//go/scheduler/longrunning",
         "//go/sentry",
         "//go/workspace/workspace_gateway",
+        "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/workspace/workspace_manager_service/v1",
         "//malonaz/workspace/workspace_service/v1",
         "//third_party/proto:google__longrunning__operations",

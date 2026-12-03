@@ -17,78 +17,78 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-func TestExec(t *testing.T) {
+func TestRunCommand(t *testing.T) {
 	service, directory := newTestService(t)
 	writeTestFile(t, filepath.Join(directory, "sub", "file.txt"), "hello")
 
-	execRequest := &pb.ExecRequest{Command: "cat sub/file.txt; echo ' world' >&2"}
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: "cat sub/file.txt; echo ' world' >&2"}
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &pb.ExecResponse{Output: "hello world\n"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "hello world\n"}, runCommandResponse)
 
-	execRequest = &pb.ExecRequest{Command: "pwd; exit 3", WorkingDirectory: "sub"}
-	execResponse, err = service.Exec(context.Background(), execRequest)
+	runCommandRequest = &pb.RunCommandRequest{Command: "pwd; exit 3", WorkingDirectory: "sub"}
+	runCommandResponse, err = service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &pb.ExecResponse{ExitCode: 3, Output: filepath.Join(directory, "sub") + "\n"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{ExitCode: 3, Output: filepath.Join(directory, "sub") + "\n"}, runCommandResponse)
 
-	execRequest = &pb.ExecRequest{Command: "true", WorkingDirectory: "missing"}
-	_, err = service.Exec(context.Background(), execRequest)
+	runCommandRequest = &pb.RunCommandRequest{Command: "true", WorkingDirectory: "missing"}
+	_, err = service.RunCommand(context.Background(), runCommandRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
-func TestExecTimeoutKillsProcessGroup(t *testing.T) {
+func TestRunCommandTimeoutKillsProcessGroup(t *testing.T) {
 	service, directory := newTestService(t)
 	marker := filepath.Join(directory, "marker")
 	// The background child would outlive a kill of bash alone.
-	execRequest := &pb.ExecRequest{Command: "(sleep 2; touch " + marker + ") & echo started; wait", TimeoutSeconds: 1}
+	runCommandRequest := &pb.RunCommandRequest{Command: "(sleep 2; touch " + marker + ") & echo started; wait", TimeoutSeconds: 1}
 	start := time.Now()
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
 	require.Less(t, time.Since(start), 2*time.Second)
-	grpcrequire.Equal(t, &pb.ExecResponse{ExitCode: -1, Output: "started\n", TimedOut: true}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{ExitCode: -1, Output: "started\n", TimedOut: true}, runCommandResponse)
 
 	time.Sleep(1500 * time.Millisecond)
 	_, err = os.Stat(marker)
 	require.True(t, os.IsNotExist(err), "the background child survived the timeout")
 }
 
-func TestExecCancelled(t *testing.T) {
+func TestRunCommandCancelled(t *testing.T) {
 	service, _ := newTestService(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	execRequest := &pb.ExecRequest{Command: "sleep 10"}
-	_, err := service.Exec(ctx, execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: "sleep 10"}
+	_, err := service.RunCommand(ctx, runCommandRequest)
 	grpcrequire.Error(t, codes.DeadlineExceeded, err)
 	require.Less(t, time.Since(start), 2*time.Second)
 }
 
-func TestExecBackgroundProcessDoesNotBlock(t *testing.T) {
+func TestRunCommandBackgroundProcessDoesNotBlock(t *testing.T) {
 	service, _ := newTestService(t)
 	start := time.Now()
 	// The background sleep inherits the output pipe.
-	execRequest := &pb.ExecRequest{Command: "sleep 10 & echo done"}
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: "sleep 10 & echo done"}
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
 	require.Less(t, time.Since(start), 5*time.Second)
-	grpcrequire.Equal(t, &pb.ExecResponse{Output: "done\n"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "done\n"}, runCommandResponse)
 }
 
-func TestExecTerminatedBySignal(t *testing.T) {
+func TestRunCommandTerminatedBySignal(t *testing.T) {
 	service, _ := newTestService(t)
-	execRequest := &pb.ExecRequest{Command: "echo dying; kill -TERM $$"}
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: "echo dying; kill -TERM $$"}
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &pb.ExecResponse{ExitCode: -1, Output: "dying\n"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{ExitCode: -1, Output: "dying\n"}, runCommandResponse)
 }
 
-func TestExecTruncatesOutput(t *testing.T) {
+func TestRunCommandTruncatesOutput(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	service, _ := newTestService(t)
-	execRequest := &pb.ExecRequest{Command: "printf 'HEAD'; head -c 100000 /dev/zero | tr '\\0' x; printf 'TAIL'"}
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: "printf 'HEAD'; head -c 100000 /dev/zero | tr '\\0' x; printf 'TAIL'"}
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	output := execResponse.GetOutput()
+	output := runCommandResponse.GetOutput()
 	require.True(t, strings.HasPrefix(output, "HEAD"))
 	require.True(t, strings.HasSuffix(output, "TAIL"))
 	// Booleans keep a failure from printing 16 KiB of output.
@@ -128,4 +128,40 @@ func TestCappedBuffer(t *testing.T) {
 	_, err = buffer.Write([]byte{'a', 0xff})
 	require.NoError(t, err)
 	require.Equal(t, "a\uFFFD", buffer.String())
+}
+
+func TestRunCommandWithIDReattaches(t *testing.T) {
+	service, directory := newTestService(t)
+	marker := filepath.Join(directory, "runs")
+	runCommandRequest := &pb.RunCommandRequest{Id: "operations/1", Command: "sleep 1; echo run >> " + marker + "; cat " + marker}
+
+	// The first call ends early: the command goes on without it.
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	_, err := service.RunCommand(ctx, runCommandRequest)
+	grpcrequire.Error(t, codes.DeadlineExceeded, err)
+
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "run\n", Attached: true}, runCommandResponse)
+
+	// A finished command is still there to reattach to.
+	runCommandResponse, err = service.RunCommand(context.Background(), runCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "run\n", Attached: true}, runCommandResponse)
+}
+
+func TestCancelCommand(t *testing.T) {
+	service, _ := newTestService(t)
+	runCommandRequest := &pb.RunCommandRequest{Id: "operations/1", Command: "sleep 10"}
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		cancelCommandRequest := &pb.CancelCommandRequest{Id: "operations/1"}
+		_, err := service.CancelCommand(context.Background(), cancelCommandRequest)
+		require.NoError(t, err)
+	}()
+	start := time.Now()
+	_, err := service.RunCommand(context.Background(), runCommandRequest)
+	grpcrequire.Error(t, codes.Canceled, err)
+	require.Less(t, time.Since(start), 2*time.Second)
 }

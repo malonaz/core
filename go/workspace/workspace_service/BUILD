@@ -24,6 +24,7 @@ go_library(
         "//go/grpc/status",
         "//malonaz/workspace/workspace_service/v1",
         "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__protobuf__proto",
     ],
 )
 

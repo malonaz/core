@@ -40,8 +40,8 @@ go_binary(
     ],
 )
 
-# Serves a workspace for local agents: plaintext, no authentication, with the reflection the AgentService
-# resolves tools through, and no health or metrics listeners to collide with other local servers.
+# Serves a workspace's CommandService locally, as a pod does: plaintext, no authentication, with reflection, and no
+# health or metrics listeners to collide with other local servers.
 sh_cmd(
     name = "local",
     srcs = [":workspace-server"],

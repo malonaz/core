@@ -7,6 +7,7 @@
 package v1
 
 import (
+	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
@@ -56,7 +57,13 @@ type WorkspaceServiceClient interface {
 	// A truncated output's marker names a file holding all of it: grep that
 	// file rather than rerunning the command. On timeout, the command and every
 	// process it started are killed.
-	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error)
+	//
+	// The operation is a scheduler job run by the workspace gateway, so it
+	// outlives any caller: cancelling it kills the command. An attempt lost with
+	// the workspace's pod is retried on a new pod, running the command again
+	// from the start; a failed command (non-zero exit, timeout) is a response,
+	// never retried.
+	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 }
 
 type workspaceServiceClient struct {
@@ -67,9 +74,9 @@ func NewWorkspaceServiceClient(cc grpc.ClientConnInterface) WorkspaceServiceClie
 	return &workspaceServiceClient{cc}
 }
 
-func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error) {
+func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ExecResponse)
+	out := new(longrunningpb.Operation)
 	err := c.cc.Invoke(ctx, WorkspaceService_Exec_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -111,7 +118,13 @@ type WorkspaceServiceServer interface {
 	// A truncated output's marker names a file holding all of it: grep that
 	// file rather than rerunning the command. On timeout, the command and every
 	// process it started are killed.
-	Exec(context.Context, *ExecRequest) (*ExecResponse, error)
+	//
+	// The operation is a scheduler job run by the workspace gateway, so it
+	// outlives any caller: cancelling it kills the command. An attempt lost with
+	// the workspace's pod is retried on a new pod, running the command again
+	// from the start; a failed command (non-zero exit, timeout) is a response,
+	// never retried.
+	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -121,7 +134,7 @@ type WorkspaceServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedWorkspaceServiceServer struct{}
 
-func (UnimplementedWorkspaceServiceServer) Exec(context.Context, *ExecRequest) (*ExecResponse, error) {
+func (UnimplementedWorkspaceServiceServer) Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method Exec not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}

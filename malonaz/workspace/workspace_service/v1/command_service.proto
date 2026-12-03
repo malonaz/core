@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// This API runs commands in one workspace's pod. The workspace gateway calls
+// it to run an Exec's attempt; it is never an agent tool.
+service CommandService {
+  option (google.api.default_host) = "workspace.malonaz.com";
+
+  // Run a bash command and return its outcome once it exits. A command with
+  // an id runs detached from the call: a call naming an id the pod runs or
+  // ran recently waits for that command instead of starting another, so a
+  // caller that lost its call reattaches. Only its timeout or CancelCommand
+  // kills it. A command without an id is killed when its call ends.
+  rpc RunCommand(RunCommandRequest) returns (RunCommandResponse) {
+    option (google.api.http) = {
+      post: "/v1/workspace:runCommand"
+      body: "*"
+    };
+  }
+
+  // Kill a command started with an id, and every process it started. A no-op
+  // for an id the pod does not run.
+  rpc CancelCommand(CancelCommandRequest) returns (CancelCommandResponse) {
+    option (google.api.http) = {
+      post: "/v1/workspace:cancelCommand"
+      body: "*"
+    };
+  }
+}
+
+// Request message for CommandService.RunCommand.
+message RunCommandRequest {
+  // The command's id, e.g. the operation running it. Empty runs it bound to the call.
+  string id = 1;
+
+  // The bash command to run.
+  string command = 2 [(buf.validate.field).required = true];
+
+  // The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
+  string working_directory = 3;
+
+  // Seconds before the command is killed. Defaults to 120, at most 600.
+  int32 timeout_seconds = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 600
+  }];
+}
+
+// Response message for CommandService.RunCommand.
+message RunCommandResponse {
+  // The command's exit code. -1 when it was killed.
+  int32 exit_code = 1;
+
+  // The command's combined stdout and stderr, keeping its head and tail when
+  // long, with a marker naming the file that holds the full output.
+  string output = 2;
+
+  // If true, the command timed out and was killed.
+  bool timed_out = 3;
+
+  // If true, the call attached to a command an earlier call with its id started.
+  bool attached = 4;
+}
+
+// Request message for CommandService.CancelCommand.
+message CancelCommandRequest {
+  // The id the command was started with.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Response message for CommandService.CancelCommand.
+message CancelCommandResponse {}

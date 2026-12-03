@@ -7,47 +7,59 @@ import (
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
+	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/scheduler"
+	"github.com/malonaz/core/go/scheduler/longrunning"
 	"github.com/malonaz/core/go/uuid"
 	"github.com/malonaz/core/go/workspace/pod"
 )
-
-// WorkspaceMetadataKey names the workspace an Exec runs in: only the proxy sets it, never the model.
-const WorkspaceMetadataKey = "x-workspace"
 
 // workspaceNamespace derives start request ids as workspace-manager's reconciler does, so both land
 // on one operation per workspace version.
 var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 
-// Exec implements the interface: it runs the command in the pod of the workspace in the call's metadata.
-func (s *Service) Exec(ctx context.Context, request *workspaceservicepb.ExecRequest) (*workspaceservicepb.ExecResponse, error) {
-	name, err := workspaceFromMetadata(ctx)
+// progressInterval is how often a running Exec reports its progress, which is how it notices its
+// operation was cancelled.
+var progressInterval = 10 * time.Second
+
+// RunExec implements the interface: it runs an attempt of an Exec operation on the pod of the request's
+// workspace. The command runs on the pod under the operation's name, so an attempt retried after this
+// gateway or the scheduler lost the call waits for the same command, and only a lost pod runs it again.
+func (s *Service) RunExec(ctx context.Context, request *workspaceservicepb.ExecRequest) (*workspaceservicepb.ExecResponse, error) {
+	if request.GetName() == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to run in").Err()
+	}
+	jobName, ok := scheduler.JobFromIncomingContext(ctx)
+	if !ok {
+		return nil, status.Errorf(codes.FailedPrecondition, "not running a job").Err()
+	}
+	attempt, err := s.reportExecProgress(ctx, jobName, request.GetName(), 0)
 	if err != nil {
 		return nil, err
 	}
-	workspacePod, err := s.runningPod(ctx, name)
+	workspacePod, err := s.runningPod(ctx, request.GetName())
 	if err != nil {
 		return nil, err
 	}
 	if workspacePod, err = s.pods.Touch(ctx, workspacePod, time.Now()); err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
-	// While the command runs, the reconciler must not take its pod as idle.
-	keepActiveCtx, cancel := context.WithCancel(ctx)
+	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// While the command runs, the reconciler must not take its pod as idle.
 	go func() {
-		if err := s.pods.KeepActive(keepActiveCtx, workspacePod); err != nil && !errors.Is(err, context.Canceled) {
-			s.log.WarnContext(ctx, "keeping workspace active", "workspace", name, "error", err)
+		if err := s.pods.KeepActive(runCtx, workspacePod); err != nil && !errors.Is(err, context.Canceled) {
+			s.log.WarnContext(ctx, "keeping workspace active", "workspace", request.GetName(), "error", err)
 		}
 	}()
 
@@ -56,21 +68,71 @@ func (s *Service) Exec(ctx context.Context, request *workspaceservicepb.ExecRequ
 		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
 	}
 	defer closeClient()
-	response, err := client.Exec(ctx, request)
+	go s.watchCancellation(runCtx, cancel, client, jobName, request.GetName(), attempt)
+
+	runCommandRequest := &workspaceservicepb.RunCommandRequest{
+		Id:               jobName,
+		Command:          request.GetCommand(),
+		WorkingDirectory: request.GetWorkingDirectory(),
+		TimeoutSeconds:   request.GetTimeoutSeconds(),
+	}
+	runCommandResponse, err := client.RunCommand(runCtx, runCommandRequest)
 	if err != nil {
 		return nil, status.FromError(err, "running command").Err()
 	}
-	return response, nil
+	return &workspaceservicepb.ExecResponse{
+		ExitCode: runCommandResponse.GetExitCode(),
+		Output:   runCommandResponse.GetOutput(),
+		TimedOut: runCommandResponse.GetTimedOut(),
+		// A later attempt that did not reattach started the command anew.
+		Rerun: attempt > 1 && !runCommandResponse.GetAttached(),
+	}, nil
 }
 
-// workspaceFromMetadata reads the one workspace the call's metadata names.
-func workspaceFromMetadata(ctx context.Context) (string, error) {
-	md, _ := metadata.FromIncomingContext(ctx)
-	values := md.Get(WorkspaceMetadataKey)
-	if len(values) != 1 || values[0] == "" {
-		return "", status.Errorf(codes.InvalidArgument, "%s metadata must name one workspace", WorkspaceMetadataKey).Err()
+// reportExecProgress records the attempt's metadata on its job and returns the attempt. It fails
+// FAILED_PRECONDITION once the job left RUNNING.
+func (s *Service) reportExecProgress(ctx context.Context, jobName, workspace string, attempt int32) (int32, error) {
+	execMetadata := &workspaceservicepb.ExecMetadata{Name: workspace, Attempt: attempt}
+	if attempt == 0 {
+		getJobRequest := &schedulerservicepb.GetJobRequest{Name: jobName}
+		job, err := s.schedulerServiceClient.GetJob(ctx, getJobRequest)
+		if err != nil {
+			return 0, status.FromError(err, "getting job").Err()
+		}
+		execMetadata.Attempt = job.GetAttemptCount()
 	}
-	return values[0], nil
+	if err := longrunning.ReportProgress(ctx, s.schedulerServiceClient, execMetadata); err != nil {
+		return 0, err
+	}
+	return execMetadata.GetAttempt(), nil
+}
+
+// watchCancellation reports progress until ctx ends, and kills the command once the operation was
+// cancelled: the job left RUNNING.
+func (s *Service) watchCancellation(ctx context.Context, cancel context.CancelFunc, client workspaceservicepb.CommandServiceClient, jobName, workspace string, attempt int32) {
+	ticker := time.NewTicker(progressInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		_, err := s.reportExecProgress(ctx, jobName, workspace, attempt)
+		if err == nil {
+			continue
+		}
+		if !status.HasCode(err, codes.FailedPrecondition) {
+			s.log.WarnContext(ctx, "reporting exec progress", "job", jobName, "error", err)
+			continue
+		}
+		cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Id: jobName}
+		if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil {
+			s.log.WarnContext(ctx, "cancelling command", "job", jobName, "error", err)
+		}
+		cancel()
+		return
+	}
 }
 
 // runningPod returns the workspace's ready pod, starting the workspace first when it is not running or

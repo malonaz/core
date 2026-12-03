@@ -10,6 +10,8 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
+	_ "github.com/malonaz/core/genproto/codegen/scheduler/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -30,6 +32,8 @@ type ExecRequest struct {
 	xxx_hidden_Command          string                 `protobuf:"bytes,1,opt,name=command,proto3"`
 	xxx_hidden_WorkingDirectory string                 `protobuf:"bytes,2,opt,name=working_directory,json=workingDirectory,proto3"`
 	xxx_hidden_TimeoutSeconds   int32                  `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
+	xxx_hidden_Name             string                 `protobuf:"bytes,4,opt,name=name,proto3"`
+	xxx_hidden_RequestId        string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -80,6 +84,20 @@ func (x *ExecRequest) GetTimeoutSeconds() int32 {
 	return 0
 }
 
+func (x *ExecRequest) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *ExecRequest) GetRequestId() string {
+	if x != nil {
+		return x.xxx_hidden_RequestId
+	}
+	return ""
+}
+
 func (x *ExecRequest) SetCommand(v string) {
 	x.xxx_hidden_Command = v
 }
@@ -92,6 +110,14 @@ func (x *ExecRequest) SetTimeoutSeconds(v int32) {
 	x.xxx_hidden_TimeoutSeconds = v
 }
 
+func (x *ExecRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *ExecRequest) SetRequestId(v string) {
+	x.xxx_hidden_RequestId = v
+}
+
 type ExecRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -101,6 +127,12 @@ type ExecRequest_builder struct {
 	WorkingDirectory string
 	// Seconds before the command is killed. Defaults to 120, at most 600.
 	TimeoutSeconds int32
+	// The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+	Name string
+	// A unique identifier for this request. Must be a UUID. Repeating a request
+	// with the same ID returns the operation it started instead of starting another.
+	RequestId string
 }
 
 func (b0 ExecRequest_builder) Build() *ExecRequest {
@@ -110,6 +142,8 @@ func (b0 ExecRequest_builder) Build() *ExecRequest {
 	x.xxx_hidden_Command = b.Command
 	x.xxx_hidden_WorkingDirectory = b.WorkingDirectory
 	x.xxx_hidden_TimeoutSeconds = b.TimeoutSeconds
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_RequestId = b.RequestId
 	return m0
 }
 
@@ -119,6 +153,7 @@ type ExecResponse struct {
 	xxx_hidden_ExitCode int32                  `protobuf:"varint,1,opt,name=exit_code,json=exitCode,proto3"`
 	xxx_hidden_Output   string                 `protobuf:"bytes,2,opt,name=output,proto3"`
 	xxx_hidden_TimedOut bool                   `protobuf:"varint,3,opt,name=timed_out,json=timedOut,proto3"`
+	xxx_hidden_Rerun    bool                   `protobuf:"varint,4,opt,name=rerun,proto3"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -169,6 +204,13 @@ func (x *ExecResponse) GetTimedOut() bool {
 	return false
 }
 
+func (x *ExecResponse) GetRerun() bool {
+	if x != nil {
+		return x.xxx_hidden_Rerun
+	}
+	return false
+}
+
 func (x *ExecResponse) SetExitCode(v int32) {
 	x.xxx_hidden_ExitCode = v
 }
@@ -181,6 +223,10 @@ func (x *ExecResponse) SetTimedOut(v bool) {
 	x.xxx_hidden_TimedOut = v
 }
 
+func (x *ExecResponse) SetRerun(v bool) {
+	x.xxx_hidden_Rerun = v
+}
+
 type ExecResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -191,6 +237,10 @@ type ExecResponse_builder struct {
 	Output string
 	// If true, the command timed out and was killed.
 	TimedOut bool
+	// If true, the command ran again from the start after an earlier attempt was
+	// lost with the workspace's pod: what that run did may or may not be on the
+	// workspace's files.
+	Rerun bool
 }
 
 func (b0 ExecResponse_builder) Build() *ExecResponse {
@@ -200,6 +250,82 @@ func (b0 ExecResponse_builder) Build() *ExecResponse {
 	x.xxx_hidden_ExitCode = b.ExitCode
 	x.xxx_hidden_Output = b.Output
 	x.xxx_hidden_TimedOut = b.TimedOut
+	x.xxx_hidden_Rerun = b.Rerun
+	return m0
+}
+
+// Metadata of WorkspaceService.Exec's operation, set when an attempt starts.
+type ExecMetadata struct {
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name    string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_Attempt int32                  `protobuf:"varint,2,opt,name=attempt,proto3"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ExecMetadata) Reset() {
+	*x = ExecMetadata{}
+	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecMetadata) ProtoMessage() {}
+
+func (x *ExecMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ExecMetadata) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *ExecMetadata) GetAttempt() int32 {
+	if x != nil {
+		return x.xxx_hidden_Attempt
+	}
+	return 0
+}
+
+func (x *ExecMetadata) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *ExecMetadata) SetAttempt(v int32) {
+	x.xxx_hidden_Attempt = v
+}
+
+type ExecMetadata_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The workspace the command runs in.
+	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+	Name string
+	// The attempt running the command, from 1.
+	Attempt int32
+}
+
+func (b0 ExecMetadata_builder) Build() *ExecMetadata {
+	m0 := &ExecMetadata{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Attempt = b.Attempt
 	return m0
 }
 
@@ -207,27 +333,41 @@ var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoref
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\"\x91\x01\n" +
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xf7\x01\n" +
 	"\vExecRequest\x12 \n" +
 	"\acommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
 	"\x11working_directory\x18\x02 \x01(\tR\x10workingDirectory\x123\n" +
 	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\"`\n" +
+	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\x128\n" +
+	"\x04name\x18\x04 \x01(\tB$\xfaA!\n" +
+	"\x1fworkspace.malonaz.com/WorkspaceR\x04name\x12*\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"v\n" +
 	"\fExecResponse\x12\x1b\n" +
 	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\tR\x06output\x12\x1b\n" +
-	"\ttimed_out\x18\x03 \x01(\bR\btimedOut2\xbf\x01\n" +
-	"\x10WorkspaceService\x12\x90\x01\n" +
-	"\x04Exec\x123.malonaz.workspace.workspace_service.v1.ExecRequest\x1a4.malonaz.workspace.workspace_service.v1.ExecResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\ttimed_out\x18\x03 \x01(\bR\btimedOut\x12\x14\n" +
+	"\x05rerun\x18\x04 \x01(\bR\x05rerun\"<\n" +
+	"\fExecMetadata\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aattempt\x18\x02 \x01(\x05R\aattempt2\xde\x01\n" +
+	"\x10WorkspaceService\x12\xaf\x01\n" +
+	"\x04Exec\x123.malonaz.workspace.workspace_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
+	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
+	"\x11\n" +
+	"\x03\b\x84\a\x10\x03*\x02\x0e\n" +
+	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = []any{
-	(*ExecRequest)(nil),  // 0: malonaz.workspace.workspace_service.v1.ExecRequest
-	(*ExecResponse)(nil), // 1: malonaz.workspace.workspace_service.v1.ExecResponse
+	(*ExecRequest)(nil),             // 0: malonaz.workspace.workspace_service.v1.ExecRequest
+	(*ExecResponse)(nil),            // 1: malonaz.workspace.workspace_service.v1.ExecResponse
+	(*ExecMetadata)(nil),            // 2: malonaz.workspace.workspace_service.v1.ExecMetadata
+	(*longrunningpb.Operation)(nil), // 3: google.longrunning.Operation
 }
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs = []int32{
 	0, // 0: malonaz.workspace.workspace_service.v1.WorkspaceService.Exec:input_type -> malonaz.workspace.workspace_service.v1.ExecRequest
-	1, // 1: malonaz.workspace.workspace_service.v1.WorkspaceService.Exec:output_type -> malonaz.workspace.workspace_service.v1.ExecResponse
+	3, // 1: malonaz.workspace.workspace_service.v1.WorkspaceService.Exec:output_type -> google.longrunning.Operation
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
@@ -246,7 +386,7 @@ func file_malonaz_workspace_workspace_service_v1_workspace_service_proto_init() 
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

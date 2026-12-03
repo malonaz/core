@@ -7,14 +7,18 @@ import (
 	"log/slog"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
+	"github.com/malonaz/core/gengo/workspace/workspace_service/rpc"
+	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 )
 
 type Service struct {
 	*runtime
+	*rpc.WorkspaceServiceServer
 	log                                     *slog.Logger
 	opts                                    *Opts
 	withServiceAccount                      func(context.Context) context.Context
+	schedulerServiceClient                  schedulerservicepb.SchedulerServiceClient
 	workspaceManagerServiceClient           workspacemanagerservicepb.WorkspaceManagerServiceClient
 	workspaceManagerServiceOperationsClient longrunningpb.OperationsClient
 }
@@ -26,6 +30,7 @@ func (s *Service) WithLogger(logger *slog.Logger) *Service {
 
 func New(
 	opts *Opts,
+	schedulerServiceClient schedulerservicepb.SchedulerServiceClient,
 	workspaceManagerServiceClient workspacemanagerservicepb.WorkspaceManagerServiceClient,
 	workspaceManagerServiceOperationsClient longrunningpb.OperationsClient,
 ) (*Service, error) {
@@ -37,9 +42,11 @@ func New(
 		runtime:                                 runtime,
 		log:                                     slog.Default(),
 		opts:                                    opts,
+		schedulerServiceClient:                  schedulerServiceClient,
 		workspaceManagerServiceClient:           workspaceManagerServiceClient,
 		workspaceManagerServiceOperationsClient: workspaceManagerServiceOperationsClient,
 	}
+	service.WorkspaceServiceServer = rpc.NewWorkspaceServiceServer(nil, schedulerServiceClient, service)
 	return service, nil
 }
 
@@ -48,5 +55,15 @@ func (s *Service) Start(ctx context.Context, withServiceAccount func(context.Con
 		s.withServiceAccount = withServiceAccount
 		ctx = withServiceAccount(ctx)
 	}
-	return s.start(ctx)
+	if err := s.WorkspaceServiceServer.Start(ctx); err != nil {
+		return nil, fmt.Errorf("starting workspace-service server: %w", err)
+	}
+	cleanup, err := s.start(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return func() {
+		cleanup()
+		s.WorkspaceServiceServer.Close()
+	}, nil
 }

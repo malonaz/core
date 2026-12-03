@@ -23,18 +23,18 @@ func TestSetSecrets(t *testing.T) {
 	require.NoError(t, err)
 
 	// Every command gets them as env vars, unexpanded.
-	execRequest := &pb.ExecRequest{Command: `printf '%s|%s' "$GH_TOKEN" "$OTHER"`}
-	execResponse, err := service.Exec(context.Background(), execRequest)
+	runCommandRequest := &pb.RunCommandRequest{Command: `printf '%s|%s' "$GH_TOKEN" "$OTHER"`}
+	runCommandResponse, err := service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &pb.ExecResponse{Output: "it's $HOME|other"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "it's $HOME|other"}, runCommandResponse)
 
 	// A replacement drops the secrets it leaves out.
 	setSecretsRequest = &pb.SetSecretsRequest{Secrets: []*pb.Secret{{EnvVar: "OTHER", Value: []byte("new")}}}
 	_, err = service.SetSecrets(context.Background(), setSecretsRequest)
 	require.NoError(t, err)
-	execResponse, err = service.Exec(context.Background(), execRequest)
+	runCommandResponse, err = service.RunCommand(context.Background(), runCommandRequest)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &pb.ExecResponse{Output: "|new"}, execResponse)
+	grpcrequire.Equal(t, &pb.RunCommandResponse{Output: "|new"}, runCommandResponse)
 }
 
 func TestSetSecretsInvalid(t *testing.T) {

@@ -1,5 +1,5 @@
-// Package workspace_gateway serves WorkspaceService for every workspace: it forwards each Exec to the pod
-// of the workspace its x-workspace metadata names, starting the workspace first when it is not running.
+// Package workspace_gateway serves WorkspaceService for every workspace: each Exec is a scheduler job whose
+// attempts it runs on the pod of the request's workspace, starting the workspace first when it is not running.
 package workspace_gateway
 
 import (
@@ -20,8 +20,8 @@ type Opts struct {
 	DisableTLS bool   `long:"disable-tls" env:"DISABLE_TLS" description:"Dial the workspace-server in plaintext"`
 }
 
-// execDialer reaches the WorkspaceService of a running pod. close releases it.
-type execDialer func(ctx context.Context, pod *corev1.Pod) (client workspaceservicepb.WorkspaceServiceClient, close func() error, err error)
+// execDialer reaches the CommandService of a running pod. close releases it.
+type execDialer func(ctx context.Context, pod *corev1.Pod) (client workspaceservicepb.CommandServiceClient, close func() error, err error)
 
 type runtime struct {
 	podConfig *pod.Config
@@ -55,7 +55,7 @@ func (s *Service) start(context.Context) (func(), error) {
 }
 
 // dialPodExec dials a running pod's workspace-server by its IP.
-func (s *Service) dialPodExec(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
+func (s *Service) dialPodExec(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.CommandServiceClient, func() error, error) {
 	clientOpts, err := s.podConfig.ClientOpts(workspacePod)
 	if err != nil {
 		return nil, nil, err
@@ -67,5 +67,5 @@ func (s *Service) dialPodExec(ctx context.Context, workspacePod *corev1.Pod) (wo
 	if err := connection.Connect(ctx); err != nil {
 		return nil, nil, fmt.Errorf("connecting to workspace-server: %w", err)
 	}
-	return workspaceservicepb.NewWorkspaceServiceClient(connection.Get()), connection.Close, nil
+	return workspaceservicepb.NewCommandServiceClient(connection.Get()), connection.Close, nil
 }

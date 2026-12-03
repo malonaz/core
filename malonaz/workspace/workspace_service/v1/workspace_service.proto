@@ -5,6 +5,9 @@ package malonaz.workspace.workspace_service.v1;
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "malonaz/codegen/scheduler/v1/scheduler.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
@@ -40,10 +43,31 @@ service WorkspaceService {
   // A truncated output's marker names a file holding all of it: grep that
   // file rather than rerunning the command. On timeout, the command and every
   // process it started are killed.
-  rpc Exec(ExecRequest) returns (ExecResponse) {
+  //
+  // The operation is a scheduler job run by the workspace gateway, so it
+  // outlives any caller: cancelling it kills the command. An attempt lost with
+  // the workspace's pod is retried on a new pod, running the command again
+  // from the start; a failed command (non-zero exit, timeout) is a response,
+  // never retried.
+  rpc Exec(ExecRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
       post: "/v1/workspace:exec"
       body: "*"
+    };
+    option (google.longrunning.operation_info) = {
+      response_type: "ExecResponse"
+      metadata_type: "ExecMetadata"
+    };
+    // Above the longest command (600s) and a workspace start; only losing the
+    // pod or the gateway retries.
+    option (malonaz.codegen.scheduler.v1.method).policy = {
+      attempt_timeout: {seconds: 900}
+      max_attempts: 3
+      retryable_codes: [
+        UNAVAILABLE,
+        ABORTED
+      ]
+      retention_duration: {seconds: 86400}
     };
   }
 }
@@ -61,6 +85,17 @@ message ExecRequest {
     gte: 0
     lte: 600
   }];
+
+  // The workspace to run in. The server in front of the gateway sets it (agents' does): leave it unset there.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 4 [(google.api.resource_reference).type = "workspace.malonaz.com/Workspace"];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the operation it started instead of starting another.
+  string request_id = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
 }
 
 // Response message for WorkspaceService.Exec.
@@ -74,4 +109,19 @@ message ExecResponse {
 
   // If true, the command timed out and was killed.
   bool timed_out = 3;
+
+  // If true, the command ran again from the start after an earlier attempt was
+  // lost with the workspace's pod: what that run did may or may not be on the
+  // workspace's files.
+  bool rerun = 4;
+}
+
+// Metadata of WorkspaceService.Exec's operation, set when an attempt starts.
+message ExecMetadata {
+  // The workspace the command runs in.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 1;
+
+  // The attempt running the command, from 1.
+  int32 attempt = 2;
 }

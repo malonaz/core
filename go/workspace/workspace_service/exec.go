@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
 )
@@ -23,8 +25,79 @@ const (
 	outputFileLimit = 64 << 20
 )
 
-// Exec implements the interface.
-func (s *Service) Exec(ctx context.Context, request *pb.ExecRequest) (*pb.ExecResponse, error) {
+// commandRetention is how long a finished command with an id stays for its caller to reattach.
+const commandRetention = 15 * time.Minute
+
+// detachedCommand is a command run detached from its calls, under its id.
+type detachedCommand struct {
+	cancel context.CancelFunc
+	// done is closed once response or err is set.
+	done     chan struct{}
+	response *pb.RunCommandResponse
+	err      error
+	// doneTime is set with the outcome, under the commands mutex.
+	doneTime time.Time
+}
+
+// RunCommand implements the interface.
+func (s *Service) RunCommand(ctx context.Context, request *pb.RunCommandRequest) (*pb.RunCommandResponse, error) {
+	if request.GetId() == "" {
+		return s.runCommand(ctx, request)
+	}
+	command, attached := s.startCommand(request)
+	select {
+	case <-ctx.Done():
+		return nil, status.FromError(ctx.Err(), "waiting for command").Err()
+	case <-command.done:
+	}
+	if command.err != nil {
+		return nil, command.err
+	}
+	response := proto.CloneOf(command.response)
+	response.Attached = attached
+	return response, nil
+}
+
+// CancelCommand implements the interface.
+func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRequest) (*pb.CancelCommandResponse, error) {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	if command, ok := s.idToCommand[request.GetId()]; ok {
+		command.cancel()
+	}
+	return &pb.CancelCommandResponse{}, nil
+}
+
+// startCommand returns the command running or recently run under the request's id, else starts it.
+// It reports whether the command was already there.
+func (s *Service) startCommand(request *pb.RunCommandRequest) (*detachedCommand, bool) {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	now := time.Now()
+	for id, command := range s.idToCommand {
+		if !command.doneTime.IsZero() && now.Sub(command.doneTime) > commandRetention {
+			delete(s.idToCommand, id)
+		}
+	}
+	if command, ok := s.idToCommand[request.GetId()]; ok {
+		return command, true
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	command := &detachedCommand{cancel: cancel, done: make(chan struct{})}
+	s.idToCommand[request.GetId()] = command
+	go func() {
+		defer cancel()
+		response, err := s.runCommand(ctx, request)
+		s.commandsMutex.Lock()
+		command.response, command.err, command.doneTime = response, err, time.Now()
+		s.commandsMutex.Unlock()
+		close(command.done)
+	}()
+	return command, false
+}
+
+// runCommand runs a command until it exits, its timeout or ctx ends.
+func (s *Service) runCommand(ctx context.Context, request *pb.RunCommandRequest) (*pb.RunCommandResponse, error) {
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
@@ -52,13 +125,13 @@ func (s *Service) Exec(ctx context.Context, request *pb.ExecRequest) (*pb.ExecRe
 	var exitError *exec.ExitError
 	switch {
 	case timeoutCtx.Err() != nil:
-		return &pb.ExecResponse{ExitCode: -1, Output: output.String(), TimedOut: true}, nil
+		return &pb.RunCommandResponse{ExitCode: -1, Output: output.String(), TimedOut: true}, nil
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):
 		// ErrWaitDelay follows a clean exit: a background process kept the pipe open.
-		return &pb.ExecResponse{Output: output.String()}, nil
+		return &pb.RunCommandResponse{Output: output.String()}, nil
 	case errors.As(err, &exitError):
 		// ExitCode is -1 when a signal killed the command.
-		return &pb.ExecResponse{ExitCode: int32(exitError.ExitCode()), Output: output.String()}, nil
+		return &pb.RunCommandResponse{ExitCode: int32(exitError.ExitCode()), Output: output.String()}, nil
 	default:
 		return nil, fileError(err)
 	}
