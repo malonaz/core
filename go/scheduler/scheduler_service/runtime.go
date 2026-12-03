@@ -3,8 +3,12 @@ package scheduler_service
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/malonaz/core/gengo/scheduler/store"
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	"github.com/malonaz/core/go/routine"
 	"github.com/malonaz/core/go/scheduler"
@@ -20,14 +24,18 @@ type Opts struct {
 	QueueStatsRetention time.Duration `long:"queue-stats-retention" env:"QUEUE_STATS_RETENTION" default:"8760h" description:"How long hourly queue stats are kept; 0 keeps them forever"`
 	// WaitJob's timeout is client-supplied, so it is capped here rather than trusted.
 	WaitJobMaxTimeout time.Duration `long:"wait-job-max-timeout" env:"WAIT_JOB_MAX_TIMEOUT" default:"5m" description:"Longest a WaitJob call blocks, whatever timeout the request asks for"`
-	// Workers on any instance write terminal transitions, so WaitJob can only re-read the row.
-	WaitJobPollInterval time.Duration `long:"wait-job-poll-interval" env:"WAIT_JOB_POLL_INTERVAL" default:"250ms" description:"How often a WaitJob call re-reads the job"`
+	// Terminal transitions wake WaitJob over LISTEN/NOTIFY; the re-read covers a lost connection.
+	WaitJobPollInterval time.Duration `long:"wait-job-poll-interval" env:"WAIT_JOB_POLL_INTERVAL" default:"250ms" description:"How often a WaitJob call re-reads the job; a backstop, as terminal transitions wake it over Postgres LISTEN/NOTIFY"`
 	// What a policy created or patched without a backoff gets. Must match the dispatchers'.
 	DefaultRetryBackoff *scheduler.RetryBackoffOpts `group:"Default retry backoff" namespace:"default-retry-backoff" env-namespace:"DEFAULT_RETRY_BACKOFF"`
 }
 
 type runtime struct {
 	defaultRetryBackoff *policypb.RetryBackoff
+
+	// WaitJob calls' wake-up channels, by the job they wait on.
+	waitersMutex     sync.Mutex
+	jobIDToWaiterSet map[string]map[chan struct{}]struct{}
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -38,7 +46,10 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &runtime{defaultRetryBackoff: defaultRetryBackoff}, nil
+	return &runtime{
+		defaultRetryBackoff: defaultRetryBackoff,
+		jobIDToWaiterSet:    map[string]map[chan struct{}]struct{}{},
+	}, nil
 }
 
 // start runs the store's upkeep: materializing due schedules' jobs, reaping
@@ -55,10 +66,58 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		// Always on: a queue's own retention purges its jobs even when the default keeps them.
 		routine.New("scheduler-sweep", s.sweep).
 			WithTicker(s.opts.SweepInterval).WithConstantBackOff(1).WithMetrics().WithLogger(s.log).Start(ctx),
+		routine.New("scheduler-wait-listen", s.listen).WithConstantBackOff(1).WithMetrics().WithLogger(s.log).Start(ctx),
 	}
 	return func() {
 		for _, backgroundRoutine := range routines {
 			backgroundRoutine.Close()
 		}
 	}, nil
+}
+
+// listen wakes the waiters of each job notified done until ctx ends. Every
+// waiter is woken on each (re)connect, to catch up on what was missed.
+func (s *Service) listen(ctx context.Context) error {
+	return s.schedulerPostgresStore.Listen(ctx, []string{store.JobDoneChannel}, func() { s.wakeWaiters("") }, func(notification *pgconn.Notification) {
+		s.wakeWaiters(notification.Payload)
+	})
+}
+
+// addWaiter returns a channel signalled when the job may be done, and the
+// func removing it.
+func (r *runtime) addWaiter(jobID string) (<-chan struct{}, func()) {
+	waiter := make(chan struct{}, 1)
+	r.waitersMutex.Lock()
+	defer r.waitersMutex.Unlock()
+	waiterSet, ok := r.jobIDToWaiterSet[jobID]
+	if !ok {
+		waiterSet = map[chan struct{}]struct{}{}
+		r.jobIDToWaiterSet[jobID] = waiterSet
+	}
+	waiterSet[waiter] = struct{}{}
+	return waiter, func() {
+		r.waitersMutex.Lock()
+		defer r.waitersMutex.Unlock()
+		delete(waiterSet, waiter)
+		if len(waiterSet) == 0 {
+			delete(r.jobIDToWaiterSet, jobID)
+		}
+	}
+}
+
+// wakeWaiters signals the job's waiters, every job's when jobID is empty.
+func (r *runtime) wakeWaiters(jobID string) {
+	r.waitersMutex.Lock()
+	defer r.waitersMutex.Unlock()
+	for waitedJobID, waiterSet := range r.jobIDToWaiterSet {
+		if jobID != "" && waitedJobID != jobID {
+			continue
+		}
+		for waiter := range waiterSet {
+			select {
+			case waiter <- struct{}{}:
+			default:
+			}
+		}
+	}
 }

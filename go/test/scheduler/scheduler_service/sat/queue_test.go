@@ -341,15 +341,23 @@ func TestComputeQueueStats(t *testing.T) {
 		rolledUp := response.GetTotals()
 		require.Equal(t, exact.GetCancelledCount(), rolledUp.GetCancelledCount())
 		require.Equal(t, exact.GetAttemptCount(), rolledUp.GetAttemptCount())
-		// Maxima are exact; percentiles, both by nearest rank, within the histogram's 10%.
+		// Maxima are exact; percentiles, both by nearest rank, within the histogram's 10% from a
+		// millisecond on, and in its first bucket below (a notified claim waits well under one).
+		requirePercentile := func(exact, rolledUp *durationpb.Duration) {
+			if exact.AsDuration() < time.Millisecond {
+				require.Less(t, rolledUp.AsDuration(), time.Millisecond)
+				return
+			}
+			require.InEpsilon(t, exact.AsDuration().Seconds(), rolledUp.AsDuration().Seconds(), 0.1)
+		}
 		for _, durations := range [][2]*schedulerpb.DurationDistribution{
 			{exact.GetWaitDuration(), rolledUp.GetWaitDuration()},
 			{exact.GetRunDuration(), rolledUp.GetRunDuration()},
 		} {
 			exactDuration, rolledUpDuration := durations[0], durations[1]
 			require.Equal(t, exactDuration.GetMax().AsDuration(), rolledUpDuration.GetMax().AsDuration())
-			require.InEpsilon(t, exactDuration.GetP50().AsDuration().Seconds(), rolledUpDuration.GetP50().AsDuration().Seconds(), 0.1)
-			require.InEpsilon(t, exactDuration.GetP95().AsDuration().Seconds(), rolledUpDuration.GetP95().AsDuration().Seconds(), 0.1)
+			requirePercentile(exactDuration.GetP50(), rolledUpDuration.GetP50())
+			requirePercentile(exactDuration.GetP95(), rolledUpDuration.GetP95())
 		}
 		// The interval widens to the whole hours the roll-ups hold.
 		require.True(t, response.GetInterval().GetStartTime().AsTime().Equal(week.GetInterval().GetStartTime().AsTime().Truncate(time.Hour)))

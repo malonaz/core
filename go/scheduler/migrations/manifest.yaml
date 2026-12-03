@@ -21,3 +21,5 @@ migrations:
     hash: cadd628ccdb1a96f0f1e89e2fc8f5e2f
   - path: queue/002_policy_override.sql
     hash: 20f4dae451fda6d7a09e460d416592e3
+  - path: job/007_notify.sql
+    hash: 16e07508df8f70c1e0f383051c54d261

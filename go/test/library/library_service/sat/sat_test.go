@@ -48,7 +48,6 @@ const (
 	schedulerServicePort           = 9091
 	schedulerServiceHealthPort     = 4041
 	schedulerServicePrometheusPort = 13435
-	schedulerPollInterval          = 100 * time.Millisecond
 	// Short enough for a sat to observe the cap on an absurd WaitOperation timeout.
 	schedulerWaitJobMaxTimeout = 2 * time.Second
 
@@ -132,7 +131,6 @@ func run(ctx context.Context) (func(), error) {
 					"--scheduler-service-external-grpc.disable-tls",
 					"--health.port", strconv.Itoa(schedulerServiceHealthPort),
 					"--prometheus.port", strconv.Itoa(schedulerServicePrometheusPort),
-					"--scheduler-dispatcher.poll-interval", schedulerPollInterval.String(),
 					"--scheduler-dispatcher.endpoint", fmt.Sprintf("http://%s:%d", libraryServiceHost, libraryServicePort),
 					"--scheduler-service.wait-job-max-timeout", schedulerWaitJobMaxTimeout.String(),
 				},

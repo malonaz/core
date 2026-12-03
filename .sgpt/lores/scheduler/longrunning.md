@@ -114,13 +114,19 @@ polls `GetOperation`. The response is an `Any` of the method's `response_type`.
 The AgentService waits on LRO tools generically: an agent's call of any method returning an operation is waited on
 until done, on its tool target's Operations (`lores/domain/agent`, Tools and identity).
 
-An operation's latency floor is two polls, not the work: the dispatcher claims
-the job on its next scan (`--scheduler-dispatcher.poll-interval`, 1s) and
-`WaitJob` sees it terminal on its next re-read of the row
-(`--scheduler-service.wait-job-poll-interval`, 250ms) — terminal transitions
-are written by workers on any instance, so there is nothing to subscribe to.
-A sat that waits on operations one at a time shortens both: onikisu's Stripe
-sat runs 50ms / 20ms, which took a serial step from ~1s to ~50ms.
+An operation's scheduling overhead is a few milliseconds, not a poll: Postgres
+LISTEN/NOTIFY wakes both ends. A trigger on `scheduler.job` (migration
+`job/007_notify.sql`) notifies `scheduler_job_claimable` with the queue name
+whenever a job is written PENDING, and `scheduler_job_done` with the job ID
+whenever it is written terminal. Each dispatcher listens on a connection of its
+own and runs a claim scan (a burst folds into one); each scheduler-service
+instance listens once and wakes its `WaitJob` calls. The polls stay as the
+backstop, and are all that picks up what no PENDING write announces: a lost
+connection, a future `schedule_time` coming due, a queue resumed, a
+`max_concurrency` slot or unique key freed: `--scheduler-dispatcher.poll-interval`
+(1s) and `--scheduler-service.wait-job-poll-interval` (250ms). Sats need not
+shorten them; the library sat runs the defaults and asserts sub-500ms
+operations.
 
 ## Traps
 

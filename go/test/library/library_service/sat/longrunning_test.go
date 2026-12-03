@@ -249,6 +249,24 @@ func TestImportBooks_WaitOperation(t *testing.T) {
 	})
 }
 
+// The scheduler runs on its default poll intervals (1s claim scan, 250ms
+// WaitJob re-read): notifications, not polls, must carry an operation through.
+func TestImportBooks_SchedulingOverhead(t *testing.T) {
+	fixture := newImportFixture(t)
+	const runs = 5
+	var total time.Duration
+	for _, title := range titles(runs) {
+		start := time.Now()
+		done := waitOperation(t, fixture.importBooks(t, fixture.inlineRequest(inlineBook(fixture.author.GetName(), title))).GetName(), operationWaitTimeout)
+		elapsed := time.Since(start)
+		require.True(t, done.GetDone())
+		require.Nil(t, done.GetError())
+		require.Less(t, elapsed, 500*time.Millisecond)
+		total += elapsed
+	}
+	t.Logf("mean operation latency: %s", total/runs)
+}
+
 func TestImportBooks_ListOperations(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)

@@ -18,6 +18,7 @@ filegroup(
     srcs = [
         "claim.go",
         "job.go",
+        "notify.go",
         "queue.go",
         "schedule.go",
         "stats.go",
@@ -33,6 +34,7 @@ go_library(
     srcs = [
         "claim.go",
         "job.go",
+        "notify.go",
         "queue.go",
         "schedule.go",
         "stats.go",

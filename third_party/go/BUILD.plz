@@ -6347,6 +6347,26 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__jackc__pgxlisten",
+    _tag = "download",
+    module = "github.com/jackc/pgxlisten",
+    version = "v0.0.0-20250802141604-12b92425684c",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__jackc__pgxlisten",
+    download = ":_github.com__jackc__pgxlisten#download",
+    install = ["."],
+    module = "github.com/jackc/pgxlisten",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__jackc__pgx__v5",
+        ":github.com__jackc__pgx__v5__pgconn",
+    ],
+)
+
+go_mod_download(
     name = "github.com__jackc__puddle__v2",
     _tag = "download",
     module = "github.com/jackc/puddle/v2",
