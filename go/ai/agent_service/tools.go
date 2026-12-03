@@ -453,8 +453,12 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
-	// The target prunes its response to the fields the model asked for: strict, so a bad path is the model's to fix.
-	if readMask, ok := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap()); ok {
+	// The response is pruned to the fields the model asked for: strict, so a bad path is the model's to fix.
+	operationReadMask, err := b.operationReadMask(methodTool, toolCall)
+	if err != nil {
+		return nil, err
+	}
+	if readMask, ok := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap()); ok && operationReadMask == nil {
 		ownerCtx = middleware.WithReadMaskStrict(ownerCtx, strings.Join(readMask.GetPaths(), ","))
 	}
 	response, err := b.service.toolRouter.invoke(ownerCtx, methodTool.method, request)
@@ -464,6 +468,9 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if longRunning(methodTool.method) {
 		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
 			return nil, err
+		}
+		if operationReadMask != nil {
+			middleware.ApplyReadMask(response, operationReadMask)
 		}
 	}
 	content, err := responseContent(response)

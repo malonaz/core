@@ -122,6 +122,10 @@ func (b *SchemaBuilder) BuildSchema(descriptorFullName protoreflect.FullName, op
 	case protoreflect.MethodDescriptor:
 		msg = d.Input()
 		so.responseDescriptor = d.Output()
+		// A long-running method's read mask prunes its operation's response, not the operation.
+		if operationResponse, ok := b.schema.OperationResponse(d); ok {
+			so.responseDescriptor = operationResponse
+		}
 		var err error
 		standardMethodType, err = b.schema.GetStandardMethodType(d.FullName())
 		if err != nil {

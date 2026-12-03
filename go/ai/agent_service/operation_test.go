@@ -18,6 +18,7 @@ import (
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
@@ -285,4 +286,44 @@ func TestOperation_ALostLeaseLeavesTheOperationToTheTakeover(t *testing.T) {
 		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
 	}
 	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_TheReadMaskPrunesTheOperationsResponse(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	tool := findTool(toolbox.tools, importBooksTool)
+	require.NotNil(t, tool)
+	require.Contains(t, tool.GetJsonSchema().GetProperties()["response_read_mask"].GetDescription(), "Paths are relative to the ImportBooksResponse message. Fields: names.")
+	toolCall := importCall("call-1", "dune")
+	toolCall.GetArguments().GetFields()["response_read_mask"] = structpb.NewStringValue("names")
+	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/dune"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	// The operation keeps its name: it is waited on by it.
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_AReadMaskTheResponseDoesNotHaveIsRefusedBeforeTheCall(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	toolCall := importCall("call-1", "dune")
+	// A path of the operation, not of its response.
+	toolCall.GetArguments().GetFields()["response_read_mask"] = structpb.NewStringValue("done")
+	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("fixed"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, int32(codes.InvalidArgument), toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError().GetCode())
+	require.Empty(t, target.recordedCalls())
 }
