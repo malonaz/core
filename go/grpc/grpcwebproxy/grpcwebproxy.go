@@ -21,6 +21,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 
 	"github.com/malonaz/core/go/certs"
 	commongrpc "github.com/malonaz/core/go/grpc"
@@ -211,6 +212,12 @@ func (s *Server) buildGRPCProxyServer() *grpc.Server {
 		}
 		delete(mdCopy, "user-agent")
 		delete(mdCopy, "connection")
+		// As a proxy does: the address the call came from follows whatever the call claims.
+		if p, ok := peer.FromContext(ctx); ok {
+			if host, _, err := net.SplitHostPort(p.Addr.String()); err == nil {
+				mdCopy.Append("x-forwarded-for", host)
+			}
+		}
 		outCtx = metadata.NewOutgoingContext(outCtx, mdCopy)
 		return outCtx, s.backendConn.Load(), nil
 	}
