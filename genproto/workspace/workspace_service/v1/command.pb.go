@@ -82,7 +82,7 @@ type Command struct {
 	Command string `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`
 	// The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
 	WorkingDirectory string `protobuf:"bytes,3,opt,name=working_directory,json=workingDirectory,proto3" json:"working_directory,omitempty"`
-	// Seconds before the command is killed. Defaults to 120, at most 600.
+	// Seconds before the command is killed. Defaults to 120, at most 3600.
 	TimeoutSeconds int32 `protobuf:"varint,4,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
 	// The state of the command.
 	State Command_State `protobuf:"varint,5,opt,name=state,proto3,enum=malonaz.workspace.workspace_service.v1.Command_State" json:"state,omitempty"`
@@ -220,7 +220,7 @@ type Command_builder struct {
 	Command string
 	// The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
 	WorkingDirectory string
-	// Seconds before the command is killed. Defaults to 120, at most 600.
+	// Seconds before the command is killed. Defaults to 120, at most 3600.
 	TimeoutSeconds int32
 	// The state of the command.
 	State Command_State
@@ -539,7 +539,7 @@ const file_malonaz_workspace_workspace_service_v1_command_proto_rawDesc = "" +
 	"\acommand\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
 	"\x11working_directory\x18\x03 \x01(\tR\x10workingDirectory\x123\n" +
 	"\x0ftimeout_seconds\x18\x04 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\x12P\n" +
+	"\xbaH\a\x1a\x05\x18\x90\x1c(\x00R\x0etimeoutSeconds\x12P\n" +
 	"\x05state\x18\x05 \x01(\x0e25.malonaz.workspace.workspace_service.v1.Command.StateB\x03\xe0A\x03R\x05state\x12 \n" +
 	"\texit_code\x18\x06 \x01(\x05B\x03\xe0A\x03R\bexitCode\x12\x1b\n" +
 	"\x06output\x18\a \x01(\tB\x03\xe0A\x03R\x06output\x12 \n" +

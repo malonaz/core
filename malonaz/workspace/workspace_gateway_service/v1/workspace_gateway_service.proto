@@ -43,7 +43,9 @@ service WorkspaceGatewayService {
   // with `grep`, `head` or `tail`, and read files by range rather than whole.
   // A truncated output's marker names a file holding all of it: grep that
   // file rather than rerunning the command. On timeout, the command and every
-  // process it started are killed.
+  // process it started are killed. Run long commands, such as builds and test
+  // suites, in the foreground with a `timeout_seconds` covering them: the call
+  // waits for them. Never background a command and poll it with `sleep`.
   //
   // The operation is a scheduler job run by the workspace gateway, so it
   // outlives any caller: cancelling it kills the command. An attempt lost with
@@ -59,10 +61,10 @@ service WorkspaceGatewayService {
       response_type: "ExecResponse"
       metadata_type: "ExecMetadata"
     };
-    // Above the longest command (600s) and a workspace start; only losing the
+    // Above the longest command (3600s) and a workspace start; only losing the
     // pod or the gateway retries.
     option (malonaz.codegen.scheduler.v1.method).policy = {
-      attempt_timeout: {seconds: 900}
+      attempt_timeout: {seconds: 3900}
       max_attempts: 3
       retryable_codes: [
         UNAVAILABLE,
@@ -81,10 +83,10 @@ message ExecRequest {
   // The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
   string working_directory = 2;
 
-  // Seconds before the command is killed. Defaults to 120, at most 600.
+  // Seconds before the command is killed. Defaults to 120, at most 3600.
   int32 timeout_seconds = 3 [(buf.validate.field).int32 = {
     gte: 0
-    lte: 600
+    lte: 3600
   }];
 
   // The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.

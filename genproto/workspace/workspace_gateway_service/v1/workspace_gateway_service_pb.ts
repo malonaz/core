@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service: GenFile = /*@__PURE__*/
-  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGNgEKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCTLtAQoXV29ya3NwYWNlR2F0ZXdheVNlcnZpY2UStwEKBEV4ZWMSOy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkV4ZWNSZXF1ZXN0Gh0uZ29vZ2xlLmxvbmdydW5uaW5nLk9wZXJhdGlvbiJTykEcCgxFeGVjUmVzcG9uc2USDEV4ZWNNZXRhZGF0YcLPJBMKEQoDCIQHEAMqAg4KMgQIgKMFgtPkkwIXIhIvdjEvd29ya3NwYWNlOmV4ZWM6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
+  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCTLtAQoXV29ya3NwYWNlR2F0ZXdheVNlcnZpY2UStwEKBEV4ZWMSOy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkV4ZWNSZXF1ZXN0Gh0uZ29vZ2xlLmxvbmdydW5uaW5nLk9wZXJhdGlvbiJTykEcCgxFeGVjUmVzcG9uc2USDEV4ZWNNZXRhZGF0YcLPJBMKEQoDCLweEAMqAg4KMgQIgKMFgtPkkwIXIhIvdjEvd29ya3NwYWNlOmV4ZWM6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
 
 /**
  * Request message for WorkspaceGatewayService.Exec.
@@ -41,7 +41,7 @@ export type ExecRequest = Message<"malonaz.workspace.workspace_gateway_service.v
   workingDirectory: string;
 
   /**
-   * Seconds before the command is killed. Defaults to 120, at most 600.
+   * Seconds before the command is killed. Defaults to 120, at most 3600.
    *
    * @generated from field: int32 timeout_seconds = 3;
    */
@@ -85,7 +85,7 @@ export type ExecRequestValid = Message<"malonaz.workspace.workspace_gateway_serv
   workingDirectory: string;
 
   /**
-   * Seconds before the command is killed. Defaults to 120, at most 600.
+   * Seconds before the command is killed. Defaults to 120, at most 3600.
    *
    * @generated from field: int32 timeout_seconds = 3;
    */
@@ -236,7 +236,9 @@ export const WorkspaceGatewayService: GenService<{
    * with `grep`, `head` or `tail`, and read files by range rather than whole.
    * A truncated output's marker names a file holding all of it: grep that
    * file rather than rerunning the command. On timeout, the command and every
-   * process it started are killed.
+   * process it started are killed. Run long commands, such as builds and test
+   * suites, in the foreground with a `timeout_seconds` covering them: the call
+   * waits for them. Never background a command and poll it with `sleep`.
    *
    * The operation is a scheduler job run by the workspace gateway, so it
    * outlives any caller: cancelling it kills the command. An attempt lost with
