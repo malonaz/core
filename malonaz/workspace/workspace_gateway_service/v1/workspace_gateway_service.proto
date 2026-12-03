@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_gateway_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "malonaz/ai/v1/options.proto";
+import "malonaz/codegen/scheduler/v1/scheduler.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
+
+// This API runs bash commands in a workspace: a sandboxed Linux machine with
+// the filesystems chosen when it was created mounted, and a working
+// directory: its first mount, such as a repository at `/workspace`, or `/tmp`
+// when it mounts none. Its methods are meant to be called as agent tools.
+//
+// - Every Exec is a fresh shell starting in the working directory: `cd` and
+//   variables do not carry to the next call. Chain steps with `&&`, or pass
+//   `working_directory`.
+// - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
+//   when the workspace stops or restarts, so keep nothing there you need
+//   later. Files that must outlive the pod go on a LOCAL filesystem: when
+//   the workspace mounts none, add one through WorkspaceManagerService first.
+// - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
+//   write them with heredocs or a script. Read every file you already know
+//   you need in one Exec. A scripted replace that finds nothing changes
+//   nothing and still succeeds, so check each replaced string occurs exactly
+//   once before writing (e.g. `assert s.count(old) == 1`).
+// - The workspace's secrets are env vars on every command: use them by
+//   name, never print their values.
+// - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
+//   through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
+//   rather than probing the environment first.
+service WorkspaceGatewayService {
+  option (google.api.default_host) = "workspace.malonaz.com";
+
+  // Run a bash command in a fresh shell in the workspace and return its exit
+  // code and combined stdout and stderr. Stdin is empty: never run interactive
+  // commands. Output over 16 KiB keeps its head and tail only, so filter it
+  // with `grep`, `head` or `tail`, and read files by range rather than whole.
+  // A truncated output's marker names a file holding all of it: grep that
+  // file rather than rerunning the command. On timeout, the command and every
+  // process it started are killed.
+  //
+  // The operation is a scheduler job run by the workspace gateway, so it
+  // outlives any caller: cancelling it kills the command. An attempt lost with
+  // the workspace's pod is retried on a new pod, running the command again
+  // from the start; a failed command (non-zero exit, timeout) is a response,
+  // never retried.
+  rpc Exec(ExecRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/workspace:exec"
+      body: "*"
+    };
+    option (google.longrunning.operation_info) = {
+      response_type: "ExecResponse"
+      metadata_type: "ExecMetadata"
+    };
+    // Above the longest command (600s) and a workspace start; only losing the
+    // pod or the gateway retries.
+    option (malonaz.codegen.scheduler.v1.method).policy = {
+      attempt_timeout: {seconds: 900}
+      max_attempts: 3
+      retryable_codes: [
+        UNAVAILABLE,
+        ABORTED
+      ]
+      retention_duration: {seconds: 86400}
+    };
+  }
+}
+
+// Request message for WorkspaceGatewayService.Exec.
+message ExecRequest {
+  // The bash command to run.
+  string command = 1 [(buf.validate.field).required = true];
+
+  // The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
+  string working_directory = 2;
+
+  // Seconds before the command is killed. Defaults to 120, at most 600.
+  int32 timeout_seconds = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 600
+  }];
+
+  // The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 4 [
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
+    (malonaz.ai.v1.tool_field).exclude = true
+  ];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the operation it started instead of starting another.
+  string request_id = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
+// Response message for WorkspaceGatewayService.Exec.
+message ExecResponse {
+  // The command's exit code. -1 when it was killed.
+  int32 exit_code = 1;
+
+  // The command's combined stdout and stderr, keeping its head and tail when
+  // long, with a marker naming the file that holds the full output.
+  string output = 2;
+
+  // If true, the command timed out and was killed.
+  bool timed_out = 3;
+
+  // If true, the command ran again from the start after an earlier attempt was
+  // lost with the workspace's pod: what that run did may or may not be on the
+  // workspace's files.
+  bool rerun = 4;
+}
+
+// Metadata of WorkspaceGatewayService.Exec's operation, set when an attempt
+// starts and refreshed every 5s while it runs.
+message ExecMetadata {
+  // The workspace the command runs in.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 1;
+
+  // The attempt running the command, from 1.
+  int32 attempt = 2;
+
+  // The command's combined stdout and stderr so far, keeping its head and tail
+  // when long.
+  string output = 3;
+}

@@ -171,15 +171,15 @@ func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservice
 	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j" + strconv.Itoa(len(f.created))}, nil
 }
 
-// fakeSecrets is every pod's SecretService.
+// fakeSecrets is every pod's WorkspaceService.
 type fakeSecrets struct {
-	workspaceservicepb.SecretServiceClient
+	workspaceservicepb.WorkspaceServiceClient
 	mutex sync.Mutex
 	pods  []string
-	sets  []*workspaceservicepb.SetSecretsRequest
+	sets  []*workspaceservicepb.UpdateEnvironmentRequest
 }
 
-func (f *fakeSecrets) dial(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.SecretServiceClient, func() error, error) {
+func (f *fakeSecrets) dial(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.pods = append(f.pods, workspacePod.Name)
@@ -188,11 +188,11 @@ func (f *fakeSecrets) dial(ctx context.Context, workspacePod *corev1.Pod) (works
 
 func (f *fakeSecrets) close() error { return nil }
 
-func (f *fakeSecrets) SetSecrets(ctx context.Context, request *workspaceservicepb.SetSecretsRequest, _ ...grpc.CallOption) (*workspaceservicepb.SetSecretsResponse, error) {
+func (f *fakeSecrets) UpdateEnvironment(ctx context.Context, request *workspaceservicepb.UpdateEnvironmentRequest, _ ...grpc.CallOption) (*workspaceservicepb.Environment, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.sets = append(f.sets, request)
-	return &workspaceservicepb.SetSecretsResponse{}, nil
+	return request.GetEnvironment(), nil
 }
 
 type testEnvironment struct {
@@ -392,7 +392,11 @@ func TestWorkspaceLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacemanagerservicepb.SetWorkspaceSecretsResponse{Applied: true}, setWorkspaceSecretsResponse)
 	require.Equal(t, []string{podName}, environment.secrets.pods)
-	requireProtosEqual(t, []*workspaceservicepb.SetSecretsRequest{{Secrets: secrets}}, environment.secrets.sets)
+	updateEnvironmentRequest := &workspaceservicepb.UpdateEnvironmentRequest{
+		Environment: &workspaceservicepb.Environment{Name: "environment", Secrets: secrets},
+		UpdateMask:  &fieldmaskpb.FieldMask{Paths: []string{"secrets"}},
+	}
+	requireProtosEqual(t, []*workspaceservicepb.UpdateEnvironmentRequest{updateEnvironmentRequest}, environment.secrets.sets)
 
 	// A turn snapshots the LOCAL read-write mount only.
 	snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{Name: name, Turn: "turn-1"}

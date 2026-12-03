@@ -99,10 +99,9 @@ const (
 // # Commands
 //
 // Commands do not go through this API: the workspace gateway serves
-// [WorkspaceService][malonaz.workspace.workspace_service.v1.WorkspaceService]
-// and forwards each call to the pod of the workspace named in its
-// `x-workspace` metadata, starting a stopped one (with no secrets) and
-// waiting for it to be running within the call's deadline.
+// [WorkspaceGatewayService][malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService]
+// and runs each Exec as an operation on the pod of the workspace named in
+// its request, starting a stopped one (with no secrets) first.
 type WorkspaceManagerServiceClient interface {
 	// Create a workspace, STOPPED: no pod runs until StartWorkspace or an Exec
 	// starts it. Choose its mounts now, the first being where commands start,
@@ -323,10 +322,9 @@ func (c *workspaceManagerServiceClient) SnapshotWorkspace(ctx context.Context, i
 // # Commands
 //
 // Commands do not go through this API: the workspace gateway serves
-// [WorkspaceService][malonaz.workspace.workspace_service.v1.WorkspaceService]
-// and forwards each call to the pod of the workspace named in its
-// `x-workspace` metadata, starting a stopped one (with no secrets) and
-// waiting for it to be running within the call's deadline.
+// [WorkspaceGatewayService][malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService]
+// and runs each Exec as an operation on the pod of the workspace named in
+// its request, starting a stopped one (with no secrets) first.
 type WorkspaceManagerServiceServer interface {
 	// Create a workspace, STOPPED: no pod runs until StartWorkspace or an Exec
 	// starts it. Choose its mounts now, the first being where commands start,

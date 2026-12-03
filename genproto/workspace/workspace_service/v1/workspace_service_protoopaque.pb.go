@@ -9,7 +9,6 @@
 package v1
 
 import (
-	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -24,212 +23,45 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Request message for WorkspaceService.Exec.
-type ExecRequest struct {
-	state                       protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Command          string                 `protobuf:"bytes,1,opt,name=command,proto3"`
-	xxx_hidden_WorkingDirectory string                 `protobuf:"bytes,2,opt,name=working_directory,json=workingDirectory,proto3"`
-	xxx_hidden_TimeoutSeconds   int32                  `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
-}
-
-func (x *ExecRequest) Reset() {
-	*x = ExecRequest{}
-	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExecRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExecRequest) ProtoMessage() {}
-
-func (x *ExecRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *ExecRequest) GetCommand() string {
-	if x != nil {
-		return x.xxx_hidden_Command
-	}
-	return ""
-}
-
-func (x *ExecRequest) GetWorkingDirectory() string {
-	if x != nil {
-		return x.xxx_hidden_WorkingDirectory
-	}
-	return ""
-}
-
-func (x *ExecRequest) GetTimeoutSeconds() int32 {
-	if x != nil {
-		return x.xxx_hidden_TimeoutSeconds
-	}
-	return 0
-}
-
-func (x *ExecRequest) SetCommand(v string) {
-	x.xxx_hidden_Command = v
-}
-
-func (x *ExecRequest) SetWorkingDirectory(v string) {
-	x.xxx_hidden_WorkingDirectory = v
-}
-
-func (x *ExecRequest) SetTimeoutSeconds(v int32) {
-	x.xxx_hidden_TimeoutSeconds = v
-}
-
-type ExecRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The bash command to run.
-	Command string
-	// The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
-	WorkingDirectory string
-	// Seconds before the command is killed. Defaults to 120, at most 600.
-	TimeoutSeconds int32
-}
-
-func (b0 ExecRequest_builder) Build() *ExecRequest {
-	m0 := &ExecRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Command = b.Command
-	x.xxx_hidden_WorkingDirectory = b.WorkingDirectory
-	x.xxx_hidden_TimeoutSeconds = b.TimeoutSeconds
-	return m0
-}
-
-// Response message for WorkspaceService.Exec.
-type ExecResponse struct {
-	state               protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_ExitCode int32                  `protobuf:"varint,1,opt,name=exit_code,json=exitCode,proto3"`
-	xxx_hidden_Output   string                 `protobuf:"bytes,2,opt,name=output,proto3"`
-	xxx_hidden_TimedOut bool                   `protobuf:"varint,3,opt,name=timed_out,json=timedOut,proto3"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *ExecResponse) Reset() {
-	*x = ExecResponse{}
-	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExecResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExecResponse) ProtoMessage() {}
-
-func (x *ExecResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *ExecResponse) GetExitCode() int32 {
-	if x != nil {
-		return x.xxx_hidden_ExitCode
-	}
-	return 0
-}
-
-func (x *ExecResponse) GetOutput() string {
-	if x != nil {
-		return x.xxx_hidden_Output
-	}
-	return ""
-}
-
-func (x *ExecResponse) GetTimedOut() bool {
-	if x != nil {
-		return x.xxx_hidden_TimedOut
-	}
-	return false
-}
-
-func (x *ExecResponse) SetExitCode(v int32) {
-	x.xxx_hidden_ExitCode = v
-}
-
-func (x *ExecResponse) SetOutput(v string) {
-	x.xxx_hidden_Output = v
-}
-
-func (x *ExecResponse) SetTimedOut(v bool) {
-	x.xxx_hidden_TimedOut = v
-}
-
-type ExecResponse_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The command's exit code. -1 when it was killed.
-	ExitCode int32
-	// The command's combined stdout and stderr, keeping its head and tail when
-	// long, with a marker naming the file that holds the full output.
-	Output string
-	// If true, the command timed out and was killed.
-	TimedOut bool
-}
-
-func (b0 ExecResponse_builder) Build() *ExecResponse {
-	m0 := &ExecResponse{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_ExitCode = b.ExitCode
-	x.xxx_hidden_Output = b.Output
-	x.xxx_hidden_TimedOut = b.TimedOut
-	return m0
-}
-
 var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\"\x91\x01\n" +
-	"\vExecRequest\x12 \n" +
-	"\acommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
-	"\x11working_directory\x18\x02 \x01(\tR\x10workingDirectory\x123\n" +
-	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xd8\x04(\x00R\x0etimeoutSeconds\"`\n" +
-	"\fExecResponse\x12\x1b\n" +
-	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x16\n" +
-	"\x06output\x18\x02 \x01(\tR\x06output\x12\x1b\n" +
-	"\ttimed_out\x18\x03 \x01(\bR\btimedOut2\xbf\x01\n" +
-	"\x10WorkspaceService\x12\x90\x01\n" +
-	"\x04Exec\x123.malonaz.workspace.workspace_service.v1.ExecRequest\x1a4.malonaz.workspace.workspace_service.v1.ExecResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto2\xbb\b\n" +
+	"\x10WorkspaceService\x12\x9d\x01\n" +
+	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\x97\x01\n" +
+	"\n" +
+	"GetCommand\x129.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n" +
+	"\vWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/{name=commands/*}:wait\x12\xa7\x01\n" +
+	"\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/{name=commands/*}:cancel\x12\xa4\x01\n" +
+	"\x0eGetEnvironment\x12=.malonaz.workspace.workspace_service.v1.GetEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/{name=environment}\x12\xdd\x01\n" +
+	"\x11UpdateEnvironment\x12@.malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"Q\xdaA\x17environment,update_mask\x82\xd3\xe4\x93\x021:\venvironment2\"/v1/{environment.name=environment}\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = []any{
-	(*ExecRequest)(nil),  // 0: malonaz.workspace.workspace_service.v1.ExecRequest
-	(*ExecResponse)(nil), // 1: malonaz.workspace.workspace_service.v1.ExecResponse
+	(*CreateCommandRequest)(nil),     // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest
+	(*GetCommandRequest)(nil),        // 1: malonaz.workspace.workspace_service.v1.GetCommandRequest
+	(*WaitCommandRequest)(nil),       // 2: malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	(*CancelCommandRequest)(nil),     // 3: malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	(*GetEnvironmentRequest)(nil),    // 4: malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
+	(*UpdateEnvironmentRequest)(nil), // 5: malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
+	(*Command)(nil),                  // 6: malonaz.workspace.workspace_service.v1.Command
+	(*Environment)(nil),              // 7: malonaz.workspace.workspace_service.v1.Environment
 }
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs = []int32{
-	0, // 0: malonaz.workspace.workspace_service.v1.WorkspaceService.Exec:input_type -> malonaz.workspace.workspace_service.v1.ExecRequest
-	1, // 1: malonaz.workspace.workspace_service.v1.WorkspaceService.Exec:output_type -> malonaz.workspace.workspace_service.v1.ExecResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	0, // 0: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:input_type -> malonaz.workspace.workspace_service.v1.CreateCommandRequest
+	1, // 1: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:input_type -> malonaz.workspace.workspace_service.v1.GetCommandRequest
+	2, // 2: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:input_type -> malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	3, // 3: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:input_type -> malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	4, // 4: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:input_type -> malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
+	5, // 5: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:input_type -> malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
+	6, // 6: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 7: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 8: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	6, // 9: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	7, // 10: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	7, // 11: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	6, // [6:12] is the sub-list for method output_type
+	0, // [0:6] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -240,19 +72,20 @@ func file_malonaz_workspace_workspace_service_v1_workspace_service_proto_init() 
 	if File_malonaz_workspace_workspace_service_v1_workspace_service_proto != nil {
 		return
 	}
+	file_malonaz_workspace_workspace_service_v1_command_proto_init()
+	file_malonaz_workspace_workspace_service_v1_environment_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes,
 		DependencyIndexes: file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs,
-		MessageInfos:      file_malonaz_workspace_workspace_service_v1_workspace_service_proto_msgTypes,
 	}.Build()
 	File_malonaz_workspace_workspace_service_v1_workspace_service_proto = out.File
 	file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = nil

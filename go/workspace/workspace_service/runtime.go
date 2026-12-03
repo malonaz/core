@@ -1,4 +1,5 @@
-// Package workspace_service runs commands in one directory: the workspace.
+// Package workspace_service runs commands in one directory, the workspace: WorkspaceService on a
+// workspace's pod.
 package workspace_service
 
 import (
@@ -22,9 +23,14 @@ type Opts struct {
 
 type runtime struct {
 	directory string
-	// secretsMutex guards secretEnv, the KEY=value env SetSecrets last set.
-	secretsMutex sync.RWMutex
-	secretEnv    []string
+	// secretsMutex guards the environment UpdateEnvironment last set: its secrets' env vars, and their KEY=value env.
+	secretsMutex  sync.RWMutex
+	secretEnvVars []string
+	secretEnv     []string
+	// commandsMutex guards nameToCommand, the commands created with an id, kept for
+	// commandRetention once they exited.
+	commandsMutex sync.Mutex
+	nameToCommand map[string]*runningCommand
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -39,7 +45,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
-	return &runtime{directory: directory}, nil
+	return &runtime{directory: directory, nameToCommand: map[string]*runningCommand{}}, nil
 }
 
 func (s *Service) start(context.Context) (func(), error) {

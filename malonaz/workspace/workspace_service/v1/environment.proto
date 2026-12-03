@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/workspace/workspace_service/v1/secret.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// The environment every command in the pod runs with: its secrets, held in
+// memory only. A singleton: the pod starts with an empty one.
+message Environment {
+  option (google.api.resource) = {
+    type: "workspace.malonaz.com/Environment"
+    pattern: "environment"
+    singular: "environment"
+    plural: "environments"
+  };
+
+  // The resource name of the environment.
+  // Format: environment
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The secrets, each an env var on every command. Their values are never returned.
+  repeated Secret secrets = 2 [(buf.validate.field).repeated.max_items = 64];
+}
+
+// Request message for WorkspaceService.GetEnvironment.
+message GetEnvironmentRequest {
+  // The resource name of the environment.
+  // Format: environment
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Environment",
+    (buf.validate.field).string.const = "environment"
+  ];
+}
+
+// Request message for WorkspaceService.UpdateEnvironment.
+message UpdateEnvironmentRequest {
+  // The environment to update.
+  Environment environment = 1 [(buf.validate.field).required = true];
+
+  // The list of fields to update: `secrets`, replacing every one the pod holds.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}

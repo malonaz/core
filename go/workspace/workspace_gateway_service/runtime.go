@@ -1,6 +1,6 @@
-// Package workspace_gateway serves WorkspaceService for every workspace: it forwards each Exec to the pod
-// of the workspace its x-workspace metadata names, starting the workspace first when it is not running.
-package workspace_gateway
+// Package workspace_gateway_service serves WorkspaceGatewayService for every workspace: each Exec is a scheduler job whose
+// attempts it runs on the pod of the request's workspace, starting the workspace first when it is not running.
+package workspace_gateway_service
 
 import (
 	"context"

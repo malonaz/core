@@ -8,6 +8,7 @@ go_library(
         "message_model.pb.go",
         "metrics_model.pb.go",
         "model_model.pb.go",
+        "options_model.pb.go",
         "stats.go",
         "stats_model.pb.go",
         "tool_model.pb.go",

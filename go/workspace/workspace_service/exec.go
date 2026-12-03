@@ -8,8 +8,12 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
@@ -23,8 +27,134 @@ const (
 	outputFileLimit = 64 << 20
 )
 
-// Exec implements the interface.
-func (s *Service) Exec(ctx context.Context, request *pb.ExecRequest) (*pb.ExecResponse, error) {
+// commandRetention is how long the pod keeps a command once it exited, so a caller that lost its call can still read
+// its outcome rather than run it again.
+var commandRetention = 15 * time.Minute
+
+// runningCommand is a command created with an id, running detached from its calls, kept for commandRetention once
+// it exited.
+type runningCommand struct {
+	cancel context.CancelFunc
+	// started is the command as it runs, and output what it printed so far.
+	started *pb.Command
+	output  *cappedBuffer
+	// done is closed once exited or err is set.
+	done   chan struct{}
+	exited *pb.Command
+	err    error
+}
+
+// CreateCommand implements the interface.
+func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRequest) (*pb.Command, error) {
+	if request.GetCommandId() == "" {
+		return s.runCommand(ctx, "", request.GetCommand(), newCappedBuffer(outputLimit/2))
+	}
+	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand())
+	if err != nil {
+		return nil, err
+	}
+	return waitCommand(ctx, running)
+}
+
+// GetCommand implements the interface.
+func (s *Service) GetCommand(ctx context.Context, request *pb.GetCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
+	}
+	return running.current(), nil
+}
+
+// WaitCommand implements the interface.
+func (s *Service) WaitCommand(ctx context.Context, request *pb.WaitCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
+	}
+	return waitCommand(ctx, running)
+}
+
+// CancelCommand implements the interface.
+func (s *Service) CancelCommand(ctx context.Context, request *pb.CancelCommandRequest) (*pb.Command, error) {
+	running, err := s.getCommand(request.GetName())
+	if err != nil {
+		return nil, err
+	}
+	running.cancel()
+	return running.current(), nil
+}
+
+// current returns the command as it is now: running with its output so far, exited, or killed by a cancel before it exited on its own.
+func (r *runningCommand) current() *pb.Command {
+	select {
+	case <-r.done:
+	default:
+		running := proto.CloneOf(r.started)
+		running.Output = r.output.String()
+		return running
+	}
+	if r.exited != nil {
+		return proto.CloneOf(r.exited)
+	}
+	killed := proto.CloneOf(r.started)
+	killed.State, killed.ExitCode = pb.Command_STATE_EXITED, -1
+	return killed
+}
+
+// getCommand returns the command of a name, running or exited.
+func (s *Service) getCommand(name string) (*runningCommand, error) {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	running, ok := s.nameToCommand[name]
+	if !ok {
+		return nil, status.Errorf(codes.NotFound, "command %s does not exist", name).Err()
+	}
+	return running, nil
+}
+
+// startCommand starts a command under a name, detached from the call. It fails ALREADY_EXISTS while the pod keeps a
+// command under that name: until commandRetention after it exited.
+func (s *Service) startCommand(name string, command *pb.Command) (*runningCommand, error) {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	if _, ok := s.nameToCommand[name]; ok {
+		return nil, status.Errorf(codes.AlreadyExists, "command %s already exists", name).Err()
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	started := proto.CloneOf(command)
+	started.Name, started.State = name, pb.Command_STATE_RUNNING
+	started.ExitCode, started.Output, started.TimedOut = 0, "", false
+	running := &runningCommand{cancel: cancel, started: started, output: newCappedBuffer(outputLimit / 2), done: make(chan struct{})}
+	s.nameToCommand[name] = running
+	go func() {
+		defer cancel()
+		running.exited, running.err = s.runCommand(ctx, name, command, running.output)
+		close(running.done)
+		time.AfterFunc(commandRetention, func() {
+			s.commandsMutex.Lock()
+			defer s.commandsMutex.Unlock()
+			delete(s.nameToCommand, name)
+		})
+	}()
+	return running, nil
+}
+
+// waitCommand waits for a running command to exit, or ctx to end.
+func waitCommand(ctx context.Context, running *runningCommand) (*pb.Command, error) {
+	select {
+	case <-ctx.Done():
+		return nil, status.FromError(ctx.Err(), "waiting for command").Err()
+	case <-running.done:
+	}
+	if running.err != nil {
+		return nil, running.err
+	}
+	return proto.CloneOf(running.exited), nil
+}
+
+// runCommand runs a command until it exits, its timeout or ctx ends, and returns it exited. Its output goes to
+// output.
+func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command, output *cappedBuffer) (*pb.Command, error) {
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
@@ -40,7 +170,6 @@ func (s *Service) Exec(ctx context.Context, request *pb.ExecRequest) (*pb.ExecRe
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
 	// Stops a background process holding the output pipe from blocking the call.
 	command.WaitDelay = time.Second
-	output := newCappedBuffer(outputLimit / 2)
 	defer output.Close()
 	command.Stdout = output
 	command.Stderr = output
@@ -49,25 +178,30 @@ func (s *Service) Exec(ctx context.Context, request *pb.ExecRequest) (*pb.ExecRe
 		return nil, status.FromError(ctx.Err(), "running command").Err()
 	}
 
+	exited := proto.CloneOf(request)
+	exited.Name, exited.State, exited.Output = name, pb.Command_STATE_EXITED, output.String()
 	var exitError *exec.ExitError
 	switch {
 	case timeoutCtx.Err() != nil:
-		return &pb.ExecResponse{ExitCode: -1, Output: output.String(), TimedOut: true}, nil
+		exited.ExitCode, exited.TimedOut = -1, true
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):
 		// ErrWaitDelay follows a clean exit: a background process kept the pipe open.
-		return &pb.ExecResponse{Output: output.String()}, nil
+		exited.ExitCode, exited.TimedOut = 0, false
 	case errors.As(err, &exitError):
 		// ExitCode is -1 when a signal killed the command.
-		return &pb.ExecResponse{ExitCode: int32(exitError.ExitCode()), Output: output.String()}, nil
+		exited.ExitCode, exited.TimedOut = int32(exitError.ExitCode()), false
 	default:
 		return nil, fileError(err)
 	}
+	return exited, nil
 }
 
 // cappedBuffer keeps the head and tail of what is written to it, so a
 // command's output costs bounded memory however much it prints. Once it
 // truncates, the full output goes to a file, so it can be grepped, not rerun.
+// It is read while the command writes to it.
 type cappedBuffer struct {
+	mutex sync.Mutex
 	limit int
 	head  []byte
 	tail  []byte
@@ -83,6 +217,8 @@ func newCappedBuffer(limit int) *cappedBuffer {
 }
 
 func (b *cappedBuffer) Write(p []byte) (int, error) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	if b.total+len(p) > 2*b.limit {
 		b.saveToFile(p)
 	}
@@ -123,6 +259,8 @@ func (b *cappedBuffer) saveToFile(p []byte) {
 
 // Close closes the output file, removing it if it could not be fully written.
 func (b *cappedBuffer) Close() error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	if b.file == nil {
 		return nil
 	}
@@ -136,6 +274,8 @@ func (b *cappedBuffer) Close() error {
 // String returns the output kept, marking what was dropped. Proto strings must
 // be UTF-8, so invalid bytes are replaced.
 func (b *cappedBuffer) String() string {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	tail := b.tail
 	if len(tail) > b.limit {
 		tail = tail[len(tail)-b.limit:]

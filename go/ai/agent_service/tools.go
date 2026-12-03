@@ -264,7 +264,7 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 			methodNameToSchemaConfiguration := map[string]*aienginepb.SchemaConfiguration{}
 			for i := 0; i < service.Methods().Len(); i++ {
 				method := service.Methods().Get(i)
-				if requestIDField(method) != nil {
+				if generatedFieldPaths(method) != nil {
 					methodNameToSchemaConfiguration[string(method.Name())] = methodSchemaConfiguration(method)
 				}
 			}
@@ -353,21 +353,44 @@ func messageRequestIDField(message protoreflect.MessageDescriptor) protoreflect.
 	return field
 }
 
-// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, read-masked, without a
-// request id.
+// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, read-masked, with only the
+// fields the model generates.
 func methodSchemaConfiguration(method protoreflect.MethodDescriptor) *aienginepb.SchemaConfiguration {
 	options := []aitool.Option{aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask()}
-	if requestIDField(method) != nil {
-		var paths []string
-		fields := method.Input().Fields()
-		for i := 0; i < fields.Len(); i++ {
-			if field := fields.Get(i); field.Name() != "request_id" {
-				paths = append(paths, string(field.Name()))
-			}
-		}
+	if paths := generatedFieldPaths(method); paths != nil {
 		options = append(options, aitool.WithFieldMask(pbfieldmask.FromPaths(paths...)))
 	}
 	return aitool.NewSchemaConfiguration(options...)
+}
+
+// generatedFieldPaths returns the request fields the model generates, or nil when it generates them all. It never
+// generates the request id, which the service seeds from the call's id, nor a field marked
+// `(malonaz.ai.v1.tool_field).exclude`, which the tool's target sets.
+func generatedFieldPaths(method protoreflect.MethodDescriptor) []string {
+	var paths []string
+	excluded := false
+	fields := method.Input().Fields()
+	for i := 0; i < fields.Len(); i++ {
+		field := fields.Get(i)
+		if field == requestIDField(method) || excludedToolField(field) {
+			excluded = true
+			continue
+		}
+		paths = append(paths, string(field.Name()))
+	}
+	if !excluded {
+		return nil
+	}
+	return paths
+}
+
+// excludedToolField reports whether a request field is marked `(malonaz.ai.v1.tool_field).exclude`.
+func excludedToolField(field protoreflect.FieldDescriptor) bool {
+	fieldOptions, ok := field.Options().(*descriptorpb.FieldOptions)
+	if !ok || !proto.HasExtension(fieldOptions, aipb.E_ToolField) {
+		return false
+	}
+	return proto.GetExtension(fieldOptions, aipb.E_ToolField).(*aipb.ToolFieldOptions).GetExclude()
 }
 
 // unaryMethodNames returns the names of a service's unary methods: streaming methods are no tools.
@@ -488,6 +511,14 @@ func buildToolCallMessage(schemaBuilder *pbjson.SchemaBuilder, messageDescriptor
 	argumentMap := pbjson.StripTitle(toolCall.GetArguments().AsMap())
 	if messageRequestIDField(messageDescriptor) != nil {
 		delete(argumentMap, "request_id")
+	}
+	// The tool's target sets these: a value the model made up anyway is dropped.
+	fields := messageDescriptor.Fields()
+	for i := 0; i < fields.Len(); i++ {
+		if field := fields.Get(i); excludedToolField(field) {
+			delete(argumentMap, field.JSONName())
+			delete(argumentMap, string(field.Name()))
+		}
 	}
 	arguments, err := structpb.NewStruct(argumentMap)
 	if err != nil {

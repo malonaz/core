@@ -1,7 +1,9 @@
 filegroup(
     name = "proto",
     srcs = [
-        "secret_service.proto",
+        "command.proto",
+        "environment.proto",
+        "secret.proto",
         "workspace_service.proto",
     ],
     visibility = ["PUBLIC"],
@@ -10,7 +12,9 @@ filegroup(
 grpc_library(
     name = "v1",
     srcs = [
-        "secret_service.proto",
+        "command.proto",
+        "environment.proto",
+        "secret.proto",
         "workspace_service.proto",
     ],
     additional_context = {
