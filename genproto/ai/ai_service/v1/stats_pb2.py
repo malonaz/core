@@ -30,7 +30,7 @@ from google.type import interval_pb2 as google_dot_type_dot_interval__pb2
 from malonaz.ai.v1 import stats_pb2 as malonaz_dot_ai_dot_v1_dot_stats__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\xb7\x01\n\x13\x43omputeStatsRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1b\x61i.malonaz.com/Organization\xbaH\x03\xc8\x01\x01\x12\'\n\x08interval\x18\x02 \x01(\x0b\x32\x15.google.type.Interval\x12>\n\x0bgranularity\x18\x03 \x01(\x0e\x32\x1f.malonaz.ai.v1.StatsGranularityB\x08\xbaH\x05\x82\x01\x02\x10\x01\"\xcc\x01\n\x14\x43omputeStatsResponse\x12\'\n\x08interval\x18\x01 \x01(\x0b\x32\x15.google.type.Interval\x12\x30\n\x0c\x63ompute_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\x06totals\x18\x03 \x01(\x0b\x32\x1c.malonaz.ai.v1.StatsSnapshot\x12+\n\x07\x62uckets\x18\x04 \x03(\x0b\x32\x1a.malonaz.ai.v1.StatsBucketB3Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\xb7\x01\n\x13\x43omputeStatsRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1b\x61i.malonaz.com/Organization\xbaH\x03\xc8\x01\x01\x12\'\n\x08interval\x18\x02 \x01(\x0b\x32\x15.google.type.Interval\x12>\n\x0bgranularity\x18\x03 \x01(\x0e\x32\x1f.malonaz.ai.v1.StatsGranularityB\x08\xbaH\x05\x82\x01\x02\x10\x01\"\x85\x02\n\x14\x43omputeStatsResponse\x12\'\n\x08interval\x18\x01 \x01(\x0b\x32\x15.google.type.Interval\x12\x30\n\x0c\x63ompute_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\x06totals\x18\x03 \x01(\x0b\x32\x1c.malonaz.ai.v1.StatsSnapshot\x12+\n\x07\x62uckets\x18\x04 \x03(\x0b\x32\x1a.malonaz.ai.v1.StatsBucket\x12\x37\n\nuser_stats\x18\x05 \x03(\x0b\x32#.malonaz.ai.ai_service.v1.UserStats\"\x8e\x01\n\tUserStats\x12&\n\x04user\x18\x01 \x01(\tB\x18\xfa\x41\x15\n\x13\x61i.malonaz.com/User\x12,\n\x06totals\x18\x02 \x01(\x0b\x32\x1c.malonaz.ai.v1.StatsSnapshot\x12+\n\x07\x62uckets\x18\x03 \x03(\x0b\x32\x1a.malonaz.ai.v1.StatsBucketB3Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -42,8 +42,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_COMPUTESTATSREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\035\n\033ai.malonaz.com/Organization\272H\003\310\001\001'
   _globals['_COMPUTESTATSREQUEST'].fields_by_name['granularity']._loaded_options = None
   _globals['_COMPUTESTATSREQUEST'].fields_by_name['granularity']._serialized_options = b'\272H\005\202\001\002\020\001'
+  _globals['_USERSTATS'].fields_by_name['user']._loaded_options = None
+  _globals['_USERSTATS'].fields_by_name['user']._serialized_options = b'\372A\025\n\023ai.malonaz.com/User'
   _globals['_COMPUTESTATSREQUEST']._serialized_start=244
   _globals['_COMPUTESTATSREQUEST']._serialized_end=427
   _globals['_COMPUTESTATSRESPONSE']._serialized_start=430
-  _globals['_COMPUTESTATSRESPONSE']._serialized_end=634
+  _globals['_COMPUTESTATSRESPONSE']._serialized_end=691
+  _globals['_USERSTATS']._serialized_start=694
+  _globals['_USERSTATS']._serialized_end=836
 # @@protoc_insertion_point(module_scope)

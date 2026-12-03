@@ -34,6 +34,7 @@ type ComputeStatsRequest struct {
 	// Formats:
 	//  - organizations/{organization}
 	//  - organizations/{organization}/users/{user}
+	//  - organizations/{organization}/users/-: the organization's stats, broken down per user.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The interval to compute stats over. Unset means all time.
 	Interval *interval.Interval `protobuf:"bytes,2,opt,name=interval,proto3" json:"interval,omitempty"`
@@ -119,6 +120,7 @@ type ComputeStatsRequest_builder struct {
 	// Formats:
 	//  - organizations/{organization}
 	//  - organizations/{organization}/users/{user}
+	//  - organizations/{organization}/users/-: the organization's stats, broken down per user.
 	Name string
 	// The interval to compute stats over. Unset means all time.
 	Interval *interval.Interval
@@ -147,7 +149,10 @@ type ComputeStatsResponse struct {
 	Totals *v1.StatsSnapshot `protobuf:"bytes,3,opt,name=totals,proto3" json:"totals,omitempty"`
 	// Time-series stats, one entry per granularity bucket, ordered by interval start.
 	// Only populated when a granularity is requested.
-	Buckets       []*v1.StatsBucket `protobuf:"bytes,4,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	Buckets []*v1.StatsBucket `protobuf:"bytes,4,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	// One entry per user with rows in the interval, ordered by user resource name.
+	// Only populated when the name is every user of an organization: organizations/{organization}/users/-.
+	UserStats     []*UserStats `protobuf:"bytes,5,rep,name=user_stats,json=userStats,proto3" json:"user_stats,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -205,6 +210,13 @@ func (x *ComputeStatsResponse) GetBuckets() []*v1.StatsBucket {
 	return nil
 }
 
+func (x *ComputeStatsResponse) GetUserStats() []*UserStats {
+	if x != nil {
+		return x.UserStats
+	}
+	return nil
+}
+
 func (x *ComputeStatsResponse) SetInterval(v *interval.Interval) {
 	x.Interval = v
 }
@@ -219,6 +231,10 @@ func (x *ComputeStatsResponse) SetTotals(v *v1.StatsSnapshot) {
 
 func (x *ComputeStatsResponse) SetBuckets(v []*v1.StatsBucket) {
 	x.Buckets = v
+}
+
+func (x *ComputeStatsResponse) SetUserStats(v []*UserStats) {
+	x.UserStats = v
 }
 
 func (x *ComputeStatsResponse) HasInterval() bool {
@@ -266,6 +282,9 @@ type ComputeStatsResponse_builder struct {
 	// Time-series stats, one entry per granularity bucket, ordered by interval start.
 	// Only populated when a granularity is requested.
 	Buckets []*v1.StatsBucket
+	// One entry per user with rows in the interval, ordered by user resource name.
+	// Only populated when the name is every user of an organization: organizations/{organization}/users/-.
+	UserStats []*UserStats
 }
 
 func (b0 ComputeStatsResponse_builder) Build() *ComputeStatsResponse {
@@ -274,6 +293,114 @@ func (b0 ComputeStatsResponse_builder) Build() *ComputeStatsResponse {
 	_, _ = b, x
 	x.Interval = b.Interval
 	x.ComputeTime = b.ComputeTime
+	x.Totals = b.Totals
+	x.Buckets = b.Buckets
+	x.UserStats = b.UserStats
+	return m0
+}
+
+// The stats of one user, in an organization's per-user breakdown.
+type UserStats struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The user.
+	// Format: organizations/{organization}/users/{user}
+	User string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	// Aggregate stats over the full interval.
+	Totals *v1.StatsSnapshot `protobuf:"bytes,2,opt,name=totals,proto3" json:"totals,omitempty"`
+	// Time-series stats, one entry per granularity bucket, ordered by interval start.
+	// Only populated when a granularity is requested.
+	Buckets       []*v1.StatsBucket `protobuf:"bytes,3,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserStats) Reset() {
+	*x = UserStats{}
+	mi := &file_malonaz_ai_ai_service_v1_stats_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserStats) ProtoMessage() {}
+
+func (x *UserStats) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_ai_service_v1_stats_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *UserStats) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
+}
+
+func (x *UserStats) GetTotals() *v1.StatsSnapshot {
+	if x != nil {
+		return x.Totals
+	}
+	return nil
+}
+
+func (x *UserStats) GetBuckets() []*v1.StatsBucket {
+	if x != nil {
+		return x.Buckets
+	}
+	return nil
+}
+
+func (x *UserStats) SetUser(v string) {
+	x.User = v
+}
+
+func (x *UserStats) SetTotals(v *v1.StatsSnapshot) {
+	x.Totals = v
+}
+
+func (x *UserStats) SetBuckets(v []*v1.StatsBucket) {
+	x.Buckets = v
+}
+
+func (x *UserStats) HasTotals() bool {
+	if x == nil {
+		return false
+	}
+	return x.Totals != nil
+}
+
+func (x *UserStats) ClearTotals() {
+	x.Totals = nil
+}
+
+type UserStats_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The user.
+	// Format: organizations/{organization}/users/{user}
+	User string
+	// Aggregate stats over the full interval.
+	Totals *v1.StatsSnapshot
+	// Time-series stats, one entry per granularity bucket, ordered by interval start.
+	// Only populated when a granularity is requested.
+	Buckets []*v1.StatsBucket
+}
+
+func (b0 UserStats_builder) Build() *UserStats {
+	m0 := &UserStats{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.User = b.User
 	x.Totals = b.Totals
 	x.Buckets = b.Buckets
 	return m0
@@ -288,35 +415,46 @@ const file_malonaz_ai_ai_service_v1_stats_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\n" +
 	"\x1bai.malonaz.com/Organization\xbaH\x03\xc8\x01\x01R\x04name\x121\n" +
 	"\binterval\x18\x02 \x01(\v2\x15.google.type.IntervalR\binterval\x12K\n" +
-	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\"\xf4\x01\n" +
+	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\"\xb8\x02\n" +
 	"\x14ComputeStatsResponse\x121\n" +
 	"\binterval\x18\x01 \x01(\v2\x15.google.type.IntervalR\binterval\x12=\n" +
 	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x124\n" +
 	"\x06totals\x18\x03 \x01(\v2\x1c.malonaz.ai.v1.StatsSnapshotR\x06totals\x124\n" +
-	"\abuckets\x18\x04 \x03(\v2\x1a.malonaz.ai.v1.StatsBucketR\abucketsB3Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3"
+	"\abuckets\x18\x04 \x03(\v2\x1a.malonaz.ai.v1.StatsBucketR\abuckets\x12B\n" +
+	"\n" +
+	"user_stats\x18\x05 \x03(\v2#.malonaz.ai.ai_service.v1.UserStatsR\tuserStats\"\xa5\x01\n" +
+	"\tUserStats\x12,\n" +
+	"\x04user\x18\x01 \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x04user\x124\n" +
+	"\x06totals\x18\x02 \x01(\v2\x1c.malonaz.ai.v1.StatsSnapshotR\x06totals\x124\n" +
+	"\abuckets\x18\x03 \x03(\v2\x1a.malonaz.ai.v1.StatsBucketR\abucketsB3Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3"
 
-var file_malonaz_ai_ai_service_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_malonaz_ai_ai_service_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_ai_ai_service_v1_stats_proto_goTypes = []any{
 	(*ComputeStatsRequest)(nil),   // 0: malonaz.ai.ai_service.v1.ComputeStatsRequest
 	(*ComputeStatsResponse)(nil),  // 1: malonaz.ai.ai_service.v1.ComputeStatsResponse
-	(*interval.Interval)(nil),     // 2: google.type.Interval
-	(v1.StatsGranularity)(0),      // 3: malonaz.ai.v1.StatsGranularity
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*v1.StatsSnapshot)(nil),      // 5: malonaz.ai.v1.StatsSnapshot
-	(*v1.StatsBucket)(nil),        // 6: malonaz.ai.v1.StatsBucket
+	(*UserStats)(nil),             // 2: malonaz.ai.ai_service.v1.UserStats
+	(*interval.Interval)(nil),     // 3: google.type.Interval
+	(v1.StatsGranularity)(0),      // 4: malonaz.ai.v1.StatsGranularity
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*v1.StatsSnapshot)(nil),      // 6: malonaz.ai.v1.StatsSnapshot
+	(*v1.StatsBucket)(nil),        // 7: malonaz.ai.v1.StatsBucket
 }
 var file_malonaz_ai_ai_service_v1_stats_proto_depIdxs = []int32{
-	2, // 0: malonaz.ai.ai_service.v1.ComputeStatsRequest.interval:type_name -> google.type.Interval
-	3, // 1: malonaz.ai.ai_service.v1.ComputeStatsRequest.granularity:type_name -> malonaz.ai.v1.StatsGranularity
-	2, // 2: malonaz.ai.ai_service.v1.ComputeStatsResponse.interval:type_name -> google.type.Interval
-	4, // 3: malonaz.ai.ai_service.v1.ComputeStatsResponse.compute_time:type_name -> google.protobuf.Timestamp
-	5, // 4: malonaz.ai.ai_service.v1.ComputeStatsResponse.totals:type_name -> malonaz.ai.v1.StatsSnapshot
-	6, // 5: malonaz.ai.ai_service.v1.ComputeStatsResponse.buckets:type_name -> malonaz.ai.v1.StatsBucket
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	3, // 0: malonaz.ai.ai_service.v1.ComputeStatsRequest.interval:type_name -> google.type.Interval
+	4, // 1: malonaz.ai.ai_service.v1.ComputeStatsRequest.granularity:type_name -> malonaz.ai.v1.StatsGranularity
+	3, // 2: malonaz.ai.ai_service.v1.ComputeStatsResponse.interval:type_name -> google.type.Interval
+	5, // 3: malonaz.ai.ai_service.v1.ComputeStatsResponse.compute_time:type_name -> google.protobuf.Timestamp
+	6, // 4: malonaz.ai.ai_service.v1.ComputeStatsResponse.totals:type_name -> malonaz.ai.v1.StatsSnapshot
+	7, // 5: malonaz.ai.ai_service.v1.ComputeStatsResponse.buckets:type_name -> malonaz.ai.v1.StatsBucket
+	2, // 6: malonaz.ai.ai_service.v1.ComputeStatsResponse.user_stats:type_name -> malonaz.ai.ai_service.v1.UserStats
+	6, // 7: malonaz.ai.ai_service.v1.UserStats.totals:type_name -> malonaz.ai.v1.StatsSnapshot
+	7, // 8: malonaz.ai.ai_service.v1.UserStats.buckets:type_name -> malonaz.ai.v1.StatsBucket
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_ai_service_v1_stats_proto_init() }
@@ -330,7 +468,7 @@ func file_malonaz_ai_ai_service_v1_stats_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_ai_service_v1_stats_proto_rawDesc), len(file_malonaz_ai_ai_service_v1_stats_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

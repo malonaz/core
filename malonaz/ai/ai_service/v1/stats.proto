@@ -17,6 +17,7 @@ message ComputeStatsRequest {
   // Formats:
   //  - organizations/{organization}
   //  - organizations/{organization}/users/{user}
+  //  - organizations/{organization}/users/-: the organization's stats, broken down per user.
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -44,4 +45,22 @@ message ComputeStatsResponse {
   // Time-series stats, one entry per granularity bucket, ordered by interval start.
   // Only populated when a granularity is requested.
   repeated ai.v1.StatsBucket buckets = 4;
+
+  // One entry per user with rows in the interval, ordered by user resource name.
+  // Only populated when the name is every user of an organization: organizations/{organization}/users/-.
+  repeated UserStats user_stats = 5;
+}
+
+// The stats of one user, in an organization's per-user breakdown.
+message UserStats {
+  // The user.
+  // Format: organizations/{organization}/users/{user}
+  string user = 1 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
+
+  // Aggregate stats over the full interval.
+  ai.v1.StatsSnapshot totals = 2;
+
+  // Time-series stats, one entry per granularity bucket, ordered by interval start.
+  // Only populated when a granularity is requested.
+  repeated ai.v1.StatsBucket buckets = 3;
 }

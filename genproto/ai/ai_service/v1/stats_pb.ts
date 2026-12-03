@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/ai_service/v1/stats.proto.
  */
 export const file_malonaz_ai_ai_service_v1_stats: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvc3RhdHMucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSK3AQoTQ29tcHV0ZVN0YXRzUmVxdWVzdBI3CgRuYW1lGAEgASgJQingQQL6QR0KG2FpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARInCghpbnRlcnZhbBgCIAEoCzIVLmdvb2dsZS50eXBlLkludGVydmFsEj4KC2dyYW51bGFyaXR5GAMgASgOMh8ubWFsb25hei5haS52MS5TdGF0c0dyYW51bGFyaXR5Qgi6SAWCAQIQASLMAQoUQ29tcHV0ZVN0YXRzUmVzcG9uc2USJwoIaW50ZXJ2YWwYASABKAsyFS5nb29nbGUudHlwZS5JbnRlcnZhbBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKBnRvdGFscxgDIAEoCzIcLm1hbG9uYXouYWkudjEuU3RhdHNTbmFwc2hvdBIrCgdidWNrZXRzGAQgAygLMhoubWFsb25hei5haS52MS5TdGF0c0J1Y2tldEIzWjFnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9haV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_ai_v1_stats]);
+  fileDesc("CiRtYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvc3RhdHMucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSK3AQoTQ29tcHV0ZVN0YXRzUmVxdWVzdBI3CgRuYW1lGAEgASgJQingQQL6QR0KG2FpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARInCghpbnRlcnZhbBgCIAEoCzIVLmdvb2dsZS50eXBlLkludGVydmFsEj4KC2dyYW51bGFyaXR5GAMgASgOMh8ubWFsb25hei5haS52MS5TdGF0c0dyYW51bGFyaXR5Qgi6SAWCAQIQASKFAgoUQ29tcHV0ZVN0YXRzUmVzcG9uc2USJwoIaW50ZXJ2YWwYASABKAsyFS5nb29nbGUudHlwZS5JbnRlcnZhbBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKBnRvdGFscxgDIAEoCzIcLm1hbG9uYXouYWkudjEuU3RhdHNTbmFwc2hvdBIrCgdidWNrZXRzGAQgAygLMhoubWFsb25hei5haS52MS5TdGF0c0J1Y2tldBI3Cgp1c2VyX3N0YXRzGAUgAygLMiMubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlVzZXJTdGF0cyKOAQoJVXNlclN0YXRzEiYKBHVzZXIYASABKAlCGPpBFQoTYWkubWFsb25hei5jb20vVXNlchIsCgZ0b3RhbHMYAiABKAsyHC5tYWxvbmF6LmFpLnYxLlN0YXRzU25hcHNob3QSKwoHYnVja2V0cxgDIAMoCzIaLm1hbG9uYXouYWkudjEuU3RhdHNCdWNrZXRCM1oxZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_ai_v1_stats]);
 
 /**
  * Request message for AiService.ComputeStats.
@@ -32,6 +32,7 @@ export type ComputeStatsRequest = Message<"malonaz.ai.ai_service.v1.ComputeStats
    * Formats:
    *  - organizations/{organization}
    *  - organizations/{organization}/users/{user}
+   *  - organizations/{organization}/users/-: the organization's stats, broken down per user.
    *
    * @generated from field: string name = 1;
    */
@@ -63,6 +64,7 @@ export type ComputeStatsRequestValid = Message<"malonaz.ai.ai_service.v1.Compute
    * Formats:
    *  - organizations/{organization}
    *  - organizations/{organization}/users/{user}
+   *  - organizations/{organization}/users/-: the organization's stats, broken down per user.
    *
    * @generated from field: string name = 1;
    */
@@ -124,6 +126,14 @@ export type ComputeStatsResponse = Message<"malonaz.ai.ai_service.v1.ComputeStat
    * @generated from field: repeated malonaz.ai.v1.StatsBucket buckets = 4;
    */
   buckets: StatsBucket[];
+
+  /**
+   * One entry per user with rows in the interval, ordered by user resource name.
+   * Only populated when the name is every user of an organization: organizations/{organization}/users/-.
+   *
+   * @generated from field: repeated malonaz.ai.ai_service.v1.UserStats user_stats = 5;
+   */
+  userStats: UserStats[];
 };
 
 export type ComputeStatsResponseValid = ComputeStatsResponse;
@@ -134,4 +144,43 @@ export type ComputeStatsResponseValid = ComputeStatsResponse;
  */
 export const ComputeStatsResponseSchema: GenMessage<ComputeStatsResponse, {validType: ComputeStatsResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_ai_service_v1_stats, 1);
+
+/**
+ * The stats of one user, in an organization's per-user breakdown.
+ *
+ * @generated from message malonaz.ai.ai_service.v1.UserStats
+ */
+export type UserStats = Message<"malonaz.ai.ai_service.v1.UserStats"> & {
+  /**
+   * The user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string user = 1;
+   */
+  user: string;
+
+  /**
+   * Aggregate stats over the full interval.
+   *
+   * @generated from field: malonaz.ai.v1.StatsSnapshot totals = 2;
+   */
+  totals?: StatsSnapshot;
+
+  /**
+   * Time-series stats, one entry per granularity bucket, ordered by interval start.
+   * Only populated when a granularity is requested.
+   *
+   * @generated from field: repeated malonaz.ai.v1.StatsBucket buckets = 3;
+   */
+  buckets: StatsBucket[];
+};
+
+export type UserStatsValid = UserStats;
+
+/**
+ * Describes the message malonaz.ai.ai_service.v1.UserStats.
+ * Use `create(UserStatsSchema)` to create a new message.
+ */
+export const UserStatsSchema: GenMessage<UserStats, {validType: UserStatsValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_ai_service_v1_stats, 2);
 

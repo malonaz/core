@@ -126,6 +126,61 @@ func TestComputeStatsOrganization(t *testing.T) {
 	require.Equal(t, int32(2), stats.GetTotals().GetMessages().GetCount())
 }
 
+func TestComputeStatsUserBreakdown(t *testing.T) {
+	t.Parallel()
+	organization := "organizations/" + uuid.MustNewV7().String()
+	firstUser := organization + "/users/" + uuid.MustNewV7().String()
+	secondUser := organization + "/users/" + uuid.MustNewV7().String()
+	for _, user := range []string{firstUser, secondUser, secondUser} {
+		chatParent := user + "/chats/" + uuid.MustNewV7().String()
+		_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
+		require.NoError(t, err)
+	}
+
+	// Every user of the organization: the organization's totals plus one entry per user.
+	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
+		Name:        organization + "/users/-",
+		Granularity: aipb.StatsGranularity_STATS_GRANULARITY_DAY,
+	}
+	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	require.NoError(t, err)
+	require.Equal(t, int32(3), stats.GetTotals().GetChats().GetCount())
+	require.Len(t, stats.GetBuckets(), 1)
+
+	type userCounts struct {
+		User     string
+		Chats    int32
+		Messages int32
+		Buckets  int
+	}
+	var got []userCounts
+	for _, userStats := range stats.GetUserStats() {
+		require.Positive(t, userStats.GetTotals().GetMessages().GetPrice())
+		got = append(got, userCounts{
+			User:     userStats.GetUser(),
+			Chats:    userStats.GetTotals().GetChats().GetCount(),
+			Messages: userStats.GetTotals().GetMessages().GetCount(),
+			Buckets:  len(userStats.GetBuckets()),
+		})
+	}
+	// User ids are UUIDv7s: the first created sorts first.
+	require.Equal(t, []userCounts{
+		{User: firstUser, Chats: 1, Messages: 2, Buckets: 1},
+		{User: secondUser, Chats: 2, Messages: 4, Buckets: 1},
+	}, got)
+
+	// A single user or the organization itself carries no breakdown.
+	computeStatsRequest = &aiservicepb.ComputeStatsRequest{Name: organization}
+	stats, err = aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	require.NoError(t, err)
+	require.Empty(t, stats.GetUserStats())
+
+	// A breakdown needs one organization.
+	computeStatsRequest = &aiservicepb.ComputeStatsRequest{Name: "organizations/-/users/-"}
+	_, err = aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+}
+
 func TestComputeStatsInvalidName(t *testing.T) {
 	t.Parallel()
 	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: "providers/foo"}
