@@ -26,6 +26,13 @@ service NodeService {
   // Delete a filesystem's history from object storage and its files from
   // this node. Idempotent: deleting a filesystem with neither is not an error.
   rpc PurgeFilesystem(PurgeFilesystemRequest) returns (google.protobuf.Empty);
+
+  // Measure a SHARED filesystem's directory on the network filesystem, as
+  // `du` would: allocated blocks, hard links counted once, symlinks not
+  // followed. A filesystem without a directory holds 0 bytes.
+  rpc MeasureSharedFilesystem(MeasureSharedFilesystemRequest) returns (MeasureSharedFilesystemResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // Request message for NodeService.SnapshotFilesystem.
@@ -50,4 +57,21 @@ message PurgeFilesystemRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
   ];
+}
+
+// Request message for NodeService.MeasureSharedFilesystem.
+message MeasureSharedFilesystemRequest {
+  // The filesystem to measure.
+  // Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+  string filesystem = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
+  ];
+}
+
+// Response message for NodeService.MeasureSharedFilesystem.
+message MeasureSharedFilesystemResponse {
+  // The bytes allocated to the filesystem's files.
+  int64 used_bytes = 1;
 }

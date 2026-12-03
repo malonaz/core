@@ -674,6 +674,81 @@ func (b0 DetachFilesystemRequest_builder) Build() *DetachFilesystemRequest {
 	return m0
 }
 
+// Request message for FilesystemService.MeasureFilesystem.
+type MeasureFilesystemRequest struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_Node string                 `protobuf:"bytes,2,opt,name=node,proto3"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *MeasureFilesystemRequest) Reset() {
+	*x = MeasureFilesystemRequest{}
+	mi := &file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeasureFilesystemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeasureFilesystemRequest) ProtoMessage() {}
+
+func (x *MeasureFilesystemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *MeasureFilesystemRequest) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *MeasureFilesystemRequest) GetNode() string {
+	if x != nil {
+		return x.xxx_hidden_Node
+	}
+	return ""
+}
+
+func (x *MeasureFilesystemRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *MeasureFilesystemRequest) SetNode(v string) {
+	x.xxx_hidden_Node = v
+}
+
+type MeasureFilesystemRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The SHARED filesystem to measure.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+	Name string
+	// The node whose agent measures it: that of the workspace mounting it.
+	Node string
+}
+
+func (b0 MeasureFilesystemRequest_builder) Build() *MeasureFilesystemRequest {
+	m0 := &MeasureFilesystemRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Node = b.Node
+	return m0
+}
+
 var File_malonaz_workspace_filesystem_service_v1_filesystem_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc = "" +
@@ -723,24 +798,29 @@ const file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc = ""
 	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
 	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\x04name\x12K\n" +
 	"\tworkspace\x18\x02 \x01(\tB-\xe0A\x02\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\tworkspaceBBZ@github.com/malonaz/core/genproto/workspace/filesystem_service/v1b\x06proto3"
+	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\tworkspace\"}\n" +
+	"\x18MeasureFilesystemRequest\x12B\n" +
+	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
+	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\x04name\x12\x1d\n" +
+	"\x04node\x18\x02 \x01(\tB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x04nodeBBZ@github.com/malonaz/core/genproto/workspace/filesystem_service/v1b\x06proto3"
 
-var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_goTypes = []any{
-	(*CreateFilesystemRequest)(nil), // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest
-	(*GetFilesystemRequest)(nil),    // 1: malonaz.workspace.filesystem_service.v1.GetFilesystemRequest
-	(*ListFilesystemsRequest)(nil),  // 2: malonaz.workspace.filesystem_service.v1.ListFilesystemsRequest
-	(*ListFilesystemsResponse)(nil), // 3: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
-	(*DeleteFilesystemRequest)(nil), // 4: malonaz.workspace.filesystem_service.v1.DeleteFilesystemRequest
-	(*AttachFilesystemRequest)(nil), // 5: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest
-	(*DetachFilesystemRequest)(nil), // 6: malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest
-	(*v1.Filesystem)(nil),           // 7: malonaz.workspace.v1.Filesystem
-	(v1.Mount_Mode)(0),              // 8: malonaz.workspace.v1.Mount.Mode
+	(*CreateFilesystemRequest)(nil),  // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest
+	(*GetFilesystemRequest)(nil),     // 1: malonaz.workspace.filesystem_service.v1.GetFilesystemRequest
+	(*ListFilesystemsRequest)(nil),   // 2: malonaz.workspace.filesystem_service.v1.ListFilesystemsRequest
+	(*ListFilesystemsResponse)(nil),  // 3: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
+	(*DeleteFilesystemRequest)(nil),  // 4: malonaz.workspace.filesystem_service.v1.DeleteFilesystemRequest
+	(*AttachFilesystemRequest)(nil),  // 5: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest
+	(*DetachFilesystemRequest)(nil),  // 6: malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest
+	(*MeasureFilesystemRequest)(nil), // 7: malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
+	(*v1.Filesystem)(nil),            // 8: malonaz.workspace.v1.Filesystem
+	(v1.Mount_Mode)(0),               // 9: malonaz.workspace.v1.Mount.Mode
 }
 var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_depIdxs = []int32{
-	7, // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest.filesystem:type_name -> malonaz.workspace.v1.Filesystem
-	7, // 1: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse.filesystems:type_name -> malonaz.workspace.v1.Filesystem
-	8, // 2: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest.mode:type_name -> malonaz.workspace.v1.Mount.Mode
+	8, // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest.filesystem:type_name -> malonaz.workspace.v1.Filesystem
+	8, // 1: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse.filesystems:type_name -> malonaz.workspace.v1.Filesystem
+	9, // 2: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest.mode:type_name -> malonaz.workspace.v1.Mount.Mode
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -759,7 +839,7 @@ func file_malonaz_workspace_filesystem_service_v1_filesystem_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc), len(file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

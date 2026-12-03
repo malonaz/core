@@ -40,10 +40,11 @@ const (
 )
 
 type Opts struct {
-	Directory     string `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
-	Bucket        string `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots"`
-	NodeName      string `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
-	CSISocketPath string `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
+	Directory          string `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
+	Bucket             string `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots"`
+	NodeName           string `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
+	CSISocketPath      string `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
+	RequireSharedMount bool   `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
 }
 
 type runtime struct {

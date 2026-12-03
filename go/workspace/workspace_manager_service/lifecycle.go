@@ -59,6 +59,9 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 			return nil, err
 		}
 		filesystemNameToFilesystem[filesystem.GetName()] = filesystem
+		if pod.OverQuota(filesystem) {
+			s.log.InfoContext(ctx, "mounting over-quota filesystem read-only", "workspace", workspace.GetName(), "filesystem", filesystem.GetName(), "used_bytes", filesystem.GetUsedBytes(), "quota_bytes", filesystem.GetQuotaBytes())
+		}
 	}
 	spec, err := pod.Spec(s.podConfig, workspace, filesystemNameToFilesystem)
 	if err != nil {
@@ -173,7 +176,7 @@ func (s *Service) RunSnapshotWorkspace(ctx context.Context, request *workspacema
 }
 
 // snapshotMounts snapshots each LOCAL read-write mount of a workspace, in mount order, and waits
-// for every snapshot.
+// for every snapshot. Each SHARED read-write mount is measured instead.
 func (s *Service) snapshotMounts(ctx context.Context, workspace *pb.Workspace, trigger pb.Snapshot_Trigger, turn, job string) ([]string, error) {
 	var snapshots []string
 	for _, mount := range workspace.GetMounts() {
@@ -184,7 +187,8 @@ func (s *Service) snapshotMounts(ctx context.Context, workspace *pb.Workspace, t
 		if err != nil {
 			return nil, err
 		}
-		if filesystem.GetKind() != pb.Filesystem_KIND_LOCAL {
+		if filesystem.GetKind() == pb.Filesystem_KIND_SHARED {
+			s.measureFilesystem(ctx, workspace, filesystem.GetName())
 			continue
 		}
 		createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{
@@ -203,6 +207,18 @@ func (s *Service) snapshotMounts(ctx context.Context, workspace *pb.Workspace, t
 		snapshots = append(snapshots, snapshot.GetName())
 	}
 	return snapshots, nil
+}
+
+// measureFilesystem has a SHARED filesystem's used bytes measured on the workspace's node. Best
+// effort: it is only written while mounted, so the next snapshot or stop measures it again.
+func (s *Service) measureFilesystem(ctx context.Context, workspace *pb.Workspace, filesystem string) {
+	if workspace.GetNode() == "" {
+		return
+	}
+	measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{Name: filesystem, Node: workspace.GetNode()}
+	if _, err := s.filesystemServiceClient.MeasureFilesystem(ctx, measureFilesystemRequest); err != nil {
+		s.log.WarnContext(ctx, "measuring filesystem", "workspace", workspace.GetName(), "filesystem", filesystem, "node", workspace.GetNode(), "error", err)
+	}
 }
 
 // waitOperation waits for an operation to be done, and unpacks its response.

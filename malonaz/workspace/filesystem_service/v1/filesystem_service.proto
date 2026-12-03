@@ -40,6 +40,13 @@ option go_package = "github.com/malonaz/core/genproto/workspace/filesystem_servi
 // workspace drops it, so a filesystem knows every workspace mounting it. A
 // SHARED filesystem takes any number of attachments; a LOCAL one any number of
 // read-only ones but at most one that writes.
+//
+// # Quota
+//
+// A SHARED filesystem's `used_bytes` is measured whenever a workspace writing
+// it is snapshotted: a signalled turn end, an idle spell or a stop. One over
+// its `quota_bytes` is mounted read-only by the workspaces started while it is
+// over; those already running keep their mount.
 service FilesystemService {
   option (google.api.default_host) = "workspace.malonaz.com";
 
@@ -118,6 +125,20 @@ service FilesystemService {
       body: "*"
     };
     option (google.api.method_signature) = "name,workspace";
+  }
+
+  // Measure a SHARED filesystem's used bytes on a node, and lower or fill its
+  // quota to the server's. Internal: the WorkspaceManagerService calls it
+  // whenever it snapshots a workspace writing it.
+  // FAILED_PRECONDITION for a LOCAL filesystem.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc MeasureFilesystem(MeasureFilesystemRequest) returns (malonaz.workspace.v1.Filesystem) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/filesystems/*}:measure"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,node";
   }
 
   // ===================== Snapshot Management =====================

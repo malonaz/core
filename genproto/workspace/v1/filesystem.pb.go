@@ -101,10 +101,14 @@ type Filesystem struct {
 	// Where the filesystem's files live.
 	Kind Filesystem_Kind `protobuf:"varint,6,opt,name=kind,proto3,enum=malonaz.workspace.v1.Filesystem_Kind" json:"kind,omitempty"`
 	// The most bytes the filesystem may hold. A full LOCAL filesystem fails writes
-	// with ENOSPC; an over-quota SHARED one is mounted read-only until it shrinks.
-	// Defaults to the server's quota for its kind.
+	// with ENOSPC (0 for no limit); an over-quota SHARED one is mounted read-only
+	// by the workspaces started while it is over, until it shrinks. The server's
+	// quota for SHARED is both the default (for 0) and the ceiling: a higher one
+	// is INVALID_ARGUMENT.
 	QuotaBytes int64 `protobuf:"varint,7,opt,name=quota_bytes,json=quotaBytes,proto3" json:"quota_bytes,omitempty"`
-	// The bytes the filesystem holds, as last measured.
+	// The bytes the filesystem holds, as last measured: at each snapshot for a
+	// LOCAL filesystem, and for a SHARED one whenever a workspace writing it is
+	// snapshotted (a signalled turn end, an idle spell or a stop); 0 until then.
 	UsedBytes int64 `protobuf:"varint,8,opt,name=used_bytes,json=usedBytes,proto3" json:"used_bytes,omitempty"`
 	// The workspaces mounting the filesystem. A LOCAL filesystem has at most
 	// one in MODE_READ_WRITE.
@@ -290,10 +294,14 @@ type Filesystem_builder struct {
 	// Where the filesystem's files live.
 	Kind Filesystem_Kind
 	// The most bytes the filesystem may hold. A full LOCAL filesystem fails writes
-	// with ENOSPC; an over-quota SHARED one is mounted read-only until it shrinks.
-	// Defaults to the server's quota for its kind.
+	// with ENOSPC (0 for no limit); an over-quota SHARED one is mounted read-only
+	// by the workspaces started while it is over, until it shrinks. The server's
+	// quota for SHARED is both the default (for 0) and the ceiling: a higher one
+	// is INVALID_ARGUMENT.
 	QuotaBytes int64
-	// The bytes the filesystem holds, as last measured.
+	// The bytes the filesystem holds, as last measured: at each snapshot for a
+	// LOCAL filesystem, and for a SHARED one whenever a workspace writing it is
+	// snapshotted (a signalled turn end, an idle spell or a stop); 0 until then.
 	UsedBytes int64
 	// The workspaces mounting the filesystem. A LOCAL filesystem has at most
 	// one in MODE_READ_WRITE.

@@ -101,6 +101,9 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 			return nil, status.Errorf(codes.Unavailable, "preparing %s: %v", filesystem, err).Err()
 		}
 	case kindShared:
+		if err := n.service.checkSharedMount(); err != nil {
+			return nil, err
+		}
 		sourcePath = n.service.sharedPath(filesystem)
 		if err := os.MkdirAll(sourcePath, 0o755); err != nil {
 			return nil, status.Errorf(codes.Internal, "creating %s: %v", filesystem, err).Err()

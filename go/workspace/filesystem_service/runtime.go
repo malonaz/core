@@ -1,5 +1,5 @@
 // Package filesystem_service stores the filesystems workspaces mount, tracks which workspaces
-// mount them, and has the workspace agent on their node snapshot and purge them.
+// mount them, and has the workspace agent on their node snapshot, purge and measure them.
 package filesystem_service
 
 import (
@@ -11,9 +11,10 @@ import (
 )
 
 type Opts struct {
-	AgentNamespace  string `long:"agent-namespace" env:"AGENT_NAMESPACE" required:"true" description:"The namespace the workspace agent's pods run in, one per node"`
-	AgentPort       int    `long:"agent-port" env:"AGENT_PORT" default:"9090" description:"The workspace agent's gRPC port"`
-	AgentDisableTLS bool   `long:"agent-disable-tls" env:"AGENT_DISABLE_TLS" description:"Dial the workspace agent in plaintext"`
+	AgentNamespace   string `long:"agent-namespace" env:"AGENT_NAMESPACE" required:"true" description:"The namespace the workspace agent's pods run in, one per node"`
+	AgentPort        int    `long:"agent-port" env:"AGENT_PORT" default:"9090" description:"The workspace agent's gRPC port"`
+	AgentDisableTLS  bool   `long:"agent-disable-tls" env:"AGENT_DISABLE_TLS" description:"Dial the workspace agent in plaintext"`
+	SharedQuotaBytes int64  `long:"shared-quota-bytes" env:"SHARED_QUOTA_BYTES" default:"1073741824" description:"A SHARED filesystem's default and maximum quota_bytes; 0 for none"`
 }
 
 type runtime struct {
@@ -22,6 +23,9 @@ type runtime struct {
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
+	if opts.SharedQuotaBytes < 0 {
+		return nil, fmt.Errorf("shared-quota-bytes must not be negative")
+	}
 	return &runtime{}, nil
 }
 

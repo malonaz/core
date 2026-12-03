@@ -172,6 +172,125 @@ func (b0 PurgeFilesystemRequest_builder) Build() *PurgeFilesystemRequest {
 	return m0
 }
 
+// Request message for NodeService.MeasureSharedFilesystem.
+type MeasureSharedFilesystemRequest struct {
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Filesystem string                 `protobuf:"bytes,1,opt,name=filesystem,proto3"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *MeasureSharedFilesystemRequest) Reset() {
+	*x = MeasureSharedFilesystemRequest{}
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeasureSharedFilesystemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeasureSharedFilesystemRequest) ProtoMessage() {}
+
+func (x *MeasureSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *MeasureSharedFilesystemRequest) GetFilesystem() string {
+	if x != nil {
+		return x.xxx_hidden_Filesystem
+	}
+	return ""
+}
+
+func (x *MeasureSharedFilesystemRequest) SetFilesystem(v string) {
+	x.xxx_hidden_Filesystem = v
+}
+
+type MeasureSharedFilesystemRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The filesystem to measure.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+	Filesystem string
+}
+
+func (b0 MeasureSharedFilesystemRequest_builder) Build() *MeasureSharedFilesystemRequest {
+	m0 := &MeasureSharedFilesystemRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Filesystem = b.Filesystem
+	return m0
+}
+
+// Response message for NodeService.MeasureSharedFilesystem.
+type MeasureSharedFilesystemResponse struct {
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_UsedBytes int64                  `protobuf:"varint,1,opt,name=used_bytes,json=usedBytes,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *MeasureSharedFilesystemResponse) Reset() {
+	*x = MeasureSharedFilesystemResponse{}
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeasureSharedFilesystemResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeasureSharedFilesystemResponse) ProtoMessage() {}
+
+func (x *MeasureSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *MeasureSharedFilesystemResponse) GetUsedBytes() int64 {
+	if x != nil {
+		return x.xxx_hidden_UsedBytes
+	}
+	return 0
+}
+
+func (x *MeasureSharedFilesystemResponse) SetUsedBytes(v int64) {
+	x.xxx_hidden_UsedBytes = v
+}
+
+type MeasureSharedFilesystemResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The bytes allocated to the filesystem's files.
+	UsedBytes int64
+}
+
+func (b0 MeasureSharedFilesystemResponse_builder) Build() *MeasureSharedFilesystemResponse {
+	m0 := &MeasureSharedFilesystemResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_UsedBytes = b.UsedBytes
+	return m0
+}
+
 var File_malonaz_workspace_node_service_v1_node_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
@@ -185,26 +304,39 @@ const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"\n" +
 	"filesystem\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
 	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\n" +
-	"filesystem2\x81\x02\n" +
+	"filesystem\"p\n" +
+	"\x1eMeasureSharedFilesystemRequest\x12N\n" +
+	"\n" +
+	"filesystem\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
+	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\n" +
+	"filesystem\"@\n" +
+	"\x1fMeasureSharedFilesystemResponse\x12\x1d\n" +
+	"\n" +
+	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xa9\x03\n" +
 	"\vNodeService\x12r\n" +
 	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\x12d\n" +
-	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
+	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\x12\xa5\x01\n" +
+	"\x17MeasureSharedFilesystem\x12A.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1aB.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
 
-var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_node_service_v1_node_service_proto_goTypes = []any{
-	(*SnapshotFilesystemRequest)(nil), // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
-	(*PurgeFilesystemRequest)(nil),    // 1: malonaz.workspace.node_service.v1.PurgeFilesystemRequest
-	(*v1.Snapshot)(nil),               // 2: malonaz.workspace.v1.Snapshot
-	(*emptypb.Empty)(nil),             // 3: google.protobuf.Empty
+	(*SnapshotFilesystemRequest)(nil),       // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
+	(*PurgeFilesystemRequest)(nil),          // 1: malonaz.workspace.node_service.v1.PurgeFilesystemRequest
+	(*MeasureSharedFilesystemRequest)(nil),  // 2: malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+	(*MeasureSharedFilesystemResponse)(nil), // 3: malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
+	(*v1.Snapshot)(nil),                     // 4: malonaz.workspace.v1.Snapshot
+	(*emptypb.Empty)(nil),                   // 5: google.protobuf.Empty
 }
 var file_malonaz_workspace_node_service_v1_node_service_proto_depIdxs = []int32{
-	2, // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
+	4, // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
 	0, // 1: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:input_type -> malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
 	1, // 2: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:input_type -> malonaz.workspace.node_service.v1.PurgeFilesystemRequest
-	2, // 3: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:output_type -> malonaz.workspace.v1.Snapshot
-	3, // 4: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:output_type -> google.protobuf.Empty
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
+	2, // 3: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:input_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+	4, // 4: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:output_type -> malonaz.workspace.v1.Snapshot
+	5, // 5: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:output_type -> google.protobuf.Empty
+	3, // 6: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:output_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -221,7 +353,7 @@ func file_malonaz_workspace_node_service_v1_node_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc), len(file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
