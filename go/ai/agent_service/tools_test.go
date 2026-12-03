@@ -349,6 +349,48 @@ func TestTools_RequestIDsDeriveFromTheCall(t *testing.T) {
 	require.Len(t, listDefinitionsResponse.Definitions, 1)
 }
 
+func TestTools_ResponsesArePrunedToTheReadMask(t *testing.T) {
+	// The replica's own AgentService serves as the tool target, behind the field mask middleware.
+	const listDefinitionsMethod = "toolSets/malonaz.ai.agent.agent_service.v1.AgentService/tools/ListDefinitions"
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
+		opts.MaxConcurrentTurns = 0
+		opts.ToolTargets = map[string]string{"malonaz.ai.agent.agent_service.v1.AgentService": opts.AdvertisedAddress}
+	})
+	agent := createTestAgent(t, service, listDefinitionsMethod)
+	userRn, err := agentpb.ParseUserRn(userOf(t, agent))
+	require.NoError(t, err)
+	organization := userRn.OrganizationRn().String()
+	createDefinitionRequest := &agentservicepb.CreateDefinitionRequest{
+		Parent:     organization,
+		Definition: &agentpb.Definition{Title: "masked", Spec: &agentpb.AgentSpec{Instructions: "You list.", Model: testModel}},
+	}
+	definition, err := service.CreateDefinition(context.Background(), createDefinitionRequest)
+	require.NoError(t, err)
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	tool := findTool(toolbox.tools, "AgentService_ListDefinitions")
+	require.NotNil(t, tool)
+	require.Contains(t, tool.GetJsonSchema().GetRequired(), "response_read_mask")
+
+	toolCall := newToolCall("call-1", "AgentService_ListDefinitions", map[string]any{
+		"tool_call_title":    "List definitions",
+		"parent":             organization,
+		"response_read_mask": "name",
+	})
+	toolResult := toolbox.call(context.Background(), toolCall)
+	require.Nil(t, toolResult.GetError())
+	expected := map[string]any{"definitions": []any{map[string]any{"name": definition.Name}}}
+	require.Equal(t, expected, toolResult.GetStructuredContent().AsInterface())
+
+	// A path the response does not have is refused, for the model to fix.
+	toolCall = newToolCall("call-2", "AgentService_ListDefinitions", map[string]any{
+		"tool_call_title":    "List definitions",
+		"parent":             organization,
+		"response_read_mask": "missing",
+	})
+	require.Equal(t, int32(codes.InvalidArgument), toolbox.call(context.Background(), toolCall).GetError().GetCode())
+}
+
 func TestTools_OversizedResponsesAreRefused(t *testing.T) {
 	_, err := responseContent(wrapperspb.String(strings.Repeat("a", maxToolResponseBytes)))
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
