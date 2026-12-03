@@ -99,10 +99,11 @@ type diskQuota struct {
 	_                  [8]byte
 }
 
-// quotaUsage is what a project holds.
+// quotaUsage is what a project holds, and whether it has limits.
 type quotaUsage struct {
-	Bytes  int64
-	Inodes int64
+	Bytes   int64
+	Inodes  int64
+	Limited bool
 }
 
 // quotas accounts LOCAL copies to XFS projects and limits them.
@@ -112,7 +113,7 @@ type quotas interface {
 	SetProject(path string, project uint32) error
 	// SetLimit sets a project's hard limits from a quota; 0 lifts them.
 	SetLimit(project uint32, quotaBytes int64) error
-	// Usage returns what a project holds, zero for one never used.
+	// Usage returns what a project holds and whether it has limits, zero for one never used.
 	Usage(project uint32) (quotaUsage, error)
 }
 
@@ -187,7 +188,12 @@ func (x *xfsQuotas) Usage(project uint32) (quotaUsage, error) {
 		}
 		return quotaUsage{}, fmt.Errorf("getting quota of project %d: %w", project, err)
 	}
-	return quotaUsage{Bytes: int64(diskQuota.blockCount) * basicBlockBytes, Inodes: int64(diskQuota.inodeCount)}, nil
+	usage := quotaUsage{
+		Bytes:   int64(diskQuota.blockCount) * basicBlockBytes,
+		Inodes:  int64(diskQuota.inodeCount),
+		Limited: diskQuota.blockHardLimit != 0 || diskQuota.blockSoftLimit != 0 || diskQuota.inodeHardLimit != 0 || diskQuota.inodeSoftLimit != 0,
+	}
+	return usage, nil
 }
 
 func (x *xfsQuotas) quotactl(command uintptr, project uint32, diskQuota *diskQuota) error {
@@ -198,7 +204,7 @@ func (x *xfsQuotas) quotactl(command uintptr, project uint32, diskQuota *diskQuo
 	return nil
 }
 
-// allocateProject returns a project id no file on the disk is accounted to.
+// allocateProject returns a project id no file on the disk is accounted to and no limit is left on.
 func (r *runtime) allocateProject() (uint32, error) {
 	for range maxProjectAttempts {
 		project := rand.Uint32()
@@ -209,7 +215,7 @@ func (r *runtime) allocateProject() (uint32, error) {
 		if err != nil {
 			return 0, err
 		}
-		if usage.Inodes == 0 {
+		if usage.Inodes == 0 && !usage.Limited {
 			return project, nil
 		}
 	}

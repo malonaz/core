@@ -68,12 +68,13 @@ func (s *Service) SnapshotFilesystem(ctx context.Context, request *nodeservicepb
 	snapshotPathsCounter.WithLabelValues("deleted").Add(float64(len(changes.deleted)))
 	timer.with("files", len(files), "added", len(changes.added), "changed", len(changes.changed), "deleted", len(changes.deleted))
 	if state.GetProject() != 0 {
-		usage, err := s.quotas.Usage(state.GetProject())
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "%v", err).Err()
+		// Reporting only: a failed read leaves used_bytes 0 rather than failing the snapshot.
+		if usage, err := s.quotas.Usage(state.GetProject()); err != nil {
+			s.log.WarnContext(ctx, "reading copy's usage", "filesystem", filesystem, "error", err)
+		} else {
+			snapshot.UsedBytes = usage.Bytes
+			timer.with("used_bytes", usage.Bytes)
 		}
-		snapshot.UsedBytes = usage.Bytes
-		timer.with("used_bytes", usage.Bytes)
 	}
 
 	// A full snapshot keeps restores to about one: the first, and once increments pile up.
@@ -181,7 +182,7 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
 	}
 	timer.phase("delete_objects")
-	if err := s.removeCopy(filesystem); err != nil {
+	if err := s.removeCopy(ctx, filesystem); err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
 	timer.phase("remove_copy")
@@ -238,7 +239,7 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 	}
 
 	// Restore from the last full snapshot and the increments after it.
-	if err := s.removeCopy(filesystem); err != nil {
+	if err := s.removeCopy(ctx, filesystem); err != nil {
 		return "", err
 	}
 	timer.phase("remove_copy")

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
 	"io/fs"
 	"maps"
@@ -128,6 +129,8 @@ type fakeQuotas struct {
 	pathToProject  map[string]uint32
 	projectToLimit map[uint32]int64
 	projectToUsage map[uint32]quotaUsage
+	// usageError fails every Usage when set.
+	usageError error
 }
 
 func (f *fakeQuotas) SetProject(path string, project uint32) error {
@@ -151,7 +154,12 @@ func (f *fakeQuotas) SetLimit(project uint32, quotaBytes int64) error {
 func (f *fakeQuotas) Usage(project uint32) (quotaUsage, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	return f.projectToUsage[project], nil
+	if f.usageError != nil {
+		return quotaUsage{}, f.usageError
+	}
+	usage := f.projectToUsage[project]
+	_, usage.Limited = f.projectToLimit[project]
+	return usage, nil
 }
 
 // testNode is one node's agent over its own disk.
@@ -508,6 +516,62 @@ func TestQuotaABIMatchesKernel(t *testing.T) {
 	require.Equal(t, [2]uintptr{28, 112}, [2]uintptr{unsafe.Sizeof(fsxattr{}), unsafe.Sizeof(diskQuota{})})
 	expected := [4]uintptr{0x801c581f, 0x401c5820, 0x580302, 0x580402}
 	require.Equal(t, expected, [4]uintptr{fsIocFSGetXattr, fsIocFSSetXattr, quotaCommand(xqmGetQuota), quotaCommand(xqmSetLimits)})
+}
+
+func TestQuotaFailuresSpareCopies(t *testing.T) {
+	publishWithQuota := func(node *testNode) string {
+		volumeContext := map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kindLocal, quotaBytesAttribute: "1048576"}
+		return node.publishVolume(t, volumeContext, false)
+	}
+	purge := func(node *testNode) {
+		purgeFilesystemRequest := &nodeservicepb.PurgeFilesystemRequest{Filesystem: testFilesystem}
+		_, err := node.service.PurgeFilesystem(context.Background(), purgeFilesystemRequest)
+		require.NoError(t, err)
+	}
+
+	t.Run("a state without its copy still lifts the limits", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects())
+		copyPath := publishWithQuota(node)
+		require.NoError(t, os.RemoveAll(copyPath))
+		purge(node)
+		require.Empty(t, node.quotas.projectToLimit)
+	})
+
+	t.Run("a corrupt state still removes the copy, keeping the limits", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects())
+		copyPath := publishWithQuota(node)
+		require.NoError(t, os.WriteFile(node.service.statePath(testFilesystem), []byte("corrupt"), 0o644))
+		purge(node)
+		require.NoDirExists(t, copyPath)
+		require.NoFileExists(t, node.service.statePath(testFilesystem))
+		require.Len(t, node.quotas.projectToLimit, 1)
+	})
+
+	t.Run("a failed usage read still snapshots", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects())
+		copyPath := publishWithQuota(node)
+		writeTestFile(t, filepath.Join(copyPath, "a.txt"), "a")
+		node.quotas.usageError = errors.New("quotactl failed")
+		snapshot, err := node.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+		require.Equal(t, [3][]string{{"a.txt"}, nil, nil}, snapshotPaths(snapshot))
+		require.Zero(t, snapshot.GetUsedBytes())
+	})
+}
+
+func TestAllocateProjectSkipsLimitedProjects(t *testing.T) {
+	node := newTestNode(t, newFakeObjects())
+	// Every project left limited, none holding files: none is free.
+	node.service.quotas = limitedQuotas{node.quotas}
+	_, err := node.service.allocateProject()
+	require.ErrorContains(t, err, "no unused project")
+}
+
+// limitedQuotas reports every project limited and empty.
+type limitedQuotas struct{ *fakeQuotas }
+
+func (limitedQuotas) Usage(uint32) (quotaUsage, error) {
+	return quotaUsage{Limited: true}, nil
 }
 
 func TestSnapshotWithoutCopy(t *testing.T) {
