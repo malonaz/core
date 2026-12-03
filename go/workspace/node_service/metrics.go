@@ -16,6 +16,7 @@ const (
 	operationSnapshot = "snapshot"
 	operationPrepare  = "prepare"
 	operationPurge    = "purge"
+	operationMeasure  = "measure"
 )
 
 var (

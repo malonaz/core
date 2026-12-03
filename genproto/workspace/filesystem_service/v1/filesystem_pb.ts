@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/filesystem_service/v1/filesystem.proto.
  */
 export const file_malonaz_workspace_filesystem_service_v1_filesystem: GenFile = /*@__PURE__*/
-  fileDesc("CjhtYWxvbmF6L3dvcmtzcGFjZS9maWxlc3lzdGVtX3NlcnZpY2UvdjEvZmlsZXN5c3RlbS5wcm90bxInbWFsb25hei53b3Jrc3BhY2UuZmlsZXN5c3RlbV9zZXJ2aWNlLnYxIvABChdDcmVhdGVGaWxlc3lzdGVtUmVxdWVzdBI4CgZwYXJlbnQYASABKAlCKOBBAvpBHAoad29ya3NwYWNlLm1hbG9uYXouY29tL1VzZXK6SAPIAQESPAoKZmlsZXN5c3RlbRgCIAEoCzIgLm1hbG9uYXoud29ya3NwYWNlLnYxLkZpbGVzeXN0ZW1CBrpIA8gBARI8Cg1maWxlc3lzdGVtX2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSokyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIlQKFEdldEZpbGVzeXN0ZW1SZXF1ZXN0EjwKBG5hbWUYASABKAlCLuBBAvpBIgogd29ya3NwYWNlLm1hbG9uYXouY29tL0ZpbGVzeXN0ZW26SAPIAQEi5QEKFkxpc3RGaWxlc3lzdGVtc1JlcXVlc3QSOAoGcGFyZW50GAEgASgJQijgQQL6QRwKGndvcmtzcGFjZS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIcCglwYWdlX3NpemUYBCABKAVCCbpIBhoEGGQoABISCgpwYWdlX3Rva2VuGAUgASgJOj2C8y0CCGSK8y0sCgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUSEGNyZWF0ZV90aW1lIGRlc2OS8y0DCgEqImkKF0xpc3RGaWxlc3lzdGVtc1Jlc3BvbnNlEjUKC2ZpbGVzeXN0ZW1zGAEgAygLMiAubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkinQEKF0RlbGV0ZUZpbGVzeXN0ZW1SZXF1ZXN0EjwKBG5hbWUYASABKAlCLuBBAvpBIgogd29ya3NwYWNlLm1hbG9uYXouY29tL0ZpbGVzeXN0ZW26SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBItUBChdBdHRhY2hGaWxlc3lzdGVtUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEkAKCXdvcmtzcGFjZRgCIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBEjoKBG1vZGUYAyABKA4yIC5tYWxvbmF6LndvcmtzcGFjZS52MS5Nb3VudC5Nb2RlQgq6SAeCAQQQASAAIpkBChdEZXRhY2hGaWxlc3lzdGVtUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEkAKCXdvcmtzcGFjZRgCIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBQkJaQGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS9maWxlc3lzdGVtX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_workspace_v1_filesystem, file_malonaz_workspace_v1_workspace]);
+  fileDesc("CjhtYWxvbmF6L3dvcmtzcGFjZS9maWxlc3lzdGVtX3NlcnZpY2UvdjEvZmlsZXN5c3RlbS5wcm90bxInbWFsb25hei53b3Jrc3BhY2UuZmlsZXN5c3RlbV9zZXJ2aWNlLnYxIvABChdDcmVhdGVGaWxlc3lzdGVtUmVxdWVzdBI4CgZwYXJlbnQYASABKAlCKOBBAvpBHAoad29ya3NwYWNlLm1hbG9uYXouY29tL1VzZXK6SAPIAQESPAoKZmlsZXN5c3RlbRgCIAEoCzIgLm1hbG9uYXoud29ya3NwYWNlLnYxLkZpbGVzeXN0ZW1CBrpIA8gBARI8Cg1maWxlc3lzdGVtX2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSokyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIlQKFEdldEZpbGVzeXN0ZW1SZXF1ZXN0EjwKBG5hbWUYASABKAlCLuBBAvpBIgogd29ya3NwYWNlLm1hbG9uYXouY29tL0ZpbGVzeXN0ZW26SAPIAQEi5QEKFkxpc3RGaWxlc3lzdGVtc1JlcXVlc3QSOAoGcGFyZW50GAEgASgJQijgQQL6QRwKGndvcmtzcGFjZS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIcCglwYWdlX3NpemUYBCABKAVCCbpIBhoEGGQoABISCgpwYWdlX3Rva2VuGAUgASgJOj2C8y0CCGSK8y0sCgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUSEGNyZWF0ZV90aW1lIGRlc2OS8y0DCgEqImkKF0xpc3RGaWxlc3lzdGVtc1Jlc3BvbnNlEjUKC2ZpbGVzeXN0ZW1zGAEgAygLMiAubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkinQEKF0RlbGV0ZUZpbGVzeXN0ZW1SZXF1ZXN0EjwKBG5hbWUYASABKAlCLuBBAvpBIgogd29ya3NwYWNlLm1hbG9uYXouY29tL0ZpbGVzeXN0ZW26SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBItUBChdBdHRhY2hGaWxlc3lzdGVtUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEkAKCXdvcmtzcGFjZRgCIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBEjoKBG1vZGUYAyABKA4yIC5tYWxvbmF6LndvcmtzcGFjZS52MS5Nb3VudC5Nb2RlQgq6SAeCAQQQASAAIpkBChdEZXRhY2hGaWxlc3lzdGVtUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEkAKCXdvcmtzcGFjZRgCIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBInEKGE1lYXN1cmVGaWxlc3lzdGVtUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEhcKBG5vZGUYAiABKAlCCeBBArpIA8gBAUJCWkBnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2UvZmlsZXN5c3RlbV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_workspace_v1_filesystem, file_malonaz_workspace_v1_workspace]);
 
 /**
  * Request message for FilesystemService.CreateFilesystem.
@@ -484,4 +484,55 @@ export type DetachFilesystemRequestValid = Message<"malonaz.workspace.filesystem
  */
 export const DetachFilesystemRequestSchema: GenMessage<DetachFilesystemRequest, {validType: DetachFilesystemRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_filesystem_service_v1_filesystem, 6);
+
+/**
+ * Request message for FilesystemService.MeasureFilesystem.
+ *
+ * @generated from message malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
+ */
+export type MeasureFilesystemRequest = Message<"malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest"> & {
+  /**
+   * The SHARED filesystem to measure.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The node whose agent measures it: that of the workspace mounting it.
+   *
+   * @generated from field: string node = 2;
+   */
+  node: string;
+};
+
+/**
+ * Request message for FilesystemService.MeasureFilesystem.
+ *
+ * @generated from message malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
+ */
+export type MeasureFilesystemRequestValid = Message<"malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest"> & {
+  /**
+   * The SHARED filesystem to measure.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The node whose agent measures it: that of the workspace mounting it.
+   *
+   * @generated from field: string node = 2;
+   */
+  node: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest.
+ * Use `create(MeasureFilesystemRequestSchema)` to create a new message.
+ */
+export const MeasureFilesystemRequestSchema: GenMessage<MeasureFilesystemRequest, {validType: MeasureFilesystemRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_filesystem_service_v1_filesystem, 7);
 

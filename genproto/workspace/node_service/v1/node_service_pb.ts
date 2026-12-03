@@ -5,6 +5,7 @@
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
+import { file_google_api_annotations } from "../../../../google/api/annotations_pb";
 import { file_google_api_client } from "../../../../google/api/client_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
@@ -18,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/node_service/v1/node_service.proto.
  */
 export const file_malonaz_workspace_node_service_v1_node_service: GenFile = /*@__PURE__*/
-  fileDesc("CjRtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvbm9kZV9zZXJ2aWNlLnByb3RvEiFtYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEidgoZU25hcHNob3RGaWxlc3lzdGVtUmVxdWVzdBI4CghzbmFwc2hvdBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90Qga6SAPIAQESHwoKcmVxdWVzdF9pZBgCIAEoCUILukgIcgOwAQHIAQEiXAoWUHVyZ2VGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBMoECCgtOb2RlU2VydmljZRJyChJTbmFwc2hvdEZpbGVzeXN0ZW0SPC5tYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEuU25hcHNob3RGaWxlc3lzdGVtUmVxdWVzdBoeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90EmQKD1B1cmdlRmlsZXN5c3RlbRI5Lm1hbG9uYXoud29ya3NwYWNlLm5vZGVfc2VydmljZS52MS5QdXJnZUZpbGVzeXN0ZW1SZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GhjKQRV3b3Jrc3BhY2UubWFsb25hei5jb21CPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL25vZGVfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_malonaz_workspace_v1_snapshot]);
+  fileDesc("CjRtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvbm9kZV9zZXJ2aWNlLnByb3RvEiFtYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEidgoZU25hcHNob3RGaWxlc3lzdGVtUmVxdWVzdBI4CghzbmFwc2hvdBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90Qga6SAPIAQESHwoKcmVxdWVzdF9pZBgCIAEoCUILukgIcgOwAQHIAQEiXAoWUHVyZ2VGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBImQKHk1lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBIjUKH01lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVzcG9uc2USEgoKdXNlZF9ieXRlcxgBIAEoAzL8AwoLTm9kZVNlcnZpY2UScgoSU25hcHNob3RGaWxlc3lzdGVtEjwubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLlNuYXBzaG90RmlsZXN5c3RlbVJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5TbmFwc2hvdBJkCg9QdXJnZUZpbGVzeXN0ZW0SOS5tYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEuUHVyZ2VGaWxlc3lzdGVtUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRL4AQoXTWVhc3VyZVNoYXJlZEZpbGVzeXN0ZW0SQS5tYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEuTWVhc3VyZVNoYXJlZEZpbGVzeXN0ZW1SZXF1ZXN0GkIubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLk1lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVzcG9uc2UiVpACAdpBCmZpbGVzeXN0ZW2C0+STAkASPi92MS97ZmlsZXN5c3RlbT1vcmdhbml6YXRpb25zLyovdXNlcnMvKi9maWxlc3lzdGVtcy8qfTptZWFzdXJlGhjKQRV3b3Jrc3BhY2UubWFsb25hei5jb21CPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL25vZGVfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_malonaz_workspace_v1_snapshot]);
 
 /**
  * Request message for NodeService.SnapshotFilesystem.
@@ -109,6 +110,66 @@ export const PurgeFilesystemRequestSchema: GenMessage<PurgeFilesystemRequest, {v
   messageDesc(file_malonaz_workspace_node_service_v1_node_service, 1);
 
 /**
+ * Request message for NodeService.MeasureSharedFilesystem.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+ */
+export type MeasureSharedFilesystemRequest = Message<"malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest"> & {
+  /**
+   * The filesystem to measure.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string filesystem = 1;
+   */
+  filesystem: string;
+};
+
+/**
+ * Request message for NodeService.MeasureSharedFilesystem.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+ */
+export type MeasureSharedFilesystemRequestValid = Message<"malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest"> & {
+  /**
+   * The filesystem to measure.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string filesystem = 1;
+   */
+  filesystem: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest.
+ * Use `create(MeasureSharedFilesystemRequestSchema)` to create a new message.
+ */
+export const MeasureSharedFilesystemRequestSchema: GenMessage<MeasureSharedFilesystemRequest, {validType: MeasureSharedFilesystemRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 2);
+
+/**
+ * Response message for NodeService.MeasureSharedFilesystem.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
+ */
+export type MeasureSharedFilesystemResponse = Message<"malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse"> & {
+  /**
+   * The bytes allocated to the filesystem's files.
+   *
+   * @generated from field: int64 used_bytes = 1;
+   */
+  usedBytes: bigint;
+};
+
+export type MeasureSharedFilesystemResponseValid = MeasureSharedFilesystemResponse;
+
+/**
+ * Describes the message malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse.
+ * Use `create(MeasureSharedFilesystemResponseSchema)` to create a new message.
+ */
+export const MeasureSharedFilesystemResponseSchema: GenMessage<MeasureSharedFilesystemResponse, {validType: MeasureSharedFilesystemResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 3);
+
+/**
  * This API does a node's share of the filesystems' work: the workspace agent
  * serves it on every node, and the filesystem manager calls it. It owns the
  * LOCAL filesystems' files on the node and their history in object storage.
@@ -139,6 +200,18 @@ export const NodeService: GenService<{
     methodKind: "unary";
     input: typeof PurgeFilesystemRequestSchema;
     output: typeof EmptySchema;
+  },
+  /**
+   * Measure a SHARED filesystem's directory on the network filesystem, as
+   * `du` would: allocated blocks, hard links counted once, symlinks not
+   * followed. A filesystem without a directory holds 0 bytes.
+   *
+   * @generated from rpc malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem
+   */
+  measureSharedFilesystem: {
+    methodKind: "unary";
+    input: typeof MeasureSharedFilesystemRequestSchema;
+    output: typeof MeasureSharedFilesystemResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_node_service_v1_node_service, 0);

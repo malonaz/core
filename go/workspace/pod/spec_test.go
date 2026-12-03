@@ -115,6 +115,28 @@ func TestSpec(t *testing.T) {
 		require.Equal(t, expected, pod)
 	})
 
+	t.Run("over-quota SHARED read-only", func(t *testing.T) {
+		workspace := testWorkspace()
+		workspace.Mounts[1].Mode = pb.Mount_MODE_READ_WRITE
+		filesystemNameToFilesystem := map[string]*pb.Filesystem{
+			repoFilesystem:   testFilesystemNameToFilesystem[repoFilesystem],
+			sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 100, UsedBytes: 101},
+		}
+		pod, err := Spec(testConfig(), workspace, filesystemNameToFilesystem)
+		require.NoError(t, err)
+
+		readOnly := true
+		expectedVolume := corev1.Volume{Name: "mount-1", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+			Driver:           "workspaces.onikisu",
+			ReadOnly:         &readOnly,
+			VolumeAttributes: map[string]string{"filesystem": sharedFilesystem, "kind": "shared", "readOnly": "true", "quotaBytes": "100"},
+		}}}
+		require.Equal(t, expectedVolume, pod.Spec.Volumes[2])
+		require.Equal(t, corev1.VolumeMount{Name: "mount-1", MountPath: "/shared/me", ReadOnly: true}, pod.Spec.Containers[0].VolumeMounts[2])
+		// The pod still matches the workspace's own mounts, so the reconciler keeps it.
+		require.True(t, HasMounts(pod, workspace.GetMounts()))
+	})
+
 	t.Run("no mounts runs in /tmp", func(t *testing.T) {
 		workspace := &pb.Workspace{Name: testWorkspaceName}
 		pod, err := Spec(testConfig(), workspace, nil)

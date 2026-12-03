@@ -74,15 +74,19 @@ export type Filesystem = Message<"malonaz.workspace.v1.Filesystem"> & {
 
   /**
    * The most bytes the filesystem may hold. A full LOCAL filesystem fails writes
-   * with ENOSPC; an over-quota SHARED one is mounted read-only until it shrinks.
-   * Defaults to the server's quota for its kind.
+   * with ENOSPC (0 for no limit); an over-quota SHARED one is mounted read-only
+   * by the workspaces started while it is over, until it shrinks. The server's
+   * quota for SHARED is both the default (for 0) and the ceiling: a higher one
+   * is INVALID_ARGUMENT.
    *
    * @generated from field: int64 quota_bytes = 7;
    */
   quotaBytes: bigint;
 
   /**
-   * The bytes the filesystem holds, as last measured.
+   * The bytes the filesystem holds, as last measured: at each snapshot for a
+   * LOCAL filesystem, and for a SHARED one whenever a workspace writing it is
+   * snapshotted (a signalled turn end, an idle spell or a stop); 0 until then.
    *
    * @generated from field: int64 used_bytes = 8;
    */
@@ -158,15 +162,19 @@ export type FilesystemValid = Message<"malonaz.workspace.v1.Filesystem"> & {
 
   /**
    * The most bytes the filesystem may hold. A full LOCAL filesystem fails writes
-   * with ENOSPC; an over-quota SHARED one is mounted read-only until it shrinks.
-   * Defaults to the server's quota for its kind.
+   * with ENOSPC (0 for no limit); an over-quota SHARED one is mounted read-only
+   * by the workspaces started while it is over, until it shrinks. The server's
+   * quota for SHARED is both the default (for 0) and the ceiling: a higher one
+   * is INVALID_ARGUMENT.
    *
    * @generated from field: int64 quota_bytes = 7;
    */
   quotaBytes: bigint;
 
   /**
-   * The bytes the filesystem holds, as last measured.
+   * The bytes the filesystem holds, as last measured: at each snapshot for a
+   * LOCAL filesystem, and for a SHARED one whenever a workspace writing it is
+   * snapshotted (a signalled turn end, an idle spell or a stop); 0 until then.
    *
    * @generated from field: int64 used_bytes = 8;
    */

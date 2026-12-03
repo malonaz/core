@@ -67,6 +67,12 @@ func Name(workspaceName string) string {
 	return "ws-" + hex.EncodeToString(sum[:])[:20]
 }
 
+// OverQuota reports whether a SHARED filesystem holds more than its quota: it then mounts
+// read-only, whatever its mounts' mode, until a measure finds it back under.
+func OverQuota(filesystem *pb.Filesystem) bool {
+	return filesystem.GetKind() == pb.Filesystem_KIND_SHARED && filesystem.GetQuotaBytes() > 0 && filesystem.GetUsedBytes() > filesystem.GetQuotaBytes()
+}
+
 // Spec builds the pod of a workspace with its mounts. filesystemNameToFilesystem holds every
 // mounted filesystem: its kind decides how the node mounts it, its quota how much it may hold.
 func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem map[string]*pb.Filesystem) (*corev1.Pod, error) {
@@ -83,7 +89,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		if kind == pb.Filesystem_KIND_UNSPECIFIED {
 			return nil, fmt.Errorf("no kind for filesystem %s", mount.GetFilesystem())
 		}
-		readOnly := mount.GetMode() == pb.Mount_MODE_READ_ONLY
+		readOnly := mount.GetMode() == pb.Mount_MODE_READ_ONLY || OverQuota(filesystem)
 		volume := corev1.Volume{
 			Name: mountVolumePrefix + strconv.Itoa(i),
 			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{

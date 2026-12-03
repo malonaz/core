@@ -49,6 +49,8 @@ type fakeNodes struct {
 	nodes     []string
 	snapshots []*nodeservicepb.SnapshotFilesystemRequest
 	purges    []*nodeservicepb.PurgeFilesystemRequest
+	// filesystemToUsedBytes is what each SHARED filesystem's directory measures.
+	filesystemToUsedBytes map[string]int64
 }
 
 func (f *fakeNodes) Client(ctx context.Context, node string) (nodeservicepb.NodeServiceClient, func(), error) {
@@ -74,6 +76,12 @@ func (f *fakeNodes) PurgeFilesystem(ctx context.Context, request *nodeservicepb.
 	defer f.mutex.Unlock()
 	f.purges = append(f.purges, request)
 	return &emptypb.Empty{}, nil
+}
+
+func (f *fakeNodes) MeasureSharedFilesystem(ctx context.Context, request *nodeservicepb.MeasureSharedFilesystemRequest, _ ...grpc.CallOption) (*nodeservicepb.MeasureSharedFilesystemResponse, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	return &nodeservicepb.MeasureSharedFilesystemResponse{UsedBytes: f.filesystemToUsedBytes[request.GetFilesystem()]}, nil
 }
 
 // newTestService returns a service over the test database, with fake agents, and a user of its own.
@@ -420,4 +428,88 @@ func newJob() string {
 // jobContext is the context the scheduler runs a job in.
 func jobContext(job string) context.Context {
 	return metadata.NewIncomingContext(context.Background(), metadata.Pairs(scheduler.JobMetadataKey, job))
+}
+
+// usage returns the measured fields of filesystems.
+func usage(filesystems ...*pb.Filesystem) []*pb.Filesystem {
+	var usages []*pb.Filesystem
+	for _, filesystem := range filesystems {
+		usages = append(usages, &pb.Filesystem{Name: filesystem.GetName(), Kind: filesystem.GetKind(), QuotaBytes: filesystem.GetQuotaBytes(), UsedBytes: filesystem.GetUsedBytes()})
+	}
+	return usages
+}
+
+func TestCreateFilesystemQuota(t *testing.T) {
+	service, _, user := newTestService(t)
+	service.opts.SharedQuotaBytes = 1000
+	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "sized",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
+	}
+	sized, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	require.NoError(t, err)
+	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "huge",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1001},
+	}
+	_, err = service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+	shared := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED)
+	local := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+	expected := []*pb.Filesystem{
+		{Name: user + "/filesystems/sized", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
+		{Name: user + "/filesystems/shared", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000},
+		{Name: user + "/filesystems/repo", Kind: pb.Filesystem_KIND_LOCAL},
+	}
+	requireProtosEqual(t, expected, usage(sized, shared, local))
+}
+
+func TestMeasureFilesystem(t *testing.T) {
+	service, nodes, user := newTestService(t)
+	// Created before the server's quota.
+	notes := createFilesystem(t, service, user, "notes", pb.Filesystem_KIND_SHARED)
+	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "roomy",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5000},
+	}
+	roomy, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	require.NoError(t, err)
+	repo := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+	service.opts.SharedQuotaBytes = 1000
+	nodes.filesystemToUsedBytes = map[string]int64{notes.GetName(): 500, roomy.GetName(): 1500}
+
+	// The quota is filled, or lowered to the server's.
+	var measured []*pb.Filesystem
+	for _, filesystem := range []*pb.Filesystem{notes, roomy} {
+		measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{Name: filesystem.GetName(), Node: "node-a"}
+		measuredFilesystem, err := service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
+		require.NoError(t, err)
+		measured = append(measured, measuredFilesystem)
+	}
+	expected := []*pb.Filesystem{
+		{Name: notes.GetName(), Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000, UsedBytes: 500},
+		{Name: roomy.GetName(), Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000, UsedBytes: 1500},
+	}
+	requireProtosEqual(t, expected, usage(measured...))
+	require.Equal(t, []string{"node-a", "node-a"}, nodes.nodes)
+	getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: notes.GetName()}
+	stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, measured[0], stored)
+
+	// Measured again unchanged, nothing is written.
+	measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{Name: notes.GetName(), Node: "node-b"}
+	unchanged, err := service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, measured[0], unchanged)
+
+	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: repo.GetName(), Node: "node-a"}
+	_, err = service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: user + "/filesystems/missing", Node: "node-a"}
+	_, err = service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
+	grpcrequire.Error(t, codes.NotFound, err)
 }
