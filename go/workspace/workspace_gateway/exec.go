@@ -30,7 +30,7 @@ var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 
 // progressInterval is how often a running Exec reports its progress, which is how it notices its
 // operation was cancelled.
-var progressInterval = time.Second
+var progressInterval = 5 * time.Second
 
 // cancelCommandTimeout bounds killing the command of a job cancelled under a call that already ended.
 const cancelCommandTimeout = 10 * time.Second
