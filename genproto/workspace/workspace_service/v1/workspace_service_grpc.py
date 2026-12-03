@@ -9,29 +9,66 @@ import grpclib.client
 if typing.TYPE_CHECKING:
     import grpclib.server
 
-import buf.validate.validate_pb2
 import google.api.annotations_pb2
 import google.api.client_pb2
-import google.api.resource_pb2
-import google.longrunning.operations_pb2
-import malonaz.ai.v1.options_pb2
-import malonaz.codegen.scheduler.v1.scheduler_pb2
+import malonaz.workspace.workspace_service.v1.command_pb2
+import malonaz.workspace.workspace_service.v1.secret_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 
 
 class WorkspaceServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def Exec(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest, google.longrunning.operations_pb2.Operation]') -> None:
+    async def CreateCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_pb2.CreateCommandRequest, malonaz.workspace.workspace_service.v1.command_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_pb2.GetCommandRequest, malonaz.workspace.workspace_service.v1.command_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def WaitCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_pb2.WaitCommandRequest, malonaz.workspace.workspace_service.v1.command_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def CancelCommand(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.command_pb2.CancelCommandRequest, malonaz.workspace.workspace_service.v1.command_pb2.Command]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def SetSecrets(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest, malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/Exec': grpclib.const.Handler(
-                self.Exec,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand': grpclib.const.Handler(
+                self.CreateCommand,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest,
-                google.longrunning.operations_pb2.Operation,
+                malonaz.workspace.workspace_service.v1.command_pb2.CreateCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand': grpclib.const.Handler(
+                self.GetCommand,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.command_pb2.GetCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand': grpclib.const.Handler(
+                self.WaitCommand,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.command_pb2.WaitCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand': grpclib.const.Handler(
+                self.CancelCommand,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.command_pb2.CancelCommandRequest,
+                malonaz.workspace.workspace_service.v1.command_pb2.Command,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets': grpclib.const.Handler(
+                self.SetSecrets,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest,
+                malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse,
             ),
         }
 
@@ -39,9 +76,33 @@ class WorkspaceServiceBase(abc.ABC):
 class WorkspaceServiceStub:
 
     def __init__(self, channel: grpclib.client.Channel) -> None:
-        self.Exec = grpclib.client.UnaryUnaryMethod(
+        self.CreateCommand = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/Exec',
-            malonaz.workspace.workspace_service.v1.workspace_service_pb2.ExecRequest,
-            google.longrunning.operations_pb2.Operation,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand',
+            malonaz.workspace.workspace_service.v1.command_pb2.CreateCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_pb2.Command,
+        )
+        self.GetCommand = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand',
+            malonaz.workspace.workspace_service.v1.command_pb2.GetCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_pb2.Command,
+        )
+        self.WaitCommand = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand',
+            malonaz.workspace.workspace_service.v1.command_pb2.WaitCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_pb2.Command,
+        )
+        self.CancelCommand = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand',
+            malonaz.workspace.workspace_service.v1.command_pb2.CancelCommandRequest,
+            malonaz.workspace.workspace_service.v1.command_pb2.Command,
+        )
+        self.SetSecrets = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets',
+            malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsRequest,
+            malonaz.workspace.workspace_service.v1.secret_pb2.SetSecretsResponse,
         )

@@ -1,16 +1,4 @@
-subinclude(
-    "//build_defs/codegen/onyx:build_defs",
-    "//build_defs/proto:descriptor",
-)
-
-# Reflection serves this, not the Go registry, whose descriptors drop the comments agents read as tool descriptions.
-proto_descriptor_set(
-    name = "descriptor_set",
-    srcs = ["//malonaz/workspace/workspace_service/v1"],
-    # The agent service's tests read tool descriptions from it.
-    visibility = ["//go/ai/agent_service/..."],
-    deps = ["//malonaz/workspace/workspace_service/v1"],
-)
+subinclude("//build_defs/codegen/onyx:build_defs")
 
 onyx_manifest(
     name = "manifest",
@@ -24,7 +12,6 @@ onyx_manifest(
 go_binary(
     name = "workspace-server",
     srcs = [":workspace-server_main.go"],
-    resources = [":descriptor_set"],
     visibility = ["PUBLIC"],
     deps = [
         "//go/certs",
@@ -40,7 +27,7 @@ go_binary(
     ],
 )
 
-# Serves a workspace's CommandService locally, as a pod does: plaintext, no authentication, with reflection, and no
+# Serves a workspace's WorkspaceService locally, as a pod does: plaintext, no authentication, with reflection, and no
 # health or metrics listeners to collide with other local servers.
 sh_cmd(
     name = "local",

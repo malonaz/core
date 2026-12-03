@@ -22,16 +22,13 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
-from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
 from google.api import client_pb2 as google_dot_api_dot_client__pb2
-from google.api import resource_pb2 as google_dot_api_dot_resource__pb2
-from google.longrunning import operations_pb2 as google_dot_longrunning_dot_operations__pb2
-from malonaz.ai.v1 import options_pb2 as malonaz_dot_ai_dot_v1_dot_options__pb2
-from malonaz.codegen.scheduler.v1 import scheduler_pb2 as malonaz_dot_codegen_dot_scheduler_dot_v1_dot_scheduler__pb2
+from malonaz.workspace.workspace_service.v1 import command_pb2 as malonaz_dot_workspace_dot_workspace__service_dot_v1_dot_command__pb2
+from malonaz.workspace.workspace_service.v1 import secret_pb2 as malonaz_dot_workspace_dot_workspace__service_dot_v1_dot_secret__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xc1\x01\n\x0b\x45xecRequest\x12\x17\n\x07\x63ommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x19\n\x11working_directory\x18\x02 \x01(\t\x12#\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xd8\x04(\x00\x12\x38\n\x04name\x18\x04 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\x12\x1f\n\nrequest_id\x18\x05 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\"S\n\x0c\x45xecResponse\x12\x11\n\texit_code\x18\x01 \x01(\x05\x12\x0e\n\x06output\x18\x02 \x01(\t\x12\x11\n\ttimed_out\x18\x03 \x01(\x08\x12\r\n\x05rerun\x18\x04 \x01(\x08\"-\n\x0c\x45xecMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x61ttempt\x18\x02 \x01(\x05\x32\xde\x01\n\x10WorkspaceService\x12\xaf\x01\n\x04\x45xec\x12\x33.malonaz.workspace.workspace_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xca\x41\x1c\n\x0c\x45xecResponse\x12\x0c\x45xecMetadata\xc2\xcf$\x13\n\x11\n\x03\x08\x84\x07\x10\x03*\x02\x0e\n2\x04\x08\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17\"\x12/v1/workspace:exec:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x34malonaz/workspace/workspace_service/v1/command.proto\x1a\x33malonaz/workspace/workspace_service/v1/secret.proto2\xdf\x06\n\x10WorkspaceService\x12\x9d\x01\n\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\"\x0c/v1/commands:\x07\x63ommand\x12\x97\x01\n\nGetCommand\x12\x39.malonaz.workspace.workspace_service.v1.GetCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=commands/*}\x12\xa1\x01\n\x0bWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f\"\x1a/v1/{name=commands/*}:wait:\x01*\x12\xa7\x01\n\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\'\x82\xd3\xe4\x93\x02!\"\x1c/v1/{name=commands/*}:cancel:\x01*\x12\xa8\x01\n\nSetSecrets\x12\x39.malonaz.workspace.workspace_service.v1.SetSecretsRequest\x1a:.malonaz.workspace.workspace_service.v1.SetSecretsResponse\"#\x82\xd3\xe4\x93\x02\x1d\"\x18/v1/workspace:setSecrets:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,24 +36,18 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.workspace.workspace
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1'
-  _globals['_EXECREQUEST'].fields_by_name['command']._loaded_options = None
-  _globals['_EXECREQUEST'].fields_by_name['command']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_EXECREQUEST'].fields_by_name['timeout_seconds']._loaded_options = None
-  _globals['_EXECREQUEST'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\007\032\005\030\330\004(\000'
-  _globals['_EXECREQUEST'].fields_by_name['name']._loaded_options = None
-  _globals['_EXECREQUEST'].fields_by_name['name']._serialized_options = b'\372A!\n\037workspace.malonaz.com/Workspace\212\216%\002\010\001'
-  _globals['_EXECREQUEST'].fields_by_name['request_id']._loaded_options = None
-  _globals['_EXECREQUEST'].fields_by_name['request_id']._serialized_options = b'\272H\010r\003\260\001\001\330\001\001'
   _globals['_WORKSPACESERVICE']._loaded_options = None
   _globals['_WORKSPACESERVICE']._serialized_options = b'\312A\025workspace.malonaz.com'
-  _globals['_WORKSPACESERVICE'].methods_by_name['Exec']._loaded_options = None
-  _globals['_WORKSPACESERVICE'].methods_by_name['Exec']._serialized_options = b'\312A\034\n\014ExecResponse\022\014ExecMetadata\302\317$\023\n\021\n\003\010\204\007\020\003*\002\016\n2\004\010\200\243\005\202\323\344\223\002\027\"\022/v1/workspace:exec:\001*'
-  _globals['_EXECREQUEST']._serialized_start=330
-  _globals['_EXECREQUEST']._serialized_end=523
-  _globals['_EXECRESPONSE']._serialized_start=525
-  _globals['_EXECRESPONSE']._serialized_end=608
-  _globals['_EXECMETADATA']._serialized_start=610
-  _globals['_EXECMETADATA']._serialized_end=655
-  _globals['_WORKSPACESERVICE']._serialized_start=658
-  _globals['_WORKSPACESERVICE']._serialized_end=880
+  _globals['_WORKSPACESERVICE'].methods_by_name['CreateCommand']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['CreateCommand']._serialized_options = b'\202\323\344\223\002\027\"\014/v1/commands:\007command'
+  _globals['_WORKSPACESERVICE'].methods_by_name['GetCommand']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['GetCommand']._serialized_options = b'\202\323\344\223\002\027\022\025/v1/{name=commands/*}'
+  _globals['_WORKSPACESERVICE'].methods_by_name['WaitCommand']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['WaitCommand']._serialized_options = b'\202\323\344\223\002\037\"\032/v1/{name=commands/*}:wait:\001*'
+  _globals['_WORKSPACESERVICE'].methods_by_name['CancelCommand']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['CancelCommand']._serialized_options = b'\202\323\344\223\002!\"\034/v1/{name=commands/*}:cancel:\001*'
+  _globals['_WORKSPACESERVICE'].methods_by_name['SetSecrets']._loaded_options = None
+  _globals['_WORKSPACESERVICE'].methods_by_name['SetSecrets']._serialized_options = b'\202\323\344\223\002\035\"\030/v1/workspace:setSecrets:\001*'
+  _globals['_WORKSPACESERVICE']._serialized_start=269
+  _globals['_WORKSPACESERVICE']._serialized_end=1132
 # @@protoc_insertion_point(module_scope)

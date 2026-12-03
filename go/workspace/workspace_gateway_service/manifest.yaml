@@ -1,0 +1,15 @@
+name: workspace-gateway-service
+target: //go/workspace/workspace_gateway_service
+codegens:
+  - rpc:
+      name: workspace-gateway-service
+      target: //gengo/workspace/workspace_gateway_service/rpc
+      longrunning: true
+dependencies:
+  - grpc_client:
+      service: scheduler-service
+      proto: //malonaz/scheduler/scheduler_service/v1
+  - grpc_client:
+      service: workspace-manager-service
+      proto: //malonaz/workspace/workspace_manager_service/v1
+      operations: true

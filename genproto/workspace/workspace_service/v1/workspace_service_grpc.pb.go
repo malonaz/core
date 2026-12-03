@@ -7,7 +7,6 @@
 package v1
 
 import (
-	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
@@ -20,50 +19,50 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WorkspaceService_Exec_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/Exec"
+	WorkspaceService_CreateCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
+	WorkspaceService_GetCommand_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
+	WorkspaceService_WaitCommand_FullMethodName   = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
+	WorkspaceService_CancelCommand_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
+	WorkspaceService_SetSecrets_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/SetSecrets"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// This API runs bash commands in a workspace: a sandboxed Linux machine with
-// the filesystems chosen when it was created mounted, and a working
-// directory: its first mount, such as a repository at `/workspace`, or `/tmp`
-// when it mounts none. Its methods are meant to be called as agent tools.
-//
-//   - Every Exec is a fresh shell starting in the working directory: `cd` and
-//     variables do not carry to the next call. Chain steps with `&&`, or pass
-//     `working_directory`.
-//   - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
-//     when the workspace stops or restarts, so keep nothing there you need
-//     later. Files that must outlive the pod go on a LOCAL filesystem: when
-//     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script. Read every file you already know
-//     you need in one Exec. A scripted replace that finds nothing changes
-//     nothing and still succeeds, so check each replaced string occurs exactly
-//     once before writing (e.g. `assert s.count(old) == 1`).
-//   - The workspace's secrets are env vars on every command: use them by
-//     name, never print their values.
-//   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
-//     through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
-//     rather than probing the environment first.
+// This API is a workspace's pod: it runs commands and holds secrets. Only the
+// workspace cluster calls it: the workspace gateway runs each Exec's attempt
+// through it, and the workspace manager sets secrets. It is never an agent
+// tool target.
 type WorkspaceServiceClient interface {
-	// Run a bash command in a fresh shell in the workspace and return its exit
-	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Output over 16 KiB keeps its head and tail only, so filter it
-	// with `grep`, `head` or `tail`, and read files by range rather than whole.
-	// A truncated output's marker names a file holding all of it: grep that
-	// file rather than rerunning the command. On timeout, the command and every
-	// process it started are killed.
+	// Run a bash command and return it once it exited. A command created with
+	// an id runs detached from the call: only its timeout or CancelCommand kills
+	// it. The pod keeps it for 15 minutes once it exited, and until then a
+	// create with the same id fails ALREADY_EXISTS, so a caller that lost its
+	// call reads its outcome with WaitCommand. A command without an id has no
+	// name and is killed when its call ends.
 	//
-	// The operation is a scheduler job run by the workspace gateway, so it
-	// outlives any caller: cancelling it kills the command. An attempt lost with
-	// the workspace's pod is retried on a new pod, running the command again
-	// from the start; a failed command (non-zero exit, timeout) is a response,
-	// never retried.
-	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Get a command: running, or exited with its outcome. NOT_FOUND when the
+	// pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetCommand(ctx context.Context, in *GetCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Wait for a command to exit and return it, at once if it already exited.
+	// NOT_FOUND when the pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	WaitCommand(ctx context.Context, in *WaitCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Cancel a command: kill it and every process it started, and return it as
+	// it is then. A command that already exited is returned unchanged. NOT_FOUND
+	// when the pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error)
+	// Replace every secret the workspace holds. They are kept in memory only and
+	// set as env vars on each command run after. An empty list removes them all.
+	SetSecrets(ctx context.Context, in *SetSecretsRequest, opts ...grpc.CallOption) (*SetSecretsResponse, error)
 }
 
 type workspaceServiceClient struct {
@@ -74,10 +73,50 @@ func NewWorkspaceServiceClient(cc grpc.ClientConnInterface) WorkspaceServiceClie
 	return &workspaceServiceClient{cc}
 }
 
-func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error) {
+func (c *workspaceServiceClient) CreateCommand(ctx context.Context, in *CreateCommandRequest, opts ...grpc.CallOption) (*Command, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(longrunningpb.Operation)
-	err := c.cc.Invoke(ctx, WorkspaceService_Exec_FullMethodName, in, out, cOpts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, WorkspaceService_CreateCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) GetCommand(ctx context.Context, in *GetCommandRequest, opts ...grpc.CallOption) (*Command, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, WorkspaceService_GetCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) WaitCommand(ctx context.Context, in *WaitCommandRequest, opts ...grpc.CallOption) (*Command, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, WorkspaceService_WaitCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) CancelCommand(ctx context.Context, in *CancelCommandRequest, opts ...grpc.CallOption) (*Command, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Command)
+	err := c.cc.Invoke(ctx, WorkspaceService_CancelCommand_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) SetSecrets(ctx context.Context, in *SetSecretsRequest, opts ...grpc.CallOption) (*SetSecretsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetSecretsResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_SetSecrets_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -88,43 +127,39 @@ func (c *workspaceServiceClient) Exec(ctx context.Context, in *ExecRequest, opts
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
 //
-// This API runs bash commands in a workspace: a sandboxed Linux machine with
-// the filesystems chosen when it was created mounted, and a working
-// directory: its first mount, such as a repository at `/workspace`, or `/tmp`
-// when it mounts none. Its methods are meant to be called as agent tools.
-//
-//   - Every Exec is a fresh shell starting in the working directory: `cd` and
-//     variables do not carry to the next call. Chain steps with `&&`, or pass
-//     `working_directory`.
-//   - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
-//     when the workspace stops or restarts, so keep nothing there you need
-//     later. Files that must outlive the pod go on a LOCAL filesystem: when
-//     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//     write them with heredocs or a script. Read every file you already know
-//     you need in one Exec. A scripted replace that finds nothing changes
-//     nothing and still succeeds, so check each replaced string occurs exactly
-//     once before writing (e.g. `assert s.count(old) == 1`).
-//   - The workspace's secrets are env vars on every command: use them by
-//     name, never print their values.
-//   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
-//     through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
-//     rather than probing the environment first.
+// This API is a workspace's pod: it runs commands and holds secrets. Only the
+// workspace cluster calls it: the workspace gateway runs each Exec's attempt
+// through it, and the workspace manager sets secrets. It is never an agent
+// tool target.
 type WorkspaceServiceServer interface {
-	// Run a bash command in a fresh shell in the workspace and return its exit
-	// code and combined stdout and stderr. Stdin is empty: never run interactive
-	// commands. Output over 16 KiB keeps its head and tail only, so filter it
-	// with `grep`, `head` or `tail`, and read files by range rather than whole.
-	// A truncated output's marker names a file holding all of it: grep that
-	// file rather than rerunning the command. On timeout, the command and every
-	// process it started are killed.
+	// Run a bash command and return it once it exited. A command created with
+	// an id runs detached from the call: only its timeout or CancelCommand kills
+	// it. The pod keeps it for 15 minutes once it exited, and until then a
+	// create with the same id fails ALREADY_EXISTS, so a caller that lost its
+	// call reads its outcome with WaitCommand. A command without an id has no
+	// name and is killed when its call ends.
 	//
-	// The operation is a scheduler job run by the workspace gateway, so it
-	// outlives any caller: cancelling it kills the command. An attempt lost with
-	// the workspace's pod is retried on a new pod, running the command again
-	// from the start; a failed command (non-zero exit, timeout) is a response,
-	// never retried.
-	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateCommand(context.Context, *CreateCommandRequest) (*Command, error)
+	// Get a command: running, or exited with its outcome. NOT_FOUND when the
+	// pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetCommand(context.Context, *GetCommandRequest) (*Command, error)
+	// Wait for a command to exit and return it, at once if it already exited.
+	// NOT_FOUND when the pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	WaitCommand(context.Context, *WaitCommandRequest) (*Command, error)
+	// Cancel a command: kill it and every process it started, and return it as
+	// it is then. A command that already exited is returned unchanged. NOT_FOUND
+	// when the pod keeps no command by that name.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CancelCommand(context.Context, *CancelCommandRequest) (*Command, error)
+	// Replace every secret the workspace holds. They are kept in memory only and
+	// set as env vars on each command run after. An empty list removes them all.
+	SetSecrets(context.Context, *SetSecretsRequest) (*SetSecretsResponse, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -134,8 +169,20 @@ type WorkspaceServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedWorkspaceServiceServer struct{}
 
-func (UnimplementedWorkspaceServiceServer) Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error) {
-	return nil, status.Error(codes.Unimplemented, "method Exec not implemented")
+func (UnimplementedWorkspaceServiceServer) CreateCommand(context.Context, *CreateCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCommand not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) GetCommand(context.Context, *GetCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCommand not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) WaitCommand(context.Context, *WaitCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method WaitCommand not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) CancelCommand(context.Context, *CancelCommandRequest) (*Command, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelCommand not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) SetSecrets(context.Context, *SetSecretsRequest) (*SetSecretsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSecrets not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -157,20 +204,92 @@ func RegisterWorkspaceServiceServer(s grpc.ServiceRegistrar, srv WorkspaceServic
 	s.RegisterService(&WorkspaceService_ServiceDesc, srv)
 }
 
-func _WorkspaceService_Exec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExecRequest)
+func _WorkspaceService_CreateCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCommandRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(WorkspaceServiceServer).Exec(ctx, in)
+		return srv.(WorkspaceServiceServer).CreateCommand(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: WorkspaceService_Exec_FullMethodName,
+		FullMethod: WorkspaceService_CreateCommand_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WorkspaceServiceServer).Exec(ctx, req.(*ExecRequest))
+		return srv.(WorkspaceServiceServer).CreateCommand(ctx, req.(*CreateCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_GetCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).GetCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_GetCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).GetCommand(ctx, req.(*GetCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_WaitCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WaitCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).WaitCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_WaitCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).WaitCommand(ctx, req.(*WaitCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_CancelCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelCommandRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).CancelCommand(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_CancelCommand_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).CancelCommand(ctx, req.(*CancelCommandRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_SetSecrets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSecretsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).SetSecrets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_SetSecrets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).SetSecrets(ctx, req.(*SetSecretsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -183,8 +302,24 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*WorkspaceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Exec",
-			Handler:    _WorkspaceService_Exec_Handler,
+			MethodName: "CreateCommand",
+			Handler:    _WorkspaceService_CreateCommand_Handler,
+		},
+		{
+			MethodName: "GetCommand",
+			Handler:    _WorkspaceService_GetCommand_Handler,
+		},
+		{
+			MethodName: "WaitCommand",
+			Handler:    _WorkspaceService_WaitCommand_Handler,
+		},
+		{
+			MethodName: "CancelCommand",
+			Handler:    _WorkspaceService_CancelCommand_Handler,
+		},
+		{
+			MethodName: "SetSecrets",
+			Handler:    _WorkspaceService_SetSecrets_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

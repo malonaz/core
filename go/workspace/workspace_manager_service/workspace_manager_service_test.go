@@ -171,15 +171,15 @@ func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservice
 	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j" + strconv.Itoa(len(f.created))}, nil
 }
 
-// fakeSecrets is every pod's SecretService.
+// fakeSecrets is every pod's WorkspaceService.
 type fakeSecrets struct {
-	workspaceservicepb.SecretServiceClient
+	workspaceservicepb.WorkspaceServiceClient
 	mutex sync.Mutex
 	pods  []string
 	sets  []*workspaceservicepb.SetSecretsRequest
 }
 
-func (f *fakeSecrets) dial(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.SecretServiceClient, func() error, error) {
+func (f *fakeSecrets) dial(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.pods = append(f.pods, workspacePod.Name)

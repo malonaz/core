@@ -25,7 +25,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
-	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
+	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	"github.com/malonaz/core/go/ai"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
@@ -362,15 +362,15 @@ func TestTools_ExcludedFieldsAreNoToolFields(t *testing.T) {
 	agent := createTestAgent(t, service, "toolSets/"+workspaceService+"/tools/Exec")
 	toolbox, err := service.newToolbox(context.Background(), agent)
 	require.NoError(t, err)
-	tool := findTool(toolbox.tools, "WorkspaceService_Exec")
+	tool := findTool(toolbox.tools, "WorkspaceGatewayService_Exec")
 	require.NotNil(t, tool)
 	properties := slices.Sorted(maps.Keys(tool.GetJsonSchema().GetProperties()))
 	require.Equal(t, []string{"command", "response_read_mask", "timeout_seconds", "tool_call_title", "working_directory"}, properties)
 
 	// A workspace the model makes up anyway is dropped.
-	methodTool := toolbox.toolNameToMethodTool["WorkspaceService_Exec"]
+	methodTool := toolbox.toolNameToMethodTool["WorkspaceGatewayService_Exec"]
 	require.NotNil(t, methodTool)
-	toolCall := newToolCall("call-1", "WorkspaceService_Exec", map[string]any{
+	toolCall := newToolCall("call-1", "WorkspaceGatewayService_Exec", map[string]any{
 		"tool_call_title": "List",
 		"command":         "ls",
 		"name":            "organizations/other/users/other/workspaces/other",
@@ -379,9 +379,9 @@ func TestTools_ExcludedFieldsAreNoToolFields(t *testing.T) {
 	require.NoError(t, err)
 	requestBytes, err := proto.Marshal(request)
 	require.NoError(t, err)
-	execRequest := &workspaceservicepb.ExecRequest{}
+	execRequest := &workspacegatewayservicepb.ExecRequest{}
 	require.NoError(t, proto.Unmarshal(requestBytes, execRequest))
-	grpcrequire.Equal(t, &workspaceservicepb.ExecRequest{Command: "ls"}, execRequest)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ExecRequest{Command: "ls"}, execRequest)
 }
 
 func TestTools_ResponsesArePrunedToTheReadMask(t *testing.T) {

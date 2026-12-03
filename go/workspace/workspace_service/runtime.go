@@ -1,4 +1,4 @@
-// Package workspace_service runs commands in one directory, the workspace: CommandService and SecretService on a
+// Package workspace_service runs commands in one directory, the workspace: WorkspaceService on a
 // workspace's pod.
 package workspace_service
 

@@ -14,7 +14,7 @@ import (
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
-	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
+	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/grpc/status"
@@ -22,12 +22,12 @@ import (
 )
 
 const (
-	workspaceService = "malonaz.workspace.workspace_service.v1.WorkspaceService"
-	// workspaceDescriptorSet is the descriptor set the workspace server serves reflection from, comments included.
-	workspaceDescriptorSet = "cmd/workspace-server/descriptor_set.bin"
+	workspaceService = "malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService"
+	// workspaceDescriptorSet is the descriptor set the workspace gateway serves reflection from, comments included.
+	workspaceDescriptorSet = "cmd/workspace-gateway/descriptor_set.bin"
 )
 
-// newTestWorkspaceTarget serves the WorkspaceService as the workspace server does, reflection from its descriptor set,
+// newTestWorkspaceTarget serves the WorkspaceGatewayService as the workspace gateway does, reflection from its descriptor set,
 // and returns its endpoint.
 func newTestWorkspaceTarget(t *testing.T) string {
 	t.Helper()
@@ -44,7 +44,7 @@ func newTestWorkspaceTarget(t *testing.T) string {
 		SocketPath:          filepath.Join(socketDirectory, "grpc.sock"),
 	}
 	server, err := grpc.NewServer(serverOpts, &certs.Opts{}, nil, "workspace", grpc.ServerOptions{FileDescriptorSet: descriptorSet}, func(server *grpc.Server) {
-		workspaceservicepb.RegisterWorkspaceServiceServer(server.Raw, workspaceservicepb.UnimplementedWorkspaceServiceServer{})
+		workspacegatewayservicepb.RegisterWorkspaceGatewayServiceServer(server.Raw, workspacegatewayservicepb.UnimplementedWorkspaceGatewayServiceServer{})
 	})
 	require.NoError(t, err)
 	go server.Serve(context.Background())

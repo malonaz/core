@@ -1,0 +1,11 @@
+go_library(
+    name = "rpc",
+    srcs = ["workspace_gateway_service_rpc.pb.go"],
+    visibility = ["//..."],
+    deps = [
+        "//go/scheduler/longrunning",
+        "//malonaz/scheduler/scheduler_service/v1",
+        "//malonaz/workspace/workspace_gateway_service/v1",
+        "//third_party/proto:google__longrunning__operations",
+    ],
+)

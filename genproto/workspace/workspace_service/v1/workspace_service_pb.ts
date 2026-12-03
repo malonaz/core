@@ -2,245 +2,97 @@
 // @generated from file malonaz/workspace/workspace_service/v1/workspace_service.proto (package malonaz.workspace.workspace_service.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
+import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../../../google/api/annotations_pb";
 import { file_google_api_client } from "../../../../google/api/client_pb";
-import { file_google_api_resource } from "../../../../google/api/resource_pb";
-import type { OperationSchema } from "../../../../google/longrunning/operations_pb";
-import { file_google_longrunning_operations } from "../../../../google/longrunning/operations_pb";
-import { file_malonaz_ai_v1_options } from "../../../ai/v1/options_pb";
-import { file_malonaz_codegen_scheduler_v1_scheduler } from "../../../codegen/scheduler/v1/scheduler_pb";
-import type { Message } from "@bufbuild/protobuf";
+import type { CancelCommandRequestSchema, CommandSchema, CreateCommandRequestSchema, GetCommandRequestSchema, WaitCommandRequestSchema } from "./command_pb";
+import { file_malonaz_workspace_workspace_service_v1_command } from "./command_pb";
+import type { SetSecretsRequestSchema, SetSecretsResponseSchema } from "./secret_pb";
+import { file_malonaz_workspace_workspace_service_v1_secret } from "./secret_pb";
 
 /**
  * Describes the file malonaz/workspace/workspace_service/v1/workspace_service.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_workspace_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGNgEKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCItCgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFMt4BChBXb3Jrc3BhY2VTZXJ2aWNlEq8BCgRFeGVjEjMubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuRXhlY1JlcXVlc3QaHS5nb29nbGUubG9uZ3J1bm5pbmcuT3BlcmF0aW9uIlPKQRwKDEV4ZWNSZXNwb25zZRIMRXhlY01ldGFkYXRhws8kEwoRCgMIhAcQAyoCDgoyBAiAowWC0+STAhciEi92MS93b3Jrc3BhY2U6ZXhlYzoBKhoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
+  fileDesc("Cj5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS93b3Jrc3BhY2Vfc2VydmljZS5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEy3wYKEFdvcmtzcGFjZVNlcnZpY2USnQEKDUNyZWF0ZUNvbW1hbmQSPC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5DcmVhdGVDb21tYW5kUmVxdWVzdBovLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkNvbW1hbmQiHYLT5JMCFyIML3YxL2NvbW1hbmRzOgdjb21tYW5kEpcBCgpHZXRDb21tYW5kEjkubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuR2V0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIh2C0+STAhcSFS92MS97bmFtZT1jb21tYW5kcy8qfRKhAQoLV2FpdENvbW1hbmQSOi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5XYWl0Q29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIiWC0+STAh8iGi92MS97bmFtZT1jb21tYW5kcy8qfTp3YWl0OgEqEqcBCg1DYW5jZWxDb21tYW5kEjwubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQ2FuY2VsQ29tbWFuZFJlcXVlc3QaLy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5Db21tYW5kIieC0+STAiEiHC92MS97bmFtZT1jb21tYW5kcy8qfTpjYW5jZWw6ASoSqAEKClNldFNlY3JldHMSOS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5TZXRTZWNyZXRzUmVxdWVzdBo6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLlNldFNlY3JldHNSZXNwb25zZSIjgtPkkwIdIhgvdjEvd29ya3NwYWNlOnNldFNlY3JldHM6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_client, file_malonaz_workspace_workspace_service_v1_command, file_malonaz_workspace_workspace_service_v1_secret]);
 
 /**
- * Request message for WorkspaceService.Exec.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.ExecRequest
- */
-export type ExecRequest = Message<"malonaz.workspace.workspace_service.v1.ExecRequest"> & {
-  /**
-   * The bash command to run.
-   *
-   * @generated from field: string command = 1;
-   */
-  command: string;
-
-  /**
-   * The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
-   *
-   * @generated from field: string working_directory = 2;
-   */
-  workingDirectory: string;
-
-  /**
-   * Seconds before the command is killed. Defaults to 120, at most 600.
-   *
-   * @generated from field: int32 timeout_seconds = 3;
-   */
-  timeoutSeconds: number;
-
-  /**
-   * The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
-   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-   *
-   * @generated from field: string name = 4;
-   */
-  name: string;
-
-  /**
-   * A unique identifier for this request. Must be a UUID. Repeating a request
-   * with the same ID returns the operation it started instead of starting another.
-   *
-   * @generated from field: string request_id = 5;
-   */
-  requestId: string;
-};
-
-/**
- * Request message for WorkspaceService.Exec.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.ExecRequest
- */
-export type ExecRequestValid = Message<"malonaz.workspace.workspace_service.v1.ExecRequest"> & {
-  /**
-   * The bash command to run.
-   *
-   * @generated from field: string command = 1;
-   */
-  command: string;
-
-  /**
-   * The directory to run in, absolute or relative to the workspace. Defaults to the workspace.
-   *
-   * @generated from field: string working_directory = 2;
-   */
-  workingDirectory: string;
-
-  /**
-   * Seconds before the command is killed. Defaults to 120, at most 600.
-   *
-   * @generated from field: int32 timeout_seconds = 3;
-   */
-  timeoutSeconds: number;
-
-  /**
-   * The workspace to run in. The server in front of the gateway sets it (agents' does), so it is no tool field.
-   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-   *
-   * @generated from field: string name = 4;
-   */
-  name: string;
-
-  /**
-   * A unique identifier for this request. Must be a UUID. Repeating a request
-   * with the same ID returns the operation it started instead of starting another.
-   *
-   * @generated from field: string request_id = 5;
-   */
-  requestId: string;
-};
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.ExecRequest.
- * Use `create(ExecRequestSchema)` to create a new message.
- */
-export const ExecRequestSchema: GenMessage<ExecRequest, {validType: ExecRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 0);
-
-/**
- * Response message for WorkspaceService.Exec.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.ExecResponse
- */
-export type ExecResponse = Message<"malonaz.workspace.workspace_service.v1.ExecResponse"> & {
-  /**
-   * The command's exit code. -1 when it was killed.
-   *
-   * @generated from field: int32 exit_code = 1;
-   */
-  exitCode: number;
-
-  /**
-   * The command's combined stdout and stderr, keeping its head and tail when
-   * long, with a marker naming the file that holds the full output.
-   *
-   * @generated from field: string output = 2;
-   */
-  output: string;
-
-  /**
-   * If true, the command timed out and was killed.
-   *
-   * @generated from field: bool timed_out = 3;
-   */
-  timedOut: boolean;
-
-  /**
-   * If true, the command ran again from the start after an earlier attempt was
-   * lost with the workspace's pod: what that run did may or may not be on the
-   * workspace's files.
-   *
-   * @generated from field: bool rerun = 4;
-   */
-  rerun: boolean;
-};
-
-export type ExecResponseValid = ExecResponse;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.ExecResponse.
- * Use `create(ExecResponseSchema)` to create a new message.
- */
-export const ExecResponseSchema: GenMessage<ExecResponse, {validType: ExecResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 1);
-
-/**
- * Metadata of WorkspaceService.Exec's operation, set when an attempt starts.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.ExecMetadata
- */
-export type ExecMetadata = Message<"malonaz.workspace.workspace_service.v1.ExecMetadata"> & {
-  /**
-   * The workspace the command runs in.
-   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * The attempt running the command, from 1.
-   *
-   * @generated from field: int32 attempt = 2;
-   */
-  attempt: number;
-};
-
-export type ExecMetadataValid = ExecMetadata;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.ExecMetadata.
- * Use `create(ExecMetadataSchema)` to create a new message.
- */
-export const ExecMetadataSchema: GenMessage<ExecMetadata, {validType: ExecMetadataValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 2);
-
-/**
- * This API runs bash commands in a workspace: a sandboxed Linux machine with
- * the filesystems chosen when it was created mounted, and a working
- * directory: its first mount, such as a repository at `/workspace`, or `/tmp`
- * when it mounts none. Its methods are meant to be called as agent tools.
- *
- * - Every Exec is a fresh shell starting in the working directory: `cd` and
- *   variables do not carry to the next call. Chain steps with `&&`, or pass
- *   `working_directory`.
- * - Files on a mounted filesystem are kept. `/tmp` is scratch: it is lost
- *   when the workspace stops or restarts, so keep nothing there you need
- *   later. Files that must outlive the pod go on a LOCAL filesystem: when
- *   the workspace mounts none, add one through WorkspaceManagerService first.
- * - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
- *   write them with heredocs or a script. Read every file you already know
- *   you need in one Exec. A scripted replace that finds nothing changes
- *   nothing and still succeeds, so check each replaced string occurs exactly
- *   once before writing (e.g. `assert s.count(old) == 1`).
- * - The workspace's secrets are env vars on every command: use them by
- *   name, never print their values.
- * - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
- *   through `gh` with a `GITHUB_TOKEN` secret: clone and push directly
- *   rather than probing the environment first.
+ * This API is a workspace's pod: it runs commands and holds secrets. Only the
+ * workspace cluster calls it: the workspace gateway runs each Exec's attempt
+ * through it, and the workspace manager sets secrets. It is never an agent
+ * tool target.
  *
  * @generated from service malonaz.workspace.workspace_service.v1.WorkspaceService
  */
 export const WorkspaceService: GenService<{
   /**
-   * Run a bash command in a fresh shell in the workspace and return its exit
-   * code and combined stdout and stderr. Stdin is empty: never run interactive
-   * commands. Output over 16 KiB keeps its head and tail only, so filter it
-   * with `grep`, `head` or `tail`, and read files by range rather than whole.
-   * A truncated output's marker names a file holding all of it: grep that
-   * file rather than rerunning the command. On timeout, the command and every
-   * process it started are killed.
+   * Run a bash command and return it once it exited. A command created with
+   * an id runs detached from the call: only its timeout or CancelCommand kills
+   * it. The pod keeps it for 15 minutes once it exited, and until then a
+   * create with the same id fails ALREADY_EXISTS, so a caller that lost its
+   * call reads its outcome with WaitCommand. A command without an id has no
+   * name and is killed when its call ends.
    *
-   * The operation is a scheduler job run by the workspace gateway, so it
-   * outlives any caller: cancelling it kills the command. An attempt lost with
-   * the workspace's pod is retried on a new pod, running the command again
-   * from the start; a failed command (non-zero exit, timeout) is a response,
-   * never retried.
+   * See: https://google.aip.dev/133 (Standard methods: Create).
    *
-   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.Exec
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand
    */
-  exec: {
+  createCommand: {
     methodKind: "unary";
-    input: typeof ExecRequestSchema;
-    output: typeof OperationSchema;
+    input: typeof CreateCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Get a command: running, or exited with its outcome. NOT_FOUND when the
+   * pod keeps no command by that name.
+   *
+   * See: https://google.aip.dev/131 (Standard methods: Get).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand
+   */
+  getCommand: {
+    methodKind: "unary";
+    input: typeof GetCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Wait for a command to exit and return it, at once if it already exited.
+   * NOT_FOUND when the pod keeps no command by that name.
+   *
+   * See: https://google.aip.dev/136 (Custom methods).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand
+   */
+  waitCommand: {
+    methodKind: "unary";
+    input: typeof WaitCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Cancel a command: kill it and every process it started, and return it as
+   * it is then. A command that already exited is returned unchanged. NOT_FOUND
+   * when the pod keeps no command by that name.
+   *
+   * See: https://google.aip.dev/136 (Custom methods).
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand
+   */
+  cancelCommand: {
+    methodKind: "unary";
+    input: typeof CancelCommandRequestSchema;
+    output: typeof CommandSchema;
+  },
+  /**
+   * Replace every secret the workspace holds. They are kept in memory only and
+   * set as env vars on each command run after. An empty list removes them all.
+   *
+   * @generated from rpc malonaz.workspace.workspace_service.v1.WorkspaceService.SetSecrets
+   */
+  setSecrets: {
+    methodKind: "unary";
+    input: typeof SetSecretsRequestSchema;
+    output: typeof SetSecretsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_workspace_service_v1_workspace_service, 0);

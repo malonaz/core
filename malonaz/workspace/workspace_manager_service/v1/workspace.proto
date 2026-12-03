@@ -8,7 +8,7 @@ import "google/api/resource.proto";
 import "google/protobuf/field_mask.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/workspace/v1/workspace.proto";
-import "malonaz/workspace/workspace_service/v1/secret_service.proto";
+import "malonaz/workspace/workspace_service/v1/secret.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1";
 

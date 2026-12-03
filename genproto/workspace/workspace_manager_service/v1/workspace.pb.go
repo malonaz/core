@@ -1095,7 +1095,7 @@ var File_malonaz_workspace_workspace_manager_service_v1_workspace_proto protoref
 
 const file_malonaz_workspace_workspace_manager_service_v1_workspace_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_manager_service/v1/workspace.proto\x12.malonaz.workspace.workspace_manager_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/workspace/v1/workspace.proto\x1a;malonaz/workspace/workspace_service/v1/secret_service.proto\"\x97\x02\n" +
+	">malonaz/workspace/workspace_manager_service/v1/workspace.proto\x12.malonaz.workspace.workspace_manager_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/workspace/v1/workspace.proto\x1a3malonaz/workspace/workspace_service/v1/secret.proto\"\x97\x02\n" +
 	"\x16CreateWorkspaceRequest\x12@\n" +
 	"\x06parent\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aworkspace.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x12E\n" +

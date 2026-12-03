@@ -1,8 +1,9 @@
 name: workspace-gateway
 servers:
-  - name: workspace-service
+  - name: workspace-gateway-service
     grpc:
+      descriptor_set: descriptor_set.bin
       services:
-        - service: workspace-service
-          proto: //malonaz/workspace/workspace_service/v1
-          manifest: //go/workspace/workspace_gateway:manifest
+        - service: workspace-gateway-service
+          proto: //malonaz/workspace/workspace_gateway_service/v1
+          manifest: //go/workspace/workspace_gateway_service:manifest

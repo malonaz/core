@@ -113,7 +113,7 @@ go_test(
     ],
     data = {
         "data": [
-            "//cmd/workspace-server:descriptor_set",
+            "//cmd/workspace-gateway:descriptor_set",
             "//go/ai/agent/migrations",
         ],
         "postgres": ["//third_party/misc/postgres"],
@@ -147,7 +147,7 @@ go_test(
         "//malonaz/scheduler/v1",
         "//malonaz/test/library/library_service/v1",
         "//malonaz/test/mock/v1",
-        "//malonaz/workspace/workspace_service/v1",
+        "//malonaz/workspace/workspace_gateway_service/v1",
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__lestrrat-go__jwx__v2__jwt",
         "//third_party/go:github.com__stretchr__testify__require",

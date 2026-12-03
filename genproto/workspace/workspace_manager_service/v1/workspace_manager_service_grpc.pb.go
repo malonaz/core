@@ -99,7 +99,7 @@ const (
 // # Commands
 //
 // Commands do not go through this API: the workspace gateway serves
-// [WorkspaceService][malonaz.workspace.workspace_service.v1.WorkspaceService]
+// [WorkspaceGatewayService][malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService]
 // and runs each Exec as an operation on the pod of the workspace named in
 // its request, starting a stopped one (with no secrets) first.
 type WorkspaceManagerServiceClient interface {
@@ -322,7 +322,7 @@ func (c *workspaceManagerServiceClient) SnapshotWorkspace(ctx context.Context, i
 // # Commands
 //
 // Commands do not go through this API: the workspace gateway serves
-// [WorkspaceService][malonaz.workspace.workspace_service.v1.WorkspaceService]
+// [WorkspaceGatewayService][malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService]
 // and runs each Exec as an operation on the pod of the workspace named in
 // its request, starting a stopped one (with no secrets) first.
 type WorkspaceManagerServiceServer interface {

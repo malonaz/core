@@ -41,8 +41,8 @@ type Opts struct {
 	SnapshotIdle   time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
 }
 
-// secretsDialer reaches the SecretService of a running pod. close releases it.
-type secretsDialer func(ctx context.Context, pod *corev1.Pod) (client workspaceservicepb.SecretServiceClient, close func() error, err error)
+// secretsDialer reaches the WorkspaceService of a running pod. close releases it.
+type secretsDialer func(ctx context.Context, pod *corev1.Pod) (client workspaceservicepb.WorkspaceServiceClient, close func() error, err error)
 
 // operationWaiter waits on an operation another service started on the shared scheduler.
 type operationWaiter interface {
@@ -125,7 +125,7 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 }
 
 // dialPodSecrets dials a running pod's workspace-server by its IP.
-func (s *Service) dialPodSecrets(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.SecretServiceClient, func() error, error) {
+func (s *Service) dialPodSecrets(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
 	clientOpts, err := s.podConfig.ClientOpts(workspacePod)
 	if err != nil {
 		return nil, nil, err
@@ -137,5 +137,5 @@ func (s *Service) dialPodSecrets(ctx context.Context, workspacePod *corev1.Pod) 
 	if err := connection.Connect(ctx); err != nil {
 		return nil, nil, fmt.Errorf("connecting to workspace-server: %w", err)
 	}
-	return workspaceservicepb.NewSecretServiceClient(connection.Get()), connection.Close, nil
+	return workspaceservicepb.NewWorkspaceServiceClient(connection.Get()), connection.Close, nil
 }
