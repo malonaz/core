@@ -55,6 +55,9 @@ type fakeAiService struct {
 	lastCreateTime    time.Time
 	// defaultGeneration, if set, plays when a chat has no scripted generation left.
 	defaultGeneration *fakeGeneration
+	// GenerateMessage plays a user's scripted generations: the AgentService generates only titles with it.
+	userToTitleGenerations map[string][]*fakeGeneration
+	titleRequests          []*aiservicepb.GenerateMessageRequest
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -90,7 +93,29 @@ func newFakeAiService() *fakeAiService {
 		chatToMessages:     map[string][]*aipb.Message{},
 		requestIDToMessage: map[string]*aipb.Message{},
 		chatToGenerations:  map[string][]*fakeGeneration{},
+
+		userToTitleGenerations: map[string][]*fakeGeneration{},
 	}
+}
+
+// scriptTitles queues generations for a user, played in order by GenerateMessage calls in their chats.
+func (c *fakeAiService) scriptTitles(user string, generations ...*fakeGeneration) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.userToTitleGenerations[user] = append(c.userToTitleGenerations[user], generations...)
+}
+
+// titleRequestsOf returns the GenerateMessage requests in a user's chats received so far.
+func (c *fakeAiService) titleRequestsOf(user string) []*aiservicepb.GenerateMessageRequest {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	var titleRequests []*aiservicepb.GenerateMessageRequest
+	for _, titleRequest := range c.titleRequests {
+		if strings.HasPrefix(titleRequest.Parent, user+"/") {
+			titleRequests = append(titleRequests, titleRequest)
+		}
+	}
+	return titleRequests
 }
 
 // script queues generations for a chat, played in order by its StreamGenerateMessage calls.
@@ -179,6 +204,25 @@ func (c *fakeAiService) CreateChat(ctx context.Context, request *aiservicepb.Cre
 	chat.Name = userRn.ChatRn(aip.NewDeterministicBase32ResourceID(aip.MustGetUUIDNamespace(&aipb.Chat{}), requestID)).String()
 	c.requestIDToChat[requestID] = chat
 	return proto.CloneOf(chat), nil
+}
+
+// UpdateChat updates a chat's title, the one field the AgentService updates.
+func (c *fakeAiService) UpdateChat(ctx context.Context, request *aiservicepb.UpdateChatRequest, _ ...grpc.CallOption) (*aipb.Chat, error) {
+	if err := authenticate(ctx); err != nil {
+		return nil, err
+	}
+	if !slices.Equal(request.UpdateMask.GetPaths(), []string{"title"}) {
+		return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask %v", request.UpdateMask.GetPaths()).Err()
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	for _, chat := range c.requestIDToChat {
+		if chat.Name == request.Chat.Name {
+			chat.Title = request.Chat.Title
+			return proto.CloneOf(chat), nil
+		}
+	}
+	return nil, status.Errorf(codes.NotFound, "chat %s does not exist", request.Chat.Name).Err()
 }
 
 // CreateMessage appends a message to its chat: an existing message id is AlreadyExists, a replayed request id
@@ -331,6 +375,57 @@ func (c *fakeAiService) StreamGenerateMessage(ctx context.Context, request *aise
 		return nil, status.Errorf(codes.FailedPrecondition, "no generation scripted for chat %s", request.Parent).Err()
 	}
 	return &fakeGenerationStream{ctx: ctx, service: c, chat: request.Parent, generation: generation}, nil
+}
+
+// GenerateMessage plays the user's next scripted title generation, persisting its input and its message as the
+// AiService does.
+func (c *fakeAiService) GenerateMessage(ctx context.Context, request *aiservicepb.GenerateMessageRequest, _ ...grpc.CallOption) (*aiservicepb.GenerateMessageResponse, error) {
+	if err := authenticateOwner(ctx, request.Parent); err != nil {
+		return nil, err
+	}
+	chatRn, err := aipb.ParseChatRn(request.Parent)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
+	}
+	user := chatRn.UserRn().String()
+	c.mutex.Lock()
+	c.titleRequests = append(c.titleRequests, proto.CloneOf(request))
+	generations := c.userToTitleGenerations[user]
+	if len(generations) == 0 {
+		c.mutex.Unlock()
+		return nil, status.Errorf(codes.FailedPrecondition, "no title generation scripted for user %s", user).Err()
+	}
+	generation := generations[0]
+	c.userToTitleGenerations[user] = generations[1:]
+	c.mutex.Unlock()
+
+	if generation.started != nil {
+		close(generation.started)
+	}
+	if generation.gate != nil {
+		select {
+		case <-generation.gate:
+		case <-ctx.Done():
+			return nil, status.FromError(ctx.Err(), "generating").Err()
+		}
+	}
+	if generation.err != nil {
+		return nil, generation.err
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	for _, message := range request.Messages {
+		createMessageRequest := &aiservicepb.CreateMessageRequest{Parent: request.Parent, Message: message}
+		if _, err := c.createMessage(createMessageRequest); err != nil {
+			return nil, err
+		}
+	}
+	createMessageRequest := &aiservicepb.CreateMessageRequest{Parent: request.Parent, Message: generation.message}
+	message, err := c.createMessage(createMessageRequest)
+	if err != nil {
+		return nil, err
+	}
+	return &aiservicepb.GenerateMessageResponse{GeneratedMessage: message}, nil
 }
 
 type fakeGenerationStream struct {

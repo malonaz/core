@@ -493,7 +493,8 @@ func newAwaitedToolCall(toolCall *aipb.ToolCall, reason agentpb.AwaitedToolCall_
 }
 
 // deliverMessages writes the agent's queued messages to its chat, each as its own user message named as it was queued:
-// a delivery replayed after a crash hits AlreadyExists and is dropped. It then removes them from the queue.
+// a delivery replayed after a crash hits AlreadyExists and is dropped. It then removes them from the queue, and titles
+// an untitled agent from its first messages.
 func (r *turnRunner) deliverMessages(ctx context.Context) error {
 	getAgentRequest := &agentservicepb.GetAgentRequest{Name: r.agent.GetName()}
 	agent, err := r.service.GetAgent(ctx, getAgentRequest)
@@ -506,6 +507,8 @@ func (r *turnRunner) deliverMessages(ctx context.Context) error {
 	if err := r.fence(ctx); err != nil {
 		return err
 	}
+	// The chat holds no conversation yet: these are the agent's first messages.
+	firstDelivery := r.last == nil
 	deliveredMessageNameSet := map[string]struct{}{}
 	senderToHeader := map[string]string{}
 	for _, queuedMessage := range agent.QueuedMessages {
@@ -538,7 +541,7 @@ func (r *turnRunner) deliverMessages(ctx context.Context) error {
 		}
 		deliveredMessageNameSet[queuedMessage.GetName()] = struct{}{}
 	}
-	return r.transact(ctx, func(ctx context.Context, t *txn) error {
+	if err := r.transact(ctx, func(ctx context.Context, t *txn) error {
 		agent, err := t.getAgent(ctx, r.agent.GetName())
 		if err != nil {
 			return err
@@ -548,7 +551,13 @@ func (r *turnRunner) deliverMessages(ctx context.Context) error {
 			return ok
 		})
 		return t.saveAgent(ctx, agent)
-	})
+	}); err != nil {
+		return err
+	}
+	if firstDelivery {
+		r.startTitling(agent)
+	}
+	return nil
 }
 
 // senderHeader returns the header naming the agent that sent a message, empty for any other sender: the model sees
