@@ -26,7 +26,8 @@ import (
 var snapshotNamespace = aip.MustGetUUIDNamespace(&pb.Snapshot{})
 
 // RunStartWorkspace implements the interface: it creates the pod, waits for it to serve and
-// records it. A RUNNING workspace whose pod is gone, its node lost, is started again.
+// records it. A RUNNING workspace whose pod is gone, its node lost, is started again. A racing
+// start (another request id) may record the same pod RUNNING first: this one then succeeds too.
 func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanagerservicepb.StartWorkspaceRequest) (*pb.Workspace, error) {
 	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: request.GetName()}
 	workspace, err := s.GetWorkspace(ctx, getWorkspaceRequest)
@@ -88,7 +89,7 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 
 	running := &pb.Workspace{LastActiveTime: timestamppb.New(now)}
 	pod.RecordStart(running, ready)
-	return s.updateWorkspace(ctx, workspace.GetName(), []pb.Workspace_State{pb.Workspace_STATE_STARTING}, running, "state", "node", "start_time", "last_active_time")
+	return s.updateWorkspace(ctx, workspace.GetName(), []pb.Workspace_State{pb.Workspace_STATE_STARTING, pb.Workspace_STATE_RUNNING}, running, "state", "node", "start_time", "last_active_time")
 }
 
 // StopWorkspace implements the interface: a stale etag is refused before the operation starts,
