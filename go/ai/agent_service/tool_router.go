@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/protobuf/proto"
@@ -84,6 +85,17 @@ func (r *toolRouter) invoke(ctx context.Context, method protoreflect.MethodDescr
 		return nil, status.Errorf(codes.Unavailable, "connecting to %s: %v", endpoint, err).Err()
 	}
 	return pbreflection.NewMethodInvoker(connection.Get()).Invoke(ctx, method, request)
+}
+
+// operationsClient returns the Operations of the target serving a method, which serves them beside the method's
+// service.
+func (r *toolRouter) operationsClient(ctx context.Context, method protoreflect.MethodDescriptor) (longrunningpb.OperationsClient, error) {
+	endpoint := r.serviceToEndpoint[string(method.Parent().FullName())]
+	connection, err := r.connections.get(ctx, endpoint)
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "connecting to %s: %v", endpoint, err).Err()
+	}
+	return longrunningpb.NewOperationsClient(connection.Get()), nil
 }
 
 // testMethods asks a routed service's target which of the named methods of the service the session ctx carries could

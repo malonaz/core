@@ -28,6 +28,7 @@ go_library(
         "hub.go",
         "lease.go",
         "message.go",
+        "operation.go",
         "owner_token.go",
         "peer.go",
         "requester.go",
@@ -81,9 +82,11 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__types__descriptorpb",
         "//third_party/go:google.golang.org__protobuf__types__dynamicpb",
         "//third_party/go:google.golang.org__protobuf__types__known__anypb",
+        "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__longrunning__operations",
     ],
 )
 
@@ -97,6 +100,7 @@ go_test(
         "fake_ai_service_test.go",
         "fake_scheduler_service_test.go",
         "lease_test.go",
+        "operation_test.go",
         "reach_test.go",
         "schedule_test.go",
         "search_test.go",
@@ -151,6 +155,7 @@ go_test(
         "//third_party/go:google.golang.org__grpc__health__grpc_health_v1",
         "//third_party/go:google.golang.org__grpc__metadata",
         "//third_party/go:google.golang.org__grpc__reflection",
+        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__anypb",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
@@ -159,5 +164,6 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
+        "//third_party/proto:google__longrunning__operations",
     ],
 )
