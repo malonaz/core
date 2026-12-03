@@ -6,11 +6,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Channels the job and queue triggers notify; see migrations job/007_notify.sql.
+// Channels the job trigger notifies; see migrations job/007_notify.sql.
 const (
-	// JobClaimableChannel carries a queue's name when one of its jobs may have
-	// become claimable: it went PENDING, its queue resumed, or a slot or unique
-	// key it waits on freed up.
+	// JobClaimableChannel carries a queue's name when one of its jobs is written PENDING.
 	JobClaimableChannel = "scheduler_job_claimable"
 	// JobDoneChannel carries a job's ID when it reaches a terminal state.
 	JobDoneChannel = "scheduler_job_done"

@@ -115,18 +115,18 @@ The AgentService waits on LRO tools generically: an agent's call of any method r
 until done, on its tool target's Operations (`lores/domain/agent`, Tools and identity).
 
 An operation's scheduling overhead is a few milliseconds, not a poll: Postgres
-LISTEN/NOTIFY wakes both ends. Triggers on `scheduler.job` and
-`scheduler.queue` (migrations `job/007_notify.sql`, `queue/003_notify.sql`)
-notify `scheduler_job_claimable` with the queue name when a job goes PENDING or
-is rescheduled, leaves RUNNING with a backlog behind it, or its queue resumes
-or changes policy; each dispatcher listens on a connection of its own and runs a
-claim scan (a burst folds into one). Terminal transitions notify
-`scheduler_job_done` with the job ID; each scheduler-service instance listens
-once and wakes its `WaitJob` calls on it. The polls stay as the backstop for a
-lost connection and for jobs scheduled in the future, which nothing notifies
-when they come due: `--scheduler-dispatcher.poll-interval` (1s) and
-`--scheduler-service.wait-job-poll-interval` (250ms). Sats need not shorten
-them; the library sat runs the defaults and asserts sub-500ms operations.
+LISTEN/NOTIFY wakes both ends. A trigger on `scheduler.job` (migration
+`job/007_notify.sql`) notifies `scheduler_job_claimable` with the queue name
+whenever a job is written PENDING, and `scheduler_job_done` with the job ID
+whenever it is written terminal. Each dispatcher listens on a connection of its
+own and runs a claim scan (a burst folds into one); each scheduler-service
+instance listens once and wakes its `WaitJob` calls. The polls stay as the
+backstop, and are all that picks up what no PENDING write announces: a lost
+connection, a future `schedule_time` coming due, a queue resumed, a
+`max_concurrency` slot or unique key freed: `--scheduler-dispatcher.poll-interval`
+(1s) and `--scheduler-service.wait-job-poll-interval` (250ms). Sats need not
+shorten them; the library sat runs the defaults and asserts sub-500ms
+operations.
 
 ## Traps
 
