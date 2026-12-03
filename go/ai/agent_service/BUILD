@@ -43,6 +43,7 @@ go_library(
         "txn.go",
         ":service.tmpl.go",
     ],
+    resources = ["instructions.tmpl"],
     visibility = ["//..."],
     deps = [
         "//go/ai",
@@ -118,6 +119,7 @@ go_test(
         ],
         "postgres": ["//third_party/misc/postgres"],
     },
+    resources = ["instructions.tmpl"],
     deps = [
         ":agent_service",
         "//go/ai",
