@@ -91,7 +91,7 @@ func TestExecTruncatesOutput(t *testing.T) {
 	output := execResponse.GetOutput()
 	require.True(t, strings.HasPrefix(output, "HEAD"))
 	require.True(t, strings.HasSuffix(output, "TAIL"))
-	// Booleans keep a failure from printing 32 KiB of output.
+	// Booleans keep a failure from printing 16 KiB of output.
 	marker := regexp.MustCompile(`\n\[\.\.\. (\d+) bytes truncated; full output in (\S+) \.\.\.\]\n`).FindStringSubmatch(output)
 	require.Len(t, marker, 3)
 	require.Equal(t, fmt.Sprint(100008-outputLimit), marker[1])

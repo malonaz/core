@@ -146,7 +146,7 @@ export const WorkspaceService: GenService<{
   /**
    * Run a bash command in a fresh shell in the workspace and return its exit
    * code and combined stdout and stderr. Stdin is empty: never run interactive
-   * commands. Output over 32 KiB keeps its head and tail only, so filter it
+   * commands. Output over 16 KiB keeps its head and tail only, so filter it
    * with `grep`, `head` or `tail`, and read files by range rather than whole.
    * A truncated output's marker names a file holding all of it: grep that
    * file rather than rerunning the command. On timeout, the command and every

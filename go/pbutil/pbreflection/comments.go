@@ -444,30 +444,24 @@ func formatFilteringDoc(resourceMsg protoreflect.MessageDescriptor, paths []stri
 	if len(examples) == 0 {
 		return fmt.Sprintf(`**Filtering (AIP-160)**
 Filterable fields: %s
-Only top-level fields are listed. Nested fields are also filterable via dot notation, e.g. metadata.some_field = "value".
-Wildcards: '*' supported at leading (field="*suffix"), trailing (field="prefix*"), and middle (field="prefix*suffix") positions.
-Note: matching is case-sensitive. Boolean fields use 'field_name' (true) or 'NOT field_name' (false). Enum values are unquoted. Duration fields use duration("10s"). Date fields compare against a "YYYY-MM-DD" string.`, strings.Join(paths, ", "))
+Nested fields via dot notation (a.b = "x"); '*' wildcards in strings; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, strings.Join(paths, ", "))
 	}
 
 	exampleStr := "Examples: " + strings.Join(examples, ", ")
 	return fmt.Sprintf(`**Filtering (AIP-160)**
 %s
-Only top-level fields are listed. Nested fields are also filterable via dot notation, e.g. metadata.some_field = "value".
-Wildcards: '*' supported at leading (field="*suffix"), trailing (field="prefix*"), and middle (field="prefix*suffix") positions.
-Note: matching is case-sensitive. Boolean fields use 'field_name' (true) or 'NOT field_name' (false). Enum values are unquoted. Duration fields use duration("10s"). Date fields compare against a "YYYY-MM-DD" string.`, exampleStr)
+Nested fields via dot notation (a.b = "x"); '*' wildcards in strings; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, exampleStr)
 }
 
 func formatOrderingDoc(paths []string, defaultOrder string) string {
 	return fmt.Sprintf(`**Ordering (AIP-132)**
 Order by: %s
-Default: %s
-Use 'field desc' for descending order.`, strings.Join(paths, ", "), defaultOrder)
+Default: %s ('field desc' to descend).`, strings.Join(paths, ", "), defaultOrder)
 }
 
 func formatPaginationDoc(defaultSize int32) string {
 	return fmt.Sprintf(`**Pagination (AIP-158)**
-Default page size: %d
-Use page_token from response to fetch next page.`, defaultSize)
+Default page size: %d; pass next_page_token back as page_token.`, defaultSize)
 }
 
 func formatUpdateDoc(paths []string) string {
