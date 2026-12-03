@@ -1,0 +1,4 @@
+# The pinned node and pnpm: pass NODE_TOOLS as `tools` and start the cmd with NODE_PATH.
+NODE_TOOLS = {"node": ["//tools/node"]}
+
+NODE_PATH = 'export PATH="$TOOLS_NODE/bin:$PATH"'
