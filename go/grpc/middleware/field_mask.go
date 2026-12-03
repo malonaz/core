@@ -133,13 +133,20 @@ func (m *responseMasks) validate(ctx context.Context, fullMethod string) error {
 		}
 	}
 	if m.readMaskStrict {
-		target := response
-		if field := readMaskTarget(response); field != nil {
-			target = field.Message()
-		}
-		if err := m.readMask.ValidateDescriptor(target); err != nil {
-			return status.Errorf(codes.InvalidArgument, "invalid read mask: %v", err)
-		}
+		return ValidateReadMask(response, m.readMask)
+	}
+	return nil
+}
+
+// ValidateReadMask checks a read mask against a response type as a strict read mask is checked: against the
+// resource it applies to.
+func ValidateReadMask(response protoreflect.MessageDescriptor, readMask *pbfieldmask.FieldMask) error {
+	target := response
+	if field := readMaskTarget(response); field != nil {
+		target = field.Message()
+	}
+	if err := readMask.ValidateDescriptor(target); err != nil {
+		return status.Errorf(codes.InvalidArgument, "invalid read mask: %v", err)
 	}
 	return nil
 }
@@ -149,7 +156,7 @@ func (m *responseMasks) apply(message proto.Message) {
 		m.fieldMask.Apply(message)
 	}
 	if m.readMask != nil {
-		applyReadMask(message, m.readMask)
+		ApplyReadMask(message, m.readMask)
 	}
 }
 
@@ -184,8 +191,8 @@ func readMaskTarget(response protoreflect.MessageDescriptor) protoreflect.FieldD
 	return nil
 }
 
-// applyReadMask applies a read mask to the resource(s) within the response message.
-func applyReadMask(message proto.Message, readMask *pbfieldmask.FieldMask) {
+// ApplyReadMask applies a read mask to the resource(s) within the response message.
+func ApplyReadMask(message proto.Message, readMask *pbfieldmask.FieldMask) {
 	reflectMessage := message.ProtoReflect()
 	field := readMaskTarget(reflectMessage.Descriptor())
 	switch {

@@ -14,8 +14,11 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
+	"github.com/malonaz/core/go/pbutil/pbfieldmask"
+	"github.com/malonaz/core/go/pbutil/pbjson"
 )
 
 const (
@@ -32,6 +35,31 @@ const (
 // longRunning reports whether a method is long-running: it returns an operation.
 func longRunning(method protoreflect.MethodDescriptor) bool {
 	return method.Output().FullName() == operationFullName
+}
+
+// operationReadMask returns the read mask of a long-running call, checked before the call runs, or nil when the
+// method is not long-running or the mask masks nothing. The target never sees it: it would prune the operation, its
+// name included, so the operation's response is pruned once done instead.
+func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolCall) (*pbfieldmask.FieldMask, error) {
+	if !longRunning(methodTool.method) {
+		return nil, nil
+	}
+	readMaskProto, ok := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap())
+	if !ok {
+		return nil, nil
+	}
+	readMask := pbfieldmask.New(readMaskProto)
+	if readMask.IsWildcardPath() {
+		return nil, nil
+	}
+	operationResponse, ok := methodTool.schema.OperationResponse(methodTool.method)
+	if !ok {
+		return nil, status.Errorf(codes.InvalidArgument, "%s names no operation response to mask: drop response_read_mask", methodTool.method.FullName()).Err()
+	}
+	if err := middleware.ValidateReadMask(operationResponse, readMask); err != nil {
+		return nil, err
+	}
+	return readMask, nil
 }
 
 // awaitOperation waits on the operation a long-running tool returned until it is done, on the Operations of the
