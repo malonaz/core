@@ -412,13 +412,13 @@ var File_malonaz_ai_ai_service_v1_stats_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_service_v1_stats_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\x8c\x02\n" +
+	"$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\x8f\x02\n" +
 	"\x13ComputeStatsRequest\x12=\n" +
 	"\x04name\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\n" +
 	"\x1bai.malonaz.com/Organization\xbaH\x03\xc8\x01\x01R\x04name\x121\n" +
 	"\binterval\x18\x02 \x01(\v2\x15.google.type.IntervalR\binterval\x12K\n" +
-	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\x126\n" +
-	"\x04view\x18\x04 \x01(\x0e2\x18.malonaz.ai.v1.StatsViewB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04view\"\xb8\x02\n" +
+	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\x129\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x18.malonaz.ai.v1.StatsViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view\"\xb8\x02\n" +
 	"\x14ComputeStatsResponse\x121\n" +
 	"\binterval\x18\x01 \x01(\v2\x15.google.type.IntervalR\binterval\x12=\n" +
 	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x124\n" +

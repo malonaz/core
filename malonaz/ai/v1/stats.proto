@@ -120,12 +120,14 @@ enum StatsGranularity {
 }
 
 // Controls how much detail ComputeStats populates in each StatsSnapshot.
+//
+// See: https://google.aip.dev/157 (Partial responses).
 enum StatsView {
-  // Unspecified; defaults to STATS_VIEW_FULL.
+  // Used to detect an unset field. Defaults to STATS_VIEW_FULL.
   STATS_VIEW_UNSPECIFIED = 0;
-  // Populates chats, messages, decisions and per-model breakdowns.
-  STATS_VIEW_FULL = 1;
   // Populates only message and decision prices (skipping chat stats, counts,
   // and per-model breakdowns) using index-only price scans.
-  STATS_VIEW_PRICE_ONLY = 2;
+  STATS_VIEW_BASIC = 1;
+  // Populates chats, messages, decisions and per-model breakdowns.
+  STATS_VIEW_FULL = 2;
 }

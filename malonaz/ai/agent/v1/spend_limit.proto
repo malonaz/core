@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "google/type/decimal.proto";
 import "malonaz/codegen/model/v1/model.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
@@ -14,7 +15,15 @@ option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
 message SpendCap {
   // Maximum monthly AI spend in US dollars for the current UTC calendar month.
   // Zero blocks all spend.
-  double monthly_usd = 1 [(buf.validate.field).double.gte = 0];
+  google.type.Decimal monthly_usd = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "spend_cap.monthly_usd.non_negative"
+      message: "monthly_usd must be a non-negative decimal"
+      expression: "this.value.matches('^[0-9]+([.][0-9]+)?$') && double(this.value) >= 0.0"
+    }
+  ];
 }
 
 // SpendLimit holds an organization's or user's AI spend limit. A lazy
@@ -51,4 +60,27 @@ message SpendLimit {
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true
   ];
+}
+
+// SpendLimitDefaults holds the service's configured default AI spend limits.
+// A read-only singleton derived from service configuration, never stored.
+message SpendLimitDefaults {
+  option (google.api.resource) = {
+    type: "agent.ai.malonaz.com/SpendLimitDefaults"
+    pattern: "spendLimitDefaults"
+    singular: "spendLimitDefaults"
+    plural: "spendLimitDefaults"
+  };
+
+  // The resource name of the spend limit defaults.
+  // Format: spendLimitDefaults
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Default monthly spend cap applied to organizations without an explicit cap.
+  // Unset when no default organization spend limit is configured.
+  SpendCap default_organization_cap = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Default monthly spend cap applied to users without an explicit cap, keyed
+  // by authentication role ID (e.g. "kanshi:engineer").
+  map<string, SpendCap> role_to_default_user_cap = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 }

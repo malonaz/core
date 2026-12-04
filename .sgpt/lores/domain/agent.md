@@ -149,14 +149,15 @@ snapshots do not carry the chat.
 ## Spend limits
 
 - `SpendLimit` is a multi-pattern lazy singleton (`organizations/{o}/spendLimit` and
-  `organizations/{o}/users/{u}/spendLimit`) holding an optional `SpendCap` (`monthly_usd`, UTC calendar month, 0 blocks
-  all spend; clearing `cap` reverts to defaults). Managed via `GetSpendLimit`, `UpdateSpendLimit`,
-  `BatchGetSpendLimits`, and `GetSpendLimitDefaults`.
-- Defaults come from `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`,
-  taking the highest matching role from the caller's session grants when no explicit user cap is set).
+  `organizations/{o}/users/{u}/spendLimit`) holding an optional `SpendCap` (`google.type.Decimal monthly_usd`, UTC
+  calendar month, 0 blocks all spend; clearing `cap` reverts to defaults). Managed via `GetSpendLimit`,
+  `UpdateSpendLimit`, and `BatchGetSpendLimits`.
+- `SpendLimitDefaults` is a read-only singleton (`spendLimitDefaults`, fetched via `GetSpendLimitDefaults`) exposing
+  `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`, taking the highest
+  matching role from the caller's session grants when no explicit user cap is set).
 - Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `UpdateSpendLimit` refreshes the local
   cache entry immediately. Computed UTC-month spend totals are fetched via `AiService.ComputeStats` with
-  `STATS_VIEW_PRICE_ONLY` (index-only price scans), cached in memory for `--monthly-spend-cache-ttl` (default 30s,
+  `STATS_VIEW_BASIC` (index-only price scans), cached in memory for `--monthly-spend-cache-ttl` (default 30s,
   invalidated on UTC month rollover), and incremented in place when each turn's generation completes. `CreateAgent`,
   `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent`, and each turn's `generate` return
   `RESOURCE_EXHAUSTED` once over limit.

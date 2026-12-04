@@ -33,6 +33,7 @@ proto_library(
         "//malonaz/codegen/model/v1",
         "//third_party/proto:google__api__annotations",
         "//third_party/proto:google__rpc__status",
+        "//third_party/proto:google__type__decimal",
         "//third_party/proto:validate",
     ],
 )

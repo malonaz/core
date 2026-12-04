@@ -12,6 +12,7 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/malonaz/core/genproto/codegen/model/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
+	decimal "google.golang.org/genproto/googleapis/type/decimal"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -31,7 +32,7 @@ type SpendCap struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Maximum monthly AI spend in US dollars for the current UTC calendar month.
 	// Zero blocks all spend.
-	MonthlyUsd    float64 `protobuf:"fixed64,1,opt,name=monthly_usd,json=monthlyUsd,proto3" json:"monthly_usd,omitempty"`
+	MonthlyUsd    *decimal.Decimal `protobuf:"bytes,1,opt,name=monthly_usd,json=monthlyUsd,proto3" json:"monthly_usd,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -61,15 +62,26 @@ func (x *SpendCap) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *SpendCap) GetMonthlyUsd() float64 {
+func (x *SpendCap) GetMonthlyUsd() *decimal.Decimal {
 	if x != nil {
 		return x.MonthlyUsd
 	}
-	return 0
+	return nil
 }
 
-func (x *SpendCap) SetMonthlyUsd(v float64) {
+func (x *SpendCap) SetMonthlyUsd(v *decimal.Decimal) {
 	x.MonthlyUsd = v
+}
+
+func (x *SpendCap) HasMonthlyUsd() bool {
+	if x == nil {
+		return false
+	}
+	return x.MonthlyUsd != nil
+}
+
+func (x *SpendCap) ClearMonthlyUsd() {
+	x.MonthlyUsd = nil
 }
 
 type SpendCap_builder struct {
@@ -77,7 +89,7 @@ type SpendCap_builder struct {
 
 	// Maximum monthly AI spend in US dollars for the current UTC calendar month.
 	// Zero blocks all spend.
-	MonthlyUsd float64
+	MonthlyUsd *decimal.Decimal
 }
 
 func (b0 SpendCap_builder) Build() *SpendCap {
@@ -254,13 +266,124 @@ func (b0 SpendLimit_builder) Build() *SpendLimit {
 	return m0
 }
 
+// SpendLimitDefaults holds the service's configured default AI spend limits.
+// A read-only singleton derived from service configuration, never stored.
+type SpendLimitDefaults struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The resource name of the spend limit defaults.
+	// Format: spendLimitDefaults
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Default monthly spend cap applied to organizations without an explicit cap.
+	// Unset when no default organization spend limit is configured.
+	DefaultOrganizationCap *SpendCap `protobuf:"bytes,2,opt,name=default_organization_cap,json=defaultOrganizationCap,proto3" json:"default_organization_cap,omitempty"`
+	// Default monthly spend cap applied to users without an explicit cap, keyed
+	// by authentication role ID (e.g. "kanshi:engineer").
+	RoleToDefaultUserCap map[string]*SpendCap `protobuf:"bytes,3,rep,name=role_to_default_user_cap,json=roleToDefaultUserCap,proto3" json:"role_to_default_user_cap,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *SpendLimitDefaults) Reset() {
+	*x = SpendLimitDefaults{}
+	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpendLimitDefaults) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpendLimitDefaults) ProtoMessage() {}
+
+func (x *SpendLimitDefaults) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SpendLimitDefaults) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SpendLimitDefaults) GetDefaultOrganizationCap() *SpendCap {
+	if x != nil {
+		return x.DefaultOrganizationCap
+	}
+	return nil
+}
+
+func (x *SpendLimitDefaults) GetRoleToDefaultUserCap() map[string]*SpendCap {
+	if x != nil {
+		return x.RoleToDefaultUserCap
+	}
+	return nil
+}
+
+func (x *SpendLimitDefaults) SetName(v string) {
+	x.Name = v
+}
+
+func (x *SpendLimitDefaults) SetDefaultOrganizationCap(v *SpendCap) {
+	x.DefaultOrganizationCap = v
+}
+
+func (x *SpendLimitDefaults) SetRoleToDefaultUserCap(v map[string]*SpendCap) {
+	x.RoleToDefaultUserCap = v
+}
+
+func (x *SpendLimitDefaults) HasDefaultOrganizationCap() bool {
+	if x == nil {
+		return false
+	}
+	return x.DefaultOrganizationCap != nil
+}
+
+func (x *SpendLimitDefaults) ClearDefaultOrganizationCap() {
+	x.DefaultOrganizationCap = nil
+}
+
+type SpendLimitDefaults_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the spend limit defaults.
+	// Format: spendLimitDefaults
+	Name string
+	// Default monthly spend cap applied to organizations without an explicit cap.
+	// Unset when no default organization spend limit is configured.
+	DefaultOrganizationCap *SpendCap
+	// Default monthly spend cap applied to users without an explicit cap, keyed
+	// by authentication role ID (e.g. "kanshi:engineer").
+	RoleToDefaultUserCap map[string]*SpendCap
+}
+
+func (b0 SpendLimitDefaults_builder) Build() *SpendLimitDefaults {
+	m0 := &SpendLimitDefaults{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Name = b.Name
+	x.DefaultOrganizationCap = b.DefaultOrganizationCap
+	x.RoleToDefaultUserCap = b.RoleToDefaultUserCap
+	return m0
+}
+
 var File_malonaz_ai_agent_v1_spend_limit_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc = "" +
 	"\n" +
-	"%malonaz/ai/agent/v1/spend_limit.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$malonaz/codegen/model/v1/model.proto\";\n" +
-	"\bSpendCap\x12/\n" +
-	"\vmonthly_usd\x18\x01 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\n" +
+	"%malonaz/ai/agent/v1/spend_limit.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19google/type/decimal.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xec\x01\n" +
+	"\bSpendCap\x12\xdf\x01\n" +
+	"\vmonthly_usd\x18\x01 \x01(\v2\x14.google.type.DecimalB\xa7\x01\xe0A\x02\xbaH\xa0\x01\xba\x01\x99\x01\n" +
+	"\"spend_cap.monthly_usd.non_negative\x12*monthly_usd must be a non-negative decimal\x1aGthis.value.matches('^[0-9]+([.][0-9]+)?$') && double(this.value) >= 0.0\xc8\x01\x01R\n" +
 	"monthlyUsd\"\x9c\x03\n" +
 	"\n" +
 	"SpendLimit\x12\x17\n" +
@@ -272,23 +395,38 @@ const file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc = "" +
 	"\x04etag\x18\x04 \x01(\tR\x04etag\x129\n" +
 	"\x03cap\x18\x05 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\b\xba\xea\x0f\x04\x10\x01 \x01R\x03cap:\xa1\x01\xeaA\x99\x01\n" +
 	"\x1fagent.ai.malonaz.com/SpendLimit\x12'organizations/{organization}/spendLimit\x124organizations/{organization}/users/{user}/spendLimit*\vspendLimits2\n" +
-	"spendLimitҦ\x04\x00B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"spendLimitҦ\x04\x00\"\xdd\x03\n" +
+	"\x12SpendLimitDefaults\x12\x17\n" +
+	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\\\n" +
+	"\x18default_organization_cap\x18\x02 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\x03\xe0A\x03R\x16defaultOrganizationCap\x12~\n" +
+	"\x18role_to_default_user_cap\x18\x03 \x03(\v2A.malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntryB\x03\xe0A\x03R\x14roleToDefaultUserCap\x1af\n" +
+	"\x19RoleToDefaultUserCapEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
+	"\x05value\x18\x02 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapR\x05value:\x028\x01:h\xeaAe\n" +
+	"'agent.ai.malonaz.com/SpendLimitDefaults\x12\x12spendLimitDefaults*\x12spendLimitDefaults2\x12spendLimitDefaultsB.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_ai_agent_v1_spend_limit_proto_goTypes = []any{
 	(*SpendCap)(nil),              // 0: malonaz.ai.agent.v1.SpendCap
 	(*SpendLimit)(nil),            // 1: malonaz.ai.agent.v1.SpendLimit
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*SpendLimitDefaults)(nil),    // 2: malonaz.ai.agent.v1.SpendLimitDefaults
+	nil,                           // 3: malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry
+	(*decimal.Decimal)(nil),       // 4: google.type.Decimal
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
 }
 var file_malonaz_ai_agent_v1_spend_limit_proto_depIdxs = []int32{
-	2, // 0: malonaz.ai.agent.v1.SpendLimit.create_time:type_name -> google.protobuf.Timestamp
-	2, // 1: malonaz.ai.agent.v1.SpendLimit.update_time:type_name -> google.protobuf.Timestamp
-	0, // 2: malonaz.ai.agent.v1.SpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 0: malonaz.ai.agent.v1.SpendCap.monthly_usd:type_name -> google.type.Decimal
+	5, // 1: malonaz.ai.agent.v1.SpendLimit.create_time:type_name -> google.protobuf.Timestamp
+	5, // 2: malonaz.ai.agent.v1.SpendLimit.update_time:type_name -> google.protobuf.Timestamp
+	0, // 3: malonaz.ai.agent.v1.SpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
+	0, // 4: malonaz.ai.agent.v1.SpendLimitDefaults.default_organization_cap:type_name -> malonaz.ai.agent.v1.SpendCap
+	3, // 5: malonaz.ai.agent.v1.SpendLimitDefaults.role_to_default_user_cap:type_name -> malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry
+	0, // 6: malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry.value:type_name -> malonaz.ai.agent.v1.SpendCap
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_spend_limit_proto_init() }
@@ -302,7 +440,7 @@ func file_malonaz_ai_agent_v1_spend_limit_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc), len(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

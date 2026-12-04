@@ -391,7 +391,11 @@ func (r *resource) generatePattern(g *protogen.GeneratedFile, p *pattern) {
 
 	g.P()
 	g.P("func (n *", name, ") String() string {")
-	g.P("return ", resourcenamePkg.Ident("Sprint"), "(", name, "Pattern, ", varList(p.variables), ")")
+	if len(p.variables) == 0 {
+		g.P("return ", name, "Pattern")
+	} else {
+		g.P("return ", resourcenamePkg.Ident("Sprint"), "(", name, "Pattern, ", varList(p.variables), ")")
+	}
 	g.P("}")
 
 	g.P()
@@ -406,9 +410,15 @@ func (r *resource) generatePattern(g *protogen.GeneratedFile, p *pattern) {
 	g.P()
 	g.P("// UnmarshalString parses and validates name against ", name, "Pattern.")
 	g.P("func (n *", name, ") UnmarshalString(name string) error {")
-	g.P("if err := ", resourcenamePkg.Ident("Sscan"), "(name, ", name, "Pattern, ", addrList(p.variables), "); err != nil {")
-	g.P("return err")
-	g.P("}")
+	if len(p.variables) == 0 {
+		g.P("if !", resourcenamePkg.Ident("Match"), "(", name, "Pattern, name) {")
+		g.P("return ", fmtPkg.Ident("Errorf"), `("resource name %q does not match pattern %q", name, `, name, "Pattern)")
+		g.P("}")
+	} else {
+		g.P("if err := ", resourcenamePkg.Ident("Sscan"), "(name, ", name, "Pattern, ", addrList(p.variables), "); err != nil {")
+		g.P("return err")
+		g.P("}")
+	}
 	g.P("return n.Validate()")
 	g.P("}")
 
