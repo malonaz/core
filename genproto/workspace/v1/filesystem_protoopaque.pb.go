@@ -279,8 +279,8 @@ type Filesystem_builder struct {
 	// The most bytes the filesystem may hold. A full LOCAL filesystem fails writes
 	// with ENOSPC (0 for no limit); an over-quota SHARED one is mounted read-only
 	// by the workspaces started while it is over, until it shrinks. The server's
-	// quota for SHARED is both the default (for 0) and the ceiling: a higher one
-	// is INVALID_ARGUMENT.
+	// quota for each kind is both the default (for 0) and the ceiling: a higher
+	// one is INVALID_ARGUMENT.
 	QuotaBytes int64
 	// The bytes the filesystem holds, as last measured: at each snapshot for a
 	// LOCAL filesystem, and for a SHARED one whenever a workspace writing it is
