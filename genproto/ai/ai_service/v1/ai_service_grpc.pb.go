@@ -55,8 +55,6 @@ const (
 	AiService_ListDecisions_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/ListDecisions"
 	AiService_BatchGetDecisions_FullMethodName     = "/malonaz.ai.ai_service.v1.AiService/BatchGetDecisions"
 	AiService_ComputeStats_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/ComputeStats"
-	AiService_TextToText_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/TextToText"
-	AiService_TextToTextStream_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/TextToTextStream"
 )
 
 // AiServiceClient is the client API for AiService service.
@@ -276,18 +274,6 @@ type AiServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ComputeStats(ctx context.Context, in *ComputeStatsRequest, opts ...grpc.CallOption) (*ComputeStatsResponse, error)
-	// Deprecated: Do not use.
-	// Convert text to text using chat completion models.
-	//
-	// Deprecated: use GenerateMessage. Kept for backwards compatibility; this
-	// method is a thin shim over GenerateMessage.
-	TextToText(ctx context.Context, in *TextToTextRequest, opts ...grpc.CallOption) (*TextToTextResponse, error)
-	// Deprecated: Do not use.
-	// Converts text to text using chat completion models with streaming response.
-	//
-	// Deprecated: use StreamGenerateMessage. Kept for backwards compatibility;
-	// this method is a thin shim over StreamGenerateMessage.
-	TextToTextStream(ctx context.Context, in *TextToTextStreamRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TextToTextStreamResponse], error)
 }
 
 type aiServiceClient struct {
@@ -672,37 +658,6 @@ func (c *aiServiceClient) ComputeStats(ctx context.Context, in *ComputeStatsRequ
 	return out, nil
 }
 
-// Deprecated: Do not use.
-func (c *aiServiceClient) TextToText(ctx context.Context, in *TextToTextRequest, opts ...grpc.CallOption) (*TextToTextResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TextToTextResponse)
-	err := c.cc.Invoke(ctx, AiService_TextToText_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// Deprecated: Do not use.
-func (c *aiServiceClient) TextToTextStream(ctx context.Context, in *TextToTextStreamRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[TextToTextStreamResponse], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &AiService_ServiceDesc.Streams[4], AiService_TextToTextStream_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[TextToTextStreamRequest, TextToTextStreamResponse]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type AiService_TextToTextStreamClient = grpc.ServerStreamingClient[TextToTextStreamResponse]
-
 // AiServiceServer is the server API for AiService service.
 // All implementations should embed UnimplementedAiServiceServer
 // for forward compatibility.
@@ -920,18 +875,6 @@ type AiServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ComputeStats(context.Context, *ComputeStatsRequest) (*ComputeStatsResponse, error)
-	// Deprecated: Do not use.
-	// Convert text to text using chat completion models.
-	//
-	// Deprecated: use GenerateMessage. Kept for backwards compatibility; this
-	// method is a thin shim over GenerateMessage.
-	TextToText(context.Context, *TextToTextRequest) (*TextToTextResponse, error)
-	// Deprecated: Do not use.
-	// Converts text to text using chat completion models with streaming response.
-	//
-	// Deprecated: use StreamGenerateMessage. Kept for backwards compatibility;
-	// this method is a thin shim over StreamGenerateMessage.
-	TextToTextStream(*TextToTextStreamRequest, grpc.ServerStreamingServer[TextToTextStreamResponse]) error
 }
 
 // UnimplementedAiServiceServer should be embedded to have
@@ -1045,12 +988,6 @@ func (UnimplementedAiServiceServer) BatchGetDecisions(context.Context, *BatchGet
 }
 func (UnimplementedAiServiceServer) ComputeStats(context.Context, *ComputeStatsRequest) (*ComputeStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ComputeStats not implemented")
-}
-func (UnimplementedAiServiceServer) TextToText(context.Context, *TextToTextRequest) (*TextToTextResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method TextToText not implemented")
-}
-func (UnimplementedAiServiceServer) TextToTextStream(*TextToTextStreamRequest, grpc.ServerStreamingServer[TextToTextStreamResponse]) error {
-	return status.Error(codes.Unimplemented, "method TextToTextStream not implemented")
 }
 func (UnimplementedAiServiceServer) testEmbeddedByValue() {}
 
@@ -1666,35 +1603,6 @@ func _AiService_ComputeStats_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_TextToText_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(TextToTextRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).TextToText(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_TextToText_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).TextToText(ctx, req.(*TextToTextRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_TextToTextStream_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(TextToTextStreamRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(AiServiceServer).TextToTextStream(m, &grpc.GenericServerStream[TextToTextStreamRequest, TextToTextStreamResponse]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type AiService_TextToTextStreamServer = grpc.ServerStreamingServer[TextToTextStreamResponse]
-
 // AiService_ServiceDesc is the grpc.ServiceDesc for AiService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1826,10 +1734,6 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "ComputeStats",
 			Handler:    _AiService_ComputeStats_Handler,
 		},
-		{
-			MethodName: "TextToText",
-			Handler:    _AiService_TextToText_Handler,
-		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
@@ -1852,11 +1756,6 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "StreamGenerateMessage",
 			Handler:       _AiService_StreamGenerateMessage_Handler,
-			ServerStreams: true,
-		},
-		{
-			StreamName:    "TextToTextStream",
-			Handler:       _AiService_TextToTextStream_Handler,
 			ServerStreams: true,
 		},
 	},

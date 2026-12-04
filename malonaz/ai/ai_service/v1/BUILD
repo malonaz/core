@@ -9,7 +9,6 @@ filegroup(
         "speech_to_text.proto",
         "stats.proto",
         "text_to_speech.proto",
-        "text_to_text.proto",
         "voice.proto",
     ],
     visibility = ["PUBLIC"],
@@ -26,7 +25,6 @@ grpc_library(
         "speech_to_text.proto",
         "stats.proto",
         "text_to_speech.proto",
-        "text_to_text.proto",
         "voice.proto",
     ],
     additional_context = {

@@ -29,7 +29,6 @@ var callerToMethodSet = map[string]map[string]bool{
 		"CreateChat", "UpdateChat", "DeleteChat", "ListChats", "GetChat",
 		"CreateMessage", "UpdateMessage", "DeleteMessage", "ListMessages", "GetMessage", "GenerateMessage", "StreamGenerateMessage",
 		"SpeechToText", "SpeechToTextStream",
-		"TextToText", "TextToTextStream",
 	),
 	"ai-service": methodSet(),
 	"anonymous":  methodSet(),

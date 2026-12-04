@@ -20,7 +20,6 @@ go_library(
         "metrics.go",
         "runtime.go",
         "stats.go",
-        "text_to_text.go",
         "utils.go",
         ":service.tmpl.go",
     ],
