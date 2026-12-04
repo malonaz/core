@@ -59,7 +59,9 @@ type fakeAiService struct {
 	userToTitleGenerations map[string][]*fakeGeneration
 	titleRequests          []*aiservicepb.GenerateMessageRequest
 	// nameToSpend maps an organization or user resource name to its monthly AI spend.
-	nameToSpend map[string]float64
+	nameToSpend       map[string]float64
+	computeStatsCalls int
+	lastComputeStats  *aiservicepb.ComputeStatsRequest
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -505,11 +507,19 @@ func (f *fakeAiService) setSpend(name string, spend float64) {
 	f.nameToSpend[name] = spend
 }
 
+func (f *fakeAiService) computeStatsCallCount() int {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	return f.computeStatsCalls
+}
+
 func (f *fakeAiService) ComputeStats(ctx context.Context, request *aiservicepb.ComputeStatsRequest, _ ...grpc.CallOption) (*aiservicepb.ComputeStatsResponse, error) {
 	if err := authenticate(ctx); err != nil {
 		return nil, err
 	}
 	f.mutex.Lock()
+	f.computeStatsCalls++
+	f.lastComputeStats = proto.CloneOf(request)
 	spend := f.nameToSpend[request.GetName()]
 	f.mutex.Unlock()
 	return &aiservicepb.ComputeStatsResponse{

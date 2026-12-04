@@ -29,6 +29,9 @@ message ComputeStatsRequest {
 
   // The bucket granularity for time-series stats. Unset means totals only.
   ai.v1.StatsGranularity granularity = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // Controls how much detail is computed. Defaults to STATS_VIEW_FULL.
+  ai.v1.StatsView view = 4 [(buf.validate.field).enum.defined_only = true];
 }
 
 // Response message for AiService.ComputeStats.

@@ -71,6 +71,75 @@ func (c *spendLimitCache) set(name string, cap *agentpb.SpendCap) {
 	c.mutex.Unlock()
 }
 
+// monthlySpendCacheEntry caches one resource's UTC-month AI spend total.
+type monthlySpendCacheEntry struct {
+	monthStart time.Time
+	spend      float64
+	expireTime time.Time
+}
+
+// monthlySpendCache caches computed monthly AI spend per organization or user
+// with a short TTL so multi-step agent turns do not re-aggregate spend on every
+// LLM generation step.
+type monthlySpendCache struct {
+	mutex       sync.RWMutex
+	ttl         time.Duration
+	now         func() time.Time
+	nameToEntry map[string]monthlySpendCacheEntry
+}
+
+func newMonthlySpendCache(ttl time.Duration, now func() time.Time) *monthlySpendCache {
+	if now == nil {
+		now = func() time.Time { return time.Now().UTC() }
+	}
+	return &monthlySpendCache{
+		ttl:         ttl,
+		now:         now,
+		nameToEntry: map[string]monthlySpendCacheEntry{},
+	}
+}
+
+func (c *monthlySpendCache) get(name string, monthStart time.Time) (float64, bool) {
+	if c == nil || c.ttl <= 0 {
+		return 0, false
+	}
+	c.mutex.RLock()
+	entry, ok := c.nameToEntry[name]
+	c.mutex.RUnlock()
+	if !ok || !entry.monthStart.Equal(monthStart) || !c.now().Before(entry.expireTime) {
+		return 0, false
+	}
+	return entry.spend, true
+}
+
+func (c *monthlySpendCache) set(name string, monthStart time.Time, spend float64) {
+	if c == nil || c.ttl <= 0 {
+		return
+	}
+	c.mutex.Lock()
+	c.nameToEntry[name] = monthlySpendCacheEntry{
+		monthStart: monthStart,
+		spend:      spend,
+		expireTime: c.now().Add(c.ttl),
+	}
+	c.mutex.Unlock()
+}
+
+// add increments a live cache entry in place so a turn that crosses its cap
+// mid-window is blocked on the very next generation step without waiting for TTL.
+func (c *monthlySpendCache) add(name string, monthStart time.Time, delta float64) {
+	if c == nil || c.ttl <= 0 || delta <= 0 {
+		return
+	}
+	c.mutex.Lock()
+	entry, ok := c.nameToEntry[name]
+	if ok && entry.monthStart.Equal(monthStart) && c.now().Before(entry.expireTime) {
+		entry.spend += delta
+		c.nameToEntry[name] = entry
+	}
+	c.mutex.Unlock()
+}
+
 // GetSpendLimitDefaults returns the service's configured default spend limits.
 func (s *Service) GetSpendLimitDefaults(
 	ctx context.Context,
@@ -180,8 +249,7 @@ func (s *Service) checkSpendLimit(ctx context.Context, userRn *agentpb.UserRn) e
 		return status.Errorf(codes.ResourceExhausted, "user %s has reached their monthly AI spend limit ($0.00)", userRn).Err()
 	}
 
-	now := s.now()
-	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	monthStart := s.currentMonthStart()
 
 	var (
 		organizationSpend float64
@@ -236,16 +304,42 @@ func (s *Service) checkSpendLimit(ctx context.Context, userRn *agentpb.UserRn) e
 }
 
 func (s *Service) monthlySpend(ctx context.Context, name string, monthStart time.Time) (float64, error) {
+	if spend, ok := s.monthlySpends.get(name, monthStart); ok {
+		return spend, nil
+	}
 	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
 		Name: name,
 		Interval: &intervalpb.Interval{
 			StartTime: timestamppb.New(monthStart),
 		},
+		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
 	}
 	computeStatsResponse, err := s.aiServiceClient.ComputeStats(s.asService(ctx), computeStatsRequest)
 	if err != nil {
 		return 0, status.FromError(err, "computing monthly AI spend for %s", name).Err()
 	}
 	totals := computeStatsResponse.GetTotals()
-	return totals.GetMessages().GetPrice() + totals.GetDecisions().GetPrice(), nil
+	spend := totals.GetMessages().GetPrice() + totals.GetDecisions().GetPrice()
+	s.monthlySpends.set(name, monthStart, spend)
+	return spend, nil
+}
+
+// recordSpend adds a completed generation's price into any live monthly spend
+// cache entries for the organization and user.
+func (s *Service) recordSpend(userRn *agentpb.UserRn, delta float64) {
+	if delta <= 0 {
+		return
+	}
+	monthStart := s.currentMonthStart()
+	organizationRn := &aipb.OrganizationRn{Organization: userRn.Organization}
+	s.monthlySpends.add(organizationRn.String(), monthStart, delta)
+	s.monthlySpends.add(organizationRn.UserRn(userRn.User).String(), monthStart, delta)
+}
+
+func (s *Service) currentMonthStart() time.Time {
+	now := s.now()
+	if s.monthlySpends != nil && s.monthlySpends.now != nil {
+		now = s.monthlySpends.now().UTC()
+	}
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 }

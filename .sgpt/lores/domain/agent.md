@@ -151,9 +151,12 @@ snapshots do not carry the chat.
   `BatchGetSpendLimits`, and `GetSpendLimitDefaults`.
 - Defaults come from `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`,
   taking the highest matching role from the caller's session grants when no explicit user cap is set).
-- Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `Update*` refreshes the local cache entry
-  immediately. `CreateAgent`, `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent` and each turn's
-  `generate` check current UTC-month spend via `AiService.ComputeStats` and return `RESOURCE_EXHAUSTED` once over limit.
+- Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `UpdateSpendLimit` refreshes the local
+  cache entry immediately. Computed UTC-month spend totals are fetched via `AiService.ComputeStats` with
+  `STATS_VIEW_PRICE_ONLY` (index-only price scans), cached in memory for `--monthly-spend-cache-ttl` (default 30s,
+  invalidated on UTC month rollover), and incremented in place when each turn's generation completes. `CreateAgent`,
+  `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent`, and each turn's `generate` return
+  `RESOURCE_EXHAUSTED` once over limit.
 
 ## Deletion and cancellation
 

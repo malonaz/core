@@ -31,6 +31,7 @@ type Opts struct {
 	DefaultOrganizationSpendLimit float64            `long:"default-organization-spend-limit" env:"DEFAULT_ORGANIZATION_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for organizations without an explicit override; 0 means unlimited"`
 	DefaultRoleSpendLimits        map[string]float64 `long:"default-role-spend-limit" env:"DEFAULT_ROLE_SPEND_LIMITS" env-delim:"," key-value-delimiter:"=" description:"Default monthly AI spend limit in US dollars per authentication role (role=usd), applied to users without an explicit override"`
 	SpendLimitCacheTTL            time.Duration      `long:"spend-limit-cache-ttl" env:"SPEND_LIMIT_CACHE_TTL" default:"30m" description:"How long organization and user spend limits are cached in memory before re-reading from storage"`
+	MonthlySpendCacheTTL          time.Duration      `long:"monthly-spend-cache-ttl" env:"MONTHLY_SPEND_CACHE_TTL" default:"30s" description:"How long computed monthly AI spend totals are cached in memory before re-querying AiService"`
 }
 
 type runtime struct {
@@ -46,6 +47,7 @@ type runtime struct {
 	hub             *hub
 	turns           *turns
 	spendLimits     *spendLimitCache
+	monthlySpends   *monthlySpendCache
 	// runCtx spans the replica's life, with the service's identity: turns run on it.
 	runCtx context.Context
 }
@@ -74,6 +76,9 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.SpendLimitCacheTTL < 0 {
 		return nil, fmt.Errorf("spend limit cache TTL must be non-negative")
 	}
+	if opts.MonthlySpendCacheTTL < 0 {
+		return nil, fmt.Errorf("monthly spend cache TTL must be non-negative")
+	}
 	connections := newConnections()
 	toolRouter, err := newToolRouter(opts.ToolTargets, opts.ToolCallTimeout, connections)
 	if err != nil {
@@ -97,6 +102,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		hub:             newHub(),
 		turns:           newTurns(),
 		spendLimits:     newSpendLimitCache(opts.SpendLimitCacheTTL, nil),
+		monthlySpends:   newMonthlySpendCache(opts.MonthlySpendCacheTTL, nil),
 	}, nil
 }
 

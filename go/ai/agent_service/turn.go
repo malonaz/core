@@ -642,6 +642,7 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 	}
 	generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)
 	if err == nil {
+		r.service.recordSpend(agentRn.UserRn(), generatedMessage.GetPrice())
 		return generatedMessage, nil
 	}
 	if streamed {

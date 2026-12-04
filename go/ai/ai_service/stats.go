@@ -66,27 +66,43 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	granularity := request.GetGranularity()
 	dateTruncField := granularityToDateTruncField[granularity]
 
+	priceOnly := request.GetView() == aipb.StatsView_STATS_VIEW_PRICE_ONLY
 	var (
-		chatStatsRows     []*model.ChatStatsRow
-		messageStatsRows  []*model.ModelStatsRow
-		decisionStatsRows []*model.ModelStatsRow
+		chatStatsRows          []*model.ChatStatsRow
+		messageStatsRows       []*model.ModelStatsRow
+		decisionStatsRows      []*model.ModelStatsRow
+		messagePriceStatsRows  []*model.PriceStatsRow
+		decisionPriceStatsRows []*model.PriceStatsRow
 	)
 	eg, ctxEg := errgroup.WithContext(ctx)
-	eg.Go(func() error {
-		var err error
-		chatStatsRows, err = s.aiPostgresStore.ComputeChatStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
-		return err
-	})
-	eg.Go(func() error {
-		var err error
-		messageStatsRows, err = s.aiPostgresStore.ComputeMessageStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
-		return err
-	})
-	eg.Go(func() error {
-		var err error
-		decisionStatsRows, err = s.aiPostgresStore.ComputeDecisionStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
-		return err
-	})
+	if priceOnly {
+		eg.Go(func() error {
+			var err error
+			messagePriceStatsRows, err = s.aiPostgresStore.ComputeMessagePriceStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+		eg.Go(func() error {
+			var err error
+			decisionPriceStatsRows, err = s.aiPostgresStore.ComputeDecisionPriceStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+	} else {
+		eg.Go(func() error {
+			var err error
+			chatStatsRows, err = s.aiPostgresStore.ComputeChatStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+		eg.Go(func() error {
+			var err error
+			messageStatsRows, err = s.aiPostgresStore.ComputeMessageStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+		eg.Go(func() error {
+			var err error
+			decisionStatsRows, err = s.aiPostgresStore.ComputeDecisionStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+	}
 	if err := eg.Wait(); err != nil {
 		return nil, status.Errorf(codes.Internal, "computing stats: %v", err).Err()
 	}
@@ -125,12 +141,22 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 			aggregator.decisions.add(row)
 		}
 	}
+	for _, row := range messagePriceStatsRows {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
+			aggregator.messages.price += row.Price
+		}
+	}
+	for _, row := range decisionPriceStatsRows {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
+			aggregator.decisions.price += row.Price
+		}
+	}
 
 	response := &pb.ComputeStatsResponse{
 		Interval:    request.GetInterval(),
 		ComputeTime: timestamppb.Now(),
-		Totals:      series.totals.snapshot(),
-		Buckets:     series.buckets(granularity),
+		Totals:      series.totals.snapshot(priceOnly),
+		Buckets:     series.buckets(granularity, priceOnly),
 	}
 
 	userIDs := make([]string, 0, len(userIDToSeries))
@@ -143,8 +169,8 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		userSeries := userIDToSeries[userID]
 		response.UserStats = append(response.UserStats, &pb.UserStats{
 			User:    organizationRn.UserRn(userID).String(),
-			Totals:  userSeries.totals.snapshot(),
-			Buckets: userSeries.buckets(granularity),
+			Totals:  userSeries.totals.snapshot(priceOnly),
+			Buckets: userSeries.buckets(granularity, priceOnly),
 		})
 	}
 
@@ -180,7 +206,7 @@ func (s *statsSeries) aggregatorsFor(bucket *time.Time) []*statsAggregator {
 }
 
 // buckets returns the series' buckets ordered by start.
-func (s *statsSeries) buckets(granularity aipb.StatsGranularity) []*aipb.StatsBucket {
+func (s *statsSeries) buckets(granularity aipb.StatsGranularity, priceOnly bool) []*aipb.StatsBucket {
 	bucketStarts := make([]time.Time, 0, len(s.bucketStartToAggregator))
 	for bucketStart := range s.bucketStartToAggregator {
 		bucketStarts = append(bucketStarts, bucketStart)
@@ -193,7 +219,7 @@ func (s *statsSeries) buckets(granularity aipb.StatsGranularity) []*aipb.StatsBu
 				StartTime: timestamppb.New(bucketStart),
 				EndTime:   timestamppb.New(bucketEndTime(bucketStart, granularity)),
 			},
-			Snapshot: s.bucketStartToAggregator[bucketStart].snapshot(),
+			Snapshot: s.bucketStartToAggregator[bucketStart].snapshot(priceOnly),
 		})
 	}
 	return buckets
@@ -368,7 +394,17 @@ func (a *modelStatsAggregator) breakdowns() []*aipb.ModelBreakdown {
 	return breakdowns
 }
 
-func (a *statsAggregator) snapshot() *aipb.StatsSnapshot {
+func (a *statsAggregator) snapshot(priceOnly bool) *aipb.StatsSnapshot {
+	if priceOnly {
+		return &aipb.StatsSnapshot{
+			Messages: &aipb.MessageStats{
+				Price: a.messages.price,
+			},
+			Decisions: &aipb.DecisionStats{
+				Price: a.decisions.price,
+			},
+		}
+	}
 	return &aipb.StatsSnapshot{
 		Chats: &aipb.ChatStats{
 			Count: a.chatCount,

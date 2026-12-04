@@ -12,6 +12,7 @@ import (
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/authentication/v2/authenticationtest"
@@ -408,4 +409,70 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 		Names:  []string{userLimitName},
 	})
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
+}
+
+func TestMonthlySpendCacheTTLAndRollover(t *testing.T) {
+	aiService := newFakeAiService()
+	replica := newTestReplica(t, aiService, func(opts *Opts) {
+		opts.DefaultOrganizationSpendLimit = 200
+		opts.MonthlySpendCacheTTL = 30 * time.Second
+	})
+
+	now := time.Date(2026, 12, 31, 23, 59, 45, 0, time.UTC)
+	replica.monthlySpends.now = func() time.Time { return now }
+
+	ctx := context.Background()
+	userRn, err := agentpb.ParseUserRn(newTestUser(t))
+	require.NoError(t, err)
+	organizationRn := userRn.OrganizationRn()
+	userCtx := ctxWithUserAndRoles(ctx, userRn.String())
+
+	// First check queries ComputeStats with STATS_VIEW_PRICE_ONLY and caches $150.
+	aiService.setSpend(organizationRn.String(), 150)
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
+		Parent: userRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, aiService.computeStatsCallCount())
+	require.Equal(t, aipb.StatsView_STATS_VIEW_PRICE_ONLY, aiService.lastComputeStats.GetView())
+
+	// Within 30s TTL: cached $150 is reused without calling ComputeStats again.
+	aiService.setSpend(organizationRn.String(), 250)
+	now = now.Add(10 * time.Second)
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
+		Parent: userRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, aiService.computeStatsCallCount())
+
+	// recordSpend increments the cached spend in place: $150 + $60 = $210 blocks immediately without a DB query.
+	replica.recordSpend(userRn, 60)
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
+		Parent: userRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
+	require.Equal(t, 1, aiService.computeStatsCallCount())
+
+	// Crossing UTC month rollover (even within the 30s TTL) invalidates the previous month's cache entry.
+	aiService.setSpend(organizationRn.String(), 0)
+	now = now.Add(10 * time.Second) // 2027-01-01 00:00:05 UTC
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
+		Parent: userRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 2, aiService.computeStatsCallCount())
+
+	// After 30s TTL expires within the same month: fresh ComputeStats call runs and blocks at $250.
+	aiService.setSpend(organizationRn.String(), 250)
+	now = now.Add(31 * time.Second)
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
+		Parent: userRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
+	require.Equal(t, 3, aiService.computeStatsCallCount())
 }
