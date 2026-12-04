@@ -31,6 +31,8 @@ const (
 	headObjectName = "head.tar.zst"
 	// sequenceDigits pads sequences so keys sort in order.
 	sequenceDigits = 20
+	// stateSuffix ends each copy state file.
+	stateSuffix = ".pb.zst"
 )
 
 // stateEncoder and stateDecoder compress copies' state; both are safe for concurrent use.
@@ -81,7 +83,7 @@ func (r *runtime) sharedPath(filesystem string) string {
 }
 
 func (r *runtime) statePath(filesystem string) string {
-	return filepath.Join(r.directory, stateDirectory, filesystem+".pb.zst")
+	return filepath.Join(r.directory, stateDirectory, filesystem+stateSuffix)
 }
 
 // objectPrefix holds every snapshot object of a filesystem.
@@ -185,9 +187,11 @@ func (r *runtime) writeState(filesystem string, state *nodeservicepb.Copy) error
 	}
 	temporaryPath := filepath.Join(r.directory, temporaryDirectory, uuid.MustNewV7().String())
 	if err := os.WriteFile(temporaryPath, bytes, 0o644); err != nil {
+		_ = os.Remove(temporaryPath)
 		return fmt.Errorf("writing state: %w", err)
 	}
 	if err := os.Rename(temporaryPath, path); err != nil {
+		_ = os.Remove(temporaryPath)
 		return fmt.Errorf("replacing state: %w", err)
 	}
 	return nil

@@ -2,15 +2,18 @@ package node_service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	nodeservicepb "github.com/malonaz/core/genproto/workspace/node_service/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
@@ -281,15 +284,16 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 	return &emptypb.Empty{}, nil
 }
 
-// prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot, limits its
-// project to quotaBytes and returns its path: a copy already there is used as is, any other is
-// replaced by a restore.
-func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaBytes int64) (_ string, err error) {
-	timer := newOperationTimer(operationPrepare, "filesystem", filesystem)
-	defer func() { s.endOperation(ctx, timer, err) }()
-	unlock := s.lockFilesystem(filesystem)
-	defer unlock()
-	timer.phase("lock")
+// prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot, stamps its
+// last_use_time, limits its project to quotaBytes and returns its path: a copy already there is
+// used as is, any other is replaced by a restore. Caller must hold lockFilesystem(filesystem).
+func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, filesystem string, quotaBytes int64) (_ string, err error) {
+	defer func() {
+		if err != nil {
+			err = s.publishError(codes.Unavailable, fmt.Sprintf("preparing %s", filesystem), err)
+		}
+		s.endOperation(ctx, timer, err)
+	}()
 	path := s.localPath(filesystem)
 
 	snapshotObjects, head, err := s.listSnapshotObjects(ctx, filesystem)
@@ -316,10 +320,11 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 			if err := s.setProjectTree(path, state.Project); err != nil {
 				return "", err
 			}
-			if err := s.writeState(filesystem, state); err != nil {
-				return "", err
-			}
 			timer.phase("set_project")
+		}
+		state.LastUseTime = timestamppb.New(s.now())
+		if err := s.writeState(filesystem, state); err != nil {
+			return "", err
 		}
 		if err := s.quotas.SetLimit(state.Project, quotaBytes); err != nil {
 			return "", err
@@ -327,6 +332,19 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 		prepareCounter.WithLabelValues("kept").Inc()
 		timer.with("outcome", "kept", "project", state.Project)
 		return path, nil
+	}
+
+	// Refuse a restore when the disk is already past the hard watermark.
+	if s.opts.DiskHardWatermark > 0 && s.disk != nil {
+		if usage, statErr := s.disk.Stats(); statErr != nil {
+			s.log.WarnContext(ctx, "reading disk usage before restore", "filesystem", filesystem, "error", statErr)
+		} else if usage.usedPercent() >= float64(s.opts.DiskHardWatermark) {
+			return "", status.Errorf(
+				codes.ResourceExhausted,
+				"node %s workspace disk is %.1f%% full (hard watermark %d%%): no room to restore %s",
+				s.opts.NodeName, usage.usedPercent(), s.opts.DiskHardWatermark, filesystem,
+			).Err()
+		}
 	}
 
 	// Restore from head if it matches latest, otherwise from the last full snapshot and the increments after it.
@@ -350,7 +368,7 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 	// Restored aside and moved in whole: a failed restore leaves no copy to be taken for the latest.
 	temporaryPath := filepath.Join(s.directory, temporaryDirectory, uuid.MustNewV7().String())
 	defer os.RemoveAll(temporaryPath)
-	state = &nodeservicepb.Copy{Sequence: latest, HasHead: head != nil}
+	state = &nodeservicepb.Copy{Sequence: latest, HasHead: head != nil, LastUseTime: timestamppb.New(s.now())}
 	// The project is set before the restore, inherited by every file it writes.
 	if state.Project, err = s.allocateProject(); err != nil {
 		return "", err
@@ -382,6 +400,9 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 		if err != nil {
 			if ctx.Err() != nil {
 				return "", ctx.Err()
+			}
+			if errors.Is(err, syscall.ENOSPC) {
+				return "", err
 			}
 			s.log.WarnContext(ctx, "restoring from head failed, falling back to chain", "filesystem", filesystem, "sequence", latest, "error", err)
 			root.Close()

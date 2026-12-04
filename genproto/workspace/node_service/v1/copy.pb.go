@@ -12,6 +12,7 @@ import (
 	v1 "github.com/malonaz/core/genproto/workspace/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -44,7 +45,9 @@ type Copy struct {
 	// filesystem's quota; 0 for a copy made before quotas.
 	Project uint32 `protobuf:"varint,7,opt,name=project,proto3" json:"project,omitempty"`
 	// Whether the filesystem has a head object in object storage.
-	HasHead       bool `protobuf:"varint,8,opt,name=has_head,json=hasHead,proto3" json:"has_head,omitempty"`
+	HasHead bool `protobuf:"varint,8,opt,name=has_head,json=hasHead,proto3" json:"has_head,omitempty"`
+	// When a pod last published or unpublished this copy.
+	LastUseTime   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_use_time,json=lastUseTime,proto3" json:"last_use_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -130,6 +133,13 @@ func (x *Copy) GetHasHead() bool {
 	return false
 }
 
+func (x *Copy) GetLastUseTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastUseTime
+	}
+	return nil
+}
+
 func (x *Copy) SetSequence(v int64) {
 	x.Sequence = v
 }
@@ -162,6 +172,21 @@ func (x *Copy) SetHasHead(v bool) {
 	x.HasHead = v
 }
 
+func (x *Copy) SetLastUseTime(v *timestamppb.Timestamp) {
+	x.LastUseTime = v
+}
+
+func (x *Copy) HasLastUseTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.LastUseTime != nil
+}
+
+func (x *Copy) ClearLastUseTime() {
+	x.LastUseTime = nil
+}
+
 type Copy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -183,6 +208,8 @@ type Copy_builder struct {
 	Project uint32
 	// Whether the filesystem has a head object in object storage.
 	HasHead bool
+	// When a pod last published or unpublished this copy.
+	LastUseTime *timestamppb.Timestamp
 }
 
 func (b0 Copy_builder) Build() *Copy {
@@ -197,6 +224,7 @@ func (b0 Copy_builder) Build() *Copy {
 	x.Requests = b.Requests
 	x.Project = b.Project
 	x.HasHead = b.HasHead
+	x.LastUseTime = b.LastUseTime
 	return m0
 }
 
@@ -449,7 +477,7 @@ var File_malonaz_workspace_node_service_v1_copy_proto protoreflect.FileDescripto
 
 const file_malonaz_workspace_node_service_v1_copy_proto_rawDesc = "" +
 	"\n" +
-	",malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a#malonaz/workspace/v1/snapshot.proto\"\xd6\x02\n" +
+	",malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#malonaz/workspace/v1/snapshot.proto\"\x96\x03\n" +
 	"\x04Copy\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x03R\bsequence\x12\x1d\n" +
 	"\n" +
@@ -459,7 +487,8 @@ const file_malonaz_workspace_node_service_v1_copy_proto_rawDesc = "" +
 	"\x05files\x18\x05 \x03(\v2+.malonaz.workspace.node_service.v1.CopyFileR\x05files\x12J\n" +
 	"\brequests\x18\x06 \x03(\v2..malonaz.workspace.node_service.v1.CopyRequestR\brequests\x12\x18\n" +
 	"\aproject\x18\a \x01(\rR\aproject\x12\x19\n" +
-	"\bhas_head\x18\b \x01(\bR\ahasHead\"\xac\x01\n" +
+	"\bhas_head\x18\b \x01(\bR\ahasHead\x12>\n" +
+	"\rlast_use_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vlastUseTime\"\xac\x01\n" +
 	"\bCopyFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\rR\x04mode\x12\x12\n" +
@@ -476,20 +505,22 @@ const file_malonaz_workspace_node_service_v1_copy_proto_rawDesc = "" +
 
 var file_malonaz_workspace_node_service_v1_copy_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_workspace_node_service_v1_copy_proto_goTypes = []any{
-	(*Copy)(nil),        // 0: malonaz.workspace.node_service.v1.Copy
-	(*CopyFile)(nil),    // 1: malonaz.workspace.node_service.v1.CopyFile
-	(*CopyRequest)(nil), // 2: malonaz.workspace.node_service.v1.CopyRequest
-	(*v1.Snapshot)(nil), // 3: malonaz.workspace.v1.Snapshot
+	(*Copy)(nil),                  // 0: malonaz.workspace.node_service.v1.Copy
+	(*CopyFile)(nil),              // 1: malonaz.workspace.node_service.v1.CopyFile
+	(*CopyRequest)(nil),           // 2: malonaz.workspace.node_service.v1.CopyRequest
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(*v1.Snapshot)(nil),           // 4: malonaz.workspace.v1.Snapshot
 }
 var file_malonaz_workspace_node_service_v1_copy_proto_depIdxs = []int32{
 	1, // 0: malonaz.workspace.node_service.v1.Copy.files:type_name -> malonaz.workspace.node_service.v1.CopyFile
 	2, // 1: malonaz.workspace.node_service.v1.Copy.requests:type_name -> malonaz.workspace.node_service.v1.CopyRequest
-	3, // 2: malonaz.workspace.node_service.v1.CopyRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	3, // 2: malonaz.workspace.node_service.v1.Copy.last_use_time:type_name -> google.protobuf.Timestamp
+	4, // 3: malonaz.workspace.node_service.v1.CopyRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_node_service_v1_copy_proto_init() }

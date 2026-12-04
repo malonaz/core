@@ -12,10 +12,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
 	"golang.org/x/sys/unix"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	pb "github.com/malonaz/core/genproto/workspace/v1"
@@ -97,7 +99,22 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 			return nil, err
 		}
 		return &csi.NodePublishVolumeResponse{}, nil
-	case kindLocal, kindShared:
+	case kindLocal:
+		filesystemRn, err := pb.ParseFilesystemRn(request.GetVolumeContext()[filesystemAttribute])
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing filesystem attribute: %v", err).Err()
+		}
+		var quotaBytes int64
+		if value := request.GetVolumeContext()[quotaBytesAttribute]; value != "" {
+			if quotaBytes, err = strconv.ParseInt(value, 10, 64); err != nil || quotaBytes < 0 {
+				return nil, status.Errorf(codes.InvalidArgument, "invalid quota bytes %q", value).Err()
+			}
+		}
+		if err := n.service.publishLocal(ctx, filesystemRn.String(), targetPath, quotaBytes, request.GetReadonly()); err != nil {
+			return nil, err
+		}
+		return &csi.NodePublishVolumeResponse{}, nil
+	case kindShared:
 		filesystemRn, err := pb.ParseFilesystemRn(request.GetVolumeContext()[filesystemAttribute])
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing filesystem attribute: %v", err).Err()
@@ -110,32 +127,18 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 		if mounted {
 			return &csi.NodePublishVolumeResponse{}, nil
 		}
-
-		var sourcePath string
-		if kind == kindLocal {
-			var quotaBytes int64
-			if value := request.GetVolumeContext()[quotaBytesAttribute]; value != "" {
-				if quotaBytes, err = strconv.ParseInt(value, 10, 64); err != nil || quotaBytes < 0 {
-					return nil, status.Errorf(codes.InvalidArgument, "invalid quota bytes %q", value).Err()
-				}
-			}
-			if sourcePath, err = n.service.prepareLocal(ctx, filesystem, quotaBytes); err != nil {
-				return nil, status.Errorf(codes.Unavailable, "preparing %s: %v", filesystem, err).Err()
-			}
-		} else {
-			if err := n.service.checkSharedMount(); err != nil {
-				return nil, err
-			}
-			sourcePath = n.service.sharedPath(filesystem)
-			if err := os.MkdirAll(sourcePath, 0o755); err != nil {
-				return nil, status.Errorf(codes.Internal, "creating %s: %v", filesystem, err).Err()
-			}
+		if err := n.service.checkSharedMount(); err != nil {
+			return nil, err
+		}
+		sourcePath := n.service.sharedPath(filesystem)
+		if err := os.MkdirAll(sourcePath, 0o755); err != nil {
+			return nil, n.service.publishError(codes.Internal, fmt.Sprintf("creating %s", filesystem), err)
 		}
 		if err := os.MkdirAll(targetPath, 0o750); err != nil {
-			return nil, status.Errorf(codes.Internal, "creating target: %v", err).Err()
+			return nil, n.service.publishError(codes.Internal, "creating target", err)
 		}
 		if err := n.service.mounter.Bind(sourcePath, targetPath, request.GetReadonly()); err != nil {
-			return nil, status.Errorf(codes.Internal, "mounting %s: %v", filesystem, err).Err()
+			return nil, n.service.publishError(codes.Internal, fmt.Sprintf("mounting %s", filesystem), err)
 		}
 		n.service.log.InfoContext(ctx, "mounted filesystem", "filesystem", filesystem, "target", targetPath, "read_only", request.GetReadonly())
 		return &csi.NodePublishVolumeResponse{}, nil
@@ -144,13 +147,63 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 	}
 }
 
-// NodeUnpublishVolume implements csi.NodeServer: it unmounts the target and removes any per-pod
-// cache overlay directory. A LOCAL copy stays on the node for the next mount.
+// publishLocal serializes preparing and binding a LOCAL copy under its filesystem lock so the
+// evictor cannot remove the copy between prepareLocal and mounter.Bind.
+func (s *Service) publishLocal(ctx context.Context, filesystem, targetPath string, quotaBytes int64, readOnly bool) error {
+	mounted, err := s.mounter.Mounted(targetPath)
+	if err != nil {
+		return status.Errorf(codes.Internal, "%v", err).Err()
+	}
+	if mounted {
+		return nil
+	}
+	timer := newOperationTimer(operationPrepare, "filesystem", filesystem)
+	unlock := s.lockFilesystem(filesystem)
+	defer unlock()
+	timer.phase("lock")
+
+	mounted, err = s.mounter.Mounted(targetPath)
+	if err != nil {
+		return status.Errorf(codes.Internal, "%v", err).Err()
+	}
+	if mounted {
+		return nil
+	}
+	sourcePath, err := s.prepareLocal(ctx, timer, filesystem, quotaBytes)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(targetPath, 0o750); err != nil {
+		return s.publishError(codes.Internal, "creating target", err)
+	}
+	if err := s.mounter.Bind(sourcePath, targetPath, readOnly); err != nil {
+		return s.publishError(codes.Internal, fmt.Sprintf("mounting %s", filesystem), err)
+	}
+	s.log.InfoContext(ctx, "mounted filesystem", "filesystem", filesystem, "target", targetPath, "read_only", readOnly)
+	return nil
+}
+
+// publishError translates ENOSPC into ResourceExhausted with a clear message and preserves an
+// existing ResourceExhausted error.
+func (s *Service) publishError(code codes.Code, subject string, err error) error {
+	if status.HasCode(err, codes.ResourceExhausted) {
+		return err
+	}
+	if errors.Is(err, syscall.ENOSPC) {
+		return status.Errorf(codes.ResourceExhausted, "no disk space on node %s while %s: %v", s.opts.NodeName, subject, err).Err()
+	}
+	return status.Errorf(code, "%s: %v", subject, err).Err()
+}
+
+// NodeUnpublishVolume implements csi.NodeServer: it unmounts the target, records last use on a
+// LOCAL copy, and removes any per-pod cache overlay directory. A LOCAL copy stays on the node for
+// the next mount.
 func (n *nodeServer) NodeUnpublishVolume(ctx context.Context, request *csi.NodeUnpublishVolumeRequest) (*csi.NodeUnpublishVolumeResponse, error) {
 	targetPath := request.GetTargetPath()
 	if targetPath == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "missing target path").Err()
 	}
+	filesystem := n.service.localFilesystemAtTarget(ctx, targetPath)
 	mounted, err := n.service.mounter.Mounted(targetPath)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
@@ -166,7 +219,54 @@ func (n *nodeServer) NodeUnpublishVolume(ctx context.Context, request *csi.NodeU
 	if err := os.RemoveAll(n.service.overlayPath(targetPath)); err != nil {
 		return nil, status.Errorf(codes.Internal, "removing overlay: %v", err).Err()
 	}
+	if filesystem != "" {
+		n.service.recordLocalUnpublish(ctx, filesystem)
+	}
 	return &csi.NodeUnpublishVolumeResponse{}, nil
+}
+
+// localFilesystemAtTarget returns the LOCAL filesystem bind-mounted at targetPath, or "" if none
+// or unreadable.
+func (s *Service) localFilesystemAtTarget(ctx context.Context, targetPath string) string {
+	localRoot := filepath.Join(s.directory, localDirectory)
+	targetToSource, err := s.mounter.ActiveBinds(localRoot)
+	if err != nil {
+		s.log.WarnContext(ctx, "reading active mounts during unpublish", "target", targetPath, "error", err)
+		return ""
+	}
+	source, ok := targetToSource[filepath.Clean(targetPath)]
+	if !ok {
+		return ""
+	}
+	relativePath, err := filepath.Rel(localRoot, source)
+	if err != nil {
+		return ""
+	}
+	filesystemRn, err := pb.ParseFilesystemRn(relativePath)
+	if err != nil {
+		return ""
+	}
+	return filesystemRn.String()
+}
+
+// recordLocalUnpublish stamps last_use_time on a copy after unmount. Failures are logged and
+// ignored so unpublish never blocks pod termination on a full disk.
+func (s *Service) recordLocalUnpublish(ctx context.Context, filesystem string) {
+	unlock := s.lockFilesystem(filesystem)
+	defer unlock()
+
+	state, err := s.readState(filesystem)
+	if err != nil {
+		s.log.WarnContext(ctx, "reading state to record unpublish", "filesystem", filesystem, "error", err)
+		return
+	}
+	if state == nil {
+		return
+	}
+	state.LastUseTime = timestamppb.New(s.now())
+	if err := s.writeState(filesystem, state); err != nil {
+		s.log.WarnContext(ctx, "writing state to record unpublish", "filesystem", filesystem, "error", err)
+	}
 }
 
 // mounter mounts directories and overlays at pods' targets.
@@ -181,6 +281,8 @@ type mounter interface {
 	Unmount(target string) error
 	// ActiveOverlayLowers returns the set of lowerdir paths currently mounted by overlayfs.
 	ActiveOverlayLowers() (map[string]struct{}, error)
+	// ActiveBinds returns target -> source for every active bind mount whose source is under root.
+	ActiveBinds(root string) (map[string]string, error)
 }
 
 // bindMounter mounts with the kernel, as the node's root.
@@ -256,6 +358,88 @@ func (bindMounter) ActiveOverlayLowers() (map[string]struct{}, error) {
 	}
 	defer file.Close()
 	return parseOverlayLowerDirs(file)
+}
+
+// ActiveBinds implements mounter by matching bind mounts under root in the kernel mount table.
+func (bindMounter) ActiveBinds(root string) (map[string]string, error) {
+	file, err := os.Open("/proc/self/mountinfo")
+	if err != nil {
+		return nil, fmt.Errorf("opening mountinfo: %w", err)
+	}
+	defer file.Close()
+	return parseActiveBinds(file, root)
+}
+
+type mountInfoEntry struct {
+	device     string
+	root       string
+	mountPoint string
+}
+
+func parseActiveBinds(reader io.Reader, root string) (map[string]string, error) {
+	cleanRoot := filepath.Clean(root)
+	var entries []mountInfoEntry
+	scanner := bufio.NewScanner(reader)
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) < 5 {
+			continue
+		}
+		entries = append(entries, mountInfoEntry{
+			device:     fields[2],
+			root:       filepath.Clean(unescapeMountPoint(fields[3])),
+			mountPoint: filepath.Clean(unescapeMountPoint(fields[4])),
+		})
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("reading mountinfo: %w", err)
+	}
+
+	var containing *mountInfoEntry
+	bestLen := -1
+	for i := range entries {
+		entry := &entries[i]
+		if !pathWithin(cleanRoot, entry.mountPoint) {
+			continue
+		}
+		if len(entry.mountPoint) >= bestLen {
+			bestLen = len(entry.mountPoint)
+			containing = entry
+		}
+	}
+	if containing == nil {
+		return nil, fmt.Errorf("no mount containing %s", cleanRoot)
+	}
+
+	relativeFromMount, err := filepath.Rel(containing.mountPoint, cleanRoot)
+	if err != nil {
+		return nil, fmt.Errorf("resolving %s within mount %s: %w", cleanRoot, containing.mountPoint, err)
+	}
+	fsRoot := containing.root
+	if relativeFromMount != "." {
+		fsRoot = filepath.Join(containing.root, relativeFromMount)
+	}
+	fsRootPrefix := strings.TrimSuffix(fsRoot, "/") + "/"
+
+	targetToSource := map[string]string{}
+	for _, entry := range entries {
+		if entry.device != containing.device {
+			continue
+		}
+		if !strings.HasPrefix(entry.root, fsRootPrefix) {
+			continue
+		}
+		relativePath := strings.TrimPrefix(entry.root, fsRootPrefix)
+		targetToSource[entry.mountPoint] = filepath.Join(cleanRoot, relativePath)
+	}
+	return targetToSource, nil
+}
+
+func pathWithin(path, parent string) bool {
+	if parent == "/" {
+		return strings.HasPrefix(path, "/")
+	}
+	return path == parent || strings.HasPrefix(path, parent+"/")
 }
 
 func parseOverlayLowerDirs(reader io.Reader) (map[string]struct{}, error) {
