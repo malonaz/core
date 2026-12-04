@@ -103,6 +103,9 @@ jobs:
       - name: Lint
         run: |
           plz build -p --download --include codegen //... < /dev/null
+          # buf lint reads the third-party protos from plz-out (tools/niwa/buf.yaml), which a runner
+          # pod starts without; --download, since a remote build of a wildcard downloads nothing.
+          plz build -p --download //third_party/proto/... < /dev/null
           plz lint < /dev/null
       # Most of `plz lint` is formatters in write mode (gofmt -w, buf format -w),
       # which rewrite the tree and exit 0. Without this, drift is silently
