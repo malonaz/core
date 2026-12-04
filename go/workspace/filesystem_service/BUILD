@@ -21,6 +21,7 @@ go_library(
         "delete_filesystem.go",
         "list_snapshots.go",
         "measure_filesystem.go",
+        "node.go",
         "nodes.go",
         "runtime.go",
         ":service.tmpl.go",

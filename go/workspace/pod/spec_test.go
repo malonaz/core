@@ -191,6 +191,135 @@ func TestSpec(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, noOrgPod.Spec.Volumes, 3)
 	})
+
+	t.Run("local node affinity", func(t *testing.T) {
+		secondRepo := "organizations/o/users/u/filesystems/repo-2"
+		thirdRepo := "organizations/o/users/u/filesystems/repo-3"
+		unplacedRepo := "organizations/o/users/u/filesystems/unplaced"
+
+		term := func(node string, weight int32) corev1.PreferredSchedulingTerm {
+			return corev1.PreferredSchedulingTerm{
+				Weight: weight,
+				Preference: corev1.NodeSelectorTerm{
+					MatchExpressions: []corev1.NodeSelectorRequirement{{
+						Key:      corev1.LabelHostname,
+						Operator: corev1.NodeSelectorOpIn,
+						Values:   []string{node},
+					}},
+				},
+			}
+		}
+		affinity := func(terms ...corev1.PreferredSchedulingTerm) *corev1.Affinity {
+			return &corev1.Affinity{
+				NodeAffinity: &corev1.NodeAffinity{
+					PreferredDuringSchedulingIgnoredDuringExecution: terms,
+				},
+			}
+		}
+
+		cases := []struct {
+			name        string
+			mounts      []*pb.Mount
+			filesystems map[string]*pb.Filesystem
+			expected    *corev1.Affinity
+		}{
+			{
+				name:     "no mounts",
+				expected: nil,
+			},
+			{
+				name:   "only SHARED mount never affects placement",
+				mounts: []*pb.Mount{{Filesystem: sharedFilesystem, Path: "/shared/me", Mode: pb.Mount_MODE_READ_WRITE}},
+				filesystems: map[string]*pb.Filesystem{
+					sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED, Node: "node-a"},
+				},
+				expected: nil,
+			},
+			{
+				name:   "unplaced LOCAL mount",
+				mounts: []*pb.Mount{{Filesystem: unplacedRepo, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE}},
+				filesystems: map[string]*pb.Filesystem{
+					unplacedRepo: {Name: unplacedRepo, Kind: pb.Filesystem_KIND_LOCAL},
+				},
+				expected: nil,
+			},
+			{
+				name: "one LOCAL mount alongside SHARED",
+				mounts: []*pb.Mount{
+					{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: sharedFilesystem, Path: "/shared/me", Mode: pb.Mount_MODE_READ_WRITE},
+				},
+				filesystems: map[string]*pb.Filesystem{
+					repoFilesystem:   {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED, Node: "node-b"},
+				},
+				expected: affinity(term("node-a", 100)),
+			},
+			{
+				name: "several LOCAL mounts on the same node deduplicate",
+				mounts: []*pb.Mount{
+					{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: secondRepo, Path: "/extra", Mode: pb.Mount_MODE_READ_ONLY},
+				},
+				filesystems: map[string]*pb.Filesystem{
+					repoFilesystem: {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					secondRepo:     {Name: secondRepo, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+				},
+				expected: affinity(term("node-a", 100)),
+			},
+			{
+				name: "several LOCAL mounts on different nodes",
+				mounts: []*pb.Mount{
+					{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: secondRepo, Path: "/extra", Mode: pb.Mount_MODE_READ_ONLY},
+				},
+				filesystems: map[string]*pb.Filesystem{
+					repoFilesystem: {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					secondRepo:     {Name: secondRepo, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-b"},
+				},
+				expected: affinity(term("node-a", 100), term("node-b", 100)),
+			},
+			{
+				name: "several LOCAL mounts weight the node holding more copies higher",
+				mounts: []*pb.Mount{
+					{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: secondRepo, Path: "/second", Mode: pb.Mount_MODE_READ_ONLY},
+					{Filesystem: thirdRepo, Path: "/third", Mode: pb.Mount_MODE_READ_ONLY},
+					{Filesystem: unplacedRepo, Path: "/unplaced", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: sharedFilesystem, Path: "/shared/me", Mode: pb.Mount_MODE_READ_WRITE},
+				},
+				filesystems: map[string]*pb.Filesystem{
+					repoFilesystem:   {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					secondRepo:       {Name: secondRepo, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-b"},
+					thirdRepo:        {Name: thirdRepo, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					unplacedRepo:     {Name: unplacedRepo, Kind: pb.Filesystem_KIND_LOCAL},
+					sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED},
+				},
+				expected: affinity(term("node-a", 100), term("node-b", 50)),
+			},
+			{
+				name: "same LOCAL filesystem mounted twice counts once",
+				mounts: []*pb.Mount{
+					{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+					{Filesystem: repoFilesystem, Path: "/workspace-ro", Mode: pb.Mount_MODE_READ_ONLY},
+					{Filesystem: secondRepo, Path: "/second", Mode: pb.Mount_MODE_READ_ONLY},
+				},
+				filesystems: map[string]*pb.Filesystem{
+					repoFilesystem: {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"},
+					secondRepo:     {Name: secondRepo, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-b"},
+				},
+				expected: affinity(term("node-a", 100), term("node-b", 100)),
+			},
+		}
+		for _, testCase := range cases {
+			t.Run(testCase.name, func(t *testing.T) {
+				workspace := &pb.Workspace{Name: testWorkspaceName, Mounts: testCase.mounts}
+				workspacePod, err := Spec(testConfig(), workspace, testCase.filesystems)
+				require.NoError(t, err)
+				require.Equal(t, testCase.expected, workspacePod.Spec.Affinity)
+			})
+		}
+	})
 }
 
 func TestClientOpts(t *testing.T) {

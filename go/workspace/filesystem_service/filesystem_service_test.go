@@ -358,6 +358,7 @@ func TestRunCreateSnapshot(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, snapshot.GetName(), stored.GetLatestSnapshot())
 		require.Equal(t, int64(4096), stored.GetUsedBytes())
+		require.Equal(t, "node-a", stored.GetNode())
 
 		// A retry of the job returns its first attempt's snapshot.
 		retried, err := service.RunCreateSnapshot(jobContext(job), createSnapshotRequest)
@@ -365,11 +366,14 @@ func TestRunCreateSnapshot(t *testing.T) {
 		grpcrequire.Equal(t, snapshot, retried)
 	})
 
-	t.Run("no running writer: empty, without the agent", func(t *testing.T) {
+	t.Run("no running writer: empty, without the agent, keeps last node", func(t *testing.T) {
 		service, nodes, user := newTestService(t)
 		filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+		setFilesystemNodeRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: filesystem, Node: "node-a"}
+		_, err := service.SetFilesystemNode(context.Background(), setFilesystemNodeRequest)
+		require.NoError(t, err)
 		workspace := createWorkspace(t, service, user, "w1", pb.Workspace_STATE_STOPPED, "")
-		_, err := attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
+		_, err = attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
 		require.NoError(t, err)
 
 		createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{Parent: filesystem, Snapshot: &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_IDLE}}
@@ -377,6 +381,10 @@ func TestRunCreateSnapshot(t *testing.T) {
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &pb.Snapshot{Name: snapshot.GetName(), CreateTime: snapshot.GetCreateTime(), Trigger: pb.Snapshot_TRIGGER_IDLE}, snapshot)
 		require.Empty(t, nodes.nodes)
+		getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: filesystem}
+		stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+		require.NoError(t, err)
+		require.Equal(t, "node-a", stored.GetNode())
 	})
 
 	t.Run("SHARED has no snapshots", func(t *testing.T) {
@@ -582,5 +590,65 @@ func TestMeasureFilesystem(t *testing.T) {
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: user + "/filesystems/missing", Node: "node-a"}
 	_, err = service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
+	grpcrequire.Error(t, codes.NotFound, err)
+}
+
+func TestSetFilesystemNode(t *testing.T) {
+	service, _, user := newTestService(t)
+	repo := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+	shared := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED)
+	expectedFilesystem := func(actual *pb.Filesystem, node string) *pb.Filesystem {
+		return &pb.Filesystem{
+			Name:       repo.GetName(),
+			CreateTime: repo.GetCreateTime(),
+			UpdateTime: actual.GetUpdateTime(),
+			Etag:       actual.GetEtag(),
+			Kind:       pb.Filesystem_KIND_LOCAL,
+			Node:       node,
+		}
+	}
+
+	// Record initial placement.
+	setNodeRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: repo.GetName(), Node: "node-a"}
+	placed, err := service.SetFilesystemNode(context.Background(), setNodeRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expectedFilesystem(placed, "node-a"), placed)
+	getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: repo.GetName()}
+	stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, placed, stored)
+
+	// Setting the same node again writes nothing.
+	unchanged, err := service.SetFilesystemNode(context.Background(), setNodeRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, placed, unchanged)
+
+	// Move to another node.
+	moveRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: repo.GetName(), Node: "node-b"}
+	moved, err := service.SetFilesystemNode(context.Background(), moveRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expectedFilesystem(moved, "node-b"), moved)
+
+	// Evicting a stale copy on node-a does not clear node-b.
+	staleEvictRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: repo.GetName(), Node: "", CurrentNode: "node-a"}
+	kept, err := service.SetFilesystemNode(context.Background(), staleEvictRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, moved, kept)
+
+	// Evicting the copy on node-b clears the node.
+	evictRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: repo.GetName(), Node: "", CurrentNode: "node-b"}
+	evicted, err := service.SetFilesystemNode(context.Background(), evictRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expectedFilesystem(evicted, ""), evicted)
+	stored, err = service.GetFilesystem(context.Background(), getFilesystemRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, evicted, stored)
+
+	// SHARED and missing filesystems are refused.
+	sharedRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: shared.GetName(), Node: "node-a"}
+	_, err = service.SetFilesystemNode(context.Background(), sharedRequest)
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	missingRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: user + "/filesystems/missing", Node: "node-a"}
+	_, err = service.SetFilesystemNode(context.Background(), missingRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }

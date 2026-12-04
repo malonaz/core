@@ -86,6 +86,10 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 		changed := filesystem.GetLatestSnapshot() != snapshot.GetName() || filesystem.GetUsedBytes() != snapshot.GetUsedBytes()
 		filesystem.LatestSnapshot = snapshot.GetName()
 		filesystem.UsedBytes = snapshot.GetUsedBytes()
+		if node != "" && filesystem.GetNode() != node {
+			filesystem.Node = node
+			changed = true
+		}
 		// Rows from before the ceiling get it.
 		if s.opts.LocalQuotaBytes > 0 && (filesystem.GetQuotaBytes() == 0 || filesystem.GetQuotaBytes() > s.opts.LocalQuotaBytes) {
 			filesystem.QuotaBytes = s.opts.LocalQuotaBytes
@@ -93,7 +97,7 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 		}
 		return changed, nil
 	}
-	if _, err := s.updateFilesystem(ctx, request.GetParent(), setLatestSnapshot, "latest_snapshot", "used_bytes", "quota_bytes"); err != nil {
+	if _, err := s.updateFilesystem(ctx, request.GetParent(), setLatestSnapshot, "latest_snapshot", "used_bytes", "quota_bytes", "node"); err != nil {
 		return nil, err
 	}
 	return snapshot, nil

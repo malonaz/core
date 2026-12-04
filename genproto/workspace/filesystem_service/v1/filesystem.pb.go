@@ -783,6 +783,104 @@ func (b0 MeasureFilesystemRequest_builder) Build() *MeasureFilesystemRequest {
 	return m0
 }
 
+// Request message for FilesystemService.SetFilesystemNode.
+type SetFilesystemNodeRequest struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The LOCAL filesystem whose node to record.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The node holding the filesystem's latest copy; empty clears it.
+	Node string `protobuf:"bytes,2,opt,name=node,proto3" json:"node,omitempty"`
+	// If set, the update applies only when the filesystem's current node matches
+	// this value, so clearing an evicted copy on one node never clears a newer
+	// copy placed on another.
+	CurrentNode   string `protobuf:"bytes,3,opt,name=current_node,json=currentNode,proto3" json:"current_node,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetFilesystemNodeRequest) Reset() {
+	*x = SetFilesystemNodeRequest{}
+	mi := &file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetFilesystemNodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetFilesystemNodeRequest) ProtoMessage() {}
+
+func (x *SetFilesystemNodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SetFilesystemNodeRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SetFilesystemNodeRequest) GetNode() string {
+	if x != nil {
+		return x.Node
+	}
+	return ""
+}
+
+func (x *SetFilesystemNodeRequest) GetCurrentNode() string {
+	if x != nil {
+		return x.CurrentNode
+	}
+	return ""
+}
+
+func (x *SetFilesystemNodeRequest) SetName(v string) {
+	x.Name = v
+}
+
+func (x *SetFilesystemNodeRequest) SetNode(v string) {
+	x.Node = v
+}
+
+func (x *SetFilesystemNodeRequest) SetCurrentNode(v string) {
+	x.CurrentNode = v
+}
+
+type SetFilesystemNodeRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The LOCAL filesystem whose node to record.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+	Name string
+	// The node holding the filesystem's latest copy; empty clears it.
+	Node string
+	// If set, the update applies only when the filesystem's current node matches
+	// this value, so clearing an evicted copy on one node never clears a newer
+	// copy placed on another.
+	CurrentNode string
+}
+
+func (b0 SetFilesystemNodeRequest_builder) Build() *SetFilesystemNodeRequest {
+	m0 := &SetFilesystemNodeRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Name = b.Name
+	x.Node = b.Node
+	x.CurrentNode = b.CurrentNode
+	return m0
+}
+
 var File_malonaz_workspace_filesystem_service_v1_filesystem_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc = "" +
@@ -836,9 +934,14 @@ const file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc = ""
 	"\x18MeasureFilesystemRequest\x12B\n" +
 	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
 	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\x04name\x12\x1d\n" +
-	"\x04node\x18\x02 \x01(\tB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x04nodeBBZ@github.com/malonaz/core/genproto/workspace/filesystem_service/v1b\x06proto3"
+	"\x04node\x18\x02 \x01(\tB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x04node\"\x95\x01\n" +
+	"\x18SetFilesystemNodeRequest\x12B\n" +
+	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
+	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\x04name\x12\x12\n" +
+	"\x04node\x18\x02 \x01(\tR\x04node\x12!\n" +
+	"\fcurrent_node\x18\x03 \x01(\tR\vcurrentNodeBBZ@github.com/malonaz/core/genproto/workspace/filesystem_service/v1b\x06proto3"
 
-var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_goTypes = []any{
 	(*CreateFilesystemRequest)(nil),  // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest
 	(*GetFilesystemRequest)(nil),     // 1: malonaz.workspace.filesystem_service.v1.GetFilesystemRequest
@@ -848,18 +951,19 @@ var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_goTypes = []an
 	(*AttachFilesystemRequest)(nil),  // 5: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest
 	(*DetachFilesystemRequest)(nil),  // 6: malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest
 	(*MeasureFilesystemRequest)(nil), // 7: malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
-	(*v1.Filesystem)(nil),            // 8: malonaz.workspace.v1.Filesystem
-	(v1.Mount_Mode)(0),               // 9: malonaz.workspace.v1.Mount.Mode
+	(*SetFilesystemNodeRequest)(nil), // 8: malonaz.workspace.filesystem_service.v1.SetFilesystemNodeRequest
+	(*v1.Filesystem)(nil),            // 9: malonaz.workspace.v1.Filesystem
+	(v1.Mount_Mode)(0),               // 10: malonaz.workspace.v1.Mount.Mode
 }
 var file_malonaz_workspace_filesystem_service_v1_filesystem_proto_depIdxs = []int32{
-	8, // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest.filesystem:type_name -> malonaz.workspace.v1.Filesystem
-	8, // 1: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse.filesystems:type_name -> malonaz.workspace.v1.Filesystem
-	9, // 2: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest.mode:type_name -> malonaz.workspace.v1.Mount.Mode
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	9,  // 0: malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest.filesystem:type_name -> malonaz.workspace.v1.Filesystem
+	9,  // 1: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse.filesystems:type_name -> malonaz.workspace.v1.Filesystem
+	10, // 2: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest.mode:type_name -> malonaz.workspace.v1.Mount.Mode
+	3,  // [3:3] is the sub-list for method output_type
+	3,  // [3:3] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_filesystem_service_v1_filesystem_proto_init() }
@@ -873,7 +977,7 @@ func file_malonaz_workspace_filesystem_service_v1_filesystem_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc), len(file_malonaz_workspace_filesystem_service_v1_filesystem_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

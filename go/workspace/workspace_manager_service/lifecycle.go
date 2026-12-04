@@ -2,6 +2,7 @@ package workspace_manager_service
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
@@ -86,6 +87,8 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 	if ready, err = s.pods.Touch(ctx, ready, now); err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
+
+	s.recordFilesystemNodes(ctx, workspace, ready.Spec.NodeName, filesystemNameToFilesystem)
 
 	running := &pb.Workspace{LastActiveTime: timestamppb.New(now)}
 	pod.RecordStart(running, ready)
@@ -253,4 +256,32 @@ func (s *Service) getFilesystem(ctx context.Context, name string) (*pb.Filesyste
 // isTerminating reports whether a pod is being deleted.
 func isTerminating(workspacePod *corev1.Pod) bool {
 	return workspacePod.DeletionTimestamp != nil
+}
+
+// recordFilesystemNodes records the node holding each LOCAL mount's copy so later starts prefer
+// it. Best effort: placement is a preference, and the next snapshot records the writer's node too.
+func (s *Service) recordFilesystemNodes(ctx context.Context, workspace *pb.Workspace, node string, filesystemNameToFilesystem map[string]*pb.Filesystem) {
+	if node == "" {
+		return
+	}
+	for _, mount := range workspace.GetMounts() {
+		filesystem := filesystemNameToFilesystem[mount.GetFilesystem()]
+		if filesystem.GetKind() != pb.Filesystem_KIND_LOCAL || filesystem.GetNode() == node {
+			continue
+		}
+		hasWriter := slices.ContainsFunc(filesystem.GetAttachments(), func(attachment *pb.Attachment) bool {
+			return attachment.GetMode() == pb.Mount_MODE_READ_WRITE
+		})
+		// A read-only mount never moves a filesystem away from a node that already holds it or a writer.
+		if mount.GetMode() != pb.Mount_MODE_READ_WRITE && (filesystem.GetNode() != "" || hasWriter) {
+			continue
+		}
+		setFilesystemNodeRequest := &filesystemservicepb.SetFilesystemNodeRequest{
+			Name: filesystem.GetName(),
+			Node: node,
+		}
+		if _, err := s.filesystemServiceClient.SetFilesystemNode(ctx, setFilesystemNodeRequest); err != nil {
+			s.log.WarnContext(ctx, "recording filesystem node", "workspace", workspace.GetName(), "filesystem", filesystem.GetName(), "node", node, "error", err)
+		}
+	}
 }

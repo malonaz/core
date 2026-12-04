@@ -81,6 +81,8 @@ type fakeFilesystems struct {
 	snapshots   []*filesystemservicepb.CreateSnapshotRequest
 	measures    []*filesystemservicepb.MeasureFilesystemRequest
 	measureErr  error
+	setNodes    []*filesystemservicepb.SetFilesystemNodeRequest
+	setNodeErr  error
 }
 
 func (f *fakeFilesystems) AttachFilesystem(ctx context.Context, request *filesystemservicepb.AttachFilesystemRequest, _ ...grpc.CallOption) (*pb.Filesystem, error) {
@@ -159,6 +161,24 @@ func (f *fakeFilesystems) MeasureFilesystem(ctx context.Context, request *filesy
 	return f.filesystems[request.GetName()], nil
 }
 
+// SetFilesystemNode records the call, updates the filesystem's node, and fails with setNodeErr.
+func (f *fakeFilesystems) SetFilesystemNode(ctx context.Context, request *filesystemservicepb.SetFilesystemNodeRequest, _ ...grpc.CallOption) (*pb.Filesystem, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.setNodes = append(f.setNodes, request)
+	if f.setNodeErr != nil {
+		return nil, f.setNodeErr
+	}
+	filesystem, ok := f.filesystems[request.GetName()]
+	if !ok {
+		return nil, status.Errorf(codes.NotFound, "filesystem does not exist").Err()
+	}
+	if request.GetCurrentNode() == "" || filesystem.GetNode() == request.GetCurrentNode() {
+		filesystem.Node = request.GetNode()
+	}
+	return filesystem, nil
+}
+
 // CreateSnapshot returns a done operation.
 func (f *fakeFilesystems) CreateSnapshot(ctx context.Context, request *filesystemservicepb.CreateSnapshotRequest, _ ...grpc.CallOption) (*longrunningpb.Operation, error) {
 	f.mutex.Lock()
@@ -216,9 +236,27 @@ type testEnvironment struct {
 	filesystems *fakeFilesystems
 	scheduler   *fakeScheduler
 	secrets     *fakeSecrets
+	kubeletNode *syncNode
 	user        string
 	repo        string
 	shared      string
+}
+
+type syncNode struct {
+	mutex sync.Mutex
+	name  string
+}
+
+func (n *syncNode) get() string {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	return n.name
+}
+
+func (n *syncNode) set(name string) {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	n.name = name
 }
 
 // newTestEnvironment returns a service over the test database and fakes, with a LOCAL repo and a
@@ -252,32 +290,34 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 	secrets := &fakeSecrets{}
 	service.pods = pod.NewPods(clientset, testNamespace)
 	service.dialSecrets = secrets.dial
-	runKubelet(t, clientset)
+	kubeletNode := &syncNode{name: testNode}
+	runKubelet(t, clientset, kubeletNode)
 	return &testEnvironment{
 		service:     service,
 		clientset:   clientset,
 		filesystems: filesystems,
 		scheduler:   scheduler,
 		secrets:     secrets,
+		kubeletNode: kubeletNode,
 		user:        user,
 		repo:        repo,
 		shared:      shared,
 	}
 }
 
-// runKubelet schedules every pod created on testNode and marks it ready.
-func runKubelet(t *testing.T, clientset *fake.Clientset) {
+// runKubelet schedules every pod created on kubeletNode and marks it ready.
+func runKubelet(t *testing.T, clientset *fake.Clientset, kubeletNode *syncNode) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	pods := clientset.CoreV1().Pods(testNamespace)
 	watcher, err := pods.Watch(ctx, metav1.ListOptions{})
 	require.NoError(t, err)
-	go scheduleAndReady(ctx, pods, watcher)
+	go scheduleAndReady(ctx, pods, watcher, kubeletNode)
 }
 
-// scheduleAndReady puts every pod the watcher sees added on testNode, running and ready.
-func scheduleAndReady(ctx context.Context, pods corev1client.PodInterface, watcher watch.Interface) {
+// scheduleAndReady puts every pod the watcher sees added on kubeletNode, running and ready.
+func scheduleAndReady(ctx context.Context, pods corev1client.PodInterface, watcher watch.Interface, kubeletNode *syncNode) {
 	defer watcher.Stop()
 	for event := range watcher.ResultChan() {
 		created, ok := event.Object.(*corev1.Pod)
@@ -285,7 +325,7 @@ func scheduleAndReady(ctx context.Context, pods corev1client.PodInterface, watch
 			continue
 		}
 		created = created.DeepCopy()
-		created.Spec.NodeName = testNode
+		created.Spec.NodeName = kubeletNode.get()
 		scheduled, err := pods.Update(ctx, created, metav1.UpdateOptions{})
 		if err != nil {
 			continue
@@ -952,4 +992,104 @@ func TestCacheMountOpts(t *testing.T) {
 			require.Error(t, err)
 		}
 	})
+}
+
+func TestRunStartWorkspaceLocalNodePlacement(t *testing.T) {
+	environment := newTestEnvironment(t)
+	created, err := environment.createWorkspace(t, "w1")
+	require.NoError(t, err)
+	name := created.GetName()
+	podName := pod.Name(name)
+
+	expectedAffinity := func(node string) *corev1.Affinity {
+		return &corev1.Affinity{
+			NodeAffinity: &corev1.NodeAffinity{
+				PreferredDuringSchedulingIgnoredDuringExecution: []corev1.PreferredSchedulingTerm{{
+					Weight: 100,
+					Preference: corev1.NodeSelectorTerm{
+						MatchExpressions: []corev1.NodeSelectorRequirement{{
+							Key:      corev1.LabelHostname,
+							Operator: corev1.NodeSelectorOpIn,
+							Values:   []string{node},
+						}},
+					},
+				}},
+			},
+		}
+	}
+
+	// First start: unplaced LOCAL mount has no affinity, then records the node it landed on.
+	environment.startWorkspace(t, name)
+	firstPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(context.Background(), podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Nil(t, firstPod.Spec.Affinity)
+	requireProtosEqual(t, []*filesystemservicepb.SetFilesystemNodeRequest{
+		{Name: environment.repo, Node: testNode},
+	}, environment.filesystems.setNodes)
+
+	// Stop and resume on the same node: the pod prefers node-a and skips a redundant update.
+	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: name}
+	_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop-1"), stopWorkspaceRequest)
+	require.NoError(t, err)
+	environment.startWorkspace(t, name)
+	resumedPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(context.Background(), podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, expectedAffinity(testNode), resumedPod.Spec.Affinity)
+	require.Len(t, environment.filesystems.setNodes, 1)
+
+	// Stop and fall through to node-b: the pod preferred node-a, landed on node-b, and records node-b.
+	_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop-2"), stopWorkspaceRequest)
+	require.NoError(t, err)
+	environment.kubeletNode.set("node-b")
+	environment.startWorkspace(t, name)
+	movedPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(context.Background(), podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, expectedAffinity(testNode), movedPod.Spec.Affinity)
+	requireProtosEqual(t, []*filesystemservicepb.SetFilesystemNodeRequest{
+		{Name: environment.repo, Node: testNode},
+		{Name: environment.repo, Node: "node-b"},
+	}, environment.filesystems.setNodes)
+
+	// Next resume prefers node-b; a failing SetFilesystemNode is logged without failing the start.
+	_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop-3"), stopWorkspaceRequest)
+	require.NoError(t, err)
+	environment.kubeletNode.set("node-c")
+	environment.filesystems.setNodeErr = status.Errorf(codes.Unavailable, "filesystem-manager down").Err()
+	running := environment.startWorkspace(t, name)
+	require.Equal(t, "node-c", running.GetNode())
+	fallbackPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(context.Background(), podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, expectedAffinity("node-b"), fallbackPod.Spec.Affinity)
+	require.Len(t, environment.filesystems.setNodes, 3)
+
+	// Read-only LOCAL mounts: never overwrite an existing placement or an attached writer, but
+	// record an unplaced writerless filesystem.
+	environment.filesystems.setNodeErr = nil
+	environment.filesystems.setNodes = nil
+	placedRO := environment.user + "/filesystems/placed-ro"
+	writerRO := environment.user + "/filesystems/writer-ro"
+	unplacedRO := environment.user + "/filesystems/unplaced-ro"
+	environment.filesystems.filesystems[placedRO] = &pb.Filesystem{Name: placedRO, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"}
+	environment.filesystems.filesystems[writerRO] = &pb.Filesystem{
+		Name:        writerRO,
+		Kind:        pb.Filesystem_KIND_LOCAL,
+		Attachments: []*pb.Attachment{{Workspace: environment.user + "/workspaces/writer", Mode: pb.Mount_MODE_READ_WRITE}},
+	}
+	environment.filesystems.filesystems[unplacedRO] = &pb.Filesystem{Name: unplacedRO, Kind: pb.Filesystem_KIND_LOCAL}
+	createReadOnlyRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+		Parent:      environment.user,
+		WorkspaceId: "ro",
+		Workspace: &pb.Workspace{Mounts: []*pb.Mount{
+			{Filesystem: placedRO, Path: "/placed", Mode: pb.Mount_MODE_READ_ONLY},
+			{Filesystem: writerRO, Path: "/writer", Mode: pb.Mount_MODE_READ_ONLY},
+			{Filesystem: unplacedRO, Path: "/unplaced", Mode: pb.Mount_MODE_READ_ONLY},
+		}},
+	}
+	readOnlyWorkspace, err := environment.service.CreateWorkspace(context.Background(), createReadOnlyRequest)
+	require.NoError(t, err)
+	environment.kubeletNode.set("node-d")
+	environment.startWorkspace(t, readOnlyWorkspace.GetName())
+	requireProtosEqual(t, []*filesystemservicepb.SetFilesystemNodeRequest{
+		{Name: unplacedRO, Node: "node-d"},
+	}, environment.filesystems.setNodes)
 }

@@ -182,6 +182,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 			RuntimeClassName:             &runtimeClassName,
 			AutomountServiceAccountToken: &automountServiceAccountToken,
 			EnableServiceLinks:           &enableServiceLinks,
+			Affinity:                     localNodeAffinity(workspace.GetMounts(), filesystemNameToFilesystem),
 			Containers:                   containers,
 			Volumes:                      volumes,
 		},
@@ -226,4 +227,53 @@ func allowsCacheMounts(config *Config, workspaceName string) bool {
 		return false
 	}
 	return slices.Contains(config.CacheMountOrganizations, workspaceRn.OrganizationRn().String())
+}
+
+// localNodeAffinity prefers the nodes already holding the workspace's LOCAL mounts so resumes bind
+// the local copy instead of restoring from object storage. SHARED mounts never affect placement,
+// and the affinity is always preferred so a full node falls through to another node.
+func localNodeAffinity(mounts []*pb.Mount, filesystemNameToFilesystem map[string]*pb.Filesystem) *corev1.Affinity {
+	var nodes []string
+	nodeToCount := map[string]int{}
+	filesystemSet := map[string]struct{}{}
+	maxCount := 0
+	for _, mount := range mounts {
+		filesystemName := mount.GetFilesystem()
+		if _, seen := filesystemSet[filesystemName]; seen {
+			continue
+		}
+		filesystem := filesystemNameToFilesystem[filesystemName]
+		if filesystem.GetKind() != pb.Filesystem_KIND_LOCAL || filesystem.GetNode() == "" {
+			continue
+		}
+		filesystemSet[filesystemName] = struct{}{}
+		node := filesystem.GetNode()
+		if nodeToCount[node] == 0 {
+			nodes = append(nodes, node)
+		}
+		nodeToCount[node]++
+		maxCount = max(maxCount, nodeToCount[node])
+	}
+	if len(nodes) == 0 {
+		return nil
+	}
+	terms := make([]corev1.PreferredSchedulingTerm, 0, len(nodes))
+	for _, node := range nodes {
+		weight := max(int32(100*nodeToCount[node]/maxCount), 1)
+		terms = append(terms, corev1.PreferredSchedulingTerm{
+			Weight: weight,
+			Preference: corev1.NodeSelectorTerm{
+				MatchExpressions: []corev1.NodeSelectorRequirement{{
+					Key:      corev1.LabelHostname,
+					Operator: corev1.NodeSelectorOpIn,
+					Values:   []string{node},
+				}},
+			},
+		})
+	}
+	return &corev1.Affinity{
+		NodeAffinity: &corev1.NodeAffinity{
+			PreferredDuringSchedulingIgnoredDuringExecution: terms,
+		},
+	}
 }

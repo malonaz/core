@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/v1/filesystem.proto.
  */
 export const file_malonaz_workspace_v1_filesystem: GenFile = /*@__PURE__*/
-  fileDesc("CiVtYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlc3lzdGVtLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSKWBwoKRmlsZXN5c3RlbRIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSNAoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSDAoEZXRhZxgEIAEoCRLSAQoGbGFiZWxzGAUgAygLMiwubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARJCCgRraW5kGAYgASgOMiUubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbS5LaW5kQg3gQQW6SAeCAQQQASAAEhwKC3F1b3RhX2J5dGVzGAcgASgDQge6SAQiAigAEhcKCnVzZWRfYnl0ZXMYCCABKANCA+BBAxJACgthdHRhY2htZW50cxgJIAMoCzIgLm1hbG9uYXoud29ya3NwYWNlLnYxLkF0dGFjaG1lbnRCCeBBA7rqDwIQARI/Cg9sYXRlc3Rfc25hcHNob3QYCiABKAlCJuBBA/pBIAoed29ya3NwYWNlLm1hbG9uYXouY29tL1NuYXBzaG90Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoES2luZBIUChBLSU5EX1VOU1BFQ0lGSUVEEAASDgoKS0lORF9MT0NBTBABEg8KC0tJTkRfU0hBUkVEEAI6uQHqQX8KIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtEkJvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3VzZXJzL3t1c2VyfS9maWxlc3lzdGVtcy97ZmlsZXN5c3RlbX0qC2ZpbGVzeXN0ZW1zMgpmaWxlc3lzdGVt0qYECwoJd29ya3NwYWNlgvYsJDVjM2MwZDEyLWQ2Y2ItNGNjNi05N2Q5LWU0YTNkOTMwZjU0ZCKHAQoKQXR0YWNobWVudBI9Cgl3b3Jrc3BhY2UYASABKAlCKvpBIQofd29ya3NwYWNlLm1hbG9uYXouY29tL1dvcmtzcGFjZbpIA8gBARI6CgRtb2RlGAIgASgOMiAubWFsb25hei53b3Jrc3BhY2UudjEuTW91bnQuTW9kZUIKukgHggEEEAEgAEIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_workspace_v1_workspace]);
+  fileDesc("CiVtYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlc3lzdGVtLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSKpBwoKRmlsZXN5c3RlbRIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSNAoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSDAoEZXRhZxgEIAEoCRLSAQoGbGFiZWxzGAUgAygLMiwubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARJCCgRraW5kGAYgASgOMiUubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZXN5c3RlbS5LaW5kQg3gQQW6SAeCAQQQASAAEhwKC3F1b3RhX2J5dGVzGAcgASgDQge6SAQiAigAEhcKCnVzZWRfYnl0ZXMYCCABKANCA+BBAxJACgthdHRhY2htZW50cxgJIAMoCzIgLm1hbG9uYXoud29ya3NwYWNlLnYxLkF0dGFjaG1lbnRCCeBBA7rqDwIQARI/Cg9sYXRlc3Rfc25hcHNob3QYCiABKAlCJuBBA/pBIAoed29ya3NwYWNlLm1hbG9uYXouY29tL1NuYXBzaG90EhEKBG5vZGUYCyABKAlCA+BBAxotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIj0KBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEg4KCktJTkRfTE9DQUwQARIPCgtLSU5EX1NIQVJFRBACOrkB6kF/CiB3b3Jrc3BhY2UubWFsb25hei5jb20vRmlsZXN5c3RlbRJCb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS91c2Vycy97dXNlcn0vZmlsZXN5c3RlbXMve2ZpbGVzeXN0ZW19KgtmaWxlc3lzdGVtczIKZmlsZXN5c3RlbdKmBAsKCXdvcmtzcGFjZYL2LCQ1YzNjMGQxMi1kNmNiLTRjYzYtOTdkOS1lNGEzZDkzMGY1NGQihwEKCkF0dGFjaG1lbnQSPQoJd29ya3NwYWNlGAEgASgJQir6QSEKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2W6SAPIAQESOgoEbW9kZRgCIAEoDjIgLm1hbG9uYXoud29ya3NwYWNlLnYxLk1vdW50Lk1vZGVCCrpIB4IBBBABIABCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_workspace_v1_workspace]);
 
 /**
  * A Filesystem is a directory tree workspaces mount: it owns the files and
@@ -107,6 +107,16 @@ export type Filesystem = Message<"malonaz.workspace.v1.Filesystem"> & {
    * @generated from field: string latest_snapshot = 10;
    */
   latestSnapshot: string;
+
+  /**
+   * The node holding a LOCAL filesystem's latest copy, so a workspace pod
+   * starting with it prefers that node instead of restoring from object storage.
+   * Empty for a SHARED filesystem, before a LOCAL one has been mounted, or once
+   * its copy is gone.
+   *
+   * @generated from field: string node = 11;
+   */
+  node: string;
 };
 
 /**
@@ -195,6 +205,16 @@ export type FilesystemValid = Message<"malonaz.workspace.v1.Filesystem"> & {
    * @generated from field: string latest_snapshot = 10;
    */
   latestSnapshot: string;
+
+  /**
+   * The node holding a LOCAL filesystem's latest copy, so a workspace pod
+   * starting with it prefers that node instead of restoring from object storage.
+   * Empty for a SHARED filesystem, before a LOCAL one has been mounted, or once
+   * its copy is gone.
+   *
+   * @generated from field: string node = 11;
+   */
+  node: string;
 };
 
 /**

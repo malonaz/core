@@ -31,7 +31,7 @@ var File_malonaz_workspace_filesystem_service_v1_filesystem_service_proto protor
 
 const file_malonaz_workspace_filesystem_service_v1_filesystem_service_proto_rawDesc = "" +
 	"\n" +
-	"@malonaz/workspace/filesystem_service/v1/filesystem_service.proto\x12'malonaz.workspace.filesystem_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#google/longrunning/operations.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a8malonaz/workspace/filesystem_service/v1/filesystem.proto\x1a6malonaz/workspace/filesystem_service/v1/snapshot.proto\x1a%malonaz/workspace/v1/filesystem.proto\x1a#malonaz/workspace/v1/snapshot.proto2\x89\x13\n" +
+	"@malonaz/workspace/filesystem_service/v1/filesystem_service.proto\x12'malonaz.workspace.filesystem_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#google/longrunning/operations.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a8malonaz/workspace/filesystem_service/v1/filesystem.proto\x1a6malonaz/workspace/filesystem_service/v1/snapshot.proto\x1a%malonaz/workspace/v1/filesystem.proto\x1a#malonaz/workspace/v1/snapshot.proto2\xd5\x14\n" +
 	"\x11FilesystemService\x12\xf6\x01\n" +
 	"\x10CreateFilesystem\x12@.malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest\x1a .malonaz.workspace.v1.Filesystem\"~\xdaA\x11parent,filesystem´-\"\n" +
 	" workspace.malonaz.com/Filesystem\x82\xd3\xe4\x93\x02>:\n" +
@@ -46,7 +46,8 @@ const file_malonaz_workspace_filesystem_service_v1_filesystem_service_proto_rawD
 	"\x03\b\xd8\x04\x10\x05\x82\xd3\xe4\x93\x022*0/v1/{name=organizations/*/users/*/filesystems/*}\x12\xcb\x01\n" +
 	"\x10AttachFilesystem\x12@.malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest\x1a .malonaz.workspace.v1.Filesystem\"S\xdaA\x0ename,workspace\x82\xd3\xe4\x93\x02<:\x01*\"7/v1/{name=organizations/*/users/*/filesystems/*}:attach\x12\xcb\x01\n" +
 	"\x10DetachFilesystem\x12@.malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest\x1a .malonaz.workspace.v1.Filesystem\"S\xdaA\x0ename,workspace\x82\xd3\xe4\x93\x02<:\x01*\"7/v1/{name=organizations/*/users/*/filesystems/*}:detach\x12\xc9\x01\n" +
-	"\x11MeasureFilesystem\x12A.malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest\x1a .malonaz.workspace.v1.Filesystem\"O\xdaA\tname,node\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/{name=organizations/*/users/*/filesystems/*}:measure\x12\xa9\x02\n" +
+	"\x11MeasureFilesystem\x12A.malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest\x1a .malonaz.workspace.v1.Filesystem\"O\xdaA\tname,node\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/{name=organizations/*/users/*/filesystems/*}:measure\x12\xc9\x01\n" +
+	"\x11SetFilesystemNode\x12A.malonaz.workspace.filesystem_service.v1.SetFilesystemNodeRequest\x1a .malonaz.workspace.v1.Filesystem\"O\xdaA\tname,node\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/{name=organizations/*/users/*/filesystems/*}:setNode\x12\xa9\x02\n" +
 	"\x0eCreateSnapshot\x12>.malonaz.workspace.filesystem_service.v1.CreateSnapshotRequest\x1a\x1d.google.longrunning.Operation\"\xb7\x01\xcaAG\n" +
 	"\x1dmalonaz.workspace.v1.Snapshot\x12&malonaz.workspace.v1.OperationMetadata\xdaA\x0fparent,snapshot\xc2\xcf$\t\n" +
 	"\a\n" +
@@ -64,14 +65,15 @@ var file_malonaz_workspace_filesystem_service_v1_filesystem_service_proto_goType
 	(*AttachFilesystemRequest)(nil),  // 4: malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest
 	(*DetachFilesystemRequest)(nil),  // 5: malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest
 	(*MeasureFilesystemRequest)(nil), // 6: malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
-	(*CreateSnapshotRequest)(nil),    // 7: malonaz.workspace.filesystem_service.v1.CreateSnapshotRequest
-	(*GetSnapshotRequest)(nil),       // 8: malonaz.workspace.filesystem_service.v1.GetSnapshotRequest
-	(*ListSnapshotsRequest)(nil),     // 9: malonaz.workspace.filesystem_service.v1.ListSnapshotsRequest
-	(*v1.Filesystem)(nil),            // 10: malonaz.workspace.v1.Filesystem
-	(*ListFilesystemsResponse)(nil),  // 11: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
-	(*longrunningpb.Operation)(nil),  // 12: google.longrunning.Operation
-	(*v1.Snapshot)(nil),              // 13: malonaz.workspace.v1.Snapshot
-	(*ListSnapshotsResponse)(nil),    // 14: malonaz.workspace.filesystem_service.v1.ListSnapshotsResponse
+	(*SetFilesystemNodeRequest)(nil), // 7: malonaz.workspace.filesystem_service.v1.SetFilesystemNodeRequest
+	(*CreateSnapshotRequest)(nil),    // 8: malonaz.workspace.filesystem_service.v1.CreateSnapshotRequest
+	(*GetSnapshotRequest)(nil),       // 9: malonaz.workspace.filesystem_service.v1.GetSnapshotRequest
+	(*ListSnapshotsRequest)(nil),     // 10: malonaz.workspace.filesystem_service.v1.ListSnapshotsRequest
+	(*v1.Filesystem)(nil),            // 11: malonaz.workspace.v1.Filesystem
+	(*ListFilesystemsResponse)(nil),  // 12: malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
+	(*longrunningpb.Operation)(nil),  // 13: google.longrunning.Operation
+	(*v1.Snapshot)(nil),              // 14: malonaz.workspace.v1.Snapshot
+	(*ListSnapshotsResponse)(nil),    // 15: malonaz.workspace.filesystem_service.v1.ListSnapshotsResponse
 }
 var file_malonaz_workspace_filesystem_service_v1_filesystem_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateFilesystem:input_type -> malonaz.workspace.filesystem_service.v1.CreateFilesystemRequest
@@ -81,21 +83,23 @@ var file_malonaz_workspace_filesystem_service_v1_filesystem_service_proto_depIdx
 	4,  // 4: malonaz.workspace.filesystem_service.v1.FilesystemService.AttachFilesystem:input_type -> malonaz.workspace.filesystem_service.v1.AttachFilesystemRequest
 	5,  // 5: malonaz.workspace.filesystem_service.v1.FilesystemService.DetachFilesystem:input_type -> malonaz.workspace.filesystem_service.v1.DetachFilesystemRequest
 	6,  // 6: malonaz.workspace.filesystem_service.v1.FilesystemService.MeasureFilesystem:input_type -> malonaz.workspace.filesystem_service.v1.MeasureFilesystemRequest
-	7,  // 7: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateSnapshot:input_type -> malonaz.workspace.filesystem_service.v1.CreateSnapshotRequest
-	8,  // 8: malonaz.workspace.filesystem_service.v1.FilesystemService.GetSnapshot:input_type -> malonaz.workspace.filesystem_service.v1.GetSnapshotRequest
-	9,  // 9: malonaz.workspace.filesystem_service.v1.FilesystemService.ListSnapshots:input_type -> malonaz.workspace.filesystem_service.v1.ListSnapshotsRequest
-	10, // 10: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateFilesystem:output_type -> malonaz.workspace.v1.Filesystem
-	10, // 11: malonaz.workspace.filesystem_service.v1.FilesystemService.GetFilesystem:output_type -> malonaz.workspace.v1.Filesystem
-	11, // 12: malonaz.workspace.filesystem_service.v1.FilesystemService.ListFilesystems:output_type -> malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
-	12, // 13: malonaz.workspace.filesystem_service.v1.FilesystemService.DeleteFilesystem:output_type -> google.longrunning.Operation
-	10, // 14: malonaz.workspace.filesystem_service.v1.FilesystemService.AttachFilesystem:output_type -> malonaz.workspace.v1.Filesystem
-	10, // 15: malonaz.workspace.filesystem_service.v1.FilesystemService.DetachFilesystem:output_type -> malonaz.workspace.v1.Filesystem
-	10, // 16: malonaz.workspace.filesystem_service.v1.FilesystemService.MeasureFilesystem:output_type -> malonaz.workspace.v1.Filesystem
-	12, // 17: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateSnapshot:output_type -> google.longrunning.Operation
-	13, // 18: malonaz.workspace.filesystem_service.v1.FilesystemService.GetSnapshot:output_type -> malonaz.workspace.v1.Snapshot
-	14, // 19: malonaz.workspace.filesystem_service.v1.FilesystemService.ListSnapshots:output_type -> malonaz.workspace.filesystem_service.v1.ListSnapshotsResponse
-	10, // [10:20] is the sub-list for method output_type
-	0,  // [0:10] is the sub-list for method input_type
+	7,  // 7: malonaz.workspace.filesystem_service.v1.FilesystemService.SetFilesystemNode:input_type -> malonaz.workspace.filesystem_service.v1.SetFilesystemNodeRequest
+	8,  // 8: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateSnapshot:input_type -> malonaz.workspace.filesystem_service.v1.CreateSnapshotRequest
+	9,  // 9: malonaz.workspace.filesystem_service.v1.FilesystemService.GetSnapshot:input_type -> malonaz.workspace.filesystem_service.v1.GetSnapshotRequest
+	10, // 10: malonaz.workspace.filesystem_service.v1.FilesystemService.ListSnapshots:input_type -> malonaz.workspace.filesystem_service.v1.ListSnapshotsRequest
+	11, // 11: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateFilesystem:output_type -> malonaz.workspace.v1.Filesystem
+	11, // 12: malonaz.workspace.filesystem_service.v1.FilesystemService.GetFilesystem:output_type -> malonaz.workspace.v1.Filesystem
+	12, // 13: malonaz.workspace.filesystem_service.v1.FilesystemService.ListFilesystems:output_type -> malonaz.workspace.filesystem_service.v1.ListFilesystemsResponse
+	13, // 14: malonaz.workspace.filesystem_service.v1.FilesystemService.DeleteFilesystem:output_type -> google.longrunning.Operation
+	11, // 15: malonaz.workspace.filesystem_service.v1.FilesystemService.AttachFilesystem:output_type -> malonaz.workspace.v1.Filesystem
+	11, // 16: malonaz.workspace.filesystem_service.v1.FilesystemService.DetachFilesystem:output_type -> malonaz.workspace.v1.Filesystem
+	11, // 17: malonaz.workspace.filesystem_service.v1.FilesystemService.MeasureFilesystem:output_type -> malonaz.workspace.v1.Filesystem
+	11, // 18: malonaz.workspace.filesystem_service.v1.FilesystemService.SetFilesystemNode:output_type -> malonaz.workspace.v1.Filesystem
+	13, // 19: malonaz.workspace.filesystem_service.v1.FilesystemService.CreateSnapshot:output_type -> google.longrunning.Operation
+	14, // 20: malonaz.workspace.filesystem_service.v1.FilesystemService.GetSnapshot:output_type -> malonaz.workspace.v1.Snapshot
+	15, // 21: malonaz.workspace.filesystem_service.v1.FilesystemService.ListSnapshots:output_type -> malonaz.workspace.filesystem_service.v1.ListSnapshotsResponse
+	11, // [11:22] is the sub-list for method output_type
+	0,  // [0:11] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

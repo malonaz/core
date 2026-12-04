@@ -28,6 +28,7 @@ const (
 	FilesystemService_AttachFilesystem_FullMethodName  = "/malonaz.workspace.filesystem_service.v1.FilesystemService/AttachFilesystem"
 	FilesystemService_DetachFilesystem_FullMethodName  = "/malonaz.workspace.filesystem_service.v1.FilesystemService/DetachFilesystem"
 	FilesystemService_MeasureFilesystem_FullMethodName = "/malonaz.workspace.filesystem_service.v1.FilesystemService/MeasureFilesystem"
+	FilesystemService_SetFilesystemNode_FullMethodName = "/malonaz.workspace.filesystem_service.v1.FilesystemService/SetFilesystemNode"
 	FilesystemService_CreateSnapshot_FullMethodName    = "/malonaz.workspace.filesystem_service.v1.FilesystemService/CreateSnapshot"
 	FilesystemService_GetSnapshot_FullMethodName       = "/malonaz.workspace.filesystem_service.v1.FilesystemService/GetSnapshot"
 	FilesystemService_ListSnapshots_FullMethodName     = "/malonaz.workspace.filesystem_service.v1.FilesystemService/ListSnapshots"
@@ -109,6 +110,13 @@ type FilesystemServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	MeasureFilesystem(ctx context.Context, in *MeasureFilesystemRequest, opts ...grpc.CallOption) (*v1.Filesystem, error)
+	// Record or clear the node holding a LOCAL filesystem's latest copy.
+	// Internal: WorkspaceManagerService calls it once a workspace pod starts on a
+	// node, and an agent calls it with an empty `node` and `current_node` set
+	// when evicting its copy. FAILED_PRECONDITION for a SHARED filesystem.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SetFilesystemNode(ctx context.Context, in *SetFilesystemNodeRequest, opts ...grpc.CallOption) (*v1.Filesystem, error)
 	// Snapshot a LOCAL filesystem now. A filesystem unchanged since its last
 	// snapshot records an empty one, so every turn maps to a snapshot.
 	// FAILED_PRECONDITION for a SHARED filesystem. Long-running: the snapshot
@@ -199,6 +207,16 @@ func (c *filesystemServiceClient) MeasureFilesystem(ctx context.Context, in *Mea
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Filesystem)
 	err := c.cc.Invoke(ctx, FilesystemService_MeasureFilesystem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *filesystemServiceClient) SetFilesystemNode(ctx context.Context, in *SetFilesystemNodeRequest, opts ...grpc.CallOption) (*v1.Filesystem, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Filesystem)
+	err := c.cc.Invoke(ctx, FilesystemService_SetFilesystemNode_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -311,6 +329,13 @@ type FilesystemServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	MeasureFilesystem(context.Context, *MeasureFilesystemRequest) (*v1.Filesystem, error)
+	// Record or clear the node holding a LOCAL filesystem's latest copy.
+	// Internal: WorkspaceManagerService calls it once a workspace pod starts on a
+	// node, and an agent calls it with an empty `node` and `current_node` set
+	// when evicting its copy. FAILED_PRECONDITION for a SHARED filesystem.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SetFilesystemNode(context.Context, *SetFilesystemNodeRequest) (*v1.Filesystem, error)
 	// Snapshot a LOCAL filesystem now. A filesystem unchanged since its last
 	// snapshot records an empty one, so every turn maps to a snapshot.
 	// FAILED_PRECONDITION for a SHARED filesystem. Long-running: the snapshot
@@ -356,6 +381,9 @@ func (UnimplementedFilesystemServiceServer) DetachFilesystem(context.Context, *D
 }
 func (UnimplementedFilesystemServiceServer) MeasureFilesystem(context.Context, *MeasureFilesystemRequest) (*v1.Filesystem, error) {
 	return nil, status.Error(codes.Unimplemented, "method MeasureFilesystem not implemented")
+}
+func (UnimplementedFilesystemServiceServer) SetFilesystemNode(context.Context, *SetFilesystemNodeRequest) (*v1.Filesystem, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetFilesystemNode not implemented")
 }
 func (UnimplementedFilesystemServiceServer) CreateSnapshot(context.Context, *CreateSnapshotRequest) (*longrunningpb.Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateSnapshot not implemented")
@@ -512,6 +540,24 @@ func _FilesystemService_MeasureFilesystem_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FilesystemService_SetFilesystemNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetFilesystemNodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FilesystemServiceServer).SetFilesystemNode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FilesystemService_SetFilesystemNode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FilesystemServiceServer).SetFilesystemNode(ctx, req.(*SetFilesystemNodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FilesystemService_CreateSnapshot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateSnapshotRequest)
 	if err := dec(in); err != nil {
@@ -600,6 +646,10 @@ var FilesystemService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MeasureFilesystem",
 			Handler:    _FilesystemService_MeasureFilesystem_Handler,
+		},
+		{
+			MethodName: "SetFilesystemNode",
+			Handler:    _FilesystemService_SetFilesystemNode_Handler,
 		},
 		{
 			MethodName: "CreateSnapshot",
