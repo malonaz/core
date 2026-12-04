@@ -117,17 +117,24 @@ genrule(
     visibility = ["PUBLIC"],
 )
 
+_GRPC_TOOLS_VERSION = "1.86.0"
+
+remote_file(
+    name = "grpc_tools_gem",
+    hashes = ["20c40373a2ec63354a295218f8042a19714fbbe539f0e69c91eb4615945c0e1f"],
+    url = f"https://rubygems.org/downloads/grpc-tools-{_GRPC_TOOLS_VERSION}.gem",
+)
+
+_GRPC_RUBY_PLATFORM = "x86_64-macos" if CONFIG.OS == "darwin" else "x86_64-linux"
+
 # Protoc ruby grpc plugin - referenced in .plzconfig.
+# Extracted from the pinned grpc-tools gem, which bundles the standalone C++ plugin binary.
 genrule(
     name = "protoc-gen-ruby-grpc",
+    srcs = [":grpc_tools_gem"],
     outs = ["protoc-gen-ruby-grpc"],
-    cmd = [
-        "GEM_HOME=$PWD/protoc-gen-ruby-grpc gem install grpc-tools --no-document",
-        "rm -rf protoc-gen-ruby-grpc/cache",
-    ],
-    # Installs from the host's gem, which the remote toolchain lacks: ci.yaml excludes it.
-    labels = ["ruby"],
-    output_is_complete = True,
+    binary = True,
+    cmd = f"tar -xOf $SRCS data.tar.gz | tar -xzOf - bin/{_GRPC_RUBY_PLATFORM}/grpc_ruby_plugin > $OUT && chmod +x $OUT",
     visibility = ["PUBLIC"],
 )
 

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gordonklaus/portaudio"
+	"github.com/gen2brain/malgo"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
@@ -64,10 +64,14 @@ func run() error {
 
 	client := aiservicepb.NewAiServiceClient(conn.Get())
 
-	if err := portaudio.Initialize(); err != nil {
-		return fmt.Errorf("initializing portaudio: %w", err)
+	audioContext, err := malgo.InitContext(nil, malgo.ContextConfig{}, nil)
+	if err != nil {
+		return fmt.Errorf("initializing audio context: %w", err)
 	}
-	defer portaudio.Terminate()
+	defer func() {
+		_ = audioContext.Uninit()
+		audioContext.Free()
+	}()
 
 	modelName := fmt.Sprintf("providers/%s/models/%s", *provider, *model)
 	stream, err := client.SpeechToTextStream(ctx)
@@ -75,7 +79,7 @@ func run() error {
 		return fmt.Errorf("creating stream: %w", err)
 	}
 
-	config := &aiservicepb.SpeechToTextStreamRequest{
+	configurationRequest := &aiservicepb.SpeechToTextStreamRequest{
 		Content: &aiservicepb.SpeechToTextStreamRequest_Configuration{
 			Configuration: &aiservicepb.SpeechToTextStreamConfiguration{
 				Model: modelName,
@@ -93,7 +97,7 @@ func run() error {
 		},
 	}
 
-	if err := stream.Send(config); err != nil {
+	if err := stream.Send(configurationRequest); err != nil {
 		return fmt.Errorf("sending config: %w", err)
 	}
 
@@ -117,35 +121,45 @@ func run() error {
 		}
 	}()
 
-	buffer := make([]int16, *chunkSize)
-	audioStream, err := portaudio.OpenDefaultStream(*channels, 0, float64(*sampleRate), len(buffer), buffer)
-	if err != nil {
-		return fmt.Errorf("opening audio stream: %w", err)
-	}
-	defer audioStream.Close()
+	audioChunkCh := make(chan []byte, 16)
+	deviceConfiguration := malgo.DefaultDeviceConfig(malgo.Capture)
+	deviceConfiguration.Capture.Format = malgo.FormatS16
+	deviceConfiguration.Capture.Channels = uint32(*channels)
+	deviceConfiguration.SampleRate = uint32(*sampleRate)
+	deviceConfiguration.PeriodSizeInFrames = uint32(*chunkSize)
+	deviceConfiguration.Alsa.NoMMap = 1
 
-	if err := audioStream.Start(); err != nil {
-		return fmt.Errorf("starting audio stream: %w", err)
+	captureCallbacks := malgo.DeviceCallbacks{
+		Data: func(_, input []byte, _ uint32) {
+			chunk := make([]byte, len(input))
+			copy(chunk, input)
+			select {
+			case audioChunkCh <- chunk:
+			default:
+			}
+		},
 	}
-	defer audioStream.Stop()
+	device, err := malgo.InitDevice(audioContext.Context, deviceConfiguration, captureCallbacks)
+	if err != nil {
+		return fmt.Errorf("initializing audio device: %w", err)
+	}
+	defer device.Uninit()
+
+	if err := device.Start(); err != nil {
+		return fmt.Errorf("starting audio device: %w", err)
+	}
+	defer func() {
+		_ = device.Stop()
+	}()
 
 	go func() {
 		for {
 			select {
 			case <-ctx.Done():
-				stream.CloseSend()
+				_ = stream.CloseSend()
 				errCh <- nil
 				return
-			default:
-				if err := audioStream.Read(); err != nil {
-					errCh <- fmt.Errorf("reading audio: %w", err)
-					return
-				}
-				data := make([]byte, len(buffer)*2)
-				for i, sample := range buffer {
-					data[i*2] = byte(sample)
-					data[i*2+1] = byte(sample >> 8)
-				}
+			case data := <-audioChunkCh:
 				speechToTextStreamRequest := &aiservicepb.SpeechToTextStreamRequest{
 					Content: &aiservicepb.SpeechToTextStreamRequest_AudioChunk{
 						AudioChunk: &audiopb.Chunk{

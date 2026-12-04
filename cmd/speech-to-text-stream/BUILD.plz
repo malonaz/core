@@ -1,8 +1,6 @@
 go_binary(
     name = "speech-to-text-stream",
     srcs = ["main.go"],
-    # Links the host's portaudio, which the remote toolchain lacks: ci.yaml excludes it.
-    labels = ["portaudio"],
     static = False,
     visibility = ["//..."],
     deps = [
@@ -10,7 +8,7 @@ go_binary(
         "//go/pbutil",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/audio/v1",
-        "//third_party/go:github.com__gordonklaus__portaudio",
+        "//third_party/go:github.com__gen2brain__malgo",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
     ],
 )

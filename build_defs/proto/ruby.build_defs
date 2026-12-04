@@ -46,9 +46,8 @@ def ruby_grpc_library(
     plugin_flags = [
         '--ruby_out="$OUT_DIR"',
         '--grpc_out="$OUT_DIR"',
-        '--plugin=protoc-gen-grpc="$TOOLS_GRPC_RUBY_PLUGIN/bin/grpc_tools_ruby_protoc_plugin"',
+        '--plugin=protoc-gen-grpc="$TOOLS_GRPC_RUBY_PLUGIN"',
     ]
-    pre_build_function = lambda rule: set_command(rule, 'export GEM_HOME="$TOOLS_GRPC_RUBY_PLUGIN" && ' + get_command(rule))
 
     return protoc_rule(
         name = name,
@@ -61,7 +60,6 @@ def ruby_grpc_library(
         test_only = test_only,
         root_dir = root_dir,
         deps = deps,
-        pre_build = pre_build_function,
         visibility = visibility,
     )
 
