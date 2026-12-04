@@ -22,7 +22,7 @@ import (
 const (
 	defaultTimeout = 120 * time.Second
 	// outputLimit caps the output returned, split between its head and tail.
-	outputLimit = 16 << 10
+	outputLimit = 64 << 10
 	// outputFileLimit caps the full output saved once it is truncated.
 	outputFileLimit = 64 << 20
 )
