@@ -5,6 +5,7 @@ filegroup(
         "annotations.proto",
         "definition.proto",
         "labels.proto",
+        "spend_limit.proto",
         "tool.proto",
     ],
     visibility = ["PUBLIC"],
@@ -17,6 +18,7 @@ proto_library(
         "annotations.proto",
         "definition.proto",
         "labels.proto",
+        "spend_limit.proto",
         "tool.proto",
     ],
     additional_context = {

@@ -33,6 +33,7 @@ type ComputeStatsRequest struct {
 	xxx_hidden_Name        string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_Interval    *interval.Interval     `protobuf:"bytes,2,opt,name=interval,proto3"`
 	xxx_hidden_Granularity v1.StatsGranularity    `protobuf:"varint,3,opt,name=granularity,proto3,enum=malonaz.ai.v1.StatsGranularity"`
+	xxx_hidden_View        v1.StatsView           `protobuf:"varint,4,opt,name=view,proto3,enum=malonaz.ai.v1.StatsView"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -83,6 +84,13 @@ func (x *ComputeStatsRequest) GetGranularity() v1.StatsGranularity {
 	return v1.StatsGranularity(0)
 }
 
+func (x *ComputeStatsRequest) GetView() v1.StatsView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.StatsView(0)
+}
+
 func (x *ComputeStatsRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -93,6 +101,10 @@ func (x *ComputeStatsRequest) SetInterval(v *interval.Interval) {
 
 func (x *ComputeStatsRequest) SetGranularity(v v1.StatsGranularity) {
 	x.xxx_hidden_Granularity = v
+}
+
+func (x *ComputeStatsRequest) SetView(v v1.StatsView) {
+	x.xxx_hidden_View = v
 }
 
 func (x *ComputeStatsRequest) HasInterval() bool {
@@ -119,6 +131,8 @@ type ComputeStatsRequest_builder struct {
 	Interval *interval.Interval
 	// The bucket granularity for time-series stats. Unset means totals only.
 	Granularity v1.StatsGranularity
+	// Controls how much detail is computed. Defaults to STATS_VIEW_FULL.
+	View v1.StatsView
 }
 
 func (b0 ComputeStatsRequest_builder) Build() *ComputeStatsRequest {
@@ -128,6 +142,7 @@ func (b0 ComputeStatsRequest_builder) Build() *ComputeStatsRequest {
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Interval = b.Interval
 	x.xxx_hidden_Granularity = b.Granularity
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -397,12 +412,13 @@ var File_malonaz_ai_ai_service_v1_stats_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_service_v1_stats_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\xd4\x01\n" +
+	"$malonaz/ai/ai_service/v1/stats.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a\x19malonaz/ai/v1/stats.proto\"\x8c\x02\n" +
 	"\x13ComputeStatsRequest\x12=\n" +
 	"\x04name\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\n" +
 	"\x1bai.malonaz.com/Organization\xbaH\x03\xc8\x01\x01R\x04name\x121\n" +
 	"\binterval\x18\x02 \x01(\v2\x15.google.type.IntervalR\binterval\x12K\n" +
-	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\"\xb8\x02\n" +
+	"\vgranularity\x18\x03 \x01(\x0e2\x1f.malonaz.ai.v1.StatsGranularityB\b\xbaH\x05\x82\x01\x02\x10\x01R\vgranularity\x126\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x18.malonaz.ai.v1.StatsViewB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04view\"\xb8\x02\n" +
 	"\x14ComputeStatsResponse\x121\n" +
 	"\binterval\x18\x01 \x01(\v2\x15.google.type.IntervalR\binterval\x12=\n" +
 	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x124\n" +
@@ -423,25 +439,27 @@ var file_malonaz_ai_ai_service_v1_stats_proto_goTypes = []any{
 	(*UserStats)(nil),             // 2: malonaz.ai.ai_service.v1.UserStats
 	(*interval.Interval)(nil),     // 3: google.type.Interval
 	(v1.StatsGranularity)(0),      // 4: malonaz.ai.v1.StatsGranularity
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
-	(*v1.StatsSnapshot)(nil),      // 6: malonaz.ai.v1.StatsSnapshot
-	(*v1.StatsBucket)(nil),        // 7: malonaz.ai.v1.StatsBucket
+	(v1.StatsView)(0),             // 5: malonaz.ai.v1.StatsView
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
+	(*v1.StatsSnapshot)(nil),      // 7: malonaz.ai.v1.StatsSnapshot
+	(*v1.StatsBucket)(nil),        // 8: malonaz.ai.v1.StatsBucket
 }
 var file_malonaz_ai_ai_service_v1_stats_proto_depIdxs = []int32{
-	3, // 0: malonaz.ai.ai_service.v1.ComputeStatsRequest.interval:type_name -> google.type.Interval
-	4, // 1: malonaz.ai.ai_service.v1.ComputeStatsRequest.granularity:type_name -> malonaz.ai.v1.StatsGranularity
-	3, // 2: malonaz.ai.ai_service.v1.ComputeStatsResponse.interval:type_name -> google.type.Interval
-	5, // 3: malonaz.ai.ai_service.v1.ComputeStatsResponse.compute_time:type_name -> google.protobuf.Timestamp
-	6, // 4: malonaz.ai.ai_service.v1.ComputeStatsResponse.totals:type_name -> malonaz.ai.v1.StatsSnapshot
-	7, // 5: malonaz.ai.ai_service.v1.ComputeStatsResponse.buckets:type_name -> malonaz.ai.v1.StatsBucket
-	2, // 6: malonaz.ai.ai_service.v1.ComputeStatsResponse.user_stats:type_name -> malonaz.ai.ai_service.v1.UserStats
-	6, // 7: malonaz.ai.ai_service.v1.UserStats.totals:type_name -> malonaz.ai.v1.StatsSnapshot
-	7, // 8: malonaz.ai.ai_service.v1.UserStats.buckets:type_name -> malonaz.ai.v1.StatsBucket
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	3,  // 0: malonaz.ai.ai_service.v1.ComputeStatsRequest.interval:type_name -> google.type.Interval
+	4,  // 1: malonaz.ai.ai_service.v1.ComputeStatsRequest.granularity:type_name -> malonaz.ai.v1.StatsGranularity
+	5,  // 2: malonaz.ai.ai_service.v1.ComputeStatsRequest.view:type_name -> malonaz.ai.v1.StatsView
+	3,  // 3: malonaz.ai.ai_service.v1.ComputeStatsResponse.interval:type_name -> google.type.Interval
+	6,  // 4: malonaz.ai.ai_service.v1.ComputeStatsResponse.compute_time:type_name -> google.protobuf.Timestamp
+	7,  // 5: malonaz.ai.ai_service.v1.ComputeStatsResponse.totals:type_name -> malonaz.ai.v1.StatsSnapshot
+	8,  // 6: malonaz.ai.ai_service.v1.ComputeStatsResponse.buckets:type_name -> malonaz.ai.v1.StatsBucket
+	2,  // 7: malonaz.ai.ai_service.v1.ComputeStatsResponse.user_stats:type_name -> malonaz.ai.ai_service.v1.UserStats
+	7,  // 8: malonaz.ai.ai_service.v1.UserStats.totals:type_name -> malonaz.ai.v1.StatsSnapshot
+	8,  // 9: malonaz.ai.ai_service.v1.UserStats.buckets:type_name -> malonaz.ai.v1.StatsBucket
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_ai_service_v1_stats_proto_init() }

@@ -187,3 +187,48 @@ func TestComputeStatsInvalidName(t *testing.T) {
 	_, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 }
+
+func TestComputeStatsPriceOnly(t *testing.T) {
+	t.Parallel()
+	userParent := newUserParent()
+	chatParent := userParent + "/chats/" + uuid.MustNewV7().String()
+
+	_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
+	require.NoError(t, err)
+	_, err = generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("two")))
+	require.NoError(t, err)
+
+	fullStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+		Name: userParent,
+		View: aipb.StatsView_STATS_VIEW_FULL,
+	})
+	require.NoError(t, err)
+
+	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+		Name: userParent,
+		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
+	})
+	require.NoError(t, err)
+
+	require.Nil(t, priceOnlyStats.GetTotals().GetChats())
+	require.Zero(t, priceOnlyStats.GetTotals().GetMessages().GetCount())
+	require.Empty(t, priceOnlyStats.GetTotals().GetMessages().GetModelBreakdowns())
+	require.InDelta(t, fullStats.GetTotals().GetMessages().GetPrice(), priceOnlyStats.GetTotals().GetMessages().GetPrice(), 1e-9)
+	require.InDelta(t, fullStats.GetTotals().GetDecisions().GetPrice(), priceOnlyStats.GetTotals().GetDecisions().GetPrice(), 1e-9)
+
+	// Organization-level and per-user breakdown also match full totals.
+	organizationParent := strings.Split(userParent, "/users/")[0]
+	orgFull, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+		Name: organizationParent + "/users/-",
+	})
+	require.NoError(t, err)
+	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+		Name: organizationParent + "/users/-",
+		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
+	})
+	require.NoError(t, err)
+	require.InDelta(t, orgFull.GetTotals().GetMessages().GetPrice(), orgPriceOnly.GetTotals().GetMessages().GetPrice(), 1e-9)
+	require.Len(t, orgPriceOnly.GetUserStats(), 1)
+	require.Equal(t, userParent, orgPriceOnly.GetUserStats()[0].GetUser())
+	require.InDelta(t, fullStats.GetTotals().GetMessages().GetPrice(), orgPriceOnly.GetUserStats()[0].GetTotals().GetMessages().GetPrice(), 1e-9)
+}

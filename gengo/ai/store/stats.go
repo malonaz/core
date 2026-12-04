@@ -174,3 +174,54 @@ func (s *Store) computeModelStats(
 	}
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.ModelStatsRow])
 }
+
+// ComputeMessagePriceStats aggregates message price alone using the partial
+// price index (skipping zero-price rows and JSONB extraction).
+func (s *Store) ComputeMessagePriceStats(
+	ctx context.Context,
+	organizationID, userID string,
+	groupByUser bool,
+	startTime, endTime *time.Time,
+	dateTruncField string,
+) ([]*model.PriceStatsRow, error) {
+	return s.computePriceStats(ctx, "message", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
+}
+
+// ComputeDecisionPriceStats aggregates decision price alone using the covering
+// stats index (skipping JSONB extraction).
+func (s *Store) ComputeDecisionPriceStats(
+	ctx context.Context,
+	organizationID, userID string,
+	groupByUser bool,
+	startTime, endTime *time.Time,
+	dateTruncField string,
+) ([]*model.PriceStatsRow, error) {
+	return s.computePriceStats(ctx, "decision", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
+}
+
+func (s *Store) computePriceStats(
+	ctx context.Context,
+	table string,
+	organizationID, userID string,
+	groupByUser bool,
+	startTime, endTime *time.Time,
+	dateTruncField string,
+) ([]*model.PriceStatsRow, error) {
+	bucketColumn, userColumn, whereClause, params := buildStatsClauses("m", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
+	query := fmt.Sprintf(`
+    SELECT
+      %s AS bucket,
+      %s AS user_id,
+      COALESCE(SUM(m.price), 0) AS price
+    FROM %s m
+    WHERE %s AND m.price > 0
+    GROUP BY 1, 2`,
+		bucketColumn, userColumn, table, whereClause,
+	)
+
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
+		return nil, fmt.Errorf("computing %s price stats: %w", table, err)
+	}
+	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.PriceStatsRow])
+}

@@ -57,6 +57,7 @@ go_test(
         "labels_test.go",
         "ordering_request_test.go",
         "pagination_request_test.go",
+        "resource_test.go",
         "rn_test.go",
         "search_query_test.go",
         "search_request_parser_test.go",
@@ -73,5 +74,6 @@ go_test(
         "//third_party/go:go.einride.tech__aip__filtering",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__api__annotations",
     ],
 )

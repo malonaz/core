@@ -11,7 +11,7 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Interval, IntervalValid } from "../../../../google/type/interval_pb";
 import { file_google_type_interval } from "../../../../google/type/interval_pb";
-import type { StatsBucket, StatsGranularity, StatsSnapshot } from "../../v1/stats_pb";
+import type { StatsBucket, StatsGranularity, StatsSnapshot, StatsView } from "../../v1/stats_pb";
 import { file_malonaz_ai_v1_stats } from "../../v1/stats_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/ai_service/v1/stats.proto.
  */
 export const file_malonaz_ai_ai_service_v1_stats: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvc3RhdHMucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSK3AQoTQ29tcHV0ZVN0YXRzUmVxdWVzdBI3CgRuYW1lGAEgASgJQingQQL6QR0KG2FpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARInCghpbnRlcnZhbBgCIAEoCzIVLmdvb2dsZS50eXBlLkludGVydmFsEj4KC2dyYW51bGFyaXR5GAMgASgOMh8ubWFsb25hei5haS52MS5TdGF0c0dyYW51bGFyaXR5Qgi6SAWCAQIQASKFAgoUQ29tcHV0ZVN0YXRzUmVzcG9uc2USJwoIaW50ZXJ2YWwYASABKAsyFS5nb29nbGUudHlwZS5JbnRlcnZhbBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKBnRvdGFscxgDIAEoCzIcLm1hbG9uYXouYWkudjEuU3RhdHNTbmFwc2hvdBIrCgdidWNrZXRzGAQgAygLMhoubWFsb25hei5haS52MS5TdGF0c0J1Y2tldBI3Cgp1c2VyX3N0YXRzGAUgAygLMiMubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlVzZXJTdGF0cyKOAQoJVXNlclN0YXRzEiYKBHVzZXIYASABKAlCGPpBFQoTYWkubWFsb25hei5jb20vVXNlchIsCgZ0b3RhbHMYAiABKAsyHC5tYWxvbmF6LmFpLnYxLlN0YXRzU25hcHNob3QSKwoHYnVja2V0cxgDIAMoCzIaLm1hbG9uYXouYWkudjEuU3RhdHNCdWNrZXRCM1oxZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_ai_v1_stats]);
+  fileDesc("CiRtYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvc3RhdHMucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSLpAQoTQ29tcHV0ZVN0YXRzUmVxdWVzdBI3CgRuYW1lGAEgASgJQingQQL6QR0KG2FpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARInCghpbnRlcnZhbBgCIAEoCzIVLmdvb2dsZS50eXBlLkludGVydmFsEj4KC2dyYW51bGFyaXR5GAMgASgOMh8ubWFsb25hei5haS52MS5TdGF0c0dyYW51bGFyaXR5Qgi6SAWCAQIQARIwCgR2aWV3GAQgASgOMhgubWFsb25hei5haS52MS5TdGF0c1ZpZXdCCLpIBYIBAhABIoUCChRDb21wdXRlU3RhdHNSZXNwb25zZRInCghpbnRlcnZhbBgBIAEoCzIVLmdvb2dsZS50eXBlLkludGVydmFsEjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoGdG90YWxzGAMgASgLMhwubWFsb25hei5haS52MS5TdGF0c1NuYXBzaG90EisKB2J1Y2tldHMYBCADKAsyGi5tYWxvbmF6LmFpLnYxLlN0YXRzQnVja2V0EjcKCnVzZXJfc3RhdHMYBSADKAsyIy5tYWxvbmF6LmFpLmFpX3NlcnZpY2UudjEuVXNlclN0YXRzIo4BCglVc2VyU3RhdHMSJgoEdXNlchgBIAEoCUIY+kEVChNhaS5tYWxvbmF6LmNvbS9Vc2VyEiwKBnRvdGFscxgCIAEoCzIcLm1hbG9uYXouYWkudjEuU3RhdHNTbmFwc2hvdBIrCgdidWNrZXRzGAMgAygLMhoubWFsb25hei5haS52MS5TdGF0c0J1Y2tldEIzWjFnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9haV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_ai_v1_stats]);
 
 /**
  * Request message for AiService.ComputeStats.
@@ -51,6 +51,13 @@ export type ComputeStatsRequest = Message<"malonaz.ai.ai_service.v1.ComputeStats
    * @generated from field: malonaz.ai.v1.StatsGranularity granularity = 3;
    */
   granularity: StatsGranularity;
+
+  /**
+   * Controls how much detail is computed. Defaults to STATS_VIEW_FULL.
+   *
+   * @generated from field: malonaz.ai.v1.StatsView view = 4;
+   */
+  view: StatsView;
 };
 
 /**
@@ -83,6 +90,13 @@ export type ComputeStatsRequestValid = Message<"malonaz.ai.ai_service.v1.Compute
    * @generated from field: malonaz.ai.v1.StatsGranularity granularity = 3;
    */
   granularity: StatsGranularity;
+
+  /**
+   * Controls how much detail is computed. Defaults to STATS_VIEW_FULL.
+   *
+   * @generated from field: malonaz.ai.v1.StatsView view = 4;
+   */
+  view: StatsView;
 };
 
 /**

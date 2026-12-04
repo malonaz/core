@@ -32,8 +32,7 @@ type parsedPattern struct {
 
 // ParseResource parses a resource descriptor into a structured ParsedResource.
 // It validates the descriptor and extracts the union of pattern variables
-// across all declared patterns. Multi-pattern singleton resources are not
-// supported.
+// across all declared patterns.
 func ParseResource(resourceDescriptor *annotationspb.ResourceDescriptor) (*ParsedResource, error) {
 	if resourceDescriptor == nil {
 		return nil, fmt.Errorf("resource descriptor is nil")
@@ -97,21 +96,54 @@ func ParseResource(resourceDescriptor *annotationspb.ResourceDescriptor) (*Parse
 		}, nil
 	}
 
-	// Multi-pattern: all patterns must be non-singleton and end on the same
-	// identifier variable. The union of variables is ordered by first
-	// appearance, with the resource's own identifier forced last.
+	// Multi-pattern: patterns must either all be singletons or all be
+	// collections ending on the same identifier variable. The union of
+	// variables is ordered by first appearance (with a collection's own
+	// identifier forced last).
+	allSingletons := true
+	anySingleton := false
 	for _, pattern := range patterns {
 		if pattern.singleton {
-			return nil, fmt.Errorf("multi-pattern singleton resource %s is not supported", t)
+			anySingleton = true
+		} else {
+			allSingletons = false
 		}
 		if len(pattern.variables) == 0 {
 			return nil, fmt.Errorf("pattern %q of resource %s has no variables", pattern.value, t)
 		}
 	}
-	ownID := patterns[0].variables[len(patterns[0].variables)-1]
+	if anySingleton && !allSingletons {
+		return nil, fmt.Errorf("resource %s mixes singleton and collection patterns", t)
+	}
+
 	seen := map[string]bool{}
 	var unionVariables []string
 	patternValues := make([]string, len(patterns))
+	if allSingletons {
+		for i, pattern := range patterns {
+			patternValues[i] = pattern.value
+			for _, variable := range pattern.variables {
+				if seen[variable] {
+					continue
+				}
+				seen[variable] = true
+				unionVariables = append(unionVariables, variable)
+			}
+		}
+		return &ParsedResource{
+			Desc:             resourceDescriptor,
+			Type:             t,
+			Pattern:          patternValues[0],
+			Patterns:         patternValues,
+			Singular:         resourceDescriptor.Singular,
+			Plural:           resourceDescriptor.Plural,
+			Singleton:        true,
+			HasParent:        len(unionVariables) > 0,
+			PatternVariables: unionVariables,
+		}, nil
+	}
+
+	ownID := patterns[0].variables[len(patterns[0].variables)-1]
 	for i, pattern := range patterns {
 		patternValues[i] = pattern.value
 		lastVariable := pattern.variables[len(pattern.variables)-1]

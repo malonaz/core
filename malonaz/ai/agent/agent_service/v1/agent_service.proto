@@ -6,9 +6,11 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "malonaz/ai/agent/agent_service/v1/agent.proto";
 import "malonaz/ai/agent/agent_service/v1/definition.proto";
+import "malonaz/ai/agent/agent_service/v1/spend_limit.proto";
 import "malonaz/ai/agent/agent_service/v1/tool.proto";
 import "malonaz/ai/agent/v1/agent.proto";
 import "malonaz/ai/agent/v1/definition.proto";
+import "malonaz/ai/agent/v1/spend_limit.proto";
 import "malonaz/ai/agent/v1/tool.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
@@ -332,5 +334,62 @@ service AgentService {
       attempt_timeout: {seconds: 30}
       max_attempts: 5
     };
+  }
+
+  // ===================== Spend Limits =====================
+
+  // Get an organization's or user's AI spend limit. A lazy singleton:
+  // unwritten, it reads with an unset cap and the applicable default applies.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetSpendLimit(GetSpendLimitRequest) returns (malonaz.ai.agent.v1.SpendLimit) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/spendLimit}"
+      additional_bindings: {get: "/v1/{name=organizations/*/users/*/spendLimit}"}
+    };
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "agent.ai.malonaz.com/SpendLimit";
+  }
+
+  // Update an organization's or user's AI spend limit. Clearing `cap` reverts
+  // to the applicable default (default organization limit or matching role
+  // default).
+  //
+  // See: https://google.aip.dev/134 (Standard methods: Update).
+  rpc UpdateSpendLimit(UpdateSpendLimitRequest) returns (malonaz.ai.agent.v1.SpendLimit) {
+    option (google.api.http) = {
+      patch: "/v1/{spend_limit.name=organizations/*/spendLimit}"
+      body: "spend_limit"
+      additional_bindings: {
+        patch: "/v1/{spend_limit.name=organizations/*/users/*/spendLimit}"
+        body: "spend_limit"
+      }
+    };
+    option (google.api.method_signature) = "spend_limit,update_mask";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "agent.ai.malonaz.com/SpendLimit";
+  }
+
+  // Batch get organization and/or user AI spend limits.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetSpendLimits(BatchGetSpendLimitsRequest) returns (BatchGetSpendLimitsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      get: "/v1/spendLimits:batchGet"
+      additional_bindings: {get: "/v1/{parent=organizations/*}/spendLimits:batchGet"}
+      additional_bindings: {get: "/v1/{parent=organizations/*/users/*}/spendLimits:batchGet"}
+    };
+    option (google.api.method_signature) = "names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "agent.ai.malonaz.com/SpendLimit";
+  }
+
+  // Get the service's configured default spend limits (organization default and
+  // per-role user defaults).
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetSpendLimitDefaults(GetSpendLimitDefaultsRequest) returns (GetSpendLimitDefaultsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/spendLimitDefaults"};
   }
 }

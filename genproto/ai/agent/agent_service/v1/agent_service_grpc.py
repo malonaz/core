@@ -13,9 +13,11 @@ import google.api.annotations_pb2
 import google.api.client_pb2
 import malonaz.ai.agent.agent_service.v1.agent_pb2
 import malonaz.ai.agent.agent_service.v1.definition_pb2
+import malonaz.ai.agent.agent_service.v1.spend_limit_pb2
 import malonaz.ai.agent.agent_service.v1.tool_pb2
 import malonaz.ai.agent.v1.agent_pb2
 import malonaz.ai.agent.v1.definition_pb2
+import malonaz.ai.agent.v1.spend_limit_pb2
 import malonaz.ai.agent.v1.tool_pb2
 import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
@@ -114,6 +116,22 @@ class AgentServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def WakeAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetSpendLimit(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitRequest, malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def UpdateSpendLimit(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.UpdateSpendLimitRequest, malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def BatchGetSpendLimits(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsRequest, malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetSpendLimitDefaults(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest, malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -255,6 +273,30 @@ class AgentServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest,
                 malonaz.ai.agent.v1.agent_pb2.Agent,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit': grpclib.const.Handler(
+                self.GetSpendLimit,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitRequest,
+                malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/UpdateSpendLimit': grpclib.const.Handler(
+                self.UpdateSpendLimit,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.UpdateSpendLimitRequest,
+                malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetSpendLimits': grpclib.const.Handler(
+                self.BatchGetSpendLimits,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsRequest,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsResponse,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimitDefaults': grpclib.const.Handler(
+                self.GetSpendLimitDefaults,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest,
+                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse,
             ),
         }
 
@@ -399,4 +441,28 @@ class AgentServiceStub:
             '/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent',
             malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest,
             malonaz.ai.agent.v1.agent_pb2.Agent,
+        )
+        self.GetSpendLimit = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit',
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitRequest,
+            malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit,
+        )
+        self.UpdateSpendLimit = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/UpdateSpendLimit',
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.UpdateSpendLimitRequest,
+            malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit,
+        )
+        self.BatchGetSpendLimits = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetSpendLimits',
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsRequest,
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.BatchGetSpendLimitsResponse,
+        )
+        self.GetSpendLimitDefaults = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimitDefaults',
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest,
+            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse,
         )

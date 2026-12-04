@@ -20,29 +20,33 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AgentService_CreateDefinition_FullMethodName   = "/malonaz.ai.agent.agent_service.v1.AgentService/CreateDefinition"
-	AgentService_GetDefinition_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/GetDefinition"
-	AgentService_UpdateDefinition_FullMethodName   = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateDefinition"
-	AgentService_DeleteDefinition_FullMethodName   = "/malonaz.ai.agent.agent_service.v1.AgentService/DeleteDefinition"
-	AgentService_UndeleteDefinition_FullMethodName = "/malonaz.ai.agent.agent_service.v1.AgentService/UndeleteDefinition"
-	AgentService_ListDefinitions_FullMethodName    = "/malonaz.ai.agent.agent_service.v1.AgentService/ListDefinitions"
-	AgentService_GetToolSet_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/GetToolSet"
-	AgentService_ListToolSets_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ListToolSets"
-	AgentService_GetTool_FullMethodName            = "/malonaz.ai.agent.agent_service.v1.AgentService/GetTool"
-	AgentService_ListTools_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/ListTools"
-	AgentService_CreateAgent_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/CreateAgent"
-	AgentService_GetAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/GetAgent"
-	AgentService_UpdateAgent_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateAgent"
-	AgentService_DeleteAgent_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/DeleteAgent"
-	AgentService_UndeleteAgent_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/UndeleteAgent"
-	AgentService_ListAgents_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/ListAgents"
-	AgentService_SearchAgents_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/SearchAgents"
-	AgentService_CancelAgent_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/CancelAgent"
-	AgentService_StreamAgent_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/StreamAgent"
-	AgentService_ApproveToolCall_FullMethodName    = "/malonaz.ai.agent.agent_service.v1.AgentService/ApproveToolCall"
-	AgentService_ResolveToolCall_FullMethodName    = "/malonaz.ai.agent.agent_service.v1.AgentService/ResolveToolCall"
-	AgentService_MessageAgent_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/MessageAgent"
-	AgentService_WakeAgent_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent"
+	AgentService_CreateDefinition_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/CreateDefinition"
+	AgentService_GetDefinition_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/GetDefinition"
+	AgentService_UpdateDefinition_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateDefinition"
+	AgentService_DeleteDefinition_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/DeleteDefinition"
+	AgentService_UndeleteDefinition_FullMethodName    = "/malonaz.ai.agent.agent_service.v1.AgentService/UndeleteDefinition"
+	AgentService_ListDefinitions_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ListDefinitions"
+	AgentService_GetToolSet_FullMethodName            = "/malonaz.ai.agent.agent_service.v1.AgentService/GetToolSet"
+	AgentService_ListToolSets_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/ListToolSets"
+	AgentService_GetTool_FullMethodName               = "/malonaz.ai.agent.agent_service.v1.AgentService/GetTool"
+	AgentService_ListTools_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/ListTools"
+	AgentService_CreateAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/CreateAgent"
+	AgentService_GetAgent_FullMethodName              = "/malonaz.ai.agent.agent_service.v1.AgentService/GetAgent"
+	AgentService_UpdateAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateAgent"
+	AgentService_DeleteAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/DeleteAgent"
+	AgentService_UndeleteAgent_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/UndeleteAgent"
+	AgentService_ListAgents_FullMethodName            = "/malonaz.ai.agent.agent_service.v1.AgentService/ListAgents"
+	AgentService_SearchAgents_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/SearchAgents"
+	AgentService_CancelAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/CancelAgent"
+	AgentService_StreamAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/StreamAgent"
+	AgentService_ApproveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ApproveToolCall"
+	AgentService_ResolveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ResolveToolCall"
+	AgentService_MessageAgent_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/MessageAgent"
+	AgentService_WakeAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent"
+	AgentService_GetSpendLimit_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit"
+	AgentService_UpdateSpendLimit_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateSpendLimit"
+	AgentService_BatchGetSpendLimits_FullMethodName   = "/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetSpendLimits"
+	AgentService_GetSpendLimitDefaults_FullMethodName = "/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimitDefaults"
 )
 
 // AgentServiceClient is the client API for AgentService service.
@@ -207,6 +211,26 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WakeAgent(ctx context.Context, in *WakeAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Get an organization's or user's AI spend limit. A lazy singleton:
+	// unwritten, it reads with an unset cap and the applicable default applies.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpendLimit(ctx context.Context, in *GetSpendLimitRequest, opts ...grpc.CallOption) (*v1.SpendLimit, error)
+	// Update an organization's or user's AI spend limit. Clearing `cap` reverts
+	// to the applicable default (default organization limit or matching role
+	// default).
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateSpendLimit(ctx context.Context, in *UpdateSpendLimitRequest, opts ...grpc.CallOption) (*v1.SpendLimit, error)
+	// Batch get organization and/or user AI spend limits.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetSpendLimits(ctx context.Context, in *BatchGetSpendLimitsRequest, opts ...grpc.CallOption) (*BatchGetSpendLimitsResponse, error)
+	// Get the service's configured default spend limits (organization default and
+	// per-role user defaults).
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*GetSpendLimitDefaultsResponse, error)
 }
 
 type agentServiceClient struct {
@@ -456,6 +480,46 @@ func (c *agentServiceClient) WakeAgent(ctx context.Context, in *WakeAgentRequest
 	return out, nil
 }
 
+func (c *agentServiceClient) GetSpendLimit(ctx context.Context, in *GetSpendLimitRequest, opts ...grpc.CallOption) (*v1.SpendLimit, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.SpendLimit)
+	err := c.cc.Invoke(ctx, AgentService_GetSpendLimit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentServiceClient) UpdateSpendLimit(ctx context.Context, in *UpdateSpendLimitRequest, opts ...grpc.CallOption) (*v1.SpendLimit, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.SpendLimit)
+	err := c.cc.Invoke(ctx, AgentService_UpdateSpendLimit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentServiceClient) BatchGetSpendLimits(ctx context.Context, in *BatchGetSpendLimitsRequest, opts ...grpc.CallOption) (*BatchGetSpendLimitsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetSpendLimitsResponse)
+	err := c.cc.Invoke(ctx, AgentService_BatchGetSpendLimits_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentServiceClient) GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*GetSpendLimitDefaultsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSpendLimitDefaultsResponse)
+	err := c.cc.Invoke(ctx, AgentService_GetSpendLimitDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AgentServiceServer is the server API for AgentService service.
 // All implementations should embed UnimplementedAgentServiceServer
 // for forward compatibility.
@@ -618,6 +682,26 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WakeAgent(context.Context, *WakeAgentRequest) (*v1.Agent, error)
+	// Get an organization's or user's AI spend limit. A lazy singleton:
+	// unwritten, it reads with an unset cap and the applicable default applies.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpendLimit(context.Context, *GetSpendLimitRequest) (*v1.SpendLimit, error)
+	// Update an organization's or user's AI spend limit. Clearing `cap` reverts
+	// to the applicable default (default organization limit or matching role
+	// default).
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateSpendLimit(context.Context, *UpdateSpendLimitRequest) (*v1.SpendLimit, error)
+	// Batch get organization and/or user AI spend limits.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetSpendLimits(context.Context, *BatchGetSpendLimitsRequest) (*BatchGetSpendLimitsResponse, error)
+	// Get the service's configured default spend limits (organization default and
+	// per-role user defaults).
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*GetSpendLimitDefaultsResponse, error)
 }
 
 // UnimplementedAgentServiceServer should be embedded to have
@@ -695,6 +779,18 @@ func (UnimplementedAgentServiceServer) MessageAgent(context.Context, *MessageAge
 }
 func (UnimplementedAgentServiceServer) WakeAgent(context.Context, *WakeAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method WakeAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) GetSpendLimit(context.Context, *GetSpendLimitRequest) (*v1.SpendLimit, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpendLimit not implemented")
+}
+func (UnimplementedAgentServiceServer) UpdateSpendLimit(context.Context, *UpdateSpendLimitRequest) (*v1.SpendLimit, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSpendLimit not implemented")
+}
+func (UnimplementedAgentServiceServer) BatchGetSpendLimits(context.Context, *BatchGetSpendLimitsRequest) (*BatchGetSpendLimitsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetSpendLimits not implemented")
+}
+func (UnimplementedAgentServiceServer) GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*GetSpendLimitDefaultsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpendLimitDefaults not implemented")
 }
 func (UnimplementedAgentServiceServer) testEmbeddedByValue() {}
 
@@ -1123,6 +1219,78 @@ func _AgentService_WakeAgent_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_GetSpendLimit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpendLimitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).GetSpendLimit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_GetSpendLimit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).GetSpendLimit(ctx, req.(*GetSpendLimitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentService_UpdateSpendLimit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSpendLimitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).UpdateSpendLimit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_UpdateSpendLimit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).UpdateSpendLimit(ctx, req.(*UpdateSpendLimitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentService_BatchGetSpendLimits_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetSpendLimitsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).BatchGetSpendLimits(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_BatchGetSpendLimits_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).BatchGetSpendLimits(ctx, req.(*BatchGetSpendLimitsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentService_GetSpendLimitDefaults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpendLimitDefaultsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).GetSpendLimitDefaults(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_GetSpendLimitDefaults_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).GetSpendLimitDefaults(ctx, req.(*GetSpendLimitDefaultsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AgentService_ServiceDesc is the grpc.ServiceDesc for AgentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1217,6 +1385,22 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "WakeAgent",
 			Handler:    _AgentService_WakeAgent_Handler,
+		},
+		{
+			MethodName: "GetSpendLimit",
+			Handler:    _AgentService_GetSpendLimit_Handler,
+		},
+		{
+			MethodName: "UpdateSpendLimit",
+			Handler:    _AgentService_UpdateSpendLimit_Handler,
+		},
+		{
+			MethodName: "BatchGetSpendLimits",
+			Handler:    _AgentService_BatchGetSpendLimits_Handler,
+		},
+		{
+			MethodName: "GetSpendLimitDefaults",
+			Handler:    _AgentService_GetSpendLimitDefaults_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

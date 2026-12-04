@@ -76,6 +76,55 @@ func (x StatsGranularity) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// Controls how much detail ComputeStats populates in each StatsSnapshot.
+type StatsView int32
+
+const (
+	// Unspecified; defaults to STATS_VIEW_FULL.
+	StatsView_STATS_VIEW_UNSPECIFIED StatsView = 0
+	// Populates chats, messages, decisions and per-model breakdowns.
+	StatsView_STATS_VIEW_FULL StatsView = 1
+	// Populates only message and decision prices (skipping chat stats, counts,
+	// and per-model breakdowns) using index-only price scans.
+	StatsView_STATS_VIEW_PRICE_ONLY StatsView = 2
+)
+
+// Enum value maps for StatsView.
+var (
+	StatsView_name = map[int32]string{
+		0: "STATS_VIEW_UNSPECIFIED",
+		1: "STATS_VIEW_FULL",
+		2: "STATS_VIEW_PRICE_ONLY",
+	}
+	StatsView_value = map[string]int32{
+		"STATS_VIEW_UNSPECIFIED": 0,
+		"STATS_VIEW_FULL":        1,
+		"STATS_VIEW_PRICE_ONLY":  2,
+	}
+)
+
+func (x StatsView) Enum() *StatsView {
+	p := new(StatsView)
+	*p = x
+	return p
+}
+
+func (x StatsView) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StatsView) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_ai_v1_stats_proto_enumTypes[1].Descriptor()
+}
+
+func (StatsView) Type() protoreflect.EnumType {
+	return &file_malonaz_ai_v1_stats_proto_enumTypes[1]
+}
+
+func (x StatsView) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // Stats for a single time bucket.
 type StatsBucket struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -1115,41 +1164,46 @@ const file_malonaz_ai_v1_stats_proto_rawDesc = "" +
 	"\x1dSTATS_GRANULARITY_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STATS_GRANULARITY_DAY\x10\x01\x12\x1a\n" +
 	"\x16STATS_GRANULARITY_WEEK\x10\x02\x12\x1b\n" +
-	"\x17STATS_GRANULARITY_MONTH\x10\x03B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
+	"\x17STATS_GRANULARITY_MONTH\x10\x03*W\n" +
+	"\tStatsView\x12\x1a\n" +
+	"\x16STATS_VIEW_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fSTATS_VIEW_FULL\x10\x01\x12\x19\n" +
+	"\x15STATS_VIEW_PRICE_ONLY\x10\x02B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
-var file_malonaz_ai_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_malonaz_ai_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_malonaz_ai_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_malonaz_ai_v1_stats_proto_goTypes = []any{
 	(StatsGranularity)(0),            // 0: malonaz.ai.v1.StatsGranularity
-	(*StatsBucket)(nil),              // 1: malonaz.ai.v1.StatsBucket
-	(*StatsSnapshot)(nil),            // 2: malonaz.ai.v1.StatsSnapshot
-	(*ChatStats)(nil),                // 3: malonaz.ai.v1.ChatStats
-	(*MessageStats)(nil),             // 4: malonaz.ai.v1.MessageStats
-	(*DecisionStats)(nil),            // 5: malonaz.ai.v1.DecisionStats
-	(*ModelBreakdown)(nil),           // 6: malonaz.ai.v1.ModelBreakdown
-	(*ResourceConsumptionStats)(nil), // 7: malonaz.ai.v1.ResourceConsumptionStats
-	(*interval.Interval)(nil),        // 8: google.type.Interval
+	(StatsView)(0),                   // 1: malonaz.ai.v1.StatsView
+	(*StatsBucket)(nil),              // 2: malonaz.ai.v1.StatsBucket
+	(*StatsSnapshot)(nil),            // 3: malonaz.ai.v1.StatsSnapshot
+	(*ChatStats)(nil),                // 4: malonaz.ai.v1.ChatStats
+	(*MessageStats)(nil),             // 5: malonaz.ai.v1.MessageStats
+	(*DecisionStats)(nil),            // 6: malonaz.ai.v1.DecisionStats
+	(*ModelBreakdown)(nil),           // 7: malonaz.ai.v1.ModelBreakdown
+	(*ResourceConsumptionStats)(nil), // 8: malonaz.ai.v1.ResourceConsumptionStats
+	(*interval.Interval)(nil),        // 9: google.type.Interval
 }
 var file_malonaz_ai_v1_stats_proto_depIdxs = []int32{
-	8,  // 0: malonaz.ai.v1.StatsBucket.interval:type_name -> google.type.Interval
-	2,  // 1: malonaz.ai.v1.StatsBucket.snapshot:type_name -> malonaz.ai.v1.StatsSnapshot
-	3,  // 2: malonaz.ai.v1.StatsSnapshot.chats:type_name -> malonaz.ai.v1.ChatStats
-	4,  // 3: malonaz.ai.v1.StatsSnapshot.messages:type_name -> malonaz.ai.v1.MessageStats
-	5,  // 4: malonaz.ai.v1.StatsSnapshot.decisions:type_name -> malonaz.ai.v1.DecisionStats
-	6,  // 5: malonaz.ai.v1.MessageStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
-	6,  // 6: malonaz.ai.v1.DecisionStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
-	7,  // 7: malonaz.ai.v1.ModelBreakdown.input_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 8: malonaz.ai.v1.ModelBreakdown.output_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 9: malonaz.ai.v1.ModelBreakdown.output_reasoning_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 10: malonaz.ai.v1.ModelBreakdown.input_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 11: malonaz.ai.v1.ModelBreakdown.input_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 12: malonaz.ai.v1.ModelBreakdown.input_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 13: malonaz.ai.v1.ModelBreakdown.output_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 14: malonaz.ai.v1.ModelBreakdown.input_character:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 15: malonaz.ai.v1.ModelBreakdown.input_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 16: malonaz.ai.v1.ModelBreakdown.output_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 17: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	7,  // 18: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 0: malonaz.ai.v1.StatsBucket.interval:type_name -> google.type.Interval
+	3,  // 1: malonaz.ai.v1.StatsBucket.snapshot:type_name -> malonaz.ai.v1.StatsSnapshot
+	4,  // 2: malonaz.ai.v1.StatsSnapshot.chats:type_name -> malonaz.ai.v1.ChatStats
+	5,  // 3: malonaz.ai.v1.StatsSnapshot.messages:type_name -> malonaz.ai.v1.MessageStats
+	6,  // 4: malonaz.ai.v1.StatsSnapshot.decisions:type_name -> malonaz.ai.v1.DecisionStats
+	7,  // 5: malonaz.ai.v1.MessageStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
+	7,  // 6: malonaz.ai.v1.DecisionStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
+	8,  // 7: malonaz.ai.v1.ModelBreakdown.input_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 8: malonaz.ai.v1.ModelBreakdown.output_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 9: malonaz.ai.v1.ModelBreakdown.output_reasoning_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 10: malonaz.ai.v1.ModelBreakdown.input_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 11: malonaz.ai.v1.ModelBreakdown.input_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 12: malonaz.ai.v1.ModelBreakdown.input_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 13: malonaz.ai.v1.ModelBreakdown.output_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 14: malonaz.ai.v1.ModelBreakdown.input_character:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 15: malonaz.ai.v1.ModelBreakdown.input_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 16: malonaz.ai.v1.ModelBreakdown.output_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 17: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	8,  // 18: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
 	19, // [19:19] is the sub-list for method output_type
 	19, // [19:19] is the sub-list for method input_type
 	19, // [19:19] is the sub-list for extension type_name
@@ -1167,7 +1221,7 @@ func file_malonaz_ai_v1_stats_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_stats_proto_rawDesc), len(file_malonaz_ai_v1_stats_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,

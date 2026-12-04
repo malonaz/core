@@ -105,6 +105,9 @@ func UnionColumnBindings(parsedResource *resource.ParsedResource, modelOpts *mod
 		return nil, err
 	}
 	idColumnName := modelOpts.GetIdColumnName()
+	if idColumnName != "" && parsedResource.Singleton() {
+		return nil, fmt.Errorf("singleton resource %s declares an id_column_name", parsedResource.Desc.Type)
+	}
 	bindings := make([]ColumnBinding, len(unionVariables))
 	for i, unionVariable := range unionVariables {
 		column := unionVariable.Name + "_id"
@@ -1047,30 +1050,53 @@ func singletonPatternUnder(child, parent *resource.ParsedResource) *resource.Par
 // options), so no parent insert ever creates its row. It reads as its default
 // until its first update upserts it. A default never comes from the database,
 // hence no tombstone, no soft-deletable ancestor and only reference joins.
+// Multi-pattern singletons are supported when every pattern has a silent parent.
 func LazySingleton(message *protogen.Message, parsedResource *resource.ParsedResource) (bool, error) {
-	if len(parsedResource.Patterns) != 1 {
-		return false, nil
-	}
-	pattern := parsedResource.Patterns[0]
-	if !pattern.Singleton || pattern.Parent == nil {
+	if !parsedResource.Singleton() {
 		return false, nil
 	}
 	registry := resource.GetOrCreateRegistry(message.Desc.ParentFile().Package())
-	if _, ok, err := persistedMessage(registry, pattern.Parent.Resource); err != nil || ok {
-		return false, err
-	}
-
 	resourceType := parsedResource.Desc.GetType()
-	if hasDeleteTime(message) {
-		return false, fmt.Errorf("lazy singleton %s cannot have a delete_time field: its parent %s has no table", resourceType, pattern.Parent.Resource.Desc.GetType())
-	}
-	for ancestor := pattern.Parent.Parent; ancestor != nil; ancestor = ancestor.Parent {
-		ancestorMessage, ok, err := persistedMessage(registry, ancestor.Resource)
+	multiPattern := len(parsedResource.Patterns) > 1
+
+	lazyCount := 0
+	for _, pattern := range parsedResource.Patterns {
+		if pattern.Parent == nil {
+			if multiPattern {
+				return false, fmt.Errorf("multi-pattern singleton %s cannot have parentless pattern %q", resourceType, pattern.Value)
+			}
+			return false, nil
+		}
+		_, ok, err := persistedMessage(registry, pattern.Parent.Resource)
 		if err != nil {
 			return false, err
 		}
-		if ok && hasDeleteTime(ancestorMessage) {
-			return false, fmt.Errorf("lazy singleton %s cannot sit under soft-deletable resource %s", resourceType, ancestor.Resource.Desc.GetType())
+		if !ok {
+			lazyCount++
+		}
+	}
+	if lazyCount == 0 {
+		if multiPattern {
+			return false, fmt.Errorf("multi-pattern eager singleton %s is not supported", resourceType)
+		}
+		return false, nil
+	}
+	if lazyCount != len(parsedResource.Patterns) {
+		return false, fmt.Errorf("multi-pattern singleton %s mixes persisted and silent parents", resourceType)
+	}
+
+	if hasDeleteTime(message) {
+		return false, fmt.Errorf("lazy singleton %s cannot have a delete_time field: its parent %s has no table", resourceType, parsedResource.Patterns[0].Parent.Resource.Desc.GetType())
+	}
+	for _, pattern := range parsedResource.Patterns {
+		for ancestor := pattern.Parent.Parent; ancestor != nil; ancestor = ancestor.Parent {
+			ancestorMessage, ok, err := persistedMessage(registry, ancestor.Resource)
+			if err != nil {
+				return false, err
+			}
+			if ok && hasDeleteTime(ancestorMessage) {
+				return false, fmt.Errorf("lazy singleton %s cannot sit under soft-deletable resource %s", resourceType, ancestor.Resource.Desc.GetType())
+			}
 		}
 	}
 	for _, field := range message.Fields {

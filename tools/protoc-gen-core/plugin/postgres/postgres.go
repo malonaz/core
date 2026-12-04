@@ -275,10 +275,7 @@ func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.Mo
 	goName := untitle(goType)
 
 	multiPattern := len(pr.Patterns) > 1
-	singleton := false
-	if !multiPattern {
-		singleton = pr.Patterns[0].Singleton
-	}
+	singleton := pr.Singleton()
 
 	lazy, err := schema.LazySingleton(message, pr)
 	if err != nil {

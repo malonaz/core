@@ -24,17 +24,20 @@ import (
 type agentServiceStore interface {
 	agentService_DefinitionStore
 	agentService_AgentStore
+	agentService_SpendLimitStore
 }
 
 type AgentServiceServer struct {
 	*agentService_DefinitionServer
 	*agentService_AgentServer
+	*agentService_SpendLimitServer
 }
 
 func NewAgentServiceServer(store agentServiceStore) *AgentServiceServer {
 	return &AgentServiceServer{
 		agentService_DefinitionServer: newAgentService_DefinitionServer(store),
 		agentService_AgentServer:      newAgentService_AgentServer(store),
+		agentService_SpendLimitServer: newAgentService_SpendLimitServer(store),
 	}
 }
 
@@ -850,5 +853,222 @@ func (s *agentService_AgentServer) SearchAgents(ctx context.Context, request *v1
 		Agents:        agents,
 		Snippets:      snippets,
 		NextPageToken: nextPageToken,
+	}, nil
+}
+
+type agentService_SpendLimitStore interface {
+	UpsertSpendLimit(ctx context.Context, spendLimit *model.SpendLimit, columns []string, etag string) (*model.SpendLimit, error)
+	GetSpendLimit(ctx context.Context, organizationId, userId string) (*model.SpendLimit, error)
+	BatchGetSpendLimits(ctx context.Context, organizationIds []string, userIds []string) ([]*model.SpendLimit, error)
+	ListSpendLimits(ctx context.Context, organizationId, userId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.SpendLimit, error)
+}
+
+type agentService_SpendLimitServer struct {
+	store agentService_SpendLimitStore
+}
+
+func newAgentService_SpendLimitServer(store agentService_SpendLimitStore) *agentService_SpendLimitServer {
+	return &agentService_SpendLimitServer{
+		store: store,
+	}
+}
+
+func (s *agentService_SpendLimitServer) defaultSpendLimit(name string) (*v11.SpendLimit, error) {
+	spendLimit := &v11.SpendLimit{Name: name}
+	var err error
+	if spendLimit.Etag, err = aip.ComputeETag(spendLimit); err != nil {
+		return nil, status.Errorf(codes.Internal, "computing default spendLimit etag: %v", err).Err()
+	}
+	return spendLimit, nil
+}
+
+func (s *agentService_SpendLimitServer) GetSpendLimit(ctx context.Context, request *v1.GetSpendLimitRequest) (*v11.SpendLimit, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, userId, err := model.ParseSpendLimitName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbSpendLimitModel, err := s.store.GetSpendLimit(ctx, organizationId, userId)
+	if err != nil {
+		if errors.Is(err, model.ErrSpendLimitNotExist) {
+			return s.defaultSpendLimit(request.Name)
+		}
+		return nil, status.FromError(err, "getting spendLimit").Err()
+	}
+
+	spendLimit, err := dbSpendLimitModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting spendLimit from model to pb: %v", err).Err()
+	}
+	return spendLimit, nil
+}
+
+var updateSpendLimitRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateSpendLimitRequest, *v11.SpendLimit]()
+
+func (s *agentService_SpendLimitServer) UpdateSpendLimit(ctx context.Context, request *v1.UpdateSpendLimitRequest) (*v11.SpendLimit, error) {
+	for {
+		response, err := s.updateSpendLimit(ctx, request)
+		if err != nil {
+			if request.GetSpendLimit().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
+				// Request did not specify an ETag => we retry.
+				// In order to understand why we still use ETag in the db layer, consider the following situation:
+				//  > `resource.metadata` is stored as JSONB in the store.
+				//  > Request A wants to update `resource.metadata.field1` and does not care about ETag.
+				//  > Request B wants to update `resource.metadata.field2` and does not care about ETag.
+				//  > Request A reads the resource and patches it.
+				//  > Request B reads the resource and patches it.
+				//  > Request A persists the patched resource, followed by Request B.
+				//  > Request A's changes are lost.
+				select {
+				case <-ctx.Done():
+					return nil, status.Errorf(codes.Canceled, "context canceled while retrying update").Err()
+				default:
+					continue
+				}
+			}
+			return nil, err
+		}
+		return response, nil
+	}
+}
+
+func (s *agentService_SpendLimitServer) updateSpendLimit(ctx context.Context, request *v1.UpdateSpendLimitRequest) (*v11.SpendLimit, error) {
+	if len(request.GetUpdateMask().GetPaths()) == 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
+	}
+	if resourcename.ContainsWildcard(request.SpendLimit.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	// STEP 1: Parse request.
+	parsedRequest, err := updateSpendLimitRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing request: %v", err).Err()
+	}
+
+	// STEP 2: retrieve existing resource.
+	getSpendLimitRequest := &v1.GetSpendLimitRequest{Name: request.SpendLimit.Name}
+	existingSpendLimit, err := s.GetSpendLimit(ctx, getSpendLimitRequest)
+	if err != nil {
+		return nil, err
+	}
+	// Capture the Etag. If it is not set, use the latest available Etag.
+	etag := request.GetSpendLimit().GetEtag()
+	if etag == "" {
+		etag = existingSpendLimit.GetEtag()
+	}
+	if etag != existingSpendLimit.GetEtag() {
+		return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
+	}
+
+	// STEP 3: Patch the existing resource.
+	patchedSpendLimit := proto.CloneOf(existingSpendLimit)
+	parsedRequest.ApplyFieldMask(patchedSpendLimit, request.SpendLimit)
+	if err := protovalidate.Validate(patchedSpendLimit); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
+
+	// Set the update time.
+	patchedSpendLimit.UpdateTime = timestamppb.Now()
+	if patchedSpendLimit.CreateTime == nil {
+		patchedSpendLimit.CreateTime = patchedSpendLimit.UpdateTime
+	}
+	{ // Compute the new Etag.
+		var err error
+		patchedSpendLimit.Etag, err = aip.ComputeETag(patchedSpendLimit)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "computing new etag: %v", err).Err()
+		}
+	}
+
+	// STEP 4: Insert patched resource.
+	spendLimitModel, err := model.SpendLimitFromPb(patchedSpendLimit)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting spendLimit from pb to model: %v", err).Err()
+	}
+	dbSpendLimitModel, err := s.store.UpsertSpendLimit(ctx, spendLimitModel, parsedRequest.GetSQLColumns(), etag)
+	if err != nil {
+		if errors.Is(err, model.ErrSpendLimitETagChanged) {
+			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
+		}
+		return nil, status.FromError(err, "updating spendLimit").Err()
+	}
+
+	spendLimit, err := dbSpendLimitModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting spendLimit from model to pb: %v", err).Err()
+	}
+
+	return spendLimit, nil
+}
+
+func (s *agentService_SpendLimitServer) BatchGetSpendLimits(ctx context.Context, request *v1.BatchGetSpendLimitsRequest) (*v1.BatchGetSpendLimitsResponse, error) {
+	var parentPatternValue string
+	if request.Parent != "" {
+		switch {
+		case resourcename.Match("organizations/{organization}/users/{user}", request.Parent):
+			parentPatternValue = "organizations/{organization}/users/{user}/spendLimit"
+		case resourcename.Match("organizations/{organization}", request.Parent):
+			parentPatternValue = "organizations/{organization}/spendLimit"
+		default:
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
+		}
+	}
+
+	organizationIds := make([]string, len(request.GetNames()))
+	userIds := make([]string, len(request.GetNames()))
+
+	for i, name := range request.Names {
+		if resourcename.ContainsWildcard(name) {
+			return nil, status.Errorf(codes.InvalidArgument, "name cannot contain wildcard").Err()
+		}
+		if request.Parent != "" {
+			if !resourcename.HasParent(name, request.Parent) {
+				return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
+			}
+			if !resourcename.Match(parentPatternValue, name) {
+				return nil, status.Errorf(codes.InvalidArgument, "name %q is not a direct child of parent %q", name, request.Parent).Err()
+			}
+		}
+		organizationId, userId, err := model.ParseSpendLimitName(name)
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
+		}
+		organizationIds[i] = organizationId
+		userIds[i] = userId
+	}
+
+	dbSpendLimits, err := s.store.BatchGetSpendLimits(ctx, organizationIds, userIds)
+	if err != nil {
+		return nil, status.FromError(err, "batch getting spend_limit").Err()
+	}
+
+	spendLimitNameToSpendLimit := make(map[string]*v11.SpendLimit, len(request.Names))
+	for _, dbSpendLimitModel := range dbSpendLimits {
+		spendLimit, err := dbSpendLimitModel.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting spendLimit from model to pb: %v", err).Err()
+		}
+		spendLimitNameToSpendLimit[spendLimit.Name] = spendLimit
+	}
+
+	spendLimits := make([]*v11.SpendLimit, 0, len(dbSpendLimits))
+	for _, name := range request.Names {
+		spendLimit, ok := spendLimitNameToSpendLimit[name]
+		if !ok {
+			if spendLimit, err = s.defaultSpendLimit(name); err != nil {
+				return nil, err
+			}
+		}
+		spendLimits = append(spendLimits, spendLimit)
+	}
+
+	return &v1.BatchGetSpendLimitsResponse{
+		SpendLimits: spendLimits,
 	}, nil
 }

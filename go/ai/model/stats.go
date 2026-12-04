@@ -55,3 +55,11 @@ type ModelStatsRow struct {
 	InputImageTokenCacheWriteQuantity int64   `db:"input_image_token_cache_write_quantity"`
 	InputImageTokenCacheWritePrice    float64 `db:"input_image_token_cache_write_price"`
 }
+
+// PriceStatsRow is one aggregated price-only row of the message or decision
+// stats query, grouped by bucket and, when requested, by user.
+type PriceStatsRow struct {
+	Bucket *time.Time `db:"bucket"`
+	UserID string     `db:"user_id"`
+	Price  float64    `db:"price"`
+}
