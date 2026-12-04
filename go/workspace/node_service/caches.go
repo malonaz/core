@@ -98,12 +98,12 @@ func (s *Service) publishCache(ctx context.Context, cacheName, targetPath string
 	for _, directory := range []string{upperDir, workDir} {
 		if err := os.MkdirAll(directory, 0o755); err != nil {
 			_ = os.RemoveAll(overlayDir)
-			return status.Errorf(codes.Internal, "creating overlay for %s: %v", cacheName, err).Err()
+			return s.publishError(codes.Internal, fmt.Sprintf("creating overlay for %s", cacheName), err)
 		}
 	}
 	if err := os.MkdirAll(targetPath, 0o750); err != nil {
 		_ = os.RemoveAll(overlayDir)
-		return status.Errorf(codes.Internal, "creating target: %v", err).Err()
+		return s.publishError(codes.Internal, "creating target", err)
 	}
 
 	// Hold RLock across resolving lowerdir and mounting so GC cannot remove lowerdir mid-mount.
@@ -117,7 +117,7 @@ func (s *Service) publishCache(ctx context.Context, cacheName, targetPath string
 	s.cacheMutex.RUnlock()
 	if mountErr != nil {
 		_ = os.RemoveAll(overlayDir)
-		return status.Errorf(codes.Internal, "mounting cache %s: %v", cacheName, mountErr).Err()
+		return s.publishError(codes.Internal, fmt.Sprintf("mounting cache %s", cacheName), mountErr)
 	}
 	if !seeded {
 		s.log.WarnContext(ctx, "cache seed not ready, mounted empty overlay", "cache", cacheName, "target", targetPath)

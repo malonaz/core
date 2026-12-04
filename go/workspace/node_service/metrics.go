@@ -17,6 +17,9 @@ const (
 	operationPrepare  = "prepare"
 	operationPurge    = "purge"
 	operationMeasure  = "measure"
+
+	evictionTriggerAge   = "age"
+	evictionTriggerUsage = "usage"
 )
 
 var (
@@ -78,6 +81,41 @@ var (
 		Name:      "restore_bytes_total",
 		Help:      "Bytes of snapshots downloaded to restore copies.",
 	})
+
+	diskUsedBytesGauge = promauto.NewGauge(prometheus.GaugeOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "disk_used_bytes",
+		Help:      "Bytes used on the node's workspace disk.",
+	})
+
+	diskTotalBytesGauge = promauto.NewGauge(prometheus.GaugeOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "disk_total_bytes",
+		Help:      "Total capacity of the node's workspace disk in bytes.",
+	})
+
+	diskPressureGauge = promauto.NewGauge(prometheus.GaugeOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "disk_pressure",
+		Help:      "Whether the node carries the workspace disk-pressure taint (1) or not (0).",
+	})
+
+	copiesGauge = promauto.NewGauge(prometheus.GaugeOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "copies",
+		Help:      "LOCAL filesystem copies held on the node's disk.",
+	})
+
+	evictionsCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "evictions_total",
+		Help:      "LOCAL copies evicted from the node's disk by trigger: age or usage.",
+	}, []string{"trigger"})
 )
 
 // operationTimer times an operation's phases into the metrics and its log line.

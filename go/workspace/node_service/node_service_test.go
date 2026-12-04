@@ -18,6 +18,7 @@ import (
 	"sync"
 	"syscall"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
@@ -44,6 +45,7 @@ type fakeObjects struct {
 	putError    map[string]error
 	getError    map[string]error
 	deleteError map[string]error
+	listError   error
 }
 
 func newFakeObjects() *fakeObjects {
@@ -73,6 +75,9 @@ func (f *fakeObjects) Head(ctx context.Context, key string) (objectInfo, error) 
 func (f *fakeObjects) List(ctx context.Context, prefix string) ([]object, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	if f.listError != nil {
+		return nil, f.listError
+	}
 	var listed []object
 	for key, value := range f.keyToBytes {
 		if strings.HasPrefix(key, prefix) {
@@ -160,6 +165,7 @@ type fakeMounter struct {
 	mutex           sync.Mutex
 	targetToBind    map[string]bind
 	targetToOverlay map[string]overlay
+	bindError       error
 	overlayError    error
 	activeError     error
 }
@@ -177,6 +183,9 @@ func (f *fakeMounter) Mounted(target string) (bool, error) {
 func (f *fakeMounter) Bind(source, target string, readOnly bool) error {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	if f.bindError != nil {
+		return f.bindError
+	}
 	f.targetToBind[target] = bind{Source: source, ReadOnly: readOnly}
 	return nil
 }
@@ -210,6 +219,23 @@ func (f *fakeMounter) ActiveOverlayLowers() (map[string]struct{}, error) {
 		lowers[filepath.Clean(mounted.Lower)] = struct{}{}
 	}
 	return lowers, nil
+}
+
+func (f *fakeMounter) ActiveBinds(root string) (map[string]string, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.activeError != nil {
+		return nil, f.activeError
+	}
+	prefix := filepath.Clean(root) + string(filepath.Separator)
+	targetToSource := map[string]string{}
+	for target, mounted := range f.targetToBind {
+		source := filepath.Clean(mounted.Source)
+		if strings.HasPrefix(source, prefix) {
+			targetToSource[filepath.Clean(target)] = source
+		}
+	}
+	return targetToSource, nil
 }
 
 // fakeQuotas records projects and limits instead of setting them.
@@ -251,23 +277,93 @@ func (f *fakeQuotas) Usage(project uint32) (quotaUsage, error) {
 	return usage, nil
 }
 
+// fakeDisk returns controllable disk stats.
+type fakeDisk struct {
+	mutex      sync.Mutex
+	stats      diskStats
+	statsFn    func() (diskStats, error)
+	statsError error
+}
+
+func (f *fakeDisk) Stats() (diskStats, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.statsError != nil {
+		return diskStats{}, f.statsError
+	}
+	if f.statsFn != nil {
+		return f.statsFn()
+	}
+	return f.stats, nil
+}
+
+// fakeTainter records disk-pressure taint changes.
+type fakeTainter struct {
+	mutex     sync.Mutex
+	pressured bool
+	setCalls  []bool
+	setError  error
+	getError  error
+}
+
+func (f *fakeTainter) SetDiskPressure(_ context.Context, pressured bool) (bool, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.setCalls = append(f.setCalls, pressured)
+	if f.setError != nil {
+		return false, f.setError
+	}
+	changed := f.pressured != pressured
+	f.pressured = pressured
+	return changed, nil
+}
+
+func (f *fakeTainter) DiskPressure(context.Context) (bool, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.getError != nil {
+		return false, f.getError
+	}
+	return f.pressured, nil
+}
+
 // testNode is one node's agent over its own disk.
 type testNode struct {
 	service *Service
 	mounter *fakeMounter
 	quotas  *fakeQuotas
+	disk    *fakeDisk
+	tainter *fakeTainter
+	clock   time.Time
 	csi     *nodeServer
 }
 
 func newTestNode(t *testing.T, objects *fakeObjects, caches ...string) *testNode {
 	t.Helper()
-	service, err := New(&Opts{Directory: t.TempDir(), NodeName: "node", Caches: caches})
+	return newTestNodeWithOpts(t, objects, &Opts{Directory: t.TempDir(), NodeName: "node", Caches: caches})
+}
+
+func newTestNodeWithOpts(t *testing.T, objects *fakeObjects, opts *Opts) *testNode {
+	t.Helper()
+	service, err := New(opts)
 	require.NoError(t, err)
 	mounter := &fakeMounter{targetToBind: map[string]bind{}, targetToOverlay: map[string]overlay{}}
 	quotas := &fakeQuotas{pathToProject: map[string]uint32{}, projectToLimit: map[uint32]int64{}, projectToUsage: map[uint32]quotaUsage{}}
-	service.objects, service.mounter, service.quotas = objects, mounter, quotas
+	disk := &fakeDisk{stats: diskStats{TotalBytes: 100 << 30, UsedBytes: 10 << 30}}
+	tainter := &fakeTainter{}
+	node := &testNode{
+		service: service,
+		mounter: mounter,
+		quotas:  quotas,
+		disk:    disk,
+		tainter: tainter,
+		clock:   time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
+		csi:     &nodeServer{service: service},
+	}
+	service.objects, service.mounter, service.quotas, service.disk, service.tainter = objects, mounter, quotas, disk, tainter
+	service.now = func() time.Time { return node.clock }
 	require.NoError(t, service.createLayout())
-	return &testNode{service: service, mounter: mounter, quotas: quotas, csi: &nodeServer{service: service}}
+	return node
 }
 
 // publish mounts the test filesystem as a workspace pod would, and returns its copy's path.

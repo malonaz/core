@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package malonaz.workspace.node_service.v1;
 
+import "google/protobuf/timestamp.proto";
 import "malonaz/workspace/v1/snapshot.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/node_service/v1";
@@ -34,6 +35,9 @@ message Copy {
 
   // Whether the filesystem has a head object in object storage.
   bool has_head = 8;
+
+  // When a pod last published or unpublished this copy.
+  google.protobuf.Timestamp last_use_time = 9;
 }
 
 // A CopyFile is what tells a path's change apart, as git's index does:
