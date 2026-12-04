@@ -11,98 +11,45 @@ import "malonaz/codegen/aip/v1/aip.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/agent/agent_service/v1";
 
-// Request message for AgentService.GetOrganizationSpendLimit.
-message GetOrganizationSpendLimitRequest {
-  // The resource name of the organization spend limit to retrieve.
+// Request message for AgentService.GetSpendLimit.
+message GetSpendLimitRequest {
+  // The resource name of the spend limit to retrieve.
   // Format: organizations/{organization}/spendLimit
+  // Format: organizations/{organization}/users/{user}/spendLimit
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "agent.ai.malonaz.com/OrganizationSpendLimit"
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/SpendLimit"
   ];
 }
 
-// Request message for AgentService.UpdateOrganizationSpendLimit.
-message UpdateOrganizationSpendLimitRequest {
+// Request message for AgentService.UpdateSpendLimit.
+message UpdateSpendLimitRequest {
   option (malonaz.codegen.aip.v1.update) = {
     paths: ["cap"]
   };
   option (buf.validate.message).cel = {
-    id: "organization_spend_limit.name_required"
-    message: "organization_spend_limit.name must be set"
-    expression: "has(this.organization_spend_limit.name)"
+    id: "spend_limit.name_required"
+    message: "spend_limit.name must be set"
+    expression: "has(this.spend_limit.name)"
   };
 
-  // The organization spend limit to update.
-  malonaz.ai.agent.v1.OrganizationSpendLimit organization_spend_limit = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+  // The spend limit to update.
+  malonaz.ai.agent.v1.SpendLimit spend_limit = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
 
   // The list of fields to update.
   google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
 }
 
-// Request message for AgentService.BatchGetOrganizationSpendLimits.
-message BatchGetOrganizationSpendLimitsRequest {
-  // Optional parent organization scoping the batch.
+// Request message for AgentService.BatchGetSpendLimits.
+message BatchGetSpendLimitsRequest {
+  // Optional parent resource scoping the batch.
   // Format: organizations/{organization}
-  string parent = 1 [(google.api.resource_reference).type = "agent.ai.malonaz.com/Organization"];
-
-  // The resource names of the organization spend limits to retrieve.
-  // Format: organizations/{organization}/spendLimit
-  repeated string names = 2 [
-    (buf.validate.field).repeated = {
-      min_items: 1
-      max_items: 1000
-      unique: true
-      items: {
-        string: {min_len: 1}
-      }
-    },
-    (google.api.resource_reference).type = "agent.ai.malonaz.com/OrganizationSpendLimit"
-  ];
-}
-
-// Response message for AgentService.BatchGetOrganizationSpendLimits.
-message BatchGetOrganizationSpendLimitsResponse {
-  // The organization spend limits requested, in the order named.
-  repeated malonaz.ai.agent.v1.OrganizationSpendLimit organization_spend_limits = 1;
-}
-
-// Request message for AgentService.GetUserSpendLimit.
-message GetUserSpendLimitRequest {
-  // The resource name of the user spend limit to retrieve.
-  // Format: organizations/{organization}/users/{user}/spendLimit
-  string name = 1 [
-    (buf.validate.field).required = true,
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "agent.ai.malonaz.com/UserSpendLimit"
-  ];
-}
-
-// Request message for AgentService.UpdateUserSpendLimit.
-message UpdateUserSpendLimitRequest {
-  option (malonaz.codegen.aip.v1.update) = {
-    paths: ["cap"]
-  };
-  option (buf.validate.message).cel = {
-    id: "user_spend_limit.name_required"
-    message: "user_spend_limit.name must be set"
-    expression: "has(this.user_spend_limit.name)"
-  };
-
-  // The user spend limit to update.
-  malonaz.ai.agent.v1.UserSpendLimit user_spend_limit = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
-
-  // The list of fields to update.
-  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
-}
-
-// Request message for AgentService.BatchGetUserSpendLimits.
-message BatchGetUserSpendLimitsRequest {
-  // Optional parent user scoping the batch.
   // Format: organizations/{organization}/users/{user}
-  string parent = 1 [(google.api.resource_reference).type = "agent.ai.malonaz.com/User"];
+  string parent = 1 [(google.api.resource_reference).child_type = "agent.ai.malonaz.com/SpendLimit"];
 
-  // The resource names of the user spend limits to retrieve.
+  // The resource names of the spend limits to retrieve.
+  // Format: organizations/{organization}/spendLimit
   // Format: organizations/{organization}/users/{user}/spendLimit
   repeated string names = 2 [
     (buf.validate.field).repeated = {
@@ -113,14 +60,14 @@ message BatchGetUserSpendLimitsRequest {
         string: {min_len: 1}
       }
     },
-    (google.api.resource_reference).type = "agent.ai.malonaz.com/UserSpendLimit"
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/SpendLimit"
   ];
 }
 
-// Response message for AgentService.BatchGetUserSpendLimits.
-message BatchGetUserSpendLimitsResponse {
-  // The user spend limits requested, in the order named.
-  repeated malonaz.ai.agent.v1.UserSpendLimit user_spend_limits = 1;
+// Response message for AgentService.BatchGetSpendLimits.
+message BatchGetSpendLimitsResponse {
+  // The spend limits requested, in the order named.
+  repeated malonaz.ai.agent.v1.SpendLimit spend_limits = 1;
 }
 
 // Request message for AgentService.GetSpendLimitDefaults.

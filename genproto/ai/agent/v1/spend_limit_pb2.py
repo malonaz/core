@@ -29,7 +29,7 @@ from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__
 from malonaz.codegen.model.v1 import model_pb2 as malonaz_dot_codegen_dot_model_dot_v1_dot_model__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%malonaz/ai/agent/v1/spend_limit.proto\x12\x13malonaz.ai.agent.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$malonaz/codegen/model/v1/model.proto\"/\n\x08SpendCap\x12#\n\x0bmonthly_usd\x18\x01 \x01(\x01\x42\x0e\xbaH\x0b\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00\"\xed\x02\n\x16OrganizationSpendLimit\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x34\n\x0b\x63reate_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x34\n\x0bupdate_time\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x0c\n\x04\x65tag\x18\x04 \x01(\t\x12\x34\n\x03\x63\x61p\x18\x05 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCapB\x08\xba\xea\x0f\x04\x10\x01 \x01:\x8f\x01\xea\x41\x87\x01\n+agent.ai.malonaz.com/OrganizationSpendLimit\x12\'organizations/{organization}/spendLimit*\x17organizationSpendLimits2\x16organizationSpendLimit\xd2\xa6\x04\x00\"\xd9\x02\n\x0eUserSpendLimit\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x34\n\x0b\x63reate_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x34\n\x0bupdate_time\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x0c\n\x04\x65tag\x18\x04 \x01(\t\x12\x34\n\x03\x63\x61p\x18\x05 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCapB\x08\xba\xea\x0f\x04\x10\x01 \x01:\x83\x01\xea\x41|\n#agent.ai.malonaz.com/UserSpendLimit\x12\x34organizations/{organization}/users/{user}/spendLimit*\x0fuserSpendLimits2\x0euserSpendLimit\xd2\xa6\x04\x00\x42.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%malonaz/ai/agent/v1/spend_limit.proto\x12\x13malonaz.ai.agent.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$malonaz/codegen/model/v1/model.proto\"/\n\x08SpendCap\x12#\n\x0bmonthly_usd\x18\x01 \x01(\x01\x42\x0e\xbaH\x0b\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00\"\xf3\x02\n\nSpendLimit\x12\x11\n\x04name\x18\x01 \x01(\tB\x03\xe0\x41\x08\x12\x34\n\x0b\x63reate_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x34\n\x0bupdate_time\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x03\xe0\x41\x03\x12\x0c\n\x04\x65tag\x18\x04 \x01(\t\x12\x34\n\x03\x63\x61p\x18\x05 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCapB\x08\xba\xea\x0f\x04\x10\x01 \x01:\xa1\x01\xea\x41\x99\x01\n\x1f\x61gent.ai.malonaz.com/SpendLimit\x12\'organizations/{organization}/spendLimit\x12\x34organizations/{organization}/users/{user}/spendLimit*\x0bspendLimits2\nspendLimit\xd2\xa6\x04\x00\x42.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,30 +39,18 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'Z,github.com/malonaz/core/genproto/ai/agent/v1'
   _globals['_SPENDCAP'].fields_by_name['monthly_usd']._loaded_options = None
   _globals['_SPENDCAP'].fields_by_name['monthly_usd']._serialized_options = b'\272H\013\022\t)\000\000\000\000\000\000\000\000'
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['name']._loaded_options = None
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['name']._serialized_options = b'\340A\010'
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['create_time']._loaded_options = None
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['create_time']._serialized_options = b'\340A\003'
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['update_time']._loaded_options = None
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['update_time']._serialized_options = b'\340A\003'
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['cap']._loaded_options = None
-  _globals['_ORGANIZATIONSPENDLIMIT'].fields_by_name['cap']._serialized_options = b'\272\352\017\004\020\001 \001'
-  _globals['_ORGANIZATIONSPENDLIMIT']._loaded_options = None
-  _globals['_ORGANIZATIONSPENDLIMIT']._serialized_options = b'\352A\207\001\n+agent.ai.malonaz.com/OrganizationSpendLimit\022\'organizations/{organization}/spendLimit*\027organizationSpendLimits2\026organizationSpendLimit\322\246\004\000'
-  _globals['_USERSPENDLIMIT'].fields_by_name['name']._loaded_options = None
-  _globals['_USERSPENDLIMIT'].fields_by_name['name']._serialized_options = b'\340A\010'
-  _globals['_USERSPENDLIMIT'].fields_by_name['create_time']._loaded_options = None
-  _globals['_USERSPENDLIMIT'].fields_by_name['create_time']._serialized_options = b'\340A\003'
-  _globals['_USERSPENDLIMIT'].fields_by_name['update_time']._loaded_options = None
-  _globals['_USERSPENDLIMIT'].fields_by_name['update_time']._serialized_options = b'\340A\003'
-  _globals['_USERSPENDLIMIT'].fields_by_name['cap']._loaded_options = None
-  _globals['_USERSPENDLIMIT'].fields_by_name['cap']._serialized_options = b'\272\352\017\004\020\001 \001'
-  _globals['_USERSPENDLIMIT']._loaded_options = None
-  _globals['_USERSPENDLIMIT']._serialized_options = b'\352A|\n#agent.ai.malonaz.com/UserSpendLimit\0224organizations/{organization}/users/{user}/spendLimit*\017userSpendLimits2\016userSpendLimit\322\246\004\000'
+  _globals['_SPENDLIMIT'].fields_by_name['name']._loaded_options = None
+  _globals['_SPENDLIMIT'].fields_by_name['name']._serialized_options = b'\340A\010'
+  _globals['_SPENDLIMIT'].fields_by_name['create_time']._loaded_options = None
+  _globals['_SPENDLIMIT'].fields_by_name['create_time']._serialized_options = b'\340A\003'
+  _globals['_SPENDLIMIT'].fields_by_name['update_time']._loaded_options = None
+  _globals['_SPENDLIMIT'].fields_by_name['update_time']._serialized_options = b'\340A\003'
+  _globals['_SPENDLIMIT'].fields_by_name['cap']._loaded_options = None
+  _globals['_SPENDLIMIT'].fields_by_name['cap']._serialized_options = b'\272\352\017\004\020\001 \001'
+  _globals['_SPENDLIMIT']._loaded_options = None
+  _globals['_SPENDLIMIT']._serialized_options = b'\352A\231\001\n\037agent.ai.malonaz.com/SpendLimit\022\'organizations/{organization}/spendLimit\0224organizations/{organization}/users/{user}/spendLimit*\013spendLimits2\nspendLimit\322\246\004\000'
   _globals['_SPENDCAP']._serialized_start=222
   _globals['_SPENDCAP']._serialized_end=269
-  _globals['_ORGANIZATIONSPENDLIMIT']._serialized_start=272
-  _globals['_ORGANIZATIONSPENDLIMIT']._serialized_end=637
-  _globals['_USERSPENDLIMIT']._serialized_start=640
-  _globals['_USERSPENDLIMIT']._serialized_end=985
+  _globals['_SPENDLIMIT']._serialized_start=272
+  _globals['_SPENDLIMIT']._serialized_end=643
 # @@protoc_insertion_point(module_scope)

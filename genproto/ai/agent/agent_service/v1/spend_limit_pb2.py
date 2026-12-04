@@ -30,7 +30,7 @@ from malonaz.ai.agent.v1 import spend_limit_pb2 as malonaz_dot_ai_dot_agent_dot_
 from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1_dot_aip__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a malonaz/codegen/aip/v1/aip.proto\"k\n GetOrganizationSpendLimitRequest\x12G\n\x04name\x18\x01 \x01(\tB9\xe0\x41\x02\xfa\x41-\n+agent.ai.malonaz.com/OrganizationSpendLimit\xbaH\x03\xc8\x01\x01\"\xc3\x02\n#UpdateOrganizationSpendLimitRequest\x12U\n\x18organization_spend_limit\x18\x01 \x01(\x0b\x32+.malonaz.ai.agent.v1.OrganizationSpendLimitB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:\x8b\x01\xbaH~\x1a|\n&organization_spend_limit.name_required\x12)organization_spend_limit.name must be set\x1a\'has(this.organization_spend_limit.name)\xea\x9c\xc1\x03\x05\n\x03\x63\x61p\"\xb4\x01\n&BatchGetOrganizationSpendLimitsRequest\x12\x36\n\x06parent\x18\x01 \x01(\tB&\xfa\x41#\n!agent.ai.malonaz.com/Organization\x12R\n\x05names\x18\x02 \x03(\tBC\xfa\x41-\n+agent.ai.malonaz.com/OrganizationSpendLimit\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"y\n\'BatchGetOrganizationSpendLimitsResponse\x12N\n\x19organization_spend_limits\x18\x01 \x03(\x0b\x32+.malonaz.ai.agent.v1.OrganizationSpendLimit\"[\n\x18GetUserSpendLimitRequest\x12?\n\x04name\x18\x01 \x01(\tB1\xe0\x41\x02\xfa\x41%\n#agent.ai.malonaz.com/UserSpendLimit\xbaH\x03\xc8\x01\x01\"\x92\x02\n\x1bUpdateUserSpendLimitRequest\x12\x45\n\x10user_spend_limit\x18\x01 \x01(\x0b\x32#.malonaz.ai.agent.v1.UserSpendLimitB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:s\xbaHf\x1a\x64\n\x1euser_spend_limit.name_required\x12!user_spend_limit.name must be set\x1a\x1fhas(this.user_spend_limit.name)\xea\x9c\xc1\x03\x05\n\x03\x63\x61p\"\x9c\x01\n\x1e\x42\x61tchGetUserSpendLimitsRequest\x12.\n\x06parent\x18\x01 \x01(\tB\x1e\xfa\x41\x1b\n\x19\x61gent.ai.malonaz.com/User\x12J\n\x05names\x18\x02 \x03(\tB;\xfa\x41%\n#agent.ai.malonaz.com/UserSpendLimit\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"a\n\x1f\x42\x61tchGetUserSpendLimitsResponse\x12>\n\x11user_spend_limits\x18\x01 \x03(\x0b\x32#.malonaz.ai.agent.v1.UserSpendLimit\"\x1e\n\x1cGetSpendLimitDefaultsRequest\"\xba\x02\n\x1dGetSpendLimitDefaultsResponse\x12?\n\x18\x64\x65\x66\x61ult_organization_cap\x18\x01 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCap\x12|\n\x18role_to_default_user_cap\x18\x02 \x03(\x0b\x32Z.malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsResponse.RoleToDefaultUserCapEntry\x1aZ\n\x19RoleToDefaultUserCapEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12,\n\x05value\x18\x02 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCap:\x02\x38\x01\x42<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a malonaz/codegen/aip/v1/aip.proto\"S\n\x14GetSpendLimitRequest\x12;\n\x04name\x18\x01 \x01(\tB-\xe0\x41\x02\xfa\x41!\n\x1f\x61gent.ai.malonaz.com/SpendLimit\xbaH\x03\xc8\x01\x01\"\xf6\x01\n\x17UpdateSpendLimitRequest\x12<\n\x0bspend_limit\x18\x01 \x01(\x0b\x32\x1f.malonaz.ai.agent.v1.SpendLimitB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:d\xbaHW\x1aU\n\x19spend_limit.name_required\x12\x1cspend_limit.name must be set\x1a\x1ahas(this.spend_limit.name)\xea\x9c\xc1\x03\x05\n\x03\x63\x61p\"\x9a\x01\n\x1a\x42\x61tchGetSpendLimitsRequest\x12\x34\n\x06parent\x18\x01 \x01(\tB$\xfa\x41!\x12\x1f\x61gent.ai.malonaz.com/SpendLimit\x12\x46\n\x05names\x18\x02 \x03(\tB7\xfa\x41!\n\x1f\x61gent.ai.malonaz.com/SpendLimit\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"T\n\x1b\x42\x61tchGetSpendLimitsResponse\x12\x35\n\x0cspend_limits\x18\x01 \x03(\x0b\x32\x1f.malonaz.ai.agent.v1.SpendLimit\"\x1e\n\x1cGetSpendLimitDefaultsRequest\"\xba\x02\n\x1dGetSpendLimitDefaultsResponse\x12?\n\x18\x64\x65\x66\x61ult_organization_cap\x18\x01 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCap\x12|\n\x18role_to_default_user_cap\x18\x02 \x03(\x0b\x32Z.malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsResponse.RoleToDefaultUserCapEntry\x1aZ\n\x19RoleToDefaultUserCapEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12,\n\x05value\x18\x02 \x01(\x0b\x32\x1d.malonaz.ai.agent.v1.SpendCap:\x02\x38\x01\x42<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,52 +38,32 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.ai.agent.agent_serv
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1'
-  _globals['_GETORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['name']._loaded_options = None
-  _globals['_GETORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A-\n+agent.ai.malonaz.com/OrganizationSpendLimit\272H\003\310\001\001'
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['organization_spend_limit']._loaded_options = None
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['organization_spend_limit']._serialized_options = b'\272H\003\330\001\003'
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['update_mask']._loaded_options = None
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST'].fields_by_name['update_mask']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST']._loaded_options = None
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST']._serialized_options = b'\272H~\032|\n&organization_spend_limit.name_required\022)organization_spend_limit.name must be set\032\'has(this.organization_spend_limit.name)\352\234\301\003\005\n\003cap'
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST'].fields_by_name['parent']._loaded_options = None
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST'].fields_by_name['parent']._serialized_options = b'\372A#\n!agent.ai.malonaz.com/Organization'
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST'].fields_by_name['names']._loaded_options = None
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST'].fields_by_name['names']._serialized_options = b'\372A-\n+agent.ai.malonaz.com/OrganizationSpendLimit\272H\020\222\001\r\010\001\020\350\007\030\001\"\004r\002\020\001'
-  _globals['_GETUSERSPENDLIMITREQUEST'].fields_by_name['name']._loaded_options = None
-  _globals['_GETUSERSPENDLIMITREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A%\n#agent.ai.malonaz.com/UserSpendLimit\272H\003\310\001\001'
-  _globals['_UPDATEUSERSPENDLIMITREQUEST'].fields_by_name['user_spend_limit']._loaded_options = None
-  _globals['_UPDATEUSERSPENDLIMITREQUEST'].fields_by_name['user_spend_limit']._serialized_options = b'\272H\003\330\001\003'
-  _globals['_UPDATEUSERSPENDLIMITREQUEST'].fields_by_name['update_mask']._loaded_options = None
-  _globals['_UPDATEUSERSPENDLIMITREQUEST'].fields_by_name['update_mask']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_UPDATEUSERSPENDLIMITREQUEST']._loaded_options = None
-  _globals['_UPDATEUSERSPENDLIMITREQUEST']._serialized_options = b'\272Hf\032d\n\036user_spend_limit.name_required\022!user_spend_limit.name must be set\032\037has(this.user_spend_limit.name)\352\234\301\003\005\n\003cap'
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST'].fields_by_name['parent']._loaded_options = None
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST'].fields_by_name['parent']._serialized_options = b'\372A\033\n\031agent.ai.malonaz.com/User'
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST'].fields_by_name['names']._loaded_options = None
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST'].fields_by_name['names']._serialized_options = b'\372A%\n#agent.ai.malonaz.com/UserSpendLimit\272H\020\222\001\r\010\001\020\350\007\030\001\"\004r\002\020\001'
+  _globals['_GETSPENDLIMITREQUEST'].fields_by_name['name']._loaded_options = None
+  _globals['_GETSPENDLIMITREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A!\n\037agent.ai.malonaz.com/SpendLimit\272H\003\310\001\001'
+  _globals['_UPDATESPENDLIMITREQUEST'].fields_by_name['spend_limit']._loaded_options = None
+  _globals['_UPDATESPENDLIMITREQUEST'].fields_by_name['spend_limit']._serialized_options = b'\272H\003\330\001\003'
+  _globals['_UPDATESPENDLIMITREQUEST'].fields_by_name['update_mask']._loaded_options = None
+  _globals['_UPDATESPENDLIMITREQUEST'].fields_by_name['update_mask']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_UPDATESPENDLIMITREQUEST']._loaded_options = None
+  _globals['_UPDATESPENDLIMITREQUEST']._serialized_options = b'\272HW\032U\n\031spend_limit.name_required\022\034spend_limit.name must be set\032\032has(this.spend_limit.name)\352\234\301\003\005\n\003cap'
+  _globals['_BATCHGETSPENDLIMITSREQUEST'].fields_by_name['parent']._loaded_options = None
+  _globals['_BATCHGETSPENDLIMITSREQUEST'].fields_by_name['parent']._serialized_options = b'\372A!\022\037agent.ai.malonaz.com/SpendLimit'
+  _globals['_BATCHGETSPENDLIMITSREQUEST'].fields_by_name['names']._loaded_options = None
+  _globals['_BATCHGETSPENDLIMITSREQUEST'].fields_by_name['names']._serialized_options = b'\372A!\n\037agent.ai.malonaz.com/SpendLimit\272H\020\222\001\r\010\001\020\350\007\030\001\"\004r\002\020\001'
   _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._loaded_options = None
   _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._serialized_options = b'8\001'
-  _globals['_GETORGANIZATIONSPENDLIMITREQUEST']._serialized_start=286
-  _globals['_GETORGANIZATIONSPENDLIMITREQUEST']._serialized_end=393
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST']._serialized_start=396
-  _globals['_UPDATEORGANIZATIONSPENDLIMITREQUEST']._serialized_end=719
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST']._serialized_start=722
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSREQUEST']._serialized_end=902
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSRESPONSE']._serialized_start=904
-  _globals['_BATCHGETORGANIZATIONSPENDLIMITSRESPONSE']._serialized_end=1025
-  _globals['_GETUSERSPENDLIMITREQUEST']._serialized_start=1027
-  _globals['_GETUSERSPENDLIMITREQUEST']._serialized_end=1118
-  _globals['_UPDATEUSERSPENDLIMITREQUEST']._serialized_start=1121
-  _globals['_UPDATEUSERSPENDLIMITREQUEST']._serialized_end=1395
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST']._serialized_start=1398
-  _globals['_BATCHGETUSERSPENDLIMITSREQUEST']._serialized_end=1554
-  _globals['_BATCHGETUSERSPENDLIMITSRESPONSE']._serialized_start=1556
-  _globals['_BATCHGETUSERSPENDLIMITSRESPONSE']._serialized_end=1653
-  _globals['_GETSPENDLIMITDEFAULTSREQUEST']._serialized_start=1655
-  _globals['_GETSPENDLIMITDEFAULTSREQUEST']._serialized_end=1685
-  _globals['_GETSPENDLIMITDEFAULTSRESPONSE']._serialized_start=1688
-  _globals['_GETSPENDLIMITDEFAULTSRESPONSE']._serialized_end=2002
-  _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._serialized_start=1912
-  _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._serialized_end=2002
+  _globals['_GETSPENDLIMITREQUEST']._serialized_start=286
+  _globals['_GETSPENDLIMITREQUEST']._serialized_end=369
+  _globals['_UPDATESPENDLIMITREQUEST']._serialized_start=372
+  _globals['_UPDATESPENDLIMITREQUEST']._serialized_end=618
+  _globals['_BATCHGETSPENDLIMITSREQUEST']._serialized_start=621
+  _globals['_BATCHGETSPENDLIMITSREQUEST']._serialized_end=775
+  _globals['_BATCHGETSPENDLIMITSRESPONSE']._serialized_start=777
+  _globals['_BATCHGETSPENDLIMITSRESPONSE']._serialized_end=861
+  _globals['_GETSPENDLIMITDEFAULTSREQUEST']._serialized_start=863
+  _globals['_GETSPENDLIMITDEFAULTSREQUEST']._serialized_end=893
+  _globals['_GETSPENDLIMITDEFAULTSRESPONSE']._serialized_start=896
+  _globals['_GETSPENDLIMITDEFAULTSRESPONSE']._serialized_end=1210
+  _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._serialized_start=1120
+  _globals['_GETSPENDLIMITDEFAULTSRESPONSE_ROLETODEFAULTUSERCAPENTRY']._serialized_end=1210
 # @@protoc_insertion_point(module_scope)

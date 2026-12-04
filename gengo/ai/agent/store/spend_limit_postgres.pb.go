@@ -12,14 +12,13 @@ import (
 )
 
 var (
-	OrganizationSpendLimitPostgresColumns = postgres.GetDBColumns(model.OrganizationSpendLimit{})
-	UserSpendLimitPostgresColumns         = postgres.GetDBColumns(model.UserSpendLimit{})
+	SpendLimitPostgresColumns = postgres.GetDBColumns(model.SpendLimit{})
 )
 
-const upsertOrganizationSpendLimitPostgresQuery = `INSERT INTO organization_spend_limit AS organization_spend_limit %s VALUES %s ON CONFLICT (organization_id) DO UPDATE SET `
+const upsertSpendLimitPostgresQuery = `INSERT INTO spend_limit AS spend_limit %s VALUES %s ON CONFLICT (organization_id, user_id) DO UPDATE SET `
 
-func (s *Store) UpsertOrganizationSpendLimit(ctx context.Context, _organizationSpendLimit *model.OrganizationSpendLimit, updateColumns []string, etag string) (*model.OrganizationSpendLimit, error) {
-	query, params := postgres.InsertQuery(upsertOrganizationSpendLimitPostgresQuery, _organizationSpendLimit, OrganizationSpendLimitPostgresColumns...)
+func (s *Store) UpsertSpendLimit(ctx context.Context, _spendLimit *model.SpendLimit, updateColumns []string, etag string) (*model.SpendLimit, error) {
+	query, params := postgres.InsertQuery(upsertSpendLimitPostgresQuery, _spendLimit, SpendLimitPostgresColumns...)
 	assignments := make([]string, len(updateColumns))
 	for i, column := range updateColumns {
 		assignments[i] = column + " = EXCLUDED." + column
@@ -27,17 +26,17 @@ func (s *Store) UpsertOrganizationSpendLimit(ctx context.Context, _organizationS
 	query += strings.Join(assignments, ", ")
 	if etag != "" {
 		params = append(params, etag)
-		query += fmt.Sprintf(" WHERE organization_spend_limit.etag = $%d", len(params))
+		query += fmt.Sprintf(" WHERE spend_limit.etag = $%d", len(params))
 	}
-	query += " RETURNING " + strings.Join(OrganizationSpendLimitPostgresColumns, ",")
+	query += " RETURNING " + strings.Join(SpendLimitPostgresColumns, ",")
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, err
 	}
-	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.OrganizationSpendLimit])
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.SpendLimit])
 	if err == v5.ErrNoRows {
-		return nil, model.ErrOrganizationSpendLimitETagChanged
+		return nil, model.ErrSpendLimitETagChanged
 	}
 	if err != nil {
 		return nil, err
@@ -45,112 +44,33 @@ func (s *Store) UpsertOrganizationSpendLimit(ctx context.Context, _organizationS
 	return row, nil
 }
 
-func (s *Store) GetOrganizationSpendLimit(ctx context.Context, organizationId string) (*model.OrganizationSpendLimit, error) {
-	query := "SELECT " + postgres.QualifyColumns(OrganizationSpendLimitPostgresColumns, "organization_spend_limit") + " FROM organization_spend_limit" + ` WHERE organization_spend_limit.organization_id = $1`
-	rows, err := s.client.Query(ctx, query, organizationId)
-	if err != nil {
-		return nil, fmt.Errorf("getting organizationSpendLimit: %w", err)
+func (s *Store) GetSpendLimit(ctx context.Context, organizationId, userId string) (*model.SpendLimit, error) {
+	conditions := make([]string, 0, 2)
+	params := make([]any, 0, 2)
+	params = append(params, organizationId)
+	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+	if userId != "" {
+		params = append(params, userId)
+		conditions = append(conditions, fmt.Sprintf("user_id = $%d", len(params)))
+	} else {
+		conditions = append(conditions, "user_id IS NULL")
 	}
-	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.OrganizationSpendLimit])
+	query := "SELECT " + postgres.QualifyColumns(SpendLimitPostgresColumns, "spend_limit") + " FROM spend_limit" + " WHERE " + strings.Join(conditions, " AND ")
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
+		return nil, fmt.Errorf("getting spendLimit: %w", err)
+	}
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.SpendLimit])
 	if err != nil {
 		if err == v5.ErrNoRows {
-			return nil, model.ErrOrganizationSpendLimitNotExist
+			return nil, model.ErrSpendLimitNotExist
 		}
 		return nil, fmt.Errorf("collecting row: %w", err)
 	}
 	return row, nil
 }
 
-func (s *Store) BatchGetOrganizationSpendLimits(ctx context.Context, organizationIds []string) ([]*model.OrganizationSpendLimit, error) {
-	n := len(organizationIds)
-	if n == 0 {
-		return nil, nil
-	}
-
-	orClauses := make([]string, n)
-	params := make([]any, 0, n*1)
-	for i := 0; i < n; i++ {
-		base := i * 1
-		conditions := make([]string, 1)
-		conditions[0] = fmt.Sprintf("organization_spend_limit.organization_id = $%d", base+1)
-		params = append(params, organizationIds[i])
-		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
-	}
-	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
-
-	query := "SELECT " + postgres.QualifyColumns(OrganizationSpendLimitPostgresColumns, "organization_spend_limit") + " FROM organization_spend_limit" + " " + whereClause
-
-	rows, err := s.client.Query(ctx, query, params...)
-	if err != nil {
-		return nil, fmt.Errorf("batch getting organizationSpendLimit: %w", err)
-	}
-	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.OrganizationSpendLimit])
-}
-
-func (s *Store) ListOrganizationSpendLimits(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.OrganizationSpendLimit, error) {
-	if columns == nil {
-		columns = OrganizationSpendLimitPostgresColumns
-	}
-
-	if organizationId != "-" && organizationId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("organization_spend_limit.organization_id = $%d", len(params)+1))
-		params = append(params, organizationId)
-	}
-
-	query := "SELECT " + postgres.QualifyColumns(columns, "organization_spend_limit") + " FROM organization_spend_limit" + " " + whereClause + " " + orderByClause + " " + paginationClause
-	rows, err := s.client.Query(ctx, query, params...)
-	if err != nil {
-		return nil, fmt.Errorf("selecting organizationSpendLimits: %w", err)
-	}
-	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.OrganizationSpendLimit])
-}
-
-const upsertUserSpendLimitPostgresQuery = `INSERT INTO user_spend_limit AS user_spend_limit %s VALUES %s ON CONFLICT (organization_id, user_id) DO UPDATE SET `
-
-func (s *Store) UpsertUserSpendLimit(ctx context.Context, _userSpendLimit *model.UserSpendLimit, updateColumns []string, etag string) (*model.UserSpendLimit, error) {
-	query, params := postgres.InsertQuery(upsertUserSpendLimitPostgresQuery, _userSpendLimit, UserSpendLimitPostgresColumns...)
-	assignments := make([]string, len(updateColumns))
-	for i, column := range updateColumns {
-		assignments[i] = column + " = EXCLUDED." + column
-	}
-	query += strings.Join(assignments, ", ")
-	if etag != "" {
-		params = append(params, etag)
-		query += fmt.Sprintf(" WHERE user_spend_limit.etag = $%d", len(params))
-	}
-	query += " RETURNING " + strings.Join(UserSpendLimitPostgresColumns, ",")
-
-	rows, err := s.client.Query(ctx, query, params...)
-	if err != nil {
-		return nil, err
-	}
-	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.UserSpendLimit])
-	if err == v5.ErrNoRows {
-		return nil, model.ErrUserSpendLimitETagChanged
-	}
-	if err != nil {
-		return nil, err
-	}
-	return row, nil
-}
-
-func (s *Store) GetUserSpendLimit(ctx context.Context, organizationId, userId string) (*model.UserSpendLimit, error) {
-	query := "SELECT " + postgres.QualifyColumns(UserSpendLimitPostgresColumns, "user_spend_limit") + " FROM user_spend_limit" + ` WHERE user_spend_limit.organization_id = $1 AND user_spend_limit.user_id = $2`
-	rows, err := s.client.Query(ctx, query, organizationId, userId)
-	if err != nil {
-		return nil, fmt.Errorf("getting userSpendLimit: %w", err)
-	}
-	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.UserSpendLimit])
-	if err != nil {
-		if err == v5.ErrNoRows {
-			return nil, model.ErrUserSpendLimitNotExist
-		}
-		return nil, fmt.Errorf("collecting row: %w", err)
-	}
-	return row, nil
-}
-
-func (s *Store) BatchGetUserSpendLimits(ctx context.Context, organizationIds []string, userIds []string) ([]*model.UserSpendLimit, error) {
+func (s *Store) BatchGetSpendLimits(ctx context.Context, organizationIds []string, userIds []string) ([]*model.SpendLimit, error) {
 	n := len(organizationIds)
 	if len(userIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -162,43 +82,50 @@ func (s *Store) BatchGetUserSpendLimits(ctx context.Context, organizationIds []s
 	orClauses := make([]string, n)
 	params := make([]any, 0, n*2)
 	for i := 0; i < n; i++ {
-		base := i * 2
-		conditions := make([]string, 2)
-		conditions[0] = fmt.Sprintf("user_spend_limit.organization_id = $%d", base+1)
-		conditions[1] = fmt.Sprintf("user_spend_limit.user_id = $%d", base+2)
+		conditions := make([]string, 0, 2)
 		params = append(params, organizationIds[i])
-		params = append(params, userIds[i])
+		conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+		if userIds[i] != "" {
+			params = append(params, userIds[i])
+			conditions = append(conditions, fmt.Sprintf("user_id = $%d", len(params)))
+		} else {
+			conditions = append(conditions, "user_id IS NULL")
+		}
 		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
 	}
 	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
 
-	query := "SELECT " + postgres.QualifyColumns(UserSpendLimitPostgresColumns, "user_spend_limit") + " FROM user_spend_limit" + " " + whereClause
+	query := "SELECT " + postgres.QualifyColumns(SpendLimitPostgresColumns, "spend_limit") + " FROM spend_limit" + " " + whereClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
-		return nil, fmt.Errorf("batch getting userSpendLimit: %w", err)
+		return nil, fmt.Errorf("batch getting spendLimit: %w", err)
 	}
-	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.UserSpendLimit])
+	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.SpendLimit])
 }
 
-func (s *Store) ListUserSpendLimits(ctx context.Context, organizationId, userId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.UserSpendLimit, error) {
+func (s *Store) ListSpendLimits(ctx context.Context, organizationId, userId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.SpendLimit, error) {
 	if columns == nil {
-		columns = UserSpendLimitPostgresColumns
+		columns = SpendLimitPostgresColumns
 	}
 
 	if organizationId != "-" && organizationId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("user_spend_limit.organization_id = $%d", len(params)+1))
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("spend_limit.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if userId != "-" && userId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("user_spend_limit.user_id = $%d", len(params)+1))
+	if userId == "-" {
+		whereClause = postgres.AddToWhereClause(whereClause, "spend_limit.user_id IS NOT NULL")
+	} else if userId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("spend_limit.user_id = $%d", len(params)+1))
 		params = append(params, userId)
+	} else {
+		whereClause = postgres.AddToWhereClause(whereClause, "spend_limit.user_id IS NULL")
 	}
 
-	query := "SELECT " + postgres.QualifyColumns(columns, "user_spend_limit") + " FROM user_spend_limit" + " " + whereClause + " " + orderByClause + " " + paginationClause
+	query := "SELECT " + postgres.QualifyColumns(columns, "spend_limit") + " FROM spend_limit" + " " + whereClause + " " + orderByClause + " " + paginationClause
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
-		return nil, fmt.Errorf("selecting userSpendLimits: %w", err)
+		return nil, fmt.Errorf("selecting spendLimits: %w", err)
 	}
-	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.UserSpendLimit])
+	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.SpendLimit])
 }

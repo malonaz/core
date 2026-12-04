@@ -86,10 +86,11 @@ func (b0 SpendCap_builder) Build() *SpendCap {
 	return m0
 }
 
-// OrganizationSpendLimit holds an organization's AI spend limit. A lazy
+// SpendLimit holds an organization's or user's AI spend limit. A lazy
 // singleton: unwritten, it reads with an unset cap and the service's default
-// organization spend limit applies.
-type OrganizationSpendLimit struct {
+// spend limit applies (default organization limit for organizations; highest
+// matching role default or unlimited for users).
+type SpendLimit struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name       string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
@@ -100,20 +101,20 @@ type OrganizationSpendLimit struct {
 	sizeCache             protoimpl.SizeCache
 }
 
-func (x *OrganizationSpendLimit) Reset() {
-	*x = OrganizationSpendLimit{}
+func (x *SpendLimit) Reset() {
+	*x = SpendLimit{}
 	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *OrganizationSpendLimit) String() string {
+func (x *SpendLimit) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*OrganizationSpendLimit) ProtoMessage() {}
+func (*SpendLimit) ProtoMessage() {}
 
-func (x *OrganizationSpendLimit) ProtoReflect() protoreflect.Message {
+func (x *SpendLimit) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -125,254 +126,99 @@ func (x *OrganizationSpendLimit) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *OrganizationSpendLimit) GetName() string {
+func (x *SpendLimit) GetName() string {
 	if x != nil {
 		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
-func (x *OrganizationSpendLimit) GetCreateTime() *timestamppb.Timestamp {
+func (x *SpendLimit) GetCreateTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_CreateTime
 	}
 	return nil
 }
 
-func (x *OrganizationSpendLimit) GetUpdateTime() *timestamppb.Timestamp {
+func (x *SpendLimit) GetUpdateTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_UpdateTime
 	}
 	return nil
 }
 
-func (x *OrganizationSpendLimit) GetEtag() string {
+func (x *SpendLimit) GetEtag() string {
 	if x != nil {
 		return x.xxx_hidden_Etag
 	}
 	return ""
 }
 
-func (x *OrganizationSpendLimit) GetCap() *SpendCap {
+func (x *SpendLimit) GetCap() *SpendCap {
 	if x != nil {
 		return x.xxx_hidden_Cap
 	}
 	return nil
 }
 
-func (x *OrganizationSpendLimit) SetName(v string) {
+func (x *SpendLimit) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *OrganizationSpendLimit) SetCreateTime(v *timestamppb.Timestamp) {
+func (x *SpendLimit) SetCreateTime(v *timestamppb.Timestamp) {
 	x.xxx_hidden_CreateTime = v
 }
 
-func (x *OrganizationSpendLimit) SetUpdateTime(v *timestamppb.Timestamp) {
+func (x *SpendLimit) SetUpdateTime(v *timestamppb.Timestamp) {
 	x.xxx_hidden_UpdateTime = v
 }
 
-func (x *OrganizationSpendLimit) SetEtag(v string) {
+func (x *SpendLimit) SetEtag(v string) {
 	x.xxx_hidden_Etag = v
 }
 
-func (x *OrganizationSpendLimit) SetCap(v *SpendCap) {
+func (x *SpendLimit) SetCap(v *SpendCap) {
 	x.xxx_hidden_Cap = v
 }
 
-func (x *OrganizationSpendLimit) HasCreateTime() bool {
+func (x *SpendLimit) HasCreateTime() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_CreateTime != nil
 }
 
-func (x *OrganizationSpendLimit) HasUpdateTime() bool {
+func (x *SpendLimit) HasUpdateTime() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_UpdateTime != nil
 }
 
-func (x *OrganizationSpendLimit) HasCap() bool {
+func (x *SpendLimit) HasCap() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_Cap != nil
 }
 
-func (x *OrganizationSpendLimit) ClearCreateTime() {
+func (x *SpendLimit) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
 
-func (x *OrganizationSpendLimit) ClearUpdateTime() {
+func (x *SpendLimit) ClearUpdateTime() {
 	x.xxx_hidden_UpdateTime = nil
 }
 
-func (x *OrganizationSpendLimit) ClearCap() {
+func (x *SpendLimit) ClearCap() {
 	x.xxx_hidden_Cap = nil
 }
 
-type OrganizationSpendLimit_builder struct {
+type SpendLimit_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The resource name of the organization spend limit.
+	// The resource name of the spend limit.
 	// Format: organizations/{organization}/spendLimit
-	Name string
-	// The creation timestamp: the time of the first update.
-	CreateTime *timestamppb.Timestamp
-	// The last update timestamp.
-	UpdateTime *timestamppb.Timestamp
-	// A checksum computed by the server based on the current value of the resource.
-	Etag string
-	// Explicit monthly spend cap for this organization. Unset falls back to the
-	// service's default organization spend limit.
-	Cap *SpendCap
-}
-
-func (b0 OrganizationSpendLimit_builder) Build() *OrganizationSpendLimit {
-	m0 := &OrganizationSpendLimit{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Name = b.Name
-	x.xxx_hidden_CreateTime = b.CreateTime
-	x.xxx_hidden_UpdateTime = b.UpdateTime
-	x.xxx_hidden_Etag = b.Etag
-	x.xxx_hidden_Cap = b.Cap
-	return m0
-}
-
-// UserSpendLimit holds a user's AI spend limit. A lazy singleton: unwritten, it
-// reads with an unset cap and no per-user limit applies unless one of the
-// user's authentication roles has a configured default.
-type UserSpendLimit struct {
-	state                 protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name       string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
-	xxx_hidden_UpdateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
-	xxx_hidden_Etag       string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
-	xxx_hidden_Cap        *SpendCap              `protobuf:"bytes,5,opt,name=cap,proto3"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *UserSpendLimit) Reset() {
-	*x = UserSpendLimit{}
-	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UserSpendLimit) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UserSpendLimit) ProtoMessage() {}
-
-func (x *UserSpendLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *UserSpendLimit) GetName() string {
-	if x != nil {
-		return x.xxx_hidden_Name
-	}
-	return ""
-}
-
-func (x *UserSpendLimit) GetCreateTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.xxx_hidden_CreateTime
-	}
-	return nil
-}
-
-func (x *UserSpendLimit) GetUpdateTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.xxx_hidden_UpdateTime
-	}
-	return nil
-}
-
-func (x *UserSpendLimit) GetEtag() string {
-	if x != nil {
-		return x.xxx_hidden_Etag
-	}
-	return ""
-}
-
-func (x *UserSpendLimit) GetCap() *SpendCap {
-	if x != nil {
-		return x.xxx_hidden_Cap
-	}
-	return nil
-}
-
-func (x *UserSpendLimit) SetName(v string) {
-	x.xxx_hidden_Name = v
-}
-
-func (x *UserSpendLimit) SetCreateTime(v *timestamppb.Timestamp) {
-	x.xxx_hidden_CreateTime = v
-}
-
-func (x *UserSpendLimit) SetUpdateTime(v *timestamppb.Timestamp) {
-	x.xxx_hidden_UpdateTime = v
-}
-
-func (x *UserSpendLimit) SetEtag(v string) {
-	x.xxx_hidden_Etag = v
-}
-
-func (x *UserSpendLimit) SetCap(v *SpendCap) {
-	x.xxx_hidden_Cap = v
-}
-
-func (x *UserSpendLimit) HasCreateTime() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_CreateTime != nil
-}
-
-func (x *UserSpendLimit) HasUpdateTime() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_UpdateTime != nil
-}
-
-func (x *UserSpendLimit) HasCap() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Cap != nil
-}
-
-func (x *UserSpendLimit) ClearCreateTime() {
-	x.xxx_hidden_CreateTime = nil
-}
-
-func (x *UserSpendLimit) ClearUpdateTime() {
-	x.xxx_hidden_UpdateTime = nil
-}
-
-func (x *UserSpendLimit) ClearCap() {
-	x.xxx_hidden_Cap = nil
-}
-
-type UserSpendLimit_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The resource name of the user spend limit.
 	// Format: organizations/{organization}/users/{user}/spendLimit
 	Name string
 	// The creation timestamp: the time of the first update.
@@ -381,13 +227,13 @@ type UserSpendLimit_builder struct {
 	UpdateTime *timestamppb.Timestamp
 	// A checksum computed by the server based on the current value of the resource.
 	Etag string
-	// Explicit monthly spend cap for this user. Unset falls back to any matching
-	// role default, or no per-user cap.
+	// Explicit monthly spend cap. Unset falls back to the service's default
+	// organization spend limit or, for a user, any matching role default.
 	Cap *SpendCap
 }
 
-func (b0 UserSpendLimit_builder) Build() *UserSpendLimit {
-	m0 := &UserSpendLimit{}
+func (b0 SpendLimit_builder) Build() *SpendLimit {
+	m0 := &SpendLimit{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
@@ -405,45 +251,34 @@ const file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc = "" +
 	"%malonaz/ai/agent/v1/spend_limit.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$malonaz/codegen/model/v1/model.proto\";\n" +
 	"\bSpendCap\x12/\n" +
 	"\vmonthly_usd\x18\x01 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\n" +
-	"monthlyUsd\"\x96\x03\n" +
-	"\x16OrganizationSpendLimit\x12\x17\n" +
+	"monthlyUsd\"\x9c\x03\n" +
+	"\n" +
+	"SpendLimit\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"createTime\x12@\n" +
 	"\vupdate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"updateTime\x12\x12\n" +
 	"\x04etag\x18\x04 \x01(\tR\x04etag\x129\n" +
-	"\x03cap\x18\x05 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\b\xba\xea\x0f\x04\x10\x01 \x01R\x03cap:\x8f\x01\xeaA\x87\x01\n" +
-	"+agent.ai.malonaz.com/OrganizationSpendLimit\x12'organizations/{organization}/spendLimit*\x17organizationSpendLimits2\x16organizationSpendLimitҦ\x04\x00\"\x82\x03\n" +
-	"\x0eUserSpendLimit\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
-	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"createTime\x12@\n" +
-	"\vupdate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"updateTime\x12\x12\n" +
-	"\x04etag\x18\x04 \x01(\tR\x04etag\x129\n" +
-	"\x03cap\x18\x05 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\b\xba\xea\x0f\x04\x10\x01 \x01R\x03cap:\x83\x01\xeaA|\n" +
-	"#agent.ai.malonaz.com/UserSpendLimit\x124organizations/{organization}/users/{user}/spendLimit*\x0fuserSpendLimits2\x0euserSpendLimitҦ\x04\x00B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"\x03cap\x18\x05 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\b\xba\xea\x0f\x04\x10\x01 \x01R\x03cap:\xa1\x01\xeaA\x99\x01\n" +
+	"\x1fagent.ai.malonaz.com/SpendLimit\x12'organizations/{organization}/spendLimit\x124organizations/{organization}/users/{user}/spendLimit*\vspendLimits2\n" +
+	"spendLimitҦ\x04\x00B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_malonaz_ai_agent_v1_spend_limit_proto_goTypes = []any{
-	(*SpendCap)(nil),               // 0: malonaz.ai.agent.v1.SpendCap
-	(*OrganizationSpendLimit)(nil), // 1: malonaz.ai.agent.v1.OrganizationSpendLimit
-	(*UserSpendLimit)(nil),         // 2: malonaz.ai.agent.v1.UserSpendLimit
-	(*timestamppb.Timestamp)(nil),  // 3: google.protobuf.Timestamp
+	(*SpendCap)(nil),              // 0: malonaz.ai.agent.v1.SpendCap
+	(*SpendLimit)(nil),            // 1: malonaz.ai.agent.v1.SpendLimit
+	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
 }
 var file_malonaz_ai_agent_v1_spend_limit_proto_depIdxs = []int32{
-	3, // 0: malonaz.ai.agent.v1.OrganizationSpendLimit.create_time:type_name -> google.protobuf.Timestamp
-	3, // 1: malonaz.ai.agent.v1.OrganizationSpendLimit.update_time:type_name -> google.protobuf.Timestamp
-	0, // 2: malonaz.ai.agent.v1.OrganizationSpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
-	3, // 3: malonaz.ai.agent.v1.UserSpendLimit.create_time:type_name -> google.protobuf.Timestamp
-	3, // 4: malonaz.ai.agent.v1.UserSpendLimit.update_time:type_name -> google.protobuf.Timestamp
-	0, // 5: malonaz.ai.agent.v1.UserSpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	2, // 0: malonaz.ai.agent.v1.SpendLimit.create_time:type_name -> google.protobuf.Timestamp
+	2, // 1: malonaz.ai.agent.v1.SpendLimit.update_time:type_name -> google.protobuf.Timestamp
+	0, // 2: malonaz.ai.agent.v1.SpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_spend_limit_proto_init() }
@@ -457,7 +292,7 @@ func file_malonaz_ai_agent_v1_spend_limit_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc), len(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

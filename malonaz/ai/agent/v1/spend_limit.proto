@@ -17,52 +17,22 @@ message SpendCap {
   double monthly_usd = 1 [(buf.validate.field).double.gte = 0];
 }
 
-// OrganizationSpendLimit holds an organization's AI spend limit. A lazy
+// SpendLimit holds an organization's or user's AI spend limit. A lazy
 // singleton: unwritten, it reads with an unset cap and the service's default
-// organization spend limit applies.
-message OrganizationSpendLimit {
+// spend limit applies (default organization limit for organizations; highest
+// matching role default or unlimited for users).
+message SpendLimit {
   option (google.api.resource) = {
-    type: "agent.ai.malonaz.com/OrganizationSpendLimit"
+    type: "agent.ai.malonaz.com/SpendLimit"
     pattern: "organizations/{organization}/spendLimit"
-    singular: "organizationSpendLimit"
-    plural: "organizationSpendLimits"
-  };
-  option (malonaz.codegen.model.v1.model_opts) = {};
-
-  // The resource name of the organization spend limit.
-  // Format: organizations/{organization}/spendLimit
-  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
-
-  // The creation timestamp: the time of the first update.
-  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // The last update timestamp.
-  google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // A checksum computed by the server based on the current value of the resource.
-  string etag = 4;
-
-  // Explicit monthly spend cap for this organization. Unset falls back to the
-  // service's default organization spend limit.
-  SpendCap cap = 5 [
-    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
-    (malonaz.codegen.model.v1.field_opts).nullable = true
-  ];
-}
-
-// UserSpendLimit holds a user's AI spend limit. A lazy singleton: unwritten, it
-// reads with an unset cap and no per-user limit applies unless one of the
-// user's authentication roles has a configured default.
-message UserSpendLimit {
-  option (google.api.resource) = {
-    type: "agent.ai.malonaz.com/UserSpendLimit"
     pattern: "organizations/{organization}/users/{user}/spendLimit"
-    singular: "userSpendLimit"
-    plural: "userSpendLimits"
+    singular: "spendLimit"
+    plural: "spendLimits"
   };
   option (malonaz.codegen.model.v1.model_opts) = {};
 
-  // The resource name of the user spend limit.
+  // The resource name of the spend limit.
+  // Format: organizations/{organization}/spendLimit
   // Format: organizations/{organization}/users/{user}/spendLimit
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
@@ -75,8 +45,8 @@ message UserSpendLimit {
   // A checksum computed by the server based on the current value of the resource.
   string etag = 4;
 
-  // Explicit monthly spend cap for this user. Unset falls back to any matching
-  // role default, or no per-user cap.
+  // Explicit monthly spend cap. Unset falls back to the service's default
+  // organization spend limit or, for a user, any matching role default.
   SpendCap cap = 5 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true

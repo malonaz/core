@@ -145,9 +145,10 @@ snapshots do not carry the chat.
 
 ## Spend limits
 
-- `OrganizationSpendLimit` (`organizations/{o}/spendLimit`) and `UserSpendLimit` (`organizations/{o}/users/{u}/spendLimit`)
-  are lazy singletons holding an optional `SpendCap` (`monthly_usd`, UTC calendar month, 0 blocks all spend; clearing
-  `cap` reverts to defaults). Managed via `Get*`, `Update*`, `BatchGet*`, and `GetSpendLimitDefaults`.
+- `SpendLimit` is a multi-pattern lazy singleton (`organizations/{o}/spendLimit` and
+  `organizations/{o}/users/{u}/spendLimit`) holding an optional `SpendCap` (`monthly_usd`, UTC calendar month, 0 blocks
+  all spend; clearing `cap` reverts to defaults). Managed via `GetSpendLimit`, `UpdateSpendLimit`,
+  `BatchGetSpendLimits`, and `GetSpendLimitDefaults`.
 - Defaults come from `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`,
   taking the highest matching role from the caller's session grants when no explicit user cap is set).
 - Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `Update*` refreshes the local cache entry

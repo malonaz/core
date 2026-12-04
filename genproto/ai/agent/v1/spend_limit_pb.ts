@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/spend_limit.proto.
  */
 export const file_malonaz_ai_agent_v1_spend_limit: GenFile = /*@__PURE__*/
-  fileDesc("CiVtYWxvbmF6L2FpL2FnZW50L3YxL3NwZW5kX2xpbWl0LnByb3RvEhNtYWxvbmF6LmFpLmFnZW50LnYxIi8KCFNwZW5kQ2FwEiMKC21vbnRobHlfdXNkGAEgASgBQg66SAsSCSkAAAAAAAAAACLtAgoWT3JnYW5pemF0aW9uU3BlbmRMaW1pdBIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSNAoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSDAoEZXRhZxgEIAEoCRI0CgNjYXAYBSABKAsyHS5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kQ2FwQgi66g8EEAEgATqPAepBhwEKK2FnZW50LmFpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvblNwZW5kTGltaXQSJ29yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vc3BlbmRMaW1pdCoXb3JnYW5pemF0aW9uU3BlbmRMaW1pdHMyFm9yZ2FuaXphdGlvblNwZW5kTGltaXTSpgQAItkCCg5Vc2VyU3BlbmRMaW1pdBIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSNAoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSDAoEZXRhZxgEIAEoCRI0CgNjYXAYBSABKAsyHS5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kQ2FwQgi66g8EEAEgATqDAepBfAojYWdlbnQuYWkubWFsb25hei5jb20vVXNlclNwZW5kTGltaXQSNG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3NwZW5kTGltaXQqD3VzZXJTcGVuZExpbWl0czIOdXNlclNwZW5kTGltaXTSpgQAQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_model_v1_model]);
+  fileDesc("CiVtYWxvbmF6L2FpL2FnZW50L3YxL3NwZW5kX2xpbWl0LnByb3RvEhNtYWxvbmF6LmFpLmFnZW50LnYxIi8KCFNwZW5kQ2FwEiMKC21vbnRobHlfdXNkGAEgASgBQg66SAsSCSkAAAAAAAAAACLzAgoKU3BlbmRMaW1pdBIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSNAoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSDAoEZXRhZxgEIAEoCRI0CgNjYXAYBSABKAsyHS5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kQ2FwQgi66g8EEAEgATqhAepBmQEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXQSJ29yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vc3BlbmRMaW1pdBI0b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS91c2Vycy97dXNlcn0vc3BlbmRMaW1pdCoLc3BlbmRMaW1pdHMyCnNwZW5kTGltaXTSpgQAQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_model_v1_model]);
 
 /**
  * SpendCap is an explicit monthly AI spend cap in US dollars.
@@ -43,70 +43,17 @@ export const SpendCapSchema: GenMessage<SpendCap, {validType: SpendCapValid}> = 
   messageDesc(file_malonaz_ai_agent_v1_spend_limit, 0);
 
 /**
- * OrganizationSpendLimit holds an organization's AI spend limit. A lazy
+ * SpendLimit holds an organization's or user's AI spend limit. A lazy
  * singleton: unwritten, it reads with an unset cap and the service's default
- * organization spend limit applies.
+ * spend limit applies (default organization limit for organizations; highest
+ * matching role default or unlimited for users).
  *
- * @generated from message malonaz.ai.agent.v1.OrganizationSpendLimit
+ * @generated from message malonaz.ai.agent.v1.SpendLimit
  */
-export type OrganizationSpendLimit = Message<"malonaz.ai.agent.v1.OrganizationSpendLimit"> & {
+export type SpendLimit = Message<"malonaz.ai.agent.v1.SpendLimit"> & {
   /**
-   * The resource name of the organization spend limit.
+   * The resource name of the spend limit.
    * Format: organizations/{organization}/spendLimit
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * The creation timestamp: the time of the first update.
-   *
-   * @generated from field: google.protobuf.Timestamp create_time = 2;
-   */
-  createTime?: Timestamp;
-
-  /**
-   * The last update timestamp.
-   *
-   * @generated from field: google.protobuf.Timestamp update_time = 3;
-   */
-  updateTime?: Timestamp;
-
-  /**
-   * A checksum computed by the server based on the current value of the resource.
-   *
-   * @generated from field: string etag = 4;
-   */
-  etag: string;
-
-  /**
-   * Explicit monthly spend cap for this organization. Unset falls back to the
-   * service's default organization spend limit.
-   *
-   * @generated from field: malonaz.ai.agent.v1.SpendCap cap = 5;
-   */
-  cap?: SpendCap;
-};
-
-export type OrganizationSpendLimitValid = OrganizationSpendLimit;
-
-/**
- * Describes the message malonaz.ai.agent.v1.OrganizationSpendLimit.
- * Use `create(OrganizationSpendLimitSchema)` to create a new message.
- */
-export const OrganizationSpendLimitSchema: GenMessage<OrganizationSpendLimit, {validType: OrganizationSpendLimitValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_v1_spend_limit, 1);
-
-/**
- * UserSpendLimit holds a user's AI spend limit. A lazy singleton: unwritten, it
- * reads with an unset cap and no per-user limit applies unless one of the
- * user's authentication roles has a configured default.
- *
- * @generated from message malonaz.ai.agent.v1.UserSpendLimit
- */
-export type UserSpendLimit = Message<"malonaz.ai.agent.v1.UserSpendLimit"> & {
-  /**
-   * The resource name of the user spend limit.
    * Format: organizations/{organization}/users/{user}/spendLimit
    *
    * @generated from field: string name = 1;
@@ -135,20 +82,20 @@ export type UserSpendLimit = Message<"malonaz.ai.agent.v1.UserSpendLimit"> & {
   etag: string;
 
   /**
-   * Explicit monthly spend cap for this user. Unset falls back to any matching
-   * role default, or no per-user cap.
+   * Explicit monthly spend cap. Unset falls back to the service's default
+   * organization spend limit or, for a user, any matching role default.
    *
    * @generated from field: malonaz.ai.agent.v1.SpendCap cap = 5;
    */
   cap?: SpendCap;
 };
 
-export type UserSpendLimitValid = UserSpendLimit;
+export type SpendLimitValid = SpendLimit;
 
 /**
- * Describes the message malonaz.ai.agent.v1.UserSpendLimit.
- * Use `create(UserSpendLimitSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.v1.SpendLimit.
+ * Use `create(SpendLimitSchema)` to create a new message.
  */
-export const UserSpendLimitSchema: GenMessage<UserSpendLimit, {validType: UserSpendLimitValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_v1_spend_limit, 2);
+export const SpendLimitSchema: GenMessage<SpendLimit, {validType: SpendLimitValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_v1_spend_limit, 1);
 

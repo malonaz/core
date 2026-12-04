@@ -27,7 +27,7 @@ type spendLimitCacheEntry struct {
 }
 
 // spendLimitCache caches organization and user spend caps in memory with a TTL
-// so incoming requests do not query the spend limit tables on every call.
+// so incoming requests do not query the spend limit table on every call.
 type spendLimitCache struct {
 	mutex       sync.RWMutex
 	ttl         time.Duration
@@ -91,13 +91,13 @@ func (s *Service) GetSpendLimitDefaults(
 	return response, nil
 }
 
-// UpdateOrganizationSpendLimit updates an organization's spend limit and
+// UpdateSpendLimit updates an organization's or user's spend limit and
 // refreshes the local cache entry immediately.
-func (s *Service) UpdateOrganizationSpendLimit(
+func (s *Service) UpdateSpendLimit(
 	ctx context.Context,
-	request *agentservicepb.UpdateOrganizationSpendLimitRequest,
-) (*agentpb.OrganizationSpendLimit, error) {
-	updated, err := s.AgentServiceServer.UpdateOrganizationSpendLimit(ctx, request)
+	request *agentservicepb.UpdateSpendLimitRequest,
+) (*agentpb.SpendLimit, error) {
+	updated, err := s.AgentServiceServer.UpdateSpendLimit(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -105,43 +105,14 @@ func (s *Service) UpdateOrganizationSpendLimit(
 	return updated, nil
 }
 
-// UpdateUserSpendLimit updates a user's spend limit and refreshes the local
-// cache entry immediately.
-func (s *Service) UpdateUserSpendLimit(
-	ctx context.Context,
-	request *agentservicepb.UpdateUserSpendLimitRequest,
-) (*agentpb.UserSpendLimit, error) {
-	updated, err := s.AgentServiceServer.UpdateUserSpendLimit(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	s.spendLimits.set(updated.GetName(), updated.GetCap())
-	return updated, nil
-}
-
-func (s *Service) getOrganizationSpendCap(ctx context.Context, organizationRn *agentpb.OrganizationRn) (*agentpb.SpendCap, error) {
-	name := organizationRn.OrganizationSpendLimitRn().String()
+func (s *Service) getSpendCap(ctx context.Context, name string) (*agentpb.SpendCap, error) {
 	if cap, ok := s.spendLimits.get(name); ok {
 		return cap, nil
 	}
-	getRequest := &agentservicepb.GetOrganizationSpendLimitRequest{Name: name}
-	spendLimit, err := s.AgentServiceServer.GetOrganizationSpendLimit(ctx, getRequest)
+	getRequest := &agentservicepb.GetSpendLimitRequest{Name: name}
+	spendLimit, err := s.AgentServiceServer.GetSpendLimit(ctx, getRequest)
 	if err != nil {
-		return nil, status.FromError(err, "getting organization spend limit %s", name).Err()
-	}
-	s.spendLimits.set(name, spendLimit.GetCap())
-	return spendLimit.GetCap(), nil
-}
-
-func (s *Service) getUserSpendCap(ctx context.Context, userRn *agentpb.UserRn) (*agentpb.SpendCap, error) {
-	name := userRn.UserSpendLimitRn().String()
-	if cap, ok := s.spendLimits.get(name); ok {
-		return cap, nil
-	}
-	getRequest := &agentservicepb.GetUserSpendLimitRequest{Name: name}
-	spendLimit, err := s.AgentServiceServer.GetUserSpendLimit(ctx, getRequest)
-	if err != nil {
-		return nil, status.FromError(err, "getting user spend limit %s", name).Err()
+		return nil, status.FromError(err, "getting spend limit %s", name).Err()
 	}
 	s.spendLimits.set(name, spendLimit.GetCap())
 	return spendLimit.GetCap(), nil
@@ -156,7 +127,7 @@ type effectiveSpendLimits struct {
 
 func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agentpb.UserRn) (effectiveSpendLimits, error) {
 	var limits effectiveSpendLimits
-	organizationCap, err := s.getOrganizationSpendCap(ctx, userRn.OrganizationRn())
+	organizationCap, err := s.getSpendCap(ctx, userRn.OrganizationRn().OrganizationSpendLimitRn().String())
 	if err != nil {
 		return effectiveSpendLimits{}, err
 	}
@@ -168,7 +139,7 @@ func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agent
 		limits.organizationLimit = s.opts.DefaultOrganizationSpendLimit
 	}
 
-	userCap, err := s.getUserSpendCap(ctx, userRn)
+	userCap, err := s.getSpendCap(ctx, userRn.UserSpendLimitRn().String())
 	if err != nil {
 		return effectiveSpendLimits{}, err
 	}

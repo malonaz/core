@@ -90,10 +90,24 @@ type UnionVariable struct {
 	Shared bool
 }
 
+// Singleton reports whether every pattern of the resource is a singleton.
+func (pr *ParsedResource) Singleton() bool {
+	if len(pr.Patterns) == 0 {
+		return false
+	}
+	for _, pattern := range pr.Patterns {
+		if !pattern.Singleton {
+			return false
+		}
+	}
+	return true
+}
+
 // UnionVariables returns the union of the pattern variables across all
 // patterns of the resource. Variables are ordered by first appearance across
-// patterns, except the resource's own identifier which is always last.
-// Multi-pattern singleton resources are not supported.
+// patterns; for collection resources the resource's own identifier is always
+// last. Singletons have no own identifier and may have multiple patterns when
+// all patterns are singletons.
 func (pr *ParsedResource) UnionVariables() ([]UnionVariable, error) {
 	if len(pr.Patterns) == 0 {
 		return nil, fmt.Errorf("resource %s has no patterns", pr.Desc.Type)
@@ -106,13 +120,43 @@ func (pr *ParsedResource) UnionVariables() ([]UnionVariable, error) {
 		}
 		return variables, nil
 	}
+	allSingletons := true
+	anySingleton := false
 	for _, pattern := range pr.Patterns {
 		if pattern.Singleton {
-			return nil, fmt.Errorf("multi-pattern singleton resource %s is not supported", pr.Desc.Type)
+			anySingleton = true
+		} else {
+			allSingletons = false
 		}
 		if len(pattern.Variables) == 0 {
 			return nil, fmt.Errorf("pattern %q of resource %s has no variables", pattern.Value, pr.Desc.Type)
 		}
+	}
+	if anySingleton && !allSingletons {
+		return nil, fmt.Errorf("resource %s mixes singleton and collection patterns", pr.Desc.Type)
+	}
+
+	if allSingletons {
+		variableToCount := map[string]int{}
+		var order []string
+		for _, pattern := range pr.Patterns {
+			seen := map[string]bool{}
+			for _, variable := range pattern.Variables {
+				if seen[variable] {
+					return nil, fmt.Errorf("pattern %q of resource %s repeats variable %q", pattern.Value, pr.Desc.Type, variable)
+				}
+				seen[variable] = true
+				if variableToCount[variable] == 0 {
+					order = append(order, variable)
+				}
+				variableToCount[variable]++
+			}
+		}
+		variables := make([]UnionVariable, 0, len(order))
+		for _, variable := range order {
+			variables = append(variables, UnionVariable{Name: variable, Shared: variableToCount[variable] == len(pr.Patterns)})
+		}
+		return variables, nil
 	}
 
 	// All patterns must end on the same identifier variable.

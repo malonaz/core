@@ -12,31 +12,36 @@ import (
 	time "time"
 )
 
-var ErrOrganizationSpendLimitAlreadyExists = errors.New("organization_spend_limit already exists")
-var ErrOrganizationSpendLimitNotExist = errors.New("organization_spend_limit does not exist")
-var ErrOrganizationSpendLimitAlreadyDeleted = errors.New("organization_spend_limit already deleted")
-var ErrOrganizationSpendLimitNotDeleted = errors.New("organization_spend_limit is not deleted")
-var ErrOrganizationSpendLimitHasChildren = errors.New("organization_spend_limit has child resources")
-var ErrOrganizationSpendLimitETagChanged = errors.New("organization_spend_limit etag changed")
+var ErrSpendLimitAlreadyExists = errors.New("spend_limit already exists")
+var ErrSpendLimitNotExist = errors.New("spend_limit does not exist")
+var ErrSpendLimitAlreadyDeleted = errors.New("spend_limit already deleted")
+var ErrSpendLimitNotDeleted = errors.New("spend_limit is not deleted")
+var ErrSpendLimitHasChildren = errors.New("spend_limit has child resources")
+var ErrSpendLimitETagChanged = errors.New("spend_limit etag changed")
 
-type OrganizationSpendLimit struct {
-	OrganizationID string    `db:"organization_id" schema:"public" table:"organization_spend_limit"`
-	CreateTime     time.Time `db:"create_time" schema:"public" table:"organization_spend_limit"`
-	UpdateTime     time.Time `db:"update_time" schema:"public" table:"organization_spend_limit"`
-	Etag           string    `db:"etag" schema:"public" table:"organization_spend_limit"`
-	Cap            []byte    `db:"cap" schema:"public" table:"organization_spend_limit"`
+type SpendLimit struct {
+	OrganizationID string    `db:"organization_id" schema:"public" table:"spend_limit"`
+	UserID         *string   `db:"user_id" schema:"public" table:"spend_limit"`
+	CreateTime     time.Time `db:"create_time" schema:"public" table:"spend_limit"`
+	UpdateTime     time.Time `db:"update_time" schema:"public" table:"spend_limit"`
+	Etag           string    `db:"etag" schema:"public" table:"spend_limit"`
+	Cap            []byte    `db:"cap" schema:"public" table:"spend_limit"`
 }
 
-func OrganizationSpendLimitFromPb(m *v1.OrganizationSpendLimit) (*OrganizationSpendLimit, error) {
+func SpendLimitFromPb(m *v1.SpendLimit) (*SpendLimit, error) {
 	if m.Name == "" {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, err := ParseOrganizationSpendLimitName(m.Name)
+	OrganizationID, UserID, err := ParseSpendLimitName(m.Name)
 	if err != nil {
 		return nil, err
 	}
 
+	var UserIDPtr *string
+	if UserID != "" {
+		UserIDPtr = &UserID
+	}
 	if err := m.CreateTime.CheckValid(); err != nil {
 		return nil, fmt.Errorf("validating create_time: %w", err)
 	}
@@ -51,8 +56,9 @@ func OrganizationSpendLimitFromPb(m *v1.OrganizationSpendLimit) (*OrganizationSp
 			return nil, fmt.Errorf("marshaling Cap: %w", err)
 		}
 	}
-	return &OrganizationSpendLimit{
+	return &SpendLimit{
 		OrganizationID: OrganizationID,
+		UserID:         UserIDPtr,
 		CreateTime:     m.CreateTime.AsTime(),
 		UpdateTime:     m.UpdateTime.AsTime(),
 		Etag:           m.Etag,
@@ -60,7 +66,7 @@ func OrganizationSpendLimitFromPb(m *v1.OrganizationSpendLimit) (*OrganizationSp
 	}, nil
 }
 
-func (m *OrganizationSpendLimit) ToPb() (*v1.OrganizationSpendLimit, error) {
+func (m *SpendLimit) ToPb() (*v1.SpendLimit, error) {
 	var CreateTime *timestamppb.Timestamp
 	CreateTime = timestamppb.New(m.CreateTime)
 	if err := CreateTime.CheckValid(); err != nil {
@@ -78,11 +84,17 @@ func (m *OrganizationSpendLimit) ToPb() (*v1.OrganizationSpendLimit, error) {
 			return nil, fmt.Errorf("unmarshaling Cap: %w", err)
 		}
 	}
-	name := resourcename.Sprint("organizations/{organization}/spendLimit", m.OrganizationID)
+	var name string
+	switch {
+	case m.UserID != nil:
+		name = resourcename.Sprint("organizations/{organization}/users/{user}/spendLimit", m.OrganizationID, *m.UserID)
+	default:
+		name = resourcename.Sprint("organizations/{organization}/spendLimit", m.OrganizationID)
+	}
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
-	return &v1.OrganizationSpendLimit{
+	return &v1.SpendLimit{
 		Name:       name,
 		CreateTime: CreateTime,
 		UpdateTime: UpdateTime,
@@ -91,99 +103,21 @@ func (m *OrganizationSpendLimit) ToPb() (*v1.OrganizationSpendLimit, error) {
 	}, nil
 }
 
-func ParseOrganizationSpendLimitName(name string) (string, error) {
-	var OrganizationID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/spendLimit", &OrganizationID); err != nil {
-		return "", fmt.Errorf("parsing resource name: %v", err)
-	}
-	return OrganizationID, nil
-}
-
-var ErrUserSpendLimitAlreadyExists = errors.New("user_spend_limit already exists")
-var ErrUserSpendLimitNotExist = errors.New("user_spend_limit does not exist")
-var ErrUserSpendLimitAlreadyDeleted = errors.New("user_spend_limit already deleted")
-var ErrUserSpendLimitNotDeleted = errors.New("user_spend_limit is not deleted")
-var ErrUserSpendLimitHasChildren = errors.New("user_spend_limit has child resources")
-var ErrUserSpendLimitETagChanged = errors.New("user_spend_limit etag changed")
-
-type UserSpendLimit struct {
-	OrganizationID string    `db:"organization_id" schema:"public" table:"user_spend_limit"`
-	UserID         string    `db:"user_id" schema:"public" table:"user_spend_limit"`
-	CreateTime     time.Time `db:"create_time" schema:"public" table:"user_spend_limit"`
-	UpdateTime     time.Time `db:"update_time" schema:"public" table:"user_spend_limit"`
-	Etag           string    `db:"etag" schema:"public" table:"user_spend_limit"`
-	Cap            []byte    `db:"cap" schema:"public" table:"user_spend_limit"`
-}
-
-func UserSpendLimitFromPb(m *v1.UserSpendLimit) (*UserSpendLimit, error) {
-	if m.Name == "" {
-		return nil, fmt.Errorf("FromPb requires `name` to be set")
-	}
-
-	OrganizationID, UserID, err := ParseUserSpendLimitName(m.Name)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := m.CreateTime.CheckValid(); err != nil {
-		return nil, fmt.Errorf("validating create_time: %w", err)
-	}
-	if err := m.UpdateTime.CheckValid(); err != nil {
-		return nil, fmt.Errorf("validating update_time: %w", err)
-	}
-	var CapBytes []byte
-	if m.Cap != nil {
-		var err error
-		CapBytes, err = pbutil.JSONMarshal(m.Cap)
-		if err != nil {
-			return nil, fmt.Errorf("marshaling Cap: %w", err)
+func ParseSpendLimitName(name string) (string, string, error) {
+	switch {
+	case resourcename.Match("organizations/{organization}/spendLimit", name):
+		var OrganizationID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/spendLimit", &OrganizationID); err != nil {
+			return "", "", fmt.Errorf("parsing resource name: %v", err)
 		}
-	}
-	return &UserSpendLimit{
-		OrganizationID: OrganizationID,
-		UserID:         UserID,
-		CreateTime:     m.CreateTime.AsTime(),
-		UpdateTime:     m.UpdateTime.AsTime(),
-		Etag:           m.Etag,
-		Cap:            CapBytes,
-	}, nil
-}
-
-func (m *UserSpendLimit) ToPb() (*v1.UserSpendLimit, error) {
-	var CreateTime *timestamppb.Timestamp
-	CreateTime = timestamppb.New(m.CreateTime)
-	if err := CreateTime.CheckValid(); err != nil {
-		return nil, fmt.Errorf("validating create_time: %w", err)
-	}
-	var UpdateTime *timestamppb.Timestamp
-	UpdateTime = timestamppb.New(m.UpdateTime)
-	if err := UpdateTime.CheckValid(); err != nil {
-		return nil, fmt.Errorf("validating update_time: %w", err)
-	}
-	var Cap *v1.SpendCap
-	if m.Cap != nil {
-		Cap = &v1.SpendCap{}
-		if err := pbutil.JSONUnmarshal(m.Cap, Cap); err != nil {
-			return nil, fmt.Errorf("unmarshaling Cap: %w", err)
+		return OrganizationID, "", nil
+	case resourcename.Match("organizations/{organization}/users/{user}/spendLimit", name):
+		var OrganizationID, UserID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/users/{user}/spendLimit", &OrganizationID, &UserID); err != nil {
+			return "", "", fmt.Errorf("parsing resource name: %v", err)
 		}
+		return OrganizationID, UserID, nil
+	default:
+		return "", "", fmt.Errorf("parsing resource name: %q does not match any pattern of spend_limit", name)
 	}
-	name := resourcename.Sprint("organizations/{organization}/users/{user}/spendLimit", m.OrganizationID, m.UserID)
-	if err := resourcename.Validate(name); err != nil {
-		return nil, fmt.Errorf("validating resource name: %w", err)
-	}
-	return &v1.UserSpendLimit{
-		Name:       name,
-		CreateTime: CreateTime,
-		UpdateTime: UpdateTime,
-		Etag:       m.Etag,
-		Cap:        Cap,
-	}, nil
-}
-
-func ParseUserSpendLimitName(name string) (string, string, error) {
-	var OrganizationID, UserID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/users/{user}/spendLimit", &OrganizationID, &UserID); err != nil {
-		return "", "", fmt.Errorf("parsing resource name: %v", err)
-	}
-	return OrganizationID, UserID, nil
 }

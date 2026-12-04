@@ -10,11 +10,33 @@ import (
 	strings "strings"
 )
 
-// OrganizationSpendLimitRnType is the resource type of OrganizationSpendLimitRn.
-const OrganizationSpendLimitRnType = "agent.ai.malonaz.com/OrganizationSpendLimit"
+// SpendLimitRnType is the resource type of SpendLimitRn.
+const SpendLimitRnType = "agent.ai.malonaz.com/SpendLimit"
 
-// NewOrganizationSpendLimitRn is the singleton under parent, which must follow one of: "organizations/{organization}".
-func NewOrganizationSpendLimitRn(parent string) (*OrganizationSpendLimitRn, error) {
+// SpendLimitRn is any of the resource's patterns: "organizations/{organization}/spendLimit", "organizations/{organization}/users/{user}/spendLimit".
+type SpendLimitRn interface {
+	aip.Rn
+	isSpendLimitRn()
+}
+
+// ParseSpendLimitRn parses name under whichever pattern it matches.
+func ParseSpendLimitRn(name string) (SpendLimitRn, error) {
+	switch {
+	case resourcename.Match("organizations/{organization}/spendLimit", name):
+		return ParseOrganizationSpendLimitRn(name)
+	case resourcename.Match("organizations/{organization}/users/{user}/spendLimit", name):
+		return ParseUserSpendLimitRn(name)
+	}
+	return nil, fmt.Errorf("resource name %q matches no pattern of agent.ai.malonaz.com/SpendLimit", name)
+}
+
+// MatchSpendLimitRn reports whether name follows any pattern of agent.ai.malonaz.com/SpendLimit.
+func MatchSpendLimitRn(name string) bool {
+	return resourcename.Match("organizations/{organization}/spendLimit", name) || resourcename.Match("organizations/{organization}/users/{user}/spendLimit", name)
+}
+
+// NewSpendLimitRn is the singleton under parent, which must follow one of: "organizations/{organization}", "organizations/{organization}/users/{user}".
+func NewSpendLimitRn(parent string) (SpendLimitRn, error) {
 	switch {
 	case resourcename.Match("organizations/{organization}", parent):
 		n := &OrganizationSpendLimitRn{}
@@ -22,8 +44,14 @@ func NewOrganizationSpendLimitRn(parent string) (*OrganizationSpendLimitRn, erro
 			return nil, err
 		}
 		return n, nil
+	case resourcename.Match("organizations/{organization}/users/{user}", parent):
+		n := &UserSpendLimitRn{}
+		if err := resourcename.Sscan(parent, "organizations/{organization}/users/{user}", &n.Organization, &n.User); err != nil {
+			return nil, err
+		}
+		return n, nil
 	}
-	return nil, fmt.Errorf("parent %q matches no parent pattern of agent.ai.malonaz.com/OrganizationSpendLimit", parent)
+	return nil, fmt.Errorf("parent %q matches no parent pattern of agent.ai.malonaz.com/SpendLimit", parent)
 }
 
 // OrganizationSpendLimitRnPattern is the pattern OrganizationSpendLimitRn follows.
@@ -33,6 +61,8 @@ const OrganizationSpendLimitRnPattern = "organizations/{organization}/spendLimit
 type OrganizationSpendLimitRn struct {
 	Organization string
 }
+
+func (*OrganizationSpendLimitRn) isSpendLimitRn() {}
 
 // ParseOrganizationSpendLimitRn parses and validates name against OrganizationSpendLimitRnPattern.
 func ParseOrganizationSpendLimitRn(name string) (*OrganizationSpendLimitRn, error) {
@@ -48,7 +78,7 @@ func MatchOrganizationSpendLimitRn(name string) bool {
 	return resourcename.Match(OrganizationSpendLimitRnPattern, name)
 }
 
-// OrganizationSpendLimitRn returns the agent.ai.malonaz.com/OrganizationSpendLimit under n.
+// OrganizationSpendLimitRn returns the agent.ai.malonaz.com/SpendLimit under n.
 func (n *OrganizationRn) OrganizationSpendLimitRn() *OrganizationSpendLimitRn {
 	return &OrganizationSpendLimitRn{
 		Organization: n.Organization,
@@ -94,7 +124,7 @@ func (n *OrganizationSpendLimitRn) UnmarshalText(text []byte) error {
 	return n.UnmarshalString(string(text))
 }
 
-func (n *OrganizationSpendLimitRn) Type() string { return OrganizationSpendLimitRnType }
+func (n *OrganizationSpendLimitRn) Type() string { return SpendLimitRnType }
 
 func (n *OrganizationSpendLimitRn) Pattern() string { return OrganizationSpendLimitRnPattern }
 
@@ -111,22 +141,6 @@ func (n *OrganizationSpendLimitRn) OrganizationRn() *OrganizationRn {
 	}
 }
 
-// UserSpendLimitRnType is the resource type of UserSpendLimitRn.
-const UserSpendLimitRnType = "agent.ai.malonaz.com/UserSpendLimit"
-
-// NewUserSpendLimitRn is the singleton under parent, which must follow one of: "organizations/{organization}/users/{user}".
-func NewUserSpendLimitRn(parent string) (*UserSpendLimitRn, error) {
-	switch {
-	case resourcename.Match("organizations/{organization}/users/{user}", parent):
-		n := &UserSpendLimitRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/users/{user}", &n.Organization, &n.User); err != nil {
-			return nil, err
-		}
-		return n, nil
-	}
-	return nil, fmt.Errorf("parent %q matches no parent pattern of agent.ai.malonaz.com/UserSpendLimit", parent)
-}
-
 // UserSpendLimitRnPattern is the pattern UserSpendLimitRn follows.
 const UserSpendLimitRnPattern = "organizations/{organization}/users/{user}/spendLimit"
 
@@ -135,6 +149,8 @@ type UserSpendLimitRn struct {
 	Organization string
 	User         string
 }
+
+func (*UserSpendLimitRn) isSpendLimitRn() {}
 
 // ParseUserSpendLimitRn parses and validates name against UserSpendLimitRnPattern.
 func ParseUserSpendLimitRn(name string) (*UserSpendLimitRn, error) {
@@ -150,7 +166,7 @@ func MatchUserSpendLimitRn(name string) bool {
 	return resourcename.Match(UserSpendLimitRnPattern, name)
 }
 
-// UserSpendLimitRn returns the agent.ai.malonaz.com/UserSpendLimit under n.
+// UserSpendLimitRn returns the agent.ai.malonaz.com/SpendLimit under n.
 func (n *OrganizationRn) UserSpendLimitRn(user string) *UserSpendLimitRn {
 	return &UserSpendLimitRn{
 		Organization: n.Organization,
@@ -158,7 +174,7 @@ func (n *OrganizationRn) UserSpendLimitRn(user string) *UserSpendLimitRn {
 	}
 }
 
-// UserSpendLimitRn returns the agent.ai.malonaz.com/UserSpendLimit under n.
+// UserSpendLimitRn returns the agent.ai.malonaz.com/SpendLimit under n.
 func (n *UserRn) UserSpendLimitRn() *UserSpendLimitRn {
 	return &UserSpendLimitRn{
 		Organization: n.Organization,
@@ -211,7 +227,7 @@ func (n *UserSpendLimitRn) UnmarshalText(text []byte) error {
 	return n.UnmarshalString(string(text))
 }
 
-func (n *UserSpendLimitRn) Type() string { return UserSpendLimitRnType }
+func (n *UserSpendLimitRn) Type() string { return SpendLimitRnType }
 
 func (n *UserSpendLimitRn) Pattern() string { return UserSpendLimitRnPattern }
 

@@ -9,7 +9,7 @@ import { file_google_api_field_behavior } from "../../../../../google/api/field_
 import { file_google_api_resource } from "../../../../../google/api/resource_pb";
 import type { FieldMask } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
-import type { OrganizationSpendLimit, SpendCap, UserSpendLimit } from "../../v1/spend_limit_pb";
+import type { SpendCap, SpendLimit } from "../../v1/spend_limit_pb";
 import { file_malonaz_ai_agent_v1_spend_limit } from "../../v1/spend_limit_pb";
 import { file_malonaz_codegen_aip_v1_aip } from "../../../../codegen/aip/v1/aip_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -18,17 +18,18 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/agent_service/v1/spend_limit.proto.
  */
 export const file_malonaz_ai_agent_agent_service_v1_spend_limit: GenFile = /*@__PURE__*/
-  fileDesc("CjNtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvc3BlbmRfbGltaXQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSJrCiBHZXRPcmdhbml6YXRpb25TcGVuZExpbWl0UmVxdWVzdBJHCgRuYW1lGAEgASgJQjngQQL6QS0KK2FnZW50LmFpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvblNwZW5kTGltaXS6SAPIAQEiwwIKI1VwZGF0ZU9yZ2FuaXphdGlvblNwZW5kTGltaXRSZXF1ZXN0ElUKGG9yZ2FuaXphdGlvbl9zcGVuZF9saW1pdBgBIAEoCzIrLm1hbG9uYXouYWkuYWdlbnQudjEuT3JnYW5pemF0aW9uU3BlbmRMaW1pdEIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOosBukh+GnwKJm9yZ2FuaXphdGlvbl9zcGVuZF9saW1pdC5uYW1lX3JlcXVpcmVkEilvcmdhbml6YXRpb25fc3BlbmRfbGltaXQubmFtZSBtdXN0IGJlIHNldBonaGFzKHRoaXMub3JnYW5pemF0aW9uX3NwZW5kX2xpbWl0Lm5hbWUp6pzBAwUKA2NhcCK0AQomQmF0Y2hHZXRPcmdhbml6YXRpb25TcGVuZExpbWl0c1JlcXVlc3QSNgoGcGFyZW50GAEgASgJQib6QSMKIWFnZW50LmFpLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbhJSCgVuYW1lcxgCIAMoCUJD+kEtCithZ2VudC5haS5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb25TcGVuZExpbWl0ukgQkgENCAEQ6AcYASIEcgIQASJ5CidCYXRjaEdldE9yZ2FuaXphdGlvblNwZW5kTGltaXRzUmVzcG9uc2USTgoZb3JnYW5pemF0aW9uX3NwZW5kX2xpbWl0cxgBIAMoCzIrLm1hbG9uYXouYWkuYWdlbnQudjEuT3JnYW5pemF0aW9uU3BlbmRMaW1pdCJbChhHZXRVc2VyU3BlbmRMaW1pdFJlcXVlc3QSPwoEbmFtZRgBIAEoCUIx4EEC+kElCiNhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyU3BlbmRMaW1pdLpIA8gBASKSAgobVXBkYXRlVXNlclNwZW5kTGltaXRSZXF1ZXN0EkUKEHVzZXJfc3BlbmRfbGltaXQYASABKAsyIy5tYWxvbmF6LmFpLmFnZW50LnYxLlVzZXJTcGVuZExpbWl0Qga6SAPYAQMSNwoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQga6SAPIAQE6c7pIZhpkCh51c2VyX3NwZW5kX2xpbWl0Lm5hbWVfcmVxdWlyZWQSIXVzZXJfc3BlbmRfbGltaXQubmFtZSBtdXN0IGJlIHNldBofaGFzKHRoaXMudXNlcl9zcGVuZF9saW1pdC5uYW1lKeqcwQMFCgNjYXAinAEKHkJhdGNoR2V0VXNlclNwZW5kTGltaXRzUmVxdWVzdBIuCgZwYXJlbnQYASABKAlCHvpBGwoZYWdlbnQuYWkubWFsb25hei5jb20vVXNlchJKCgVuYW1lcxgCIAMoCUI7+kElCiNhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyU3BlbmRMaW1pdLpIEJIBDQgBEOgHGAEiBHICEAEiYQofQmF0Y2hHZXRVc2VyU3BlbmRMaW1pdHNSZXNwb25zZRI+ChF1c2VyX3NwZW5kX2xpbWl0cxgBIAMoCzIjLm1hbG9uYXouYWkuYWdlbnQudjEuVXNlclNwZW5kTGltaXQiHgocR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVxdWVzdCK6AgodR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2USPwoYZGVmYXVsdF9vcmdhbml6YXRpb25fY2FwGAEgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcBJ8Chhyb2xlX3RvX2RlZmF1bHRfdXNlcl9jYXAYAiADKAsyWi5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2UuUm9sZVRvRGVmYXVsdFVzZXJDYXBFbnRyeRpaChlSb2xlVG9EZWZhdWx0VXNlckNhcEVudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1ZRgCIAEoCzIdLm1hbG9uYXouYWkuYWdlbnQudjEuU3BlbmRDYXA6AjgBQjxaOmdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_v1_spend_limit, file_malonaz_codegen_aip_v1_aip]);
+  fileDesc("CjNtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvc3BlbmRfbGltaXQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSJTChRHZXRTcGVuZExpbWl0UmVxdWVzdBI7CgRuYW1lGAEgASgJQi3gQQL6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SAPIAQEi9gEKF1VwZGF0ZVNwZW5kTGltaXRSZXF1ZXN0EjwKC3NwZW5kX2xpbWl0GAEgASgLMh8ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZExpbWl0Qga6SAPYAQMSNwoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQga6SAPIAQE6ZLpIVxpVChlzcGVuZF9saW1pdC5uYW1lX3JlcXVpcmVkEhxzcGVuZF9saW1pdC5uYW1lIG11c3QgYmUgc2V0GhpoYXModGhpcy5zcGVuZF9saW1pdC5uYW1lKeqcwQMFCgNjYXAimgEKGkJhdGNoR2V0U3BlbmRMaW1pdHNSZXF1ZXN0EjQKBnBhcmVudBgBIAEoCUIk+kEhEh9hZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0EkYKBW5hbWVzGAIgAygJQjf6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SBCSAQ0IARDoBxgBIgRyAhABIlQKG0JhdGNoR2V0U3BlbmRMaW1pdHNSZXNwb25zZRI1CgxzcGVuZF9saW1pdHMYASADKAsyHy5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kTGltaXQiHgocR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVxdWVzdCK6AgodR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2USPwoYZGVmYXVsdF9vcmdhbml6YXRpb25fY2FwGAEgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcBJ8Chhyb2xlX3RvX2RlZmF1bHRfdXNlcl9jYXAYAiADKAsyWi5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2UuUm9sZVRvRGVmYXVsdFVzZXJDYXBFbnRyeRpaChlSb2xlVG9EZWZhdWx0VXNlckNhcEVudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1ZRgCIAEoCzIdLm1hbG9uYXouYWkuYWdlbnQudjEuU3BlbmRDYXA6AjgBQjxaOmdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_v1_spend_limit, file_malonaz_codegen_aip_v1_aip]);
 
 /**
- * Request message for AgentService.GetOrganizationSpendLimit.
+ * Request message for AgentService.GetSpendLimit.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.GetOrganizationSpendLimitRequest
+ * @generated from message malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
  */
-export type GetOrganizationSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.GetOrganizationSpendLimitRequest"> & {
+export type GetSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest"> & {
   /**
-   * The resource name of the organization spend limit to retrieve.
+   * The resource name of the spend limit to retrieve.
    * Format: organizations/{organization}/spendLimit
+   * Format: organizations/{organization}/users/{user}/spendLimit
    *
    * @generated from field: string name = 1;
    */
@@ -36,14 +37,15 @@ export type GetOrganizationSpendLimitRequest = Message<"malonaz.ai.agent.agent_s
 };
 
 /**
- * Request message for AgentService.GetOrganizationSpendLimit.
+ * Request message for AgentService.GetSpendLimit.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.GetOrganizationSpendLimitRequest
+ * @generated from message malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
  */
-export type GetOrganizationSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.GetOrganizationSpendLimitRequest"> & {
+export type GetSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest"> & {
   /**
-   * The resource name of the organization spend limit to retrieve.
+   * The resource name of the spend limit to retrieve.
    * Format: organizations/{organization}/spendLimit
+   * Format: organizations/{organization}/users/{user}/spendLimit
    *
    * @generated from field: string name = 1;
    */
@@ -51,24 +53,24 @@ export type GetOrganizationSpendLimitRequestValid = Message<"malonaz.ai.agent.ag
 };
 
 /**
- * Describes the message malonaz.ai.agent.agent_service.v1.GetOrganizationSpendLimitRequest.
- * Use `create(GetOrganizationSpendLimitRequestSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest.
+ * Use `create(GetSpendLimitRequestSchema)` to create a new message.
  */
-export const GetOrganizationSpendLimitRequestSchema: GenMessage<GetOrganizationSpendLimitRequest, {validType: GetOrganizationSpendLimitRequestValid}> = /*@__PURE__*/
+export const GetSpendLimitRequestSchema: GenMessage<GetSpendLimitRequest, {validType: GetSpendLimitRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 0);
 
 /**
- * Request message for AgentService.UpdateOrganizationSpendLimit.
+ * Request message for AgentService.UpdateSpendLimit.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.UpdateOrganizationSpendLimitRequest
+ * @generated from message malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
  */
-export type UpdateOrganizationSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.UpdateOrganizationSpendLimitRequest"> & {
+export type UpdateSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest"> & {
   /**
-   * The organization spend limit to update.
+   * The spend limit to update.
    *
-   * @generated from field: malonaz.ai.agent.v1.OrganizationSpendLimit organization_spend_limit = 1;
+   * @generated from field: malonaz.ai.agent.v1.SpendLimit spend_limit = 1;
    */
-  organizationSpendLimit?: OrganizationSpendLimit;
+  spendLimit?: SpendLimit;
 
   /**
    * The list of fields to update.
@@ -79,17 +81,17 @@ export type UpdateOrganizationSpendLimitRequest = Message<"malonaz.ai.agent.agen
 };
 
 /**
- * Request message for AgentService.UpdateOrganizationSpendLimit.
+ * Request message for AgentService.UpdateSpendLimit.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.UpdateOrganizationSpendLimitRequest
+ * @generated from message malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
  */
-export type UpdateOrganizationSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.UpdateOrganizationSpendLimitRequest"> & {
+export type UpdateSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest"> & {
   /**
-   * The organization spend limit to update.
+   * The spend limit to update.
    *
-   * @generated from field: malonaz.ai.agent.v1.OrganizationSpendLimit organization_spend_limit = 1;
+   * @generated from field: malonaz.ai.agent.v1.SpendLimit spend_limit = 1;
    */
-  organizationSpendLimit?: OrganizationSpendLimit;
+  spendLimit?: SpendLimit;
 
   /**
    * The list of fields to update.
@@ -100,161 +102,21 @@ export type UpdateOrganizationSpendLimitRequestValid = Message<"malonaz.ai.agent
 };
 
 /**
- * Describes the message malonaz.ai.agent.agent_service.v1.UpdateOrganizationSpendLimitRequest.
- * Use `create(UpdateOrganizationSpendLimitRequestSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest.
+ * Use `create(UpdateSpendLimitRequestSchema)` to create a new message.
  */
-export const UpdateOrganizationSpendLimitRequestSchema: GenMessage<UpdateOrganizationSpendLimitRequest, {validType: UpdateOrganizationSpendLimitRequestValid}> = /*@__PURE__*/
+export const UpdateSpendLimitRequestSchema: GenMessage<UpdateSpendLimitRequest, {validType: UpdateSpendLimitRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 1);
 
 /**
- * Request message for AgentService.BatchGetOrganizationSpendLimits.
+ * Request message for AgentService.BatchGetSpendLimits.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsRequest
+ * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest
  */
-export type BatchGetOrganizationSpendLimitsRequest = Message<"malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsRequest"> & {
+export type BatchGetSpendLimitsRequest = Message<"malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest"> & {
   /**
-   * Optional parent organization scoping the batch.
+   * Optional parent resource scoping the batch.
    * Format: organizations/{organization}
-   *
-   * @generated from field: string parent = 1;
-   */
-  parent: string;
-
-  /**
-   * The resource names of the organization spend limits to retrieve.
-   * Format: organizations/{organization}/spendLimit
-   *
-   * @generated from field: repeated string names = 2;
-   */
-  names: string[];
-};
-
-export type BatchGetOrganizationSpendLimitsRequestValid = BatchGetOrganizationSpendLimitsRequest;
-
-/**
- * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsRequest.
- * Use `create(BatchGetOrganizationSpendLimitsRequestSchema)` to create a new message.
- */
-export const BatchGetOrganizationSpendLimitsRequestSchema: GenMessage<BatchGetOrganizationSpendLimitsRequest, {validType: BatchGetOrganizationSpendLimitsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 2);
-
-/**
- * Response message for AgentService.BatchGetOrganizationSpendLimits.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsResponse
- */
-export type BatchGetOrganizationSpendLimitsResponse = Message<"malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsResponse"> & {
-  /**
-   * The organization spend limits requested, in the order named.
-   *
-   * @generated from field: repeated malonaz.ai.agent.v1.OrganizationSpendLimit organization_spend_limits = 1;
-   */
-  organizationSpendLimits: OrganizationSpendLimit[];
-};
-
-export type BatchGetOrganizationSpendLimitsResponseValid = BatchGetOrganizationSpendLimitsResponse;
-
-/**
- * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetOrganizationSpendLimitsResponse.
- * Use `create(BatchGetOrganizationSpendLimitsResponseSchema)` to create a new message.
- */
-export const BatchGetOrganizationSpendLimitsResponseSchema: GenMessage<BatchGetOrganizationSpendLimitsResponse, {validType: BatchGetOrganizationSpendLimitsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 3);
-
-/**
- * Request message for AgentService.GetUserSpendLimit.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.GetUserSpendLimitRequest
- */
-export type GetUserSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.GetUserSpendLimitRequest"> & {
-  /**
-   * The resource name of the user spend limit to retrieve.
-   * Format: organizations/{organization}/users/{user}/spendLimit
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-};
-
-/**
- * Request message for AgentService.GetUserSpendLimit.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.GetUserSpendLimitRequest
- */
-export type GetUserSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.GetUserSpendLimitRequest"> & {
-  /**
-   * The resource name of the user spend limit to retrieve.
-   * Format: organizations/{organization}/users/{user}/spendLimit
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-};
-
-/**
- * Describes the message malonaz.ai.agent.agent_service.v1.GetUserSpendLimitRequest.
- * Use `create(GetUserSpendLimitRequestSchema)` to create a new message.
- */
-export const GetUserSpendLimitRequestSchema: GenMessage<GetUserSpendLimitRequest, {validType: GetUserSpendLimitRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 4);
-
-/**
- * Request message for AgentService.UpdateUserSpendLimit.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.UpdateUserSpendLimitRequest
- */
-export type UpdateUserSpendLimitRequest = Message<"malonaz.ai.agent.agent_service.v1.UpdateUserSpendLimitRequest"> & {
-  /**
-   * The user spend limit to update.
-   *
-   * @generated from field: malonaz.ai.agent.v1.UserSpendLimit user_spend_limit = 1;
-   */
-  userSpendLimit?: UserSpendLimit;
-
-  /**
-   * The list of fields to update.
-   *
-   * @generated from field: google.protobuf.FieldMask update_mask = 2;
-   */
-  updateMask?: FieldMask;
-};
-
-/**
- * Request message for AgentService.UpdateUserSpendLimit.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.UpdateUserSpendLimitRequest
- */
-export type UpdateUserSpendLimitRequestValid = Message<"malonaz.ai.agent.agent_service.v1.UpdateUserSpendLimitRequest"> & {
-  /**
-   * The user spend limit to update.
-   *
-   * @generated from field: malonaz.ai.agent.v1.UserSpendLimit user_spend_limit = 1;
-   */
-  userSpendLimit?: UserSpendLimit;
-
-  /**
-   * The list of fields to update.
-   *
-   * @generated from field: google.protobuf.FieldMask update_mask = 2;
-   */
-  updateMask: FieldMask;
-};
-
-/**
- * Describes the message malonaz.ai.agent.agent_service.v1.UpdateUserSpendLimitRequest.
- * Use `create(UpdateUserSpendLimitRequestSchema)` to create a new message.
- */
-export const UpdateUserSpendLimitRequestSchema: GenMessage<UpdateUserSpendLimitRequest, {validType: UpdateUserSpendLimitRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 5);
-
-/**
- * Request message for AgentService.BatchGetUserSpendLimits.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsRequest
- */
-export type BatchGetUserSpendLimitsRequest = Message<"malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsRequest"> & {
-  /**
-   * Optional parent user scoping the batch.
    * Format: organizations/{organization}/users/{user}
    *
    * @generated from field: string parent = 1;
@@ -262,7 +124,8 @@ export type BatchGetUserSpendLimitsRequest = Message<"malonaz.ai.agent.agent_ser
   parent: string;
 
   /**
-   * The resource names of the user spend limits to retrieve.
+   * The resource names of the spend limits to retrieve.
+   * Format: organizations/{organization}/spendLimit
    * Format: organizations/{organization}/users/{user}/spendLimit
    *
    * @generated from field: repeated string names = 2;
@@ -270,37 +133,37 @@ export type BatchGetUserSpendLimitsRequest = Message<"malonaz.ai.agent.agent_ser
   names: string[];
 };
 
-export type BatchGetUserSpendLimitsRequestValid = BatchGetUserSpendLimitsRequest;
+export type BatchGetSpendLimitsRequestValid = BatchGetSpendLimitsRequest;
 
 /**
- * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsRequest.
- * Use `create(BatchGetUserSpendLimitsRequestSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest.
+ * Use `create(BatchGetSpendLimitsRequestSchema)` to create a new message.
  */
-export const BatchGetUserSpendLimitsRequestSchema: GenMessage<BatchGetUserSpendLimitsRequest, {validType: BatchGetUserSpendLimitsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 6);
+export const BatchGetSpendLimitsRequestSchema: GenMessage<BatchGetSpendLimitsRequest, {validType: BatchGetSpendLimitsRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 2);
 
 /**
- * Response message for AgentService.BatchGetUserSpendLimits.
+ * Response message for AgentService.BatchGetSpendLimits.
  *
- * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsResponse
+ * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
  */
-export type BatchGetUserSpendLimitsResponse = Message<"malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsResponse"> & {
+export type BatchGetSpendLimitsResponse = Message<"malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse"> & {
   /**
-   * The user spend limits requested, in the order named.
+   * The spend limits requested, in the order named.
    *
-   * @generated from field: repeated malonaz.ai.agent.v1.UserSpendLimit user_spend_limits = 1;
+   * @generated from field: repeated malonaz.ai.agent.v1.SpendLimit spend_limits = 1;
    */
-  userSpendLimits: UserSpendLimit[];
+  spendLimits: SpendLimit[];
 };
 
-export type BatchGetUserSpendLimitsResponseValid = BatchGetUserSpendLimitsResponse;
+export type BatchGetSpendLimitsResponseValid = BatchGetSpendLimitsResponse;
 
 /**
- * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetUserSpendLimitsResponse.
- * Use `create(BatchGetUserSpendLimitsResponseSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse.
+ * Use `create(BatchGetSpendLimitsResponseSchema)` to create a new message.
  */
-export const BatchGetUserSpendLimitsResponseSchema: GenMessage<BatchGetUserSpendLimitsResponse, {validType: BatchGetUserSpendLimitsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 7);
+export const BatchGetSpendLimitsResponseSchema: GenMessage<BatchGetSpendLimitsResponse, {validType: BatchGetSpendLimitsResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 3);
 
 /**
  * Request message for AgentService.GetSpendLimitDefaults.
@@ -317,7 +180,7 @@ export type GetSpendLimitDefaultsRequestValid = GetSpendLimitDefaultsRequest;
  * Use `create(GetSpendLimitDefaultsRequestSchema)` to create a new message.
  */
 export const GetSpendLimitDefaultsRequestSchema: GenMessage<GetSpendLimitDefaultsRequest, {validType: GetSpendLimitDefaultsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 8);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 4);
 
 /**
  * Response message for AgentService.GetSpendLimitDefaults.
@@ -349,5 +212,5 @@ export type GetSpendLimitDefaultsResponseValid = GetSpendLimitDefaultsResponse;
  * Use `create(GetSpendLimitDefaultsResponseSchema)` to create a new message.
  */
 export const GetSpendLimitDefaultsResponseSchema: GenMessage<GetSpendLimitDefaultsResponse, {validType: GetSpendLimitDefaultsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 9);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 5);
 

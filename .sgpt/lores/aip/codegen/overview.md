@@ -51,7 +51,10 @@ registry is per package — cross-package parent/child links do not exist):
   `List` only sees written rows. Codegen rejects a `delete_time`, a
   soft-deletable ancestor, and any join but reference joins: none can be
   honoured by a default (`schema.LazySingleton`; reference: `LibraryConfig` +
-  `sat/lazy_singleton_test.go`).
+  `sat/lazy_singleton_test.go`). Multi-pattern lazy singletons are supported
+  when every pattern has a silent parent (use `UNIQUE NULLS NOT DISTINCT` on
+  the union identifier columns so `ON CONFLICT` upserts match nullable parent
+  identifiers; reference: `SpendLimit`).
 - **Multi-pattern** resources (e.g. `Note` under Organization | Author | Shelf)
   live in one table: shared identifier columns are `NOT NULL`, pattern-specific
   ones nullable, and unset identifiers match `IS NULL`. They cannot declare
