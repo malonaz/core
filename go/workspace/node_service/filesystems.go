@@ -92,14 +92,14 @@ func (s *Service) SnapshotFilesystem(ctx context.Context, request *nodeservicepb
 			snapshotFiles = slices.Concat(changes.added, changes.changed)
 			sortFiles(snapshotFiles)
 		}
-		header := &snapshotHeader{Snapshot: snapshot.GetName(), Full: full, Deleted: changes.deleted}
-		size, err := s.uploadSnapshot(ctx, timer, root, objectKey(filesystem, state.Sequence+1, full), header, snapshotFiles)
+		sequence := state.Sequence + 1
+		header := &snapshotHeader{Snapshot: snapshot.GetName(), Sequence: sequence, Full: full, Deleted: changes.deleted}
+		size, err := s.uploadSnapshot(ctx, timer, root, filesystem, snapshot.GetName(), sequence, full, header, snapshotFiles, files, state)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "uploading snapshot: %v", err).Err()
 		}
-		snapshotBytesCounter.WithLabelValues(snapshotType, "stored").Add(float64(size))
 		snapshot.SizeBytes = size
-		state.Sequence++
+		state.Sequence = sequence
 		if full {
 			state.FullBytes, state.Incrementals, state.IncrementalBytes = size, 0, 0
 		} else {
@@ -122,37 +122,128 @@ func (s *Service) SnapshotFilesystem(ctx context.Context, request *nodeservicepb
 	return snapshot, nil
 }
 
-// uploadSnapshot writes the snapshot to a temporary file, uploads it to key and returns its size.
-func (s *Service) uploadSnapshot(ctx context.Context, timer *operationTimer, root *os.Root, key string, header *snapshotHeader, files []*nodeservicepb.CopyFile) (int64, error) {
+// archiveSnapshot writes files of a copy into a temporary zstd tar file rewound to its start,
+// returning the open file, its raw tar size and its compressed size.
+func (s *Service) archiveSnapshot(root *os.Root, header *snapshotHeader, files []*nodeservicepb.CopyFile) (*os.File, int64, int64, error) {
 	file, err := os.CreateTemp(filepath.Join(s.directory, temporaryDirectory), "snapshot-*")
 	if err != nil {
-		return 0, fmt.Errorf("creating temporary file: %w", err)
+		return nil, 0, 0, fmt.Errorf("creating temporary file: %w", err)
 	}
-	defer os.Remove(file.Name())
-	defer file.Close()
 	rawSize, err := writeSnapshot(root, file, header, files)
+	if err != nil {
+		file.Close()
+		os.Remove(file.Name())
+		return nil, 0, 0, err
+	}
+	size, err := file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		file.Close()
+		os.Remove(file.Name())
+		return nil, 0, 0, fmt.Errorf("sizing snapshot: %w", err)
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		file.Close()
+		os.Remove(file.Name())
+		return nil, 0, 0, fmt.Errorf("rewinding snapshot: %w", err)
+	}
+	return file, rawSize, size, nil
+}
+
+// uploadSnapshot uploads the chain snapshot and then updates or deletes head.tar.zst.
+func (s *Service) uploadSnapshot(
+	ctx context.Context,
+	timer *operationTimer,
+	root *os.Root,
+	filesystem, snapshotName string,
+	sequence int64,
+	full bool,
+	header *snapshotHeader,
+	snapshotFiles, allFiles []*nodeservicepb.CopyFile,
+	state *nodeservicepb.Copy,
+) (int64, error) {
+	file, rawSize, size, err := s.archiveSnapshot(root, header, snapshotFiles)
 	if err != nil {
 		return 0, err
 	}
+	defer os.Remove(file.Name())
+	defer file.Close()
 	snapshotType := "incremental"
-	if header.Full {
+	if full {
 		snapshotType = "full"
 	}
 	snapshotBytesCounter.WithLabelValues(snapshotType, "raw").Add(float64(rawSize))
 	timer.phase("archive")
-	size, err := file.Seek(0, io.SeekCurrent)
-	if err != nil {
-		return 0, fmt.Errorf("sizing snapshot: %w", err)
-	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return 0, fmt.Errorf("rewinding snapshot: %w", err)
-	}
-	if err := s.objects.Put(ctx, key, file); err != nil {
+	if err := s.objects.Put(ctx, objectKey(filesystem, sequence, full), file); err != nil {
 		return 0, err
 	}
 	timer.phase("upload")
-	timer.with("archived_files", len(files), "raw_bytes", rawSize, "stored_bytes", size)
+	snapshotBytesCounter.WithLabelValues(snapshotType, "stored").Add(float64(size))
+	timer.with("archived_files", len(snapshotFiles), "raw_bytes", rawSize, "stored_bytes", size)
+
+	var fullFile *os.File
+	if full {
+		fullFile = file
+	}
+	s.updateHead(ctx, timer, root, filesystem, snapshotName, sequence, allFiles, fullFile, size, state)
 	return size, nil
+}
+
+// updateHead keeps head.tar.zst at sequence for filesystems within --head-max-bytes, and deletes
+// it once they grow past the limit. Failures are logged and ignored: the chain holds the snapshot,
+// and restores ignore a missing or stale head.
+func (s *Service) updateHead(
+	ctx context.Context,
+	timer *operationTimer,
+	root *os.Root,
+	filesystem, snapshotName string,
+	sequence int64,
+	files []*nodeservicepb.CopyFile,
+	fullFile *os.File,
+	fullSize int64,
+	state *nodeservicepb.Copy,
+) {
+	if s.opts.HeadMaxBytes == 0 || copyBytes(files) > s.opts.HeadMaxBytes {
+		if !state.GetHasHead() {
+			return
+		}
+		err := s.objects.Delete(ctx, []string{headKey(filesystem)})
+		timer.phase("delete_head")
+		if err != nil {
+			s.log.WarnContext(ctx, "deleting head snapshot", "filesystem", filesystem, "error", err)
+			return
+		}
+		state.HasHead = false
+		return
+	}
+	file, size := fullFile, fullSize
+	if file != nil {
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			s.log.WarnContext(ctx, "rewinding full snapshot for head", "filesystem", filesystem, "sequence", sequence, "error", err)
+			return
+		}
+	} else {
+		headHeader := &snapshotHeader{Snapshot: snapshotName, Sequence: sequence, Full: true}
+		var rawSize int64
+		var err error
+		file, rawSize, size, err = s.archiveSnapshot(root, headHeader, files)
+		timer.phase("head_archive")
+		if err != nil {
+			s.log.WarnContext(ctx, "archiving head snapshot", "filesystem", filesystem, "sequence", sequence, "error", err)
+			return
+		}
+		defer os.Remove(file.Name())
+		defer file.Close()
+		snapshotBytesCounter.WithLabelValues("head", "raw").Add(float64(rawSize))
+	}
+	err := s.objects.Put(ctx, headKey(filesystem), file)
+	timer.phase("head_upload")
+	if err != nil {
+		s.log.WarnContext(ctx, "uploading head snapshot", "filesystem", filesystem, "sequence", sequence, "error", err)
+		return
+	}
+	snapshotBytesCounter.WithLabelValues("head", "stored").Add(float64(size))
+	timer.with("head_bytes", size)
+	state.HasHead = true
 }
 
 // PurgeFilesystem implements the interface: it deletes the filesystem's snapshots and this node's
@@ -201,7 +292,7 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 	timer.phase("lock")
 	path := s.localPath(filesystem)
 
-	snapshotObjects, err := s.listSnapshotObjects(ctx, filesystem)
+	snapshotObjects, head, err := s.listSnapshotObjects(ctx, filesystem)
 	if err != nil {
 		return "", err
 	}
@@ -238,7 +329,7 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 		return path, nil
 	}
 
-	// Restore from the last full snapshot and the increments after it.
+	// Restore from head if it matches latest, otherwise from the last full snapshot and the increments after it.
 	if err := s.removeCopy(ctx, filesystem); err != nil {
 		return "", err
 	}
@@ -258,29 +349,14 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 	}
 	// Restored aside and moved in whole: a failed restore leaves no copy to be taken for the latest.
 	temporaryPath := filepath.Join(s.directory, temporaryDirectory, uuid.MustNewV7().String())
-	if err := os.Mkdir(temporaryPath, 0o755); err != nil {
-		return "", fmt.Errorf("creating copy: %w", err)
-	}
 	defer os.RemoveAll(temporaryPath)
-	root, err := os.OpenRoot(temporaryPath)
-	if err != nil {
-		return "", fmt.Errorf("opening copy: %w", err)
-	}
-	defer root.Close()
-	state = &nodeservicepb.Copy{Sequence: latest}
+	state = &nodeservicepb.Copy{Sequence: latest, HasHead: head != nil}
 	// The project is set before the restore, inherited by every file it writes.
 	if state.Project, err = s.allocateProject(); err != nil {
 		return "", err
 	}
-	if err := s.quotas.SetProject(temporaryPath, state.Project); err != nil {
-		return "", err
-	}
-	var restoreBytes int64
+	// Keep the chain's sizes even when restoring from head, so the next snapshot knows when to compact.
 	for _, snapshotObject := range snapshotObjects[start:] {
-		if err := s.extractObject(ctx, root, snapshotObject.key); err != nil {
-			return "", err
-		}
-		restoreBytes += snapshotObject.size
 		if snapshotObject.full {
 			state.FullBytes = snapshotObject.size
 			continue
@@ -288,9 +364,56 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 		state.Incrementals++
 		state.IncrementalBytes += snapshotObject.size
 	}
+	root, err := s.resetRestoreDir(temporaryPath, state.Project)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		if root != nil {
+			root.Close()
+		}
+	}()
+
+	var restoreBytes int64
+	var restoredObjects int
+	restoredFromHead := false
+	if len(snapshotObjects) > 0 && head != nil {
+		matched, err := s.extractHeadObject(ctx, filesystem, root, head.Key, latest)
+		if err != nil {
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			s.log.WarnContext(ctx, "restoring from head failed, falling back to chain", "filesystem", filesystem, "sequence", latest, "error", err)
+			root.Close()
+			root = nil
+			if root, err = s.resetRestoreDir(temporaryPath, state.Project); err != nil {
+				return "", err
+			}
+		} else if matched {
+			restoredFromHead = true
+			restoreBytes = head.Size
+			restoredObjects = 1
+		}
+	}
+	if !restoredFromHead {
+		for _, snapshotObject := range snapshotObjects[start:] {
+			if err := s.extractObject(ctx, root, snapshotObject.key); err != nil {
+				return "", err
+			}
+			restoreBytes += snapshotObject.size
+		}
+		restoredObjects = len(snapshotObjects) - start
+	}
 	restoreBytesCounter.Add(float64(restoreBytes))
 	timer.phase("download_extract")
-	timer.with("objects", len(snapshotObjects)-start, "restore_bytes", restoreBytes)
+	if len(snapshotObjects) > 0 {
+		source := "chain"
+		if restoredFromHead {
+			source = "head"
+		}
+		timer.with("source", source)
+	}
+	timer.with("objects", restoredObjects, "restore_bytes", restoreBytes)
 	if state.Files, err = walkCopy(root); err != nil {
 		return "", err
 	}
@@ -311,6 +434,39 @@ func (s *Service) prepareLocal(ctx context.Context, filesystem string, quotaByte
 	prepareCounter.WithLabelValues("restored").Inc()
 	timer.with("outcome", "restored", "project", state.Project)
 	return path, nil
+}
+
+func (s *Service) resetRestoreDir(temporaryPath string, project uint32) (*os.Root, error) {
+	if err := os.RemoveAll(temporaryPath); err != nil {
+		return nil, fmt.Errorf("clearing copy: %w", err)
+	}
+	if err := os.Mkdir(temporaryPath, 0o755); err != nil {
+		return nil, fmt.Errorf("creating copy: %w", err)
+	}
+	if err := s.quotas.SetProject(temporaryPath, project); err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(temporaryPath)
+	if err != nil {
+		return nil, fmt.Errorf("opening copy: %w", err)
+	}
+	return root, nil
+}
+
+func (s *Service) extractHeadObject(ctx context.Context, filesystem string, root *os.Root, key string, sequence int64) (bool, error) {
+	reader, err := s.objects.Get(ctx, key)
+	if err != nil {
+		return false, err
+	}
+	defer reader.Close()
+	headSequence, matched, err := extractHead(root, reader, sequence)
+	if err != nil {
+		return false, fmt.Errorf("restoring %s: %w", key, err)
+	}
+	if !matched {
+		s.log.WarnContext(ctx, "head snapshot stale, falling back to chain", "filesystem", filesystem, "head_sequence", headSequence, "latest", sequence)
+	}
+	return matched, nil
 }
 
 func (s *Service) extractObject(ctx context.Context, root *os.Root, key string) error {

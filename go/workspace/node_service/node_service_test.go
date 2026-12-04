@@ -35,12 +35,21 @@ const testFilesystem = "organizations/o/users/u/filesystems/repo"
 
 // fakeObjects is an in-memory bucket, shared by the nodes of a test.
 type fakeObjects struct {
-	mutex      sync.Mutex
-	keyToBytes map[string][]byte
+	mutex       sync.Mutex
+	keyToBytes  map[string][]byte
+	gets        []string
+	putError    map[string]error
+	getError    map[string]error
+	deleteError map[string]error
 }
 
 func newFakeObjects() *fakeObjects {
-	return &fakeObjects{keyToBytes: map[string][]byte{}}
+	return &fakeObjects{
+		keyToBytes:  map[string][]byte{},
+		putError:    map[string]error{},
+		getError:    map[string]error{},
+		deleteError: map[string]error{},
+	}
 }
 
 func (f *fakeObjects) List(ctx context.Context, prefix string) ([]object, error) {
@@ -56,6 +65,12 @@ func (f *fakeObjects) List(ctx context.Context, prefix string) ([]object, error)
 }
 
 func (f *fakeObjects) Put(ctx context.Context, key string, file *os.File) error {
+	f.mutex.Lock()
+	err := f.putError[key]
+	f.mutex.Unlock()
+	if err != nil {
+		return err
+	}
 	value, err := io.ReadAll(file)
 	if err != nil {
 		return err
@@ -69,6 +84,10 @@ func (f *fakeObjects) Put(ctx context.Context, key string, file *os.File) error 
 func (f *fakeObjects) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	f.gets = append(f.gets, key)
+	if err := f.getError[key]; err != nil {
+		return nil, err
+	}
 	value, ok := f.keyToBytes[key]
 	if !ok {
 		return nil, fs.ErrNotExist
@@ -80,6 +99,11 @@ func (f *fakeObjects) Delete(ctx context.Context, keys []string) error {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	for _, key := range keys {
+		if err := f.deleteError[key]; err != nil {
+			return err
+		}
+	}
+	for _, key := range keys {
 		delete(f.keyToBytes, key)
 	}
 	return nil
@@ -89,6 +113,14 @@ func (f *fakeObjects) keys() []string {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	return slices.Sorted(maps.Keys(f.keyToBytes))
+}
+
+func (f *fakeObjects) takeGets() []string {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	gets := slices.Clone(f.gets)
+	f.gets = nil
+	return gets
 }
 
 // bind is a bind mount the fake mounter made.
@@ -767,4 +799,228 @@ func TestRequireSharedMount(t *testing.T) {
 	require.NoError(t, err)
 	expected := bind{Source: node.service.sharedPath(testFilesystem)}
 	require.Equal(t, expected, node.mounter.targetToBind[target])
+}
+
+func TestHeadSnapshotAndRestore(t *testing.T) {
+	objects := newFakeObjects()
+	nodeA := newTestNode(t, objects)
+	nodeA.service.opts.HeadMaxBytes = 1024
+
+	copyA := nodeA.publish(t, kindLocal, false)
+	writeTestFile(t, filepath.Join(copyA, "a.txt"), "a")
+	writeTestFile(t, filepath.Join(copyA, "dir", "b.txt"), "b")
+	require.NoError(t, os.Symlink("a.txt", filepath.Join(copyA, "link")))
+	_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		objectKey(testFilesystem, 1, true),
+		headKey(testFilesystem),
+	}, objects.keys())
+
+	// Incremental snapshot updates head in place.
+	writeTestFile(t, filepath.Join(copyA, "a.txt"), "a, changed")
+	writeTestFile(t, filepath.Join(copyA, "c.txt"), "c")
+	require.NoError(t, os.Remove(filepath.Join(copyA, "dir", "b.txt")))
+	_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		objectKey(testFilesystem, 1, true),
+		objectKey(testFilesystem, 2, false),
+		headKey(testFilesystem),
+	}, objects.keys())
+
+	// An unchanged copy leaves head untouched.
+	headBefore := slices.Clone(objects.keyToBytes[headKey(testFilesystem)])
+	_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Equal(t, headBefore, objects.keyToBytes[headKey(testFilesystem)])
+
+	// Another node restores from head alone, never downloading the chain.
+	objects.takeGets()
+	nodeB := newTestNode(t, objects)
+	nodeB.service.opts.HeadMaxBytes = 1024
+	copyB := nodeB.publish(t, kindLocal, false)
+	require.Equal(t, []string{headKey(testFilesystem)}, objects.takeGets())
+	require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+
+	// Chain compaction counters survive a head restore.
+	stateB, err := nodeB.service.readState(testFilesystem)
+	require.NoError(t, err)
+	expectedChain := [4]int64{
+		2,
+		int64(len(objects.keyToBytes[objectKey(testFilesystem, 1, true)])),
+		1,
+		int64(len(objects.keyToBytes[objectKey(testFilesystem, 2, false)])),
+	}
+	require.Equal(t, expectedChain, [4]int64{
+		stateB.GetSequence(),
+		stateB.GetFullBytes(),
+		int64(stateB.GetIncrementals()),
+		stateB.GetIncrementalBytes(),
+	})
+	require.True(t, stateB.GetHasHead())
+
+	// Purging deletes head along with the chain.
+	purgeRequest := &nodeservicepb.PurgeFilesystemRequest{Filesystem: testFilesystem}
+	_, err = nodeB.service.PurgeFilesystem(context.Background(), purgeRequest)
+	require.NoError(t, err)
+	require.Empty(t, objects.keys())
+}
+
+func TestHeadGrowsPastLimitAndShrinksBack(t *testing.T) {
+	objects := newFakeObjects()
+	nodeA := newTestNode(t, objects)
+	nodeA.service.opts.HeadMaxBytes = 1024
+
+	copyA := nodeA.publish(t, kindLocal, false)
+	writeTestFile(t, filepath.Join(copyA, "small.txt"), "hello")
+	_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Contains(t, objects.keys(), headKey(testFilesystem))
+
+	// Growing past --head-max-bytes deletes head.
+	writeTestFile(t, filepath.Join(copyA, "big.bin"), strings.Repeat("x", 2048))
+	_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		objectKey(testFilesystem, 1, true),
+		objectKey(testFilesystem, 2, false),
+	}, objects.keys())
+
+	// Restoring downloads the chain without trying head.
+	objects.takeGets()
+	nodeB := newTestNode(t, objects)
+	nodeB.service.opts.HeadMaxBytes = 1024
+	copyB := nodeB.publish(t, kindLocal, false)
+	require.Equal(t, []string{
+		objectKey(testFilesystem, 1, true),
+		objectKey(testFilesystem, 2, false),
+	}, objects.takeGets())
+	require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+
+	// Shrinking back under the limit writes head again.
+	require.NoError(t, os.Remove(filepath.Join(copyB, "big.bin")))
+	_, err = nodeB.snapshot(t, uuid.MustNewV7().String())
+	require.NoError(t, err)
+	require.Contains(t, objects.keys(), headKey(testFilesystem))
+
+	objects.takeGets()
+	nodeC := newTestNode(t, objects)
+	copyC := nodeC.publish(t, kindLocal, false)
+	require.Equal(t, []string{headKey(testFilesystem)}, objects.takeGets())
+	require.Equal(t, readTree(t, copyB), readTree(t, copyC))
+}
+
+func TestHeadFallbacks(t *testing.T) {
+	t.Run("stale head after failed upload falls back to chain", func(t *testing.T) {
+		objects := newFakeObjects()
+		nodeA := newTestNode(t, objects)
+		nodeA.service.opts.HeadMaxBytes = 1024
+
+		copyA := nodeA.publish(t, kindLocal, false)
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v1")
+		_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		// Failing the head upload still commits the incremental snapshot.
+		objects.putError[headKey(testFilesystem)] = errors.New("put head failed")
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2")
+		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		objects.takeGets()
+		nodeB := newTestNode(t, objects)
+		copyB := nodeB.publish(t, kindLocal, false)
+		require.Equal(t, []string{
+			headKey(testFilesystem),
+			objectKey(testFilesystem, 1, true),
+			objectKey(testFilesystem, 2, false),
+		}, objects.takeGets())
+		require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+	})
+
+	t.Run("corrupt head mid-extract falls back to chain cleanly", func(t *testing.T) {
+		objects := newFakeObjects()
+		nodeA := newTestNode(t, objects)
+		nodeA.service.opts.HeadMaxBytes = 1024
+
+		copyA := nodeA.publish(t, kindLocal, false)
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v1")
+		_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+		writeTestFile(t, filepath.Join(copyA, "b.txt"), "v2")
+		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		// Build a head tar at sequence 2 that extracts junk.txt and then truncates mid-entry.
+		var buffer bytes.Buffer
+		encoder, err := zstd.NewWriter(&buffer)
+		require.NoError(t, err)
+		tarWriter := tar.NewWriter(encoder)
+		headerBytes := []byte(`{"snapshot":"s","sequence":2,"full":true}`)
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "snapshot.json", Mode: 0o644, Size: int64(len(headerBytes)), Typeflag: tar.TypeReg}))
+		_, err = tarWriter.Write(headerBytes)
+		require.NoError(t, err)
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "junk.txt", Mode: 0o644, Size: 4, Typeflag: tar.TypeReg, Uid: os.Getuid(), Gid: os.Getgid()}))
+		_, err = tarWriter.Write([]byte("junk"))
+		require.NoError(t, err)
+		// Declare a 100-byte entry and close zstd without writing its body.
+		require.NoError(t, tarWriter.WriteHeader(&tar.Header{Name: "truncated.txt", Mode: 0o644, Size: 100, Typeflag: tar.TypeReg, Uid: os.Getuid(), Gid: os.Getgid()}))
+		require.NoError(t, encoder.Close())
+		objects.keyToBytes[headKey(testFilesystem)] = buffer.Bytes()
+
+		nodeB := newTestNode(t, objects)
+		copyB := nodeB.publish(t, kindLocal, false)
+		require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+	})
+
+	t.Run("failed head get falls back to chain", func(t *testing.T) {
+		objects := newFakeObjects()
+		nodeA := newTestNode(t, objects)
+		nodeA.service.opts.HeadMaxBytes = 1024
+
+		copyA := nodeA.publish(t, kindLocal, false)
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v1")
+		_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		objects.getError[headKey(testFilesystem)] = errors.New("get head failed")
+		nodeB := newTestNode(t, objects)
+		copyB := nodeB.publish(t, kindLocal, false)
+		require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+	})
+
+	t.Run("failed head delete still snapshots and retries on next snapshot", func(t *testing.T) {
+		objects := newFakeObjects()
+		nodeA := newTestNode(t, objects)
+		nodeA.service.opts.HeadMaxBytes = 1024
+
+		copyA := nodeA.publish(t, kindLocal, false)
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v1")
+		_, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		objects.deleteError[headKey(testFilesystem)] = errors.New("delete head failed")
+		writeTestFile(t, filepath.Join(copyA, "big.bin"), strings.Repeat("x", 2048))
+		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+		require.Contains(t, objects.keys(), headKey(testFilesystem))
+
+		// Stale head is ignored on restore.
+		nodeB := newTestNode(t, objects)
+		copyB := nodeB.publish(t, kindLocal, false)
+		require.Equal(t, readTree(t, copyA), readTree(t, copyB))
+
+		// Once deletes work again, the next snapshot removes the stale head.
+		delete(objects.deleteError, headKey(testFilesystem))
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2")
+		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+		require.NotContains(t, objects.keys(), headKey(testFilesystem))
+	})
+
+	t.Run("negative head-max-bytes is rejected", func(t *testing.T) {
+		_, err := New(&Opts{Directory: t.TempDir(), NodeName: "node", HeadMaxBytes: -1})
+		require.Error(t, err)
+	})
 }

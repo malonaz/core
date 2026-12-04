@@ -34,6 +34,7 @@ type Copy struct {
 	xxx_hidden_Files            *[]*CopyFile           `protobuf:"bytes,5,rep,name=files,proto3"`
 	xxx_hidden_Requests         *[]*CopyRequest        `protobuf:"bytes,6,rep,name=requests,proto3"`
 	xxx_hidden_Project          uint32                 `protobuf:"varint,7,opt,name=project,proto3"`
+	xxx_hidden_HasHead          bool                   `protobuf:"varint,8,opt,name=has_head,json=hasHead,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -116,6 +117,13 @@ func (x *Copy) GetProject() uint32 {
 	return 0
 }
 
+func (x *Copy) GetHasHead() bool {
+	if x != nil {
+		return x.xxx_hidden_HasHead
+	}
+	return false
+}
+
 func (x *Copy) SetSequence(v int64) {
 	x.xxx_hidden_Sequence = v
 }
@@ -144,6 +152,10 @@ func (x *Copy) SetProject(v uint32) {
 	x.xxx_hidden_Project = v
 }
 
+func (x *Copy) SetHasHead(v bool) {
+	x.xxx_hidden_HasHead = v
+}
+
 type Copy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -163,6 +175,8 @@ type Copy_builder struct {
 	// The XFS project the copy's files are accounted to, its limits the
 	// filesystem's quota; 0 for a copy made before quotas.
 	Project uint32
+	// Whether the filesystem has a head object in object storage.
+	HasHead bool
 }
 
 func (b0 Copy_builder) Build() *Copy {
@@ -176,6 +190,7 @@ func (b0 Copy_builder) Build() *Copy {
 	x.xxx_hidden_Files = &b.Files
 	x.xxx_hidden_Requests = &b.Requests
 	x.xxx_hidden_Project = b.Project
+	x.xxx_hidden_HasHead = b.HasHead
 	return m0
 }
 
@@ -419,7 +434,7 @@ var File_malonaz_workspace_node_service_v1_copy_proto protoreflect.FileDescripto
 
 const file_malonaz_workspace_node_service_v1_copy_proto_rawDesc = "" +
 	"\n" +
-	",malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a#malonaz/workspace/v1/snapshot.proto\"\xbb\x02\n" +
+	",malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a#malonaz/workspace/v1/snapshot.proto\"\xd6\x02\n" +
 	"\x04Copy\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x03R\bsequence\x12\x1d\n" +
 	"\n" +
@@ -428,7 +443,8 @@ const file_malonaz_workspace_node_service_v1_copy_proto_rawDesc = "" +
 	"\x11incremental_bytes\x18\x04 \x01(\x03R\x10incrementalBytes\x12A\n" +
 	"\x05files\x18\x05 \x03(\v2+.malonaz.workspace.node_service.v1.CopyFileR\x05files\x12J\n" +
 	"\brequests\x18\x06 \x03(\v2..malonaz.workspace.node_service.v1.CopyRequestR\brequests\x12\x18\n" +
-	"\aproject\x18\a \x01(\rR\aproject\"\xac\x01\n" +
+	"\aproject\x18\a \x01(\rR\aproject\x12\x19\n" +
+	"\bhas_head\x18\b \x01(\bR\ahasHead\"\xac\x01\n" +
 	"\bCopyFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\rR\x04mode\x12\x12\n" +

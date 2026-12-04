@@ -45,6 +45,7 @@ type Opts struct {
 	NodeName           string `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
 	CSISocketPath      string `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
 	RequireSharedMount bool   `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
+	HeadMaxBytes       int64  `long:"head-max-bytes" env:"HEAD_MAX_BYTES" default:"104857600" description:"Maximum size of a LOCAL filesystem to also upload whole as head.tar.zst; 0 to disable"`
 }
 
 type runtime struct {
@@ -58,6 +59,9 @@ type runtime struct {
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
+	if opts.HeadMaxBytes < 0 {
+		return nil, fmt.Errorf("head-max-bytes must not be negative")
+	}
 	directory, err := filepath.Abs(opts.Directory)
 	if err != nil {
 		return nil, fmt.Errorf("resolving directory: %w", err)
