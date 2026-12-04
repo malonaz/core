@@ -31,6 +31,9 @@ message Copy {
   // The XFS project the copy's files are accounted to, its limits the
   // filesystem's quota; 0 for a copy made before quotas.
   uint32 project = 7;
+
+  // Whether the filesystem has a head object in object storage.
+  bool has_head = 8;
 }
 
 // A CopyFile is what tells a path's change apart, as git's index does:

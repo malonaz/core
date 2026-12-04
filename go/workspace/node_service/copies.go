@@ -27,6 +27,8 @@ const (
 	// fullSuffix and incrementalSuffix end a snapshot object's key after its zero-padded sequence.
 	fullSuffix        = ".full.tar.zst"
 	incrementalSuffix = ".incremental.tar.zst"
+	// headObjectName is a small filesystem's whole latest state, overwritten in place.
+	headObjectName = "head.tar.zst"
 	// sequenceDigits pads sequences so keys sort in order.
 	sequenceDigits = 20
 )
@@ -47,6 +49,7 @@ func must[T any](value T, err error) T {
 // snapshotHeader is the first entry of every snapshot tar.
 type snapshotHeader struct {
 	Snapshot string   `json:"snapshot"`
+	Sequence int64    `json:"sequence,omitempty"`
 	Full     bool     `json:"full"`
 	Deleted  []string `json:"deleted,omitempty"`
 }
@@ -94,16 +97,27 @@ func objectKey(filesystem string, sequence int64, full bool) string {
 	return fmt.Sprintf("%s%0*d%s", objectPrefix(filesystem), sequenceDigits, sequence, suffix)
 }
 
-// listSnapshotObjects returns a filesystem's snapshot objects in sequence order.
-func (r *runtime) listSnapshotObjects(ctx context.Context, filesystem string) ([]snapshotObject, error) {
+func headKey(filesystem string) string {
+	return objectPrefix(filesystem) + headObjectName
+}
+
+// listSnapshotObjects returns a filesystem's chain snapshots in sequence order and its head
+// object, if present.
+func (r *runtime) listSnapshotObjects(ctx context.Context, filesystem string) ([]snapshotObject, *object, error) {
 	prefix := objectPrefix(filesystem)
 	listed, err := r.objects.List(ctx, prefix)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	var head *object
 	snapshotObjects := make([]snapshotObject, 0, len(listed))
 	for _, listedObject := range listed {
 		name := strings.TrimPrefix(listedObject.Key, prefix)
+		if name == headObjectName {
+			headCopy := listedObject
+			head = &headCopy
+			continue
+		}
 		snapshotObject := snapshotObject{key: listedObject.Key, size: listedObject.Size}
 		switch {
 		case strings.HasSuffix(name, fullSuffix):
@@ -112,15 +126,15 @@ func (r *runtime) listSnapshotObjects(ctx context.Context, filesystem string) ([
 		case strings.HasSuffix(name, incrementalSuffix):
 			name = strings.TrimSuffix(name, incrementalSuffix)
 		default:
-			return nil, fmt.Errorf("unknown snapshot object %s", listedObject.Key)
+			return nil, nil, fmt.Errorf("unknown snapshot object %s", listedObject.Key)
 		}
 		if snapshotObject.sequence, err = strconv.ParseInt(name, 10, 64); err != nil {
-			return nil, fmt.Errorf("parsing sequence of %s: %w", listedObject.Key, err)
+			return nil, nil, fmt.Errorf("parsing sequence of %s: %w", listedObject.Key, err)
 		}
 		snapshotObjects = append(snapshotObjects, snapshotObject)
 	}
 	sort.Slice(snapshotObjects, func(i, j int) bool { return snapshotObjects[i].sequence < snapshotObjects[j].sequence })
-	return snapshotObjects, nil
+	return snapshotObjects, head, nil
 }
 
 // readState returns the node's state of a filesystem's copy, or nil with no copy.
@@ -319,6 +333,15 @@ func filePaths(files []*nodeservicepb.CopyFile) []string {
 	return paths
 }
 
+// copyBytes returns the total size of regular files in a copy.
+func copyBytes(files []*nodeservicepb.CopyFile) int64 {
+	var total int64
+	for _, file := range files {
+		total += file.GetSize()
+	}
+	return total
+}
+
 // writeSnapshot writes files of a copy, sorted so parents come before children, as a zstd tar,
 // and returns the tar's size before compression.
 func writeSnapshot(root *os.Root, file *os.File, header *snapshotHeader, files []*nodeservicepb.CopyFile) (int64, error) {
@@ -397,6 +420,18 @@ func writeSnapshotEntry(root *os.Root, tarWriter *tar.Writer, file *nodeservicep
 	return nil
 }
 
+// readSnapshotHeader reads and decodes the snapshot header from the first entry of tarReader.
+func readSnapshotHeader(tarReader *tar.Reader) (*snapshotHeader, error) {
+	if _, err := tarReader.Next(); err != nil {
+		return nil, fmt.Errorf("reading snapshot header: %w", err)
+	}
+	header := &snapshotHeader{}
+	if err := json.NewDecoder(tarReader).Decode(header); err != nil {
+		return nil, fmt.Errorf("decoding snapshot header: %w", err)
+	}
+	return header, nil
+}
+
 // extractSnapshot applies one snapshot to a copy: its deletes, then its files.
 func extractSnapshot(root *os.Root, reader io.Reader) error {
 	decoder, err := zstd.NewReader(reader)
@@ -405,13 +440,36 @@ func extractSnapshot(root *os.Root, reader io.Reader) error {
 	}
 	defer decoder.Close()
 	tarReader := tar.NewReader(decoder)
-	if _, err := tarReader.Next(); err != nil {
-		return fmt.Errorf("reading snapshot header: %w", err)
+	header, err := readSnapshotHeader(tarReader)
+	if err != nil {
+		return err
 	}
-	header := &snapshotHeader{}
-	if err := json.NewDecoder(tarReader).Decode(header); err != nil {
-		return fmt.Errorf("decoding snapshot header: %w", err)
+	return extractSnapshotEntries(root, tarReader, header)
+}
+
+// extractHead extracts reader into root if its header is a full snapshot at sequence. It returns
+// the header's sequence and whether it matched; when it does not match, root is untouched.
+func extractHead(root *os.Root, reader io.Reader, sequence int64) (int64, bool, error) {
+	decoder, err := zstd.NewReader(reader)
+	if err != nil {
+		return 0, false, fmt.Errorf("creating zstd reader: %w", err)
 	}
+	defer decoder.Close()
+	tarReader := tar.NewReader(decoder)
+	header, err := readSnapshotHeader(tarReader)
+	if err != nil {
+		return 0, false, err
+	}
+	if !header.Full || header.Sequence != sequence {
+		return header.Sequence, false, nil
+	}
+	if err := extractSnapshotEntries(root, tarReader, header); err != nil {
+		return header.Sequence, false, err
+	}
+	return header.Sequence, true, nil
+}
+
+func extractSnapshotEntries(root *os.Root, tarReader *tar.Reader, header *snapshotHeader) error {
 	for _, path := range header.Deleted {
 		if !filepath.IsLocal(path) {
 			return fmt.Errorf("deleted path %q is not local", path)

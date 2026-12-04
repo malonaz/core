@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from malonaz.workspace.v1 import snapshot_pb2 as malonaz_dot_workspace_dot_v1_dot_snapshot__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n,malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a#malonaz/workspace/v1/snapshot.proto\"\xec\x01\n\x04\x43opy\x12\x10\n\x08sequence\x18\x01 \x01(\x03\x12\x12\n\nfull_bytes\x18\x02 \x01(\x03\x12\x14\n\x0cincrementals\x18\x03 \x01(\x05\x12\x19\n\x11incremental_bytes\x18\x04 \x01(\x03\x12:\n\x05\x66iles\x18\x05 \x03(\x0b\x32+.malonaz.workspace.node_service.v1.CopyFile\x12@\n\x08requests\x18\x06 \x03(\x0b\x32..malonaz.workspace.node_service.v1.CopyRequest\x12\x0f\n\x07project\x18\x07 \x01(\r\"x\n\x08\x43opyFile\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\r\x12\x0c\n\x04size\x18\x03 \x01(\x03\x12\x10\n\x08mod_time\x18\x04 \x01(\x03\x12\x13\n\x0b\x63hange_time\x18\x05 \x01(\x03\x12\r\n\x05inode\x18\x06 \x01(\x04\x12\x0c\n\x04link\x18\x07 \x01(\t\"S\n\x0b\x43opyRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x30\n\x08snapshot\x18\x02 \x01(\x0b\x32\x1e.malonaz.workspace.v1.SnapshotB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n,malonaz/workspace/node_service/v1/copy.proto\x12!malonaz.workspace.node_service.v1\x1a#malonaz/workspace/v1/snapshot.proto\"\xfe\x01\n\x04\x43opy\x12\x10\n\x08sequence\x18\x01 \x01(\x03\x12\x12\n\nfull_bytes\x18\x02 \x01(\x03\x12\x14\n\x0cincrementals\x18\x03 \x01(\x05\x12\x19\n\x11incremental_bytes\x18\x04 \x01(\x03\x12:\n\x05\x66iles\x18\x05 \x03(\x0b\x32+.malonaz.workspace.node_service.v1.CopyFile\x12@\n\x08requests\x18\x06 \x03(\x0b\x32..malonaz.workspace.node_service.v1.CopyRequest\x12\x0f\n\x07project\x18\x07 \x01(\r\x12\x10\n\x08has_head\x18\x08 \x01(\x08\"x\n\x08\x43opyFile\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\r\x12\x0c\n\x04size\x18\x03 \x01(\x03\x12\x10\n\x08mod_time\x18\x04 \x01(\x03\x12\x13\n\x0b\x63hange_time\x18\x05 \x01(\x03\x12\r\n\x05inode\x18\x06 \x01(\x04\x12\x0c\n\x04link\x18\x07 \x01(\t\"S\n\x0b\x43opyRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x30\n\x08snapshot\x18\x02 \x01(\x0b\x32\x1e.malonaz.workspace.v1.SnapshotB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,9 +34,9 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z:github.com/malonaz/core/genproto/workspace/node_service/v1'
   _globals['_COPY']._serialized_start=121
-  _globals['_COPY']._serialized_end=357
-  _globals['_COPYFILE']._serialized_start=359
-  _globals['_COPYFILE']._serialized_end=479
-  _globals['_COPYREQUEST']._serialized_start=481
-  _globals['_COPYREQUEST']._serialized_end=564
+  _globals['_COPY']._serialized_end=375
+  _globals['_COPYFILE']._serialized_start=377
+  _globals['_COPYFILE']._serialized_end=497
+  _globals['_COPYREQUEST']._serialized_start=499
+  _globals['_COPYREQUEST']._serialized_end=582
 # @@protoc_insertion_point(module_scope)
