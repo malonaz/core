@@ -366,6 +366,192 @@ func (b0 ExecMetadata_builder) Build() *ExecMetadata {
 	return m0
 }
 
+// Request message for WorkspaceGatewayService.EditFile.
+type EditFileRequest struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The file to edit, absolute or relative to the workspace.
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	OldStr string `protobuf:"bytes,2,opt,name=old_str,json=oldStr,proto3" json:"old_str,omitempty"`
+	// The text to replace it with. Empty deletes old_str.
+	NewStr string `protobuf:"bytes,3,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
+	// The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+	Name          string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditFileRequest) Reset() {
+	*x = EditFileRequest{}
+	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditFileRequest) ProtoMessage() {}
+
+func (x *EditFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *EditFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *EditFileRequest) GetOldStr() string {
+	if x != nil {
+		return x.OldStr
+	}
+	return ""
+}
+
+func (x *EditFileRequest) GetNewStr() string {
+	if x != nil {
+		return x.NewStr
+	}
+	return ""
+}
+
+func (x *EditFileRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EditFileRequest) SetPath(v string) {
+	x.Path = v
+}
+
+func (x *EditFileRequest) SetOldStr(v string) {
+	x.OldStr = v
+}
+
+func (x *EditFileRequest) SetNewStr(v string) {
+	x.NewStr = v
+}
+
+func (x *EditFileRequest) SetName(v string) {
+	x.Name = v
+}
+
+type EditFileRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The file to edit, absolute or relative to the workspace.
+	Path string
+	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	OldStr string
+	// The text to replace it with. Empty deletes old_str.
+	NewStr string
+	// The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+	Name string
+}
+
+func (b0 EditFileRequest_builder) Build() *EditFileRequest {
+	m0 := &EditFileRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Path = b.Path
+	x.OldStr = b.OldStr
+	x.NewStr = b.NewStr
+	x.Name = b.Name
+	return m0
+}
+
+// Response message for WorkspaceGatewayService.EditFile.
+type EditFileResponse struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The 1-based line of the edited file where new_str begins.
+	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
+	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	Snippet       string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditFileResponse) Reset() {
+	*x = EditFileResponse{}
+	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditFileResponse) ProtoMessage() {}
+
+func (x *EditFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *EditFileResponse) GetStartLine() int32 {
+	if x != nil {
+		return x.StartLine
+	}
+	return 0
+}
+
+func (x *EditFileResponse) GetSnippet() string {
+	if x != nil {
+		return x.Snippet
+	}
+	return ""
+}
+
+func (x *EditFileResponse) SetStartLine(v int32) {
+	x.StartLine = v
+}
+
+func (x *EditFileResponse) SetSnippet(v string) {
+	x.Snippet = v
+}
+
+type EditFileResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The 1-based line of the edited file where new_str begins.
+	StartLine int32
+	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	Snippet string
+}
+
+func (b0 EditFileResponse_builder) Build() *EditFileResponse {
+	m0 := &EditFileResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.StartLine = b.StartLine
+	x.Snippet = b.Snippet
+	return m0
+}
+
 var File_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_rawDesc = "" +
@@ -388,26 +574,41 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\fExecMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aattempt\x18\x02 \x01(\x05R\aattempt\x12\x16\n" +
-	"\x06output\x18\x03 \x01(\tR\x06output2\xed\x01\n" +
+	"\x06output\x18\x03 \x01(\tR\x06output\"\xa7\x01\n" +
+	"\x0fEditFileRequest\x12\x1a\n" +
+	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12\x1f\n" +
+	"\aold_str\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06oldStr\x12\x17\n" +
+	"\anew_str\x18\x03 \x01(\tR\x06newStr\x12>\n" +
+	"\x04name\x18\x04 \x01(\tB*\xfaA!\n" +
+	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\"K\n" +
+	"\x10EditFileResponse\x12\x1d\n" +
+	"\n" +
+	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
+	"\asnippet\x18\x02 \x01(\tR\asnippet2\xa0\x03\n" +
 	"\x17WorkspaceGatewayService\x12\xb7\x01\n" +
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
 	"\x11\n" +
 	"\x03\b\xbc\x1e\x10\x03*\x02\x0e\n" +
-	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
+	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x12\xb0\x01\n" +
+	"\bEditFile\x12?.malonaz.workspace.workspace_gateway_service.v1.EditFileRequest\x1a@.malonaz.workspace.workspace_gateway_service.v1.EditFileResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/workspace:editFile\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_goTypes = []any{
 	(*ExecRequest)(nil),             // 0: malonaz.workspace.workspace_gateway_service.v1.ExecRequest
 	(*ExecResponse)(nil),            // 1: malonaz.workspace.workspace_gateway_service.v1.ExecResponse
 	(*ExecMetadata)(nil),            // 2: malonaz.workspace.workspace_gateway_service.v1.ExecMetadata
-	(*longrunningpb.Operation)(nil), // 3: google.longrunning.Operation
+	(*EditFileRequest)(nil),         // 3: malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+	(*EditFileResponse)(nil),        // 4: malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+	(*longrunningpb.Operation)(nil), // 5: google.longrunning.Operation
 }
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_depIdxs = []int32{
 	0, // 0: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:input_type -> malonaz.workspace.workspace_gateway_service.v1.ExecRequest
-	3, // 1: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:output_type -> google.longrunning.Operation
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	3, // 1: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:input_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+	5, // 2: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:output_type -> google.longrunning.Operation
+	4, // 3: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:output_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -426,7 +627,7 @@ func file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servi
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_rawDesc), len(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

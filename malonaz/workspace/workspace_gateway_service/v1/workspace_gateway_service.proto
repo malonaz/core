@@ -24,11 +24,9 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gatewa
 //   when the workspace stops or restarts, so keep nothing there you need
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
-// - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
-//   write them with heredocs or a script. Read every file you already know
-//   you need in one Exec. A scripted replace that finds nothing changes
-//   nothing and still succeeds, so check each replaced string occurs exactly
-//   once before writing (e.g. `assert s.count(old) == 1`).
+// - Read files with `cat -n`, `sed -n` or `grep`, reading every file you
+//   already know you need in one Exec. Change part of a file with EditFile
+//   rather than rewriting it whole; create new files with a heredoc.
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 // - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -71,6 +69,19 @@ service WorkspaceGatewayService {
         ABORTED
       ]
       retention_duration: {seconds: 86400}
+    };
+  }
+
+  // Replace the one occurrence of old_str in a file with new_str, and return
+  // the edited lines with their context, numbered as by `cat -n`. old_str must
+  // match the file exactly, whitespace and indentation included, and occur
+  // exactly once: include enough surrounding lines to make it unique. When it
+  // occurs zero or several times the call fails and changes nothing. Make
+  // several edits to one file as several calls.
+  rpc EditFile(EditFileRequest) returns (EditFileResponse) {
+    option (google.api.http) = {
+      post: "/v1/workspace:editFile"
+      body: "*"
     };
   }
 }
@@ -135,4 +146,32 @@ message ExecMetadata {
   // The command's combined stdout and stderr so far, keeping its head and tail
   // when long.
   string output = 3;
+}
+
+// Request message for WorkspaceGatewayService.EditFile.
+message EditFileRequest {
+  // The file to edit, absolute or relative to the workspace.
+  string path = 1 [(buf.validate.field).required = true];
+
+  // The exact text to replace, whitespace included. It must occur exactly once in the file.
+  string old_str = 2 [(buf.validate.field).required = true];
+
+  // The text to replace it with. Empty deletes old_str.
+  string new_str = 3;
+
+  // The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 4 [
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
+    (malonaz.ai.v1.tool_field).exclude = true
+  ];
+}
+
+// Response message for WorkspaceGatewayService.EditFile.
+message EditFileResponse {
+  // The 1-based line of the edited file where new_str begins.
+  int32 start_line = 1;
+
+  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+  string snippet = 2;
 }

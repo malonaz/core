@@ -25,6 +25,10 @@ class WorkspaceGatewayServiceBase(abc.ABC):
     async def Exec(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest, google.longrunning.operations_pb2.Operation]') -> None:
         pass
 
+    @abc.abstractmethod
+    async def EditFile(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest, malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse]') -> None:
+        pass
+
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec': grpclib.const.Handler(
@@ -32,6 +36,12 @@ class WorkspaceGatewayServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
                 google.longrunning.operations_pb2.Operation,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile': grpclib.const.Handler(
+                self.EditFile,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse,
             ),
         }
 
@@ -44,4 +54,10 @@ class WorkspaceGatewayServiceStub:
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec',
             malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
             google.longrunning.operations_pb2.Operation,
+        )
+        self.EditFile = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile',
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest,
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse,
         )

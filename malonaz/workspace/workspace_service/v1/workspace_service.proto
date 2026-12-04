@@ -6,13 +6,14 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "malonaz/workspace/workspace_service/v1/command.proto";
 import "malonaz/workspace/workspace_service/v1/environment.proto";
+import "malonaz/workspace/workspace_service/v1/file.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
-// This API is a workspace's pod: it runs commands in its environment. Only the
-// workspace cluster calls it: the workspace gateway runs each Exec's attempt
-// through it, and the workspace manager sets secrets. It is never an agent
-// tool target.
+// This API is a workspace's pod: it runs commands and edits files in its
+// environment. Only the workspace cluster calls it: the workspace gateway runs
+// each Exec's attempt and EditFile through it, and the workspace manager sets
+// secrets. It is never an agent tool target.
 service WorkspaceService {
   option (google.api.default_host) = "workspace.malonaz.com";
 
@@ -81,5 +82,17 @@ service WorkspaceService {
       body: "environment"
     };
     option (google.api.method_signature) = "environment,update_mask";
+  }
+
+  // Replace the one occurrence of old_str in a file with new_str, as
+  // Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
+  // old_str occurs zero or several times, changing nothing.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc EditFile(EditFileRequest) returns (EditFileResponse) {
+    option (google.api.http) = {
+      post: "/v1/files:edit"
+      body: "*"
+    };
   }
 }

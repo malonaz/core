@@ -14,6 +14,7 @@ onyx_service_src(
 go_library(
     name = "workspace_service",
     srcs = [
+        "edit_file.go",
         "exec.go",
         "runtime.go",
         "secrets.go",
@@ -31,6 +32,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "edit_file_test.go",
         "exec_test.go",
         "runtime_test.go",
         "secrets_test.go",
