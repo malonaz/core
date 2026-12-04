@@ -1,0 +1,5 @@
+; Runner pods, after remote: the scheduler in-cluster, plaintext, rather than through its NLB and TLS.
+
+[remote]
+url = nativelink-scheduler.remote-build.svc.cluster.local:50051
+secure = false

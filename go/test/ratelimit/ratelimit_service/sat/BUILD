@@ -5,13 +5,16 @@ go_test(
         "permit_test.go",
         "sat_test.go",
     ],
-    data = [
-        "authentication.jsonnet",
-        "ratelimit.jsonnet",
-        "//cmd/postgres-migrator",
-        "//cmd/rate-limit-service",
-        "//go/ratelimit/migrations",
-    ],
+    data = {
+        "app": [
+            "authentication.jsonnet",
+            "ratelimit.jsonnet",
+            "//cmd/postgres-migrator",
+            "//cmd/rate-limit-service",
+            "//go/ratelimit/migrations",
+        ],
+        "postgres": ["//third_party/misc/postgres"],
+    },
     test_outputs = ["sat.log"],
     deps = [
         "//go/grpc",

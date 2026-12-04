@@ -1,6 +1,8 @@
 go_binary(
     name = "speech-to-text-stream",
     srcs = ["main.go"],
+    # Links the host's portaudio, which the remote toolchain lacks: ci.yaml excludes it.
+    labels = ["portaudio"],
     static = False,
     visibility = ["//..."],
     deps = [
