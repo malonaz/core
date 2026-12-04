@@ -28,8 +28,8 @@ message SpendCap {
 
 // SpendLimit holds an organization's or user's AI spend limit. A lazy
 // singleton: unwritten, it reads with an unset cap and the service's default
-// spend limit applies (default organization limit for organizations; highest
-// matching role default or unlimited for users).
+// spend limit applies (default organization limit for organizations; default
+// user limit for users).
 message SpendLimit {
   option (google.api.resource) = {
     type: "agent.ai.malonaz.com/SpendLimit"
@@ -55,7 +55,7 @@ message SpendLimit {
   string etag = 4;
 
   // Explicit monthly spend cap. Unset falls back to the service's default
-  // organization spend limit or, for a user, any matching role default.
+  // organization or user spend limit.
   SpendCap cap = 5 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true
@@ -72,6 +72,9 @@ message SpendLimitDefaults {
     plural: "spendLimitDefaults"
   };
 
+  reserved 3;
+  reserved "role_to_default_user_cap";
+
   // The resource name of the spend limit defaults.
   // Format: spendLimitDefaults
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
@@ -80,7 +83,7 @@ message SpendLimitDefaults {
   // Unset when no default organization spend limit is configured.
   SpendCap default_organization_cap = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Default monthly spend cap applied to users without an explicit cap, keyed
-  // by authentication role ID (e.g. "kanshi:engineer").
-  map<string, SpendCap> role_to_default_user_cap = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Default monthly spend cap applied to users without an explicit cap.
+  // Unset when no default user spend limit is configured.
+  SpendCap default_user_cap = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
