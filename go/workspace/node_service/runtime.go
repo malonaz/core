@@ -43,20 +43,18 @@ const (
 )
 
 type Opts struct {
-	Directory          string        `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
-	Bucket             string        `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots and cache seeds"`
-	NodeName           string        `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
-	CSISocketPath      string        `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
-	RequireSharedMount bool          `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
-	HeadMaxBytes       int64         `long:"head-max-bytes" env:"HEAD_MAX_BYTES" default:"104857600" description:"Maximum size of a LOCAL filesystem to also upload whole as head.tar.zst; 0 to disable"`
-	Caches             []string      `long:"caches" env:"CACHES" env-delim:"," description:"NAME=KEY cache seeds unpacked from S3 onto the node for per-pod overlayfs mounts"`
-	CacheSyncInterval  time.Duration `long:"cache-sync-interval" env:"CACHE_SYNC_INTERVAL" default:"5m" description:"How often to check S3 for updated cache seeds"`
+	Directory          string   `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
+	Bucket             string   `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots and cache seeds"`
+	NodeName           string   `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
+	CSISocketPath      string   `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
+	RequireSharedMount bool     `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
+	HeadMaxBytes       int64    `long:"head-max-bytes" env:"HEAD_MAX_BYTES" default:"104857600" description:"Maximum size of a LOCAL filesystem to also upload whole as head.tar.zst; 0 to disable"`
+	Caches             []string `long:"caches" env:"CACHES" env-delim:"," description:"NAME=KEY cache seeds unpacked from S3 onto the node for per-pod overlayfs mounts"`
 }
 
 type runtime struct {
-	directory         string
-	cacheNameToKey    map[string]string
-	cacheSyncInterval time.Duration
+	directory      string
+	cacheNameToKey map[string]string
 	// objects, mounter and quotas are set on start, or by tests.
 	objects objects
 	mounter mounter
@@ -65,21 +63,11 @@ type runtime struct {
 	filesystemToMutex sync.Map
 	// cacheMutex protects cache symlink swaps and GC against concurrent overlay mounts.
 	cacheMutex sync.RWMutex
-	// initialCacheSyncDone closes once the first cache sync pass finishes.
-	initialCacheSyncDone chan struct{}
-	initialCacheSyncOnce sync.Once
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.HeadMaxBytes < 0 {
 		return nil, fmt.Errorf("head-max-bytes must not be negative")
-	}
-	if opts.CacheSyncInterval < 0 {
-		return nil, fmt.Errorf("cache-sync-interval must not be negative")
-	}
-	cacheSyncInterval := opts.CacheSyncInterval
-	if cacheSyncInterval == 0 {
-		cacheSyncInterval = defaultCacheSyncInterval
 	}
 	cacheNameToKey := map[string]string{}
 	for _, entry := range opts.Caches {
@@ -99,11 +87,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
-	return &runtime{
-		directory:         directory,
-		cacheNameToKey:    cacheNameToKey,
-		cacheSyncInterval: cacheSyncInterval,
-	}, nil
+	return &runtime{directory: directory, cacheNameToKey: cacheNameToKey}, nil
 }
 
 // start creates the disk's layout, connects to S3, starts cache syncing and serves the CSI plugin to kubelet.
@@ -129,13 +113,10 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		s.quotas = xfsQuotas
 	}
 
-	s.gcOrphanedOverlays(ctx)
-
 	var cacheSyncer *routine.Routine
 	if len(s.cacheNameToKey) > 0 {
-		s.initialCacheSyncDone = make(chan struct{})
 		cacheSyncer = routine.New("workspace-cache-sync", s.syncCaches).
-			WithTicker(s.cacheSyncInterval).
+			WithTicker(cacheSyncInterval).
 			WithConstantBackOff(cacheSyncBackoffSeconds).
 			WithMetrics().
 			WithLogger(s.log).

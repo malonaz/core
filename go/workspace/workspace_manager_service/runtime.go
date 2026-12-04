@@ -40,7 +40,6 @@ type Opts struct {
 	Env                     []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
 	CacheMounts             []string      `long:"cache-mounts" env:"CACHE_MOUNTS" env-delim:"," description:"NAME=PATH node-local cache seeds mounted as per-pod overlays in allowed organizations' pods"`
 	CacheMountOrganizations []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts; required when cache-mounts is set"`
-	CacheMountQuotaBytes    int64         `long:"cache-mount-quota-bytes" env:"CACHE_MOUNT_QUOTA_BYTES" default:"4294967296" description:"Per-pod upperdir quota in bytes for each cache mount; 0 for unlimited"`
 	IdleTimeout             time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
 	MaxRunDuration          time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
 	SnapshotIdle            time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
@@ -69,9 +68,6 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	// Any use after an idle snapshot comes a stamp later, so it gets a snapshot of its own.
 	if opts.SnapshotIdle <= pod.ActivityInterval {
 		return nil, fmt.Errorf("snapshot-idle must be longer than %s, how often a pod's use is stamped", pod.ActivityInterval)
-	}
-	if opts.CacheMountQuotaBytes < 0 {
-		return nil, fmt.Errorf("cache-mount-quota-bytes must not be negative")
 	}
 	resources := corev1.ResourceRequirements{Requests: corev1.ResourceList{}, Limits: corev1.ResourceList{}}
 	for _, quantity := range []struct {
@@ -112,11 +108,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 			return nil, fmt.Errorf("duplicate cache-mount path %q", path)
 		}
 		pathSet[path] = struct{}{}
-		cacheMounts = append(cacheMounts, pod.CacheMount{
-			Name:       name,
-			Path:       path,
-			QuotaBytes: opts.CacheMountQuotaBytes,
-		})
+		cacheMounts = append(cacheMounts, pod.CacheMount{Name: name, Path: path})
 	}
 	var cacheMountOrganizations []string
 	for _, entry := range opts.CacheMountOrganizations {

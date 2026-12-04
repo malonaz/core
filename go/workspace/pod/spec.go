@@ -55,8 +55,6 @@ type CacheMount struct {
 	Name string
 	// Path is where the overlay is mounted in the workspace container (for example "/go/pkg/mod").
 	Path string
-	// QuotaBytes limits the per-pod writable upperdir on the node; 0 for unlimited.
-	QuotaBytes int64
 }
 
 // Config is how every workspace pod runs, the same for all workspaces.
@@ -137,9 +135,8 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 					Driver:   csiDriver,
 					ReadOnly: &readOnly,
 					VolumeAttributes: map[string]string{
-						"kind":       "cache",
-						"cache":      cacheMount.Name,
-						"quotaBytes": strconv.FormatInt(cacheMount.QuotaBytes, 10),
+						"kind":  "cache",
+						"cache": cacheMount.Name,
 					},
 				}},
 			}

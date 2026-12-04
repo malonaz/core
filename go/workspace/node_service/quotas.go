@@ -106,10 +106,8 @@ type quotaUsage struct {
 	Limited bool
 }
 
-// quotas accounts LOCAL copies and overlay upperdirs to XFS projects and limits them.
+// quotas accounts LOCAL copies to XFS projects and limits them.
 type quotas interface {
-	// Project returns the project id a directory or regular file is accounted to, 0 for none.
-	Project(path string) (uint32, error)
 	// SetProject accounts a directory or regular file to a project; a directory's new entries
 	// inherit it.
 	SetProject(path string, project uint32) error
@@ -138,20 +136,6 @@ func newXFSQuotas(directory string) (*xfsQuotas, error) {
 		return nil, fmt.Errorf("reading project quotas of %s (mounted with prjquota?): %w", directory, err)
 	}
 	return xfsQuotas, nil
-}
-
-// Project implements quotas.
-func (x *xfsQuotas) Project(path string) (uint32, error) {
-	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
-	if err != nil {
-		return 0, fmt.Errorf("opening %s: %w", path, err)
-	}
-	defer unix.Close(fd)
-	attributes := &fsxattr{}
-	if _, _, errno := unix.Syscall(unix.SYS_IOCTL, uintptr(fd), fsIocFSGetXattr, uintptr(unsafe.Pointer(attributes))); errno != 0 {
-		return 0, fmt.Errorf("getting attributes of %s: %w", path, errno)
-	}
-	return attributes.projid, nil
 }
 
 // SetProject implements quotas.

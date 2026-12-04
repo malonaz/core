@@ -153,9 +153,9 @@ func TestSpec(t *testing.T) {
 	t.Run("cache mounts", func(t *testing.T) {
 		config := testConfig()
 		config.CacheMounts = []CacheMount{
-			{Name: "gomodcache", Path: "/go/pkg/mod", QuotaBytes: 4 << 30},
+			{Name: "gomodcache", Path: "/go/pkg/mod"},
 			// Collides with workspace mount /workspace and is skipped.
-			{Name: "dup", Path: "/workspace", QuotaBytes: 1 << 30},
+			{Name: "dup", Path: "/workspace"},
 		}
 		config.CacheMountOrganizations = []string{"organizations/o"}
 		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
@@ -168,9 +168,8 @@ func TestSpec(t *testing.T) {
 				Driver:   "workspaces.onikisu",
 				ReadOnly: &readWrite,
 				VolumeAttributes: map[string]string{
-					"kind":       "cache",
-					"cache":      "gomodcache",
-					"quotaBytes": "4294967296",
+					"kind":  "cache",
+					"cache": "gomodcache",
 				},
 			}},
 		}
