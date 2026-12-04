@@ -25,16 +25,17 @@ const (
 	WorkspaceService_CancelCommand_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
 	WorkspaceService_GetEnvironment_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
 	WorkspaceService_UpdateEnvironment_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
+	WorkspaceService_EditFile_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// This API is a workspace's pod: it runs commands in its environment. Only the
-// workspace cluster calls it: the workspace gateway runs each Exec's attempt
-// through it, and the workspace manager sets secrets. It is never an agent
-// tool target.
+// This API is a workspace's pod: it runs commands and edits files in its
+// environment. Only the workspace cluster calls it: the workspace gateway runs
+// each Exec's attempt and EditFile through it, and the workspace manager sets
+// secrets. It is never an agent tool target.
 type WorkspaceServiceClient interface {
 	// Run a bash command and return it once it exited. A command created with
 	// an id runs detached from the call: only its timeout or CancelCommand kills
@@ -72,6 +73,12 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
+	// Replace the one occurrence of old_str in a file with new_str, as
+	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
+	// old_str occurs zero or several times, changing nothing.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
 }
 
 type workspaceServiceClient struct {
@@ -142,14 +149,24 @@ func (c *workspaceServiceClient) UpdateEnvironment(ctx context.Context, in *Upda
 	return out, nil
 }
 
+func (c *workspaceServiceClient) EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EditFileResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_EditFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WorkspaceServiceServer is the server API for WorkspaceService service.
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
 //
-// This API is a workspace's pod: it runs commands in its environment. Only the
-// workspace cluster calls it: the workspace gateway runs each Exec's attempt
-// through it, and the workspace manager sets secrets. It is never an agent
-// tool target.
+// This API is a workspace's pod: it runs commands and edits files in its
+// environment. Only the workspace cluster calls it: the workspace gateway runs
+// each Exec's attempt and EditFile through it, and the workspace manager sets
+// secrets. It is never an agent tool target.
 type WorkspaceServiceServer interface {
 	// Run a bash command and return it once it exited. A command created with
 	// an id runs detached from the call: only its timeout or CancelCommand kills
@@ -187,6 +204,12 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error)
+	// Replace the one occurrence of old_str in a file with new_str, as
+	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
+	// old_str occurs zero or several times, changing nothing.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -213,6 +236,9 @@ func (UnimplementedWorkspaceServiceServer) GetEnvironment(context.Context, *GetE
 }
 func (UnimplementedWorkspaceServiceServer) UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateEnvironment not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EditFile not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -342,6 +368,24 @@ func _WorkspaceService_UpdateEnvironment_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceService_EditFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EditFileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).EditFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_EditFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).EditFile(ctx, req.(*EditFileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkspaceService_ServiceDesc is the grpc.ServiceDesc for WorkspaceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -372,6 +416,10 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateEnvironment",
 			Handler:    _WorkspaceService_UpdateEnvironment_Handler,
+		},
+		{
+			MethodName: "EditFile",
+			Handler:    _WorkspaceService_EditFile_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

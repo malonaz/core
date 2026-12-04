@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service: GenFile = /*@__PURE__*/
-  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCTLtAQoXV29ya3NwYWNlR2F0ZXdheVNlcnZpY2UStwEKBEV4ZWMSOy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkV4ZWNSZXF1ZXN0Gh0uZ29vZ2xlLmxvbmdydW5uaW5nLk9wZXJhdGlvbiJTykEcCgxFeGVjUmVzcG9uc2USDEV4ZWNNZXRhZGF0YcLPJBMKEQoDCLweEAMqAg4KMgQIgKMFgtPkkwIXIhIvdjEvd29ya3NwYWNlOmV4ZWM6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
+  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCSKLAQoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIXCgdvbGRfc3RyGAIgASgJQga6SAPIAQESDwoHbmV3X3N0chgDIAEoCRI4CgRuYW1lGAQgASgJQir6QSEKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2WKjiUCCAEiNwoQRWRpdEZpbGVSZXNwb25zZRISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkyoAMKF1dvcmtzcGFjZUdhdGV3YXlTZXJ2aWNlErcBCgRFeGVjEjsubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FeGVjUmVxdWVzdBodLmdvb2dsZS5sb25ncnVubmluZy5PcGVyYXRpb24iU8pBHAoMRXhlY1Jlc3BvbnNlEgxFeGVjTWV0YWRhdGHCzyQTChEKAwi8HhADKgIOCjIECICjBYLT5JMCFyISL3YxL3dvcmtzcGFjZTpleGVjOgEqErABCghFZGl0RmlsZRI/Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdEZpbGVSZXF1ZXN0GkAubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FZGl0RmlsZVJlc3BvbnNlIiGC0+STAhsiFi92MS93b3Jrc3BhY2U6ZWRpdEZpbGU6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
 
 /**
  * Request message for WorkspaceGatewayService.Exec.
@@ -203,6 +203,115 @@ export const ExecMetadataSchema: GenMessage<ExecMetadata, {validType: ExecMetada
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 2);
 
 /**
+ * Request message for WorkspaceGatewayService.EditFile.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+ */
+export type EditFileRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileRequest"> & {
+  /**
+   * The file to edit, absolute or relative to the workspace.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   *
+   * @generated from field: string old_str = 2;
+   */
+  oldStr: string;
+
+  /**
+   * The text to replace it with. Empty deletes old_str.
+   *
+   * @generated from field: string new_str = 3;
+   */
+  newStr: string;
+
+  /**
+   * The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+   *
+   * @generated from field: string name = 4;
+   */
+  name: string;
+};
+
+/**
+ * Request message for WorkspaceGatewayService.EditFile.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+ */
+export type EditFileRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileRequest"> & {
+  /**
+   * The file to edit, absolute or relative to the workspace.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   *
+   * @generated from field: string old_str = 2;
+   */
+  oldStr: string;
+
+  /**
+   * The text to replace it with. Empty deletes old_str.
+   *
+   * @generated from field: string new_str = 3;
+   */
+  newStr: string;
+
+  /**
+   * The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+   *
+   * @generated from field: string name = 4;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest.
+ * Use `create(EditFileRequestSchema)` to create a new message.
+ */
+export const EditFileRequestSchema: GenMessage<EditFileRequest, {validType: EditFileRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 3);
+
+/**
+ * Response message for WorkspaceGatewayService.EditFile.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+ */
+export type EditFileResponse = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileResponse"> & {
+  /**
+   * The 1-based line of the edited file where new_str begins.
+   *
+   * @generated from field: int32 start_line = 1;
+   */
+  startLine: number;
+
+  /**
+   * The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+   *
+   * @generated from field: string snippet = 2;
+   */
+  snippet: string;
+};
+
+export type EditFileResponseValid = EditFileResponse;
+
+/**
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditFileResponse.
+ * Use `create(EditFileResponseSchema)` to create a new message.
+ */
+export const EditFileResponseSchema: GenMessage<EditFileResponse, {validType: EditFileResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 4);
+
+/**
  * This API runs bash commands in a workspace: a sandboxed Linux machine with
  * the filesystems chosen when it was created mounted, and a working
  * directory: its first mount, such as a repository at `/workspace`, or `/tmp`
@@ -215,11 +324,9 @@ export const ExecMetadataSchema: GenMessage<ExecMetadata, {validType: ExecMetada
  *   when the workspace stops or restarts, so keep nothing there you need
  *   later. Files that must outlive the pod go on a LOCAL filesystem: when
  *   the workspace mounts none, add one through WorkspaceManagerService first.
- * - There are no file tools: read files with `cat`, `sed -n` or `grep`, and
- *   write them with heredocs or a script. Read every file you already know
- *   you need in one Exec. A scripted replace that finds nothing changes
- *   nothing and still succeeds, so check each replaced string occurs exactly
- *   once before writing (e.g. `assert s.count(old) == 1`).
+ * - Read files with `cat -n`, `sed -n` or `grep`, reading every file you
+ *   already know you need in one Exec. Change part of a file with EditFile
+ *   rather than rewriting it whole; create new files with a heredoc.
  * - The workspace's secrets are env vars on every command: use them by
  *   name, never print their values.
  * - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -252,6 +359,21 @@ export const WorkspaceGatewayService: GenService<{
     methodKind: "unary";
     input: typeof ExecRequestSchema;
     output: typeof OperationSchema;
+  },
+  /**
+   * Replace the one occurrence of old_str in a file with new_str, and return
+   * the edited lines with their context, numbered as by `cat -n`. old_str must
+   * match the file exactly, whitespace and indentation included, and occur
+   * exactly once: include enough surrounding lines to make it unique. When it
+   * occurs zero or several times the call fails and changes nothing. Make
+   * several edits to one file as several calls.
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile
+   */
+  editFile: {
+    methodKind: "unary";
+    input: typeof EditFileRequestSchema;
+    output: typeof EditFileResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 0);

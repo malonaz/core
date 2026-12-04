@@ -13,6 +13,7 @@ import google.api.annotations_pb2
 import google.api.client_pb2
 import malonaz.workspace.workspace_service.v1.command_pb2
 import malonaz.workspace.workspace_service.v1.environment_pb2
+import malonaz.workspace.workspace_service.v1.file_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 
 
@@ -40,6 +41,10 @@ class WorkspaceServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def UpdateEnvironment(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest, malonaz.workspace.workspace_service.v1.environment_pb2.Environment]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def EditFile(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest, malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -79,6 +84,12 @@ class WorkspaceServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
                 malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile': grpclib.const.Handler(
+                self.EditFile,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest,
+                malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse,
             ),
         }
 
@@ -121,4 +132,10 @@ class WorkspaceServiceStub:
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment',
             malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
             malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+        )
+        self.EditFile = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile',
+            malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest,
+            malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse,
         )

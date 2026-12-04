@@ -31,7 +31,7 @@ from malonaz.ai.v1 import options_pb2 as malonaz_dot_ai_dot_v1_dot_options__pb2
 from malonaz.codegen.scheduler.v1 import scheduler_pb2 as malonaz_dot_codegen_dot_scheduler_dot_v1_dot_scheduler__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\nNmalonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xc1\x01\n\x0b\x45xecRequest\x12\x17\n\x07\x63ommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x19\n\x11working_directory\x18\x02 \x01(\t\x12#\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\x90\x1c(\x00\x12\x38\n\x04name\x18\x04 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\x12\x1f\n\nrequest_id\x18\x05 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\"S\n\x0c\x45xecResponse\x12\x11\n\texit_code\x18\x01 \x01(\x05\x12\x0e\n\x06output\x18\x02 \x01(\t\x12\x11\n\ttimed_out\x18\x03 \x01(\x08\x12\r\n\x05rerun\x18\x04 \x01(\x08\"=\n\x0c\x45xecMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x61ttempt\x18\x02 \x01(\x05\x12\x0e\n\x06output\x18\x03 \x01(\t2\xed\x01\n\x17WorkspaceGatewayService\x12\xb7\x01\n\x04\x45xec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xca\x41\x1c\n\x0c\x45xecResponse\x12\x0c\x45xecMetadata\xc2\xcf$\x13\n\x11\n\x03\x08\xbc\x1e\x10\x03*\x02\x0e\n2\x04\x08\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17\"\x12/v1/workspace:exec:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\nNmalonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\"\xc1\x01\n\x0b\x45xecRequest\x12\x17\n\x07\x63ommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x19\n\x11working_directory\x18\x02 \x01(\t\x12#\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\x90\x1c(\x00\x12\x38\n\x04name\x18\x04 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\x12\x1f\n\nrequest_id\x18\x05 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\"S\n\x0c\x45xecResponse\x12\x11\n\texit_code\x18\x01 \x01(\x05\x12\x0e\n\x06output\x18\x02 \x01(\t\x12\x11\n\ttimed_out\x18\x03 \x01(\x08\x12\r\n\x05rerun\x18\x04 \x01(\x08\"=\n\x0c\x45xecMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x61ttempt\x18\x02 \x01(\x05\x12\x0e\n\x06output\x18\x03 \x01(\t\"\x8b\x01\n\x0f\x45\x64itFileRequest\x12\x14\n\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x17\n\x07old_str\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x0f\n\x07new_str\x18\x03 \x01(\t\x12\x38\n\x04name\x18\x04 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\"7\n\x10\x45\x64itFileResponse\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\t2\xa0\x03\n\x17WorkspaceGatewayService\x12\xb7\x01\n\x04\x45xec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xca\x41\x1c\n\x0c\x45xecResponse\x12\x0c\x45xecMetadata\xc2\xcf$\x13\n\x11\n\x03\x08\xbc\x1e\x10\x03*\x02\x0e\n2\x04\x08\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17\"\x12/v1/workspace:exec:\x01*\x12\xb0\x01\n\x08\x45\x64itFile\x12?.malonaz.workspace.workspace_gateway_service.v1.EditFileRequest\x1a@.malonaz.workspace.workspace_gateway_service.v1.EditFileResponse\"!\x82\xd3\xe4\x93\x02\x1b\"\x16/v1/workspace:editFile:\x01*\x1a\x18\xca\x41\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -47,16 +47,28 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_EXECREQUEST'].fields_by_name['name']._serialized_options = b'\372A!\n\037workspace.malonaz.com/Workspace\212\216%\002\010\001'
   _globals['_EXECREQUEST'].fields_by_name['request_id']._loaded_options = None
   _globals['_EXECREQUEST'].fields_by_name['request_id']._serialized_options = b'\272H\010r\003\260\001\001\330\001\001'
+  _globals['_EDITFILEREQUEST'].fields_by_name['path']._loaded_options = None
+  _globals['_EDITFILEREQUEST'].fields_by_name['path']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_EDITFILEREQUEST'].fields_by_name['old_str']._loaded_options = None
+  _globals['_EDITFILEREQUEST'].fields_by_name['old_str']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_EDITFILEREQUEST'].fields_by_name['name']._loaded_options = None
+  _globals['_EDITFILEREQUEST'].fields_by_name['name']._serialized_options = b'\372A!\n\037workspace.malonaz.com/Workspace\212\216%\002\010\001'
   _globals['_WORKSPACEGATEWAYSERVICE']._loaded_options = None
   _globals['_WORKSPACEGATEWAYSERVICE']._serialized_options = b'\312A\025workspace.malonaz.com'
   _globals['_WORKSPACEGATEWAYSERVICE'].methods_by_name['Exec']._loaded_options = None
   _globals['_WORKSPACEGATEWAYSERVICE'].methods_by_name['Exec']._serialized_options = b'\312A\034\n\014ExecResponse\022\014ExecMetadata\302\317$\023\n\021\n\003\010\274\036\020\003*\002\016\n2\004\010\200\243\005\202\323\344\223\002\027\"\022/v1/workspace:exec:\001*'
+  _globals['_WORKSPACEGATEWAYSERVICE'].methods_by_name['EditFile']._loaded_options = None
+  _globals['_WORKSPACEGATEWAYSERVICE'].methods_by_name['EditFile']._serialized_options = b'\202\323\344\223\002\033\"\026/v1/workspace:editFile:\001*'
   _globals['_EXECREQUEST']._serialized_start=354
   _globals['_EXECREQUEST']._serialized_end=547
   _globals['_EXECRESPONSE']._serialized_start=549
   _globals['_EXECRESPONSE']._serialized_end=632
   _globals['_EXECMETADATA']._serialized_start=634
   _globals['_EXECMETADATA']._serialized_end=695
-  _globals['_WORKSPACEGATEWAYSERVICE']._serialized_start=698
-  _globals['_WORKSPACEGATEWAYSERVICE']._serialized_end=935
+  _globals['_EDITFILEREQUEST']._serialized_start=698
+  _globals['_EDITFILEREQUEST']._serialized_end=837
+  _globals['_EDITFILERESPONSE']._serialized_start=839
+  _globals['_EDITFILERESPONSE']._serialized_end=894
+  _globals['_WORKSPACEGATEWAYSERVICE']._serialized_start=897
+  _globals['_WORKSPACEGATEWAYSERVICE']._serialized_end=1313
 # @@protoc_insertion_point(module_scope)
