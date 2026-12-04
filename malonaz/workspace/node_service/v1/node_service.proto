@@ -8,6 +8,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
 import "malonaz/workspace/v1/snapshot.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/node_service/v1";
@@ -40,6 +41,18 @@ service NodeService {
     option (google.api.method_signature) = "filesystem";
   }
 
+  // Prune a LOCAL filesystem's superseded snapshot chains older than
+  // `prune_before` from object storage, keeping the latest full snapshot and
+  // its incrementals plus any chain with an object at or after `prune_before`.
+  // Idempotent: a filesystem with no superseded chains to delete is a no-op.
+  rpc PruneSnapshots(PruneSnapshotsRequest) returns (PruneSnapshotsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{filesystem=organizations/*/users/*/filesystems/*}:pruneSnapshots"
+      body: "*"
+    };
+    option (google.api.method_signature) = "filesystem,prune_before";
+  }
+
   // Measure a SHARED filesystem's directory on the network filesystem, as
   // `du` would: allocated blocks, hard links counted once, symlinks not
   // followed. A filesystem without a directory holds 0 bytes.
@@ -70,6 +83,39 @@ message PurgeFilesystemRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
   ];
+}
+
+// Request message for NodeService.PruneSnapshots.
+message PruneSnapshotsRequest {
+  // The LOCAL filesystem whose superseded snapshot chains to prune.
+  // Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+  string filesystem = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
+  ];
+
+  // Delete superseded chains whose objects were all last modified before this
+  // time.
+  google.protobuf.Timestamp prune_before = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Response message for NodeService.PruneSnapshots.
+message PruneSnapshotsResponse {
+  // The number of snapshot objects deleted from object storage.
+  int64 deleted_objects = 1;
+
+  // The total bytes of the deleted snapshot objects.
+  int64 deleted_bytes = 2;
+
+  // The resource name of the oldest full snapshot kept after pruning, read from
+  // its tar header, so the caller can delete Snapshot rows older than it.
+  // Empty when no objects were deleted.
+  // Format: organizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}
+  string kept_snapshot = 3 [(google.api.resource_reference).type = "workspace.malonaz.com/Snapshot"];
 }
 
 // Request message for NodeService.MeasureSharedFilesystem.

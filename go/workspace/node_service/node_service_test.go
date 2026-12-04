@@ -38,23 +38,26 @@ const testFilesystem = "organizations/o/users/u/filesystems/repo"
 
 // fakeObjects is an in-memory bucket, shared by the nodes of a test.
 type fakeObjects struct {
-	mutex       sync.Mutex
-	keyToBytes  map[string][]byte
-	gets        []string
-	headError   map[string]error
-	putError    map[string]error
-	getError    map[string]error
-	deleteError map[string]error
-	listError   error
+	mutex             sync.Mutex
+	keyToBytes        map[string][]byte
+	keyToLastModified map[string]time.Time
+	now               func() time.Time
+	gets              []string
+	headError         map[string]error
+	putError          map[string]error
+	getError          map[string]error
+	deleteError       map[string]error
+	listError         error
 }
 
 func newFakeObjects() *fakeObjects {
 	return &fakeObjects{
-		keyToBytes:  map[string][]byte{},
-		headError:   map[string]error{},
-		putError:    map[string]error{},
-		getError:    map[string]error{},
-		deleteError: map[string]error{},
+		keyToBytes:        map[string][]byte{},
+		keyToLastModified: map[string]time.Time{},
+		headError:         map[string]error{},
+		putError:          map[string]error{},
+		getError:          map[string]error{},
+		deleteError:       map[string]error{},
 	}
 }
 
@@ -81,7 +84,7 @@ func (f *fakeObjects) List(ctx context.Context, prefix string) ([]object, error)
 	var listed []object
 	for key, value := range f.keyToBytes {
 		if strings.HasPrefix(key, prefix) {
-			listed = append(listed, object{Key: key, Size: int64(len(value))})
+			listed = append(listed, object{Key: key, Size: int64(len(value)), LastModified: f.keyToLastModified[key]})
 		}
 	}
 	return listed, nil
@@ -101,6 +104,11 @@ func (f *fakeObjects) Put(ctx context.Context, key string, file *os.File) error 
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.keyToBytes[key] = value
+	if f.now != nil {
+		f.keyToLastModified[key] = f.now()
+	} else {
+		f.keyToLastModified[key] = time.Now()
+	}
 	return nil
 }
 

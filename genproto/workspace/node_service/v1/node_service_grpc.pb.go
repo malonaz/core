@@ -23,6 +23,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NodeService_SnapshotFilesystem_FullMethodName      = "/malonaz.workspace.node_service.v1.NodeService/SnapshotFilesystem"
 	NodeService_PurgeFilesystem_FullMethodName         = "/malonaz.workspace.node_service.v1.NodeService/PurgeFilesystem"
+	NodeService_PruneSnapshots_FullMethodName          = "/malonaz.workspace.node_service.v1.NodeService/PruneSnapshots"
 	NodeService_MeasureSharedFilesystem_FullMethodName = "/malonaz.workspace.node_service.v1.NodeService/MeasureSharedFilesystem"
 )
 
@@ -42,6 +43,11 @@ type NodeServiceClient interface {
 	// Delete a filesystem's history from object storage and its files from
 	// this node. Idempotent: deleting a filesystem with neither is not an error.
 	PurgeFilesystem(ctx context.Context, in *PurgeFilesystemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Prune a LOCAL filesystem's superseded snapshot chains older than
+	// `prune_before` from object storage, keeping the latest full snapshot and
+	// its incrementals plus any chain with an object at or after `prune_before`.
+	// Idempotent: a filesystem with no superseded chains to delete is a no-op.
+	PruneSnapshots(ctx context.Context, in *PruneSnapshotsRequest, opts ...grpc.CallOption) (*PruneSnapshotsResponse, error)
 	// Measure a SHARED filesystem's directory on the network filesystem, as
 	// `du` would: allocated blocks, hard links counted once, symlinks not
 	// followed. A filesystem without a directory holds 0 bytes.
@@ -76,6 +82,16 @@ func (c *nodeServiceClient) PurgeFilesystem(ctx context.Context, in *PurgeFilesy
 	return out, nil
 }
 
+func (c *nodeServiceClient) PruneSnapshots(ctx context.Context, in *PruneSnapshotsRequest, opts ...grpc.CallOption) (*PruneSnapshotsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PruneSnapshotsResponse)
+	err := c.cc.Invoke(ctx, NodeService_PruneSnapshots_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *nodeServiceClient) MeasureSharedFilesystem(ctx context.Context, in *MeasureSharedFilesystemRequest, opts ...grpc.CallOption) (*MeasureSharedFilesystemResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MeasureSharedFilesystemResponse)
@@ -102,6 +118,11 @@ type NodeServiceServer interface {
 	// Delete a filesystem's history from object storage and its files from
 	// this node. Idempotent: deleting a filesystem with neither is not an error.
 	PurgeFilesystem(context.Context, *PurgeFilesystemRequest) (*emptypb.Empty, error)
+	// Prune a LOCAL filesystem's superseded snapshot chains older than
+	// `prune_before` from object storage, keeping the latest full snapshot and
+	// its incrementals plus any chain with an object at or after `prune_before`.
+	// Idempotent: a filesystem with no superseded chains to delete is a no-op.
+	PruneSnapshots(context.Context, *PruneSnapshotsRequest) (*PruneSnapshotsResponse, error)
 	// Measure a SHARED filesystem's directory on the network filesystem, as
 	// `du` would: allocated blocks, hard links counted once, symlinks not
 	// followed. A filesystem without a directory holds 0 bytes.
@@ -120,6 +141,9 @@ func (UnimplementedNodeServiceServer) SnapshotFilesystem(context.Context, *Snaps
 }
 func (UnimplementedNodeServiceServer) PurgeFilesystem(context.Context, *PurgeFilesystemRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method PurgeFilesystem not implemented")
+}
+func (UnimplementedNodeServiceServer) PruneSnapshots(context.Context, *PruneSnapshotsRequest) (*PruneSnapshotsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PruneSnapshots not implemented")
 }
 func (UnimplementedNodeServiceServer) MeasureSharedFilesystem(context.Context, *MeasureSharedFilesystemRequest) (*MeasureSharedFilesystemResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MeasureSharedFilesystem not implemented")
@@ -180,6 +204,24 @@ func _NodeService_PurgeFilesystem_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NodeService_PruneSnapshots_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PruneSnapshotsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServiceServer).PruneSnapshots(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NodeService_PruneSnapshots_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServiceServer).PruneSnapshots(ctx, req.(*PruneSnapshotsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _NodeService_MeasureSharedFilesystem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MeasureSharedFilesystemRequest)
 	if err := dec(in); err != nil {
@@ -212,6 +254,10 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PurgeFilesystem",
 			Handler:    _NodeService_PurgeFilesystem_Handler,
+		},
+		{
+			MethodName: "PruneSnapshots",
+			Handler:    _NodeService_PruneSnapshots_Handler,
 		},
 		{
 			MethodName: "MeasureSharedFilesystem",

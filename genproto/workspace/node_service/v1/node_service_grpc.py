@@ -15,6 +15,7 @@ import google.api.client_pb2
 import google.api.field_behavior_pb2
 import google.api.resource_pb2
 import google.protobuf.empty_pb2
+import google.protobuf.timestamp_pb2
 import malonaz.workspace.v1.snapshot_pb2
 import malonaz.workspace.node_service.v1.node_service_pb2
 
@@ -27,6 +28,10 @@ class NodeServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def PurgeFilesystem(self, stream: 'grpclib.server.Stream[malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest, google.protobuf.empty_pb2.Empty]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def PruneSnapshots(self, stream: 'grpclib.server.Stream[malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsRequest, malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -46,6 +51,12 @@ class NodeServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest,
                 google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.workspace.node_service.v1.NodeService/PruneSnapshots': grpclib.const.Handler(
+                self.PruneSnapshots,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsRequest,
+                malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsResponse,
             ),
             '/malonaz.workspace.node_service.v1.NodeService/MeasureSharedFilesystem': grpclib.const.Handler(
                 self.MeasureSharedFilesystem,
@@ -70,6 +81,12 @@ class NodeServiceStub:
             '/malonaz.workspace.node_service.v1.NodeService/PurgeFilesystem',
             malonaz.workspace.node_service.v1.node_service_pb2.PurgeFilesystemRequest,
             google.protobuf.empty_pb2.Empty,
+        )
+        self.PruneSnapshots = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.node_service.v1.NodeService/PruneSnapshots',
+            malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsRequest,
+            malonaz.workspace.node_service.v1.node_service_pb2.PruneSnapshotsResponse,
         )
         self.MeasureSharedFilesystem = grpclib.client.UnaryUnaryMethod(
             channel,

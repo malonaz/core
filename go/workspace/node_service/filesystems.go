@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"syscall"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -282,6 +283,108 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 	timer.phase("remove_copy")
 	timer.with("objects", len(keys))
 	return &emptypb.Empty{}, nil
+}
+
+// PruneSnapshots implements the interface: it deletes superseded snapshot chains whose objects
+// were all last modified before prune_before, keeping the latest full snapshot and its
+// incrementals plus any chain with an object at or after prune_before.
+func (s *Service) PruneSnapshots(ctx context.Context, request *nodeservicepb.PruneSnapshotsRequest) (_ *nodeservicepb.PruneSnapshotsResponse, err error) {
+	timer := newOperationTimer(operationPrune, "filesystem", request.GetFilesystem())
+	defer func() { s.endOperation(ctx, timer, err) }()
+	filesystemRn, err := pb.ParseFilesystemRn(request.GetFilesystem())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing filesystem: %v", err).Err()
+	}
+	if request.GetPruneBefore() == nil {
+		return nil, status.Errorf(codes.InvalidArgument, "prune_before is required").Err()
+	}
+	filesystem := filesystemRn.String()
+	pruneBefore := request.GetPruneBefore().AsTime()
+	unlock := s.lockFilesystem(filesystem)
+	defer unlock()
+	timer.phase("lock")
+
+	snapshotObjects, _, err := s.listSnapshotObjects(ctx, filesystem)
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
+	}
+	timer.phase("list")
+
+	keepIndex := findPruneKeepIndex(snapshotObjects, pruneBefore)
+	if keepIndex == 0 {
+		timer.with("deleted_objects", 0)
+		return &nodeservicepb.PruneSnapshotsResponse{}, nil
+	}
+
+	keepFull := snapshotObjects[keepIndex]
+	header, err := s.readSnapshotHeaderFromObject(ctx, keepFull.key)
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "reading kept snapshot header %s: %v", keepFull.key, err).Err()
+	}
+	timer.phase("read_header")
+
+	keys := make([]string, 0, keepIndex)
+	var deletedBytes int64
+	for _, snapshotObject := range snapshotObjects[:keepIndex] {
+		keys = append(keys, snapshotObject.key)
+		deletedBytes += snapshotObject.size
+	}
+	if err := s.objects.Delete(ctx, keys); err != nil {
+		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
+	}
+	timer.phase("delete_objects")
+	prunedSnapshotsCounter.Add(float64(len(keys)))
+	prunedBytesCounter.Add(float64(deletedBytes))
+	timer.with("deleted_objects", len(keys), "deleted_bytes", deletedBytes, "kept_snapshot", header.Snapshot)
+	return &nodeservicepb.PruneSnapshotsResponse{
+		DeletedObjects: int64(len(keys)),
+		DeletedBytes:   deletedBytes,
+		KeptSnapshot:   header.Snapshot,
+	}, nil
+}
+
+// readSnapshotHeaderFromObject downloads key's header from object storage.
+func (s *Service) readSnapshotHeaderFromObject(ctx context.Context, key string) (*snapshotHeader, error) {
+	reader, err := s.objects.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+	return readSnapshotObjectHeader(reader)
+}
+
+// findPruneKeepIndex returns the index of the oldest full snapshot to keep when pruning superseded
+// chains older than pruneBefore. Every object before the returned index is older than pruneBefore
+// and superseded by the full snapshot at that index. Returns 0 when nothing should be pruned.
+func findPruneKeepIndex(snapshotObjects []snapshotObject, pruneBefore time.Time) int {
+	latestFull := -1
+	for i := len(snapshotObjects) - 1; i >= 0; i-- {
+		if snapshotObjects[i].full {
+			latestFull = i
+			break
+		}
+	}
+	if latestFull <= 0 {
+		return 0
+	}
+
+	windowStart := len(snapshotObjects)
+	for i, snapshotObject := range snapshotObjects {
+		if !snapshotObject.lastModified.Before(pruneBefore) {
+			windowStart = i
+			break
+		}
+	}
+	if windowStart >= latestFull {
+		return latestFull
+	}
+
+	for i := windowStart; i >= 0; i-- {
+		if snapshotObjects[i].full {
+			return i
+		}
+	}
+	return 0
 }
 
 // prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot, stamps its

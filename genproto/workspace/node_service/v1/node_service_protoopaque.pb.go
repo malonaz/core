@@ -15,6 +15,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -172,6 +173,185 @@ func (b0 PurgeFilesystemRequest_builder) Build() *PurgeFilesystemRequest {
 	return m0
 }
 
+// Request message for NodeService.PruneSnapshots.
+type PruneSnapshotsRequest struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Filesystem  string                 `protobuf:"bytes,1,opt,name=filesystem,proto3"`
+	xxx_hidden_PruneBefore *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=prune_before,json=pruneBefore,proto3"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *PruneSnapshotsRequest) Reset() {
+	*x = PruneSnapshotsRequest{}
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PruneSnapshotsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PruneSnapshotsRequest) ProtoMessage() {}
+
+func (x *PruneSnapshotsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *PruneSnapshotsRequest) GetFilesystem() string {
+	if x != nil {
+		return x.xxx_hidden_Filesystem
+	}
+	return ""
+}
+
+func (x *PruneSnapshotsRequest) GetPruneBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_PruneBefore
+	}
+	return nil
+}
+
+func (x *PruneSnapshotsRequest) SetFilesystem(v string) {
+	x.xxx_hidden_Filesystem = v
+}
+
+func (x *PruneSnapshotsRequest) SetPruneBefore(v *timestamppb.Timestamp) {
+	x.xxx_hidden_PruneBefore = v
+}
+
+func (x *PruneSnapshotsRequest) HasPruneBefore() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_PruneBefore != nil
+}
+
+func (x *PruneSnapshotsRequest) ClearPruneBefore() {
+	x.xxx_hidden_PruneBefore = nil
+}
+
+type PruneSnapshotsRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The LOCAL filesystem whose superseded snapshot chains to prune.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+	Filesystem string
+	// Delete superseded chains whose objects were all last modified before this
+	// time.
+	PruneBefore *timestamppb.Timestamp
+}
+
+func (b0 PruneSnapshotsRequest_builder) Build() *PruneSnapshotsRequest {
+	m0 := &PruneSnapshotsRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Filesystem = b.Filesystem
+	x.xxx_hidden_PruneBefore = b.PruneBefore
+	return m0
+}
+
+// Response message for NodeService.PruneSnapshots.
+type PruneSnapshotsResponse struct {
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_DeletedObjects int64                  `protobuf:"varint,1,opt,name=deleted_objects,json=deletedObjects,proto3"`
+	xxx_hidden_DeletedBytes   int64                  `protobuf:"varint,2,opt,name=deleted_bytes,json=deletedBytes,proto3"`
+	xxx_hidden_KeptSnapshot   string                 `protobuf:"bytes,3,opt,name=kept_snapshot,json=keptSnapshot,proto3"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
+}
+
+func (x *PruneSnapshotsResponse) Reset() {
+	*x = PruneSnapshotsResponse{}
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PruneSnapshotsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PruneSnapshotsResponse) ProtoMessage() {}
+
+func (x *PruneSnapshotsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *PruneSnapshotsResponse) GetDeletedObjects() int64 {
+	if x != nil {
+		return x.xxx_hidden_DeletedObjects
+	}
+	return 0
+}
+
+func (x *PruneSnapshotsResponse) GetDeletedBytes() int64 {
+	if x != nil {
+		return x.xxx_hidden_DeletedBytes
+	}
+	return 0
+}
+
+func (x *PruneSnapshotsResponse) GetKeptSnapshot() string {
+	if x != nil {
+		return x.xxx_hidden_KeptSnapshot
+	}
+	return ""
+}
+
+func (x *PruneSnapshotsResponse) SetDeletedObjects(v int64) {
+	x.xxx_hidden_DeletedObjects = v
+}
+
+func (x *PruneSnapshotsResponse) SetDeletedBytes(v int64) {
+	x.xxx_hidden_DeletedBytes = v
+}
+
+func (x *PruneSnapshotsResponse) SetKeptSnapshot(v string) {
+	x.xxx_hidden_KeptSnapshot = v
+}
+
+type PruneSnapshotsResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The number of snapshot objects deleted from object storage.
+	DeletedObjects int64
+	// The total bytes of the deleted snapshot objects.
+	DeletedBytes int64
+	// The resource name of the oldest full snapshot kept after pruning, read from
+	// its tar header, so the caller can delete Snapshot rows older than it.
+	// Empty when no objects were deleted.
+	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}
+	KeptSnapshot string
+}
+
+func (b0 PruneSnapshotsResponse_builder) Build() *PruneSnapshotsResponse {
+	m0 := &PruneSnapshotsResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_DeletedObjects = b.DeletedObjects
+	x.xxx_hidden_DeletedBytes = b.DeletedBytes
+	x.xxx_hidden_KeptSnapshot = b.KeptSnapshot
+	return m0
+}
+
 // Request message for NodeService.MeasureSharedFilesystem.
 type MeasureSharedFilesystemRequest struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
@@ -182,7 +362,7 @@ type MeasureSharedFilesystemRequest struct {
 
 func (x *MeasureSharedFilesystemRequest) Reset() {
 	*x = MeasureSharedFilesystemRequest{}
-	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -194,7 +374,7 @@ func (x *MeasureSharedFilesystemRequest) String() string {
 func (*MeasureSharedFilesystemRequest) ProtoMessage() {}
 
 func (x *MeasureSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -242,7 +422,7 @@ type MeasureSharedFilesystemResponse struct {
 
 func (x *MeasureSharedFilesystemResponse) Reset() {
 	*x = MeasureSharedFilesystemResponse{}
-	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -254,7 +434,7 @@ func (x *MeasureSharedFilesystemResponse) String() string {
 func (*MeasureSharedFilesystemResponse) ProtoMessage() {}
 
 func (x *MeasureSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -295,7 +475,7 @@ var File_malonaz_workspace_node_service_v1_node_service_proto protoreflect.FileD
 
 const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"\n" +
-	"4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/snapshot.proto\"\x8b\x01\n" +
+	"4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#malonaz/workspace/v1/snapshot.proto\"\x8b\x01\n" +
 	"\x19SnapshotFilesystemRequest\x12B\n" +
 	"\bsnapshot\x18\x01 \x01(\v2\x1e.malonaz.workspace.v1.SnapshotB\x06\xbaH\x03\xc8\x01\x01R\bsnapshot\x12*\n" +
 	"\n" +
@@ -304,7 +484,18 @@ const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"\n" +
 	"filesystem\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
 	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\n" +
-	"filesystem\"p\n" +
+	"filesystem\"\xb1\x01\n" +
+	"\x15PruneSnapshotsRequest\x12N\n" +
+	"\n" +
+	"filesystem\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
+	" workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01R\n" +
+	"filesystem\x12H\n" +
+	"\fprune_before\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\vpruneBefore\"\xb0\x01\n" +
+	"\x16PruneSnapshotsResponse\x12'\n" +
+	"\x0fdeleted_objects\x18\x01 \x01(\x03R\x0edeletedObjects\x12#\n" +
+	"\rdeleted_bytes\x18\x02 \x01(\x03R\fdeletedBytes\x12H\n" +
+	"\rkept_snapshot\x18\x03 \x01(\tB#\xfaA \n" +
+	"\x1eworkspace.malonaz.com/SnapshotR\fkeptSnapshot\"p\n" +
 	"\x1eMeasureSharedFilesystemRequest\x12N\n" +
 	"\n" +
 	"filesystem\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
@@ -312,35 +503,42 @@ const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"filesystem\"@\n" +
 	"\x1fMeasureSharedFilesystemResponse\x12\x1d\n" +
 	"\n" +
-	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xde\x04\n" +
+	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xd2\x06\n" +
 	"\vNodeService\x12\xcf\x01\n" +
 	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"[\xdaA\bsnapshot\x82\xd3\xe4\x93\x02J:\x01*\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}\x12\xba\x01\n" +
 	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\"T\xdaA\n" +
-	"filesystem\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge\x12\xa5\x01\n" +
+	"filesystem\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge\x12\xf1\x01\n" +
+	"\x0ePruneSnapshots\x128.malonaz.workspace.node_service.v1.PruneSnapshotsRequest\x1a9.malonaz.workspace.node_service.v1.PruneSnapshotsResponse\"j\xdaA\x17filesystem,prune_before\x82\xd3\xe4\x93\x02J:\x01*\"E/v1/{filesystem=organizations/*/users/*/filesystems/*}:pruneSnapshots\x12\xa5\x01\n" +
 	"\x17MeasureSharedFilesystem\x12A.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1aB.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
 
-var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_malonaz_workspace_node_service_v1_node_service_proto_goTypes = []any{
 	(*SnapshotFilesystemRequest)(nil),       // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
 	(*PurgeFilesystemRequest)(nil),          // 1: malonaz.workspace.node_service.v1.PurgeFilesystemRequest
-	(*MeasureSharedFilesystemRequest)(nil),  // 2: malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
-	(*MeasureSharedFilesystemResponse)(nil), // 3: malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
-	(*v1.Snapshot)(nil),                     // 4: malonaz.workspace.v1.Snapshot
-	(*emptypb.Empty)(nil),                   // 5: google.protobuf.Empty
+	(*PruneSnapshotsRequest)(nil),           // 2: malonaz.workspace.node_service.v1.PruneSnapshotsRequest
+	(*PruneSnapshotsResponse)(nil),          // 3: malonaz.workspace.node_service.v1.PruneSnapshotsResponse
+	(*MeasureSharedFilesystemRequest)(nil),  // 4: malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+	(*MeasureSharedFilesystemResponse)(nil), // 5: malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
+	(*v1.Snapshot)(nil),                     // 6: malonaz.workspace.v1.Snapshot
+	(*timestamppb.Timestamp)(nil),           // 7: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                   // 8: google.protobuf.Empty
 }
 var file_malonaz_workspace_node_service_v1_node_service_proto_depIdxs = []int32{
-	4, // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
-	0, // 1: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:input_type -> malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
-	1, // 2: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:input_type -> malonaz.workspace.node_service.v1.PurgeFilesystemRequest
-	2, // 3: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:input_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
-	4, // 4: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:output_type -> malonaz.workspace.v1.Snapshot
-	5, // 5: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:output_type -> google.protobuf.Empty
-	3, // 6: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:output_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	6, // 0: malonaz.workspace.node_service.v1.SnapshotFilesystemRequest.snapshot:type_name -> malonaz.workspace.v1.Snapshot
+	7, // 1: malonaz.workspace.node_service.v1.PruneSnapshotsRequest.prune_before:type_name -> google.protobuf.Timestamp
+	0, // 2: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:input_type -> malonaz.workspace.node_service.v1.SnapshotFilesystemRequest
+	1, // 3: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:input_type -> malonaz.workspace.node_service.v1.PurgeFilesystemRequest
+	2, // 4: malonaz.workspace.node_service.v1.NodeService.PruneSnapshots:input_type -> malonaz.workspace.node_service.v1.PruneSnapshotsRequest
+	4, // 5: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:input_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
+	6, // 6: malonaz.workspace.node_service.v1.NodeService.SnapshotFilesystem:output_type -> malonaz.workspace.v1.Snapshot
+	8, // 7: malonaz.workspace.node_service.v1.NodeService.PurgeFilesystem:output_type -> google.protobuf.Empty
+	3, // 8: malonaz.workspace.node_service.v1.NodeService.PruneSnapshots:output_type -> malonaz.workspace.node_service.v1.PruneSnapshotsResponse
+	5, // 9: malonaz.workspace.node_service.v1.NodeService.MeasureSharedFilesystem:output_type -> malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_node_service_v1_node_service_proto_init() }
@@ -354,7 +552,7 @@ func file_malonaz_workspace_node_service_v1_node_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc), len(file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

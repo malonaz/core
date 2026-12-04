@@ -16,6 +16,7 @@ const (
 	operationSnapshot = "snapshot"
 	operationPrepare  = "prepare"
 	operationPurge    = "purge"
+	operationPrune    = "prune"
 	operationMeasure  = "measure"
 
 	evictionTriggerAge   = "age"
@@ -116,6 +117,20 @@ var (
 		Name:      "evictions_total",
 		Help:      "LOCAL copies evicted from the node's disk by trigger: age or usage.",
 	}, []string{"trigger"})
+
+	prunedSnapshotsCounter = promauto.NewCounter(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "pruned_snapshots_total",
+		Help:      "Superseded snapshot objects deleted from object storage.",
+	})
+
+	prunedBytesCounter = promauto.NewCounter(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "pruned_bytes_total",
+		Help:      "Bytes of superseded snapshot objects deleted from object storage.",
+	})
 )
 
 // operationTimer times an operation's phases into the metrics and its log line.
