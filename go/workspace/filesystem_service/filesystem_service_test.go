@@ -45,19 +45,40 @@ func TestMain(m *testing.M) {
 // fakeNodes is every node's agent: it records the calls, and returns its snapshot's paths.
 type fakeNodes struct {
 	nodeservicepb.NodeServiceClient
-	mutex     sync.Mutex
-	nodes     []string
-	snapshots []*nodeservicepb.SnapshotFilesystemRequest
-	purges    []*nodeservicepb.PurgeFilesystemRequest
+	mutex       sync.Mutex
+	clientError error
+	nodes       []string
+	snapshots   []*nodeservicepb.SnapshotFilesystemRequest
+	purges      []*nodeservicepb.PurgeFilesystemRequest
+	prunes      []*nodeservicepb.PruneSnapshotsRequest
 	// filesystemToUsedBytes is what each SHARED filesystem's directory measures.
 	filesystemToUsedBytes map[string]int64
+	// filesystemToPruneResponse and filesystemToPruneError control PruneSnapshots per filesystem.
+	filesystemToPruneResponse map[string]*nodeservicepb.PruneSnapshotsResponse
+	filesystemToPruneError    map[string]error
 }
 
 func (f *fakeNodes) Client(ctx context.Context, node string) (nodeservicepb.NodeServiceClient, func(), error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.nodes = append(f.nodes, node)
+	if f.clientError != nil {
+		return nil, nil, f.clientError
+	}
 	return f, func() {}, nil
+}
+
+func (f *fakeNodes) PruneSnapshots(ctx context.Context, request *nodeservicepb.PruneSnapshotsRequest, _ ...grpc.CallOption) (*nodeservicepb.PruneSnapshotsResponse, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.prunes = append(f.prunes, request)
+	if err := f.filesystemToPruneError[request.GetFilesystem()]; err != nil {
+		return nil, err
+	}
+	if response, ok := f.filesystemToPruneResponse[request.GetFilesystem()]; ok {
+		return response, nil
+	}
+	return &nodeservicepb.PruneSnapshotsResponse{}, nil
 }
 
 func (f *fakeNodes) SnapshotFilesystem(ctx context.Context, request *nodeservicepb.SnapshotFilesystemRequest, _ ...grpc.CallOption) (*pb.Snapshot, error) {

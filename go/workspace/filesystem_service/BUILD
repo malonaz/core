@@ -23,6 +23,7 @@ go_library(
         "measure_filesystem.go",
         "node.go",
         "nodes.go",
+        "prune.go",
         "runtime.go",
         ":service.tmpl.go",
     ],
@@ -31,6 +32,7 @@ go_library(
         "//go/aip",
         "//go/grpc",
         "//go/grpc/status",
+        "//go/routine",
         "//go/scheduler",
         "//go/scheduler/longrunning",
         "//go/uuid",
@@ -58,7 +60,10 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["filesystem_service_test.go"],
+    srcs = [
+        "filesystem_service_test.go",
+        "prune_test.go",
+    ],
     data = {
         "migrations": ["//go/workspace/migrations"],
         "postgres": ["//third_party/misc/postgres"],

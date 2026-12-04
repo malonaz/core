@@ -9,8 +9,8 @@ import { file_google_api_annotations } from "../../../../google/api/annotations_
 import { file_google_api_client } from "../../../../google/api/client_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
-import type { EmptySchema } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_empty } from "@bufbuild/protobuf/wkt";
+import type { EmptySchema, Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_empty, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Snapshot, SnapshotSchema, SnapshotValid } from "../../v1/snapshot_pb";
 import { file_malonaz_workspace_v1_snapshot } from "../../v1/snapshot_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/node_service/v1/node_service.proto.
  */
 export const file_malonaz_workspace_node_service_v1_node_service: GenFile = /*@__PURE__*/
-  fileDesc("CjRtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvbm9kZV9zZXJ2aWNlLnByb3RvEiFtYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEidgoZU25hcHNob3RGaWxlc3lzdGVtUmVxdWVzdBI4CghzbmFwc2hvdBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90Qga6SAPIAQESHwoKcmVxdWVzdF9pZBgCIAEoCUILukgIcgOwAQHIAQEiXAoWUHVyZ2VGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBImQKHk1lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBIjUKH01lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVzcG9uc2USEgoKdXNlZF9ieXRlcxgBIAEoAzLeBAoLTm9kZVNlcnZpY2USzwEKElNuYXBzaG90RmlsZXN5c3RlbRI8Lm1hbG9uYXoud29ya3NwYWNlLm5vZGVfc2VydmljZS52MS5TbmFwc2hvdEZpbGVzeXN0ZW1SZXF1ZXN0Gh4ubWFsb25hei53b3Jrc3BhY2UudjEuU25hcHNob3QiW9pBCHNuYXBzaG90gtPkkwJKIkUvdjEve3NuYXBzaG90Lm5hbWU9b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovZmlsZXN5c3RlbXMvKi9zbmFwc2hvdHMvKn06ASoSugEKD1B1cmdlRmlsZXN5c3RlbRI5Lm1hbG9uYXoud29ya3NwYWNlLm5vZGVfc2VydmljZS52MS5QdXJnZUZpbGVzeXN0ZW1SZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IlTaQQpmaWxlc3lzdGVtgtPkkwJBIjwvdjEve2ZpbGVzeXN0ZW09b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovZmlsZXN5c3RlbXMvKn06cHVyZ2U6ASoSpQEKF01lYXN1cmVTaGFyZWRGaWxlc3lzdGVtEkEubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLk1lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVxdWVzdBpCLm1hbG9uYXoud29ya3NwYWNlLm5vZGVfc2VydmljZS52MS5NZWFzdXJlU2hhcmVkRmlsZXN5c3RlbVJlc3BvbnNlIgOQAgEaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUI8WjpnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvbm9kZV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_malonaz_workspace_v1_snapshot]);
+  fileDesc("CjRtYWxvbmF6L3dvcmtzcGFjZS9ub2RlX3NlcnZpY2UvdjEvbm9kZV9zZXJ2aWNlLnByb3RvEiFtYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEidgoZU25hcHNob3RGaWxlc3lzdGVtUmVxdWVzdBI4CghzbmFwc2hvdBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlNuYXBzaG90Qga6SAPIAQESHwoKcmVxdWVzdF9pZBgCIAEoCUILukgIcgOwAQHIAQEiXAoWUHVyZ2VGaWxlc3lzdGVtUmVxdWVzdBJCCgpmaWxlc3lzdGVtGAEgASgJQi7gQQL6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBIpgBChVQcnVuZVNuYXBzaG90c1JlcXVlc3QSQgoKZmlsZXN5c3RlbRgBIAEoCUIu4EEC+kEiCiB3b3Jrc3BhY2UubWFsb25hei5jb20vRmlsZXN5c3RlbbpIA8gBARI7CgxwcnVuZV9iZWZvcmUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQK6SAPIAQEihAEKFlBydW5lU25hcHNob3RzUmVzcG9uc2USFwoPZGVsZXRlZF9vYmplY3RzGAEgASgDEhUKDWRlbGV0ZWRfYnl0ZXMYAiABKAMSOgoNa2VwdF9zbmFwc2hvdBgDIAEoCUIj+kEgCh53b3Jrc3BhY2UubWFsb25hei5jb20vU25hcHNob3QiZAoeTWVhc3VyZVNoYXJlZEZpbGVzeXN0ZW1SZXF1ZXN0EkIKCmZpbGVzeXN0ZW0YASABKAlCLuBBAvpBIgogd29ya3NwYWNlLm1hbG9uYXouY29tL0ZpbGVzeXN0ZW26SAPIAQEiNQofTWVhc3VyZVNoYXJlZEZpbGVzeXN0ZW1SZXNwb25zZRISCgp1c2VkX2J5dGVzGAEgASgDMtIGCgtOb2RlU2VydmljZRLPAQoSU25hcHNob3RGaWxlc3lzdGVtEjwubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLlNuYXBzaG90RmlsZXN5c3RlbVJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5TbmFwc2hvdCJb2kEIc25hcHNob3SC0+STAkoiRS92MS97c25hcHNob3QubmFtZT1vcmdhbml6YXRpb25zLyovdXNlcnMvKi9maWxlc3lzdGVtcy8qL3NuYXBzaG90cy8qfToBKhK6AQoPUHVyZ2VGaWxlc3lzdGVtEjkubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLlB1cmdlRmlsZXN5c3RlbVJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiVNpBCmZpbGVzeXN0ZW2C0+STAkEiPC92MS97ZmlsZXN5c3RlbT1vcmdhbml6YXRpb25zLyovdXNlcnMvKi9maWxlc3lzdGVtcy8qfTpwdXJnZToBKhLxAQoOUHJ1bmVTbmFwc2hvdHMSOC5tYWxvbmF6LndvcmtzcGFjZS5ub2RlX3NlcnZpY2UudjEuUHJ1bmVTbmFwc2hvdHNSZXF1ZXN0GjkubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLlBydW5lU25hcHNob3RzUmVzcG9uc2UiatpBF2ZpbGVzeXN0ZW0scHJ1bmVfYmVmb3JlgtPkkwJKIkUvdjEve2ZpbGVzeXN0ZW09b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovZmlsZXN5c3RlbXMvKn06cHJ1bmVTbmFwc2hvdHM6ASoSpQEKF01lYXN1cmVTaGFyZWRGaWxlc3lzdGVtEkEubWFsb25hei53b3Jrc3BhY2Uubm9kZV9zZXJ2aWNlLnYxLk1lYXN1cmVTaGFyZWRGaWxlc3lzdGVtUmVxdWVzdBpCLm1hbG9uYXoud29ya3NwYWNlLm5vZGVfc2VydmljZS52MS5NZWFzdXJlU2hhcmVkRmlsZXN5c3RlbVJlc3BvbnNlIgOQAgEaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUI8WjpnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvbm9kZV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_timestamp, file_malonaz_workspace_v1_snapshot]);
 
 /**
  * Request message for NodeService.SnapshotFilesystem.
@@ -110,6 +110,99 @@ export const PurgeFilesystemRequestSchema: GenMessage<PurgeFilesystemRequest, {v
   messageDesc(file_malonaz_workspace_node_service_v1_node_service, 1);
 
 /**
+ * Request message for NodeService.PruneSnapshots.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.PruneSnapshotsRequest
+ */
+export type PruneSnapshotsRequest = Message<"malonaz.workspace.node_service.v1.PruneSnapshotsRequest"> & {
+  /**
+   * The LOCAL filesystem whose superseded snapshot chains to prune.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string filesystem = 1;
+   */
+  filesystem: string;
+
+  /**
+   * Delete superseded chains whose objects were all last modified before this
+   * time.
+   *
+   * @generated from field: google.protobuf.Timestamp prune_before = 2;
+   */
+  pruneBefore?: Timestamp;
+};
+
+/**
+ * Request message for NodeService.PruneSnapshots.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.PruneSnapshotsRequest
+ */
+export type PruneSnapshotsRequestValid = Message<"malonaz.workspace.node_service.v1.PruneSnapshotsRequest"> & {
+  /**
+   * The LOCAL filesystem whose superseded snapshot chains to prune.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+   *
+   * @generated from field: string filesystem = 1;
+   */
+  filesystem: string;
+
+  /**
+   * Delete superseded chains whose objects were all last modified before this
+   * time.
+   *
+   * @generated from field: google.protobuf.Timestamp prune_before = 2;
+   */
+  pruneBefore: Timestamp;
+};
+
+/**
+ * Describes the message malonaz.workspace.node_service.v1.PruneSnapshotsRequest.
+ * Use `create(PruneSnapshotsRequestSchema)` to create a new message.
+ */
+export const PruneSnapshotsRequestSchema: GenMessage<PruneSnapshotsRequest, {validType: PruneSnapshotsRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 2);
+
+/**
+ * Response message for NodeService.PruneSnapshots.
+ *
+ * @generated from message malonaz.workspace.node_service.v1.PruneSnapshotsResponse
+ */
+export type PruneSnapshotsResponse = Message<"malonaz.workspace.node_service.v1.PruneSnapshotsResponse"> & {
+  /**
+   * The number of snapshot objects deleted from object storage.
+   *
+   * @generated from field: int64 deleted_objects = 1;
+   */
+  deletedObjects: bigint;
+
+  /**
+   * The total bytes of the deleted snapshot objects.
+   *
+   * @generated from field: int64 deleted_bytes = 2;
+   */
+  deletedBytes: bigint;
+
+  /**
+   * The resource name of the oldest full snapshot kept after pruning, read from
+   * its tar header, so the caller can delete Snapshot rows older than it.
+   * Empty when no objects were deleted.
+   * Format: organizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}
+   *
+   * @generated from field: string kept_snapshot = 3;
+   */
+  keptSnapshot: string;
+};
+
+export type PruneSnapshotsResponseValid = PruneSnapshotsResponse;
+
+/**
+ * Describes the message malonaz.workspace.node_service.v1.PruneSnapshotsResponse.
+ * Use `create(PruneSnapshotsResponseSchema)` to create a new message.
+ */
+export const PruneSnapshotsResponseSchema: GenMessage<PruneSnapshotsResponse, {validType: PruneSnapshotsResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 3);
+
+/**
  * Request message for NodeService.MeasureSharedFilesystem.
  *
  * @generated from message malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest
@@ -144,7 +237,7 @@ export type MeasureSharedFilesystemRequestValid = Message<"malonaz.workspace.nod
  * Use `create(MeasureSharedFilesystemRequestSchema)` to create a new message.
  */
 export const MeasureSharedFilesystemRequestSchema: GenMessage<MeasureSharedFilesystemRequest, {validType: MeasureSharedFilesystemRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 2);
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 4);
 
 /**
  * Response message for NodeService.MeasureSharedFilesystem.
@@ -167,7 +260,7 @@ export type MeasureSharedFilesystemResponseValid = MeasureSharedFilesystemRespon
  * Use `create(MeasureSharedFilesystemResponseSchema)` to create a new message.
  */
 export const MeasureSharedFilesystemResponseSchema: GenMessage<MeasureSharedFilesystemResponse, {validType: MeasureSharedFilesystemResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 3);
+  messageDesc(file_malonaz_workspace_node_service_v1_node_service, 5);
 
 /**
  * This API does a node's share of the filesystems' work: the workspace agent
@@ -200,6 +293,19 @@ export const NodeService: GenService<{
     methodKind: "unary";
     input: typeof PurgeFilesystemRequestSchema;
     output: typeof EmptySchema;
+  },
+  /**
+   * Prune a LOCAL filesystem's superseded snapshot chains older than
+   * `prune_before` from object storage, keeping the latest full snapshot and
+   * its incrementals plus any chain with an object at or after `prune_before`.
+   * Idempotent: a filesystem with no superseded chains to delete is a no-op.
+   *
+   * @generated from rpc malonaz.workspace.node_service.v1.NodeService.PruneSnapshots
+   */
+  pruneSnapshots: {
+    methodKind: "unary";
+    input: typeof PruneSnapshotsRequestSchema;
+    output: typeof PruneSnapshotsResponseSchema;
   },
   /**
    * Measure a SHARED filesystem's directory on the network filesystem, as

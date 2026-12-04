@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -17,10 +18,11 @@ import (
 // deleteBatchSize is the most keys one S3 DeleteObjects takes.
 const deleteBatchSize = 1000
 
-// object is a stored object's key and size.
+// object is a stored object's key, size and last-modified time.
 type object struct {
-	Key  string
-	Size int64
+	Key          string
+	Size         int64
+	LastModified time.Time
 }
 
 // objectInfo is a stored object's metadata.
@@ -60,7 +62,11 @@ func (o *s3Objects) List(ctx context.Context, prefix string) ([]object, error) {
 			return nil, fmt.Errorf("listing %s: %w", prefix, err)
 		}
 		for _, s3Object := range listObjectsV2Output.Contents {
-			listed = append(listed, object{Key: aws.ToString(s3Object.Key), Size: aws.ToInt64(s3Object.Size)})
+			listed = append(listed, object{
+				Key:          aws.ToString(s3Object.Key),
+				Size:         aws.ToInt64(s3Object.Size),
+				LastModified: aws.ToTime(s3Object.LastModified),
+			})
 		}
 	}
 	return listed, nil

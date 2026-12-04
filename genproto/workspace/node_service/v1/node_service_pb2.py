@@ -28,10 +28,11 @@ from google.api import client_pb2 as google_dot_api_dot_client__pb2
 from google.api import field_behavior_pb2 as google_dot_api_dot_field__behavior__pb2
 from google.api import resource_pb2 as google_dot_api_dot_resource__pb2
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
+from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 from malonaz.workspace.v1 import snapshot_pb2 as malonaz_dot_workspace_dot_v1_dot_snapshot__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/snapshot.proto\"v\n\x19SnapshotFilesystemRequest\x12\x38\n\x08snapshot\x18\x01 \x01(\x0b\x32\x1e.malonaz.workspace.v1.SnapshotB\x06\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x02 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xc8\x01\x01\"\\\n\x16PurgeFilesystemRequest\x12\x42\n\nfilesystem\x18\x01 \x01(\tB.\xe0\x41\x02\xfa\x41\"\n workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01\"d\n\x1eMeasureSharedFilesystemRequest\x12\x42\n\nfilesystem\x18\x01 \x01(\tB.\xe0\x41\x02\xfa\x41\"\n workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01\"5\n\x1fMeasureSharedFilesystemResponse\x12\x12\n\nused_bytes\x18\x01 \x01(\x03\x32\xde\x04\n\x0bNodeService\x12\xcf\x01\n\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"[\xda\x41\x08snapshot\x82\xd3\xe4\x93\x02J\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}:\x01*\x12\xba\x01\n\x0fPurgeFilesystem\x12\x39.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\"T\xda\x41\nfilesystem\x82\xd3\xe4\x93\x02\x41\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge:\x01*\x12\xa5\x01\n\x17MeasureSharedFilesystem\x12\x41.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1a\x42.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xca\x41\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n4malonaz/workspace/node_service/v1/node_service.proto\x12!malonaz.workspace.node_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#malonaz/workspace/v1/snapshot.proto\"v\n\x19SnapshotFilesystemRequest\x12\x38\n\x08snapshot\x18\x01 \x01(\x0b\x32\x1e.malonaz.workspace.v1.SnapshotB\x06\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x02 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xc8\x01\x01\"\\\n\x16PurgeFilesystemRequest\x12\x42\n\nfilesystem\x18\x01 \x01(\tB.\xe0\x41\x02\xfa\x41\"\n workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01\"\x98\x01\n\x15PruneSnapshotsRequest\x12\x42\n\nfilesystem\x18\x01 \x01(\tB.\xe0\x41\x02\xfa\x41\"\n workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01\x12;\n\x0cprune_before\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\t\xe0\x41\x02\xbaH\x03\xc8\x01\x01\"\x84\x01\n\x16PruneSnapshotsResponse\x12\x17\n\x0f\x64\x65leted_objects\x18\x01 \x01(\x03\x12\x15\n\rdeleted_bytes\x18\x02 \x01(\x03\x12:\n\rkept_snapshot\x18\x03 \x01(\tB#\xfa\x41 \n\x1eworkspace.malonaz.com/Snapshot\"d\n\x1eMeasureSharedFilesystemRequest\x12\x42\n\nfilesystem\x18\x01 \x01(\tB.\xe0\x41\x02\xfa\x41\"\n workspace.malonaz.com/Filesystem\xbaH\x03\xc8\x01\x01\"5\n\x1fMeasureSharedFilesystemResponse\x12\x12\n\nused_bytes\x18\x01 \x01(\x03\x32\xd2\x06\n\x0bNodeService\x12\xcf\x01\n\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"[\xda\x41\x08snapshot\x82\xd3\xe4\x93\x02J\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}:\x01*\x12\xba\x01\n\x0fPurgeFilesystem\x12\x39.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\"T\xda\x41\nfilesystem\x82\xd3\xe4\x93\x02\x41\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge:\x01*\x12\xf1\x01\n\x0ePruneSnapshots\x12\x38.malonaz.workspace.node_service.v1.PruneSnapshotsRequest\x1a\x39.malonaz.workspace.node_service.v1.PruneSnapshotsResponse\"j\xda\x41\x17\x66ilesystem,prune_before\x82\xd3\xe4\x93\x02J\"E/v1/{filesystem=organizations/*/users/*/filesystems/*}:pruneSnapshots:\x01*\x12\xa5\x01\n\x17MeasureSharedFilesystem\x12\x41.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1a\x42.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xca\x41\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -45,6 +46,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SNAPSHOTFILESYSTEMREQUEST'].fields_by_name['request_id']._serialized_options = b'\272H\010r\003\260\001\001\310\001\001'
   _globals['_PURGEFILESYSTEMREQUEST'].fields_by_name['filesystem']._loaded_options = None
   _globals['_PURGEFILESYSTEMREQUEST'].fields_by_name['filesystem']._serialized_options = b'\340A\002\372A\"\n workspace.malonaz.com/Filesystem\272H\003\310\001\001'
+  _globals['_PRUNESNAPSHOTSREQUEST'].fields_by_name['filesystem']._loaded_options = None
+  _globals['_PRUNESNAPSHOTSREQUEST'].fields_by_name['filesystem']._serialized_options = b'\340A\002\372A\"\n workspace.malonaz.com/Filesystem\272H\003\310\001\001'
+  _globals['_PRUNESNAPSHOTSREQUEST'].fields_by_name['prune_before']._loaded_options = None
+  _globals['_PRUNESNAPSHOTSREQUEST'].fields_by_name['prune_before']._serialized_options = b'\340A\002\272H\003\310\001\001'
+  _globals['_PRUNESNAPSHOTSRESPONSE'].fields_by_name['kept_snapshot']._loaded_options = None
+  _globals['_PRUNESNAPSHOTSRESPONSE'].fields_by_name['kept_snapshot']._serialized_options = b'\372A \n\036workspace.malonaz.com/Snapshot'
   _globals['_MEASURESHAREDFILESYSTEMREQUEST'].fields_by_name['filesystem']._loaded_options = None
   _globals['_MEASURESHAREDFILESYSTEMREQUEST'].fields_by_name['filesystem']._serialized_options = b'\340A\002\372A\"\n workspace.malonaz.com/Filesystem\272H\003\310\001\001'
   _globals['_NODESERVICE']._loaded_options = None
@@ -53,16 +60,22 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_NODESERVICE'].methods_by_name['SnapshotFilesystem']._serialized_options = b'\332A\010snapshot\202\323\344\223\002J\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}:\001*'
   _globals['_NODESERVICE'].methods_by_name['PurgeFilesystem']._loaded_options = None
   _globals['_NODESERVICE'].methods_by_name['PurgeFilesystem']._serialized_options = b'\332A\nfilesystem\202\323\344\223\002A\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge:\001*'
+  _globals['_NODESERVICE'].methods_by_name['PruneSnapshots']._loaded_options = None
+  _globals['_NODESERVICE'].methods_by_name['PruneSnapshots']._serialized_options = b'\332A\027filesystem,prune_before\202\323\344\223\002J\"E/v1/{filesystem=organizations/*/users/*/filesystems/*}:pruneSnapshots:\001*'
   _globals['_NODESERVICE'].methods_by_name['MeasureSharedFilesystem']._loaded_options = None
   _globals['_NODESERVICE'].methods_by_name['MeasureSharedFilesystem']._serialized_options = b'\220\002\001'
-  _globals['_SNAPSHOTFILESYSTEMREQUEST']._serialized_start=301
-  _globals['_SNAPSHOTFILESYSTEMREQUEST']._serialized_end=419
-  _globals['_PURGEFILESYSTEMREQUEST']._serialized_start=421
-  _globals['_PURGEFILESYSTEMREQUEST']._serialized_end=513
-  _globals['_MEASURESHAREDFILESYSTEMREQUEST']._serialized_start=515
-  _globals['_MEASURESHAREDFILESYSTEMREQUEST']._serialized_end=615
-  _globals['_MEASURESHAREDFILESYSTEMRESPONSE']._serialized_start=617
-  _globals['_MEASURESHAREDFILESYSTEMRESPONSE']._serialized_end=670
-  _globals['_NODESERVICE']._serialized_start=673
-  _globals['_NODESERVICE']._serialized_end=1279
+  _globals['_SNAPSHOTFILESYSTEMREQUEST']._serialized_start=334
+  _globals['_SNAPSHOTFILESYSTEMREQUEST']._serialized_end=452
+  _globals['_PURGEFILESYSTEMREQUEST']._serialized_start=454
+  _globals['_PURGEFILESYSTEMREQUEST']._serialized_end=546
+  _globals['_PRUNESNAPSHOTSREQUEST']._serialized_start=549
+  _globals['_PRUNESNAPSHOTSREQUEST']._serialized_end=701
+  _globals['_PRUNESNAPSHOTSRESPONSE']._serialized_start=704
+  _globals['_PRUNESNAPSHOTSRESPONSE']._serialized_end=836
+  _globals['_MEASURESHAREDFILESYSTEMREQUEST']._serialized_start=838
+  _globals['_MEASURESHAREDFILESYSTEMREQUEST']._serialized_end=938
+  _globals['_MEASURESHAREDFILESYSTEMRESPONSE']._serialized_start=940
+  _globals['_MEASURESHAREDFILESYSTEMRESPONSE']._serialized_end=993
+  _globals['_NODESERVICE']._serialized_start=996
+  _globals['_NODESERVICE']._serialized_end=1846
 # @@protoc_insertion_point(module_scope)

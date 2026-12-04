@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 
@@ -58,10 +59,11 @@ type snapshotHeader struct {
 
 // snapshotObject is one stored snapshot of a filesystem.
 type snapshotObject struct {
-	key      string
-	sequence int64
-	full     bool
-	size     int64
+	key          string
+	sequence     int64
+	full         bool
+	size         int64
+	lastModified time.Time
 }
 
 // changes is how a copy differs from its last snapshot, each list sorted by path.
@@ -120,7 +122,11 @@ func (r *runtime) listSnapshotObjects(ctx context.Context, filesystem string) ([
 			head = &headCopy
 			continue
 		}
-		snapshotObject := snapshotObject{key: listedObject.Key, size: listedObject.Size}
+		snapshotObject := snapshotObject{
+			key:          listedObject.Key,
+			size:         listedObject.Size,
+			lastModified: listedObject.LastModified,
+		}
 		switch {
 		case strings.HasSuffix(name, fullSuffix):
 			snapshotObject.full = true
@@ -422,6 +428,16 @@ func writeSnapshotEntry(root *os.Root, tarWriter *tar.Writer, file *nodeservicep
 		return err
 	}
 	return nil
+}
+
+// readSnapshotObjectHeader reads and decodes the snapshot header from a zstd-compressed snapshot stream.
+func readSnapshotObjectHeader(reader io.Reader) (*snapshotHeader, error) {
+	decoder, err := zstd.NewReader(reader)
+	if err != nil {
+		return nil, fmt.Errorf("creating zstd reader: %w", err)
+	}
+	defer decoder.Close()
+	return readSnapshotHeader(tar.NewReader(decoder))
 }
 
 // readSnapshotHeader reads and decodes the snapshot header from the first entry of tarReader.
