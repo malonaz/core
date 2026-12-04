@@ -5038,6 +5038,8 @@ go_module(
     name = "github.com__gordonklaus__portaudio",
     download = ":_github.com__gordonklaus__portaudio#download",
     install = ["."],
+    # cgo against the host's portaudio, which the remote toolchain lacks: ci.yaml excludes it.
+    labels = ["portaudio"],
     module = "github.com/gordonklaus/portaudio",
     visibility = ["PUBLIC"],
     deps = [],
