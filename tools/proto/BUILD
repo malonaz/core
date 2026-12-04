@@ -125,6 +125,8 @@ genrule(
         "GEM_HOME=$PWD/protoc-gen-ruby-grpc gem install grpc-tools --no-document",
         "rm -rf protoc-gen-ruby-grpc/cache",
     ],
+    # Installs from the host's gem, which the remote toolchain lacks: ci.yaml excludes it.
+    labels = ["ruby"],
     output_is_complete = True,
     visibility = ["PUBLIC"],
 )

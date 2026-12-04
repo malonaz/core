@@ -67,10 +67,11 @@ jobs:
           cat "$RUNNER_TEMP/targets"
 
       # An empty target list makes plz default to //..., so skip instead. --nodownload: the build
-      # is remote and a runner pod starts empty; Test runs remotely too. -e portaudio: the remote
-      # toolchain has no portaudio for cmd/speech-to-text-stream's cgo.
+      # is remote and a runner pod starts empty; Test runs remotely too. -e portaudio -e ruby: the
+      # remote toolchain has no portaudio for cmd/speech-to-text-stream's cgo, nor gem for
+      # tools/proto's ruby grpc plugin.
       - name: Build
-        run: if [ -s "$RUNNER_TEMP/targets" ]; then plz build -p --nodownload -e portaudio - < "$RUNNER_TEMP/targets"; fi
+        run: if [ -s "$RUNNER_TEMP/targets" ]; then plz build -p --nodownload -e portaudio -e ruby - < "$RUNNER_TEMP/targets"; fi
 
       # plz splits a test's output by test and drops what it pins on passing
       # ones; each run's test.results holds all of it, kept by --keep_workdirs.
@@ -78,7 +79,7 @@ jobs:
         id: test
         run: |
           rm -rf plz-out/tmp
-          if [ -s "$RUNNER_TEMP/targets" ]; then plz test -p --keep_workdirs -e portaudio - < "$RUNNER_TEMP/targets"; fi
+          if [ -s "$RUNNER_TEMP/targets" ]; then plz test -p --keep_workdirs -e portaudio -e ruby - < "$RUNNER_TEMP/targets"; fi
       - name: Upload test output
         if: failure() && steps.test.outcome == 'failure'
         uses: actions/upload-artifact@v4
