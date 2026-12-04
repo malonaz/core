@@ -2,14 +2,9 @@ package gomod
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
-
-	"golang.org/x/sync/errgroup"
-
-	"github.com/malonaz/core/tools/niwa/repo"
 )
 
 // platform is an OS and architecture the third-party rules build for.
@@ -38,29 +33,6 @@ type listedModule struct {
 	Path    string
 	Version string
 	Replace *listedModule
-}
-
-// listFields are the only fields go list computes: the rest is slow and unused.
-const listFields = "-json=ImportPath,ForTest,Standard,Module,Imports"
-
-// list lists the repository's packages and everything they and their tests import, once per
-// platform, indexed like platforms.
-func list(ctx context.Context, r *repo.Repo) ([][]listedPackage, error) {
-	platformPackages := make([][]listedPackage, len(platforms))
-	eg, ctxEg := errgroup.WithContext(ctx)
-	for i, platform := range platforms {
-		eg.Go(func() error {
-			// Cross-listing disables cgo by default, which would drop cgo files and their imports.
-			env := []string{"GOOS=" + platform.os, "GOARCH=" + platform.arch, "CGO_ENABLED=1"}
-			output, err := r.GoEnv(ctxEg, env, "list", "-e", "-deps", "-test", listFields, r.Module+"/...")
-			if err != nil {
-				return err
-			}
-			platformPackages[i], err = decode(output)
-			return err
-		})
-	}
-	return platformPackages, eg.Wait()
 }
 
 // decode decodes go list's stream of JSON packages.

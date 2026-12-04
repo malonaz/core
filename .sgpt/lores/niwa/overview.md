@@ -36,8 +36,9 @@ Only what niwa cannot derive:
 
 ## Rules worth knowing
 - **niwa only sees what git would track** (`git ls-files`, ignored files excluded): `.gitignore` is
-  the one ignore list. `go mod tidy` and `go list` walk the tree themselves: keep big untracked trees
-  out with go.mod's `ignore` directive (`ignore node_modules`).
+  the one ignore list. `go mod tidy` walks the tree itself (keep big untracked trees out with
+  go.mod's `ignore` directive, e.g. `ignore node_modules`); `go modules` walks git-tracked Go files
+  and third-party modules in a single pass across all four target platforms.
 - **The import index is the third-party BUILD file itself** (+ `go.imports`); there is no handoff
   file. A tidy is never needed before a lint.
 - **`codegen` builds every target labelled `codegen`, hidden ones included, in one plz build**, and
@@ -54,9 +55,11 @@ Only what niwa cannot derive:
 - **Generated-Go rule kinds are known natively** in `tools/niwa/buildfile/generated.go`
   (`onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
   build def generating Go sources is added there.
-- **Only tidy downloads the Go toolchain** (~400MB, for `go mod tidy` and `go list`). Lint and
-  codegen get `:gofmt` alone (~3MB, copied from the same toolchain), so a cold remote `plz lint`
-  stays light. A new task needing `go` belongs to tidy, or gives its command `go = True`.
+- **None of the commands eagerly download the Go toolchain** (~400MB). Lint, codegen and tidy all
+  take `:gofmt` (~3MB); tidy also carries `:go_version` (the toolchain's `GOVERSION`) and reuses
+  `go` on `PATH` when its `GOVERSION` matches (with `GOTOOLCHAIN=local`), only building and
+  downloading `plugin.go.gotool` via `plz build --download` when the host lacks that version. A new
+  task needing `go` belongs to tidy, or gives its command `go = True`.
 - **Outside CI, `buf format`, `gofmt` and `buf lint` take only the files changed since the
   merge-base with origin/master** (untracked included): CI (`$CI` set) runs them over every file,
   so master stays clean. Without an origin/master they take every file too.

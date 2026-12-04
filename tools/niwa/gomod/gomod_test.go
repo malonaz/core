@@ -1,9 +1,12 @@
 package gomod
 
 import (
+	"context"
 	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -58,4 +61,125 @@ func TestIndex(t *testing.T) {
 		"example.com/c":          "//third_party/go:example.com__c",
 		"example.com/proto/p":    "//third_party/proto:p",
 	}, importPathToTarget)
+}
+
+func TestWalkMatchesGoList(t *testing.T) {
+	base := t.TempDir()
+	writeFile := func(relPath, content string) {
+		full := filepath.Join(base, relPath)
+		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o755))
+		require.NoError(t, os.WriteFile(full, []byte(content), 0o644))
+	}
+
+	// Third-party module A with OS- and arch-specific packages and a nested ignored submodule.
+	writeFile("mod_a/go.mod", "module example.com/a\n\ngo 1.24\n")
+	writeFile("mod_a/a.go", "package a\n\nimport _ \"example.com/a/cpu\"\n")
+	writeFile("mod_a/a_linux.go", "package a\n\nimport _ \"example.com/a/linuxonly\"\n")
+	writeFile("mod_a/a_darwin.go", "package a\n\nimport _ \"example.com/b\"\n")
+	writeFile("mod_a/a_windows.go", "package a\n\nimport _ \"example.com/never\"\n")
+	writeFile("mod_a/doc.go", "package documentation\n\nimport _ \"example.com/never\"\n")
+	writeFile("mod_a/a_test.go", "package a\n\nimport _ \"example.com/never\"\n")
+	writeFile("mod_a/cpu/cpu_arm64.go", "package cpu\n\nimport _ \"example.com/c\"\n")
+	writeFile("mod_a/cpu/cpu_amd64.go", "package cpu\n")
+	writeFile("mod_a/linuxonly/linuxonly.go", "//go:build linux\n\npackage linuxonly\n\nimport _ \"example.com/c\"\n")
+	writeFile("mod_a/nested/go.mod", "module example.com/a/nested\n\ngo 1.24\n")
+	writeFile("mod_a/nested/nested.go", "package nested\n")
+
+	// Third-party module B with a cgo-guarded import.
+	writeFile("mod_b/go.mod", "module example.com/b\n\ngo 1.24\n")
+	writeFile("mod_b/b.go", "//go:build cgo\n\npackage b\n\nimport _ \"example.com/c\"\n")
+
+	// Third-party module C (leaf package, zero third-party imports).
+	writeFile("mod_c/go.mod", "module example.com/c\n\ngo 1.24\n")
+	writeFile("mod_c/c.go", "package c\n\nimport \"fmt\"\n\nvar _ = fmt.Sprint\n")
+
+	// Unused module to ensure ignored directories and testdata are skipped.
+	writeFile("mod_ignored/go.mod", "module example.com/ignored\n\ngo 1.24\n")
+	writeFile("mod_ignored/ignored.go", "package ignored\n")
+
+	// Main repository module with ignore directive, testdata, nested submodule, external test,
+	// and a >16 KiB header before imports.
+	longComment := strings.Repeat("// padding comment line\n", 900)
+	writeFile("repo/go.mod", `module example.com/root
+
+go 1.24
+
+require (
+	example.com/a v1.0.0
+	example.com/b v1.0.0
+	example.com/c v1.0.0
+	example.com/ignored v1.0.0
+)
+
+replace (
+	example.com/a => ../mod_a
+	example.com/b => ../mod_b
+	example.com/c => ../mod_c
+	example.com/ignored => ../mod_ignored
+)
+
+ignore ignored_dir
+`)
+	writeFile("repo/main.go", longComment+"package root\n\nimport _ \"example.com/a\"\n")
+	writeFile("repo/main_test.go", "package root_test\n\nimport _ \"example.com/b\"\n")
+	writeFile("repo/testdata/sample.go", "package sample\n\nimport _ \"example.com/ignored\"\n")
+	writeFile("repo/ignored_dir/skip.go", "package skip\n\nimport _ \"example.com/ignored\"\n")
+	writeFile("repo/submod/go.mod", "module example.com/root/submod\n\ngo 1.24\n")
+	writeFile("repo/submod/sub.go", "package submod\n\nimport _ \"example.com/ignored\"\n")
+
+	goBin := "tools/go/toolchain/bin/go"
+	if _, err := os.Stat(goBin); err != nil {
+		goBin, err = exec.LookPath("go")
+		require.NoError(t, err)
+	}
+	goBin, err := filepath.Abs(goBin)
+	require.NoError(t, err)
+	t.Setenv("GOCACHE", filepath.Join(base, "gocache"))
+	t.Setenv("GOMODCACHE", filepath.Join(base, "gomodcache"))
+	r, err := repo.Open(filepath.Join(base, "repo"), goBin, "gofmt", "buf")
+	require.NoError(t, err)
+
+	ctx := context.Background()
+	walkedPackages, err := list(ctx, r)
+	require.NoError(t, err)
+	walkedRendered := string(render(resolve(r.Module, walkedPackages), nil, nil))
+
+	goListPackages := make([][]listedPackage, len(platforms))
+	for i, target := range platforms {
+		env := []string{"GOOS=" + target.os, "GOARCH=" + target.arch, "CGO_ENABLED=1"}
+		output, err := r.GoEnv(ctx, env, "list", "-e", "-deps", "-test", "-json=ImportPath,ForTest,Standard,Module,Imports", r.Module+"/...")
+		require.NoError(t, err)
+		goListPackages[i], err = decode(output)
+		require.NoError(t, err)
+	}
+	goListRendered := string(render(resolve(r.Module, goListPackages), nil, nil))
+
+	require.Equal(t, goListRendered, walkedRendered)
+}
+
+func TestReleaseTags(t *testing.T) {
+	require.Equal(t, []string{"go1.1", "go1.2", "go1.3"}, releaseTags("go1.3.2"))
+	require.Equal(t, []string{"go1.1", "go1.2"}, releaseTags("go1.2rc1"))
+	require.Nil(t, releaseTags("devel"))
+}
+
+func TestIgnoredByGoMod(t *testing.T) {
+	patterns := []ignorePattern{
+		{anchored: false, path: "node_modules"},
+		{anchored: true, path: "app/generated"},
+	}
+	require.True(t, ignoredByGoMod("node_modules", patterns))
+	require.True(t, ignoredByGoMod("app/kantoku/node_modules/pkg", patterns))
+	require.True(t, ignoredByGoMod("app/generated/foo", patterns))
+	require.False(t, ignoredByGoMod("other/app/generated/foo", patterns))
+	require.False(t, ignoredByGoMod("app/kantoku/src", patterns))
+}
+
+func TestWalkErrors(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/root\n"), 0o644))
+	r, err := repo.Open(root, filepath.Join(root, "missing-go"), "gofmt", "buf")
+	require.NoError(t, err)
+	_, err = list(context.Background(), r)
+	require.Error(t, err)
 }

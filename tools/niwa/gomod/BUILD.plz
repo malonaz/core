@@ -5,10 +5,13 @@ go_library(
         "gomod.go",
         "graph.go",
         "render.go",
+        "walk.go",
     ],
     visibility = ["//tools/niwa/..."],
     deps = [
         "//third_party/go:github.com__bazelbuild__buildtools__build",
+        "//third_party/go:golang.org__x__mod__modfile",
+        "//third_party/go:golang.org__x__mod__module",
         "//third_party/go:golang.org__x__sync__errgroup",
         "//tools/niwa/pipeline",
         "//tools/niwa/repo",
@@ -18,7 +21,7 @@ go_library(
 go_test(
     name = "test",
     srcs = ["gomod_test.go"],
-    data = glob(["testdata/*"]),
+    data = glob(["testdata/*"]) + ["//tools/go:toolchain"],
     deps = [
         ":gomod",
         "//third_party/go:github.com__stretchr__testify__require",

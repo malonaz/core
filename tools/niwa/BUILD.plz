@@ -33,7 +33,7 @@ export_file(
     src = "buf.yaml",
 )
 
-# gofmt alone: lint formats with it, and the toolchain it comes from is ~400MB to download.
+# gofmt alone: lint and tidy format with it without downloading the ~400MB toolchain.
 genrule(
     name = "gofmt",
     out = "gofmt",
@@ -42,19 +42,28 @@ genrule(
     tools = {"gofmt": ["//tools/go:toolchain|gofmt"]},
 )
 
+# Expected GOVERSION (e.g. go1.27.3), tiny to download so tidy reuses a matching host go
+# and only downloads //tools/go:toolchain when the host lacks that version.
+genrule(
+    name = "go_version",
+    out = "go_version",
+    cmd = "$TOOLS_GO env GOVERSION > $OUT",
+    tools = {"go": ["//tools/go:toolchain|go"]},
+)
+
 def niwa_command(name, go = False):
-    # Only tidy runs go (go mod tidy, go list); the rest format with gofmt alone.
-    go_flags = "--go $(out_exe //tools/go:toolchain|go) --gofmt $(out_exe //tools/go:toolchain|gofmt)" if go else "--gofmt $(out_exe :gofmt)"
+    go_flags = "--go-version-file $(out_location :go_version) --gofmt $(out_exe :gofmt)" if go else "--gofmt $(out_exe :gofmt)"
+    data = [
+        ":buf",
+        ":buf.yaml",
+        ":gofmt",
+        ":niwa",
+    ] + ([":go_version"] if go else [])
     sh_cmd(
         name = name,
         cmd = f"$(out_exe :niwa) {go_flags} --buf $(out_exe :buf) --buf-config $(out_location :buf.yaml) {name} \\$@",
         # data, not deps: a remote `plz run` downloads only a script's data.
-        data = [
-            ":buf",
-            ":buf.yaml",
-            ":niwa",
-            "//tools/go:toolchain" if go else ":gofmt",
-        ],
+        data = data,
         visibility = ["PUBLIC"],
     )
 

@@ -18,10 +18,11 @@ import (
 )
 
 var opts struct {
-	Go        string `long:"go" description:"The go tool to resolve modules with (tidy)." default:"go"`
-	Gofmt     string `long:"gofmt" description:"The gofmt to format with, from the same Go release." default:"gofmt"`
-	Buf       string `long:"buf" description:"The buf tool." default:"buf"`
-	BufConfig string `long:"buf-config" description:"The buf.yaml of a repository without its own."`
+	Go            string `long:"go" description:"The go tool to resolve modules with (tidy). Defaults to matching host go or plz toolchain."`
+	GoVersionFile string `long:"go-version-file" description:"File holding the expected GOVERSION; reuses host go when it matches instead of downloading the plz toolchain."`
+	Gofmt         string `long:"gofmt" description:"The gofmt to format with, from the same Go release." default:"gofmt"`
+	Buf           string `long:"buf" description:"The buf tool." default:"buf"`
+	BufConfig     string `long:"buf-config" description:"The buf.yaml of a repository without its own."`
 	// Agent workspaces read the committed copies; IDEs read plz-out/gen too, which it leaves stale.
 	ChangedCodegen bool `long:"changed-codegen" env:"NIWA_CHANGED_CODEGEN" description:"Outside CI, build only the codegen targets changed since origin/master."`
 	Args           struct {
@@ -42,7 +43,19 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	r, err := repo.Open(".", opts.Go, opts.Gofmt, opts.Buf)
+	goTool := opts.Go
+	if goTool == "" {
+		if opts.Args.Command == "tidy" && opts.GoVersionFile != "" {
+			resolved, err := repo.ResolveGo(ctx, ".", opts.GoVersionFile)
+			if err != nil {
+				return err
+			}
+			goTool = resolved
+		} else {
+			goTool = "go"
+		}
+	}
+	r, err := repo.Open(".", goTool, opts.Gofmt, opts.Buf)
 	if err != nil {
 		return err
 	}
