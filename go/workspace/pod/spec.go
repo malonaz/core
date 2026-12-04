@@ -35,6 +35,7 @@ const (
 	portName          = "grpc"
 	tmpVolume         = "tmp"
 	mountVolumePrefix = "mount-"
+	cacheVolumePrefix = "cache-"
 
 	// port is the workspace-server's gRPC port.
 	port = 9090
@@ -46,6 +47,16 @@ const (
 
 // tmpSizeLimit bounds `/tmp`, on the node's disk.
 var tmpSizeLimit = resource.MustParse("4Gi")
+
+// CacheMount is a node-local cache seed mounted into every workspace pod as a per-pod overlayfs.
+type CacheMount struct {
+	// Name identifies the cache seed on the node (for example "gomodcache").
+	Name string
+	// Path is where the overlay is mounted in the workspace container (for example "/go/pkg/mod").
+	Path string
+	// QuotaBytes limits the per-pod writable upperdir on the node; 0 for unlimited.
+	QuotaBytes int64
+}
 
 // Config is how every workspace pod runs, the same for all workspaces.
 type Config struct {
@@ -59,6 +70,8 @@ type Config struct {
 	Resources corev1.ResourceRequirements
 	// Env is passed to the workspace-server: TLS and authentication flags.
 	Env []corev1.EnvVar
+	// CacheMounts are node-local cache seeds mounted as per-pod overlays in every pod.
+	CacheMounts []CacheMount
 }
 
 // Name is the pod of a workspace: a hash of its resource name, unique across owners.
@@ -83,6 +96,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 	volumes := []corev1.Volume{
 		{Name: tmpVolume, VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: &tmpSizeLimit}}},
 	}
+	mountPathSet := map[string]struct{}{tmpDirectory: {}}
 	for i, mount := range workspace.GetMounts() {
 		filesystem := filesystemNameToFilesystem[mount.GetFilesystem()]
 		kind := filesystem.GetKind()
@@ -105,6 +119,28 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		}
 		volumes = append(volumes, volume)
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: mount.GetPath(), ReadOnly: readOnly})
+		mountPathSet[mount.GetPath()] = struct{}{}
+	}
+	for i, cacheMount := range config.CacheMounts {
+		if _, exists := mountPathSet[cacheMount.Path]; exists {
+			continue
+		}
+		readOnly := false
+		volume := corev1.Volume{
+			Name: cacheVolumePrefix + strconv.Itoa(i),
+			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+				Driver:   csiDriver,
+				ReadOnly: &readOnly,
+				VolumeAttributes: map[string]string{
+					"kind":       "cache",
+					"cache":      cacheMount.Name,
+					"quotaBytes": strconv.FormatInt(cacheMount.QuotaBytes, 10),
+				},
+			}},
+		}
+		volumes = append(volumes, volume)
+		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: cacheMount.Path})
+		mountPathSet[cacheMount.Path] = struct{}{}
 	}
 
 	// Commands start in the first mount, or `/tmp` with none.

@@ -13,10 +13,11 @@ import (
 
 // The operations timed, each a log line and a series of phases.
 const (
-	operationSnapshot = "snapshot"
-	operationPrepare  = "prepare"
-	operationPurge    = "purge"
-	operationMeasure  = "measure"
+	operationSnapshot  = "snapshot"
+	operationPrepare   = "prepare"
+	operationPurge     = "purge"
+	operationMeasure   = "measure"
+	operationCacheSync = "cache_sync"
 )
 
 var (
@@ -78,6 +79,27 @@ var (
 		Name:      "restore_bytes_total",
 		Help:      "Bytes of snapshots downloaded to restore copies.",
 	})
+
+	cacheSyncCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "cache_syncs_total",
+		Help:      "Node cache seed syncs by cache name and outcome: updated, unchanged or missing.",
+	}, []string{"cache", "outcome"})
+
+	cacheSyncBytesCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "cache_sync_bytes_total",
+		Help:      "Compressed bytes downloaded for node cache seeds by cache name.",
+	}, []string{"cache"})
+
+	cacheMountsCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "workspace",
+		Subsystem: "agent",
+		Name:      "cache_mounts_total",
+		Help:      "Cache mounts published to workspace pods by cache name and mode: overlay or empty.",
+	}, []string{"cache", "mode"})
 )
 
 // operationTimer times an operation's phases into the metrics and its log line.

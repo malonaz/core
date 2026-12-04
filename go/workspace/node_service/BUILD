@@ -14,6 +14,7 @@ onyx_service_src(
 go_library(
     name = "node_service",
     srcs = [
+        "caches.go",
         "copies.go",
         "csi.go",
         "filesystems.go",
@@ -32,6 +33,7 @@ go_library(
         "//go/health",
         "//go/pbutil",
         "//go/prometheus",
+        "//go/routine",
         "//go/uuid",
         "//malonaz/workspace/node_service/v1",
         "//malonaz/workspace/v1",
@@ -39,6 +41,7 @@ go_library(
         "//third_party/go:github.com__aws__aws-sdk-go-v2__config",
         "//third_party/go:github.com__aws__aws-sdk-go-v2__service__s3",
         "//third_party/go:github.com__aws__aws-sdk-go-v2__service__s3__types",
+        "//third_party/go:github.com__aws__smithy-go",
         "//third_party/go:github.com__container-storage-interface__spec__lib__go__csi",
         "//third_party/go:github.com__go-git__go-git__v5__plumbing__format__gitignore",
         "//third_party/go:github.com__go-git__go-git__v5__plumbing__format__index",

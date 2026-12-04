@@ -892,3 +892,46 @@ func idleSnapshotRequest(workspacePod *corev1.Pod) *workspacemanagerservicepb.Sn
 		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/"+workspacePod.Annotations[pod.AnnotationLastActive]).String(),
 	}
 }
+
+func TestCacheMountOpts(t *testing.T) {
+	baseOpts := func() *Opts {
+		return &Opts{
+			Namespace:            testNamespace,
+			Image:                "workspace-server:1",
+			CPURequest:           "250m",
+			CPULimit:             "2",
+			MemoryRequest:        "512Mi",
+			MemoryLimit:          "2Gi",
+			IdleTimeout:          5 * time.Minute,
+			MaxRunDuration:       time.Hour,
+			SnapshotIdle:         2 * time.Minute,
+			CacheMountQuotaBytes: 4 << 30,
+		}
+	}
+
+	t.Run("valid cache mounts", func(t *testing.T) {
+		opts := baseOpts()
+		opts.CacheMounts = []string{"gomodcache=/go/pkg/mod"}
+		r, err := newRuntime(opts)
+		require.NoError(t, err)
+		require.Equal(t, []pod.CacheMount{
+			{Name: "gomodcache", Path: "/go/pkg/mod", QuotaBytes: 4 << 30},
+		}, r.podConfig.CacheMounts)
+	})
+
+	t.Run("invalid cache mounts", func(t *testing.T) {
+		for _, mutate := range []func(*Opts){
+			func(o *Opts) { o.CacheMountQuotaBytes = -1 },
+			func(o *Opts) { o.CacheMounts = []string{"missing-equals"} },
+			func(o *Opts) { o.CacheMounts = []string{"=relative"} },
+			func(o *Opts) { o.CacheMounts = []string{"gomodcache=relative/path"} },
+			func(o *Opts) { o.CacheMounts = []string{"gomodcache=/go/pkg/mod/"} },
+			func(o *Opts) { o.CacheMounts = []string{"a=/go/pkg/mod", "b=/go/pkg/mod"} },
+		} {
+			opts := baseOpts()
+			mutate(opts)
+			_, err := newRuntime(opts)
+			require.Error(t, err)
+		}
+	})
+}
