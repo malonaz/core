@@ -55,10 +55,12 @@ export const file_malonaz_workspace_filesystem_service_v1_filesystem_service: Ge
  *
  * # Quota
  *
- * A SHARED filesystem's `used_bytes` is measured whenever a workspace writing
- * it is snapshotted: a signalled turn end, an idle spell or a stop. One over
- * its `quota_bytes` is mounted read-only by the workspaces started while it is
- * over; those already running keep their mount.
+ * A LOCAL filesystem's `quota_bytes` is enforced on the node with XFS project
+ * quotas (writes past it fail with ENOSPC) and its `used_bytes` is recorded on
+ * each snapshot. A SHARED filesystem's `used_bytes` is measured whenever a
+ * workspace writing it is snapshotted: a signalled turn end, an idle spell or
+ * a stop. One over its `quota_bytes` is mounted read-only by the workspaces
+ * started while it is over; those already running keep their mount.
  *
  * @generated from service malonaz.workspace.filesystem_service.v1.FilesystemService
  */

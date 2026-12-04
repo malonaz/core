@@ -440,30 +440,101 @@ func usage(filesystems ...*pb.Filesystem) []*pb.Filesystem {
 }
 
 func TestCreateFilesystemQuota(t *testing.T) {
+	_, err := New(&Opts{LocalQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{})
+	require.Error(t, err)
+	_, err = New(&Opts{SharedQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{})
+	require.Error(t, err)
+
 	service, _, user := newTestService(t)
+	service.opts.LocalQuotaBytes = 2000
 	service.opts.SharedQuotaBytes = 1000
+
 	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
 		Parent:       user,
-		FilesystemId: "sized",
+		FilesystemId: "sized-shared",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
 	}
-	sized, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	sizedShared, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	require.NoError(t, err)
 	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
 		Parent:       user,
-		FilesystemId: "huge",
+		FilesystemId: "huge-shared",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1001},
 	}
 	_, err = service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "sized-local",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
+	}
+	sizedLocal, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	require.NoError(t, err)
+	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "huge-local",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2001},
+	}
+	_, err = service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
 	shared := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED)
 	local := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+
+	// A 0 server quota leaves that kind unlimited.
+	service.opts.LocalQuotaBytes = 0
+	unlimitedLocal := createFilesystem(t, service, user, "unlimited", pb.Filesystem_KIND_LOCAL)
+
 	expected := []*pb.Filesystem{
-		{Name: user + "/filesystems/sized", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
+		{Name: user + "/filesystems/sized-shared", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
+		{Name: user + "/filesystems/sized-local", Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
 		{Name: user + "/filesystems/shared", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000},
-		{Name: user + "/filesystems/repo", Kind: pb.Filesystem_KIND_LOCAL},
+		{Name: user + "/filesystems/repo", Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2000},
+		{Name: user + "/filesystems/unlimited", Kind: pb.Filesystem_KIND_LOCAL},
 	}
-	requireProtosEqual(t, expected, usage(sized, shared, local))
+	requireProtosEqual(t, expected, usage(sizedShared, sizedLocal, shared, local, unlimitedLocal))
+}
+
+func TestRunCreateSnapshotQuotaBackfill(t *testing.T) {
+	service, _, user := newTestService(t)
+	// Created before the server's ceiling.
+	unset := createFilesystem(t, service, user, "unset", pb.Filesystem_KIND_LOCAL)
+	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "roomy",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 5000},
+	}
+	roomy, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	require.NoError(t, err)
+	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
+		Parent:       user,
+		FilesystemId: "small",
+		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
+	}
+	small, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
+	require.NoError(t, err)
+
+	service.opts.LocalQuotaBytes = 2000
+	var updated []*pb.Filesystem
+	for _, filesystem := range []*pb.Filesystem{unset, roomy, small} {
+		createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{
+			Parent:   filesystem.GetName(),
+			Snapshot: &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_IDLE},
+		}
+		_, err := service.RunCreateSnapshot(jobContext(newJob()), createSnapshotRequest)
+		require.NoError(t, err)
+		getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: filesystem.GetName()}
+		stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+		require.NoError(t, err)
+		updated = append(updated, stored)
+	}
+	expected := []*pb.Filesystem{
+		{Name: unset.GetName(), Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2000},
+		{Name: roomy.GetName(), Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2000},
+		{Name: small.GetName(), Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
+	}
+	requireProtosEqual(t, expected, usage(updated...))
 }
 
 func TestMeasureFilesystem(t *testing.T) {
