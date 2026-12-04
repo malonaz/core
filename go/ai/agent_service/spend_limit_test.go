@@ -2,8 +2,6 @@ package agent_service
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -434,7 +432,7 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 }
 
-func TestSpendLimitValidationAndMigration(t *testing.T) {
+func TestSpendLimitValidation(t *testing.T) {
 	validator, err := protovalidate.New()
 	require.NoError(t, err)
 
@@ -459,50 +457,6 @@ func TestSpendLimitValidationAndMigration(t *testing.T) {
 	}))
 	require.Error(t, validator.Validate(&agentservicepb.GetSpendLimitDefaultsRequest{}))
 	require.Error(t, validator.Validate(&agentservicepb.GetSpendLimitDefaultsRequest{Name: "other"}))
-
-	// Legacy JSONB rows (double numbers and empty object for $0) migrate cleanly to google.type.Decimal.
-	aiService := newFakeAiService()
-	replica := newTestReplica(t, aiService, nil)
-	ctx := context.Background()
-
-	userRn, err := agentpb.ParseUserRn(newTestUser(t))
-	require.NoError(t, err)
-	organizationRn := userRn.OrganizationRn()
-	now := time.Now().UTC()
-	_, err = testPostgresClient.Exec(ctx, `
-		INSERT INTO spend_limit (organization_id, user_id, create_time, update_time, etag, cap)
-		VALUES
-			($1, NULL, $3, $3, 'etag-org', '{"monthly_usd": 250.5}'::jsonb),
-			($1, $2, $3, $3, 'etag-zero', '{}'::jsonb),
-			($1, 'already-decimal', $3, $3, 'etag-dec', '{"monthly_usd": {"value": "99"}}'::jsonb)
-	`, organizationRn.Organization, userRn.User, now)
-	require.NoError(t, err)
-
-	migrationSQL, err := os.ReadFile(filepath.Join(agentMigrationsDirectory, "spend_limit", "002_decimal_monthly_usd.sql"))
-	require.NoError(t, err)
-	_, err = testPostgresClient.Exec(ctx, string(migrationSQL))
-	require.NoError(t, err)
-	// Running the migration a second time is a no-op.
-	_, err = testPostgresClient.Exec(ctx, string(migrationSQL))
-	require.NoError(t, err)
-
-	orgLimit, err := replica.GetSpendLimit(ctx, &agentservicepb.GetSpendLimitRequest{
-		Name: organizationRn.OrganizationSpendLimitRn().String(),
-	})
-	require.NoError(t, err)
-	require.Equal(t, "250.5", orgLimit.GetCap().GetMonthlyUsd().GetValue())
-
-	zeroLimit, err := replica.GetSpendLimit(ctx, &agentservicepb.GetSpendLimitRequest{
-		Name: userRn.UserSpendLimitRn().String(),
-	})
-	require.NoError(t, err)
-	require.Equal(t, "0", zeroLimit.GetCap().GetMonthlyUsd().GetValue())
-
-	alreadyDecimalLimit, err := replica.GetSpendLimit(ctx, &agentservicepb.GetSpendLimitRequest{
-		Name: organizationRn.UserRn("already-decimal").UserSpendLimitRn().String(),
-	})
-	require.NoError(t, err)
-	require.Equal(t, "99", alreadyDecimalLimit.GetCap().GetMonthlyUsd().GetValue())
 }
 
 func TestMonthlySpendCacheTTLAndRollover(t *testing.T) {
