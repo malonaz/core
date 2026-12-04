@@ -10,63 +10,39 @@ import (
 
 // Opts holds options for certificates.
 type Opts struct {
-	CAFile         string `long:"ca_file"          env:"CA_FILE"          default:"ca.crt"      description:"Path to the CA cert file to load."`
-	ClientCertFile string `long:"client_cert_file" env:"CLIENT_CERT_FILE" default:"client.crt"  description:"Path to the client certificate .pem file."`
-	ClientKeyFile  string `long:"client key file"  env:"CLIENT_KEY_FILE"  default:"client.key"  description:"Path to the client key .pem file."`
-	ServerCertFile string `long:"server_cert_file" env:"SERVER_CERT_FILE" default:"server.crt"  description:"Path to the server certificate .pem file."`
-	ServerKeyFile  string `long:"server_key_file"  env:"SERVER_KEY_FILE"  default:"server.key"  description:"Path to the server key .pem file."`
+	CAFile         string `long:"ca_file"          env:"CA_FILE"                               description:"Path to a CA cert file clients trust on top of the system roots."`
+	ServerCertFile string `long:"server_cert_file" env:"SERVER_CERT_FILE" default:"server.crt" description:"Path to the server certificate .pem file."`
+	ServerKeyFile  string `long:"server_key_file"  env:"SERVER_KEY_FILE"  default:"server.key" description:"Path to the server key .pem file."`
 }
 
-// ClientTLSConfig returns a client TLS config.
+// ClientTLSConfig verifies servers against the system roots and CAFile, if set: one binary can dial
+// both in-cluster servers on a private CA and public endpoints.
 func (c Opts) ClientTLSConfig() (*tls.Config, error) {
-	return tlsConfig(c.ClientKeyFile, c.ClientCertFile, c.CAFile, false)
+	certificatePool, err := x509.SystemCertPool()
+	if err != nil {
+		return nil, fmt.Errorf("loading system cert pool: %w", err)
+	}
+	if c.CAFile != "" {
+		bytes, err := os.ReadFile(c.CAFile)
+		if err != nil {
+			return nil, fmt.Errorf("reading CA file: %w", err)
+		}
+		if !certificatePool.AppendCertsFromPEM(bytes) {
+			return nil, errors.New("no CA certificates in CA file")
+		}
+	}
+	return &tls.Config{RootCAs: certificatePool}, nil
 }
 
-// ServerTLSConfig returns a server TLS config.
+// ServerTLSConfig serves the server key pair. Callers are identified by the authentication
+// interceptor, not client certificates.
 func (c Opts) ServerTLSConfig() (*tls.Config, error) {
-	return tlsConfig(c.ServerKeyFile, c.ServerCertFile, c.CAFile, true)
-}
-
-func tlsConfig(keyFile, certFile, caFile string, server bool) (*tls.Config, error) {
-	if caFile == "" {
-		return nil, errors.New("certificate Authority filename is empty")
+	if c.ServerCertFile == "" || c.ServerKeyFile == "" {
+		return nil, errors.New("server certificate or key filename is empty")
 	}
-	if keyFile == "" {
-		return nil, errors.New("Certificate Key filename is empty")
-	}
-	if certFile == "" {
-		return nil, errors.New("Certificate File filename is empty")
-	}
-
-	certificatePool, err := certificatePool(caFile)
+	certificate, err := tls.LoadX509KeyPair(c.ServerCertFile, c.ServerKeyFile)
 	if err != nil {
-		return nil, fmt.Errorf("Could not create a certificate pool: %w", err)
+		return nil, fmt.Errorf("loading server key pair: %w", err)
 	}
-	certificate, err := tls.LoadX509KeyPair(certFile, keyFile)
-	if err != nil {
-		return nil, fmt.Errorf("Could not load Key/Pair: %w", err)
-	}
-	config := &tls.Config{}
-	if server {
-		config.Certificates = []tls.Certificate{certificate}
-		config.ClientAuth = tls.NoClientCert
-	} else {
-		// The server's certificate must chain to the CA and name the dialed host.
-		config.RootCAs = certificatePool
-	}
-	config.BuildNameToCertificate()
-	return config, nil
-}
-
-func certificatePool(filename string) (*x509.CertPool, error) {
-	bytes, err := os.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	certificatePool := x509.NewCertPool()
-	ok := certificatePool.AppendCertsFromPEM(bytes)
-	if !ok {
-		return nil, errors.New("Failed to append CA certs to certificate pool. Is the .pem file valid?")
-	}
-	return certificatePool, nil
+	return &tls.Config{Certificates: []tls.Certificate{certificate}}, nil
 }

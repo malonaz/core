@@ -90,11 +90,8 @@ func TestClientVerifiesServer(t *testing.T) {
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
 	writeCertificate(t, directory, "server", leaf, ca, caKey)
-	writeCertificate(t, directory, "client", leaf, ca, caKey)
 	opts := Opts{
 		CAFile:         filepath.Join(directory, "ca.crt"),
-		ClientCertFile: filepath.Join(directory, "client.crt"),
-		ClientKeyFile:  filepath.Join(directory, "client.key"),
 		ServerCertFile: filepath.Join(directory, "server.crt"),
 		ServerKeyFile:  filepath.Join(directory, "server.key"),
 	}
@@ -107,4 +104,13 @@ func TestClientVerifiesServer(t *testing.T) {
 	// The certificate is not signed by the trusted CA.
 	opts.CAFile = filepath.Join(directory, "other-ca.crt")
 	require.ErrorContains(t, handshake(t, opts, "localhost"), "certificate signed by unknown authority")
+
+	// Without a CA file only the system roots are trusted.
+	opts.CAFile = ""
+	require.ErrorContains(t, handshake(t, opts, "localhost"), "certificate signed by unknown authority")
+
+	// A CA file that cannot be read fails the config rather than falling back to the system roots.
+	opts.CAFile = filepath.Join(directory, "missing.crt")
+	_, err := opts.ClientTLSConfig()
+	require.ErrorContains(t, err, "reading CA file")
 }
