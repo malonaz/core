@@ -2,13 +2,16 @@ package node_service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 )
 
 // deleteBatchSize is the most keys one S3 DeleteObjects takes.
@@ -20,10 +23,18 @@ type object struct {
 	Size int64
 }
 
-// objects is the object storage holding the snapshots.
+// objectInfo is a stored object's metadata.
+type objectInfo struct {
+	ETag string
+	Size int64
+}
+
+// objects is the object storage holding snapshots and cache seeds.
 type objects interface {
 	// List returns every object under prefix.
 	List(ctx context.Context, prefix string) ([]object, error)
+	// Head returns key's metadata, or fs.ErrNotExist if missing.
+	Head(ctx context.Context, key string) (objectInfo, error)
 	// Put uploads a file's content to key.
 	Put(ctx context.Context, key string, file *os.File) error
 	// Get opens key's content.
@@ -32,7 +43,7 @@ type objects interface {
 	Delete(ctx context.Context, keys []string) error
 }
 
-// s3Objects keeps the snapshots in one S3 bucket.
+// s3Objects keeps snapshots and cache seeds in one S3 bucket.
 type s3Objects struct {
 	client *s3.Client
 	bucket string
@@ -53,6 +64,26 @@ func (o *s3Objects) List(ctx context.Context, prefix string) ([]object, error) {
 		}
 	}
 	return listed, nil
+}
+
+// Head implements objects.
+func (o *s3Objects) Head(ctx context.Context, key string) (objectInfo, error) {
+	headObjectInput := &s3.HeadObjectInput{Bucket: aws.String(o.bucket), Key: aws.String(key)}
+	headObjectOutput, err := o.client.HeadObject(ctx, headObjectInput)
+	if err != nil {
+		var notFound *s3types.NotFound
+		var noSuchKey *s3types.NoSuchKey
+		var apiError smithy.APIError
+		if errors.As(err, &notFound) || errors.As(err, &noSuchKey) ||
+			(errors.As(err, &apiError) && (apiError.ErrorCode() == "NotFound" || apiError.ErrorCode() == "NoSuchKey")) {
+			return objectInfo{}, fs.ErrNotExist
+		}
+		return objectInfo{}, fmt.Errorf("heading %s: %w", key, err)
+	}
+	return objectInfo{
+		ETag: aws.ToString(headObjectOutput.ETag),
+		Size: aws.ToInt64(headObjectOutput.ContentLength),
+	}, nil
 }
 
 // Put implements objects.

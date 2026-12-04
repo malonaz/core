@@ -5,6 +5,7 @@ package workspace_manager_service
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 
+	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/routine"
@@ -28,17 +30,19 @@ const createSnapshotMethod = "/malonaz.workspace.filesystem_service.v1.Filesyste
 const reconcileInterval = time.Minute
 
 type Opts struct {
-	Namespace      string        `long:"namespace" env:"NAMESPACE" required:"true" description:"The namespace workspace pods run in"`
-	Image          string        `long:"image" env:"IMAGE" required:"true" description:"The workspace-server image every pod runs"`
-	DisableTLS     bool          `long:"disable-tls" env:"DISABLE_TLS" description:"Serve and dial the workspace-server in plaintext"`
-	CPURequest     string        `long:"cpu-request" env:"CPU_REQUEST" default:"250m" description:"CPU each workspace requests"`
-	CPULimit       string        `long:"cpu-limit" env:"CPU_LIMIT" default:"2" description:"CPU each workspace may use"`
-	MemoryRequest  string        `long:"memory-request" env:"MEMORY_REQUEST" default:"512Mi" description:"Memory each workspace requests"`
-	MemoryLimit    string        `long:"memory-limit" env:"MEMORY_LIMIT" default:"2Gi" description:"Memory each workspace may use"`
-	Env            []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
-	IdleTimeout    time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
-	MaxRunDuration time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
-	SnapshotIdle   time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
+	Namespace               string        `long:"namespace" env:"NAMESPACE" required:"true" description:"The namespace workspace pods run in"`
+	Image                   string        `long:"image" env:"IMAGE" required:"true" description:"The workspace-server image every pod runs"`
+	DisableTLS              bool          `long:"disable-tls" env:"DISABLE_TLS" description:"Serve and dial the workspace-server in plaintext"`
+	CPURequest              string        `long:"cpu-request" env:"CPU_REQUEST" default:"250m" description:"CPU each workspace requests"`
+	CPULimit                string        `long:"cpu-limit" env:"CPU_LIMIT" default:"2" description:"CPU each workspace may use"`
+	MemoryRequest           string        `long:"memory-request" env:"MEMORY_REQUEST" default:"512Mi" description:"Memory each workspace requests"`
+	MemoryLimit             string        `long:"memory-limit" env:"MEMORY_LIMIT" default:"2Gi" description:"Memory each workspace may use"`
+	Env                     []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
+	CacheMounts             []string      `long:"cache-mounts" env:"CACHE_MOUNTS" env-delim:"," description:"NAME=PATH node-local cache seeds mounted as per-pod overlays in allowed organizations' pods"`
+	CacheMountOrganizations []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts; required when cache-mounts is set"`
+	IdleTimeout             time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
+	MaxRunDuration          time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
+	SnapshotIdle            time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
 }
 
 // secretsDialer reaches the WorkspaceService of a running pod. close releases it.
@@ -90,12 +94,44 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		}
 		env = append(env, corev1.EnvVar{Name: key, Value: value})
 	}
+	var cacheMounts []pod.CacheMount
+	pathSet := map[string]struct{}{}
+	for _, entry := range opts.CacheMounts {
+		if entry == "" {
+			continue
+		}
+		name, path, ok := strings.Cut(entry, "=")
+		if !ok || name == "" || !filepath.IsAbs(path) || path != filepath.Clean(path) {
+			return nil, fmt.Errorf("cache-mount %q must be NAME=/abs/path", entry)
+		}
+		if _, duplicate := pathSet[path]; duplicate {
+			return nil, fmt.Errorf("duplicate cache-mount path %q", path)
+		}
+		pathSet[path] = struct{}{}
+		cacheMounts = append(cacheMounts, pod.CacheMount{Name: name, Path: path})
+	}
+	var cacheMountOrganizations []string
+	for _, entry := range opts.CacheMountOrganizations {
+		if entry == "" {
+			continue
+		}
+		organizationRn, err := pb.ParseOrganizationRn(entry)
+		if err != nil {
+			return nil, fmt.Errorf("parsing cache-mount-organization %q: %w", entry, err)
+		}
+		cacheMountOrganizations = append(cacheMountOrganizations, organizationRn.String())
+	}
+	if len(cacheMounts) > 0 && len(cacheMountOrganizations) == 0 {
+		return nil, fmt.Errorf("cache-mount-organizations is required when cache-mounts is set")
+	}
 	podConfig := &pod.Config{
-		Namespace:  opts.Namespace,
-		Image:      opts.Image,
-		DisableTLS: opts.DisableTLS,
-		Resources:  resources,
-		Env:        env,
+		Namespace:               opts.Namespace,
+		Image:                   opts.Image,
+		DisableTLS:              opts.DisableTLS,
+		Resources:               resources,
+		Env:                     env,
+		CacheMounts:             cacheMounts,
+		CacheMountOrganizations: cacheMountOrganizations,
 	}
 	return &runtime{podConfig: podConfig}, nil
 }

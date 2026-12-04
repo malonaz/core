@@ -486,7 +486,29 @@ func extractSnapshotEntries(root *os.Root, tarReader *tar.Reader, header *snapsh
 		if err != nil {
 			return fmt.Errorf("reading tar: %w", err)
 		}
-		if err := extractEntry(root, tarReader, tarHeader); err != nil {
+		if err := extractEntry(root, tarReader, tarHeader, true); err != nil {
+			return fmt.Errorf("extracting %s: %w", tarHeader.Name, err)
+		}
+	}
+}
+
+// extractTarZst extracts a plain zstd-compressed tar stream into root without chowning entries.
+func extractTarZst(root *os.Root, reader io.Reader) error {
+	decoder, err := zstd.NewReader(reader)
+	if err != nil {
+		return fmt.Errorf("creating zstd reader: %w", err)
+	}
+	defer decoder.Close()
+	tarReader := tar.NewReader(decoder)
+	for {
+		tarHeader, err := tarReader.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("reading tar: %w", err)
+		}
+		if err := extractEntry(root, tarReader, tarHeader, false); err != nil {
 			return fmt.Errorf("extracting %s: %w", tarHeader.Name, err)
 		}
 	}
@@ -494,8 +516,11 @@ func extractSnapshotEntries(root *os.Root, tarReader *tar.Reader, header *snapsh
 
 // extractEntry writes one tar entry into a copy. The root keeps every write inside the copy,
 // whatever symlinks its earlier entries made.
-func extractEntry(root *os.Root, tarReader *tar.Reader, tarHeader *tar.Header) error {
+func extractEntry(root *os.Root, tarReader *tar.Reader, tarHeader *tar.Header, chown bool) error {
 	path := filepath.Clean(tarHeader.Name)
+	if path == "." {
+		return nil
+	}
 	if !filepath.IsLocal(path) {
 		return fmt.Errorf("path is not local")
 	}
@@ -532,7 +557,13 @@ func extractEntry(root *os.Root, tarReader *tar.Reader, tarHeader *tar.Header) e
 		if err := root.Symlink(tarHeader.Linkname, path); err != nil {
 			return err
 		}
-	case tar.TypeReg:
+	case tar.TypeLink:
+		linkTarget := filepath.Clean(tarHeader.Linkname)
+		if !filepath.IsLocal(linkTarget) {
+			return fmt.Errorf("link target %q is not local", tarHeader.Linkname)
+		}
+		return root.Link(linkTarget, path)
+	case tar.TypeReg, tar.TypeRegA:
 		file, err := root.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, mode)
 		if err != nil {
 			return err
@@ -552,6 +583,9 @@ func extractEntry(root *os.Root, tarReader *tar.Reader, tarHeader *tar.Header) e
 		}
 	default:
 		return fmt.Errorf("unsupported entry type %q", tarHeader.Typeflag)
+	}
+	if !chown {
+		return nil
 	}
 	return root.Lchown(path, tarHeader.Uid, tarHeader.Gid)
 }

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"io/fs"
@@ -38,6 +40,7 @@ type fakeObjects struct {
 	mutex       sync.Mutex
 	keyToBytes  map[string][]byte
 	gets        []string
+	headError   map[string]error
 	putError    map[string]error
 	getError    map[string]error
 	deleteError map[string]error
@@ -46,10 +49,25 @@ type fakeObjects struct {
 func newFakeObjects() *fakeObjects {
 	return &fakeObjects{
 		keyToBytes:  map[string][]byte{},
+		headError:   map[string]error{},
 		putError:    map[string]error{},
 		getError:    map[string]error{},
 		deleteError: map[string]error{},
 	}
+}
+
+func (f *fakeObjects) Head(ctx context.Context, key string) (objectInfo, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if err := f.headError[key]; err != nil {
+		return objectInfo{}, err
+	}
+	value, ok := f.keyToBytes[key]
+	if !ok {
+		return objectInfo{}, fs.ErrNotExist
+	}
+	sum := sha256.Sum256(value)
+	return objectInfo{ETag: `"` + hex.EncodeToString(sum[:16]) + `"`, Size: int64(len(value))}, nil
 }
 
 func (f *fakeObjects) List(ctx context.Context, prefix string) ([]object, error) {
@@ -129,16 +147,30 @@ type bind struct {
 	ReadOnly bool
 }
 
-// fakeMounter records binds instead of mounting.
+// overlay is an overlay mount the fake mounter made.
+type overlay struct {
+	Lower    string
+	Upper    string
+	Work     string
+	ReadOnly bool
+}
+
+// fakeMounter records binds and overlays instead of mounting.
 type fakeMounter struct {
-	mutex        sync.Mutex
-	targetToBind map[string]bind
+	mutex           sync.Mutex
+	targetToBind    map[string]bind
+	targetToOverlay map[string]overlay
+	overlayError    error
+	activeError     error
 }
 
 func (f *fakeMounter) Mounted(target string) (bool, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	_, ok := f.targetToBind[target]
+	if _, ok := f.targetToBind[target]; ok {
+		return true, nil
+	}
+	_, ok := f.targetToOverlay[target]
 	return ok, nil
 }
 
@@ -149,11 +181,35 @@ func (f *fakeMounter) Bind(source, target string, readOnly bool) error {
 	return nil
 }
 
+func (f *fakeMounter) Overlay(lower, upper, work, target string, readOnly bool) error {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.overlayError != nil {
+		return f.overlayError
+	}
+	f.targetToOverlay[target] = overlay{Lower: lower, Upper: upper, Work: work, ReadOnly: readOnly}
+	return nil
+}
+
 func (f *fakeMounter) Unmount(target string) error {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	delete(f.targetToBind, target)
+	delete(f.targetToOverlay, target)
 	return nil
+}
+
+func (f *fakeMounter) ActiveOverlayLowers() (map[string]struct{}, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.activeError != nil {
+		return nil, f.activeError
+	}
+	lowers := map[string]struct{}{}
+	for _, mounted := range f.targetToOverlay {
+		lowers[filepath.Clean(mounted.Lower)] = struct{}{}
+	}
+	return lowers, nil
 }
 
 // fakeQuotas records projects and limits instead of setting them.
@@ -203,11 +259,11 @@ type testNode struct {
 	csi     *nodeServer
 }
 
-func newTestNode(t *testing.T, objects *fakeObjects) *testNode {
+func newTestNode(t *testing.T, objects *fakeObjects, caches ...string) *testNode {
 	t.Helper()
-	service, err := New(&Opts{Directory: t.TempDir(), NodeName: "node"})
+	service, err := New(&Opts{Directory: t.TempDir(), NodeName: "node", Caches: caches})
 	require.NoError(t, err)
-	mounter := &fakeMounter{targetToBind: map[string]bind{}}
+	mounter := &fakeMounter{targetToBind: map[string]bind{}, targetToOverlay: map[string]overlay{}}
 	quotas := &fakeQuotas{pathToProject: map[string]uint32{}, projectToLimit: map[uint32]int64{}, projectToUsage: map[uint32]quotaUsage{}}
 	service.objects, service.mounter, service.quotas = objects, mounter, quotas
 	require.NoError(t, service.createLayout())
@@ -1023,4 +1079,187 @@ func TestHeadFallbacks(t *testing.T) {
 		_, err := New(&Opts{Directory: t.TempDir(), NodeName: "node", HeadMaxBytes: -1})
 		require.Error(t, err)
 	})
+}
+
+func writePlainTarZst(t *testing.T, entries []struct {
+	Header  *tar.Header
+	Content string
+}) []byte {
+	t.Helper()
+	buffer := &bytes.Buffer{}
+	encoder, err := zstd.NewWriter(buffer)
+	require.NoError(t, err)
+	tarWriter := tar.NewWriter(encoder)
+	for _, entry := range entries {
+		header := *entry.Header
+		if header.Typeflag == tar.TypeReg || header.Typeflag == tar.TypeRegA {
+			header.Size = int64(len(entry.Content))
+		}
+		require.NoError(t, tarWriter.WriteHeader(&header))
+		if len(entry.Content) > 0 {
+			_, err := tarWriter.Write([]byte(entry.Content))
+			require.NoError(t, err)
+		}
+	}
+	require.NoError(t, tarWriter.Close())
+	require.NoError(t, encoder.Close())
+	return buffer.Bytes()
+}
+
+func TestCacheSyncOverlayAndGC(t *testing.T) {
+	objects := newFakeObjects()
+	const cacheKey = "caches/gomodcache.tar.zst"
+	objects.keyToBytes[cacheKey] = writePlainTarZst(t, []struct {
+		Header  *tar.Header
+		Content string
+	}{
+		{Header: &tar.Header{Name: "./", Typeflag: tar.TypeDir, Mode: 0o755}},
+		{Header: &tar.Header{Name: "./example.com/mod@v1/go.mod", Typeflag: tar.TypeReg, Mode: 0o644}, Content: "module example.com/mod\n"},
+		{Header: &tar.Header{Name: "./example.com/latest", Typeflag: tar.TypeSymlink, Linkname: "mod@v1"}},
+	})
+	node := newTestNode(t, objects, "gomodcache="+cacheKey)
+
+	// First sync unpacks; second sync with same ETag skips download.
+	require.NoError(t, node.service.syncCaches(context.Background()))
+	require.Equal(t, []string{cacheKey}, objects.takeGets())
+	require.NoError(t, node.service.syncCaches(context.Background()))
+	require.Empty(t, objects.takeGets())
+
+	lowerV1 := node.service.currentCacheLower("gomodcache")
+	require.Equal(t, map[string]testFile{
+		"example.com":               {Mode: fs.ModeDir | 0o755},
+		"example.com/latest":        {Mode: fs.ModeSymlink | 0o777, Content: "mod@v1"},
+		"example.com/mod@v1":        {Mode: fs.ModeDir | 0o755},
+		"example.com/mod@v1/go.mod": {Mode: 0o644, Content: "module example.com/mod\n"},
+	}, readTree(t, lowerV1))
+
+	// Pod A mounts v1 (idempotent on retry).
+	targetA := filepath.Join(t.TempDir(), "pod-a")
+	publishA := &csi.NodePublishVolumeRequest{
+		TargetPath:    targetA,
+		VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
+	}
+	for range 2 {
+		_, err := node.csi.NodePublishVolume(context.Background(), publishA)
+		require.NoError(t, err)
+	}
+	overlayA := node.service.overlayPath(targetA)
+	require.Equal(t, map[string]overlay{targetA: {
+		Lower: lowerV1,
+		Upper: filepath.Join(overlayA, "upper"),
+		Work:  filepath.Join(overlayA, "work"),
+	}}, node.mounter.targetToOverlay)
+
+	// Update seed in S3: v1 stays on disk while Pod A mounts it; Pod B gets v2.
+	objects.keyToBytes[cacheKey] = writePlainTarZst(t, []struct {
+		Header  *tar.Header
+		Content string
+	}{
+		{Header: &tar.Header{Name: "mod@v2/b.go", Typeflag: tar.TypeReg, Mode: 0o644}, Content: "v2"},
+	})
+	require.NoError(t, node.service.syncCaches(context.Background()))
+	lowerV2 := node.service.currentCacheLower("gomodcache")
+	require.NotEqual(t, lowerV1, lowerV2)
+	require.DirExists(t, lowerV1)
+	require.DirExists(t, lowerV2)
+
+	targetB := filepath.Join(t.TempDir(), "pod-b")
+	_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+		TargetPath:    targetB,
+		VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, lowerV2, node.mounter.targetToOverlay[targetB].Lower)
+
+	// Unpublishing Pod A removes its overlay dir and lets the next sync GC v1.
+	_, err = node.csi.NodeUnpublishVolume(context.Background(), &csi.NodeUnpublishVolumeRequest{TargetPath: targetA})
+	require.NoError(t, err)
+	require.NoDirExists(t, targetA)
+	require.NoDirExists(t, overlayA)
+	require.NoError(t, node.service.syncCaches(context.Background()))
+	require.NoDirExists(t, lowerV1)
+	require.DirExists(t, lowerV2)
+}
+
+func TestCacheFallbacksAndErrors(t *testing.T) {
+	t.Run("missing S3 object mounts empty overlay", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects(), "gomodcache=caches/gomodcache.tar.zst")
+		require.NoError(t, node.service.syncCaches(context.Background()))
+		target := filepath.Join(t.TempDir(), "mount")
+		_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath:    target,
+			VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
+		})
+		require.NoError(t, err)
+		require.Equal(t, node.service.emptyLowerPath(), node.mounter.targetToOverlay[target].Lower)
+	})
+
+	t.Run("sync failure and mountinfo error keep existing versions", func(t *testing.T) {
+		objects := newFakeObjects()
+		const cacheKey = "caches/gomodcache.tar.zst"
+		objects.keyToBytes[cacheKey] = writePlainTarZst(t, []struct {
+			Header  *tar.Header
+			Content string
+		}{{Header: &tar.Header{Name: "a.go", Typeflag: tar.TypeReg, Mode: 0o644}, Content: "v1"}})
+		node := newTestNode(t, objects, "gomodcache="+cacheKey)
+		require.NoError(t, node.service.syncCaches(context.Background()))
+		lowerV1 := node.service.currentCacheLower("gomodcache")
+
+		objects.headError[cacheKey] = errors.New("head failed")
+		require.Error(t, node.service.syncCaches(context.Background()))
+		delete(objects.headError, cacheKey)
+
+		objects.keyToBytes[cacheKey] = []byte("corrupt")
+		require.Error(t, node.service.syncCaches(context.Background()))
+		require.Equal(t, lowerV1, node.service.currentCacheLower("gomodcache"))
+
+		node.mounter.activeError = errors.New("mountinfo failed")
+		objects.keyToBytes[cacheKey] = writePlainTarZst(t, []struct {
+			Header  *tar.Header
+			Content string
+		}{{Header: &tar.Header{Name: "b.go", Typeflag: tar.TypeReg, Mode: 0o644}, Content: "v2"}})
+		require.NoError(t, node.service.syncCaches(context.Background()))
+		require.DirExists(t, lowerV1)
+	})
+
+	t.Run("mount failure cleans up overlay dir", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects())
+		node.mounter.overlayError = errors.New("overlay failed")
+		target := filepath.Join(t.TempDir(), "mount")
+		_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath:    target,
+			VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
+		})
+		grpcrequire.Error(t, codes.Internal, err)
+		require.NoDirExists(t, node.service.overlayPath(target))
+	})
+
+	t.Run("invalid requests and opts rejected", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects())
+		target := filepath.Join(t.TempDir(), "mount")
+		for _, cacheName := range []string{"", "../escape", "bad,name"} {
+			_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+				TargetPath:    target,
+				VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: cacheName},
+			})
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+		}
+		for _, caches := range [][]string{{"missing-equals"}, {"../bad=key"}, {"gomodcache="}, {"a=1", "a=2"}} {
+			_, err := New(&Opts{Directory: t.TempDir(), NodeName: "node", Caches: caches})
+			require.Error(t, err)
+		}
+	})
+}
+
+func TestParseOverlayLowerDirs(t *testing.T) {
+	mountInfo := strings.Join([]string{
+		"36 35 98:0 / /var/lib/workspaces rw - xfs /dev/xvdb rw,prjquota",
+		`90 36 0:55 / /var/lib/kubelet/pods/p1/mount rw - overlay overlay rw,lowerdir=/var/lib/workspaces/caches/gomodcache/versions/v1:/var/lib/workspaces/caches/extra\040dir,upperdir=/var/lib/workspaces/overlays/ov1/upper,workdir=/var/lib/workspaces/overlays/ov1/work`,
+	}, "\n")
+	lowers, err := parseOverlayLowerDirs(strings.NewReader(mountInfo))
+	require.NoError(t, err)
+	require.Equal(t, map[string]struct{}{
+		"/var/lib/workspaces/caches/gomodcache/versions/v1": {},
+		"/var/lib/workspaces/caches/extra dir":              {},
+	}, lowers)
 }

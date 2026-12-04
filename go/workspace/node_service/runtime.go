@@ -1,6 +1,7 @@
 // Package node_service is the workspace agent's share of the filesystems' work on one node: it
-// snapshots LOCAL filesystems to object storage, restores and purges them, and is the CSI node
-// plugin kubelet calls to mount a filesystem into a workspace pod.
+// snapshots LOCAL filesystems to object storage, restores and purges them, syncs node-local cache
+// seeds from object storage, and is the CSI node plugin kubelet calls to mount volumes into
+// workspace pods.
 package node_service
 
 import (
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/health"
 	"github.com/malonaz/core/go/prometheus"
+	"github.com/malonaz/core/go/routine"
 )
 
 const (
@@ -40,36 +43,54 @@ const (
 )
 
 type Opts struct {
-	Directory          string `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
-	Bucket             string `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots"`
-	NodeName           string `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
-	CSISocketPath      string `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
-	RequireSharedMount bool   `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
-	HeadMaxBytes       int64  `long:"head-max-bytes" env:"HEAD_MAX_BYTES" default:"104857600" description:"Maximum size of a LOCAL filesystem to also upload whole as head.tar.zst; 0 to disable"`
+	Directory          string   `long:"directory" env:"DIRECTORY" default:"/var/lib/workspaces" description:"The node's workspace disk: LOCAL filesystems in local/, the SHARED network filesystem mounted at shared/"`
+	Bucket             string   `long:"bucket" env:"BUCKET" required:"true" description:"The S3 bucket holding LOCAL filesystems' snapshots and cache seeds"`
+	NodeName           string   `long:"node-name" env:"NODE_NAME" required:"true" description:"The node this agent runs on, which kubelet asks the CSI plugin for"`
+	CSISocketPath      string   `long:"csi-socket-path" env:"CSI_SOCKET_PATH" default:"/csi/csi.sock" description:"The unix socket kubelet calls the CSI plugin on"`
+	RequireSharedMount bool     `long:"require-shared-mount" env:"REQUIRE_SHARED_MOUNT" description:"Refuse to mount or measure SHARED filesystems while nothing is mounted at shared/, so their files never land on the node's disk"`
+	HeadMaxBytes       int64    `long:"head-max-bytes" env:"HEAD_MAX_BYTES" default:"104857600" description:"Maximum size of a LOCAL filesystem to also upload whole as head.tar.zst; 0 to disable"`
+	Caches             []string `long:"caches" env:"CACHES" env-delim:"," description:"NAME=KEY cache seeds unpacked from S3 onto the node for per-pod overlayfs mounts"`
 }
 
 type runtime struct {
-	directory string
+	directory      string
+	cacheNameToKey map[string]string
 	// objects, mounter and quotas are set on start, or by tests.
 	objects objects
 	mounter mounter
 	quotas  quotas
 	// filesystemToMutex serializes the work on each filesystem's copy.
 	filesystemToMutex sync.Map
+	// cacheMutex protects cache symlink swaps and GC against concurrent overlay mounts.
+	cacheMutex sync.RWMutex
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.HeadMaxBytes < 0 {
 		return nil, fmt.Errorf("head-max-bytes must not be negative")
 	}
+	cacheNameToKey := map[string]string{}
+	for _, entry := range opts.Caches {
+		if entry == "" {
+			continue
+		}
+		name, key, ok := strings.Cut(entry, "=")
+		if !ok || !validCacheName(name) || key == "" {
+			return nil, fmt.Errorf("cache %q must be NAME=KEY with a valid cache name", entry)
+		}
+		if _, duplicate := cacheNameToKey[name]; duplicate {
+			return nil, fmt.Errorf("duplicate cache %q", name)
+		}
+		cacheNameToKey[name] = key
+	}
 	directory, err := filepath.Abs(opts.Directory)
 	if err != nil {
 		return nil, fmt.Errorf("resolving directory: %w", err)
 	}
-	return &runtime{directory: directory}, nil
+	return &runtime{directory: directory, cacheNameToKey: cacheNameToKey}, nil
 }
 
-// start creates the disk's layout, connects to S3 and serves the CSI plugin to kubelet.
+// start creates the disk's layout, connects to S3, starts cache syncing and serves the CSI plugin to kubelet.
 func (s *Service) start(ctx context.Context) (func(), error) {
 	if err := s.createLayout(); err != nil {
 		return nil, err
@@ -92,6 +113,16 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		s.quotas = xfsQuotas
 	}
 
+	var cacheSyncer *routine.Routine
+	if len(s.cacheNameToKey) > 0 {
+		cacheSyncer = routine.New("workspace-cache-sync", s.syncCaches).
+			WithTicker(cacheSyncInterval).
+			WithConstantBackOff(cacheSyncBackoffSeconds).
+			WithMetrics().
+			WithLogger(s.log).
+			Start(ctx)
+	}
+
 	// Kubelet dials the socket in plaintext, as the node's root.
 	serverOpts := &grpc.ServerOpts{
 		Health:              &health.GRPCOpts{Interval: 5 * time.Second, Timeout: 30 * time.Second, Startup: 30 * time.Second},
@@ -106,10 +137,16 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	// Metrics on: kubelet's calls show in the binary's gRPC server metrics as the `csi.v1` services.
 	csiServer, err := grpc.NewServer(serverOpts, nil, &prometheus.Opts{}, "csi", grpc.ServerOptions{}, register)
 	if err != nil {
+		if cacheSyncer != nil {
+			cacheSyncer.Close()
+		}
 		return nil, fmt.Errorf("creating csi server: %w", err)
 	}
 	csiServer.WithLogger(s.log)
 	if err := csiServer.Listen(ctx); err != nil {
+		if cacheSyncer != nil {
+			cacheSyncer.Close()
+		}
 		return nil, fmt.Errorf("listening on csi socket: %w", err)
 	}
 	go func() {
@@ -118,6 +155,9 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		}
 	}()
 	return func() {
+		if cacheSyncer != nil {
+			cacheSyncer.Close()
+		}
 		if err := csiServer.GracefulStop(); err != nil {
 			s.log.Error("stopping csi server", "error", err)
 		}
@@ -126,7 +166,15 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 
 // createLayout creates the disk's directories.
 func (r *runtime) createLayout() error {
-	for _, name := range []string{localDirectory, sharedDirectory, stateDirectory, temporaryDirectory} {
+	for _, name := range []string{
+		localDirectory,
+		sharedDirectory,
+		stateDirectory,
+		temporaryDirectory,
+		cachesDirectory,
+		filepath.Join(cachesDirectory, emptyLowerDirectory),
+		overlaysDirectory,
+	} {
 		if err := os.MkdirAll(filepath.Join(r.directory, name), 0o755); err != nil {
 			return fmt.Errorf("creating %s directory: %w", name, err)
 		}

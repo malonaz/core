@@ -149,6 +149,48 @@ func TestSpec(t *testing.T) {
 		_, err := Spec(testConfig(), testWorkspace(), map[string]*pb.Filesystem{repoFilesystem: testFilesystemNameToFilesystem[repoFilesystem]})
 		require.ErrorContains(t, err, "no kind for filesystem "+sharedFilesystem)
 	})
+
+	t.Run("cache mounts", func(t *testing.T) {
+		config := testConfig()
+		config.CacheMounts = []CacheMount{
+			{Name: "gomodcache", Path: "/go/pkg/mod"},
+			// Collides with workspace mount /workspace and is skipped.
+			{Name: "dup", Path: "/workspace"},
+		}
+		config.CacheMountOrganizations = []string{"organizations/o"}
+		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+
+		readWrite := false
+		expectedVolume := corev1.Volume{
+			Name: "cache-0",
+			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+				Driver:   "workspaces.onikisu",
+				ReadOnly: &readWrite,
+				VolumeAttributes: map[string]string{
+					"kind":  "cache",
+					"cache": "gomodcache",
+				},
+			}},
+		}
+		require.Len(t, workspacePod.Spec.Volumes, 4)
+		require.Equal(t, expectedVolume, workspacePod.Spec.Volumes[3])
+		require.Equal(t, corev1.VolumeMount{Name: "cache-0", MountPath: "/go/pkg/mod"}, workspacePod.Spec.Containers[0].VolumeMounts[3])
+		require.True(t, HasMounts(workspacePod, testWorkspace().GetMounts()))
+
+		// Workspaces in other organizations receive no cache mounts.
+		otherOrgWorkspace := testWorkspace()
+		otherOrgWorkspace.Name = "organizations/other/users/u/workspaces/w"
+		otherOrgPod, err := Spec(config, otherOrgWorkspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.Len(t, otherOrgPod.Spec.Volumes, 3)
+
+		// Empty allowlist fails closed.
+		config.CacheMountOrganizations = nil
+		noOrgPod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.Len(t, noOrgPod.Spec.Volumes, 3)
+	})
 }
 
 func TestClientOpts(t *testing.T) {
