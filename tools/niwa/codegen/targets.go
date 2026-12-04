@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -151,10 +152,11 @@ func attribute(index *index, outputs []string) map[string]destination {
 	return outputToDestination
 }
 
-// changed narrows nameToTarget to the targets changed since the merge-base, and those copied
-// nowhere: lint may read them from plz-out (buf lint's imports, uncopied generated Go). It keeps them
-// all without a merge-base, when files were deleted or renamed since (only a full build tells which
-// copies are stale), or when a change may reach any target (rebuildsEverything).
+// changed narrows nameToTarget to the targets changed since the merge-base, and those uncopied
+// targets lint actually reads from plz-out (proto source imports when protos changed, and missing
+// first-party generated Go). It keeps them all without a merge-base, when files were deleted or
+// renamed since (only a full build tells which copies are stale), or when a change may reach any
+// target (rebuildsEverything).
 func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) (map[string]*target, error) {
 	base := r.MergeBase(ctx)
 	if base == "" {
@@ -173,11 +175,15 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 		return nil, err
 	}
 	files := append(nulSeparated(diff), nulSeparated(untracked)...)
+	hasChangedProtos := false
 	packageSet := map[string]bool{}
 	var packageLabels []string
 	for _, file := range files {
 		if rebuildsEverything(file) {
 			return nameToTarget, nil
+		}
+		if strings.HasSuffix(file, ".proto") {
+			hasChangedProtos = true
 		}
 		if name := path.Base(file); (name == "BUILD" || name == "BUILD.plz") && !packageSet[path.Dir(file)] {
 			packageSet[path.Dir(file)] = true
@@ -215,11 +221,44 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 
 	narrowed := map[string]*target{}
 	for name, target := range nameToTarget {
-		if _, copied := target.destination(); changedSet[name] || !copied {
+		if _, copied := target.destination(); changedSet[name] || (!copied && neededByLint(r, name, target, hasChangedProtos)) {
 			narrowed[name] = target
 		}
 	}
 	return narrowed, nil
+}
+
+// neededByLint reports whether an unchanged, uncopied codegen target must be built for lint:
+// proto source imports (#srcs) when proto files changed, or first-party generated Go whose outputs
+// are not yet present under plz-out/gen. Targets lint never reads (k8s manifests, third-party
+// protoc outputs, descriptor sets, frontend codegen) are skipped.
+func neededByLint(r *repo.Repo, name string, target *target, hasChangedProtos bool) bool {
+	if strings.HasSuffix(name, "#srcs") {
+		return hasChangedProtos
+	}
+	if strings.HasPrefix(name, "//third_party/") {
+		return false
+	}
+	isGo := slices.Contains(target.Labels, "go") || strings.HasSuffix(name, "#protoc_go") ||
+		slices.ContainsFunc(target.Outs, func(out string) bool { return strings.HasSuffix(out, ".go") })
+	if !isGo {
+		return false
+	}
+	if len(target.OutputDirs) == 0 && len(target.Outs) > 0 {
+		return !outputsExist(r, name, target)
+	}
+	return true
+}
+
+// outputsExist reports whether every declared output of target is already on disk under plz-out/gen.
+func outputsExist(r *repo.Repo, name string, target *target) bool {
+	directory := packageDirectory(name)
+	for _, out := range target.Outs {
+		if _, err := os.Stat(r.Path(path.Join(directory, out))); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // rebuildsEverything reports whether changing file may change any target, which plz's file to target

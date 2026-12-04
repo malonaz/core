@@ -134,3 +134,82 @@ func TestRebuildsEverything(t *testing.T) {
 	}
 	require.Equal(t, fileToWant, actual)
 }
+
+func TestNeededByLint(t *testing.T) {
+	root := t.TempDir()
+	existing := filepath.Join(root, "plz-out/gen/cmd/existing/existing_main.go")
+	require.NoError(t, os.MkdirAll(filepath.Dir(existing), 0o755))
+	require.NoError(t, os.WriteFile(existing, []byte("package main\n"), 0o644))
+	r := &repo.Repo{Root: root}
+
+	cases := []struct {
+		name             string
+		target           *target
+		hasChangedProtos bool
+		want             bool
+	}{
+		{
+			name:             "//third_party/proto/google/api:_google__api#srcs",
+			target:           &target{Labels: []string{"codegen"}},
+			hasChangedProtos: false,
+			want:             false,
+		},
+		{
+			name:             "//third_party/proto/google/api:_google__api#srcs",
+			target:           &target{Labels: []string{"codegen"}},
+			hasChangedProtos: true,
+			want:             true,
+		},
+		{
+			name:             "//third_party/proto/google/api:_google__api#protoc_go",
+			target:           &target{Labels: []string{"codegen", "proto"}, OutputDirs: []string{"out_dir/**"}},
+			hasChangedProtos: true,
+			want:             false,
+		},
+		{
+			name:             "//third_party/proto/google/api:_google__api#protoc_js",
+			target:           &target{Labels: []string{"codegen", "proto"}, OutputDirs: []string{"out_dir/**"}},
+			hasChangedProtos: true,
+			want:             false,
+		},
+		{
+			name:             "//cmd/server:k8s",
+			target:           &target{Labels: []string{"codegen", "k8s"}, OutputDirs: []string{"_k8s"}},
+			hasChangedProtos: true,
+			want:             false,
+		},
+		{
+			name:             "//cmd/server:_descriptor_set#protoc_bin",
+			target:           &target{Labels: []string{"codegen", "proto"}, OutputDirs: []string{"out_dir/**"}},
+			hasChangedProtos: true,
+			want:             false,
+		},
+		{
+			name:             "//app/kenji/common:generated_graphql",
+			target:           &target{Labels: []string{"codegen"}, Outs: []string{"generated/graphql"}},
+			hasChangedProtos: true,
+			want:             false,
+		},
+		{
+			name:             "//gateway/web:_handler#protoc_go",
+			target:           &target{Labels: []string{"codegen", "proto"}, OutputDirs: []string{"out_dir/**"}},
+			hasChangedProtos: false,
+			want:             true,
+		},
+		{
+			name:             "//cmd/missing:missing_main.go",
+			target:           &target{Labels: []string{"codegen", "go"}, Outs: []string{"missing_main.go"}},
+			hasChangedProtos: false,
+			want:             true,
+		},
+		{
+			name:             "//cmd/existing:existing_main.go",
+			target:           &target{Labels: []string{"codegen", "go"}, Outs: []string{"existing_main.go"}},
+			hasChangedProtos: false,
+			want:             false,
+		},
+	}
+	for _, tc := range cases {
+		require.Equal(t, tc.want, neededByLint(r, tc.name, tc.target, tc.hasChangedProtos), "%s (hasChangedProtos=%v)", tc.name, tc.hasChangedProtos)
+	}
+}
