@@ -2788,6 +2788,23 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__gen2brain__malgo",
+    _tag = "download",
+    module = "github.com/gen2brain/malgo",
+    version = "v0.11.28",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__gen2brain__malgo",
+    download = ":_github.com__gen2brain__malgo#download",
+    install = ["."],
+    module = "github.com/gen2brain/malgo",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
     name = "github.com__getsentry__sentry-go",
     _tag = "download",
     module = "github.com/getsentry/sentry-go",
@@ -5022,25 +5039,6 @@ go_module(
     download = ":_github.com__googleapis__gax-go__v2#download",
     install = ["internallog/internal"],
     module = "github.com/googleapis/gax-go/v2",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
-    name = "github.com__gordonklaus__portaudio",
-    _tag = "download",
-    module = "github.com/gordonklaus/portaudio",
-    version = "v0.0.0-20250206071425-98a94950218b",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__gordonklaus__portaudio",
-    download = ":_github.com__gordonklaus__portaudio#download",
-    install = ["."],
-    # cgo against the host's portaudio, which the remote toolchain lacks: ci.yaml excludes it.
-    labels = ["portaudio"],
-    module = "github.com/gordonklaus/portaudio",
     visibility = ["PUBLIC"],
     deps = [],
 )
