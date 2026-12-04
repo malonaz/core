@@ -6,7 +6,7 @@ local grants(roles) = [{ role: role, scope: '*' } for role in roles];
   service_accounts: [
     // CLI clients, by API key.
     { id: 'sgpt', grants: grants(['ai:model:reader', 'ai:message', 'ai:chat']) },
-    { id: 'mailbot', grants: grants(['ai:chat', 'ai:message', 'ai:speech_to_text', 'ai:text_to_text']) },
+    { id: 'mailbot', grants: grants(['ai:chat', 'ai:message', 'ai:speech_to_text']) },
     // The service itself: what onyx hands to its Start. It calls nothing.
     { id: 'ai-service' },
   ],
@@ -22,7 +22,6 @@ local grants(roles) = [{ role: role, scope: '*' } for role in roles];
       'StreamGenerateMessage',
     ]) }] },
     { id: 'ai:speech_to_text', rules: [{ methods: ai(['SpeechToText', 'SpeechToTextStream']) }] },
-    { id: 'ai:text_to_text', rules: [{ methods: ai(['TextToText', 'TextToTextStream']) }] },
     { id: 'ai:model:reader', rules: [{ methods: ai(['ListModels']) }] },
     // Anyone asks what they could call.
     { id: 'public', rules: [{ methods: ['/malonaz.authentication.v2.AuthorizationService/TestMethods'] }] },
