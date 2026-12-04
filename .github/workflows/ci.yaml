@@ -124,3 +124,17 @@ jobs:
             echo "::error::plz lint rewrote the files listed above. Run 'plz lint' locally and commit the result."
             exit 1
           fi
+
+  # Pre-warm proxy.golang.org on master pushes so `plz bump && plz tidy` in downstream repos
+  # hits a cached zip instead of waiting ~18s for the proxy to clone and zip the new commit.
+  warm-go-proxy:
+    if: github.event_name == 'push'
+    runs-on: core-k8s
+    steps:
+      - name: Warm proxy.golang.org
+        run: |
+          set -euo pipefail
+          info=$(curl -fsS --retry 3 "https://proxy.golang.org/github.com/malonaz/core/@v/${GITHUB_SHA}.info")
+          version=$(echo "$info" | sed -n 's/.*"Version":"\([^"]*\)".*/\1/p')
+          curl -fsS --retry 3 -o /dev/null "https://proxy.golang.org/github.com/malonaz/core/@v/${version}.zip"
+          echo "Warmed proxy.golang.org for github.com/malonaz/core@${version}"
