@@ -33,6 +33,7 @@ type Filesystem struct {
 	UsedBytes      int64     `db:"used_bytes" schema:"workspace" table:"filesystem"`
 	Attachments    []byte    `db:"attachments" schema:"workspace" table:"filesystem"`
 	LatestSnapshot string    `db:"latest_snapshot" schema:"workspace" table:"filesystem"`
+	Node           string    `db:"node" schema:"workspace" table:"filesystem"`
 }
 
 func FilesystemFromPb(m *v1.Filesystem) (*Filesystem, error) {
@@ -76,6 +77,7 @@ func FilesystemFromPb(m *v1.Filesystem) (*Filesystem, error) {
 		UsedBytes:      m.UsedBytes,
 		Attachments:    AttachmentsBytes,
 		LatestSnapshot: m.LatestSnapshot,
+		Node:           m.Node,
 	}, nil
 }
 
@@ -116,6 +118,7 @@ func (m *Filesystem) ToPb() (*v1.Filesystem, error) {
 		UsedBytes:      m.UsedBytes,
 		Attachments:    Attachments,
 		LatestSnapshot: m.LatestSnapshot,
+		Node:           m.Node,
 	}, nil
 }
 

@@ -186,3 +186,22 @@ message MeasureFilesystemRequest {
     (google.api.field_behavior) = REQUIRED
   ];
 }
+
+// Request message for FilesystemService.SetFilesystemNode.
+message SetFilesystemNodeRequest {
+  // The LOCAL filesystem whose node to record.
+  // Format: organizations/{organization}/users/{user}/filesystems/{filesystem}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Filesystem"
+  ];
+
+  // The node holding the filesystem's latest copy; empty clears it.
+  string node = 2;
+
+  // If set, the update applies only when the filesystem's current node matches
+  // this value, so clearing an evicted copy on one node never clears a newer
+  // copy placed on another.
+  string current_node = 3;
+}

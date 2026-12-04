@@ -237,11 +237,12 @@ func TestFilesystemAndSnapshots(t *testing.T) {
 	updatedFilesystem.Etag = "etag-2"
 	updatedFilesystem.UsedBytes = 2048
 	updatedFilesystem.LatestSnapshot = idleSnapshot.Name
+	updatedFilesystem.Node = "node-1"
 	updatedFilesystemModel, err := model.FilesystemFromPb(updatedFilesystem)
 	require.NoError(t, err)
 	updated, err := store.UpdateFilesystem(ctx, updatedFilesystemModel,
-		"update_time = $1, etag = $2, used_bytes = $3, latest_snapshot = $4",
-		[]string{"update_time", "etag", "used_bytes", "latest_snapshot"}, "etag-1")
+		"update_time = $1, etag = $2, used_bytes = $3, latest_snapshot = $4, node = $5",
+		[]string{"update_time", "etag", "used_bytes", "latest_snapshot", "node"}, "etag-1")
 	require.NoError(t, err)
 	requireProtoEqual(t, updatedFilesystem, filesystemToPb(t, updated))
 

@@ -97,6 +97,7 @@ type Filesystem struct {
 	xxx_hidden_UsedBytes      int64                  `protobuf:"varint,8,opt,name=used_bytes,json=usedBytes,proto3"`
 	xxx_hidden_Attachments    *[]*Attachment         `protobuf:"bytes,9,rep,name=attachments,proto3"`
 	xxx_hidden_LatestSnapshot string                 `protobuf:"bytes,10,opt,name=latest_snapshot,json=latestSnapshot,proto3"`
+	xxx_hidden_Node           string                 `protobuf:"bytes,11,opt,name=node,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -198,6 +199,13 @@ func (x *Filesystem) GetLatestSnapshot() string {
 	return ""
 }
 
+func (x *Filesystem) GetNode() string {
+	if x != nil {
+		return x.xxx_hidden_Node
+	}
+	return ""
+}
+
 func (x *Filesystem) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -236,6 +244,10 @@ func (x *Filesystem) SetAttachments(v []*Attachment) {
 
 func (x *Filesystem) SetLatestSnapshot(v string) {
 	x.xxx_hidden_LatestSnapshot = v
+}
+
+func (x *Filesystem) SetNode(v string) {
+	x.xxx_hidden_Node = v
 }
 
 func (x *Filesystem) HasCreateTime() bool {
@@ -292,6 +304,11 @@ type Filesystem_builder struct {
 	// The filesystem's latest snapshot. LOCAL only; empty until the first.
 	// Format: organizations/{organization}/users/{user}/filesystems/{filesystem}/snapshots/{snapshot}
 	LatestSnapshot string
+	// The node holding a LOCAL filesystem's latest copy, so a workspace pod
+	// starting with it prefers that node instead of restoring from object storage.
+	// Empty for a SHARED filesystem, before a LOCAL one has been mounted, or once
+	// its copy is gone.
+	Node string
 }
 
 func (b0 Filesystem_builder) Build() *Filesystem {
@@ -308,6 +325,7 @@ func (b0 Filesystem_builder) Build() *Filesystem {
 	x.xxx_hidden_UsedBytes = b.UsedBytes
 	x.xxx_hidden_Attachments = &b.Attachments
 	x.xxx_hidden_LatestSnapshot = b.LatestSnapshot
+	x.xxx_hidden_Node = b.Node
 	return m0
 }
 
@@ -390,7 +408,7 @@ var File_malonaz_workspace_v1_filesystem_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_filesystem_proto_rawDesc = "" +
 	"\n" +
-	"%malonaz/workspace/v1/filesystem.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a$malonaz/workspace/v1/workspace.proto\"\x88\b\n" +
+	"%malonaz/workspace/v1/filesystem.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a$malonaz/workspace/v1/workspace.proto\"\xa1\b\n" +
 	"\n" +
 	"Filesystem\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
@@ -408,7 +426,8 @@ const file_malonaz_workspace_v1_filesystem_proto_rawDesc = "" +
 	"\vattachments\x18\t \x03(\v2 .malonaz.workspace.v1.AttachmentB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\vattachments\x12O\n" +
 	"\x0flatest_snapshot\x18\n" +
 	" \x01(\tB&\xe0A\x03\xfaA \n" +
-	"\x1eworkspace.malonaz.com/SnapshotR\x0elatestSnapshot\x1a9\n" +
+	"\x1eworkspace.malonaz.com/SnapshotR\x0elatestSnapshot\x12\x17\n" +
+	"\x04node\x18\v \x01(\tB\x03\xe0A\x03R\x04node\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"=\n" +

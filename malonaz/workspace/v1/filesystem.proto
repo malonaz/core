@@ -107,6 +107,12 @@ message Filesystem {
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "workspace.malonaz.com/Snapshot"
   ];
+
+  // The node holding a LOCAL filesystem's latest copy, so a workspace pod
+  // starting with it prefers that node instead of restoring from object storage.
+  // Empty for a SHARED filesystem, before a LOCAL one has been mounted, or once
+  // its copy is gone.
+  string node = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // An Attachment is a workspace mounting a filesystem.

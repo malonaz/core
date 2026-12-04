@@ -9,3 +9,5 @@ migrations:
     hash: b421e319dc39c6f485cd2e6316f6a4cc
   - path: snapshot/002_add_used_bytes.sql
     hash: b289af4fb741579224230f262182a1a7
+  - path: filesystem/002_add_node.sql
+    hash: 1ea70f33ab643174b848e78e245072e3
