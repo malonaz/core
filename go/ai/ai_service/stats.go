@@ -66,7 +66,7 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	granularity := request.GetGranularity()
 	dateTruncField := granularityToDateTruncField[granularity]
 
-	priceOnly := request.GetView() == aipb.StatsView_STATS_VIEW_PRICE_ONLY
+	priceOnly := request.GetView() == aipb.StatsView_STATS_VIEW_BASIC
 	var (
 		chatStatsRows          []*model.ChatStatsRow
 		messageStatsRows       []*model.ModelStatsRow

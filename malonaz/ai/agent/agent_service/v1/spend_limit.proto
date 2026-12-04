@@ -35,10 +35,16 @@ message UpdateSpendLimitRequest {
   };
 
   // The spend limit to update.
-  malonaz.ai.agent.v1.SpendLimit spend_limit = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+  malonaz.ai.agent.v1.SpendLimit spend_limit = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).ignore = IGNORE_ALWAYS
+  ];
 
   // The list of fields to update.
-  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+  google.protobuf.FieldMask update_mask = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).required = true
+  ];
 }
 
 // Request message for AgentService.BatchGetSpendLimits.
@@ -46,12 +52,16 @@ message BatchGetSpendLimitsRequest {
   // Optional parent resource scoping the batch.
   // Format: organizations/{organization}
   // Format: organizations/{organization}/users/{user}
-  string parent = 1 [(google.api.resource_reference).child_type = "agent.ai.malonaz.com/SpendLimit"];
+  string parent = 1 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).child_type = "agent.ai.malonaz.com/SpendLimit"
+  ];
 
   // The resource names of the spend limits to retrieve.
   // Format: organizations/{organization}/spendLimit
   // Format: organizations/{organization}/users/{user}/spendLimit
   repeated string names = 2 [
+    (google.api.field_behavior) = REQUIRED,
     (buf.validate.field).repeated = {
       min_items: 1
       max_items: 1000
@@ -71,15 +81,13 @@ message BatchGetSpendLimitsResponse {
 }
 
 // Request message for AgentService.GetSpendLimitDefaults.
-message GetSpendLimitDefaultsRequest {}
-
-// Response message for AgentService.GetSpendLimitDefaults.
-message GetSpendLimitDefaultsResponse {
-  // Default monthly spend cap applied to organizations without an explicit cap.
-  // Unset when no default organization spend limit is configured.
-  malonaz.ai.agent.v1.SpendCap default_organization_cap = 1;
-
-  // Default monthly spend cap applied to users without an explicit cap, keyed
-  // by authentication role ID (e.g. "kanshi:engineer").
-  map<string, malonaz.ai.agent.v1.SpendCap> role_to_default_user_cap = 2;
+message GetSpendLimitDefaultsRequest {
+  // The resource name of the spend limit defaults to retrieve.
+  // Format: spendLimitDefaults
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/SpendLimitDefaults",
+    (buf.validate.field).string.const = "spendLimitDefaults"
+  ];
 }

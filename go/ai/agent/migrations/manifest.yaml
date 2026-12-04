@@ -9,3 +9,5 @@ migrations:
     hash: d290846f3fda2ef98863739cf917605e
   - path: spend_limit/001_init.sql
     hash: 42be77d16daec44b6fc479223fd5d49e
+  - path: spend_limit/002_decimal_monthly_usd.sql
+    hash: 58d4ae14376dd6397b3fdc3f876fa3d2

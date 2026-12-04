@@ -77,29 +77,31 @@ func (x StatsGranularity) Number() protoreflect.EnumNumber {
 }
 
 // Controls how much detail ComputeStats populates in each StatsSnapshot.
+//
+// See: https://google.aip.dev/157 (Partial responses).
 type StatsView int32
 
 const (
-	// Unspecified; defaults to STATS_VIEW_FULL.
+	// Used to detect an unset field. Defaults to STATS_VIEW_FULL.
 	StatsView_STATS_VIEW_UNSPECIFIED StatsView = 0
-	// Populates chats, messages, decisions and per-model breakdowns.
-	StatsView_STATS_VIEW_FULL StatsView = 1
 	// Populates only message and decision prices (skipping chat stats, counts,
 	// and per-model breakdowns) using index-only price scans.
-	StatsView_STATS_VIEW_PRICE_ONLY StatsView = 2
+	StatsView_STATS_VIEW_BASIC StatsView = 1
+	// Populates chats, messages, decisions and per-model breakdowns.
+	StatsView_STATS_VIEW_FULL StatsView = 2
 )
 
 // Enum value maps for StatsView.
 var (
 	StatsView_name = map[int32]string{
 		0: "STATS_VIEW_UNSPECIFIED",
-		1: "STATS_VIEW_FULL",
-		2: "STATS_VIEW_PRICE_ONLY",
+		1: "STATS_VIEW_BASIC",
+		2: "STATS_VIEW_FULL",
 	}
 	StatsView_value = map[string]int32{
 		"STATS_VIEW_UNSPECIFIED": 0,
-		"STATS_VIEW_FULL":        1,
-		"STATS_VIEW_PRICE_ONLY":  2,
+		"STATS_VIEW_BASIC":       1,
+		"STATS_VIEW_FULL":        2,
 	}
 )
 
@@ -1164,11 +1166,11 @@ const file_malonaz_ai_v1_stats_proto_rawDesc = "" +
 	"\x1dSTATS_GRANULARITY_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STATS_GRANULARITY_DAY\x10\x01\x12\x1a\n" +
 	"\x16STATS_GRANULARITY_WEEK\x10\x02\x12\x1b\n" +
-	"\x17STATS_GRANULARITY_MONTH\x10\x03*W\n" +
+	"\x17STATS_GRANULARITY_MONTH\x10\x03*R\n" +
 	"\tStatsView\x12\x1a\n" +
-	"\x16STATS_VIEW_UNSPECIFIED\x10\x00\x12\x13\n" +
-	"\x0fSTATS_VIEW_FULL\x10\x01\x12\x19\n" +
-	"\x15STATS_VIEW_PRICE_ONLY\x10\x02B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
+	"\x16STATS_VIEW_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10STATS_VIEW_BASIC\x10\x01\x12\x13\n" +
+	"\x0fSTATS_VIEW_FULL\x10\x02B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
 var file_malonaz_ai_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_malonaz_ai_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 7)

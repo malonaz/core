@@ -251,3 +251,78 @@ func (n *UserSpendLimitRn) OrganizationRn() *OrganizationRn {
 		Organization: n.Organization,
 	}
 }
+
+// SpendLimitDefaultsRnType is the resource type of SpendLimitDefaultsRn.
+const SpendLimitDefaultsRnType = "agent.ai.malonaz.com/SpendLimitDefaults"
+
+// NewSpendLimitDefaultsRn is the singleton under parent, which must follow one of: "".
+func NewSpendLimitDefaultsRn(parent string) (*SpendLimitDefaultsRn, error) {
+	switch {
+	case parent == "":
+		n := &SpendLimitDefaultsRn{}
+		return n, nil
+	}
+	return nil, fmt.Errorf("parent %q matches no parent pattern of agent.ai.malonaz.com/SpendLimitDefaults", parent)
+}
+
+// SpendLimitDefaultsRnPattern is the pattern SpendLimitDefaultsRn follows.
+const SpendLimitDefaultsRnPattern = "spendLimitDefaults"
+
+// SpendLimitDefaultsRn is the resource name "spendLimitDefaults".
+type SpendLimitDefaultsRn struct {
+}
+
+// ParseSpendLimitDefaultsRn parses and validates name against SpendLimitDefaultsRnPattern.
+func ParseSpendLimitDefaultsRn(name string) (*SpendLimitDefaultsRn, error) {
+	n := &SpendLimitDefaultsRn{}
+	if err := n.UnmarshalString(name); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// MatchSpendLimitDefaultsRn reports whether name follows SpendLimitDefaultsRnPattern.
+func MatchSpendLimitDefaultsRn(name string) bool {
+	return resourcename.Match(SpendLimitDefaultsRnPattern, name)
+}
+
+func (n *SpendLimitDefaultsRn) Validate() error {
+	return nil
+}
+
+func (n *SpendLimitDefaultsRn) ContainsWildcard() bool {
+	return false
+}
+
+func (n *SpendLimitDefaultsRn) String() string {
+	return SpendLimitDefaultsRnPattern
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (n *SpendLimitDefaultsRn) MarshalText() ([]byte, error) {
+	if err := n.Validate(); err != nil {
+		return nil, err
+	}
+	return []byte(n.String()), nil
+}
+
+// UnmarshalString parses and validates name against SpendLimitDefaultsRnPattern.
+func (n *SpendLimitDefaultsRn) UnmarshalString(name string) error {
+	if !resourcename.Match(SpendLimitDefaultsRnPattern, name) {
+		return fmt.Errorf("resource name %q does not match pattern %q", name, SpendLimitDefaultsRnPattern)
+	}
+	return n.Validate()
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (n *SpendLimitDefaultsRn) UnmarshalText(text []byte) error {
+	return n.UnmarshalString(string(text))
+}
+
+func (n *SpendLimitDefaultsRn) Type() string { return SpendLimitDefaultsRnType }
+
+func (n *SpendLimitDefaultsRn) Pattern() string { return SpendLimitDefaultsRnPattern }
+
+func (n *SpendLimitDefaultsRn) ID() string { return "" }
+
+func (n *SpendLimitDefaultsRn) Parent() string { return "" }

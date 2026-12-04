@@ -73,6 +73,7 @@ go_library(
         "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/scheduler/v1",
         "//third_party/go:buf.build__go__protovalidate",
+        "//third_party/go:github.com__shopspring__decimal",
         "//third_party/go:golang.org__x__sync__errgroup",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__metadata",
@@ -89,6 +90,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/proto:google__longrunning__operations",
+        "//third_party/proto:google__type__decimal",
         "//third_party/proto:google__type__interval",
     ],
 )
@@ -171,5 +173,6 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
         "//third_party/proto:google__longrunning__operations",
+        "//third_party/proto:google__type__decimal",
     ],
 )

@@ -9,7 +9,7 @@ import { file_google_api_field_behavior } from "../../../../../google/api/field_
 import { file_google_api_resource } from "../../../../../google/api/resource_pb";
 import type { FieldMask } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
-import type { SpendCap, SpendLimit } from "../../v1/spend_limit_pb";
+import type { SpendLimit, SpendLimitValid } from "../../v1/spend_limit_pb";
 import { file_malonaz_ai_agent_v1_spend_limit } from "../../v1/spend_limit_pb";
 import { file_malonaz_codegen_aip_v1_aip } from "../../../../codegen/aip/v1/aip_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/agent_service/v1/spend_limit.proto.
  */
 export const file_malonaz_ai_agent_agent_service_v1_spend_limit: GenFile = /*@__PURE__*/
-  fileDesc("CjNtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvc3BlbmRfbGltaXQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSJTChRHZXRTcGVuZExpbWl0UmVxdWVzdBI7CgRuYW1lGAEgASgJQi3gQQL6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SAPIAQEi9gEKF1VwZGF0ZVNwZW5kTGltaXRSZXF1ZXN0EjwKC3NwZW5kX2xpbWl0GAEgASgLMh8ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZExpbWl0Qga6SAPYAQMSNwoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQga6SAPIAQE6ZLpIVxpVChlzcGVuZF9saW1pdC5uYW1lX3JlcXVpcmVkEhxzcGVuZF9saW1pdC5uYW1lIG11c3QgYmUgc2V0GhpoYXModGhpcy5zcGVuZF9saW1pdC5uYW1lKeqcwQMFCgNjYXAimgEKGkJhdGNoR2V0U3BlbmRMaW1pdHNSZXF1ZXN0EjQKBnBhcmVudBgBIAEoCUIk+kEhEh9hZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0EkYKBW5hbWVzGAIgAygJQjf6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SBCSAQ0IARDoBxgBIgRyAhABIlQKG0JhdGNoR2V0U3BlbmRMaW1pdHNSZXNwb25zZRI1CgxzcGVuZF9saW1pdHMYASADKAsyHy5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kTGltaXQiHgocR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVxdWVzdCK6AgodR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2USPwoYZGVmYXVsdF9vcmdhbml6YXRpb25fY2FwGAEgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcBJ8Chhyb2xlX3RvX2RlZmF1bHRfdXNlcl9jYXAYAiADKAsyWi5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVzcG9uc2UuUm9sZVRvRGVmYXVsdFVzZXJDYXBFbnRyeRpaChlSb2xlVG9EZWZhdWx0VXNlckNhcEVudHJ5EgsKA2tleRgBIAEoCRIsCgV2YWx1ZRgCIAEoCzIdLm1hbG9uYXouYWkuYWdlbnQudjEuU3BlbmRDYXA6AjgBQjxaOmdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_v1_spend_limit, file_malonaz_codegen_aip_v1_aip]);
+  fileDesc("CjNtYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvc3BlbmRfbGltaXQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSJTChRHZXRTcGVuZExpbWl0UmVxdWVzdBI7CgRuYW1lGAEgASgJQi3gQQL6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SAPIAQEi/AEKF1VwZGF0ZVNwZW5kTGltaXRSZXF1ZXN0Ej8KC3NwZW5kX2xpbWl0GAEgASgLMh8ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZExpbWl0QgngQQK6SAPYAQMSOgoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQgngQQK6SAPIAQE6ZLpIVxpVChlzcGVuZF9saW1pdC5uYW1lX3JlcXVpcmVkEhxzcGVuZF9saW1pdC5uYW1lIG11c3QgYmUgc2V0GhpoYXModGhpcy5zcGVuZF9saW1pdC5uYW1lKeqcwQMFCgNjYXAioAEKGkJhdGNoR2V0U3BlbmRMaW1pdHNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEB+kEhEh9hZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0EkkKBW5hbWVzGAIgAygJQjrgQQL6QSEKH2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXS6SBCSAQ0IARDoBxgBIgRyAhABIlQKG0JhdGNoR2V0U3BlbmRMaW1pdHNSZXNwb25zZRI1CgxzcGVuZF9saW1pdHMYASADKAsyHy5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kTGltaXQieQocR2V0U3BlbmRMaW1pdERlZmF1bHRzUmVxdWVzdBJZCgRuYW1lGAEgASgJQkvgQQL6QSkKJ2FnZW50LmFpLm1hbG9uYXouY29tL1NwZW5kTGltaXREZWZhdWx0c7pIGXIUChJzcGVuZExpbWl0RGVmYXVsdHPIAQFCPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvYWdlbnRfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_v1_spend_limit, file_malonaz_codegen_aip_v1_aip]);
 
 /**
  * Request message for AgentService.GetSpendLimit.
@@ -156,7 +156,19 @@ export type BatchGetSpendLimitsResponse = Message<"malonaz.ai.agent.agent_servic
   spendLimits: SpendLimit[];
 };
 
-export type BatchGetSpendLimitsResponseValid = BatchGetSpendLimitsResponse;
+/**
+ * Response message for AgentService.BatchGetSpendLimits.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
+ */
+export type BatchGetSpendLimitsResponseValid = Message<"malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse"> & {
+  /**
+   * The spend limits requested, in the order named.
+   *
+   * @generated from field: repeated malonaz.ai.agent.v1.SpendLimit spend_limits = 1;
+   */
+  spendLimits: SpendLimitValid[];
+};
 
 /**
  * Describes the message malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse.
@@ -171,9 +183,29 @@ export const BatchGetSpendLimitsResponseSchema: GenMessage<BatchGetSpendLimitsRe
  * @generated from message malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
  */
 export type GetSpendLimitDefaultsRequest = Message<"malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest"> & {
+  /**
+   * The resource name of the spend limit defaults to retrieve.
+   * Format: spendLimitDefaults
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
 };
 
-export type GetSpendLimitDefaultsRequestValid = GetSpendLimitDefaultsRequest;
+/**
+ * Request message for AgentService.GetSpendLimitDefaults.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
+ */
+export type GetSpendLimitDefaultsRequestValid = Message<"malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest"> & {
+  /**
+   * The resource name of the spend limit defaults to retrieve.
+   * Format: spendLimitDefaults
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
 
 /**
  * Describes the message malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest.
@@ -181,36 +213,4 @@ export type GetSpendLimitDefaultsRequestValid = GetSpendLimitDefaultsRequest;
  */
 export const GetSpendLimitDefaultsRequestSchema: GenMessage<GetSpendLimitDefaultsRequest, {validType: GetSpendLimitDefaultsRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 4);
-
-/**
- * Response message for AgentService.GetSpendLimitDefaults.
- *
- * @generated from message malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsResponse
- */
-export type GetSpendLimitDefaultsResponse = Message<"malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsResponse"> & {
-  /**
-   * Default monthly spend cap applied to organizations without an explicit cap.
-   * Unset when no default organization spend limit is configured.
-   *
-   * @generated from field: malonaz.ai.agent.v1.SpendCap default_organization_cap = 1;
-   */
-  defaultOrganizationCap?: SpendCap;
-
-  /**
-   * Default monthly spend cap applied to users without an explicit cap, keyed
-   * by authentication role ID (e.g. "kanshi:engineer").
-   *
-   * @generated from field: map<string, malonaz.ai.agent.v1.SpendCap> role_to_default_user_cap = 2;
-   */
-  roleToDefaultUserCap: { [key: string]: SpendCap };
-};
-
-export type GetSpendLimitDefaultsResponseValid = GetSpendLimitDefaultsResponse;
-
-/**
- * Describes the message malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsResponse.
- * Use `create(GetSpendLimitDefaultsResponseSchema)` to create a new message.
- */
-export const GetSpendLimitDefaultsResponseSchema: GenMessage<GetSpendLimitDefaultsResponse, {validType: GetSpendLimitDefaultsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_spend_limit, 5);
 

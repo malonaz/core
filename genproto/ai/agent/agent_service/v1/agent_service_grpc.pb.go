@@ -230,7 +230,7 @@ type AgentServiceClient interface {
 	// per-role user defaults).
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*GetSpendLimitDefaultsResponse, error)
+	GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*v1.SpendLimitDefaults, error)
 }
 
 type agentServiceClient struct {
@@ -510,9 +510,9 @@ func (c *agentServiceClient) BatchGetSpendLimits(ctx context.Context, in *BatchG
 	return out, nil
 }
 
-func (c *agentServiceClient) GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*GetSpendLimitDefaultsResponse, error) {
+func (c *agentServiceClient) GetSpendLimitDefaults(ctx context.Context, in *GetSpendLimitDefaultsRequest, opts ...grpc.CallOption) (*v1.SpendLimitDefaults, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetSpendLimitDefaultsResponse)
+	out := new(v1.SpendLimitDefaults)
 	err := c.cc.Invoke(ctx, AgentService_GetSpendLimitDefaults_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -701,7 +701,7 @@ type AgentServiceServer interface {
 	// per-role user defaults).
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*GetSpendLimitDefaultsResponse, error)
+	GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*v1.SpendLimitDefaults, error)
 }
 
 // UnimplementedAgentServiceServer should be embedded to have
@@ -789,7 +789,7 @@ func (UnimplementedAgentServiceServer) UpdateSpendLimit(context.Context, *Update
 func (UnimplementedAgentServiceServer) BatchGetSpendLimits(context.Context, *BatchGetSpendLimitsRequest) (*BatchGetSpendLimitsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchGetSpendLimits not implemented")
 }
-func (UnimplementedAgentServiceServer) GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*GetSpendLimitDefaultsResponse, error) {
+func (UnimplementedAgentServiceServer) GetSpendLimitDefaults(context.Context, *GetSpendLimitDefaultsRequest) (*v1.SpendLimitDefaults, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSpendLimitDefaults not implemented")
 }
 func (UnimplementedAgentServiceServer) testEmbeddedByValue() {}

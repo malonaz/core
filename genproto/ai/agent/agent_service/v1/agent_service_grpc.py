@@ -131,7 +131,7 @@ class AgentServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def GetSpendLimitDefaults(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest, malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse]') -> None:
+    async def GetSpendLimitDefaults(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest, malonaz.ai.agent.v1.spend_limit_pb2.SpendLimitDefaults]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -296,7 +296,7 @@ class AgentServiceBase(abc.ABC):
                 self.GetSpendLimitDefaults,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest,
-                malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse,
+                malonaz.ai.agent.v1.spend_limit_pb2.SpendLimitDefaults,
             ),
         }
 
@@ -464,5 +464,5 @@ class AgentServiceStub:
             channel,
             '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimitDefaults',
             malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsRequest,
-            malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitDefaultsResponse,
+            malonaz.ai.agent.v1.spend_limit_pb2.SpendLimitDefaults,
         )

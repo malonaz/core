@@ -2,10 +2,13 @@ package agent_service
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
+	"github.com/shopspring/decimal"
 	"golang.org/x/sync/errgroup"
+	decimalpb "google.golang.org/genproto/googleapis/type/decimal"
 	intervalpb "google.golang.org/genproto/googleapis/type/interval"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -18,6 +21,22 @@ import (
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/grpc/status"
 )
+
+func floatToDecimal(value float64) *decimalpb.Decimal {
+	return &decimalpb.Decimal{Value: decimal.NewFromFloat(value).String()}
+}
+
+func parseSpendCapDecimal(cap *agentpb.SpendCap) (decimal.Decimal, error) {
+	raw := cap.GetMonthlyUsd().GetValue()
+	if raw == "" {
+		return decimal.Zero, fmt.Errorf("spend cap monthly_usd is empty")
+	}
+	value, err := decimal.NewFromString(raw)
+	if err != nil {
+		return decimal.Zero, fmt.Errorf("parsing spend cap monthly_usd %q: %w", raw, err)
+	}
+	return value, nil
+}
 
 // spendLimitCacheEntry is one cached spend cap read from the store. A nil cap
 // caches the absence of an explicit override.
@@ -144,20 +163,28 @@ func (c *monthlySpendCache) add(name string, monthStart time.Time, delta float64
 func (s *Service) GetSpendLimitDefaults(
 	ctx context.Context,
 	request *agentservicepb.GetSpendLimitDefaultsRequest,
-) (*agentservicepb.GetSpendLimitDefaultsResponse, error) {
-	response := &agentservicepb.GetSpendLimitDefaultsResponse{}
+) (*agentpb.SpendLimitDefaults, error) {
+	spendLimitDefaultsRn, err := agentpb.ParseSpendLimitDefaultsRn(request.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing spend limit defaults name: %v", err).Err()
+	}
+	spendLimitDefaults := &agentpb.SpendLimitDefaults{
+		Name: spendLimitDefaultsRn.String(),
+	}
 	if s.opts.DefaultOrganizationSpendLimit > 0 {
-		response.DefaultOrganizationCap = &agentpb.SpendCap{
-			MonthlyUsd: s.opts.DefaultOrganizationSpendLimit,
+		spendLimitDefaults.DefaultOrganizationCap = &agentpb.SpendCap{
+			MonthlyUsd: floatToDecimal(s.opts.DefaultOrganizationSpendLimit),
 		}
 	}
 	if len(s.opts.DefaultRoleSpendLimits) > 0 {
-		response.RoleToDefaultUserCap = make(map[string]*agentpb.SpendCap, len(s.opts.DefaultRoleSpendLimits))
+		spendLimitDefaults.RoleToDefaultUserCap = make(map[string]*agentpb.SpendCap, len(s.opts.DefaultRoleSpendLimits))
 		for role, monthlyUSD := range s.opts.DefaultRoleSpendLimits {
-			response.RoleToDefaultUserCap[role] = &agentpb.SpendCap{MonthlyUsd: monthlyUSD}
+			spendLimitDefaults.RoleToDefaultUserCap[role] = &agentpb.SpendCap{
+				MonthlyUsd: floatToDecimal(monthlyUSD),
+			}
 		}
 	}
-	return response, nil
+	return spendLimitDefaults, nil
 }
 
 // UpdateSpendLimit updates an organization's or user's spend limit and
@@ -189,9 +216,9 @@ func (s *Service) getSpendCap(ctx context.Context, name string) (*agentpb.SpendC
 
 type effectiveSpendLimits struct {
 	hasOrganizationLimit bool
-	organizationLimit    float64
+	organizationLimit    decimal.Decimal
 	hasUserLimit         bool
-	userLimit            float64
+	userLimit            decimal.Decimal
 }
 
 func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agentpb.UserRn) (effectiveSpendLimits, error) {
@@ -201,11 +228,15 @@ func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agent
 		return effectiveSpendLimits{}, err
 	}
 	if organizationCap != nil {
+		organizationLimit, err := parseSpendCapDecimal(organizationCap)
+		if err != nil {
+			return effectiveSpendLimits{}, status.Errorf(codes.Internal, "parsing organization spend cap: %v", err).Err()
+		}
 		limits.hasOrganizationLimit = true
-		limits.organizationLimit = organizationCap.GetMonthlyUsd()
+		limits.organizationLimit = organizationLimit
 	} else if s.opts.DefaultOrganizationSpendLimit > 0 {
 		limits.hasOrganizationLimit = true
-		limits.organizationLimit = s.opts.DefaultOrganizationSpendLimit
+		limits.organizationLimit = decimal.NewFromFloat(s.opts.DefaultOrganizationSpendLimit)
 	}
 
 	userCap, err := s.getSpendCap(ctx, userRn.UserSpendLimitRn().String())
@@ -213,16 +244,21 @@ func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agent
 		return effectiveSpendLimits{}, err
 	}
 	if userCap != nil {
+		userLimit, err := parseSpendCapDecimal(userCap)
+		if err != nil {
+			return effectiveSpendLimits{}, status.Errorf(codes.Internal, "parsing user spend cap: %v", err).Err()
+		}
 		limits.hasUserLimit = true
-		limits.userLimit = userCap.GetMonthlyUsd()
+		limits.userLimit = userLimit
 	} else if len(s.opts.DefaultRoleSpendLimits) > 0 {
 		if session, err := authentication.GetSession(ctx); err == nil && session.GetPrincipal().GetSubject() == userRn.String() {
 			for _, grant := range session.GetGrants() {
-				roleLimit, ok := s.opts.DefaultRoleSpendLimits[grant.GetRole()]
+				roleLimitFloat, ok := s.opts.DefaultRoleSpendLimits[grant.GetRole()]
 				if !ok {
 					continue
 				}
-				if !limits.hasUserLimit || roleLimit > limits.userLimit {
+				roleLimit := decimal.NewFromFloat(roleLimitFloat)
+				if !limits.hasUserLimit || roleLimit.GreaterThan(limits.userLimit) {
 					limits.hasUserLimit = true
 					limits.userLimit = roleLimit
 				}
@@ -242,10 +278,10 @@ func (s *Service) checkSpendLimit(ctx context.Context, userRn *agentpb.UserRn) e
 	if !limits.hasOrganizationLimit && !limits.hasUserLimit {
 		return nil
 	}
-	if limits.hasOrganizationLimit && limits.organizationLimit <= 0 {
+	if limits.hasOrganizationLimit && limits.organizationLimit.LessThanOrEqual(decimal.Zero) {
 		return status.Errorf(codes.ResourceExhausted, "organization %s has reached its monthly AI spend limit ($0.00)", userRn.OrganizationRn()).Err()
 	}
-	if limits.hasUserLimit && limits.userLimit <= 0 {
+	if limits.hasUserLimit && limits.userLimit.LessThanOrEqual(decimal.Zero) {
 		return status.Errorf(codes.ResourceExhausted, "user %s has reached their monthly AI spend limit ($0.00)", userRn).Err()
 	}
 
@@ -282,22 +318,22 @@ func (s *Service) checkSpendLimit(ctx context.Context, userRn *agentpb.UserRn) e
 		return err
 	}
 
-	if limits.hasOrganizationLimit && organizationSpend >= limits.organizationLimit {
+	if limits.hasOrganizationLimit && decimal.NewFromFloat(organizationSpend).GreaterThanOrEqual(limits.organizationLimit) {
 		return status.Errorf(
 			codes.ResourceExhausted,
-			"organization %s has reached its monthly AI spend limit ($%.2f / $%.2f)",
+			"organization %s has reached its monthly AI spend limit ($%.2f / $%s)",
 			userRn.OrganizationRn(),
 			organizationSpend,
-			limits.organizationLimit,
+			limits.organizationLimit.StringFixed(2),
 		).Err()
 	}
-	if limits.hasUserLimit && userSpend >= limits.userLimit {
+	if limits.hasUserLimit && decimal.NewFromFloat(userSpend).GreaterThanOrEqual(limits.userLimit) {
 		return status.Errorf(
 			codes.ResourceExhausted,
-			"user %s has reached their monthly AI spend limit ($%.2f / $%.2f)",
+			"user %s has reached their monthly AI spend limit ($%.2f / $%s)",
 			userRn,
 			userSpend,
-			limits.userLimit,
+			limits.userLimit.StringFixed(2),
 		).Err()
 	}
 	return nil
@@ -312,7 +348,7 @@ func (s *Service) monthlySpend(ctx context.Context, name string, monthStart time
 		Interval: &intervalpb.Interval{
 			StartTime: timestamppb.New(monthStart),
 		},
-		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
+		View: aipb.StatsView_STATS_VIEW_BASIC,
 	}
 	computeStatsResponse, err := s.aiServiceClient.ComputeStats(s.asService(ctx), computeStatsRequest)
 	if err != nil {

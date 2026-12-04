@@ -206,7 +206,7 @@ func TestComputeStatsPriceOnly(t *testing.T) {
 
 	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
-		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
+		View: aipb.StatsView_STATS_VIEW_BASIC,
 	})
 	require.NoError(t, err)
 
@@ -224,7 +224,7 @@ func TestComputeStatsPriceOnly(t *testing.T) {
 	require.NoError(t, err)
 	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: organizationParent + "/users/-",
-		View: aipb.StatsView_STATS_VIEW_PRICE_ONLY,
+		View: aipb.StatsView_STATS_VIEW_BASIC,
 	})
 	require.NoError(t, err)
 	require.InDelta(t, orgFull.GetTotals().GetMessages().GetPrice(), orgPriceOnly.GetTotals().GetMessages().GetPrice(), 1e-9)
