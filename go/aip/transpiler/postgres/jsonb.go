@@ -73,6 +73,11 @@ func buildJSONBTypedExpr(root string, path []string, exprType *expr.Type) rawSQL
 	if exprType.GetWellKnown() == expr.Type_DURATION {
 		return rawSQL("(REPLACE(" + textPath + ", 's', ''))::double precision")
 	}
+	// A google.type.Decimal also filters as a double, but protojson writes it
+	// as {"value": "1.5"}; a plain number has no "value" key.
+	if exprType.GetPrimitive() == expr.Type_DOUBLE {
+		return rawSQL("(COALESCE(" + buildJSONBObjectPath(root, path) + "->>'value', " + textPath + "))::double precision")
+	}
 	castType := postgresTypeCast(exprType)
 	if castType == "" {
 		return rawSQL(textPath)
