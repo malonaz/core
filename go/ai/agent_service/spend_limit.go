@@ -18,7 +18,6 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
-	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
@@ -176,12 +175,9 @@ func (s *Service) GetSpendLimitDefaults(
 			MonthlyUsd: floatToDecimal(s.opts.DefaultOrganizationSpendLimit),
 		}
 	}
-	if len(s.opts.DefaultRoleSpendLimits) > 0 {
-		spendLimitDefaults.RoleToDefaultUserCap = make(map[string]*agentpb.SpendCap, len(s.opts.DefaultRoleSpendLimits))
-		for role, monthlyUSD := range s.opts.DefaultRoleSpendLimits {
-			spendLimitDefaults.RoleToDefaultUserCap[role] = &agentpb.SpendCap{
-				MonthlyUsd: floatToDecimal(monthlyUSD),
-			}
+	if s.opts.DefaultUserSpendLimit > 0 {
+		spendLimitDefaults.DefaultUserCap = &agentpb.SpendCap{
+			MonthlyUsd: floatToDecimal(s.opts.DefaultUserSpendLimit),
 		}
 	}
 	return spendLimitDefaults, nil
@@ -250,20 +246,9 @@ func (s *Service) resolveEffectiveSpendLimits(ctx context.Context, userRn *agent
 		}
 		limits.hasUserLimit = true
 		limits.userLimit = userLimit
-	} else if len(s.opts.DefaultRoleSpendLimits) > 0 {
-		if session, err := authentication.GetSession(ctx); err == nil && session.GetPrincipal().GetSubject() == userRn.String() {
-			for _, grant := range session.GetGrants() {
-				roleLimitFloat, ok := s.opts.DefaultRoleSpendLimits[grant.GetRole()]
-				if !ok {
-					continue
-				}
-				roleLimit := decimal.NewFromFloat(roleLimitFloat)
-				if !limits.hasUserLimit || roleLimit.GreaterThan(limits.userLimit) {
-					limits.hasUserLimit = true
-					limits.userLimit = roleLimit
-				}
-			}
-		}
+	} else if s.opts.DefaultUserSpendLimit > 0 {
+		limits.hasUserLimit = true
+		limits.userLimit = decimal.NewFromFloat(s.opts.DefaultUserSpendLimit)
 	}
 	return limits, nil
 }

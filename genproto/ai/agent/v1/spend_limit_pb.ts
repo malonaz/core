@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/spend_limit.proto.
  */
 export const file_malonaz_ai_agent_v1_spend_limit: GenFile = /*@__PURE__*/
-  fileDesc("CiVtYWxvbmF6L2FpL2FnZW50L3YxL3NwZW5kX2xpbWl0LnByb3RvEhNtYWxvbmF6LmFpLmFnZW50LnYxIuABCghTcGVuZENhcBLTAQoLbW9udGhseV91c2QYASABKAsyFC5nb29nbGUudHlwZS5EZWNpbWFsQqcB4EECukigAboBmQEKInNwZW5kX2NhcC5tb250aGx5X3VzZC5ub25fbmVnYXRpdmUSKm1vbnRobHlfdXNkIG11c3QgYmUgYSBub24tbmVnYXRpdmUgZGVjaW1hbBpHdGhpcy52YWx1ZS5tYXRjaGVzKCdeWzAtOV0rKFsuXVswLTldKyk/JCcpICYmIGRvdWJsZSh0aGlzLnZhbHVlKSA+PSAwLjDIAQEi8wIKClNwZW5kTGltaXQSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSNAoDY2FwGAUgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcEIIuuoPBBABIAE6oQHqQZkBCh9hZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0Eidvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3NwZW5kTGltaXQSNG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3NwZW5kTGltaXQqC3NwZW5kTGltaXRzMgpzcGVuZExpbWl00qYEACKdAwoSU3BlbmRMaW1pdERlZmF1bHRzEhEKBG5hbWUYASABKAlCA+BBCBJEChhkZWZhdWx0X29yZ2FuaXphdGlvbl9jYXAYAiABKAsyHS5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kQ2FwQgPgQQMSaAoYcm9sZV90b19kZWZhdWx0X3VzZXJfY2FwGAMgAygLMkEubWFsb25hei5haS5hZ2VudC52MS5TcGVuZExpbWl0RGVmYXVsdHMuUm9sZVRvRGVmYXVsdFVzZXJDYXBFbnRyeUID4EEDGloKGVJvbGVUb0RlZmF1bHRVc2VyQ2FwRW50cnkSCwoDa2V5GAEgASgJEiwKBXZhbHVlGAIgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcDoCOAE6aOpBZQonYWdlbnQuYWkubWFsb25hei5jb20vU3BlbmRMaW1pdERlZmF1bHRzEhJzcGVuZExpbWl0RGVmYXVsdHMqEnNwZW5kTGltaXREZWZhdWx0czISc3BlbmRMaW1pdERlZmF1bHRzQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_decimal, file_malonaz_codegen_model_v1_model]);
+  fileDesc("CiVtYWxvbmF6L2FpL2FnZW50L3YxL3NwZW5kX2xpbWl0LnByb3RvEhNtYWxvbmF6LmFpLmFnZW50LnYxIuABCghTcGVuZENhcBLTAQoLbW9udGhseV91c2QYASABKAsyFC5nb29nbGUudHlwZS5EZWNpbWFsQqcB4EECukigAboBmQEKInNwZW5kX2NhcC5tb250aGx5X3VzZC5ub25fbmVnYXRpdmUSKm1vbnRobHlfdXNkIG11c3QgYmUgYSBub24tbmVnYXRpdmUgZGVjaW1hbBpHdGhpcy52YWx1ZS5tYXRjaGVzKCdeWzAtOV0rKFsuXVswLTldKyk/JCcpICYmIGRvdWJsZSh0aGlzLnZhbHVlKSA+PSAwLjDIAQEi8wIKClNwZW5kTGltaXQSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSNAoDY2FwGAUgASgLMh0ubWFsb25hei5haS5hZ2VudC52MS5TcGVuZENhcEIIuuoPBBABIAE6oQHqQZkBCh9hZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0Eidvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3NwZW5kTGltaXQSNG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3NwZW5kTGltaXQqC3NwZW5kTGltaXRzMgpzcGVuZExpbWl00qYEACK1AgoSU3BlbmRMaW1pdERlZmF1bHRzEhEKBG5hbWUYASABKAlCA+BBCBJEChhkZWZhdWx0X29yZ2FuaXphdGlvbl9jYXAYAiABKAsyHS5tYWxvbmF6LmFpLmFnZW50LnYxLlNwZW5kQ2FwQgPgQQMSPAoQZGVmYXVsdF91c2VyX2NhcBgEIAEoCzIdLm1hbG9uYXouYWkuYWdlbnQudjEuU3BlbmRDYXBCA+BBAzpo6kFlCidhZ2VudC5haS5tYWxvbmF6LmNvbS9TcGVuZExpbWl0RGVmYXVsdHMSEnNwZW5kTGltaXREZWZhdWx0cyoSc3BlbmRMaW1pdERlZmF1bHRzMhJzcGVuZExpbWl0RGVmYXVsdHNKBAgDEARSGHJvbGVfdG9fZGVmYXVsdF91c2VyX2NhcEIuWixnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9hZ2VudC92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_google_type_decimal, file_malonaz_codegen_model_v1_model]);
 
 /**
  * SpendCap is an explicit monthly AI spend cap in US dollars.
@@ -60,8 +60,8 @@ export const SpendCapSchema: GenMessage<SpendCap, {validType: SpendCapValid}> = 
 /**
  * SpendLimit holds an organization's or user's AI spend limit. A lazy
  * singleton: unwritten, it reads with an unset cap and the service's default
- * spend limit applies (default organization limit for organizations; highest
- * matching role default or unlimited for users).
+ * spend limit applies (default organization limit for organizations; default
+ * user limit for users).
  *
  * @generated from message malonaz.ai.agent.v1.SpendLimit
  */
@@ -98,7 +98,7 @@ export type SpendLimit = Message<"malonaz.ai.agent.v1.SpendLimit"> & {
 
   /**
    * Explicit monthly spend cap. Unset falls back to the service's default
-   * organization spend limit or, for a user, any matching role default.
+   * organization or user spend limit.
    *
    * @generated from field: malonaz.ai.agent.v1.SpendCap cap = 5;
    */
@@ -108,8 +108,8 @@ export type SpendLimit = Message<"malonaz.ai.agent.v1.SpendLimit"> & {
 /**
  * SpendLimit holds an organization's or user's AI spend limit. A lazy
  * singleton: unwritten, it reads with an unset cap and the service's default
- * spend limit applies (default organization limit for organizations; highest
- * matching role default or unlimited for users).
+ * spend limit applies (default organization limit for organizations; default
+ * user limit for users).
  *
  * @generated from message malonaz.ai.agent.v1.SpendLimit
  */
@@ -146,7 +146,7 @@ export type SpendLimitValid = Message<"malonaz.ai.agent.v1.SpendLimit"> & {
 
   /**
    * Explicit monthly spend cap. Unset falls back to the service's default
-   * organization spend limit or, for a user, any matching role default.
+   * organization or user spend limit.
    *
    * @generated from field: malonaz.ai.agent.v1.SpendCap cap = 5;
    */
@@ -184,12 +184,12 @@ export type SpendLimitDefaults = Message<"malonaz.ai.agent.v1.SpendLimitDefaults
   defaultOrganizationCap?: SpendCap;
 
   /**
-   * Default monthly spend cap applied to users without an explicit cap, keyed
-   * by authentication role ID (e.g. "kanshi:engineer").
+   * Default monthly spend cap applied to users without an explicit cap.
+   * Unset when no default user spend limit is configured.
    *
-   * @generated from field: map<string, malonaz.ai.agent.v1.SpendCap> role_to_default_user_cap = 3;
+   * @generated from field: malonaz.ai.agent.v1.SpendCap default_user_cap = 4;
    */
-  roleToDefaultUserCap: { [key: string]: SpendCap };
+  defaultUserCap?: SpendCap;
 };
 
 /**
@@ -216,12 +216,12 @@ export type SpendLimitDefaultsValid = Message<"malonaz.ai.agent.v1.SpendLimitDef
   defaultOrganizationCap?: SpendCapValid;
 
   /**
-   * Default monthly spend cap applied to users without an explicit cap, keyed
-   * by authentication role ID (e.g. "kanshi:engineer").
+   * Default monthly spend cap applied to users without an explicit cap.
+   * Unset when no default user spend limit is configured.
    *
-   * @generated from field: map<string, malonaz.ai.agent.v1.SpendCap> role_to_default_user_cap = 3;
+   * @generated from field: malonaz.ai.agent.v1.SpendCap default_user_cap = 4;
    */
-  roleToDefaultUserCap: { [key: string]: SpendCapValid };
+  defaultUserCap?: SpendCapValid;
 };
 
 /**

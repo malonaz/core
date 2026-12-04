@@ -13,25 +13,25 @@ import (
 )
 
 type Opts struct {
-	AdvertisedAddress             string             `long:"advertised-address" env:"ADVERTISED_ADDRESS" required:"true" description:"Where the other replicas reach this replica's gRPC server, to cancel and stream the turns it runs: http://host:port (plaintext), https://host:port or host:port (TLS), or unix:path"`
-	LeaseDuration                 time.Duration      `long:"lease-duration" env:"LEASE_DURATION" default:"15s" description:"How long a turn's lease outlives its replica's last heartbeat before another replica takes the turn over"`
-	HeartbeatInterval             time.Duration      `long:"heartbeat-interval" env:"HEARTBEAT_INTERVAL" default:"5s" description:"How often a replica renews the leases of the turns it runs"`
-	ClaimInterval                 time.Duration      `long:"claim-interval" env:"CLAIM_INTERVAL" default:"2s" description:"How often a replica claims the turns needing one: running agents without a live lease"`
-	MaxConcurrentTurns            int                `long:"max-concurrent-turns" env:"MAX_CONCURRENT_TURNS" default:"100" description:"How many turns a replica runs at once"`
-	MaxToolRounds                 int                `long:"max-tool-rounds" env:"MAX_TOOL_ROUNDS" default:"100" description:"How many rounds of tool calls a turn runs: the next round's calls are refused, telling the model to answer, and a round after that fails the turn"`
-	MaxSubAgents                  int                `long:"max-sub-agents" env:"MAX_SUB_AGENTS" default:"20" description:"How many live sub-agents an agent may have: launching another is refused"`
-	MaxSubAgentDepth              int                `long:"max-sub-agent-depth" env:"MAX_SUB_AGENT_DEPTH" default:"3" description:"How many levels of sub-agents below it any agent may launch, whatever its spec allows"`
-	MaxSchedules                  int                `long:"max-schedules" env:"MAX_SCHEDULES" default:"20" description:"How many schedules and pending one-off runs an agent may have: scheduling another is refused"`
-	ToolCallTimeout               time.Duration      `long:"tool-call-timeout" env:"TOOL_CALL_TIMEOUT" default:"15m" description:"How long a call to a tool target may run, its deadline carried to the target's own calls: without one, the gRPC client gives each call 10s"`
-	ShutdownGrace                 time.Duration      `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
-	StreamPollInterval            time.Duration      `long:"stream-poll-interval" env:"STREAM_POLL_INTERVAL" default:"1s" description:"How often a StreamAgent call re-reads its agents for changes made elsewhere: snapshots, turns moving between replicas, new descendants"`
-	SchedulerDispatcherAccount    string             `long:"scheduler-dispatcher-account" env:"SCHEDULER_DISPATCHER_ACCOUNT" required:"true" description:"The subject of the scheduler dispatcher's service account, serviceAccounts/{id}: WakeAgent runs only when it calls"`
-	OwnerTokenIssuer              string             `long:"owner-token-issuer" env:"OWNER_TOKEN_ISSUER" required:"true" description:"The issuer whose tokens tool calls carry: exchanged for each agent's owner, the agent its actor"`
-	ToolTargets                   map[string]string  `long:"tool-target" env:"TOOL_TARGETS" env-delim:"," key-value-delimiter:"=" description:"Where a tool service is served, as pkg.Service=endpoint (endpoint as for advertised-address). Repeatable. Every service an agent's tools name needs one: specs naming another are refused"`
-	DefaultOrganizationSpendLimit float64            `long:"default-organization-spend-limit" env:"DEFAULT_ORGANIZATION_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for organizations without an explicit override; 0 means unlimited"`
-	DefaultRoleSpendLimits        map[string]float64 `long:"default-role-spend-limit" env:"DEFAULT_ROLE_SPEND_LIMITS" env-delim:"," key-value-delimiter:"=" description:"Default monthly AI spend limit in US dollars per authentication role (role=usd), applied to users without an explicit override"`
-	SpendLimitCacheTTL            time.Duration      `long:"spend-limit-cache-ttl" env:"SPEND_LIMIT_CACHE_TTL" default:"30m" description:"How long organization and user spend limits are cached in memory before re-reading from storage"`
-	MonthlySpendCacheTTL          time.Duration      `long:"monthly-spend-cache-ttl" env:"MONTHLY_SPEND_CACHE_TTL" default:"30s" description:"How long computed monthly AI spend totals are cached in memory before re-querying AiService"`
+	AdvertisedAddress             string            `long:"advertised-address" env:"ADVERTISED_ADDRESS" required:"true" description:"Where the other replicas reach this replica's gRPC server, to cancel and stream the turns it runs: http://host:port (plaintext), https://host:port or host:port (TLS), or unix:path"`
+	LeaseDuration                 time.Duration     `long:"lease-duration" env:"LEASE_DURATION" default:"15s" description:"How long a turn's lease outlives its replica's last heartbeat before another replica takes the turn over"`
+	HeartbeatInterval             time.Duration     `long:"heartbeat-interval" env:"HEARTBEAT_INTERVAL" default:"5s" description:"How often a replica renews the leases of the turns it runs"`
+	ClaimInterval                 time.Duration     `long:"claim-interval" env:"CLAIM_INTERVAL" default:"2s" description:"How often a replica claims the turns needing one: running agents without a live lease"`
+	MaxConcurrentTurns            int               `long:"max-concurrent-turns" env:"MAX_CONCURRENT_TURNS" default:"100" description:"How many turns a replica runs at once"`
+	MaxToolRounds                 int               `long:"max-tool-rounds" env:"MAX_TOOL_ROUNDS" default:"100" description:"How many rounds of tool calls a turn runs: the next round's calls are refused, telling the model to answer, and a round after that fails the turn"`
+	MaxSubAgents                  int               `long:"max-sub-agents" env:"MAX_SUB_AGENTS" default:"20" description:"How many live sub-agents an agent may have: launching another is refused"`
+	MaxSubAgentDepth              int               `long:"max-sub-agent-depth" env:"MAX_SUB_AGENT_DEPTH" default:"3" description:"How many levels of sub-agents below it any agent may launch, whatever its spec allows"`
+	MaxSchedules                  int               `long:"max-schedules" env:"MAX_SCHEDULES" default:"20" description:"How many schedules and pending one-off runs an agent may have: scheduling another is refused"`
+	ToolCallTimeout               time.Duration     `long:"tool-call-timeout" env:"TOOL_CALL_TIMEOUT" default:"15m" description:"How long a call to a tool target may run, its deadline carried to the target's own calls: without one, the gRPC client gives each call 10s"`
+	ShutdownGrace                 time.Duration     `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
+	StreamPollInterval            time.Duration     `long:"stream-poll-interval" env:"STREAM_POLL_INTERVAL" default:"1s" description:"How often a StreamAgent call re-reads its agents for changes made elsewhere: snapshots, turns moving between replicas, new descendants"`
+	SchedulerDispatcherAccount    string            `long:"scheduler-dispatcher-account" env:"SCHEDULER_DISPATCHER_ACCOUNT" required:"true" description:"The subject of the scheduler dispatcher's service account, serviceAccounts/{id}: WakeAgent runs only when it calls"`
+	OwnerTokenIssuer              string            `long:"owner-token-issuer" env:"OWNER_TOKEN_ISSUER" required:"true" description:"The issuer whose tokens tool calls carry: exchanged for each agent's owner, the agent its actor"`
+	ToolTargets                   map[string]string `long:"tool-target" env:"TOOL_TARGETS" env-delim:"," key-value-delimiter:"=" description:"Where a tool service is served, as pkg.Service=endpoint (endpoint as for advertised-address). Repeatable. Every service an agent's tools name needs one: specs naming another are refused"`
+	DefaultOrganizationSpendLimit float64           `long:"default-organization-spend-limit" env:"DEFAULT_ORGANIZATION_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for organizations without an explicit override; 0 means unlimited"`
+	DefaultUserSpendLimit         float64           `long:"default-user-spend-limit" env:"DEFAULT_USER_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for users without an explicit override; 0 means unlimited"`
+	SpendLimitCacheTTL            time.Duration     `long:"spend-limit-cache-ttl" env:"SPEND_LIMIT_CACHE_TTL" default:"30m" description:"How long organization and user spend limits are cached in memory before re-reading from storage"`
+	MonthlySpendCacheTTL          time.Duration     `long:"monthly-spend-cache-ttl" env:"MONTHLY_SPEND_CACHE_TTL" default:"30s" description:"How long computed monthly AI spend totals are cached in memory before re-querying AiService"`
 }
 
 type runtime struct {
@@ -68,10 +68,8 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.DefaultOrganizationSpendLimit < 0 {
 		return nil, fmt.Errorf("default organization spend limit must be non-negative")
 	}
-	for role, limit := range opts.DefaultRoleSpendLimits {
-		if limit < 0 {
-			return nil, fmt.Errorf("default spend limit for role %q must be non-negative", role)
-		}
+	if opts.DefaultUserSpendLimit < 0 {
+		return nil, fmt.Errorf("default user spend limit must be non-negative")
 	}
 	if opts.SpendLimitCacheTTL < 0 {
 		return nil, fmt.Errorf("spend limit cache TTL must be non-negative")

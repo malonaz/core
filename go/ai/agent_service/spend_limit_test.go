@@ -41,10 +41,7 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 	aiService := newFakeAiService()
 	replica := newTestReplica(t, aiService, func(opts *Opts) {
 		opts.DefaultOrganizationSpendLimit = 200
-		opts.DefaultRoleSpendLimits = map[string]float64{
-			"kanshi:engineer": 500,
-			"kanshi:exec":     1000,
-		}
+		opts.DefaultUserSpendLimit = 200
 		opts.SpendLimitCacheTTL = 30 * time.Minute
 	})
 
@@ -56,10 +53,7 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 	expectedDefaults := &agentpb.SpendLimitDefaults{
 		Name:                   defaultsName,
 		DefaultOrganizationCap: spendCap("200"),
-		RoleToDefaultUserCap: map[string]*agentpb.SpendCap{
-			"kanshi:engineer": spendCap("500"),
-			"kanshi:exec":     spendCap("1000"),
-		},
+		DefaultUserCap:         spendCap("200"),
 	}
 	require.True(t, proto.Equal(expectedDefaults, defaults), "expected %v, got %v", expectedDefaults, defaults)
 
@@ -166,14 +160,11 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 	require.Len(t, batchResponse.GetSpendLimits(), 2)
 }
 
-func TestSpendLimitUserAndRoles(t *testing.T) {
+func TestSpendLimitUserDefaultAndOverrides(t *testing.T) {
 	aiService := newFakeAiService()
 	replica := newTestReplica(t, aiService, func(opts *Opts) {
 		opts.DefaultOrganizationSpendLimit = 200
-		opts.DefaultRoleSpendLimits = map[string]float64{
-			"kanshi:engineer": 500,
-			"kanshi:exec":     1000,
-		}
+		opts.DefaultUserSpendLimit = 200
 		opts.SpendLimitCacheTTL = 30 * time.Minute
 	})
 
@@ -191,68 +182,83 @@ func TestSpendLimitUserAndRoles(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// User without matching role has no user cap (only org cap applies).
+	// User without an explicit override defaults to $200: $199.99 allowed, $200 blocked.
 	regularUserRn := organizationRn.UserRn("regular")
-	aiService.setSpend(regularUserRn.String(), 800)
-	_, err = replica.CreateAgent(ctxWithUserAndRoles(ctx, regularUserRn.String(), "kanshi:support"), &agentservicepb.CreateAgentRequest{
+	regularCtx := ctxWithUserAndRoles(ctx, regularUserRn.String())
+	aiService.setSpend(regularUserRn.String(), 199.99)
+	agent, err := replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
 	})
 	require.NoError(t, err)
 
-	// Engineer defaults to $500 user limit: $499 allowed, $500 blocked.
-	engineerRn := organizationRn.UserRn("engineer")
-	engineerCtx := ctxWithUserAndRoles(ctx, engineerRn.String(), "kanshi:support", "kanshi:engineer")
-	aiService.setSpend(engineerRn.String(), 499)
-	_, err = replica.CreateAgent(engineerCtx, &agentservicepb.CreateAgentRequest{
-		Parent: engineerRn.String(),
-		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	})
-	require.NoError(t, err)
-
-	aiService.setSpend(engineerRn.String(), 500)
-	_, err = replica.CreateAgent(engineerCtx, &agentservicepb.CreateAgentRequest{
-		Parent: engineerRn.String(),
+	aiService.setSpend(regularUserRn.String(), 200)
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
+		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
 	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
-	// Multiple roles pick the highest role default ($1000 for exec > $500 for engineer).
-	execEngineerCtx := ctxWithUserAndRoles(ctx, engineerRn.String(), "kanshi:engineer", "kanshi:exec")
-	_, err = replica.CreateAgent(execEngineerCtx, &agentservicepb.CreateAgentRequest{
-		Parent: engineerRn.String(),
-		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	// WakeAgent also enforces the $200 default user limit (runs as service account without user session).
+	wakeCtx := authenticationtest.NewContext(ctx, &authenticationpb.Session{
+		Caller: &authenticationpb.Principal{Subject: dispatcherAccount},
 	})
-	require.NoError(t, err)
+	wakeCtx = metadata.NewIncomingContext(wakeCtx, metadata.Pairs("x-scheduler-job", "jobs/user-default-blocked"))
+	_, err = replica.WakeAgent(wakeCtx, &agentservicepb.WakeAgentRequest{
+		Name: agent.GetName(),
+		Wake: &agentservicepb.WakeAgentRequest_Message{Message: "wake up"},
+	})
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
-	// Explicit user cap overrides the role default.
-	userLimitName := engineerRn.UserSpendLimitRn().String()
+	// Explicit user cap overrides the $200 default (higher cap: $1000).
+	userLimitName := regularUserRn.UserSpendLimitRn().String()
 	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: userLimitName,
-			Cap:  spendCap("750"),
+			Cap:  spendCap("1000"),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
 	})
 	require.NoError(t, err)
 
-	aiService.setSpend(engineerRn.String(), 749)
-	_, err = replica.CreateAgent(engineerCtx, &agentservicepb.CreateAgentRequest{
-		Parent: engineerRn.String(),
+	aiService.setSpend(regularUserRn.String(), 999)
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
+		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
 	})
 	require.NoError(t, err)
 
-	aiService.setSpend(engineerRn.String(), 750)
-	_, err = replica.CreateAgent(engineerCtx, &agentservicepb.CreateAgentRequest{
-		Parent: engineerRn.String(),
+	aiService.setSpend(regularUserRn.String(), 1000)
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
+		Parent: regularUserRn.String(),
+		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
+	})
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
+
+	// Clearing the user cap reverts to the $200 default.
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
+		SpendLimit: &agentpb.SpendLimit{Name: userLimitName},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
+	})
+	require.NoError(t, err)
+
+	aiService.setSpend(regularUserRn.String(), 200)
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
+		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
 	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// BatchGetSpendLimits returns both written and unwritten users.
+	otherUserRn := organizationRn.UserRn("other")
+	otherLimitName := otherUserRn.UserSpendLimitRn().String()
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
+		SpendLimit: &agentpb.SpendLimit{Name: otherLimitName, Cap: spendCap("750")},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
+	})
+	require.NoError(t, err)
 	batchResponse, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
-		Names: []string{userLimitName, regularUserRn.UserSpendLimitRn().String()},
+		Names: []string{otherLimitName, userLimitName},
 	})
 	require.NoError(t, err)
 	require.Len(t, batchResponse.GetSpendLimits(), 2)

@@ -100,8 +100,8 @@ func (b0 SpendCap_builder) Build() *SpendCap {
 
 // SpendLimit holds an organization's or user's AI spend limit. A lazy
 // singleton: unwritten, it reads with an unset cap and the service's default
-// spend limit applies (default organization limit for organizations; highest
-// matching role default or unlimited for users).
+// spend limit applies (default organization limit for organizations; default
+// user limit for users).
 type SpendLimit struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name       string                 `protobuf:"bytes,1,opt,name=name,proto3"`
@@ -240,7 +240,7 @@ type SpendLimit_builder struct {
 	// A checksum computed by the server based on the current value of the resource.
 	Etag string
 	// Explicit monthly spend cap. Unset falls back to the service's default
-	// organization spend limit or, for a user, any matching role default.
+	// organization or user spend limit.
 	Cap *SpendCap
 }
 
@@ -262,7 +262,7 @@ type SpendLimitDefaults struct {
 	state                             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name                   string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_DefaultOrganizationCap *SpendCap              `protobuf:"bytes,2,opt,name=default_organization_cap,json=defaultOrganizationCap,proto3"`
-	xxx_hidden_RoleToDefaultUserCap   map[string]*SpendCap   `protobuf:"bytes,3,rep,name=role_to_default_user_cap,json=roleToDefaultUserCap,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_DefaultUserCap         *SpendCap              `protobuf:"bytes,4,opt,name=default_user_cap,json=defaultUserCap,proto3"`
 	unknownFields                     protoimpl.UnknownFields
 	sizeCache                         protoimpl.SizeCache
 }
@@ -306,9 +306,9 @@ func (x *SpendLimitDefaults) GetDefaultOrganizationCap() *SpendCap {
 	return nil
 }
 
-func (x *SpendLimitDefaults) GetRoleToDefaultUserCap() map[string]*SpendCap {
+func (x *SpendLimitDefaults) GetDefaultUserCap() *SpendCap {
 	if x != nil {
-		return x.xxx_hidden_RoleToDefaultUserCap
+		return x.xxx_hidden_DefaultUserCap
 	}
 	return nil
 }
@@ -321,8 +321,8 @@ func (x *SpendLimitDefaults) SetDefaultOrganizationCap(v *SpendCap) {
 	x.xxx_hidden_DefaultOrganizationCap = v
 }
 
-func (x *SpendLimitDefaults) SetRoleToDefaultUserCap(v map[string]*SpendCap) {
-	x.xxx_hidden_RoleToDefaultUserCap = v
+func (x *SpendLimitDefaults) SetDefaultUserCap(v *SpendCap) {
+	x.xxx_hidden_DefaultUserCap = v
 }
 
 func (x *SpendLimitDefaults) HasDefaultOrganizationCap() bool {
@@ -332,8 +332,19 @@ func (x *SpendLimitDefaults) HasDefaultOrganizationCap() bool {
 	return x.xxx_hidden_DefaultOrganizationCap != nil
 }
 
+func (x *SpendLimitDefaults) HasDefaultUserCap() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DefaultUserCap != nil
+}
+
 func (x *SpendLimitDefaults) ClearDefaultOrganizationCap() {
 	x.xxx_hidden_DefaultOrganizationCap = nil
+}
+
+func (x *SpendLimitDefaults) ClearDefaultUserCap() {
+	x.xxx_hidden_DefaultUserCap = nil
 }
 
 type SpendLimitDefaults_builder struct {
@@ -345,9 +356,9 @@ type SpendLimitDefaults_builder struct {
 	// Default monthly spend cap applied to organizations without an explicit cap.
 	// Unset when no default organization spend limit is configured.
 	DefaultOrganizationCap *SpendCap
-	// Default monthly spend cap applied to users without an explicit cap, keyed
-	// by authentication role ID (e.g. "kanshi:engineer").
-	RoleToDefaultUserCap map[string]*SpendCap
+	// Default monthly spend cap applied to users without an explicit cap.
+	// Unset when no default user spend limit is configured.
+	DefaultUserCap *SpendCap
 }
 
 func (b0 SpendLimitDefaults_builder) Build() *SpendLimitDefaults {
@@ -356,7 +367,7 @@ func (b0 SpendLimitDefaults_builder) Build() *SpendLimitDefaults {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_DefaultOrganizationCap = b.DefaultOrganizationCap
-	x.xxx_hidden_RoleToDefaultUserCap = b.RoleToDefaultUserCap
+	x.xxx_hidden_DefaultUserCap = b.DefaultUserCap
 	return m0
 }
 
@@ -379,38 +390,33 @@ const file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc = "" +
 	"\x04etag\x18\x04 \x01(\tR\x04etag\x129\n" +
 	"\x03cap\x18\x05 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\b\xba\xea\x0f\x04\x10\x01 \x01R\x03cap:\xa1\x01\xeaA\x99\x01\n" +
 	"\x1fagent.ai.malonaz.com/SpendLimit\x12'organizations/{organization}/spendLimit\x124organizations/{organization}/users/{user}/spendLimit*\vspendLimits2\n" +
-	"spendLimitҦ\x04\x00\"\xdd\x03\n" +
+	"spendLimitҦ\x04\x00\"\xe3\x02\n" +
 	"\x12SpendLimitDefaults\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\\\n" +
-	"\x18default_organization_cap\x18\x02 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\x03\xe0A\x03R\x16defaultOrganizationCap\x12~\n" +
-	"\x18role_to_default_user_cap\x18\x03 \x03(\v2A.malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntryB\x03\xe0A\x03R\x14roleToDefaultUserCap\x1af\n" +
-	"\x19RoleToDefaultUserCapEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
-	"\x05value\x18\x02 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapR\x05value:\x028\x01:h\xeaAe\n" +
-	"'agent.ai.malonaz.com/SpendLimitDefaults\x12\x12spendLimitDefaults*\x12spendLimitDefaults2\x12spendLimitDefaultsB.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"\x18default_organization_cap\x18\x02 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\x03\xe0A\x03R\x16defaultOrganizationCap\x12L\n" +
+	"\x10default_user_cap\x18\x04 \x01(\v2\x1d.malonaz.ai.agent.v1.SpendCapB\x03\xe0A\x03R\x0edefaultUserCap:h\xeaAe\n" +
+	"'agent.ai.malonaz.com/SpendLimitDefaults\x12\x12spendLimitDefaults*\x12spendLimitDefaults2\x12spendLimitDefaultsJ\x04\b\x03\x10\x04R\x18role_to_default_user_capB.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_malonaz_ai_agent_v1_spend_limit_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_ai_agent_v1_spend_limit_proto_goTypes = []any{
 	(*SpendCap)(nil),              // 0: malonaz.ai.agent.v1.SpendCap
 	(*SpendLimit)(nil),            // 1: malonaz.ai.agent.v1.SpendLimit
 	(*SpendLimitDefaults)(nil),    // 2: malonaz.ai.agent.v1.SpendLimitDefaults
-	nil,                           // 3: malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry
-	(*decimal.Decimal)(nil),       // 4: google.type.Decimal
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*decimal.Decimal)(nil),       // 3: google.type.Decimal
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_malonaz_ai_agent_v1_spend_limit_proto_depIdxs = []int32{
-	4, // 0: malonaz.ai.agent.v1.SpendCap.monthly_usd:type_name -> google.type.Decimal
-	5, // 1: malonaz.ai.agent.v1.SpendLimit.create_time:type_name -> google.protobuf.Timestamp
-	5, // 2: malonaz.ai.agent.v1.SpendLimit.update_time:type_name -> google.protobuf.Timestamp
+	3, // 0: malonaz.ai.agent.v1.SpendCap.monthly_usd:type_name -> google.type.Decimal
+	4, // 1: malonaz.ai.agent.v1.SpendLimit.create_time:type_name -> google.protobuf.Timestamp
+	4, // 2: malonaz.ai.agent.v1.SpendLimit.update_time:type_name -> google.protobuf.Timestamp
 	0, // 3: malonaz.ai.agent.v1.SpendLimit.cap:type_name -> malonaz.ai.agent.v1.SpendCap
 	0, // 4: malonaz.ai.agent.v1.SpendLimitDefaults.default_organization_cap:type_name -> malonaz.ai.agent.v1.SpendCap
-	3, // 5: malonaz.ai.agent.v1.SpendLimitDefaults.role_to_default_user_cap:type_name -> malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry
-	0, // 6: malonaz.ai.agent.v1.SpendLimitDefaults.RoleToDefaultUserCapEntry.value:type_name -> malonaz.ai.agent.v1.SpendCap
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	0, // 5: malonaz.ai.agent.v1.SpendLimitDefaults.default_user_cap:type_name -> malonaz.ai.agent.v1.SpendCap
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_spend_limit_proto_init() }
@@ -424,7 +430,7 @@ func file_malonaz_ai_agent_v1_spend_limit_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc), len(file_malonaz_ai_agent_v1_spend_limit_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

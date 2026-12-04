@@ -153,8 +153,7 @@ snapshots do not carry the chat.
   calendar month, 0 blocks all spend; clearing `cap` reverts to defaults). Managed via `GetSpendLimit`,
   `UpdateSpendLimit`, and `BatchGetSpendLimits`.
 - `SpendLimitDefaults` is a read-only singleton (`spendLimitDefaults`, fetched via `GetSpendLimitDefaults`) exposing
-  `--default-organization-spend-limit` (0 = unlimited) and `--default-role-spend-limit` (`role=usd`, taking the highest
-  matching role from the caller's session grants when no explicit user cap is set).
+  `--default-organization-spend-limit` (0 = unlimited) and `--default-user-spend-limit` (0 = unlimited).
 - Spend caps are cached in memory for `--spend-limit-cache-ttl` (default 30m); `UpdateSpendLimit` refreshes the local
   cache entry immediately. Computed UTC-month spend totals are fetched via `AiService.ComputeStats` with
   `STATS_VIEW_BASIC` (index-only price scans), cached in memory for `--monthly-spend-cache-ttl` (default 30s,
