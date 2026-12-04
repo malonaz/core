@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -70,8 +71,11 @@ type Config struct {
 	Resources corev1.ResourceRequirements
 	// Env is passed to the workspace-server: TLS and authentication flags.
 	Env []corev1.EnvVar
-	// CacheMounts are node-local cache seeds mounted as per-pod overlays in every pod.
+	// CacheMounts are node-local cache seeds mounted as per-pod overlays in allowed workspaces.
 	CacheMounts []CacheMount
+	// CacheMountOrganizations restricts CacheMounts to workspaces owned by these organizations
+	// (e.g. "organizations/hearth"). Empty allows none.
+	CacheMountOrganizations []string
 }
 
 // Name is the pod of a workspace: a hash of its resource name, unique across owners.
@@ -121,26 +125,28 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: mount.GetPath(), ReadOnly: readOnly})
 		mountPathSet[mount.GetPath()] = struct{}{}
 	}
-	for i, cacheMount := range config.CacheMounts {
-		if _, exists := mountPathSet[cacheMount.Path]; exists {
-			continue
+	if allowsCacheMounts(config, workspace.GetName()) {
+		for i, cacheMount := range config.CacheMounts {
+			if _, exists := mountPathSet[cacheMount.Path]; exists {
+				continue
+			}
+			readOnly := false
+			volume := corev1.Volume{
+				Name: cacheVolumePrefix + strconv.Itoa(i),
+				VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+					Driver:   csiDriver,
+					ReadOnly: &readOnly,
+					VolumeAttributes: map[string]string{
+						"kind":       "cache",
+						"cache":      cacheMount.Name,
+						"quotaBytes": strconv.FormatInt(cacheMount.QuotaBytes, 10),
+					},
+				}},
+			}
+			volumes = append(volumes, volume)
+			volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: cacheMount.Path})
+			mountPathSet[cacheMount.Path] = struct{}{}
 		}
-		readOnly := false
-		volume := corev1.Volume{
-			Name: cacheVolumePrefix + strconv.Itoa(i),
-			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
-				Driver:   csiDriver,
-				ReadOnly: &readOnly,
-				VolumeAttributes: map[string]string{
-					"kind":       "cache",
-					"cache":      cacheMount.Name,
-					"quotaBytes": strconv.FormatInt(cacheMount.QuotaBytes, 10),
-				},
-			}},
-		}
-		volumes = append(volumes, volume)
-		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: cacheMount.Path})
-		mountPathSet[cacheMount.Path] = struct{}{}
 	}
 
 	// Commands start in the first mount, or `/tmp` with none.
@@ -212,4 +218,15 @@ func (c *Config) ClientOpts(pod *corev1.Pod) (*grpc.ClientOpts, error) {
 		DisableTLS: c.DisableTLS,
 	}
 	return clientOpts, nil
+}
+
+func allowsCacheMounts(config *Config, workspaceName string) bool {
+	if len(config.CacheMounts) == 0 || len(config.CacheMountOrganizations) == 0 {
+		return false
+	}
+	workspaceRn, err := pb.ParseWorkspaceRn(workspaceName)
+	if err != nil {
+		return false
+	}
+	return slices.Contains(config.CacheMountOrganizations, workspaceRn.OrganizationRn().String())
 }

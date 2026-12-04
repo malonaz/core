@@ -157,6 +157,7 @@ func TestSpec(t *testing.T) {
 			// Collides with workspace mount /workspace and is skipped.
 			{Name: "dup", Path: "/workspace", QuotaBytes: 1 << 30},
 		}
+		config.CacheMountOrganizations = []string{"organizations/o"}
 		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
 		require.NoError(t, err)
 
@@ -177,6 +178,19 @@ func TestSpec(t *testing.T) {
 		require.Equal(t, expectedVolume, workspacePod.Spec.Volumes[3])
 		require.Equal(t, corev1.VolumeMount{Name: "cache-0", MountPath: "/go/pkg/mod"}, workspacePod.Spec.Containers[0].VolumeMounts[3])
 		require.True(t, HasMounts(workspacePod, testWorkspace().GetMounts()))
+
+		// Workspaces in other organizations receive no cache mounts.
+		otherOrgWorkspace := testWorkspace()
+		otherOrgWorkspace.Name = "organizations/other/users/u/workspaces/w"
+		otherOrgPod, err := Spec(config, otherOrgWorkspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.Len(t, otherOrgPod.Spec.Volumes, 3)
+
+		// Empty allowlist fails closed.
+		config.CacheMountOrganizations = nil
+		noOrgPod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.Len(t, noOrgPod.Spec.Volumes, 3)
 	})
 }
 

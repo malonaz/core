@@ -912,21 +912,41 @@ func TestCacheMountOpts(t *testing.T) {
 	t.Run("valid cache mounts", func(t *testing.T) {
 		opts := baseOpts()
 		opts.CacheMounts = []string{"gomodcache=/go/pkg/mod"}
+		opts.CacheMountOrganizations = []string{"organizations/hearth"}
 		r, err := newRuntime(opts)
 		require.NoError(t, err)
 		require.Equal(t, []pod.CacheMount{
 			{Name: "gomodcache", Path: "/go/pkg/mod", QuotaBytes: 4 << 30},
 		}, r.podConfig.CacheMounts)
+		require.Equal(t, []string{"organizations/hearth"}, r.podConfig.CacheMountOrganizations)
 	})
 
 	t.Run("invalid cache mounts", func(t *testing.T) {
 		for _, mutate := range []func(*Opts){
 			func(o *Opts) { o.CacheMountQuotaBytes = -1 },
-			func(o *Opts) { o.CacheMounts = []string{"missing-equals"} },
-			func(o *Opts) { o.CacheMounts = []string{"=relative"} },
-			func(o *Opts) { o.CacheMounts = []string{"gomodcache=relative/path"} },
-			func(o *Opts) { o.CacheMounts = []string{"gomodcache=/go/pkg/mod/"} },
-			func(o *Opts) { o.CacheMounts = []string{"a=/go/pkg/mod", "b=/go/pkg/mod"} },
+			func(o *Opts) { o.CacheMounts = []string{"gomodcache=/go/pkg/mod"} },
+			func(o *Opts) { o.CacheMountOrganizations = []string{"hearth"} },
+			func(o *Opts) { o.CacheMountOrganizations = []string{"organizations/hearth/users/u"} },
+			func(o *Opts) {
+				o.CacheMounts = []string{"missing-equals"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.CacheMounts = []string{"=relative"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.CacheMounts = []string{"gomodcache=relative/path"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.CacheMounts = []string{"gomodcache=/go/pkg/mod/"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.CacheMounts = []string{"a=/go/pkg/mod", "b=/go/pkg/mod"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
 		} {
 			opts := baseOpts()
 			mutate(opts)
