@@ -18,7 +18,9 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	grpcpb "github.com/malonaz/core/genproto/grpc/v1"
@@ -173,6 +175,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 		}),
 	)
 	g.options = append(g.options, withCustomMarshalers()...)
+	g.options = append(g.options, runtime.WithRoutingErrorHandler(routingErrorHandler))
 
 	// Default dial options.
 	messageSizeDialOptions := grpc.WithDefaultCallOptions(
@@ -229,7 +232,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	g.httpServer.Handler = allowCORS(mux)
+	g.httpServer.Handler = allowCORS(headAsGet(mux))
 	g.log.InfoContext(ctx, "serving")
 	// Stopped before serving: a clean exit, like a stop during Serve.
 	if err := g.httpServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -290,6 +293,32 @@ func (g *Gateway) incomingHeaderMatcher(key string) (string, bool) {
 	}
 
 	return "", false
+}
+
+// headAsGet serves HEAD as GET: routes are registered for GET only, and net/http discards a HEAD
+// response's body. Link unfurlers (iMessage's included) HEAD every link they preview.
+func headAsGet(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			r = r.Clone(r.Context())
+			r.Method = http.MethodGet
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// routingErrorHandler answers a method a path does not serve with 405, where the default answers
+// 501: the caller's mistake, not the server's.
+func routingErrorHandler(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, httpStatus int) {
+	if httpStatus != http.StatusMethodNotAllowed {
+		runtime.DefaultRoutingErrorHandler(ctx, mux, marshaler, w, r, httpStatus)
+		return
+	}
+	err := &runtime.HTTPStatusError{
+		HTTPStatus: httpStatus,
+		Err:        grpcstatus.Error(codes.Unimplemented, http.StatusText(httpStatus)),
+	}
+	runtime.HTTPError(ctx, mux, marshaler, w, r, err)
 }
 
 // allowCORS allows Cross Origin Resource Sharing from any origin.

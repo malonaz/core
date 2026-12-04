@@ -59,3 +59,36 @@ func TestForwardResponseOptionHTTPHeadersForwarder(t *testing.T) {
 		})
 	}
 }
+
+func TestGatewayRouting(t *testing.T) {
+	mux := runtime.NewServeMux(runtime.WithRoutingErrorHandler(routingErrorHandler))
+	require.NoError(t, mux.HandlePath(http.MethodGet, "/v1/r/{code}", func(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
+		w.WriteHeader(http.StatusFound)
+		_, _ = w.Write([]byte("body"))
+	}))
+	server := httptest.NewServer(headAsGet(mux))
+	defer server.Close()
+
+	testCases := []struct {
+		name               string
+		method             string
+		path               string
+		expectedStatusCode int
+	}{
+		{name: "get", method: http.MethodGet, path: "/v1/r/abc", expectedStatusCode: http.StatusFound},
+		{name: "head served as get", method: http.MethodHead, path: "/v1/r/abc", expectedStatusCode: http.StatusFound},
+		{name: "method not allowed", method: http.MethodPut, path: "/v1/r/abc", expectedStatusCode: http.StatusMethodNotAllowed},
+		{name: "not found", method: http.MethodGet, path: "/nope", expectedStatusCode: http.StatusNotFound},
+	}
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			request, err := http.NewRequest(testCase.method, server.URL+testCase.path, nil)
+			require.NoError(t, err)
+			response, err := client.Do(request)
+			require.NoError(t, err)
+			defer response.Body.Close()
+			require.Equal(t, testCase.expectedStatusCode, response.StatusCode)
+		})
+	}
+}
