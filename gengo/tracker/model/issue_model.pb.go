@@ -45,6 +45,7 @@ type Issue struct {
 	SubIssueCount    *int64     `db:"sub_issue_count" external:"true" join_schema:"tracker" join_table:"sub_issue_count" join_column:"value"`
 	Kind             int16      `db:"kind" schema:"tracker" table:"issue"`
 	LinkCount        *int64     `db:"link_count" external:"true" join_schema:"tracker" join_table:"link_count" join_column:"value"`
+	Priority         int16      `db:"priority" schema:"tracker" table:"issue"`
 }
 
 func IssueFromPb(m *v1.Issue) (*Issue, error) {
@@ -162,6 +163,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		SubIssueCount:    SubIssueCount,
 		Kind:             int16(m.Kind),
 		LinkCount:        LinkCount,
+		Priority:         int16(m.Priority),
 	}, nil
 }
 
@@ -268,6 +270,7 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 		SubIssueCount:    SubIssueCount,
 		Kind:             v1.IssueKind(m.Kind),
 		LinkCount:        LinkCount,
+		Priority:         v1.IssuePriority(m.Priority),
 	}, nil
 }
 

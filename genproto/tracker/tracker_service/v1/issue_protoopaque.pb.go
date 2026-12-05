@@ -1433,7 +1433,7 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x05names\x18\x02 \x03(\tB1\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"K\n" +
 	"\x16BatchGetIssuesResponse\x121\n" +
-	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\"\xab\x02\n" +
+	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\"\xb5\x02\n" +
 	"\x11ListIssuesRequest\x12D\n" +
 	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
 	"\x1etracker.malonaz.com/Initiative\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
@@ -1442,11 +1442,12 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x05 \x01(\tR\tpageToken:U\x82\xf3-\x02\bd\x8a\xf3-D\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken:_\x82\xf3-\x02\bd\x8a\xf3-N\n" +
 	"\vcreate_time\n" +
 	"\vupdate_time\n" +
 	"\x0ftransition_time\n" +
-	"\x05state\x12\x10create_time desc\x92\xf3-\x03\n" +
+	"\x05state\n" +
+	"\bpriority\x12\x10create_time desc\x92\xf3-\x03\n" +
 	"\x01*\"o\n" +
 	"\x12ListIssuesResponse\x121\n" +
 	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\x12&\n" +
@@ -1465,15 +1466,16 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x14SearchIssuesResponse\x121\n" +
 	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\x129\n" +
 	"\bsnippets\x18\x02 \x03(\v2\x1d.malonaz.aip.v1.SearchSnippetR\bsnippets\x12&\n" +
-	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"\xab\x02\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"\xb5\x02\n" +
 	"\x12UpdateIssueRequest\x127\n" +
 	"\x05issue\x18\x01 \x01(\v2\x19.malonaz.tracker.v1.IssueB\x06\xbaH\x03\xd8\x01\x03R\x05issue\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"updateMask:\x96\x01\xbaHE\x1aC\n" +
-	"\x13issue.name_required\x12\x16issue.name must be set\x1a\x14has(this.issue.name)\xea\x9c\xc1\x03I\n" +
+	"updateMask:\xa0\x01\xbaHE\x1aC\n" +
+	"\x13issue.name_required\x12\x16issue.name must be set\x1a\x14has(this.issue.name)\xea\x9c\xc1\x03S\n" +
 	"\x05title\n" +
 	"\vdescription\n" +
 	"\x04kind\n" +
+	"\bpriority\n" +
 	"\fparent_issue\n" +
 	"\n" +
 	"depends_on\n" +

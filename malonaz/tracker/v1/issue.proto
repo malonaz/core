@@ -318,6 +318,9 @@ message Issue {
       }
     }
   ];
+
+  // The issue's priority.
+  IssuePriority priority = 24 [(buf.validate.field).enum.defined_only = true];
 }
 
 // Where an issue's work stands.
@@ -361,4 +364,22 @@ enum IssueKind {
 
   // Something broken to fix: ends in a change, like a task.
   ISSUE_KIND_BUG = 4;
+}
+
+// An issue's priority.
+enum IssuePriority {
+  // Used to detect an unset field.
+  ISSUE_PRIORITY_UNSPECIFIED = 0;
+
+  // Low.
+  ISSUE_PRIORITY_LOW = 1;
+
+  // Medium.
+  ISSUE_PRIORITY_MEDIUM = 2;
+
+  // High.
+  ISSUE_PRIORITY_HIGH = 3;
+
+  // Urgent.
+  ISSUE_PRIORITY_URGENT = 4;
 }

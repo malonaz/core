@@ -123,7 +123,8 @@ message ListIssuesRequest {
       "create_time",
       "update_time",
       "transition_time",
-      "state"
+      "state",
+      "priority"
     ]
     default: "create_time desc"
   };
@@ -223,6 +224,7 @@ message UpdateIssueRequest {
       "title",
       "description",
       "kind",
+      "priority",
       "parent_issue",
       "depends_on",
       "labels",

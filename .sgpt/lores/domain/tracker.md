@@ -44,6 +44,8 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 - **`Issue.kind`** (`IDEA`, `TASK`, `SPIKE`, `BUG`) is a required enum, not a label: agents pick it from their tool
   schema and the server refuses anything else. Updatable (an idea becomes a task); a new kind is a core change on
   purpose. No state rules are tied to it yet.
+- **`Issue.priority`** (`LOW`, `MEDIUM`, `HIGH`, `URGENT`) is an optional, updatable enum (UNSPECIFIED allowed),
+  a stored SMALLINT so boards order by it: `order_by: "priority desc, create_time"`.
 - **State and assignee are not stored on the issue.** They are query joins on its latest
   `Transition` / `Assignment` (`latest_transition` → `state`, `transition_time`; `latest_assignment` →
   `assignee`), plus `transition_count`, `assignment_count` and `start_time` (MIN of the IN_PROGRESS
@@ -53,7 +55,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   (`organizations/{organization}/users/{user}[/agents/{agent}]`, pattern-validated, with the any-type
   `resource_reference.type = "*"` (AIP-122) since two types; codegen ignores it outside joins). `creator`, `actor` (Link's too) and `author` may be left empty for the host to fill from the session (onikisu
   does). An agent's name extends its user's, so `assignee = "…/users/malon/*"` is malon's fleet.
-- No tags, cycles, priorities or views: `labels` to filter by, `annotations` for data (PR, branch, chat).
+- No tags, cycles or views: `labels` to filter by, `annotations` for data (PR, branch, chat).
   `state` is a typed field, not a label, because clients act on it; labels are taxonomy.
 - Deletes are hard; CANCELED is how work is dropped.
 
