@@ -35,7 +35,8 @@ func (s *Service) CreateIssue(ctx context.Context, request *pb.CreateIssueReques
 	if err := s.firstTransitions(ctx, []*trackerpb.Issue{issue}); err != nil {
 		return nil, err
 	}
-	return s.GetIssue(ctx, &pb.GetIssueRequest{Name: issue.GetName()})
+	getIssueRequest := &pb.GetIssueRequest{Name: issue.GetName()}
+	return s.GetIssue(ctx, getIssueRequest)
 }
 
 // BatchCreateIssues files the issues under the initiative's next numbers, in request order.
@@ -72,7 +73,8 @@ func (s *Service) BatchCreateIssues(ctx context.Context, request *pb.BatchCreate
 	for i, issue := range response.GetIssues() {
 		names[i] = issue.GetName()
 	}
-	issues, err := s.BatchGetIssues(ctx, &pb.BatchGetIssuesRequest{Parent: request.GetParent(), Names: names})
+	batchGetIssuesRequest := &pb.BatchGetIssuesRequest{Parent: request.GetParent(), Names: names}
+	issues, err := s.BatchGetIssues(ctx, batchGetIssuesRequest)
 	if err != nil {
 		return nil, err
 	}
@@ -103,17 +105,18 @@ func (s *Service) UpdateIssue(ctx context.Context, request *pb.UpdateIssueReques
 	return s.TrackerServiceServer.UpdateIssue(ctx, request)
 }
 
-// DeleteIssue deletes an issue with its history, and its comments only when forced.
+// DeleteIssue deletes an issue with its history, and its comments and links only when forced.
 func (s *Service) DeleteIssue(ctx context.Context, request *pb.DeleteIssueRequest) (*emptypb.Empty, error) {
 	if !request.GetForce() {
-		issue, err := s.GetIssue(ctx, &pb.GetIssueRequest{Name: request.GetName()})
+		getIssueRequest := &pb.GetIssueRequest{Name: request.GetName()}
+		issue, err := s.GetIssue(ctx, getIssueRequest)
 		switch {
 		case status.HasCode(err, codes.NotFound):
 			// The generated delete answers for a missing issue, honoring allow_missing.
 		case err != nil:
 			return nil, err
-		case issue.GetCommentCount() > 0:
-			return nil, status.Errorf(codes.FailedPrecondition, "issue has %d comments: set force to delete them with it", issue.GetCommentCount()).Err()
+		case issue.GetCommentCount() > 0 || issue.GetLinkCount() > 0:
+			return nil, status.Errorf(codes.FailedPrecondition, "issue has %d comments and %d links: set force to delete them with it", issue.GetCommentCount(), issue.GetLinkCount()).Err()
 		}
 	}
 	// Every issue has transitions, which the generated delete counts as children.

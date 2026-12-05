@@ -227,13 +227,12 @@ type Issue struct {
 	// The last update timestamp of the issue.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// A checksum computed by the server based on the current value of the resource.
-	// Can be sent in update, transition and delete requests to ensure the client
-	// has an up-to-date value before proceeding.
+	// Can be sent in update and delete requests to ensure the client has an
+	// up-to-date value before proceeding.
 	Etag string `protobuf:"bytes,4,opt,name=etag,proto3" json:"etag,omitempty"`
 	// The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
 	Labels map[string]string `protobuf:"bytes,5,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// The annotations on this issue: data carried for tools, never filtered on,
-	// e.g. the pull request, the branch or the agent's chat.
+	// The annotations on this issue: data carried for tools, never filtered on.
 	Annotations map[string]string `protobuf:"bytes,6,rep,name=annotations,proto3" json:"annotations,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// What the work is, in one line.
 	Title string `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"`
@@ -639,13 +638,12 @@ type Issue_builder struct {
 	// The last update timestamp of the issue.
 	UpdateTime *timestamppb.Timestamp
 	// A checksum computed by the server based on the current value of the resource.
-	// Can be sent in update, transition and delete requests to ensure the client
-	// has an up-to-date value before proceeding.
+	// Can be sent in update and delete requests to ensure the client has an
+	// up-to-date value before proceeding.
 	Etag string
 	// The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
 	Labels map[string]string
-	// The annotations on this issue: data carried for tools, never filtered on,
-	// e.g. the pull request, the branch or the agent's chat.
+	// The annotations on this issue: data carried for tools, never filtered on.
 	Annotations map[string]string
 	// What the work is, in one line.
 	Title string
@@ -740,7 +738,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x82\x16\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x8b\x16\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -755,9 +753,9 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12\x95\x01\n" +
 	"\x11latest_transition\x18\t \x01(\tBh\xe0A\x03\xfaA \n" +
 	"\x1etracker.malonaz.com/Transition\xba\xea\x0f> \x01B:\n" +
-	"\x1etracker.malonaz.com/Transition\x12\x04name\"\x12\x12\x10create_time descR\x10latestTransition\x12{\n" +
+	"\x1etracker.malonaz.com/Transition\x12\x04name\"\x12\x12\x10create_time descR\x10latestTransition\x12\x83\x01\n" +
 	"\x05state\x18\n" +
-	" \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateBE\xe0A\x03\xba\xea\x0f> \x01B:\n" +
+	" \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateBM\xe0A\x03\xbaH\x05\x82\x01\x02\x10\x01\xba\xea\x0f> \x01B:\n" +
 	"\x1etracker.malonaz.com/Transition\x12\x05state\x1a\x11latest_transitionR\x05state\x12\x90\x01\n" +
 	"\x0ftransition_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampBK\xe0A\x03\xba\xea\x0fD \x01B@\n" +
 	"\x1etracker.malonaz.com/Transition\x12\vcreate_time\x1a\x11latest_transitionR\x0etransitionTime\x12`\n" +

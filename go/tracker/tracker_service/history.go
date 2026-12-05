@@ -21,8 +21,9 @@ var transitionNamespace = aip.MustGetUUIDNamespace(&trackerpb.Transition{})
 
 // TransitionIssue moves an issue to another state by writing its next transition.
 func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIssueRequest) (*trackerpb.Issue, error) {
+	getIssueRequest := &pb.GetIssueRequest{Name: request.GetName()}
 	for {
-		issue, err := s.GetIssue(ctx, &pb.GetIssueRequest{Name: request.GetName()})
+		issue, err := s.GetIssue(ctx, getIssueRequest)
 		if err != nil {
 			return nil, err
 		}
@@ -32,8 +33,12 @@ func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIss
 		if issue.GetState() == request.GetState() {
 			return nil, status.Errorf(codes.FailedPrecondition, "issue is already %s", request.GetState()).Err()
 		}
+		name, err := transitionName(issue.GetName(), issue.GetTransitionCount()+1)
+		if err != nil {
+			return nil, err
+		}
 		transition := &trackerpb.Transition{
-			Name:  childName(issue.GetName(), "transitions", issue.GetTransitionCount()+1),
+			Name:  name,
 			State: request.GetState(),
 			Actor: request.GetActor(),
 		}
@@ -49,14 +54,15 @@ func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIss
 		if err != nil {
 			return nil, err
 		}
-		return s.GetIssue(ctx, &pb.GetIssueRequest{Name: request.GetName()})
+		return s.GetIssue(ctx, getIssueRequest)
 	}
 }
 
 // AssignIssue hands an issue to someone, or takes it back, by writing its next assignment.
 func (s *Service) AssignIssue(ctx context.Context, request *pb.AssignIssueRequest) (*trackerpb.Issue, error) {
+	getIssueRequest := &pb.GetIssueRequest{Name: request.GetName()}
 	for {
-		issue, err := s.GetIssue(ctx, &pb.GetIssueRequest{Name: request.GetName()})
+		issue, err := s.GetIssue(ctx, getIssueRequest)
 		if err != nil {
 			return nil, err
 		}
@@ -66,8 +72,12 @@ func (s *Service) AssignIssue(ctx context.Context, request *pb.AssignIssueReques
 		if issue.GetAssignee() == request.GetAssignee() {
 			return nil, status.Errorf(codes.FailedPrecondition, "issue is already assigned to %q", request.GetAssignee()).Err()
 		}
+		name, err := assignmentName(issue.GetName(), issue.GetAssignmentCount()+1)
+		if err != nil {
+			return nil, err
+		}
 		assignment := &trackerpb.Assignment{
-			Name:       childName(issue.GetName(), "assignments", issue.GetAssignmentCount()+1),
+			Name:       name,
 			CreateTime: timestamppb.Now(),
 			Assignee:   request.GetAssignee(),
 			Actor:      request.GetActor(),
@@ -86,7 +96,7 @@ func (s *Service) AssignIssue(ctx context.Context, request *pb.AssignIssueReques
 		if err != nil {
 			return nil, status.FromError(err, "writing assignment").Err()
 		}
-		return s.GetIssue(ctx, &pb.GetIssueRequest{Name: request.GetName()})
+		return s.GetIssue(ctx, getIssueRequest)
 	}
 }
 
@@ -117,8 +127,12 @@ func (s *Service) firstTransitions(ctx context.Context, issues []*trackerpb.Issu
 	requestIDs := make([]string, len(issues))
 	transitions := make([]*trackerpb.Transition, len(issues))
 	for i, issue := range issues {
+		name, err := transitionName(issue.GetName(), 1)
+		if err != nil {
+			return err
+		}
 		transitions[i] = &trackerpb.Transition{
-			Name:  childName(issue.GetName(), "transitions", 1),
+			Name:  name,
 			State: trackerpb.IssueState_ISSUE_STATE_TODO,
 			Actor: issue.GetCreator(),
 		}
@@ -155,7 +169,20 @@ func assignmentJournal(ctx context.Context, publisher nats.Publisher, rows []*mo
 	return nil
 }
 
-// childName names an issue's numbered history entry, e.g. `{issue}/transitions/2`.
-func childName(issue, collection string, number int64) string {
-	return issue + "/" + collection + "/" + strconv.FormatInt(number, 10)
+// transitionName names an issue's numbered transition.
+func transitionName(issue string, number int64) (string, error) {
+	issueRn, err := trackerpb.ParseIssueRn(issue)
+	if err != nil {
+		return "", status.Errorf(codes.Internal, "parsing issue name: %v", err).Err()
+	}
+	return issueRn.TransitionRn(strconv.FormatInt(number, 10)).String(), nil
+}
+
+// assignmentName names an issue's numbered assignment.
+func assignmentName(issue string, number int64) (string, error) {
+	issueRn, err := trackerpb.ParseIssueRn(issue)
+	if err != nil {
+		return "", status.Errorf(codes.Internal, "parsing issue name: %v", err).Err()
+	}
+	return issueRn.AssignmentRn(strconv.FormatInt(number, 10)).String(), nil
 }

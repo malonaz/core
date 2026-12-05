@@ -684,8 +684,8 @@ type DeleteInitiativeRequest struct {
 	AllowMissing bool `protobuf:"varint,2,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string `protobuf:"bytes,3,opt,name=etag,proto3" json:"etag,omitempty"`
-	// If true, the initiative's comments, its issues and theirs are deleted with it.
-	// Otherwise the request fails while the initiative has any.
+	// If true, the initiative's comments and links, its issues and theirs are
+	// deleted with it. Otherwise the request fails while the initiative has any.
 	Force         bool `protobuf:"varint,4,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -770,8 +770,8 @@ type DeleteInitiativeRequest_builder struct {
 	AllowMissing bool
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string
-	// If true, the initiative's comments, its issues and theirs are deleted with it.
-	// Otherwise the request fails while the initiative has any.
+	// If true, the initiative's comments and links, its issues and theirs are
+	// deleted with it. Otherwise the request fails while the initiative has any.
 	Force bool
 }
 

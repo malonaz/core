@@ -30,13 +30,13 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   initiative's discussion) and `organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}`
   (an issue's log), one table with a nullable `issue_id`.
   `Initiative.comment_count` counts its own alone (`lores/aip/codegen/overview`, multi-pattern); ListComments on
-  an initiative lists its own, on `initiatives/-/issues/-` every issue's. Events are subjected on organization and
+  an initiative lists its own, on `organizations/{organization}/initiatives/-/issues/-` every issue's. Events are subjected on organization and
   initiative only, the segments every pattern shares.
 - **Link has Comment's two patterns** (`…/issues/{issue}/links/{link}` and `…/initiatives/{initiative}/links/{link}`,
   one table, nullable `issue_id`): a `type` (`PULL_REQUEST`, `BRANCH`, `COMMIT`, `ARTIFACT`, `CHAT`, `DOCUMENT`), an
   absolute `uri` unique per issue or initiative (a duplicate is ALREADY_EXISTS, the whole batch rolled back), a
   `title` and an `actor`. Immutable, hard-deleted, not history: a deleted link disappears. `link_count` on Issue and
-  Initiative (its own). ListLinks on `initiatives/-/issues/-` with `uri = "…"` finds every issue a PR serves.
+  Initiative (its own). ListLinks on `organizations/{organization}/initiatives/-/issues/-` with `uri = "…"` finds every issue a PR serves.
   **AIP deviation**: only `BatchCreateLinks`, `BatchGetLinks`, `ListLinks`, `DeleteLink`. No `GetLink` (AIP-131) nor
   `CreateLink` (AIP-133): links are read beside their siblings and made by tools in batches; a batch of one does
   either. Codegen allows it: `CreateLinkRequest` is the batch's sub-request alone and carries `request_id`
@@ -50,7 +50,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   `Transition` / `Assignment` (`latest_transition` → `state`, `transition_time`; `latest_assignment` →
   `assignee`), plus `transition_count`, `assignment_count` and `start_time` (MIN of the IN_PROGRESS
   transitions). The children are numbered 1, 2, 3… per issue, immutable, never deleted alone: they are
-  the issue's history, and across `initiatives/-/issues/-` the organization's. Each carries an `actor`.
+  the issue's history, and across `organizations/{organization}/initiatives/-/issues/-` the organization's. Each carries an `actor`.
 - `assignee`, `creator`, `author`, `actor` take a user or an agent name
   (`organizations/{organization}/users/{user}[/agents/{agent}]`, pattern-validated, with the any-type
   `resource_reference.type = "*"` (AIP-122) since two types; codegen ignores it outside joins). `creator`, `actor` (Link's too) and `author` may be left empty for the host to fill from the session (onikisu
@@ -76,7 +76,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 - **References** (`parent_issue`, `depends_on`): same organization, existing (BatchGet), not self, and no
   parent cycle (walk up, 64 deep max). Checked on create and on updates whose mask names them.
 - **DeleteIssue** always passes `force` to the generated delete (every issue has transitions, which gate)
-  after refusing an issue with comments unless the caller forced.
+  after refusing an issue with comments or links unless the caller forced.
 
 ## Read-time joins
 

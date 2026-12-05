@@ -1347,8 +1347,8 @@ type DeleteIssueRequest struct {
 	AllowMissing bool `protobuf:"varint,2,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string `protobuf:"bytes,3,opt,name=etag,proto3" json:"etag,omitempty"`
-	// If true, the issue's comments are deleted with it. Otherwise the request
-	// fails while the issue has any. Its transitions and assignments, its
+	// If true, the issue's comments and links are deleted with it. Otherwise the
+	// request fails while the issue has any. Its transitions and assignments, its
 	// history, always go with it.
 	Force         bool `protobuf:"varint,4,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1434,8 +1434,8 @@ type DeleteIssueRequest_builder struct {
 	AllowMissing bool
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string
-	// If true, the issue's comments are deleted with it. Otherwise the request
-	// fails while the issue has any. Its transitions and assignments, its
+	// If true, the issue's comments and links are deleted with it. Otherwise the
+	// request fails while the issue has any. Its transitions and assignments, its
 	// history, always go with it.
 	Force bool
 }

@@ -74,8 +74,8 @@ message Issue {
   google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // A checksum computed by the server based on the current value of the resource.
-  // Can be sent in update, transition and delete requests to ensure the client
-  // has an up-to-date value before proceeding.
+  // Can be sent in update and delete requests to ensure the client has an
+  // up-to-date value before proceeding.
   string etag = 4;
 
   // The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
@@ -96,8 +96,7 @@ message Issue {
     }
   ];
 
-  // The annotations on this issue: data carried for tools, never filtered on,
-  // e.g. the pull request, the branch or the agent's chat.
+  // The annotations on this issue: data carried for tools, never filtered on.
   map<string, string> annotations = 6 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true,
@@ -140,6 +139,7 @@ message Issue {
   // moved by TransitionIssue.
   IssueState state = 10 [
     (google.api.field_behavior) = OUTPUT_ONLY,
+    (buf.validate.field).enum.defined_only = true,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
       join: {
