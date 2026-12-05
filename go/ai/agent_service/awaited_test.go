@@ -2,6 +2,7 @@ package agent_service
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -516,4 +517,67 @@ func TestAwaited_SubAgentDepthIsCapped(t *testing.T) {
 	require.Zero(t, child.Spec.GetMaxSubAgentDepth())
 	toolResult = callBuiltinTool(t, service, child, launch)
 	require.Equal(t, int32(codes.PermissionDenied), toolResult.GetError().GetCode())
+}
+
+// A granted genui set reaches the model as a discovery tool set, its components still routed; one granted alone is
+// its own tool.
+func TestAwaited_GenuiSetIsDiscovered(t *testing.T) {
+	type genuiTools struct {
+		toolNames         []string
+		discoveryToolName string
+		toolSetName       string
+		discoverableCount int
+		reason            agentpb.AwaitedToolCall_Reason
+		awaitedTool       string
+		awaits            bool
+	}
+	service := newTestService(t)
+	choiceCall := newToolCall("call-1", "Generate_Choice", map[string]any{"question": "Which?"})
+
+	toolbox, err := service.newToolbox(context.Background(), genuiAgent(t, service, "toolSets/genui"))
+	require.NoError(t, err)
+	require.Len(t, toolbox.toolSets, 1)
+	toolSetName, _ := aipb.Annotations.ToolSetName.Get(toolbox.toolSets[0].GetDiscoveryTool())
+	reason, awaitedTool, awaits := toolbox.await(choiceCall)
+	expected := genuiTools{
+		discoveryToolName: genuiDiscoveryToolName,
+		toolSetName:       genuiToolSet,
+		discoverableCount: len(service.genuiComponents.components),
+		reason:            agentpb.AwaitedToolCall_REASON_RESULT,
+		awaitedTool:       "toolSets/genui/tools/Choice",
+		awaits:            true,
+	}
+	require.Equal(t, expected, genuiTools{
+		toolNames:         genuiToolNames(toolbox.tools),
+		discoveryToolName: toolbox.toolSets[0].GetDiscoveryTool().GetName(),
+		toolSetName:       toolSetName,
+		discoverableCount: len(toolbox.toolSets[0].GetTools()),
+		reason:            reason,
+		awaitedTool:       awaitedTool,
+		awaits:            awaits,
+	})
+
+	toolbox, err = service.newToolbox(context.Background(), genuiAgent(t, service, "toolSets/genui/tools/Choice"))
+	require.NoError(t, err)
+	require.Empty(t, toolbox.toolSets)
+	require.Equal(t, []string{"Generate_Choice"}, genuiToolNames(toolbox.tools))
+	choice := findTool(toolbox.tools, "Generate_Choice")
+	require.False(t, aipb.Annotations.DiscoverableTool.Has(choice))
+}
+
+// genuiAgent creates an agent granted one genui tool set or component, which takes no approval.
+func genuiAgent(t *testing.T, service *testReplica, grant string) *agentpb.Agent {
+	t.Helper()
+	return createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{toolGrant(grant)}})
+}
+
+// genuiToolNames returns the names of the genui component tools among tools.
+func genuiToolNames(tools []*aipb.Tool) []string {
+	var names []string
+	for _, tool := range tools {
+		if strings.HasPrefix(tool.GetName(), "Generate_") {
+			names = append(names, tool.GetName())
+		}
+	}
+	return names
 }

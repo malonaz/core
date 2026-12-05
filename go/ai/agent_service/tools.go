@@ -156,7 +156,7 @@ func (s *Service) validateTools(spec *agentpb.AgentSpec) error {
 }
 
 // newToolbox resolves the tools of the agent's turn from its grants: a granted service becomes a tool set its methods
-// are discovered from, the granted genui set each component's tool, a tool granted alone that tool. A tool granted
+// are discovered from, as does the granted genui set, a tool granted alone that tool. A tool granted
 // inside a granted set only refines its approval. Methods' schemas are reflected from the endpoints serving them, and
 // only the methods the owner could call are offered.
 func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbox, error) {
@@ -190,11 +190,14 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 			return nil, err
 		}
 	}
-	addGenuiComponent := func(genuiComponent *genuiComponent) error {
+	// A discoverable component reaches the model through its set's discovery tool, not as a tool of its own.
+	addGenuiComponent := func(genuiComponent *genuiComponent, discoverable bool) error {
 		if err := addToolName(genuiComponent.tool.GetName()); err != nil {
 			return err
 		}
-		toolbox.tools = append(toolbox.tools, genuiComponent.tool)
+		if !discoverable {
+			toolbox.tools = append(toolbox.tools, genuiComponent.tool)
+		}
 		toolbox.toolNameToGenuiComponent[genuiComponent.tool.GetName()] = genuiComponent
 		return nil
 	}
@@ -219,11 +222,19 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 		}
 
 		if toolSetRn.ToolSet == genuiToolSet {
+			// A granted set is discovered, as a service's is; a component granted alone is its own tool.
+			discoverable := toolID == ""
+			if discoverable {
+				if err := addToolName(s.genuiComponents.toolSet.GetDiscoveryTool().GetName()); err != nil {
+					return nil, err
+				}
+				toolbox.toolSets = append(toolbox.toolSets, s.genuiComponents.toolSet)
+			}
 			for _, genuiComponent := range s.genuiComponents.components {
 				if toolID != "" && genuiComponent.resourceName != grant.GetTool() {
 					continue
 				}
-				if err := addGenuiComponent(genuiComponent); err != nil {
+				if err := addGenuiComponent(genuiComponent, discoverable); err != nil {
 					return nil, err
 				}
 			}

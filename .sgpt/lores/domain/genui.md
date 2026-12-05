@@ -6,7 +6,7 @@ labels:
     topic: genui
 ---
 
-genui is the generative-UI protocol shared by agentic chat surfaces. How it works: each genui component is a proto message (malonaz.ai.genui.v1) exposed to the model as its own AI tool via AiEngine.CreateTool, which stamps the ai-engine.malonaz.com/proto-message annotation on the tool and, by inheritance, on every tool call. The server streams tool calls verbatim (including partials, so components render progressively); clients identify a genui tool call from that annotation and parse its arguments into the typed component.
+genui is the generative-UI protocol shared by agentic chat surfaces. How it works: each genui component is a proto message (malonaz.ai.genui.v1) exposed to the model as its own AI tool via AiEngine.CreateTool (an agent granted the whole `toolSets/genui` set discovers them through `Genui_Discover`; one granted alone is declared eagerly), which stamps the ai-engine.malonaz.com/proto-message annotation on the tool and, by inheritance, on every tool call. The server streams tool calls verbatim (including partials, so components render progressively); clients identify a genui tool call from that annotation and parse its arguments into the typed component.
 
 Display components (KeyValueList, Timeline, Chart, Table, ResourceCard, ResourceList, ActionRow) are rendered and acknowledged with 'ok'; input components (Choice, MultiChoice, Confirmation, Form, ResourcePicker, Slider, DateTimePicker) end the agentic turn — the user's answer round-trips as a tool_result carrying the canonical JSON of malonaz.ai.genui.v1.InputResponse.
 
