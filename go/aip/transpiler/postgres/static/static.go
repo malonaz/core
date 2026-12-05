@@ -35,6 +35,7 @@ type TranspilerOption func(*transpilerOptions)
 type transpilerOptions struct {
 	registry   *protoregistry.Files
 	correlated protoreflect.MessageDescriptor
+	alias      string
 }
 
 // WithRegistry provides the file registry resolving resource types, for
@@ -49,6 +50,13 @@ func WithRegistry(registry *protoregistry.Files) TranspilerOption {
 // Only filters can; order_by stays over the resource's own fields.
 func WithCorrelation(descriptor protoreflect.MessageDescriptor) TranspilerOption {
 	return func(o *transpilerOptions) { o.correlated = descriptor }
+}
+
+// WithAlias qualifies the resource's columns by the given alias instead of its
+// table name: a subquery over the table of the row it is correlated with must
+// rename one of the two.
+func WithAlias(alias string) TranspilerOption {
+	return func(o *transpilerOptions) { o.alias = alias }
 }
 
 // NewTranspiler builds a transpiler over the given resource message descriptor.
@@ -66,6 +74,9 @@ func NewTranspiler(descriptor protoreflect.MessageDescriptor, opts ...Transpiler
 		pathToFQN:  map[string]string{},
 	}
 	for node := range tree.FilterableNodes() {
+		if options.alias != "" {
+			node.TableName = options.alias
+		}
 		column := node.Path
 		if node.ColumnName != "" {
 			column = node.ColumnName

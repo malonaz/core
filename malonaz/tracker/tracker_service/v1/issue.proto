@@ -1,0 +1,332 @@
+syntax = "proto3";
+
+package malonaz.tracker.tracker_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/aip/v1/aip.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/tracker/v1/issue.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1";
+
+// Request message for TrackerService.CreateIssue.
+message CreateIssueRequest {
+  option (buf.validate.message).cel = {
+    id: "issue_id_server_allocated"
+    message: "issue_id must not be set: issues are numbered by the server"
+    expression: "!has(this.issue_id)"
+  };
+
+  // The project to file the issue in. Within BatchCreateIssues, empty
+  // inherits the batch's.
+  // Format: organizations/{organization}/projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+
+  // Set by the server to the project's next issue number; must be left empty.
+  string issue_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The issue to create. Its `state` is TODO.
+  malonaz.tracker.v1.Issue issue = 3 [(buf.validate.field).required = true];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the issue it created instead of filing another.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the issue.
+  bool validate_only = 5;
+}
+
+// Request message for TrackerService.BatchCreateIssues.
+message BatchCreateIssuesRequest {
+  // The project to file the issues in. Each request's parent must be empty or
+  // match it.
+  // Format: organizations/{organization}/projects/{project}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+
+  // The issues to create, numbered in request order. At most 100.
+  repeated CreateIssueRequest requests = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 100
+    }
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the issues.
+  bool validate_only = 3;
+}
+
+// Response message for TrackerService.BatchCreateIssues.
+message BatchCreateIssuesResponse {
+  // The issues created, in request order.
+  repeated malonaz.tracker.v1.Issue issues = 1;
+}
+
+// Request message for TrackerService.GetIssue.
+message GetIssueRequest {
+  // The resource name of the issue to retrieve.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+}
+
+// Request message for TrackerService.BatchGetIssues.
+message BatchGetIssuesRequest {
+  // The project owning every requested issue. Optional; `-` or empty accepts
+  // issues of any project, e.g. an issue's `depends_on`.
+  // Format: organizations/{organization}/projects/{project}
+  string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Project"];
+
+  // The resource names of the issues to retrieve, at most 1000.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  repeated string names = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+}
+
+// Response message for TrackerService.BatchGetIssues.
+message BatchGetIssuesResponse {
+  // The issues requested, in request order.
+  repeated malonaz.tracker.v1.Issue issues = 1;
+}
+
+// Request message for TrackerService.ListIssues.
+message ListIssuesRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "create_time",
+      "update_time",
+      "transition_time",
+      "state"
+    ]
+    default: "create_time desc"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The project to list issues of. `-` lists across the organization's
+  // projects: `organizations/{organization}/projects/-`.
+  // Format: organizations/{organization}/projects/{project}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of issues to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListIssues` call.
+  string page_token = 5;
+}
+
+// Response message for TrackerService.ListIssues.
+message ListIssuesResponse {
+  // The issues.
+  repeated malonaz.tracker.v1.Issue issues = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request message for TrackerService.SearchIssues.
+message SearchIssuesRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 50};
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The project to search. `-` searches across the organization's projects.
+  // Format: organizations/{organization}/projects/{project}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+
+  // Free text matched against the issue's number, title and description and
+  // its project's key and name: `edp 42` finds EDP-42. Results are ranked by
+  // relevance.
+  string query = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 256
+  ];
+
+  // An optional filter, ANDed with the query.
+  string filter = 3;
+
+  // The maximum number of issues to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `SearchIssues` call.
+  string page_token = 5;
+
+  // If true, each result comes with the highlighted fragments it matched on.
+  bool include_snippets = 6;
+}
+
+// Response message for TrackerService.SearchIssues.
+message SearchIssuesResponse {
+  // The issues matching the query, most relevant first.
+  repeated malonaz.tracker.v1.Issue issues = 1;
+
+  // The highlighted fragments each issue matched on, index-aligned with `issues`.
+  repeated malonaz.aip.v1.SearchSnippet snippets = 2;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 3;
+}
+
+// Request message for TrackerService.UpdateIssue.
+message UpdateIssueRequest {
+  option (malonaz.codegen.aip.v1.update) = {
+    paths: [
+      "title",
+      "description",
+      "parent_issue",
+      "depends_on",
+      "labels",
+      "annotations"
+    ]
+  };
+  option (buf.validate.message).cel = {
+    id: "issue.name_required"
+    message: "issue.name must be set"
+    expression: "has(this.issue.name)"
+  };
+
+  // The issue to update. Its `etag`, when set, must match the current one.
+  malonaz.tracker.v1.Issue issue = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+
+  // The fields to update. State and assignee are not among them: see
+  // TransitionIssue and AssignIssue.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}
+
+// Request message for TrackerService.TransitionIssue.
+message TransitionIssueRequest {
+  // The resource name of the issue to transition.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+
+  // The state to move the issue to: any state but its current one.
+  malonaz.tracker.v1.IssueState state = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // Who moves the issue: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // The issue's `transition_count` as the caller read it. If set, the
+  // transition fails with ABORTED when another one landed since: the caller
+  // decided on a stale state.
+  optional int64 transition_count = 4 [(buf.validate.field).int64.gte = 1];
+}
+
+// Request message for TrackerService.AssignIssue.
+message AssignIssueRequest {
+  // The resource name of the issue to assign.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+
+  // Who to hand the issue to: a user, or an agent working for one. Empty
+  // unassigns it.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string assignee = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // Who assigns it: a user, or an agent working for one. An agent claiming
+  // an issue names itself twice.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // The issue's `assignment_count` as the caller read it. If set, the
+  // assignment fails with ABORTED when another one landed since: 0 claims the
+  // issue only if it was never assigned.
+  optional int64 assignment_count = 4 [(buf.validate.field).int64.gte = 0];
+}
+
+// Request message for TrackerService.DeleteIssue.
+message DeleteIssueRequest {
+  // The resource name of the issue to delete.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+
+  // If true, and the issue is not found, the request succeeds and does nothing.
+  bool allow_missing = 2;
+
+  // If set, the request only succeeds if the current etag matches this value.
+  string etag = 3;
+
+  // If true, the issue's comments are deleted with it. Otherwise the request
+  // fails while the issue has any. Its transitions and assignments, its
+  // history, always go with it.
+  bool force = 4;
+}

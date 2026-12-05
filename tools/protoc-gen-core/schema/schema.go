@@ -755,11 +755,12 @@ func backReferenceJoinConditions(message *protogen.Message, join *modelpb.Join) 
 }
 
 // descendantQuery is what a descendant join's subquery is transpiled against:
-// the child resource, its table, and a transpiler qualifying by the child's
-// bare table name — the alias it takes inside the correlated subquery.
+// the child resource, its table, and a transpiler qualifying by `inner` — the
+// alias the child's table takes inside the correlated subquery.
 type descendantQuery struct {
 	child      *joinSource
 	table      Table
+	inner      string
 	transpiler *static.Transpiler
 }
 
@@ -777,23 +778,29 @@ func newDescendantQuery(message *protogen.Message, join *modelpb.Join) (*descend
 	if err != nil {
 		return nil, fmt.Errorf("getting model_opts for %s: %w", message.Desc.FullName(), err)
 	}
-	// The subquery correlates on the outer table by bare name: a shared table
-	// would make those references ambiguous.
-	if ownTable := TableOf(ownResource, ownModelOpts); ownTable.Name == childTable.Name {
-		return nil, fmt.Errorf("descendant join on %q shares this resource's table %q", join.GetResourceType(), ownTable.Name)
+	// The subquery correlates on the outer table by bare name, so a join back
+	// onto the same table (sub-issues counted by their parent) renames the inner one.
+	inner := childTable.Name
+	if TableOf(ownResource, ownModelOpts).Name == inner {
+		inner = selfJoinAlias(inner)
 	}
 	// Filters may also address this resource's own row, e.g.
 	// `create_time > this.inventory_time`: the subquery is correlated on it.
-	transpiler, err := static.NewTranspiler(child.message.Desc, static.WithRegistry(filesRegistry), static.WithCorrelation(message.Desc))
+	transpiler, err := static.NewTranspiler(child.message.Desc, static.WithRegistry(filesRegistry), static.WithCorrelation(message.Desc), static.WithAlias(inner))
 	if err != nil {
 		return nil, fmt.Errorf("building transpiler for %q: %w", join.GetResourceType(), err)
 	}
-	return &descendantQuery{child: child, table: childTable, transpiler: transpiler}, nil
+	return &descendantQuery{child: child, table: childTable, inner: inner, transpiler: transpiler}, nil
+}
+
+// selfJoinAlias names a table inside a subquery correlated with a row of that same table.
+func selfJoinAlias(table string) string {
+	return "joined_" + table
 }
 
 // buildJoinQuery transpiles a query join's filter and order_by against the
 // child resource, and composes the child's name expression, all qualified by
-// the child's own bare table name — the alias it takes inside the lateral.
+// the alias the child's table takes inside the lateral.
 func buildJoinQuery(message *protogen.Message, join *modelpb.Join) (*JoinQuery, error) {
 	if join.GetQuery().GetOrderBy() == "" {
 		return nil, fmt.Errorf("query join on %q must declare an order_by", join.GetResourceType())
@@ -820,17 +827,17 @@ func buildJoinQuery(message *protogen.Message, join *modelpb.Join) (*JoinQuery, 
 		return nil, err
 	}
 	return &JoinQuery{
-		Inner:    descendant.table.Name,
+		Inner:    descendant.inner,
 		Filter:   filter,
 		OrderBy:  orderBy,
-		NameExpr: resourceNameExpr(childPattern, childBindings, descendant.table.Name),
-		TieBreak: descendant.table.Name + "." + childBindings[len(childBindings)-1].Column,
+		NameExpr: resourceNameExpr(childPattern, childBindings, descendant.inner),
+		TieBreak: descendant.inner + "." + childBindings[len(childBindings)-1].Column,
 	}, nil
 }
 
 // buildJoinAggregate transpiles an aggregate join's filter against the child
 // resource and composes the aggregate expression over its column, both
-// qualified by the child's bare table name.
+// qualified by the alias the child's table takes inside the subquery.
 func buildJoinAggregate(message *protogen.Message, join *modelpb.Join) (*JoinAggregate, error) {
 	descendant, err := newDescendantQuery(message, join)
 	if err != nil {
@@ -847,9 +854,9 @@ func buildJoinAggregate(message *protogen.Message, join *modelpb.Join) (*JoinAgg
 		if err != nil {
 			return nil, err
 		}
-		expr = aggregateFunctions[aggregate.GetFunction()] + "(" + descendant.table.Name + "." + column + ")"
+		expr = aggregateFunctions[aggregate.GetFunction()] + "(" + descendant.inner + "." + column + ")"
 	}
-	return &JoinAggregate{Inner: descendant.table.Name, Expr: expr, Filter: filter}, nil
+	return &JoinAggregate{Inner: descendant.inner, Expr: expr, Filter: filter}, nil
 }
 
 // resourceNameExpr composes the SQL expression reconstructing a resource's

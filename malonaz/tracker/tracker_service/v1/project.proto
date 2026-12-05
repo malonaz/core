@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package malonaz.tracker.tracker_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/tracker/v1/project.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1";
+
+// Request message for TrackerService.CreateProject.
+message CreateProjectRequest {
+  // The organization the project belongs to.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Organization"
+  ];
+
+  // The project's key, which prefixes its issues: `edp` numbers them EDP-1,
+  // EDP-2, ... 2-10 characters, a lowercase letter then lowercase letters or
+  // digits. Never changes.
+  string project_id = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9]{1,9}$"
+  ];
+
+  // The project to create.
+  malonaz.tracker.v1.Project project = 3 [(buf.validate.field).required = true];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the project it created instead of failing.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the project.
+  bool validate_only = 5;
+}
+
+// Request message for TrackerService.GetProject.
+message GetProjectRequest {
+  // The resource name of the project to retrieve.
+  // Format: organizations/{organization}/projects/{project}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+}
+
+// Request message for TrackerService.BatchGetProjects.
+message BatchGetProjectsRequest {
+  // The organization owning every requested project. Optional; when set,
+  // every name must be a direct child of it.
+  // Format: organizations/{organization}
+  string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Organization"];
+
+  // The resource names of the projects to retrieve, at most 1000.
+  // Format: organizations/{organization}/projects/{project}
+  repeated string names = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+}
+
+// Response message for TrackerService.BatchGetProjects.
+message BatchGetProjectsResponse {
+  // The projects requested, in request order.
+  repeated malonaz.tracker.v1.Project projects = 1;
+}
+
+// Request message for TrackerService.ListProjects.
+message ListProjectsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "create_time",
+      "update_time",
+      "display_name"
+    ]
+    default: "display_name"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The organization to list projects of.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Organization"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of projects to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListProjects` call.
+  string page_token = 5;
+}
+
+// Response message for TrackerService.ListProjects.
+message ListProjectsResponse {
+  // The projects.
+  repeated malonaz.tracker.v1.Project projects = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request message for TrackerService.UpdateProject.
+message UpdateProjectRequest {
+  option (malonaz.codegen.aip.v1.update) = {
+    paths: [
+      "display_name",
+      "description",
+      "labels",
+      "annotations"
+    ]
+  };
+  option (buf.validate.message).cel = {
+    id: "project.name_required"
+    message: "project.name must be set"
+    expression: "has(this.project.name)"
+  };
+
+  // The project to update. Its `etag`, when set, must match the current one.
+  malonaz.tracker.v1.Project project = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}
+
+// Request message for TrackerService.DeleteProject.
+message DeleteProjectRequest {
+  // The resource name of the project to delete.
+  // Format: organizations/{organization}/projects/{project}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Project"
+  ];
+
+  // If true, and the project is not found, the request succeeds and does nothing.
+  bool allow_missing = 2;
+
+  // If set, the request only succeeds if the current etag matches this value.
+  string etag = 3;
+
+  // If true, the project's issues and their comments are deleted with it.
+  // Otherwise the request fails while the project has any.
+  bool force = 4;
+}

@@ -1,0 +1,28 @@
+go_library(
+    name = "v1",
+    srcs = [
+        "assignment.pb.go",
+        "comment.pb.go",
+        "issue.pb.go",
+        "project.pb.go",
+        "tracker_service.pb.go",
+        "tracker_service_grpc.pb.go",
+        "transition.pb.go",
+    ],
+    visibility = ["//..."],
+    deps = [
+        "//malonaz/aip/v1",
+        "//malonaz/codegen/aip/v1",
+        "//malonaz/codegen/nats/v1",
+        "//malonaz/tracker/v1",
+        "//third_party/go:google.golang.org__grpc",
+        "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__grpc__status",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/go:google.golang.org__protobuf__runtime__protoimpl",
+        "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
+        "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
+        "//third_party/proto:google__api__annotations",
+        "//third_party/proto:validate",
+    ],
+)
