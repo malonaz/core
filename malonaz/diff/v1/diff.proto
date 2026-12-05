@@ -1,0 +1,349 @@
+syntax = "proto3";
+
+package malonaz.diff.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+import "malonaz/diff/v1/review.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/v1";
+option (google.api.resource_definition) = {
+  type: "diff.malonaz.com/Organization"
+  pattern: "organizations/{organization}"
+  singular: "organization"
+  plural: "organizations"
+};
+
+// A Diff is a reviewable code change tracked across numbered pushed
+// [Revision][malonaz.diff.v1.Revision]s, with inline
+// [Comment][malonaz.diff.v1.Comment]s and [Review][malonaz.diff.v1.Review]
+// verdicts.
+message Diff {
+  option (google.api.resource) = {
+    type: "diff.malonaz.com/Diff"
+    pattern: "organizations/{organization}/diffs/{diff}"
+    singular: "diff"
+    plural: "diffs"
+  };
+  option (malonaz.codegen.nats.v1.event) = {
+    stream: "malonaz.diff.v1.diff"
+    outbox: true
+    resource_segments: ["organization"]
+    created: {subject: "created"}
+    updated: {subject: "updated"}
+    deleted: {subject: "deleted"}
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "diff"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "de162b05-007d-4481-9487-36a017d2aa7c";
+  option (malonaz.codegen.aip.v1.search) = {
+    fields: [
+      {
+        id: true
+        weight: WEIGHT_A
+      },
+      {
+        path: "title"
+        weight: WEIGHT_A
+      },
+      {
+        path: "branch"
+        weight: WEIGHT_B
+      },
+      {
+        path: "repository"
+        weight: WEIGHT_B
+      },
+      {
+        path: "description"
+        weight: WEIGHT_C
+      }
+    ]
+  };
+
+  // The resource name of the diff.
+  // Format: organizations/{organization}/diffs/{diff}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The creation timestamp of the diff.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The last update timestamp of the diff.
+  google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A checksum computed by the server based on the current value of the resource.
+  // Can be sent in update and delete requests to ensure the client has an
+  // up-to-date value before proceeding.
+  string etag = 4;
+
+  // The labels on this diff: short values to filter by.
+  map<string, string> labels = 5 [
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {
+          max_len: 63
+          pattern: "^[a-z0-9_\\-\\p{L}]*$"
+        }
+      }
+    }
+  ];
+
+  // The annotations on this diff: data carried for tools, never filtered on.
+  map<string, string> annotations = 6 [
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {max_len: 4096}
+      }
+    }
+  ];
+
+  // Short one-line title of the change.
+  string title = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+
+  // Context and summary in Markdown.
+  string description = 8 [(buf.validate.field).string.max_len = 65536];
+
+  // Repository identifier, e.g. `shogun-hearth/onikisu`.
+  string repository = 9 [(buf.validate.field).string.max_len = 256];
+
+  // Branch name carrying the change, e.g. `diffs-2-core-diff-service`.
+  string branch = 10 [(buf.validate.field).string.max_len = 256];
+
+  // Target base ref, e.g. `origin/master`.
+  string base_ref = 11 [(buf.validate.field).string.max_len = 256];
+
+  // Lifecycle state. Defaults to DIFF_STATE_OPEN on creation; updatable via UpdateDiff.
+  DiffState state = 12 [(buf.validate.field).enum.defined_only = true];
+
+  // Who created the diff: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string creator = 13 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // Latest pushed revision, ordered by number descending.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string latest_revision = 14 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        field: "name"
+        query: {order_by: "number desc"}
+      }
+    }
+  ];
+
+  // Number of `latest_revision` (1, 2, 3...).
+  int32 latest_revision_number = 15 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "number"
+      }
+    }
+  ];
+
+  // Number of changed files in `latest_revision`.
+  int32 file_count = 16 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "file_count"
+      }
+    }
+  ];
+
+  // Number of added lines in `latest_revision`.
+  int32 additions = 17 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "additions"
+      }
+    }
+  ];
+
+  // Number of deleted lines in `latest_revision`.
+  int32 deletions = 18 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "deletions"
+      }
+    }
+  ];
+
+  // Total number of pushed revisions.
+  int64 revision_count = 19 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
+
+  // Latest submitted review verdict.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  string latest_review = 20 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Review",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        field: "name"
+        query: {order_by: "create_time desc"}
+      }
+    }
+  ];
+
+  // Verdict of `latest_review`.
+  ReviewVerdict latest_verdict = 21 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (buf.validate.field).enum.defined_only = true,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        reference: "latest_review"
+        field: "verdict"
+      }
+    }
+  ];
+
+  // The revision `latest_review` evaluated; compare against `latest_revision` to detect stale verdicts.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string latest_review_revision = 22 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        reference: "latest_review"
+        field: "revision"
+      }
+    }
+  ];
+
+  // Number of unresolved root comment threads.
+  int64 open_comment_count = 23 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = COMMENT_STATE_OPEN AND parent_comment = \"\""
+        }
+      }
+    }
+  ];
+
+  // Number of pending drafted comments awaiting accept, edit, or deletion.
+  int64 draft_comment_count = 24 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = COMMENT_STATE_DRAFT"
+        }
+      }
+    }
+  ];
+
+  // Total number of comments on this diff.
+  int64 comment_count = 25 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
+
+  // External URL linked to this diff, e.g. a GitHub pull request URL.
+  string external_url = 26 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      uri: true
+      max_len: 2048
+    }
+  ];
+
+  // When `latest_revision` was pushed.
+  google.protobuf.Timestamp latest_revision_time = 27 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "create_time"
+      }
+    }
+  ];
+}
+
+// Lifecycle state of a [Diff][malonaz.diff.v1.Diff].
+enum DiffState {
+  // Used to detect an unset field.
+  DIFF_STATE_UNSPECIFIED = 0;
+
+  // Active and accepting revisions, comments, and reviews.
+  DIFF_STATE_OPEN = 1;
+
+  // Finished (merged or abandoned). Can be reopened via UpdateDiff.
+  DIFF_STATE_CLOSED = 2;
+}

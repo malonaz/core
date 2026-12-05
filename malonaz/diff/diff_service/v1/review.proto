@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package malonaz.diff.diff_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/diff/v1/review.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
+
+// Request message for DiffService.CreateReview.
+message CreateReviewRequest {
+  option (buf.validate.message).cel = {
+    id: "review_id_server_allocated"
+    message: "review_id must not be set: reviews are numbered by the server"
+    expression: "!has(this.review_id)"
+  };
+
+  // The diff to submit the review on.
+  // Format: organizations/{organization}/diffs/{diff}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // Set by the server to the diff's next review number; must be left empty.
+  string review_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The review to create.
+  malonaz.diff.v1.Review review = 3 [(buf.validate.field).required = true];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the review it created instead of creating another.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the review.
+  bool validate_only = 5;
+}
+
+// Request message for DiffService.GetReview.
+message GetReviewRequest {
+  // The resource name of the review to retrieve.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Review"
+  ];
+}
+
+// Request message for DiffService.BatchGetReviews.
+message BatchGetReviewsRequest {
+  // The diff owning every requested review. Optional; `-` or empty accepts reviews of any diff.
+  // Format: organizations/{organization}/diffs/{diff}
+  string parent = 1 [(google.api.resource_reference).type = "diff.malonaz.com/Diff"];
+
+  // The resource names of the reviews to retrieve, at most 1000.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  repeated string names = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "diff.malonaz.com/Review"
+  ];
+}
+
+// Response message for DiffService.BatchGetReviews.
+message BatchGetReviewsResponse {
+  // The reviews requested, in request order.
+  repeated malonaz.diff.v1.Review reviews = 1;
+}
+
+// Request message for DiffService.ListReviews.
+message ListReviewsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: ["create_time"]
+    default: "create_time"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The diff to list reviews of. `-` lists across the organization's diffs.
+  // Format: organizations/{organization}/diffs/{diff}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of reviews to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListReviews` call.
+  string page_token = 5;
+}
+
+// Response message for DiffService.ListReviews.
+message ListReviewsResponse {
+  // The reviews.
+  repeated malonaz.diff.v1.Review reviews = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}

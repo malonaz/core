@@ -1,0 +1,235 @@
+syntax = "proto3";
+
+package malonaz.diff.diff_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/aip/v1/aip.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/diff/v1/diff.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
+
+// Request message for DiffService.CreateDiff.
+message CreateDiffRequest {
+  // The organization to create the diff in.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Organization"
+  ];
+
+  // The ID to use for the diff, which becomes the final component of its name.
+  // Generated when empty.
+  string diff_id = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    }
+  ];
+
+  // The diff to create. `state` defaults to DIFF_STATE_OPEN when unspecified.
+  malonaz.diff.v1.Diff diff = 3 [(buf.validate.field).required = true];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the diff it created instead of creating another.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the diff.
+  bool validate_only = 5;
+}
+
+// Request message for DiffService.GetDiff.
+message GetDiffRequest {
+  // The resource name of the diff to retrieve.
+  // Format: organizations/{organization}/diffs/{diff}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+}
+
+// Request message for DiffService.BatchGetDiffs.
+message BatchGetDiffsRequest {
+  // The organization owning every requested diff. Optional; `-` or empty accepts diffs of any organization.
+  // Format: organizations/{organization}
+  string parent = 1 [(google.api.resource_reference).type = "diff.malonaz.com/Organization"];
+
+  // The resource names of the diffs to retrieve, at most 1000.
+  // Format: organizations/{organization}/diffs/{diff}
+  repeated string names = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+}
+
+// Response message for DiffService.BatchGetDiffs.
+message BatchGetDiffsResponse {
+  // The diffs requested, in request order.
+  repeated malonaz.diff.v1.Diff diffs = 1;
+}
+
+// Request message for DiffService.ListDiffs.
+message ListDiffsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "create_time",
+      "update_time",
+      "latest_revision_time",
+      "latest_revision_number",
+      "state",
+      "latest_verdict"
+    ]
+    default: "create_time desc"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The organization to list diffs of.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Organization"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of diffs to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListDiffs` call.
+  string page_token = 5;
+}
+
+// Response message for DiffService.ListDiffs.
+message ListDiffsResponse {
+  // The diffs.
+  repeated malonaz.diff.v1.Diff diffs = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request message for DiffService.SearchDiffs.
+message SearchDiffsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 50};
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The organization to search.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Organization"
+  ];
+
+  // Free text matched against the diff's id, title, branch, repository, and description.
+  string query = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 256
+  ];
+
+  // An optional filter, ANDed with the query.
+  string filter = 3;
+
+  // The maximum number of diffs to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `SearchDiffs` call.
+  string page_token = 5;
+
+  // If true, each result comes with the highlighted fragments it matched on.
+  bool include_snippets = 6;
+}
+
+// Response message for DiffService.SearchDiffs.
+message SearchDiffsResponse {
+  // The diffs matching the query, most relevant first.
+  repeated malonaz.diff.v1.Diff diffs = 1;
+
+  // The highlighted fragments each diff matched on, index-aligned with `diffs`.
+  repeated malonaz.aip.v1.SearchSnippet snippets = 2;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 3;
+}
+
+// Request message for DiffService.UpdateDiff.
+message UpdateDiffRequest {
+  option (malonaz.codegen.aip.v1.update) = {
+    paths: [
+      "title",
+      "description",
+      "repository",
+      "branch",
+      "base_ref",
+      "state",
+      "external_url",
+      "labels",
+      "annotations"
+    ]
+  };
+  option (buf.validate.message).cel = {
+    id: "diff.name_required"
+    message: "diff.name must be set"
+    expression: "has(this.diff.name)"
+  };
+
+  // The diff to update. Its `etag`, when set, must match the current one.
+  malonaz.diff.v1.Diff diff = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}
+
+// Request message for DiffService.DeleteDiff.
+message DeleteDiffRequest {
+  // The resource name of the diff to delete.
+  // Format: organizations/{organization}/diffs/{diff}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // If true, and the diff is not found, the request succeeds and does nothing.
+  bool allow_missing = 2;
+
+  // If set, the request only succeeds if the current etag matches this value.
+  string etag = 3;
+
+  // If true, the diff's comments and reviews are deleted with it. Otherwise the
+  // request fails while any exist. Revisions, patches, and checks always cascade.
+  bool force = 4;
+}
