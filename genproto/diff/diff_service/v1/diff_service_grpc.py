@@ -58,7 +58,7 @@ class DiffServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def CreateRevision(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.CreateRevisionRequest, malonaz.diff.v1.revision_pb2.Revision]') -> None:
+    async def PushRevision(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.PushRevisionRequest, malonaz.diff.v1.revision_pb2.Revision]') -> None:
         pass
 
     @abc.abstractmethod
@@ -74,7 +74,7 @@ class DiffServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def GetRevisionPatch(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchRequest, malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchResponse]') -> None:
+    async def FetchRevisionPatch(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest, malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -193,10 +193,10 @@ class DiffServiceBase(abc.ABC):
                 malonaz.diff.diff_service.v1.diff_pb2.DeleteDiffRequest,
                 google.protobuf.empty_pb2.Empty,
             ),
-            '/malonaz.diff.diff_service.v1.DiffService/CreateRevision': grpclib.const.Handler(
-                self.CreateRevision,
+            '/malonaz.diff.diff_service.v1.DiffService/PushRevision': grpclib.const.Handler(
+                self.PushRevision,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.revision_pb2.CreateRevisionRequest,
+                malonaz.diff.diff_service.v1.revision_pb2.PushRevisionRequest,
                 malonaz.diff.v1.revision_pb2.Revision,
             ),
             '/malonaz.diff.diff_service.v1.DiffService/GetRevision': grpclib.const.Handler(
@@ -217,11 +217,11 @@ class DiffServiceBase(abc.ABC):
                 malonaz.diff.diff_service.v1.revision_pb2.ListRevisionsRequest,
                 malonaz.diff.diff_service.v1.revision_pb2.ListRevisionsResponse,
             ),
-            '/malonaz.diff.diff_service.v1.DiffService/GetRevisionPatch': grpclib.const.Handler(
-                self.GetRevisionPatch,
+            '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch': grpclib.const.Handler(
+                self.FetchRevisionPatch,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchRequest,
-                malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchResponse,
+                malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
+                malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
             ),
             '/malonaz.diff.diff_service.v1.DiffService/CreateComment': grpclib.const.Handler(
                 self.CreateComment,
@@ -379,10 +379,10 @@ class DiffServiceStub:
             malonaz.diff.diff_service.v1.diff_pb2.DeleteDiffRequest,
             google.protobuf.empty_pb2.Empty,
         )
-        self.CreateRevision = grpclib.client.UnaryUnaryMethod(
+        self.PushRevision = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.diff.diff_service.v1.DiffService/CreateRevision',
-            malonaz.diff.diff_service.v1.revision_pb2.CreateRevisionRequest,
+            '/malonaz.diff.diff_service.v1.DiffService/PushRevision',
+            malonaz.diff.diff_service.v1.revision_pb2.PushRevisionRequest,
             malonaz.diff.v1.revision_pb2.Revision,
         )
         self.GetRevision = grpclib.client.UnaryUnaryMethod(
@@ -403,11 +403,11 @@ class DiffServiceStub:
             malonaz.diff.diff_service.v1.revision_pb2.ListRevisionsRequest,
             malonaz.diff.diff_service.v1.revision_pb2.ListRevisionsResponse,
         )
-        self.GetRevisionPatch = grpclib.client.UnaryUnaryMethod(
+        self.FetchRevisionPatch = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.diff.diff_service.v1.DiffService/GetRevisionPatch',
-            malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchRequest,
-            malonaz.diff.diff_service.v1.revision_pb2.GetRevisionPatchResponse,
+            '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch',
+            malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
+            malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
         )
         self.CreateComment = grpclib.client.UnaryUnaryMethod(
             channel,

@@ -20,33 +20,34 @@ var ErrDiffHasChildren = errors.New("diff has child resources")
 var ErrDiffETagChanged = errors.New("diff etag changed")
 
 type Diff struct {
-	OrganizationID       string    `db:"organization_id" schema:"diff" table:"diff"`
-	DiffID               string    `db:"diff_id" schema:"diff" table:"diff"`
-	CreateTime           time.Time `db:"create_time" schema:"diff" table:"diff"`
-	UpdateTime           time.Time `db:"update_time" schema:"diff" table:"diff"`
-	Etag                 string    `db:"etag" schema:"diff" table:"diff"`
-	Labels               []byte    `db:"labels" schema:"diff" table:"diff"`
-	Annotations          []byte    `db:"annotations" schema:"diff" table:"diff"`
-	Title                string    `db:"title" schema:"diff" table:"diff"`
-	Description          string    `db:"description" schema:"diff" table:"diff"`
-	Repository           string    `db:"repository" schema:"diff" table:"diff"`
-	Branch               string    `db:"branch" schema:"diff" table:"diff"`
-	BaseRef              string    `db:"base_ref" schema:"diff" table:"diff"`
-	State                int16     `db:"state" schema:"diff" table:"diff"`
-	Creator              string    `db:"creator" schema:"diff" table:"diff"`
-	LatestRevision       *string   `db:"latest_revision" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"name"`
-	LatestRevisionNumber *int32    `db:"latest_revision_number" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"number"`
-	FileCount            *int32    `db:"file_count" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"file_count"`
-	Additions            *int32    `db:"additions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"additions"`
-	Deletions            *int32    `db:"deletions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"deletions"`
-	RevisionCount        *int64    `db:"revision_count" external:"true" join_schema:"diff" join_table:"revision_count" join_column:"value"`
-	LatestReview         *string   `db:"latest_review" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"name"`
-	LatestVerdict        *int16    `db:"latest_verdict" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"verdict"`
-	LatestReviewRevision *string   `db:"latest_review_revision" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"revision"`
-	OpenCommentCount     *int64    `db:"open_comment_count" external:"true" join_schema:"diff" join_table:"open_comment_count" join_column:"value"`
-	DraftCommentCount    *int64    `db:"draft_comment_count" external:"true" join_schema:"diff" join_table:"draft_comment_count" join_column:"value"`
-	CommentCount         *int64    `db:"comment_count" external:"true" join_schema:"diff" join_table:"comment_count" join_column:"value"`
-	ExternalUrl          string    `db:"external_url" schema:"diff" table:"diff"`
+	OrganizationID       string     `db:"organization_id" schema:"diff" table:"diff"`
+	DiffID               string     `db:"diff_id" schema:"diff" table:"diff"`
+	CreateTime           time.Time  `db:"create_time" schema:"diff" table:"diff"`
+	UpdateTime           time.Time  `db:"update_time" schema:"diff" table:"diff"`
+	Etag                 string     `db:"etag" schema:"diff" table:"diff"`
+	Labels               []byte     `db:"labels" schema:"diff" table:"diff"`
+	Annotations          []byte     `db:"annotations" schema:"diff" table:"diff"`
+	Title                string     `db:"title" schema:"diff" table:"diff"`
+	Description          string     `db:"description" schema:"diff" table:"diff"`
+	Repository           string     `db:"repository" schema:"diff" table:"diff"`
+	Branch               string     `db:"branch" schema:"diff" table:"diff"`
+	BaseRef              string     `db:"base_ref" schema:"diff" table:"diff"`
+	State                int16      `db:"state" schema:"diff" table:"diff"`
+	Creator              string     `db:"creator" schema:"diff" table:"diff"`
+	LatestRevision       *string    `db:"latest_revision" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"name"`
+	LatestRevisionNumber *int32     `db:"latest_revision_number" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"number"`
+	FileCount            *int32     `db:"file_count" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"file_count"`
+	Additions            *int32     `db:"additions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"additions"`
+	Deletions            *int32     `db:"deletions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"deletions"`
+	RevisionCount        *int64     `db:"revision_count" external:"true" join_schema:"diff" join_table:"revision_count" join_column:"value"`
+	LatestReview         *string    `db:"latest_review" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"name"`
+	LatestVerdict        *int16     `db:"latest_verdict" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"verdict"`
+	LatestReviewRevision *string    `db:"latest_review_revision" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"revision"`
+	OpenCommentCount     *int64     `db:"open_comment_count" external:"true" join_schema:"diff" join_table:"open_comment_count" join_column:"value"`
+	DraftCommentCount    *int64     `db:"draft_comment_count" external:"true" join_schema:"diff" join_table:"draft_comment_count" join_column:"value"`
+	CommentCount         *int64     `db:"comment_count" external:"true" join_schema:"diff" join_table:"comment_count" join_column:"value"`
+	ExternalUrl          string     `db:"external_url" schema:"diff" table:"diff"`
+	LatestRevisionTime   *time.Time `db:"latest_revision_time" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"create_time"`
 }
 
 func DiffFromPb(m *v1.Diff) (*Diff, error) {
@@ -130,6 +131,14 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 	if m.CommentCount != 0 {
 		CommentCount = &m.CommentCount
 	}
+	var LatestRevisionTime *time.Time
+	if m.LatestRevisionTime != nil {
+		if err := m.LatestRevisionTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating latest_revision_time: %w", err)
+		}
+		t := m.LatestRevisionTime.AsTime()
+		LatestRevisionTime = &t
+	}
 	return &Diff{
 		OrganizationID:       OrganizationID,
 		DiffID:               DiffID,
@@ -158,6 +167,7 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 		DraftCommentCount:    DraftCommentCount,
 		CommentCount:         CommentCount,
 		ExternalUrl:          m.ExternalUrl,
+		LatestRevisionTime:   LatestRevisionTime,
 	}, nil
 }
 
@@ -234,6 +244,13 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 	if m.CommentCount != nil {
 		CommentCount = *m.CommentCount
 	}
+	var LatestRevisionTime *timestamppb.Timestamp
+	if m.LatestRevisionTime != nil {
+		LatestRevisionTime = timestamppb.New(*m.LatestRevisionTime)
+		if err := LatestRevisionTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating latest_revision_time: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/diffs/{diff}", m.OrganizationID, m.DiffID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -265,6 +282,7 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 		DraftCommentCount:    DraftCommentCount,
 		CommentCount:         CommentCount,
 		ExternalUrl:          m.ExternalUrl,
+		LatestRevisionTime:   LatestRevisionTime,
 	}, nil
 }
 

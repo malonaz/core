@@ -31,70 +31,70 @@ var File_malonaz_diff_diff_service_v1_diff_service_proto protoreflect.FileDescri
 
 const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\n" +
-	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a*malonaz/diff/diff_service/v1/comment.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a)malonaz/diff/diff_service/v1/review.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1dmalonaz/diff/v1/comment.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1cmalonaz/diff/v1/review.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xdc1\n" +
+	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a*malonaz/diff/diff_service/v1/comment.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a)malonaz/diff/diff_service/v1/review.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1dmalonaz/diff/v1/comment.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1cmalonaz/diff/v1/review.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xba2\n" +
 	"\vDiffService\x12\xaf\x01\n" +
 	"\n" +
 	"CreateDiff\x12/.malonaz.diff.diff_service.v1.CreateDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"Y\xdaA\vparent,diff´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02*:\x04diff\"\"/v1/{parent=organizations/*}/diffs\x12\x9c\x01\n" +
-	"\aGetDiff\x12,.malonaz.diff.diff_service.v1.GetDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"L\xdaA\x04name´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$\x12\"/v1/{name=organizations/*/diffs/*}\x12\xd7\x01\n" +
-	"\rBatchGetDiffs\x122.malonaz.diff.diff_service.v1.BatchGetDiffsRequest\x1a3.malonaz.diff.diff_service.v1.BatchGetDiffsResponse\"]\xdaA\fparent,names´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02-\x12+/v1/{parent=organizations/*}/diffs:batchGet\x12\xbc\x01\n" +
-	"\tListDiffs\x12..malonaz.diff.diff_service.v1.ListDiffsRequest\x1a/.malonaz.diff.diff_service.v1.ListDiffsResponse\"N\xdaA\x06parent´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$\x12\"/v1/{parent=organizations/*}/diffs\x12\xcf\x01\n" +
-	"\vSearchDiffs\x120.malonaz.diff.diff_service.v1.SearchDiffsRequest\x1a1.malonaz.diff.diff_service.v1.SearchDiffsResponse\"[\xdaA\fparent,query´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02+\x12)/v1/{parent=organizations/*}/diffs:search\x12\xb9\x01\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02*:\x04diff\"\"/v1/{parent=organizations/*}/diffs\x12\x9f\x01\n" +
+	"\aGetDiff\x12,.malonaz.diff.diff_service.v1.GetDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"O\xdaA\x04name´-\x17\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$\x12\"/v1/{name=organizations/*/diffs/*}\x90\x02\x01\x12\xda\x01\n" +
+	"\rBatchGetDiffs\x122.malonaz.diff.diff_service.v1.BatchGetDiffsRequest\x1a3.malonaz.diff.diff_service.v1.BatchGetDiffsResponse\"`\xdaA\fparent,names´-\x17\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02-\x12+/v1/{parent=organizations/*}/diffs:batchGet\x90\x02\x01\x12\xbf\x01\n" +
+	"\tListDiffs\x12..malonaz.diff.diff_service.v1.ListDiffsRequest\x1a/.malonaz.diff.diff_service.v1.ListDiffsResponse\"Q\xdaA\x06parent´-\x17\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$\x12\"/v1/{parent=organizations/*}/diffs\x90\x02\x01\x12\xd2\x01\n" +
+	"\vSearchDiffs\x120.malonaz.diff.diff_service.v1.SearchDiffsRequest\x1a1.malonaz.diff.diff_service.v1.SearchDiffsResponse\"^\xdaA\fparent,query´-\x17\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02+\x12)/v1/{parent=organizations/*}/diffs:search\x90\x02\x01\x12\xb9\x01\n" +
 	"\n" +
 	"UpdateDiff\x12/.malonaz.diff.diff_service.v1.UpdateDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"c\xdaA\x10diff,update_mask´-\x17\n" +
 	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02/:\x04diff2'/v1/{diff.name=organizations/*/diffs/*}\x12\xa3\x01\n" +
 	"\n" +
 	"DeleteDiff\x12/.malonaz.diff.diff_service.v1.DeleteDiffRequest\x1a\x16.google.protobuf.Empty\"L\xdaA\x04name´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$*\"/v1/{name=organizations/*/diffs/*}\x12\xb3\x01\n" +
-	"\x0eCreateRevision\x123.malonaz.diff.diff_service.v1.CreateRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"Q\xdaA\x15parent,revision,patch\x82\xd3\xe4\x93\x023:\x01*\"./v1/{parent=organizations/*/diffs/*}/revisions\x12\xb8\x01\n" +
-	"\vGetRevision\x120.malonaz.diff.diff_service.v1.GetRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"\\\xdaA\x04name´-\x1b\n" +
-	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{name=organizations/*/diffs/*/revisions/*}\x12\xf3\x01\n" +
-	"\x11BatchGetRevisions\x126.malonaz.diff.diff_service.v1.BatchGetRevisionsRequest\x1a7.malonaz.diff.diff_service.v1.BatchGetRevisionsResponse\"m\xdaA\fparent,names´-\x1b\n" +
-	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/diffs/*}/revisions:batchGet\x12\xd8\x01\n" +
-	"\rListRevisions\x122.malonaz.diff.diff_service.v1.ListRevisionsRequest\x1a3.malonaz.diff.diff_service.v1.ListRevisionsResponse\"^\xdaA\x06parent´-\x1b\n" +
-	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{parent=organizations/*/diffs/*}/revisions\x12\xcc\x01\n" +
-	"\x10GetRevisionPatch\x125.malonaz.diff.diff_service.v1.GetRevisionPatchRequest\x1a6.malonaz.diff.diff_service.v1.GetRevisionPatchResponse\"I\xdaA\x04name\x82\xd3\xe4\x93\x029\x127/v1/{name=organizations/*/diffs/*/revisions/*}:getPatch\x90\x02\x01\x12\xcc\x01\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$*\"/v1/{name=organizations/*/diffs/*}\x12\xb4\x01\n" +
+	"\fPushRevision\x121.malonaz.diff.diff_service.v1.PushRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"V\xdaA\x15parent,revision,patch\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{parent=organizations/*/diffs/*}/revisions:push\x12\xbb\x01\n" +
+	"\vGetRevision\x120.malonaz.diff.diff_service.v1.GetRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"_\xdaA\x04name´-\x1b\n" +
+	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{name=organizations/*/diffs/*/revisions/*}\x90\x02\x01\x12\xf6\x01\n" +
+	"\x11BatchGetRevisions\x126.malonaz.diff.diff_service.v1.BatchGetRevisionsRequest\x1a7.malonaz.diff.diff_service.v1.BatchGetRevisionsResponse\"p\xdaA\fparent,names´-\x1b\n" +
+	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/diffs/*}/revisions:batchGet\x90\x02\x01\x12\xdb\x01\n" +
+	"\rListRevisions\x122.malonaz.diff.diff_service.v1.ListRevisionsRequest\x1a3.malonaz.diff.diff_service.v1.ListRevisionsResponse\"a\xdaA\x06parent´-\x1b\n" +
+	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{parent=organizations/*/diffs/*}/revisions\x90\x02\x01\x12\xd4\x01\n" +
+	"\x12FetchRevisionPatch\x127.malonaz.diff.diff_service.v1.FetchRevisionPatchRequest\x1a8.malonaz.diff.diff_service.v1.FetchRevisionPatchResponse\"K\xdaA\x04name\x82\xd3\xe4\x93\x02;\x129/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch\x90\x02\x01\x12\xcc\x01\n" +
 	"\rCreateComment\x122.malonaz.diff.diff_service.v1.CreateCommentRequest\x1a\x18.malonaz.diff.v1.Comment\"m\xdaA\x0eparent,comment´-\x1a\n" +
 	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x028:\acomment\"-/v1/{parent=organizations/*/diffs/*}/comments\x12\x80\x02\n" +
 	"\x13BatchCreateComments\x128.malonaz.diff.diff_service.v1.BatchCreateCommentsRequest\x1a9.malonaz.diff.diff_service.v1.BatchCreateCommentsResponse\"t\xdaA\x0fparent,requests´-\x1a\n" +
-	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02>:\x01*\"9/v1/{parent=organizations/*/diffs/*}/comments:batchCreate\x12\xb3\x01\n" +
+	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02>:\x01*\"9/v1/{parent=organizations/*/diffs/*}/comments:batchCreate\x12\xb6\x01\n" +
 	"\n" +
-	"GetComment\x12/.malonaz.diff.diff_service.v1.GetCommentRequest\x1a\x18.malonaz.diff.v1.Comment\"Z\xdaA\x04name´-\x1a\n" +
-	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02/\x12-/v1/{name=organizations/*/diffs/*/comments/*}\x12\xee\x01\n" +
-	"\x10BatchGetComments\x125.malonaz.diff.diff_service.v1.BatchGetCommentsRequest\x1a6.malonaz.diff.diff_service.v1.BatchGetCommentsResponse\"k\xdaA\fparent,names´-\x1a\n" +
-	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x028\x126/v1/{parent=organizations/*/diffs/*}/comments:batchGet\x12\xd3\x01\n" +
-	"\fListComments\x121.malonaz.diff.diff_service.v1.ListCommentsRequest\x1a2.malonaz.diff.diff_service.v1.ListCommentsResponse\"\\\xdaA\x06parent´-\x1a\n" +
-	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02/\x12-/v1/{parent=organizations/*/diffs/*}/comments\x12\xd9\x01\n" +
+	"GetComment\x12/.malonaz.diff.diff_service.v1.GetCommentRequest\x1a\x18.malonaz.diff.v1.Comment\"]\xdaA\x04name´-\x1a\n" +
+	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02/\x12-/v1/{name=organizations/*/diffs/*/comments/*}\x90\x02\x01\x12\xf1\x01\n" +
+	"\x10BatchGetComments\x125.malonaz.diff.diff_service.v1.BatchGetCommentsRequest\x1a6.malonaz.diff.diff_service.v1.BatchGetCommentsResponse\"n\xdaA\fparent,names´-\x1a\n" +
+	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x028\x126/v1/{parent=organizations/*/diffs/*}/comments:batchGet\x90\x02\x01\x12\xd6\x01\n" +
+	"\fListComments\x121.malonaz.diff.diff_service.v1.ListCommentsRequest\x1a2.malonaz.diff.diff_service.v1.ListCommentsResponse\"_\xdaA\x06parent´-\x1a\n" +
+	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02/\x12-/v1/{parent=organizations/*/diffs/*}/comments\x90\x02\x01\x12\xd9\x01\n" +
 	"\rUpdateComment\x122.malonaz.diff.diff_service.v1.UpdateCommentRequest\x1a\x18.malonaz.diff.v1.Comment\"z\xdaA\x13comment,update_mask´-\x1a\n" +
 	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02@:\acomment25/v1/{comment.name=organizations/*/diffs/*/comments/*}\x12\xb7\x01\n" +
 	"\rDeleteComment\x122.malonaz.diff.diff_service.v1.DeleteCommentRequest\x1a\x16.google.protobuf.Empty\"Z\xdaA\x04name´-\x1a\n" +
 	"\x18diff.malonaz.com/Comment\x82\xd3\xe4\x93\x02/*-/v1/{name=organizations/*/diffs/*/comments/*}\x12\xc5\x01\n" +
 	"\fCreateReview\x121.malonaz.diff.diff_service.v1.CreateReviewRequest\x1a\x17.malonaz.diff.v1.Review\"i\xdaA\rparent,review´-\x19\n" +
-	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x026:\x06review\",/v1/{parent=organizations/*/diffs/*}/reviews\x12\xae\x01\n" +
-	"\tGetReview\x12..malonaz.diff.diff_service.v1.GetReviewRequest\x1a\x17.malonaz.diff.v1.Review\"X\xdaA\x04name´-\x19\n" +
-	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x02.\x12,/v1/{name=organizations/*/diffs/*/reviews/*}\x12\xe9\x01\n" +
-	"\x0fBatchGetReviews\x124.malonaz.diff.diff_service.v1.BatchGetReviewsRequest\x1a5.malonaz.diff.diff_service.v1.BatchGetReviewsResponse\"i\xdaA\fparent,names´-\x19\n" +
-	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/diffs/*}/reviews:batchGet\x12\xce\x01\n" +
-	"\vListReviews\x120.malonaz.diff.diff_service.v1.ListReviewsRequest\x1a1.malonaz.diff.diff_service.v1.ListReviewsResponse\"Z\xdaA\x06parent´-\x19\n" +
-	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x02.\x12,/v1/{parent=organizations/*/diffs/*}/reviews\x12\xd3\x01\n" +
+	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x026:\x06review\",/v1/{parent=organizations/*/diffs/*}/reviews\x12\xb1\x01\n" +
+	"\tGetReview\x12..malonaz.diff.diff_service.v1.GetReviewRequest\x1a\x17.malonaz.diff.v1.Review\"[\xdaA\x04name´-\x19\n" +
+	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x02.\x12,/v1/{name=organizations/*/diffs/*/reviews/*}\x90\x02\x01\x12\xec\x01\n" +
+	"\x0fBatchGetReviews\x124.malonaz.diff.diff_service.v1.BatchGetReviewsRequest\x1a5.malonaz.diff.diff_service.v1.BatchGetReviewsResponse\"l\xdaA\fparent,names´-\x19\n" +
+	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/diffs/*}/reviews:batchGet\x90\x02\x01\x12\xd1\x01\n" +
+	"\vListReviews\x120.malonaz.diff.diff_service.v1.ListReviewsRequest\x1a1.malonaz.diff.diff_service.v1.ListReviewsResponse\"]\xdaA\x06parent´-\x19\n" +
+	"\x17diff.malonaz.com/Review\x82\xd3\xe4\x93\x02.\x12,/v1/{parent=organizations/*/diffs/*}/reviews\x90\x02\x01\x12\xd3\x01\n" +
 	"\vCreateCheck\x120.malonaz.diff.diff_service.v1.CreateCheckRequest\x1a\x16.malonaz.diff.v1.Check\"z\xdaA\x15parent,check,check_id´-\x18\n" +
-	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02@:\x05check\"7/v1/{parent=organizations/*/diffs/*/revisions/*}/checks\x12\xb5\x01\n" +
-	"\bGetCheck\x12-.malonaz.diff.diff_service.v1.GetCheckRequest\x1a\x16.malonaz.diff.v1.Check\"b\xdaA\x04name´-\x18\n" +
-	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029\x127/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xf0\x01\n" +
-	"\x0eBatchGetChecks\x123.malonaz.diff.diff_service.v1.BatchGetChecksRequest\x1a4.malonaz.diff.diff_service.v1.BatchGetChecksResponse\"s\xdaA\fparent,names´-\x18\n" +
-	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02B\x12@/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:batchGet\x12\xd5\x01\n" +
+	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02@:\x05check\"7/v1/{parent=organizations/*/diffs/*/revisions/*}/checks\x12\xb8\x01\n" +
+	"\bGetCheck\x12-.malonaz.diff.diff_service.v1.GetCheckRequest\x1a\x16.malonaz.diff.v1.Check\"e\xdaA\x04name´-\x18\n" +
+	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029\x127/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}\x90\x02\x01\x12\xf3\x01\n" +
+	"\x0eBatchGetChecks\x123.malonaz.diff.diff_service.v1.BatchGetChecksRequest\x1a4.malonaz.diff.diff_service.v1.BatchGetChecksResponse\"v\xdaA\fparent,names´-\x18\n" +
+	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02B\x12@/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:batchGet\x90\x02\x01\x12\xd8\x01\n" +
 	"\n" +
-	"ListChecks\x12/.malonaz.diff.diff_service.v1.ListChecksRequest\x1a0.malonaz.diff.diff_service.v1.ListChecksResponse\"d\xdaA\x06parent´-\x18\n" +
-	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/diffs/*/revisions/*}/checks\x12\xd5\x01\n" +
+	"ListChecks\x12/.malonaz.diff.diff_service.v1.ListChecksRequest\x1a0.malonaz.diff.diff_service.v1.ListChecksResponse\"g\xdaA\x06parent´-\x18\n" +
+	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/diffs/*/revisions/*}/checks\x90\x02\x01\x12\xd5\x01\n" +
 	"\vUpdateCheck\x120.malonaz.diff.diff_service.v1.UpdateCheckRequest\x1a\x16.malonaz.diff.v1.Check\"|\xdaA\x11check,update_mask´-\x18\n" +
 	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02F:\x05check2=/v1/{check.name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xbb\x01\n" +
 	"\vDeleteCheck\x120.malonaz.diff.diff_service.v1.DeleteCheckRequest\x1a\x16.google.protobuf.Empty\"b\xdaA\x04name´-\x18\n" +
-	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029*7/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xba\x01\n" +
-	"\vReportCheck\x120.malonaz.diff.diff_service.v1.ReportCheckRequest\x1a\x16.malonaz.diff.v1.Check\"a\xdaA\x15parent,check_id,check\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:report\x1a\xd6\x01\xcaA\x10diff.malonaz.com\x82\x91$!\n" +
+	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029*7/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xdf\x01\n" +
+	"\vReportCheck\x120.malonaz.diff.diff_service.v1.ReportCheckRequest\x1a\x16.malonaz.diff.v1.Check\"\x85\x01\xdaA\x15parent,check_id,check\xdaA!parent,check_id,check,update_mask\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:report\x1a\xd6\x01\xcaA\x10diff.malonaz.com\x82\x91$!\n" +
 	"\x14malonaz.diff.v1.diff\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$%\n" +
 	"\x18malonaz.diff.v1.revision\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$$\n" +
 	"\x17malonaz.diff.v1.comment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$#\n" +
@@ -109,11 +109,11 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_goTypes = []any{
 	(*SearchDiffsRequest)(nil),          // 4: malonaz.diff.diff_service.v1.SearchDiffsRequest
 	(*UpdateDiffRequest)(nil),           // 5: malonaz.diff.diff_service.v1.UpdateDiffRequest
 	(*DeleteDiffRequest)(nil),           // 6: malonaz.diff.diff_service.v1.DeleteDiffRequest
-	(*CreateRevisionRequest)(nil),       // 7: malonaz.diff.diff_service.v1.CreateRevisionRequest
+	(*PushRevisionRequest)(nil),         // 7: malonaz.diff.diff_service.v1.PushRevisionRequest
 	(*GetRevisionRequest)(nil),          // 8: malonaz.diff.diff_service.v1.GetRevisionRequest
 	(*BatchGetRevisionsRequest)(nil),    // 9: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
 	(*ListRevisionsRequest)(nil),        // 10: malonaz.diff.diff_service.v1.ListRevisionsRequest
-	(*GetRevisionPatchRequest)(nil),     // 11: malonaz.diff.diff_service.v1.GetRevisionPatchRequest
+	(*FetchRevisionPatchRequest)(nil),   // 11: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
 	(*CreateCommentRequest)(nil),        // 12: malonaz.diff.diff_service.v1.CreateCommentRequest
 	(*BatchCreateCommentsRequest)(nil),  // 13: malonaz.diff.diff_service.v1.BatchCreateCommentsRequest
 	(*GetCommentRequest)(nil),           // 14: malonaz.diff.diff_service.v1.GetCommentRequest
@@ -140,7 +140,7 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_goTypes = []any{
 	(*v1.Revision)(nil),                 // 35: malonaz.diff.v1.Revision
 	(*BatchGetRevisionsResponse)(nil),   // 36: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
 	(*ListRevisionsResponse)(nil),       // 37: malonaz.diff.diff_service.v1.ListRevisionsResponse
-	(*GetRevisionPatchResponse)(nil),    // 38: malonaz.diff.diff_service.v1.GetRevisionPatchResponse
+	(*FetchRevisionPatchResponse)(nil),  // 38: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
 	(*v1.Comment)(nil),                  // 39: malonaz.diff.v1.Comment
 	(*BatchCreateCommentsResponse)(nil), // 40: malonaz.diff.diff_service.v1.BatchCreateCommentsResponse
 	(*BatchGetCommentsResponse)(nil),    // 41: malonaz.diff.diff_service.v1.BatchGetCommentsResponse
@@ -160,11 +160,11 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_depIdxs = []int32{
 	4,  // 4: malonaz.diff.diff_service.v1.DiffService.SearchDiffs:input_type -> malonaz.diff.diff_service.v1.SearchDiffsRequest
 	5,  // 5: malonaz.diff.diff_service.v1.DiffService.UpdateDiff:input_type -> malonaz.diff.diff_service.v1.UpdateDiffRequest
 	6,  // 6: malonaz.diff.diff_service.v1.DiffService.DeleteDiff:input_type -> malonaz.diff.diff_service.v1.DeleteDiffRequest
-	7,  // 7: malonaz.diff.diff_service.v1.DiffService.CreateRevision:input_type -> malonaz.diff.diff_service.v1.CreateRevisionRequest
+	7,  // 7: malonaz.diff.diff_service.v1.DiffService.PushRevision:input_type -> malonaz.diff.diff_service.v1.PushRevisionRequest
 	8,  // 8: malonaz.diff.diff_service.v1.DiffService.GetRevision:input_type -> malonaz.diff.diff_service.v1.GetRevisionRequest
 	9,  // 9: malonaz.diff.diff_service.v1.DiffService.BatchGetRevisions:input_type -> malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
 	10, // 10: malonaz.diff.diff_service.v1.DiffService.ListRevisions:input_type -> malonaz.diff.diff_service.v1.ListRevisionsRequest
-	11, // 11: malonaz.diff.diff_service.v1.DiffService.GetRevisionPatch:input_type -> malonaz.diff.diff_service.v1.GetRevisionPatchRequest
+	11, // 11: malonaz.diff.diff_service.v1.DiffService.FetchRevisionPatch:input_type -> malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
 	12, // 12: malonaz.diff.diff_service.v1.DiffService.CreateComment:input_type -> malonaz.diff.diff_service.v1.CreateCommentRequest
 	13, // 13: malonaz.diff.diff_service.v1.DiffService.BatchCreateComments:input_type -> malonaz.diff.diff_service.v1.BatchCreateCommentsRequest
 	14, // 14: malonaz.diff.diff_service.v1.DiffService.GetComment:input_type -> malonaz.diff.diff_service.v1.GetCommentRequest
@@ -190,11 +190,11 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_depIdxs = []int32{
 	33, // 34: malonaz.diff.diff_service.v1.DiffService.SearchDiffs:output_type -> malonaz.diff.diff_service.v1.SearchDiffsResponse
 	30, // 35: malonaz.diff.diff_service.v1.DiffService.UpdateDiff:output_type -> malonaz.diff.v1.Diff
 	34, // 36: malonaz.diff.diff_service.v1.DiffService.DeleteDiff:output_type -> google.protobuf.Empty
-	35, // 37: malonaz.diff.diff_service.v1.DiffService.CreateRevision:output_type -> malonaz.diff.v1.Revision
+	35, // 37: malonaz.diff.diff_service.v1.DiffService.PushRevision:output_type -> malonaz.diff.v1.Revision
 	35, // 38: malonaz.diff.diff_service.v1.DiffService.GetRevision:output_type -> malonaz.diff.v1.Revision
 	36, // 39: malonaz.diff.diff_service.v1.DiffService.BatchGetRevisions:output_type -> malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
 	37, // 40: malonaz.diff.diff_service.v1.DiffService.ListRevisions:output_type -> malonaz.diff.diff_service.v1.ListRevisionsResponse
-	38, // 41: malonaz.diff.diff_service.v1.DiffService.GetRevisionPatch:output_type -> malonaz.diff.diff_service.v1.GetRevisionPatchResponse
+	38, // 41: malonaz.diff.diff_service.v1.DiffService.FetchRevisionPatch:output_type -> malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
 	39, // 42: malonaz.diff.diff_service.v1.DiffService.CreateComment:output_type -> malonaz.diff.v1.Comment
 	40, // 43: malonaz.diff.diff_service.v1.DiffService.BatchCreateComments:output_type -> malonaz.diff.diff_service.v1.BatchCreateCommentsResponse
 	39, // 44: malonaz.diff.diff_service.v1.DiffService.GetComment:output_type -> malonaz.diff.v1.Comment

@@ -18,9 +18,9 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// CreateRevision pushes the next numbered revision of a diff, storing its zstd-compressed
+// PushRevision pushes the next numbered revision of a diff, storing its zstd-compressed
 // full and optional incremental patches atomically alongside the revision metadata.
-func (s *Service) CreateRevision(ctx context.Context, request *pb.CreateRevisionRequest) (*diffpb.Revision, error) {
+func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequest) (*diffpb.Revision, error) {
 	if resourcename.ContainsWildcard(request.GetParent()) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
@@ -164,8 +164,8 @@ func (s *Service) CreateRevision(ctx context.Context, request *pb.CreateRevision
 	return revision, nil
 }
 
-// GetRevisionPatch returns a revision's decompressed unified diff, optionally filtered to paths.
-func (s *Service) GetRevisionPatch(ctx context.Context, request *pb.GetRevisionPatchRequest) (*pb.GetRevisionPatchResponse, error) {
+// FetchRevisionPatch returns a revision's decompressed unified diff, optionally filtered to paths.
+func (s *Service) FetchRevisionPatch(ctx context.Context, request *pb.FetchRevisionPatchRequest) (*pb.FetchRevisionPatchResponse, error) {
 	if resourcename.ContainsWildcard(request.GetName()) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -173,7 +173,8 @@ func (s *Service) GetRevisionPatch(ctx context.Context, request *pb.GetRevisionP
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
-	if _, err := s.diffPostgresStore.GetRevision(ctx, organizationID, diffID, revisionID); err != nil {
+	revisionRow, err := s.diffPostgresStore.GetRevision(ctx, organizationID, diffID, revisionID)
+	if err != nil {
 		if errors.Is(err, model.ErrRevisionNotExist) {
 			return nil, status.Errorf(codes.NotFound, "revision %q does not exist", request.GetName()).Err()
 		}
@@ -193,11 +194,26 @@ func (s *Service) GetRevisionPatch(ctx context.Context, request *pb.GetRevisionP
 		return nil, status.FromError(err, "getting revision patch").Err()
 	}
 
+	if len(request.GetPaths()) == 0 {
+		revision, err := revisionRow.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting revision from model to pb: %v", err).Err()
+		}
+		files := revision.GetFiles()
+		if kind == store.PatchKindIncremental {
+			files = revision.GetIncrementalFiles()
+		}
+		return &pb.FetchRevisionPatchResponse{
+			Patch: patch,
+			Files: files,
+		}, nil
+	}
+
 	slicedPatch, files, err := sliceUnifiedDiff(patch, request.GetPaths())
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "slicing stored patch: %v", err).Err()
 	}
-	return &pb.GetRevisionPatchResponse{
+	return &pb.FetchRevisionPatchResponse{
 		Patch: slicedPatch,
 		Files: files,
 	}, nil

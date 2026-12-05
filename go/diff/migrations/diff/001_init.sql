@@ -34,7 +34,7 @@ CREATE TABLE diff.diff (
 
 CREATE INDEX diff_search_document_idx ON diff.diff USING gin (search_document);
 CREATE INDEX diff_org_repo_branch_state_idx ON diff.diff (organization_id, repository, branch, state);
-CREATE INDEX diff_org_update_time_idx ON diff.diff (organization_id, update_time DESC);
+CREATE INDEX diff_org_create_time_idx ON diff.diff (organization_id, create_time DESC);
 
 CREATE TABLE diff.revision (
     request_id UUID NOT NULL,

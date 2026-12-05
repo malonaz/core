@@ -141,9 +141,11 @@ type Diff struct {
 	// Total number of comments on this diff.
 	CommentCount int64 `protobuf:"varint,25,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
 	// External URL linked to this diff, e.g. a GitHub pull request URL.
-	ExternalUrl   string `protobuf:"bytes,26,opt,name=external_url,json=externalUrl,proto3" json:"external_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ExternalUrl string `protobuf:"bytes,26,opt,name=external_url,json=externalUrl,proto3" json:"external_url,omitempty"`
+	// When `latest_revision` was pushed.
+	LatestRevisionTime *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=latest_revision_time,json=latestRevisionTime,proto3" json:"latest_revision_time,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Diff) Reset() {
@@ -353,6 +355,13 @@ func (x *Diff) GetExternalUrl() string {
 	return ""
 }
 
+func (x *Diff) GetLatestRevisionTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LatestRevisionTime
+	}
+	return nil
+}
+
 func (x *Diff) SetName(v string) {
 	x.Name = v
 }
@@ -457,6 +466,10 @@ func (x *Diff) SetExternalUrl(v string) {
 	x.ExternalUrl = v
 }
 
+func (x *Diff) SetLatestRevisionTime(v *timestamppb.Timestamp) {
+	x.LatestRevisionTime = v
+}
+
 func (x *Diff) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -471,12 +484,23 @@ func (x *Diff) HasUpdateTime() bool {
 	return x.UpdateTime != nil
 }
 
+func (x *Diff) HasLatestRevisionTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.LatestRevisionTime != nil
+}
+
 func (x *Diff) ClearCreateTime() {
 	x.CreateTime = nil
 }
 
 func (x *Diff) ClearUpdateTime() {
 	x.UpdateTime = nil
+}
+
+func (x *Diff) ClearLatestRevisionTime() {
+	x.LatestRevisionTime = nil
 }
 
 type Diff_builder struct {
@@ -542,6 +566,8 @@ type Diff_builder struct {
 	CommentCount int64
 	// External URL linked to this diff, e.g. a GitHub pull request URL.
 	ExternalUrl string
+	// When `latest_revision` was pushed.
+	LatestRevisionTime *timestamppb.Timestamp
 }
 
 func (b0 Diff_builder) Build() *Diff {
@@ -574,6 +600,7 @@ func (b0 Diff_builder) Build() *Diff {
 	x.DraftCommentCount = b.DraftCommentCount
 	x.CommentCount = b.CommentCount
 	x.ExternalUrl = b.ExternalUrl
+	x.LatestRevisionTime = b.LatestRevisionTime
 	return m0
 }
 
@@ -581,7 +608,7 @@ var File_malonaz_diff_v1_diff_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a\x1cmalonaz/diff/v1/review.proto\"\xf9\x15\n" +
+	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a\x1cmalonaz/diff/v1/review.proto\"\x8e\x17\n" +
 	"\x04Diff\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -632,7 +659,9 @@ const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\x18diff.malonaz.com/Comment\x12\x04name*\x1f\b\x02\x12\x1bstate = COMMENT_STATE_DRAFTR\x11draftCommentCount\x12T\n" +
 	"\rcomment_count\x18\x19 \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
 	"\x18diff.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x121\n" +
-	"\fexternal_url\x18\x1a \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\x80\x10\x88\x01\x01R\vexternalUrl\x1a9\n" +
+	"\fexternal_url\x18\x1a \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\x80\x10\x88\x01\x01R\vexternalUrl\x12\x92\x01\n" +
+	"\x14latest_revision_time\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampBD\xe0A\x03\xba\xea\x0f= \x01B9\n" +
+	"\x19diff.malonaz.com/Revision\x12\vcreate_time\x1a\x0flatest_revisionR\x12latestRevisionTime\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -679,11 +708,12 @@ var file_malonaz_diff_v1_diff_proto_depIdxs = []int32{
 	3, // 3: malonaz.diff.v1.Diff.annotations:type_name -> malonaz.diff.v1.Diff.AnnotationsEntry
 	0, // 4: malonaz.diff.v1.Diff.state:type_name -> malonaz.diff.v1.DiffState
 	5, // 5: malonaz.diff.v1.Diff.latest_verdict:type_name -> malonaz.diff.v1.ReviewVerdict
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // 6: malonaz.diff.v1.Diff.latest_revision_time:type_name -> google.protobuf.Timestamp
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_diff_v1_diff_proto_init() }

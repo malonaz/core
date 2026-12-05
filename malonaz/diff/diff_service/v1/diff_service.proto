@@ -34,7 +34,7 @@ option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 //   Format: organizations/{organization}/diffs/{diff}
 // - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //   diff. Compact metadata + file stats; raw unified patches live off-resource
-//   and are read via GetRevisionPatch.
+//   and are read via FetchRevisionPatch.
 //   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
 // - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
 //   1-level reply comment, supporting agent-drafted comments (`DRAFT`).
@@ -96,6 +96,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetDiff(GetDiffRequest) returns (malonaz.diff.v1.Diff) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
@@ -105,6 +106,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetDiffs(BatchGetDiffsRequest) returns (BatchGetDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
@@ -114,6 +116,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListDiffs(ListDiffsRequest) returns (ListDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
@@ -123,6 +126,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc SearchDiffs(SearchDiffsRequest) returns (SearchDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs:search"};
     option (google.api.method_signature) = "parent,query";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
@@ -156,9 +160,9 @@ service DiffService {
   // full patch and optional incremental patch.
   //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc CreateRevision(CreateRevisionRequest) returns (malonaz.diff.v1.Revision) {
+  rpc PushRevision(PushRevisionRequest) returns (malonaz.diff.v1.Revision) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/diffs/*}/revisions"
+      post: "/v1/{parent=organizations/*/diffs/*}/revisions:push"
       body: "*"
     };
     option (google.api.method_signature) = "parent,revision,patch";
@@ -168,6 +172,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetRevision(GetRevisionRequest) returns (malonaz.diff.v1.Revision) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
@@ -177,6 +182,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetRevisions(BatchGetRevisionsRequest) returns (BatchGetRevisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/revisions:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
@@ -186,17 +192,18 @@ service DiffService {
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/revisions"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
   }
 
-  // Reads a revision's unified patch (full or incremental), optionally filtered to `paths`.
+  // Fetches a revision's unified patch (full or incremental), optionally filtered to `paths`.
   //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc GetRevisionPatch(GetRevisionPatchRequest) returns (GetRevisionPatchResponse) {
+  rpc FetchRevisionPatch(FetchRevisionPatchRequest) returns (FetchRevisionPatchResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}:getPatch"};
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch"};
     option (google.api.method_signature) = "name";
   }
 
@@ -230,6 +237,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetComment(GetCommentRequest) returns (malonaz.diff.v1.Comment) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/comments/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
@@ -239,6 +247,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetComments(BatchGetCommentsRequest) returns (BatchGetCommentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/comments:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
@@ -248,6 +257,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/comments"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
@@ -292,6 +302,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetReview(GetReviewRequest) returns (malonaz.diff.v1.Review) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/reviews/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
@@ -301,6 +312,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetReviews(BatchGetReviewsRequest) returns (BatchGetReviewsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/reviews:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
@@ -310,6 +322,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/reviews"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
@@ -333,6 +346,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetCheck(GetCheckRequest) returns (malonaz.diff.v1.Check) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
@@ -342,6 +356,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetChecks(BatchGetChecksRequest) returns (BatchGetChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
@@ -351,6 +366,7 @@ service DiffService {
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListChecks(ListChecksRequest) returns (ListChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
@@ -378,6 +394,8 @@ service DiffService {
   }
 
   // Idempotently creates or updates a revision check by its stable `check_id` slug.
+  // When updating an existing check, `update_mask` restricts which fields are modified
+  // (or replaces all mutable fields when empty).
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc ReportCheck(ReportCheckRequest) returns (malonaz.diff.v1.Check) {
@@ -386,5 +404,6 @@ service DiffService {
       body: "*"
     };
     option (google.api.method_signature) = "parent,check_id,check";
+    option (google.api.method_signature) = "parent,check_id,check,update_mask";
   }
 }

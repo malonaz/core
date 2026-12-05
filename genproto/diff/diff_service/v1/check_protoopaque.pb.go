@@ -740,12 +740,13 @@ func (b0 DeleteCheckRequest_builder) Build() *DeleteCheckRequest {
 
 // Request message for DiffService.ReportCheck.
 type ReportCheckRequest struct {
-	state              protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Parent  string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
-	xxx_hidden_CheckId string                 `protobuf:"bytes,2,opt,name=check_id,json=checkId,proto3"`
-	xxx_hidden_Check   *v1.Check              `protobuf:"bytes,3,opt,name=check,proto3"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Parent     string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
+	xxx_hidden_CheckId    string                 `protobuf:"bytes,2,opt,name=check_id,json=checkId,proto3"`
+	xxx_hidden_Check      *v1.Check              `protobuf:"bytes,3,opt,name=check,proto3"`
+	xxx_hidden_UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,4,opt,name=update_mask,json=updateMask,proto3"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ReportCheckRequest) Reset() {
@@ -794,6 +795,13 @@ func (x *ReportCheckRequest) GetCheck() *v1.Check {
 	return nil
 }
 
+func (x *ReportCheckRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.xxx_hidden_UpdateMask
+	}
+	return nil
+}
+
 func (x *ReportCheckRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
@@ -806,6 +814,10 @@ func (x *ReportCheckRequest) SetCheck(v *v1.Check) {
 	x.xxx_hidden_Check = v
 }
 
+func (x *ReportCheckRequest) SetUpdateMask(v *fieldmaskpb.FieldMask) {
+	x.xxx_hidden_UpdateMask = v
+}
+
 func (x *ReportCheckRequest) HasCheck() bool {
 	if x == nil {
 		return false
@@ -813,8 +825,19 @@ func (x *ReportCheckRequest) HasCheck() bool {
 	return x.xxx_hidden_Check != nil
 }
 
+func (x *ReportCheckRequest) HasUpdateMask() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_UpdateMask != nil
+}
+
 func (x *ReportCheckRequest) ClearCheck() {
 	x.xxx_hidden_Check = nil
+}
+
+func (x *ReportCheckRequest) ClearUpdateMask() {
+	x.xxx_hidden_UpdateMask = nil
 }
 
 type ReportCheckRequest_builder struct {
@@ -825,8 +848,13 @@ type ReportCheckRequest_builder struct {
 	Parent string
 	// The stable slug ID for the check, e.g. `lint` or `ci-test`.
 	CheckId string
-	// The check state to create or update in place.
+	// The check state to create or update in place. When updating an existing check
+	// with `update_mask`, only the masked fields need to be populated; when creating
+	// a new check, all required Check fields must be set.
 	Check *v1.Check
+	// Optional fields to update when the check already exists. When empty, all
+	// mutable fields are replaced. Ignored when creating a new check.
+	UpdateMask *fieldmaskpb.FieldMask
 }
 
 func (b0 ReportCheckRequest_builder) Build() *ReportCheckRequest {
@@ -836,6 +864,7 @@ func (b0 ReportCheckRequest_builder) Build() *ReportCheckRequest {
 	x.xxx_hidden_Parent = b.Parent
 	x.xxx_hidden_CheckId = b.CheckId
 	x.xxx_hidden_Check = b.Check
+	x.xxx_hidden_UpdateMask = b.UpdateMask
 	return m0
 }
 
@@ -899,12 +928,15 @@ const file_malonaz_diff_diff_service_v1_check_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tB$\xe0A\x02\xfaA\x18\n" +
 	"\x16diff.malonaz.com/Check\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\rallow_missing\x18\x02 \x01(\bR\fallowMissing\x12\x12\n" +
-	"\x04etag\x18\x03 \x01(\tR\x04etag\"\xd0\x01\n" +
+	"\x04etag\x18\x03 \x01(\tR\x04etag\"\xd8\x02\n" +
 	"\x12ReportCheckRequest\x12?\n" +
 	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01R\x06parent\x12C\n" +
-	"\bcheck_id\x18\x02 \x01(\tB(\xe0A\x02\xbaH\"\xc8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\acheckId\x124\n" +
-	"\x05check\x18\x03 \x01(\v2\x16.malonaz.diff.v1.CheckB\x06\xbaH\x03\xc8\x01\x01R\x05checkB7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
+	"\bcheck_id\x18\x02 \x01(\tB(\xe0A\x02\xbaH\"\xc8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\acheckId\x127\n" +
+	"\x05check\x18\x03 \x01(\v2\x16.malonaz.diff.v1.CheckB\t\xe0A\x02\xbaH\x03\xd8\x01\x03R\x05check\x12;\n" +
+	"\vupdate_mask\x18\x04 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask:F\xbaHC\x1aA\n" +
+	"\x1breport_check.check_required\x12\x11check must be set\x1a\x0fhas(this.check)B7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
 
 var file_malonaz_diff_diff_service_v1_check_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_malonaz_diff_diff_service_v1_check_proto_goTypes = []any{
@@ -927,11 +959,12 @@ var file_malonaz_diff_diff_service_v1_check_proto_depIdxs = []int32{
 	9,  // 3: malonaz.diff.diff_service.v1.UpdateCheckRequest.check:type_name -> malonaz.diff.v1.Check
 	10, // 4: malonaz.diff.diff_service.v1.UpdateCheckRequest.update_mask:type_name -> google.protobuf.FieldMask
 	9,  // 5: malonaz.diff.diff_service.v1.ReportCheckRequest.check:type_name -> malonaz.diff.v1.Check
-	6,  // [6:6] is the sub-list for method output_type
-	6,  // [6:6] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	10, // 6: malonaz.diff.diff_service.v1.ReportCheckRequest.update_mask:type_name -> google.protobuf.FieldMask
+	7,  // [7:7] is the sub-list for method output_type
+	7,  // [7:7] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_diff_diff_service_v1_check_proto_init() }

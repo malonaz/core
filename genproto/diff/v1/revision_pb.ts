@@ -22,7 +22,7 @@ export const file_malonaz_diff_v1_revision: GenFile = /*@__PURE__*/
 
 /**
  * A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
- * Immutable. Raw unified patch text is fetched via DiffService.GetRevisionPatch
+ * Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
  * so metadata reads and NATS events stay compact.
  *
  * @generated from message malonaz.diff.v1.Revision

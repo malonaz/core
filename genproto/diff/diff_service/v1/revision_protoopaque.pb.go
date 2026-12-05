@@ -26,8 +26,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Request message for DiffService.CreateRevision.
-type CreateRevisionRequest struct {
+// Request message for DiffService.PushRevision.
+type PushRevisionRequest struct {
 	state                       protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Parent           string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
 	xxx_hidden_Revision         *v1.Revision           `protobuf:"bytes,2,opt,name=revision,proto3"`
@@ -40,20 +40,20 @@ type CreateRevisionRequest struct {
 	sizeCache                   protoimpl.SizeCache
 }
 
-func (x *CreateRevisionRequest) Reset() {
-	*x = CreateRevisionRequest{}
+func (x *PushRevisionRequest) Reset() {
+	*x = PushRevisionRequest{}
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateRevisionRequest) String() string {
+func (x *PushRevisionRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateRevisionRequest) ProtoMessage() {}
+func (*PushRevisionRequest) ProtoMessage() {}
 
-func (x *CreateRevisionRequest) ProtoReflect() protoreflect.Message {
+func (x *PushRevisionRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -65,95 +65,95 @@ func (x *CreateRevisionRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *CreateRevisionRequest) GetParent() string {
+func (x *PushRevisionRequest) GetParent() string {
 	if x != nil {
 		return x.xxx_hidden_Parent
 	}
 	return ""
 }
 
-func (x *CreateRevisionRequest) GetRevision() *v1.Revision {
+func (x *PushRevisionRequest) GetRevision() *v1.Revision {
 	if x != nil {
 		return x.xxx_hidden_Revision
 	}
 	return nil
 }
 
-func (x *CreateRevisionRequest) GetPatch() string {
+func (x *PushRevisionRequest) GetPatch() string {
 	if x != nil {
 		return x.xxx_hidden_Patch
 	}
 	return ""
 }
 
-func (x *CreateRevisionRequest) GetIncrementalPatch() string {
+func (x *PushRevisionRequest) GetIncrementalPatch() string {
 	if x != nil {
 		return x.xxx_hidden_IncrementalPatch
 	}
 	return ""
 }
 
-func (x *CreateRevisionRequest) GetBaseRevision() string {
+func (x *PushRevisionRequest) GetBaseRevision() string {
 	if x != nil {
 		return x.xxx_hidden_BaseRevision
 	}
 	return ""
 }
 
-func (x *CreateRevisionRequest) GetRequestId() string {
+func (x *PushRevisionRequest) GetRequestId() string {
 	if x != nil {
 		return x.xxx_hidden_RequestId
 	}
 	return ""
 }
 
-func (x *CreateRevisionRequest) GetValidateOnly() bool {
+func (x *PushRevisionRequest) GetValidateOnly() bool {
 	if x != nil {
 		return x.xxx_hidden_ValidateOnly
 	}
 	return false
 }
 
-func (x *CreateRevisionRequest) SetParent(v string) {
+func (x *PushRevisionRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
 
-func (x *CreateRevisionRequest) SetRevision(v *v1.Revision) {
+func (x *PushRevisionRequest) SetRevision(v *v1.Revision) {
 	x.xxx_hidden_Revision = v
 }
 
-func (x *CreateRevisionRequest) SetPatch(v string) {
+func (x *PushRevisionRequest) SetPatch(v string) {
 	x.xxx_hidden_Patch = v
 }
 
-func (x *CreateRevisionRequest) SetIncrementalPatch(v string) {
+func (x *PushRevisionRequest) SetIncrementalPatch(v string) {
 	x.xxx_hidden_IncrementalPatch = v
 }
 
-func (x *CreateRevisionRequest) SetBaseRevision(v string) {
+func (x *PushRevisionRequest) SetBaseRevision(v string) {
 	x.xxx_hidden_BaseRevision = v
 }
 
-func (x *CreateRevisionRequest) SetRequestId(v string) {
+func (x *PushRevisionRequest) SetRequestId(v string) {
 	x.xxx_hidden_RequestId = v
 }
 
-func (x *CreateRevisionRequest) SetValidateOnly(v bool) {
+func (x *PushRevisionRequest) SetValidateOnly(v bool) {
 	x.xxx_hidden_ValidateOnly = v
 }
 
-func (x *CreateRevisionRequest) HasRevision() bool {
+func (x *PushRevisionRequest) HasRevision() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_Revision != nil
 }
 
-func (x *CreateRevisionRequest) ClearRevision() {
+func (x *PushRevisionRequest) ClearRevision() {
 	x.xxx_hidden_Revision = nil
 }
 
-type CreateRevisionRequest_builder struct {
+type PushRevisionRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The diff to push the next revision under.
@@ -178,8 +178,8 @@ type CreateRevisionRequest_builder struct {
 	ValidateOnly bool
 }
 
-func (b0 CreateRevisionRequest_builder) Build() *CreateRevisionRequest {
-	m0 := &CreateRevisionRequest{}
+func (b0 PushRevisionRequest_builder) Build() *PushRevisionRequest {
+	m0 := &PushRevisionRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Parent = b.Parent
@@ -585,8 +585,8 @@ func (b0 ListRevisionsResponse_builder) Build() *ListRevisionsResponse {
 	return m0
 }
 
-// Request message for DiffService.GetRevisionPatch.
-type GetRevisionPatchRequest struct {
+// Request message for DiffService.FetchRevisionPatch.
+type FetchRevisionPatchRequest struct {
 	state            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name  string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_Kind  v1.PatchKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=malonaz.diff.v1.PatchKind"`
@@ -595,20 +595,20 @@ type GetRevisionPatchRequest struct {
 	sizeCache        protoimpl.SizeCache
 }
 
-func (x *GetRevisionPatchRequest) Reset() {
-	*x = GetRevisionPatchRequest{}
+func (x *FetchRevisionPatchRequest) Reset() {
+	*x = FetchRevisionPatchRequest{}
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetRevisionPatchRequest) String() string {
+func (x *FetchRevisionPatchRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetRevisionPatchRequest) ProtoMessage() {}
+func (*FetchRevisionPatchRequest) ProtoMessage() {}
 
-func (x *GetRevisionPatchRequest) ProtoReflect() protoreflect.Message {
+func (x *FetchRevisionPatchRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -620,40 +620,40 @@ func (x *GetRevisionPatchRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *GetRevisionPatchRequest) GetName() string {
+func (x *FetchRevisionPatchRequest) GetName() string {
 	if x != nil {
 		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
-func (x *GetRevisionPatchRequest) GetKind() v1.PatchKind {
+func (x *FetchRevisionPatchRequest) GetKind() v1.PatchKind {
 	if x != nil {
 		return x.xxx_hidden_Kind
 	}
 	return v1.PatchKind(0)
 }
 
-func (x *GetRevisionPatchRequest) GetPaths() []string {
+func (x *FetchRevisionPatchRequest) GetPaths() []string {
 	if x != nil {
 		return x.xxx_hidden_Paths
 	}
 	return nil
 }
 
-func (x *GetRevisionPatchRequest) SetName(v string) {
+func (x *FetchRevisionPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *GetRevisionPatchRequest) SetKind(v v1.PatchKind) {
+func (x *FetchRevisionPatchRequest) SetKind(v v1.PatchKind) {
 	x.xxx_hidden_Kind = v
 }
 
-func (x *GetRevisionPatchRequest) SetPaths(v []string) {
+func (x *FetchRevisionPatchRequest) SetPaths(v []string) {
 	x.xxx_hidden_Paths = v
 }
 
-type GetRevisionPatchRequest_builder struct {
+type FetchRevisionPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the revision whose patch to retrieve.
@@ -665,8 +665,8 @@ type GetRevisionPatchRequest_builder struct {
 	Paths []string
 }
 
-func (b0 GetRevisionPatchRequest_builder) Build() *GetRevisionPatchRequest {
-	m0 := &GetRevisionPatchRequest{}
+func (b0 FetchRevisionPatchRequest_builder) Build() *FetchRevisionPatchRequest {
+	m0 := &FetchRevisionPatchRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
@@ -675,8 +675,8 @@ func (b0 GetRevisionPatchRequest_builder) Build() *GetRevisionPatchRequest {
 	return m0
 }
 
-// Response message for DiffService.GetRevisionPatch.
-type GetRevisionPatchResponse struct {
+// Response message for DiffService.FetchRevisionPatch.
+type FetchRevisionPatchResponse struct {
 	state            protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Patch string                 `protobuf:"bytes,1,opt,name=patch,proto3"`
 	xxx_hidden_Files *[]*v1.DiffFile        `protobuf:"bytes,2,rep,name=files,proto3"`
@@ -684,20 +684,20 @@ type GetRevisionPatchResponse struct {
 	sizeCache        protoimpl.SizeCache
 }
 
-func (x *GetRevisionPatchResponse) Reset() {
-	*x = GetRevisionPatchResponse{}
+func (x *FetchRevisionPatchResponse) Reset() {
+	*x = FetchRevisionPatchResponse{}
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetRevisionPatchResponse) String() string {
+func (x *FetchRevisionPatchResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetRevisionPatchResponse) ProtoMessage() {}
+func (*FetchRevisionPatchResponse) ProtoMessage() {}
 
-func (x *GetRevisionPatchResponse) ProtoReflect() protoreflect.Message {
+func (x *FetchRevisionPatchResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -709,14 +709,14 @@ func (x *GetRevisionPatchResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *GetRevisionPatchResponse) GetPatch() string {
+func (x *FetchRevisionPatchResponse) GetPatch() string {
 	if x != nil {
 		return x.xxx_hidden_Patch
 	}
 	return ""
 }
 
-func (x *GetRevisionPatchResponse) GetFiles() []*v1.DiffFile {
+func (x *FetchRevisionPatchResponse) GetFiles() []*v1.DiffFile {
 	if x != nil {
 		if x.xxx_hidden_Files != nil {
 			return *x.xxx_hidden_Files
@@ -725,15 +725,15 @@ func (x *GetRevisionPatchResponse) GetFiles() []*v1.DiffFile {
 	return nil
 }
 
-func (x *GetRevisionPatchResponse) SetPatch(v string) {
+func (x *FetchRevisionPatchResponse) SetPatch(v string) {
 	x.xxx_hidden_Patch = v
 }
 
-func (x *GetRevisionPatchResponse) SetFiles(v []*v1.DiffFile) {
+func (x *FetchRevisionPatchResponse) SetFiles(v []*v1.DiffFile) {
 	x.xxx_hidden_Files = &v
 }
 
-type GetRevisionPatchResponse_builder struct {
+type FetchRevisionPatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Unified git diff text (filtered to `paths` if requested).
@@ -742,8 +742,8 @@ type GetRevisionPatchResponse_builder struct {
 	Files []*v1.DiffFile
 }
 
-func (b0 GetRevisionPatchResponse_builder) Build() *GetRevisionPatchResponse {
-	m0 := &GetRevisionPatchResponse{}
+func (b0 FetchRevisionPatchResponse_builder) Build() *FetchRevisionPatchResponse {
+	m0 := &FetchRevisionPatchResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Patch = b.Patch
@@ -755,12 +755,12 @@ var File_malonaz_diff_diff_service_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\x86\x03\n" +
-	"\x15CreateRevisionRequest\x12;\n" +
+	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\x8a\x03\n" +
+	"\x13PushRevisionRequest\x12;\n" +
 	"\x06parent\x18\x01 \x01(\tB#\xe0A\x02\xfaA\x17\n" +
-	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x06parent\x12=\n" +
-	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\x06\xbaH\x03\xc8\x01\x01R\brevision\x12\"\n" +
-	"\x05patch\x18\x03 \x01(\tB\f\xbaH\tr\a\x10\x01(\x80\x80\x80\x05R\x05patch\x127\n" +
+	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x06parent\x12@\n" +
+	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12%\n" +
+	"\x05patch\x18\x03 \x01(\tB\x0f\xe0A\x02\xbaH\tr\a\x10\x01(\x80\x80\x80\x05R\x05patch\x127\n" +
 	"\x11incremental_patch\x18\x04 \x01(\tB\n" +
 	"\xbaH\ar\x05(\x80\x80\x80\x05R\x10incrementalPatch\x12C\n" +
 	"\rbase_revision\x18\x05 \x01(\tB\x1e\xfaA\x1b\n" +
@@ -792,36 +792,36 @@ const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\x01*\"x\n" +
 	"\x15ListRevisionsResponse\x127\n" +
 	"\trevisions\x18\x01 \x03(\v2\x19.malonaz.diff.v1.RevisionR\trevisions\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xbc\x01\n" +
-	"\x17GetRevisionPatchRequest\x12;\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xbe\x01\n" +
+	"\x19FetchRevisionPatchRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01R\x04name\x128\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1a.malonaz.diff.v1.PatchKindB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04kind\x12*\n" +
-	"\x05paths\x18\x03 \x03(\tB\x14\xbaH\x11\x92\x01\x0e\x10\xc8\x01\x18\x01\"\ar\x05\x10\x01\x18\x80\x04R\x05paths\"a\n" +
-	"\x18GetRevisionPatchResponse\x12\x14\n" +
+	"\x05paths\x18\x03 \x03(\tB\x14\xbaH\x11\x92\x01\x0e\x10\xc8\x01\x18\x01\"\ar\x05\x10\x01\x18\x80\x04R\x05paths\"c\n" +
+	"\x1aFetchRevisionPatchResponse\x12\x14\n" +
 	"\x05patch\x18\x01 \x01(\tR\x05patch\x12/\n" +
 	"\x05files\x18\x02 \x03(\v2\x19.malonaz.diff.v1.DiffFileR\x05filesB7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
 
 var file_malonaz_diff_diff_service_v1_revision_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_diff_diff_service_v1_revision_proto_goTypes = []any{
-	(*CreateRevisionRequest)(nil),     // 0: malonaz.diff.diff_service.v1.CreateRevisionRequest
-	(*GetRevisionRequest)(nil),        // 1: malonaz.diff.diff_service.v1.GetRevisionRequest
-	(*BatchGetRevisionsRequest)(nil),  // 2: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
-	(*BatchGetRevisionsResponse)(nil), // 3: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
-	(*ListRevisionsRequest)(nil),      // 4: malonaz.diff.diff_service.v1.ListRevisionsRequest
-	(*ListRevisionsResponse)(nil),     // 5: malonaz.diff.diff_service.v1.ListRevisionsResponse
-	(*GetRevisionPatchRequest)(nil),   // 6: malonaz.diff.diff_service.v1.GetRevisionPatchRequest
-	(*GetRevisionPatchResponse)(nil),  // 7: malonaz.diff.diff_service.v1.GetRevisionPatchResponse
-	(*v1.Revision)(nil),               // 8: malonaz.diff.v1.Revision
-	(v1.PatchKind)(0),                 // 9: malonaz.diff.v1.PatchKind
-	(*v1.DiffFile)(nil),               // 10: malonaz.diff.v1.DiffFile
+	(*PushRevisionRequest)(nil),        // 0: malonaz.diff.diff_service.v1.PushRevisionRequest
+	(*GetRevisionRequest)(nil),         // 1: malonaz.diff.diff_service.v1.GetRevisionRequest
+	(*BatchGetRevisionsRequest)(nil),   // 2: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
+	(*BatchGetRevisionsResponse)(nil),  // 3: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
+	(*ListRevisionsRequest)(nil),       // 4: malonaz.diff.diff_service.v1.ListRevisionsRequest
+	(*ListRevisionsResponse)(nil),      // 5: malonaz.diff.diff_service.v1.ListRevisionsResponse
+	(*FetchRevisionPatchRequest)(nil),  // 6: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
+	(*FetchRevisionPatchResponse)(nil), // 7: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
+	(*v1.Revision)(nil),                // 8: malonaz.diff.v1.Revision
+	(v1.PatchKind)(0),                  // 9: malonaz.diff.v1.PatchKind
+	(*v1.DiffFile)(nil),                // 10: malonaz.diff.v1.DiffFile
 }
 var file_malonaz_diff_diff_service_v1_revision_proto_depIdxs = []int32{
-	8,  // 0: malonaz.diff.diff_service.v1.CreateRevisionRequest.revision:type_name -> malonaz.diff.v1.Revision
+	8,  // 0: malonaz.diff.diff_service.v1.PushRevisionRequest.revision:type_name -> malonaz.diff.v1.Revision
 	8,  // 1: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
 	8,  // 2: malonaz.diff.diff_service.v1.ListRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
-	9,  // 3: malonaz.diff.diff_service.v1.GetRevisionPatchRequest.kind:type_name -> malonaz.diff.v1.PatchKind
-	10, // 4: malonaz.diff.diff_service.v1.GetRevisionPatchResponse.files:type_name -> malonaz.diff.v1.DiffFile
+	9,  // 3: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest.kind:type_name -> malonaz.diff.v1.PatchKind
+	10, // 4: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse.files:type_name -> malonaz.diff.v1.DiffFile
 	5,  // [5:5] is the sub-list for method output_type
 	5,  // [5:5] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name

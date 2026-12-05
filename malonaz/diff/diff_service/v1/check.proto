@@ -180,6 +180,12 @@ message DeleteCheckRequest {
 
 // Request message for DiffService.ReportCheck.
 message ReportCheckRequest {
+  option (buf.validate.message).cel = {
+    id: "report_check.check_required"
+    message: "check must be set"
+    expression: "has(this.check)"
+  };
+
   // The revision to report the check status on.
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
   string parent = 1 [
@@ -199,6 +205,15 @@ message ReportCheckRequest {
     }
   ];
 
-  // The check state to create or update in place.
-  malonaz.diff.v1.Check check = 3 [(buf.validate.field).required = true];
+  // The check state to create or update in place. When updating an existing check
+  // with `update_mask`, only the masked fields need to be populated; when creating
+  // a new check, all required Check fields must be set.
+  malonaz.diff.v1.Check check = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).ignore = IGNORE_ALWAYS
+  ];
+
+  // Optional fields to update when the check already exists. When empty, all
+  // mutable fields are replaced. Ignored when creating a new check.
+  google.protobuf.FieldMask update_mask = 4;
 }

@@ -9,22 +9,6 @@ import (
 	"github.com/malonaz/core/gengo/diff/model"
 )
 
-// ReserveRevisionNumber hands out the diff's next revision number.
-func (s *Store) ReserveRevisionNumber(ctx context.Context, organizationID, diffID string) (int32, error) {
-	var next int32
-	err := s.client.QueryRow(ctx,
-		`UPDATE diff.diff SET revision_sequence = revision_sequence + 1 WHERE organization_id = $1 AND diff_id = $2 RETURNING revision_sequence`,
-		organizationID, diffID,
-	).Scan(&next)
-	if errors.Is(err, v5.ErrNoRows) {
-		return 0, model.ErrDiffNotExist
-	}
-	if err != nil {
-		return 0, err
-	}
-	return next, nil
-}
-
 // PeekRevisionNumber returns the number the diff's next revision would get without reserving it.
 func (s *Store) PeekRevisionNumber(ctx context.Context, organizationID, diffID string) (int32, error) {
 	var last int32
