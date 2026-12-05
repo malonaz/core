@@ -307,6 +307,24 @@ func TestAggregateJoin_MultiPatternDescendant(t *testing.T) {
 		require.Equal(t, "note.author_id IS NULL", join.Conditions[2].Render("note", "shelf"))
 	})
 
+	t.Run("DescendantIdColumnName", func(t *testing.T) {
+		const note = "malonaz.test.library.v1.Note"
+		message := compile(t, shelf, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			modelOpts := proto.GetExtension(messageProto(note).GetOptions(), modelpb.E_ModelOpts).(*modelpb.ModelOpts)
+			modelOpts.IdColumnName = "note_key"
+			proto.SetExtension(messageProto(note).GetOptions(), modelpb.E_ModelOpts, modelOpts)
+		})
+		joins, err := schema.ParseJoins(message)
+		require.NoError(t, err)
+		join := joinByKey(t, joins, "aggregate:note_count")
+		expected := []schema.JoinCondition{
+			{SourceColumn: "organization_id", ChildExpr: "%s.organization_id"},
+			{SourceColumn: "shelf_id", ChildExpr: "%s.shelf_id"},
+			{SourceColumn: "author_id", IsNull: true},
+		}
+		require.Equal(t, expected, join.Conditions)
+	})
+
 	t.Run("EquallyNarrowPatterns", func(t *testing.T) {
 		const note = "malonaz.test.library.v1.Note"
 		message := compile(t, shelf, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {

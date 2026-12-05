@@ -7,7 +7,7 @@ path = /bin:/usr/bin:/usr/local/bin:/opt/toolchain/1.0/bin
 
 [buildconfig]
 ;; Tracks the core revision.
-core-revision = 155eb36236e8b862e376c8ac7ced16ba8b4a89e3
+core-revision = fb8201e478260fff527bc046d4cd9a3a1065e398
 is-core-repo = true
 
 [sandbox]
