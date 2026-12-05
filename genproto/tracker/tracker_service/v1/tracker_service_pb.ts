@@ -45,13 +45,13 @@ export const file_malonaz_tracker_tracker_service_v1_tracker_service: GenFile = 
  * and people follow the same board.
  *
  * The service authenticates no one. Who did something is a field the caller
- * sets (`creator`, `assignee`, `author`), naming a user or an agent working
- * for one. Deciding who may call what is the host's.
+ * sets (`creator`, `assignee`, `actor`, `author`), naming a user or an agent
+ * working for one. Deciding who may call what is the host's.
  *
  * # Resource model
  *
  * - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
- *   person, keyed by its id, with its own comments.
+ *   person, keyed by its id, with its own comments and links.
  *   Format: organizations/{organization}/initiatives/{initiative}
  * - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
  *   along `parent_issue`; its state and assignee are its latest transition's
@@ -201,7 +201,8 @@ export const TrackerService: GenService<{
     output: typeof BatchGetIssuesResponseSchema;
   },
   /**
-   * Lists an initiative's issues, or every initiative's with `initiatives/-`.
+   * Lists an initiative's issues, or every initiative's with
+   * `organizations/{organization}/initiatives/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -292,7 +293,7 @@ export const TrackerService: GenService<{
   },
   /**
    * Lists an issue's transitions, its state history; across issues with
-   * `initiatives/-/issues/-`.
+   * `organizations/{organization}/initiatives/-/issues/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -317,7 +318,7 @@ export const TrackerService: GenService<{
   },
   /**
    * Lists an issue's assignments, its assignment history; across issues with
-   * `initiatives/-/issues/-`.
+   * `organizations/{organization}/initiatives/-/issues/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -353,8 +354,10 @@ export const TrackerService: GenService<{
     output: typeof CommentSchema;
   },
   /**
-   * Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
-   * is the feed of every issue's comments, `initiatives/-` of every initiative's.
+   * Lists an issue's comments, or an initiative's own.
+   * `organizations/{organization}/initiatives/-/issues/-` is the feed of every
+   * issue's comments, `organizations/{organization}/initiatives/-` of every
+   * initiative's.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -416,8 +419,9 @@ export const TrackerService: GenService<{
     output: typeof BatchGetLinksResponseSchema;
   },
   /**
-   * Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
-   * lists every issue's: filter on `uri` to find the issues a pull request serves.
+   * Lists an issue's links, or an initiative's own.
+   * `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+   * filter on `uri` to find the issues a pull request serves.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *

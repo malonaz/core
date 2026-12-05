@@ -46,7 +46,8 @@ func (s *Service) checkReferences(ctx context.Context, organizationID, issue, pa
 			unique = append(unique, name)
 		}
 	}
-	if _, err := s.BatchGetIssues(ctx, &pb.BatchGetIssuesRequest{Names: unique}); err != nil {
+	batchGetIssuesRequest := &pb.BatchGetIssuesRequest{Names: unique}
+	if _, err := s.BatchGetIssues(ctx, batchGetIssuesRequest); err != nil {
 		if status.HasCode(err, codes.NotFound) {
 			return status.Errorf(codes.InvalidArgument, "referencing an issue that does not exist: %v", err).Err()
 		}
@@ -57,7 +58,8 @@ func (s *Service) checkReferences(ctx context.Context, organizationID, issue, pa
 	}
 	ancestor := parentIssue
 	for range maxIssueDepth {
-		parent, err := s.GetIssue(ctx, &pb.GetIssueRequest{Name: ancestor})
+		getIssueRequest := &pb.GetIssueRequest{Name: ancestor}
+		parent, err := s.GetIssue(ctx, getIssueRequest)
 		if err != nil {
 			return err
 		}

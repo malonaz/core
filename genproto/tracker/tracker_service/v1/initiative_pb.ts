@@ -444,8 +444,8 @@ export type DeleteInitiativeRequest = Message<"malonaz.tracker.tracker_service.v
   etag: string;
 
   /**
-   * If true, the initiative's comments, its issues and theirs are deleted with it.
-   * Otherwise the request fails while the initiative has any.
+   * If true, the initiative's comments and links, its issues and theirs are
+   * deleted with it. Otherwise the request fails while the initiative has any.
    *
    * @generated from field: bool force = 4;
    */
@@ -481,8 +481,8 @@ export type DeleteInitiativeRequestValid = Message<"malonaz.tracker.tracker_serv
   etag: string;
 
   /**
-   * If true, the initiative's comments, its issues and theirs are deleted with it.
-   * Otherwise the request fails while the initiative has any.
+   * If true, the initiative's comments and links, its issues and theirs are
+   * deleted with it. Otherwise the request fails while the initiative has any.
    *
    * @generated from field: bool force = 4;
    */

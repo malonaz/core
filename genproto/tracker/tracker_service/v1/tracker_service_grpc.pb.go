@@ -61,13 +61,13 @@ const (
 // and people follow the same board.
 //
 // The service authenticates no one. Who did something is a field the caller
-// sets (`creator`, `assignee`, `author`), naming a user or an agent working
-// for one. Deciding who may call what is the host's.
+// sets (`creator`, `assignee`, `actor`, `author`), naming a user or an agent
+// working for one. Deciding who may call what is the host's.
 //
 // # Resource model
 //
 //   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
-//     person, keyed by its id, with its own comments.
+//     person, keyed by its id, with its own comments and links.
 //     Format: organizations/{organization}/initiatives/{initiative}
 //   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
 //     along `parent_issue`; its state and assignee are its latest transition's
@@ -133,7 +133,8 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(ctx context.Context, in *BatchGetIssuesRequest, opts ...grpc.CallOption) (*BatchGetIssuesResponse, error)
-	// Lists an initiative's issues, or every initiative's with `initiatives/-`.
+	// Lists an initiative's issues, or every initiative's with
+	// `organizations/{organization}/initiatives/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(ctx context.Context, in *ListIssuesRequest, opts ...grpc.CallOption) (*ListIssuesResponse, error)
@@ -168,7 +169,7 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(ctx context.Context, in *GetTransitionRequest, opts ...grpc.CallOption) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `initiatives/-/issues/-`.
+	// `organizations/{organization}/initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(ctx context.Context, in *ListTransitionsRequest, opts ...grpc.CallOption) (*ListTransitionsResponse, error)
@@ -177,7 +178,7 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(ctx context.Context, in *GetAssignmentRequest, opts ...grpc.CallOption) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `initiatives/-/issues/-`.
+	// `organizations/{organization}/initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(ctx context.Context, in *ListAssignmentsRequest, opts ...grpc.CallOption) (*ListAssignmentsResponse, error)
@@ -189,8 +190,10 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
-	// is the feed of every issue's comments, `initiatives/-` of every initiative's.
+	// Lists an issue's comments, or an initiative's own.
+	// `organizations/{organization}/initiatives/-/issues/-` is the feed of every
+	// issue's comments, `organizations/{organization}/initiatives/-` of every
+	// initiative's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
@@ -212,8 +215,9 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetLinks(ctx context.Context, in *BatchGetLinksRequest, opts ...grpc.CallOption) (*BatchGetLinksResponse, error)
-	// Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
-	// lists every issue's: filter on `uri` to find the issues a pull request serves.
+	// Lists an issue's links, or an initiative's own.
+	// `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+	// filter on `uri` to find the issues a pull request serves.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListLinks(ctx context.Context, in *ListLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error)
@@ -530,13 +534,13 @@ func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReq
 // and people follow the same board.
 //
 // The service authenticates no one. Who did something is a field the caller
-// sets (`creator`, `assignee`, `author`), naming a user or an agent working
-// for one. Deciding who may call what is the host's.
+// sets (`creator`, `assignee`, `actor`, `author`), naming a user or an agent
+// working for one. Deciding who may call what is the host's.
 //
 // # Resource model
 //
 //   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
-//     person, keyed by its id, with its own comments.
+//     person, keyed by its id, with its own comments and links.
 //     Format: organizations/{organization}/initiatives/{initiative}
 //   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
 //     along `parent_issue`; its state and assignee are its latest transition's
@@ -602,7 +606,8 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(context.Context, *BatchGetIssuesRequest) (*BatchGetIssuesResponse, error)
-	// Lists an initiative's issues, or every initiative's with `initiatives/-`.
+	// Lists an initiative's issues, or every initiative's with
+	// `organizations/{organization}/initiatives/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(context.Context, *ListIssuesRequest) (*ListIssuesResponse, error)
@@ -637,7 +642,7 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(context.Context, *GetTransitionRequest) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `initiatives/-/issues/-`.
+	// `organizations/{organization}/initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(context.Context, *ListTransitionsRequest) (*ListTransitionsResponse, error)
@@ -646,7 +651,7 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(context.Context, *GetAssignmentRequest) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `initiatives/-/issues/-`.
+	// `organizations/{organization}/initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(context.Context, *ListAssignmentsRequest) (*ListAssignmentsResponse, error)
@@ -658,8 +663,10 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(context.Context, *GetCommentRequest) (*v1.Comment, error)
-	// Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
-	// is the feed of every issue's comments, `initiatives/-` of every initiative's.
+	// Lists an issue's comments, or an initiative's own.
+	// `organizations/{organization}/initiatives/-/issues/-` is the feed of every
+	// issue's comments, `organizations/{organization}/initiatives/-` of every
+	// initiative's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
@@ -681,8 +688,9 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetLinks(context.Context, *BatchGetLinksRequest) (*BatchGetLinksResponse, error)
-	// Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
-	// lists every issue's: filter on `uri` to find the issues a pull request serves.
+	// Lists an issue's links, or an initiative's own.
+	// `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+	// filter on `uri` to find the issues a pull request serves.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListLinks(context.Context, *ListLinksRequest) (*ListLinksResponse, error)

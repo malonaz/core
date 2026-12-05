@@ -26,13 +26,13 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 // and people follow the same board.
 //
 // The service authenticates no one. Who did something is a field the caller
-// sets (`creator`, `assignee`, `author`), naming a user or an agent working
-// for one. Deciding who may call what is the host's.
+// sets (`creator`, `assignee`, `actor`, `author`), naming a user or an agent
+// working for one. Deciding who may call what is the host's.
 //
 // # Resource model
 //
 // - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
-//   person, keyed by its id, with its own comments.
+//   person, keyed by its id, with its own comments and links.
 //   Format: organizations/{organization}/initiatives/{initiative}
 // - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
 //   along `parent_issue`; its state and assignee are its latest transition's
@@ -196,7 +196,8 @@ service TrackerService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
 
-  // Lists an initiative's issues, or every initiative's with `initiatives/-`.
+  // Lists an initiative's issues, or every initiative's with
+  // `organizations/{organization}/initiatives/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
@@ -275,7 +276,7 @@ service TrackerService {
   }
 
   // Lists an issue's transitions, its state history; across issues with
-  // `initiatives/-/issues/-`.
+  // `organizations/{organization}/initiatives/-/issues/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListTransitions(ListTransitionsRequest) returns (ListTransitionsResponse) {
@@ -294,7 +295,7 @@ service TrackerService {
   }
 
   // Lists an issue's assignments, its assignment history; across issues with
-  // `initiatives/-/issues/-`.
+  // `organizations/{organization}/initiatives/-/issues/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListAssignments(ListAssignmentsRequest) returns (ListAssignmentsResponse) {
@@ -333,8 +334,10 @@ service TrackerService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
   }
 
-  // Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
-  // is the feed of every issue's comments, `initiatives/-` of every initiative's.
+  // Lists an issue's comments, or an initiative's own.
+  // `organizations/{organization}/initiatives/-/issues/-` is the feed of every
+  // issue's comments, `organizations/{organization}/initiatives/-` of every
+  // initiative's.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
@@ -412,8 +415,9 @@ service TrackerService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Link";
   }
 
-  // Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
-  // lists every issue's: filter on `uri` to find the issues a pull request serves.
+  // Lists an issue's links, or an initiative's own.
+  // `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+  // filter on `uri` to find the issues a pull request serves.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListLinks(ListLinksRequest) returns (ListLinksResponse) {

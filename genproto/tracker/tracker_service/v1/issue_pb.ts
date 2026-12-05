@@ -837,8 +837,8 @@ export type DeleteIssueRequest = Message<"malonaz.tracker.tracker_service.v1.Del
   etag: string;
 
   /**
-   * If true, the issue's comments are deleted with it. Otherwise the request
-   * fails while the issue has any. Its transitions and assignments, its
+   * If true, the issue's comments and links are deleted with it. Otherwise the
+   * request fails while the issue has any. Its transitions and assignments, its
    * history, always go with it.
    *
    * @generated from field: bool force = 4;
@@ -875,8 +875,8 @@ export type DeleteIssueRequestValid = Message<"malonaz.tracker.tracker_service.v
   etag: string;
 
   /**
-   * If true, the issue's comments are deleted with it. Otherwise the request
-   * fails while the issue has any. Its transitions and assignments, its
+   * If true, the issue's comments and links are deleted with it. Otherwise the
+   * request fails while the issue has any. Its transitions and assignments, its
    * history, always go with it.
    *
    * @generated from field: bool force = 4;

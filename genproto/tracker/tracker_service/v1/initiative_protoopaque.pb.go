@@ -741,8 +741,8 @@ type DeleteInitiativeRequest_builder struct {
 	AllowMissing bool
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string
-	// If true, the initiative's comments, its issues and theirs are deleted with it.
-	// Otherwise the request fails while the initiative has any.
+	// If true, the initiative's comments and links, its issues and theirs are
+	// deleted with it. Otherwise the request fails while the initiative has any.
 	Force bool
 }
 

@@ -144,3 +144,29 @@ func linkNames(links []*trackerpb.Link) []string {
 	}
 	return names
 }
+
+// Deleting an issue with links, and no comments, takes force: links go with it, never silently.
+func TestLink_DeleteIssue(t *testing.T) {
+	t.Parallel()
+	initiative := createInitiative(t)
+	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Linked"})
+	batchCreateLinksRequest := &trackerservicepb.BatchCreateLinksRequest{
+		Parent:   issue.GetName(),
+		Requests: []*trackerservicepb.CreateLinkRequest{{Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: pullRequestURI}}},
+	}
+	_, err := trackerServiceClient.BatchCreateLinks(ctx, batchCreateLinksRequest)
+	require.NoError(t, err)
+
+	deleteIssueRequest := &trackerservicepb.DeleteIssueRequest{Name: issue.GetName()}
+	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	require.EqualValues(t, 1, getIssue(t, issue.GetName()).GetLinkCount())
+
+	deleteIssueRequest = &trackerservicepb.DeleteIssueRequest{Name: issue.GetName(), Force: true}
+	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
+	require.NoError(t, err)
+	listLinksRequest := &trackerservicepb.ListLinksRequest{Parent: organizationOf(initiative.GetName()) + "/initiatives/-/issues/-"}
+	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
+	require.NoError(t, err)
+	require.Empty(t, listLinksResponse.GetLinks())
+}
