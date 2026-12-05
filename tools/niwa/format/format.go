@@ -3,6 +3,7 @@ package format
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"os"
 	"strings"
@@ -10,6 +11,12 @@ import (
 	"github.com/malonaz/core/tools/niwa/pipeline"
 	"github.com/malonaz/core/tools/niwa/repo"
 )
+
+// defaultBufConfig configures buf in a repository without its own buf.yaml. Passed as data: niwa
+// runs without its plz data, e.g. baked into an agent workspace.
+//
+//go:embed buf.yaml
+var defaultBufConfig string
 
 // Go simplifies and formats the changed Go files.
 func Go(r *repo.Repo) pipeline.Step {
@@ -29,9 +36,9 @@ func Go(r *repo.Repo) pipeline.Step {
 }
 
 // Proto formats the changed protobuf files with buf.
-func Proto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
+func Proto(r *repo.Repo) pipeline.Step {
 	return pipeline.Task("buf format", func(ctx context.Context) (string, error) {
-		files, args, err := bufArgs(ctx, r, defaultBufConfig, "format", "--write", "--diff")
+		files, args, err := bufArgs(ctx, r, "format", "--write", "--diff")
 		if err != nil || len(files) == 0 {
 			return "", err
 		}
@@ -50,9 +57,9 @@ func Proto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 }
 
 // LintProto lints the changed protobuf files with buf. Imports resolve from plz-out/gen: run it after codegen.
-func LintProto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
+func LintProto(r *repo.Repo) pipeline.Step {
 	return pipeline.Task("buf lint", func(ctx context.Context) (string, error) {
-		files, args, err := bufArgs(ctx, r, defaultBufConfig, "lint", "--error-format", "text")
+		files, args, err := bufArgs(ctx, r, "lint", "--error-format", "text")
 		if err != nil || len(files) == 0 {
 			return "", err
 		}
@@ -65,7 +72,7 @@ func LintProto(r *repo.Repo, defaultBufConfig string) pipeline.Step {
 
 // bufArgs lists the changed protobuf files and the arguments running a buf command on them, under the
 // repository's buf.yaml or defaultBufConfig when it has none.
-func bufArgs(ctx context.Context, r *repo.Repo, defaultBufConfig, command string, flags ...string) ([]string, []string, error) {
+func bufArgs(ctx context.Context, r *repo.Repo, command string, flags ...string) ([]string, []string, error) {
 	files, err := r.ChangedFiles(ctx, "*.proto")
 	if err != nil {
 		return nil, nil, err
