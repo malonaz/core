@@ -76,4 +76,6 @@ def github_proto_srcs(
         name = name,
         srcs=srcs,
         exported_deps=srcs,
+        # Built by `plz lint`: buf resolves imports from these files in plz-out/gen.
+        labels = ["codegen"],
     )
