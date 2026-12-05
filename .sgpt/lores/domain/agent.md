@@ -1,6 +1,6 @@
 ---
 title: 'agent: the AgentService (go/ai/agent_service)'
-description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), titles generated for untitled agents, turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
+description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), a definition leaving the model and reasoning effort open to each launch (where it is enforced, the error contract), titles generated for untitled agents, turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
 labels:
     repo: core
     topic: agent, ai
@@ -14,8 +14,24 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
 ## Resources
 
 - `Definition` (`organizations/{o}/definitions/{d}`): a reusable `AgentSpec` (instructions, model, reasoning effort,
-  tool grants, sub-agent depth). An agent created from one snapshots its spec; only the agent's `spec.tools` change
-  afterwards (UpdateAgent, or an always approval).
+  tool grants, sub-agent depth). An agent created from one snapshots its resolved spec; only the agent's `spec.tools`
+  change afterwards (UpdateAgent, or an always approval).
+- Open model: a definition fixes the model and reasoning effort it sets; one it leaves unset is chosen at launch. The
+  rest is always the definition's. No other field or override says so: presence is the policy. `AgentSpec.model` is
+  not required on the shared message; an agent's resolved spec always has one. Enforced in three places:
+  - buf.validate on `Agent` (`agent.ad_hoc_model`): an ad-hoc agent names `spec.model` (INVALID_ARGUMENT).
+  - `CreateAgent` (`definitionSpec`, `resolveSpec` in `agent.go`): beside `agent.definition`, `agent.spec` may set only
+    `model` and `reasoning_effort` (any other field: INVALID_ARGUMENT, naming them, without reading the definition).
+    A value equal to a fixed one passes; another one is FAILED_PRECONDITION (`definition {d} fixes spec.model to {m}:
+    omit it`), as is a model left open by both (`definition {d} leaves the model open: set spec.model`): both depend on
+    the definition's stored state, like its deletion. The reasoning effort may stay unset (generations carry none).
+  - `create_agents`, the schedule tool and `WakeAgent` (`newSubAgent`): read the definition, default what it leaves
+    open to the caller's own model and effort (as ad-hoc sub-agents do), refuse a different fixed value, and pass the
+    open fields to CreateAgent as `agent.spec`. Instructions and tools beside a definition stay refused. A schedule
+    stores the raw arguments, so each run resolves against the definition and the caller as they are then.
+- CreateAgent replays: the handler first looks the request id up under the parent user
+  (`store.GetAgentByRequestID`) and returns that agent before any check (spend limit, definition, payload).
+  buf.validate rules still run before it, in the interceptor, as for every Create.
 - `Agent` (`organizations/{o}/users/{u}/agents/{a}`): its owner is in its name; it stores no principal. It holds a
   chat (`malonaz.ai.v1`, its transcript), `state`, `latest_turn` (outcome, error, awaited tool calls),
   `queued_messages`, and `parent_agent`/`root_agent` for sub-agent trees.
