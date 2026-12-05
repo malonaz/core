@@ -83,6 +83,11 @@ const (
 //     initiative's discussion.
 //     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     request, branch, commit, artifact, chat or document. Immutable; read and
+//     made in batches (no Get, no Create).
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
+//     organizations/{organization}/initiatives/{initiative}/links/{link}
 //
 // `-` as the initiative, or the issue, lists across them.
 type TrackerServiceClient interface {
@@ -547,6 +552,11 @@ func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReq
 //     initiative's discussion.
 //     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     request, branch, commit, artifact, chat or document. Immutable; read and
+//     made in batches (no Get, no Create).
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
+//     organizations/{organization}/initiatives/{initiative}/links/{link}
 //
 // `-` as the initiative, or the issue, lists across them.
 type TrackerServiceServer interface {

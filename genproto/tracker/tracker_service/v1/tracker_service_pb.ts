@@ -67,6 +67,11 @@ export const file_malonaz_tracker_tracker_service_v1_tracker_service: GenFile = 
  *   initiative's discussion.
  *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
  *   organizations/{organization}/initiatives/{initiative}/comments/{comment}
+ * - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+ *   request, branch, commit, artifact, chat or document. Immutable; read and
+ *   made in batches (no Get, no Create).
+ *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
+ *   organizations/{organization}/initiatives/{initiative}/links/{link}
  *
  * `-` as the initiative, or the issue, lists across them.
  *
