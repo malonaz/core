@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package malonaz.tracker.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/v1";
+option (google.api.resource_definition) = {
+  type: "tracker.malonaz.com/Organization"
+  pattern: "organizations/{organization}"
+  singular: "organization"
+  plural: "organizations"
+};
+
+// A Project is a board: one stream of work whose issues are numbered under
+// its key. The project id is that key, chosen at creation and never changed,
+// so `organizations/acme/projects/edp` numbers its issues EDP-1, EDP-2, ...
+message Project {
+  option (google.api.resource) = {
+    type: "tracker.malonaz.com/Project"
+    pattern: "organizations/{organization}/projects/{project}"
+    singular: "project"
+    plural: "projects"
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "tracker"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "ec81850f-0d30-4cba-885c-bf582930932c";
+  option (malonaz.codegen.aip.v1.search) = {
+    fields: [
+      {
+        id: true
+        weight: WEIGHT_A
+      },
+      {
+        path: "display_name"
+        weight: WEIGHT_A
+      }
+    ]
+  };
+
+  // The resource name of the project.
+  // Format: organizations/{organization}/projects/{project}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The creation timestamp of the project.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The last update timestamp of the project.
+  google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A checksum computed by the server based on the current value of the resource.
+  // Can be sent in update and delete requests to ensure the client has an
+  // up-to-date value before proceeding.
+  string etag = 4;
+
+  // The labels on this project: short values to filter by.
+  map<string, string> labels = 5 [
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {
+          max_len: 63
+          pattern: "^[a-z0-9_\\-\\p{L}]*$"
+        }
+      }
+    }
+  ];
+
+  // The annotations on this project: data carried for tools, never filtered on.
+  map<string, string> annotations = 6 [
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {max_len: 4096}
+      }
+    }
+  ];
+
+  // The human-readable name of the project, e.g. `Engine Delivery`.
+  string display_name = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+  }];
+
+  // What the project is for, in Markdown: the context every agent working on
+  // its issues starts from.
+  string description = 8 [(buf.validate.field).string.max_len = 65536];
+
+  // The project's issues that are neither DONE nor CANCELED.
+  int64 open_issue_count = 9 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Issue"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state != ISSUE_STATE_DONE AND state != ISSUE_STATE_CANCELED"
+        }
+      }
+    }
+  ];
+}

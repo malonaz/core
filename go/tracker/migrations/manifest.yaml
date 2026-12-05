@@ -1,0 +1,7 @@
+# Ordered list of every migration in this database.
+# Append-only: never reorder or edit an entry whose migration has been applied.
+migrations:
+  - path: tracker/001_init.sql
+    hash: 899749c7a92a73bf732258c29bd8cf17
+  - path: outbox/001_journal.sql
+    hash: 977d037c6b13ae2e607a5c97728ad00a

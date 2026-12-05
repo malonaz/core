@@ -76,6 +76,9 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/domain/agent` — the AgentService: definitions and agents (a definition's unset model chosen at launch), leased turns, queued messages, awaited
   calls, sub-agents and reports, schedules, StreamAgent across replicas, tool targets, and whose identity each
   call carries (the service's own; the owner's exchanged token on tool calls).
+- `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): projects keyed
+  by id, issues numbered from a hidden sequence, state moved only by TransitionIssue, claims by update
+  precondition, people and agents as plain names (no authentication), read-time progress joins.
 - `lores/domain/genui` — generative-UI protocol: proto components exposed as AI
   tools, streamed as tool calls, rendered by client surfaces.
 - `lores/ai/replay-determinism` — chat replay must be byte-stable: Anthropic

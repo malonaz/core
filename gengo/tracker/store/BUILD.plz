@@ -1,0 +1,16 @@
+go_library(
+    name = "store",
+    srcs = [
+        "comment_postgres.pb.go",
+        "issue_number.go",
+        "issue_postgres.pb.go",
+        "project_postgres.pb.go",
+    ],
+    visibility = ["//..."],
+    deps = [
+        "//go/nats/outbox",
+        "//go/postgres",
+        "//go/tracker/model",
+        "//third_party/go:github.com__jackc__pgx__v5",
+    ],
+)

@@ -1,0 +1,14 @@
+name: tracker-service
+target: //go/tracker/tracker_service
+include_runtime: true
+codegens:
+  - rpc:
+      name: tracker-service
+      store: tracker
+      target: //gengo/tracker/tracker_service/rpc
+      nats: true
+dependencies:
+  - nats: {}
+  - postgres_db_client:
+      name: tracker
+      target: //gengo/tracker/store

@@ -1,0 +1,8 @@
+name: tracker-service
+servers:
+  - name: tracker-service
+    grpc:
+      services:
+        - service: tracker-service
+          proto: //malonaz/tracker/tracker_service/v1
+          manifest: //go/tracker/tracker_service:manifest
