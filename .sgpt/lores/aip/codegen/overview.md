@@ -130,7 +130,11 @@ registry is per package — cross-package parent/child links do not exist):
   rows naming a descendant, store the ancestor's name beside it (onikisu's
   `Loan.application`, derived from `application_revision`). Reference:
   `Author.book_count` (back along `Book.author`) +
-  `sat/aggregate_join_test.go: TestAggregateJoin_BackReference`.
+  `sat/aggregate_join_test.go: TestAggregateJoin_BackReference`. Along a field
+  naming the resource's own type (sub-issues counted by their parent), the
+  subquery reads the same table as the row it correlates with: the inner one is
+  aliased `joined_{table}` and the filter qualified by it (`static.WithAlias`);
+  reference: tracker `Issue.sub_issue_count` + its sat.
 - **Correlated join filters**: a query or aggregate filter may compare the
   descendant against the joining row's own stored scalar columns, spelled
   `this.{field}` — `create_time > this.last_read_time` counts what arrived

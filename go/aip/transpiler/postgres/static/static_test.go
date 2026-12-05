@@ -67,3 +67,18 @@ func TestTranspiler_WithoutCorrelation(t *testing.T) {
 	_, err = transpiler.TranspileFilter("create_time > this.inventory_time")
 	require.ErrorContains(t, err, "undeclared identifier 'this'")
 }
+
+// Books correlated with a book, as a join back onto its own table sees them:
+// the inner rows take the alias, the correlated row keeps the table's name.
+func TestTranspiler_WithAlias(t *testing.T) {
+	transpiler, err := NewTranspiler(bookDescriptor, WithCorrelation(bookDescriptor), WithAlias("joined_book"))
+	require.NoError(t, err)
+
+	filter, err := transpiler.TranspileFilter("page_count > this.page_count")
+	require.NoError(t, err)
+	require.Equal(t, "(joined_book.page_count > book.page_count)", filter)
+
+	orderBy, err := transpiler.TranspileOrderBy("create_time desc")
+	require.NoError(t, err)
+	require.Equal(t, "joined_book.create_time DESC NULLS LAST", orderBy)
+}
