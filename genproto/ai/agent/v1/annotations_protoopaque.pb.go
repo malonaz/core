@@ -27,11 +27,13 @@ var File_malonaz_ai_agent_v1_annotations_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_annotations_proto_rawDesc = "" +
 	"\n" +
-	"%malonaz/ai/agent/v1/annotations.proto\x12\x13malonaz.ai.agent.v1\x1a'malonaz/codegen/aip/v1/annotation.protoB\x9d\b\x9a\x95\x15\xcd\x02\n" +
+	"%malonaz/ai/agent/v1/annotations.proto\x12\x13malonaz.ai.agent.v1\x1a'malonaz/codegen/aip/v1/annotation.protoB\xa1\n" +
+	"\x9a\x95\x15\xcd\x02\n" +
 	"\x1bagent.ai.malonaz.com/sender\x12\xad\x02On a message sent to an agent: who sent it, stamped by the AgentService: for a client's message, the subject of the principal of its MessageAgent call; for the messages agents send through their built-in tools and schedules and for each sub-agent's turn report, the resource name of the sending agent.\x9a\x95\x15\x8e\x01\n" +
 	" agent.ai.malonaz.com/approved-by\x12jOn the result of a tool call that awaited approval: the subject of the principal of the call approving it.\x9a\x95\x15\xdc\x01\n" +
 	" agent.ai.malonaz.com/resolved-by\x12\xb7\x01On the result of a tool call that awaited a user, supplied instead of running it: the subject of the principal of the call resolving it, by ResolveToolCall, a reply or a cancellation.\x9a\x95\x15\xa4\x02\n" +
-	"\x1aagent.ai.malonaz.com/actor\x12\x85\x02Beside agent.ai.malonaz.com/sender, approved-by or resolved-by: the subject of the actor of the call that sent, approved or resolved, who made it for the principal those name (an operator logged in as a user). Absent when the principal made the call themselves.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"\x1aagent.ai.malonaz.com/actor\x12\x85\x02Beside agent.ai.malonaz.com/sender, approved-by or resolved-by: the subject of the actor of the call that sent, approved or resolved, who made it for the principal those name (an operator logged in as a user). Absent when the principal made the call themselves.\x9a\x95\x15\xff\x01\n" +
+	"\x1eagent.ai.malonaz.com/operation\x12\xdc\x01On a call to a long-running tool: the resource name of the operation it started, stamped by the AgentService as soon as the tool's target returned it, so clients can follow its metadata and cancel it while the call runs.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
 var file_malonaz_ai_agent_v1_annotations_proto_goTypes = []any{}
 var file_malonaz_ai_agent_v1_annotations_proto_depIdxs = []int32{

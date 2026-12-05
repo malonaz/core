@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -43,7 +44,9 @@ type toolbox struct {
 	// annotations say.
 	toolNameToMethodTool     map[string]*methodTool
 	toolNameToGenuiComponent map[string]*genuiComponent
-	ownerToken               ownerToken
+	// stampOperation, when set, records the operation a long-running call started on the call, as soon as known.
+	stampOperation func(ctx context.Context, toolCallID, operation string)
+	ownerToken     ownerToken
 	// toolSetToReachable holds the names of each granted service's methods its owner could call, asked once a turn.
 	toolSetToReachable map[string][]string
 }
@@ -296,6 +299,7 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 			}
 			method := methodDescriptor.(protoreflect.MethodDescriptor)
 			toolRn := toolSetRn.ToolRn(string(method.Name()))
+			addAsyncArgument(tool, method)
 			toolbox.toolNameToMethodTool[tool.GetName()] = &methodTool{
 				resourceName:     toolRn.String(),
 				method:           method,
@@ -466,13 +470,32 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 		return nil, err
 	}
 	if longRunning(methodTool.method) {
-		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
+		operation, err := operationOf(response)
+		if err != nil {
+			return nil, err
+		}
+		if !operation.GetDone() {
+			if b.stampOperation != nil {
+				b.stampOperation(ctx, toolCall.GetId(), operation.GetName())
+			}
+			// The model follows the operation itself: only its name, the rest is the Operations tools' to read.
+			if async(toolCall) {
+				response = &longrunningpb.Operation{Name: operation.GetName()}
+				return responseToolResult(toolCall, response)
+			}
+		}
+		if response, err = b.awaitOperation(ownerCtx, methodTool, operation); err != nil {
 			return nil, err
 		}
 		if operationReadMask != nil {
 			middleware.ApplyReadMask(response, operationReadMask)
 		}
 	}
+	return responseToolResult(toolCall, response)
+}
+
+// responseToolResult is a method's response as the result of a call.
+func responseToolResult(toolCall *aipb.ToolCall, response proto.Message) (*aipb.ToolResult, error) {
 	content, err := responseContent(response)
 	if err != nil {
 		return nil, err
@@ -518,6 +541,10 @@ func buildToolCallMessage(schemaBuilder *pbjson.SchemaBuilder, messageDescriptor
 	argumentMap := pbjson.StripTitle(toolCall.GetArguments().AsMap())
 	if messageRequestIDField(messageDescriptor) != nil {
 		delete(argumentMap, "request_id")
+	}
+	// The agent service's own argument, unless the request has a field of that name.
+	if messageDescriptor.Fields().ByName(asyncArgument) == nil {
+		delete(argumentMap, asyncArgument)
 	}
 	// The tool's target sets these: a value the model made up anyway is dropped.
 	fields := messageDescriptor.Fields()

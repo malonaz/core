@@ -70,6 +70,7 @@ go_library(
         "//malonaz/ai/genui/v1",
         "//malonaz/ai/v1",
         "//malonaz/authentication/v2",
+        "//malonaz/json/v1",
         "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/scheduler/v1",
         "//third_party/go:buf.build__go__protovalidate",

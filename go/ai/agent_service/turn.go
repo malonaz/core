@@ -10,10 +10,12 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"text/template"
 
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
@@ -216,6 +218,9 @@ type turnRunner struct {
 	awaitedToolCalls []*agentpb.AwaitedToolCall
 	// The approvers of the approved calls the turn runs, by tool call id: their results name them.
 	toolCallIDToApprover map[string]requester
+	// The assistant message whose calls the turn runs, and the lock of its writes while they run.
+	assistantMessage      *aipb.Message
+	assistantMessageMutex sync.Mutex
 }
 
 // reportRequestID derives the request id of the turn's report from how it ended and the chat's last message it saw,
@@ -263,6 +268,7 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		return nil, err
 	}
 	r.toolbox = toolbox
+	toolbox.stampOperation = r.stampOperation
 	if err := r.resume(ctx); err != nil {
 		return nil, err
 	}
@@ -283,6 +289,7 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 			return nil, err
 		}
 		r.last = generatedMessage
+		r.assistantMessage = generatedMessage
 		calls := toolCalls(generatedMessage)
 		if len(calls) == 0 {
 			continue
@@ -390,6 +397,7 @@ func (r *turnRunner) resume(ctx context.Context) error {
 		break
 	}
 	r.last = assistantMessage
+	r.assistantMessage = assistantMessage
 	if len(tail) > 0 {
 		r.last = tail[0]
 	}
@@ -885,6 +893,38 @@ func (r *turnRunner) persistToolResult(ctx context.Context, toolResult *aipb.Too
 	r.publishMessage(message)
 	r.last = message
 	return nil
+}
+
+// stampOperation annotates a running call with the operation it started, in its persisted message, and publishes the
+// message: clients follow the operation's metadata and may cancel it while the call runs. Best effort: a failure is
+// logged and the call goes on.
+func (r *turnRunner) stampOperation(ctx context.Context, toolCallID, operation string) {
+	r.assistantMessageMutex.Lock()
+	defer r.assistantMessageMutex.Unlock()
+	var stamped bool
+	for _, toolCall := range toolCalls(r.assistantMessage) {
+		if toolCall.GetId() == toolCallID {
+			agentpb.Annotations.Operation.Set(toolCall, operation)
+			stamped = true
+		}
+	}
+	if !stamped {
+		return
+	}
+	if err := r.fence(ctx); err != nil {
+		r.service.log.WarnContext(ctx, "stamping the operation of a tool call", "agent", r.agent.GetName(), "operation", operation, "error", err)
+		return
+	}
+	updateMessageRequest := &aiservicepb.UpdateMessageRequest{
+		Message:    r.assistantMessage,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"blocks"}},
+	}
+	message, err := r.service.aiServiceClient.UpdateMessage(ctx, updateMessageRequest)
+	if err != nil {
+		r.service.log.WarnContext(ctx, "stamping the operation of a tool call", "agent", r.agent.GetName(), "operation", operation, "error", err)
+		return
+	}
+	r.publishMessage(message)
 }
 
 func (r *turnRunner) publishMessage(message *aipb.Message) {

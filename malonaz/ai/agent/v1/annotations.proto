@@ -21,3 +21,7 @@ option (malonaz.codegen.aip.v1.annotation) = {
   key: "agent.ai.malonaz.com/actor"
   description: "Beside agent.ai.malonaz.com/sender, approved-by or resolved-by: the subject of the actor of the call that sent, approved or resolved, who made it for the principal those name (an operator logged in as a user). Absent when the principal made the call themselves."
 };
+option (malonaz.codegen.aip.v1.annotation) = {
+  key: "agent.ai.malonaz.com/operation"
+  description: "On a call to a long-running tool: the resource name of the operation it started, stamped by the AgentService as soon as the tool's target returned it, so clients can follow its metadata and cancel it while the call runs."
+};
