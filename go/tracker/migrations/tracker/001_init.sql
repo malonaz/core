@@ -37,14 +37,9 @@ CREATE TABLE tracker.issue (
     annotations JSONB,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
-    state SMALLINT NOT NULL,
-    assignee TEXT NOT NULL,
     creator TEXT NOT NULL,
     parent_issue TEXT NOT NULL,
     depends_on TEXT[] NOT NULL,
-    transition_time TIMESTAMP,
-    start_time TIMESTAMP,
-    close_time TIMESTAMP,
     -- Must match the codegen-emitted IssueSearchDocumentExpression. Not
     -- indexed: a search also matches the project's document, so it reads
     -- every issue under the searched parent.
@@ -58,12 +53,47 @@ CREATE TABLE tracker.issue (
     CONSTRAINT issue_request_id_unique UNIQUE (request_id)
 );
 
--- Project.open_issue_count.
-CREATE INDEX issue_state_idx ON tracker.issue (organization_id, project_id, state);
--- Issue.sub_issue_count and closed_sub_issue_count, correlated on the parent's name.
+-- Issue.sub_issue_count, correlated on the parent's name.
 CREATE INDEX issue_parent_issue_idx ON tracker.issue (parent_issue) WHERE parent_issue <> '';
--- Who is doing what: exact assignees and the `.../users/{user}/*` prefix of their agents.
-CREATE INDEX issue_assignee_idx ON tracker.issue (organization_id, assignee text_pattern_ops) WHERE assignee <> '';
+
+-- An issue's state history: Issue.state is its latest row, transition_count
+-- their count, start_time the first IN_PROGRESS (2).
+CREATE TABLE tracker.transition (
+    request_id UUID NOT NULL,
+    organization_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    issue_id TEXT NOT NULL,
+    transition_id TEXT NOT NULL,
+    create_time TIMESTAMP NOT NULL,
+    state SMALLINT NOT NULL,
+    actor TEXT NOT NULL,
+    PRIMARY KEY (organization_id, project_id, issue_id, transition_id),
+    FOREIGN KEY (organization_id, project_id, issue_id) REFERENCES tracker.issue (organization_id, project_id, issue_id),
+    CONSTRAINT transition_request_id_unique UNIQUE (request_id)
+);
+
+-- Issue.latest_transition, and the organization's history newest first.
+CREATE INDEX transition_latest_idx ON tracker.transition (organization_id, project_id, issue_id, create_time DESC);
+CREATE INDEX transition_history_idx ON tracker.transition (organization_id, create_time);
+
+-- An issue's assignment history: Issue.assignee is its latest row.
+CREATE TABLE tracker.assignment (
+    request_id UUID NOT NULL,
+    organization_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    issue_id TEXT NOT NULL,
+    assignment_id TEXT NOT NULL,
+    create_time TIMESTAMP NOT NULL,
+    assignee TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    PRIMARY KEY (organization_id, project_id, issue_id, assignment_id),
+    FOREIGN KEY (organization_id, project_id, issue_id) REFERENCES tracker.issue (organization_id, project_id, issue_id),
+    CONSTRAINT assignment_request_id_unique UNIQUE (request_id)
+);
+
+-- Issue.latest_assignment, and the organization's history newest first.
+CREATE INDEX assignment_latest_idx ON tracker.assignment (organization_id, project_id, issue_id, create_time DESC);
+CREATE INDEX assignment_history_idx ON tracker.assignment (organization_id, create_time);
 
 CREATE TABLE tracker.comment (
     request_id UUID NOT NULL,

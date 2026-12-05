@@ -809,7 +809,7 @@ const file_malonaz_tracker_tracker_service_v1_project_proto_rawDesc = "" +
 	"\x05names\x18\x02 \x03(\tB3\xfaA\x1d\n" +
 	"\x1btracker.malonaz.com/Project\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"S\n" +
 	"\x18BatchGetProjectsResponse\x127\n" +
-	"\bprojects\x18\x01 \x03(\v2\x1b.malonaz.tracker.v1.ProjectR\bprojects\"\xb3\x02\n" +
+	"\bprojects\x18\x01 \x03(\v2\x1b.malonaz.tracker.v1.ProjectR\bprojects\"\xa1\x02\n" +
 	"\x13ListProjectsRequest\x12F\n" +
 	"\x06parent\x18\x01 \x01(\tB.\xe0A\x02\xfaA\"\n" +
 	" tracker.malonaz.com/Organization\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
@@ -818,11 +818,10 @@ const file_malonaz_tracker_tracker_service_v1_project_proto_rawDesc = "" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x05 \x01(\tR\tpageToken:Y\x82\xf3-\x02\bd\x8a\xf3-H\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken:G\x82\xf3-\x02\bd\x8a\xf3-6\n" +
 	"\vcreate_time\n" +
 	"\vupdate_time\n" +
-	"\fdisplay_name\n" +
-	"\x10open_issue_count\x12\fdisplay_name\x92\xf3-\x03\n" +
+	"\fdisplay_name\x12\fdisplay_name\x92\xf3-\x03\n" +
 	"\x01*\"w\n" +
 	"\x14ListProjectsResponse\x127\n" +
 	"\bprojects\x18\x01 \x03(\v2\x1b.malonaz.tracker.v1.ProjectR\bprojects\x12&\n" +

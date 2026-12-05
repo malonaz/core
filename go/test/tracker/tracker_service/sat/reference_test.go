@@ -12,7 +12,7 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-// A parent issue reads its progress off its sub-issues.
+// A parent issue counts its sub-issues; their states, its progress, are one list away.
 func TestReference_SubIssueProgress(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
@@ -26,13 +26,19 @@ func TestReference_SubIssueProgress(t *testing.T) {
 
 	got := getIssue(t, parent.GetName())
 	require.EqualValues(t, 3, got.GetSubIssueCount())
-	require.EqualValues(t, 2, got.GetClosedSubIssueCount())
 	require.Zero(t, children[2].GetSubIssueCount())
 
-	response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: project.GetName(), Filter: "sub_issue_count > 0"})
+	closed, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{
+		Parent: project.GetName(),
+		Filter: `parent_issue = "` + parent.GetName() + `" AND (state = ISSUE_STATE_DONE OR state = ISSUE_STATE_CANCELED)`,
+	})
 	require.NoError(t, err)
-	require.Len(t, response.GetIssues(), 1)
-	require.Equal(t, parent.GetName(), response.GetIssues()[0].GetName())
+	require.Len(t, closed.GetIssues(), 2)
+
+	epics, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: project.GetName(), Filter: "sub_issue_count > 0"})
+	require.NoError(t, err)
+	require.Len(t, epics.GetIssues(), 1)
+	require.Equal(t, parent.GetName(), epics.GetIssues()[0].GetName())
 }
 
 func TestReference_Refusals(t *testing.T) {

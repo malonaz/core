@@ -29,22 +29,6 @@ func TestProject_KeyIsItsID(t *testing.T) {
 	})
 }
 
-// open_issue_count counts every issue that is neither DONE nor CANCELED.
-func TestProject_OpenIssueCount(t *testing.T) {
-	t.Parallel()
-	project := createProject(t)
-	todo := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Todo"})
-	done := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Done"})
-	canceled := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Canceled"})
-	transition(t, todo.GetName(), trackerpb.IssueState_ISSUE_STATE_BLOCKED)
-	transition(t, done.GetName(), trackerpb.IssueState_ISSUE_STATE_DONE)
-	transition(t, canceled.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED)
-
-	got, err := trackerServiceClient.GetProject(ctx, &trackerservicepb.GetProjectRequest{Name: project.GetName()})
-	require.NoError(t, err)
-	require.EqualValues(t, 1, got.GetOpenIssueCount())
-}
-
 // A project with issues is deleted only with force, which takes its issues and their comments.
 func TestProject_DeleteForce(t *testing.T) {
 	t.Parallel()

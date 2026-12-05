@@ -7,8 +7,6 @@ import (
 	context "context"
 	errors "errors"
 	fmt "fmt"
-	cel "github.com/google/cel-go/cel"
-	ext "github.com/google/cel-go/ext"
 	model "github.com/malonaz/core/gengo/tracker/model"
 	v14 "github.com/malonaz/core/genproto/aip/v1"
 	v12 "github.com/malonaz/core/genproto/codegen/nats/v1"
@@ -33,6 +31,8 @@ import (
 type trackerServiceStore interface {
 	trackerService_ProjectStore
 	trackerService_IssueStore
+	trackerService_TransitionStore
+	trackerService_AssignmentStore
 	trackerService_CommentStore
 	ClaimJournal(ctx context.Context, limit int, publish outbox.PublishFn) (int, error)
 }
@@ -42,6 +42,8 @@ type TrackerServiceServer struct {
 	outboxPoller *outbox.Poller
 	*trackerService_ProjectServer
 	*trackerService_IssueServer
+	*trackerService_TransitionServer
+	*trackerService_AssignmentServer
 	*trackerService_CommentServer
 }
 
@@ -52,9 +54,11 @@ func NewTrackerServiceServer(store trackerServiceStore, natsClient *nats.Client)
 			Name:  "tracker-service-outbox",
 			Claim: store.ClaimJournal,
 		}, natsClient),
-		trackerService_ProjectServer: newTrackerService_ProjectServer(store),
-		trackerService_IssueServer:   newTrackerService_IssueServer(store, natsClient),
-		trackerService_CommentServer: newTrackerService_CommentServer(store, natsClient),
+		trackerService_ProjectServer:    newTrackerService_ProjectServer(store),
+		trackerService_IssueServer:      newTrackerService_IssueServer(store, natsClient),
+		trackerService_TransitionServer: newTrackerService_TransitionServer(store, natsClient),
+		trackerService_AssignmentServer: newTrackerService_AssignmentServer(store, natsClient),
+		trackerService_CommentServer:    newTrackerService_CommentServer(store, natsClient),
 	}
 }
 
@@ -83,7 +87,7 @@ type trackerService_ProjectStore interface {
 	DeleteProject(ctx context.Context, organizationId, projectId string, etag string, force bool) (*model.Project, error)
 	GetProject(ctx context.Context, organizationId, projectId string) (*model.Project, error)
 	BatchGetProjects(ctx context.Context, organizationIds []string, projectIds []string) ([]*model.Project, error)
-	ListProjects(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Project, error)
+	ListProjects(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Project, error)
 }
 
 type trackerService_ProjectServer struct {
@@ -277,7 +281,7 @@ func (s *trackerService_ProjectServer) ListProjects(ctx context.Context, request
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbProjects, err := s.store.ListProjects(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
+	dbProjects, err := s.store.ListProjects(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing projects").Err()
 	}
@@ -885,19 +889,6 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 
 var updateIssueRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateIssueRequest, *v13.Issue]()
 
-var updateIssueCELEnv = func() *cel.Env {
-	env, err := cel.NewEnv(
-		ext.Protos(),
-		cel.Types(&v13.Issue{}),
-		cel.Variable("previous_issue", cel.ObjectType("malonaz.tracker.v1.Issue")),
-		cel.Variable("issue", cel.ObjectType("malonaz.tracker.v1.Issue")),
-	)
-	if err != nil {
-		panic(fmt.Sprintf("creating update Issue CEL environment: %v", err))
-	}
-	return env
-}()
-
 func (s *trackerService_IssueServer) UpdateIssue(ctx context.Context, request *v11.UpdateIssueRequest) (*v13.Issue, error) {
 	for {
 		response, err := s.updateIssue(ctx, request)
@@ -956,34 +947,6 @@ func (s *trackerService_IssueServer) updateIssue(ctx context.Context, request *v
 	parsedRequest.ApplyFieldMask(patchedIssue, request.Issue)
 	if err := protovalidate.Validate(patchedIssue); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
-	}
-
-	if request.Precondition != "" {
-		ast, issues := updateIssueCELEnv.Compile(request.Precondition)
-		if issues != nil && issues.Err() != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "compiling precondition: %v", issues.Err()).Err()
-		}
-		if ast.OutputType() != cel.BoolType {
-			return nil, status.Errorf(codes.InvalidArgument, "precondition must return bool, got %v", ast.OutputType()).Err()
-		}
-		prg, err := updateIssueCELEnv.Program(ast)
-		if err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "creating precondition program: %v", err).Err()
-		}
-		out, _, err := prg.Eval(map[string]any{
-			"previous_issue": existingIssue,
-			"issue":          patchedIssue,
-		})
-		if err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "evaluating precondition: %v", err).Err()
-		}
-		result, ok := out.Value().(bool)
-		if !ok {
-			return nil, status.Errorf(codes.Internal, "precondition returned non-bool type %T", out.Value()).Err()
-		}
-		if !result {
-			return nil, status.Errorf(codes.FailedPrecondition, "precondition not met").Err()
-		}
 	}
 
 	// Set the update time.
@@ -1050,6 +1013,240 @@ func (s *trackerService_IssueServer) DeleteIssue(ctx context.Context, request *v
 	}
 
 	return &emptypb.Empty{}, nil
+}
+
+type trackerService_TransitionStore interface {
+	BatchInsertTransitions(ctx context.Context, requestIDs []string, transitions []*model.Transition, journal outbox.JournalFn[*model.Transition]) ([]*model.Transition, error)
+	UpdateTransition(ctx context.Context, transition *model.Transition, updateClause string, columns []string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
+	DeleteTransition(ctx context.Context, organizationId, projectId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
+	GetTransition(ctx context.Context, organizationId, projectId, issueId, transitionId string) (*model.Transition, error)
+	Journal() *outbox.Journal
+	BatchGetTransitions(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error)
+	ListTransitions(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Transition, error)
+}
+
+type trackerService_TransitionServer struct {
+	store      trackerService_TransitionStore
+	natsClient *nats.Client
+}
+
+func newTrackerService_TransitionServer(store trackerService_TransitionStore, natsClient *nats.Client) *trackerService_TransitionServer {
+	return &trackerService_TransitionServer{
+		store:      store,
+		natsClient: natsClient,
+	}
+}
+
+// publishTransitionCreatedEvents publishes the transition created events through the publisher.
+func (s *trackerService_TransitionServer) publishTransitionCreatedEvents(ctx context.Context, publisher nats.Publisher, transition *v13.Transition) error {
+	{
+		subject := v13.GetTransitionStream().GetCreatedSubject()
+		if err := subject.Publish(ctx, publisher, transition); err != nil {
+			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+		}
+	}
+	return nil
+}
+
+// transitionCreatedJournal journals the created events of a write's committed rows.
+func (s *trackerService_TransitionServer) transitionCreatedJournal(ctx context.Context, publisher nats.Publisher, rows []*model.Transition) error {
+	for _, row := range rows {
+		transition, err := row.ToPb()
+		if err != nil {
+			return status.Errorf(codes.Internal, "converting transition from model to pb: %v", err).Err()
+		}
+		if err := s.publishTransitionCreatedEvents(ctx, publisher, transition); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *trackerService_TransitionServer) GetTransition(ctx context.Context, request *v11.GetTransitionRequest) (*v13.Transition, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, projectId, issueId, transitionId, err := model.ParseTransitionName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbTransitionModel, err := s.store.GetTransition(ctx, organizationId, projectId, issueId, transitionId)
+	if err != nil {
+		if errors.Is(err, model.ErrTransitionNotExist) {
+			return nil, status.Errorf(codes.NotFound, "transition does not exist").Err()
+		}
+		return nil, status.FromError(err, "getting transition").Err()
+	}
+
+	transition, err := dbTransitionModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting transition from model to pb: %v", err).Err()
+	}
+	return transition, nil
+}
+
+var listTransitionsRequestParser = aip.MustNewListRequestParser[*v11.ListTransitionsRequest, *v13.Transition](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, request *v11.ListTransitionsRequest) (*v11.ListTransitionsResponse, error) {
+	// Parse parent names
+	var organizationId, projectId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listTransitionsRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbTransitions, err := s.store.ListTransitions(ctx, organizationId, projectId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing transitions").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbTransitions))
+	if nextPageToken != "" {
+		dbTransitions = dbTransitions[:len(dbTransitions)-1]
+	}
+
+	// Convert back to proto.
+	transitions := make([]*v13.Transition, 0, len(dbTransitions))
+	for _, dbTransition := range dbTransitions {
+		transition, err := dbTransition.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Transition to Transition: %v", err).Err()
+		}
+		transitions = append(transitions, transition)
+	}
+
+	// Create and return response.
+	return &v11.ListTransitionsResponse{
+		Transitions:   transitions,
+		NextPageToken: nextPageToken,
+	}, nil
+}
+
+type trackerService_AssignmentStore interface {
+	BatchInsertAssignments(ctx context.Context, requestIDs []string, assignments []*model.Assignment, journal outbox.JournalFn[*model.Assignment]) ([]*model.Assignment, error)
+	UpdateAssignment(ctx context.Context, assignment *model.Assignment, updateClause string, columns []string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
+	DeleteAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
+	GetAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string) (*model.Assignment, error)
+	Journal() *outbox.Journal
+	BatchGetAssignments(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error)
+	ListAssignments(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Assignment, error)
+}
+
+type trackerService_AssignmentServer struct {
+	store      trackerService_AssignmentStore
+	natsClient *nats.Client
+}
+
+func newTrackerService_AssignmentServer(store trackerService_AssignmentStore, natsClient *nats.Client) *trackerService_AssignmentServer {
+	return &trackerService_AssignmentServer{
+		store:      store,
+		natsClient: natsClient,
+	}
+}
+
+// publishAssignmentCreatedEvents publishes the assignment created events through the publisher.
+func (s *trackerService_AssignmentServer) publishAssignmentCreatedEvents(ctx context.Context, publisher nats.Publisher, assignment *v13.Assignment) error {
+	{
+		subject := v13.GetAssignmentStream().GetCreatedSubject()
+		if err := subject.Publish(ctx, publisher, assignment); err != nil {
+			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+		}
+	}
+	return nil
+}
+
+// assignmentCreatedJournal journals the created events of a write's committed rows.
+func (s *trackerService_AssignmentServer) assignmentCreatedJournal(ctx context.Context, publisher nats.Publisher, rows []*model.Assignment) error {
+	for _, row := range rows {
+		assignment, err := row.ToPb()
+		if err != nil {
+			return status.Errorf(codes.Internal, "converting assignment from model to pb: %v", err).Err()
+		}
+		if err := s.publishAssignmentCreatedEvents(ctx, publisher, assignment); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *trackerService_AssignmentServer) GetAssignment(ctx context.Context, request *v11.GetAssignmentRequest) (*v13.Assignment, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, projectId, issueId, assignmentId, err := model.ParseAssignmentName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbAssignmentModel, err := s.store.GetAssignment(ctx, organizationId, projectId, issueId, assignmentId)
+	if err != nil {
+		if errors.Is(err, model.ErrAssignmentNotExist) {
+			return nil, status.Errorf(codes.NotFound, "assignment does not exist").Err()
+		}
+		return nil, status.FromError(err, "getting assignment").Err()
+	}
+
+	assignment, err := dbAssignmentModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting assignment from model to pb: %v", err).Err()
+	}
+	return assignment, nil
+}
+
+var listAssignmentsRequestParser = aip.MustNewListRequestParser[*v11.ListAssignmentsRequest, *v13.Assignment](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, request *v11.ListAssignmentsRequest) (*v11.ListAssignmentsResponse, error) {
+	// Parse parent names
+	var organizationId, projectId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listAssignmentsRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbAssignments, err := s.store.ListAssignments(ctx, organizationId, projectId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing assignments").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbAssignments))
+	if nextPageToken != "" {
+		dbAssignments = dbAssignments[:len(dbAssignments)-1]
+	}
+
+	// Convert back to proto.
+	assignments := make([]*v13.Assignment, 0, len(dbAssignments))
+	for _, dbAssignment := range dbAssignments {
+		assignment, err := dbAssignment.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Assignment to Assignment: %v", err).Err()
+		}
+		assignments = append(assignments, assignment)
+	}
+
+	// Create and return response.
+	return &v11.ListAssignmentsResponse{
+		Assignments:   assignments,
+		NextPageToken: nextPageToken,
+	}, nil
 }
 
 type trackerService_CommentStore interface {

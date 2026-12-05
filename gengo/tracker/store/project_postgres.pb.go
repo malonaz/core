@@ -12,13 +12,8 @@ import (
 )
 
 var (
-	ProjectPostgresColumns      = postgres.GetDBColumns(model.Project{})
-	ProjectWritePostgresColumns = postgres.GetDBColumns(model.Project{}, postgres.ExceptColumns("open_issue_count"))
+	ProjectPostgresColumns = postgres.GetDBColumns(model.Project{})
 )
-
-var projectJoinSubqueryExpr = `,(SELECT COUNT(*) FROM tracker.issue AS issue WHERE issue.organization_id = project.organization_id AND issue.project_id = project.project_id AND ((issue.state IS NULL OR issue.state != 5) AND (issue.state IS NULL OR issue.state != 6))) AS open_issue_count`
-var projectJoinSelectExprs = `,open_issue_count.value AS open_issue_count`
-var projectJoinClause = `LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.issue AS issue WHERE issue.organization_id = project.organization_id AND issue.project_id = project.project_id AND ((issue.state IS NULL OR issue.state != 5) AND (issue.state IS NULL OR issue.state != 6))) AS open_issue_count ON TRUE`
 
 func (s *Store) probeProject(ctx context.Context, q querier, organizationId, projectId string) (bool, string, error) {
 	query := `SELECT TRUE, etag FROM tracker.project WHERE organization_id = $1 AND project_id = $2`
@@ -40,11 +35,10 @@ type ProjectWithRequestID struct {
 }
 
 var (
-	ProjectWithRequestIDPostgresColumns      = postgres.GetDBColumns(ProjectWithRequestID{})
-	ProjectWithRequestIDWritePostgresColumns = postgres.GetDBColumns(ProjectWithRequestID{}, postgres.ExceptColumns("open_issue_count"))
-	projectInsertPostgresQuery               = `INSERT INTO tracker.project %s VALUES %s ON CONFLICT(organization_id, project_id) DO UPDATE SET project_id = EXCLUDED.project_id`
-	projectInsertReturningClause             = ` RETURNING ` + strings.Join(ProjectWithRequestIDWritePostgresColumns, ",") + projectJoinSubqueryExpr
-	projectGetByRequestIDsQuery              = "SELECT " + postgres.QualifyColumns(ProjectWithRequestIDWritePostgresColumns, "project") + projectJoinSelectExprs + " FROM tracker.project " + projectJoinClause + ` WHERE project.request_id = ANY($1)`
+	ProjectWithRequestIDPostgresColumns = postgres.GetDBColumns(ProjectWithRequestID{})
+	projectInsertPostgresQuery          = `INSERT INTO tracker.project %s VALUES %s ON CONFLICT(organization_id, project_id) DO UPDATE SET project_id = EXCLUDED.project_id`
+	projectInsertReturningClause        = ` RETURNING ` + strings.Join(ProjectWithRequestIDPostgresColumns, ",")
+	projectGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(ProjectWithRequestIDPostgresColumns, "project") + " FROM tracker.project" + ` WHERE project.request_id = ANY($1)`
 )
 
 func orderProjectsByRequestID(requestIDs []string, rows []*ProjectWithRequestID) ([]*model.Project, error) {
@@ -82,7 +76,7 @@ func (s *Store) BatchInsertProjects(ctx context.Context, requestIDs []string, pr
 	for i, _project := range projects {
 		withRequestIDs[i] = &ProjectWithRequestID{RequestID: requestIDs[i], Project: *_project}
 	}
-	query, params := postgres.BatchInsertQuery(projectInsertPostgresQuery, withRequestIDs, ProjectWithRequestIDWritePostgresColumns...)
+	query, params := postgres.BatchInsertQuery(projectInsertPostgresQuery, withRequestIDs, ProjectWithRequestIDPostgresColumns...)
 	query += projectInsertReturningClause
 
 	var inserted []*model.Project
@@ -128,7 +122,7 @@ func (s *Store) BatchInsertProjects(ctx context.Context, requestIDs []string, pr
 }
 
 var updateProjectPostgresQuery = `UPDATE tracker.project SET #update_clause# WHERE #where_clause# RETURNING ` +
-	strings.Join(ProjectWritePostgresColumns, ",") + projectJoinSubqueryExpr
+	strings.Join(ProjectPostgresColumns, ",")
 
 func (s *Store) UpdateProject(ctx context.Context, _project *model.Project, updateClause string, updateColumns []string, etag string) (*model.Project, error) {
 	updateParams := postgres.GetParams(_project, updateColumns...)
@@ -170,7 +164,7 @@ func (s *Store) UpdateProject(ctx context.Context, _project *model.Project, upda
 }
 
 var deleteProjectPostgresQuery = `DELETE FROM tracker.project WHERE organization_id = $1 AND project_id = $2 RETURNING ` +
-	strings.Join(ProjectWritePostgresColumns, ",") + projectJoinSubqueryExpr
+	strings.Join(ProjectPostgresColumns, ",")
 
 func (s *Store) DeleteProject(ctx context.Context, organizationId, projectId string, etag string, force bool) (*model.Project, error) {
 	query := deleteProjectPostgresQuery
@@ -191,8 +185,14 @@ func (s *Store) DeleteProject(ctx context.Context, organizationId, projectId str
 				return model.ErrProjectHasChildren
 			}
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.assignment WHERE organization_id = $1 AND project_id = $2`, organizationId, projectId); err != nil {
+			return fmt.Errorf("cascading project delete to tracker.assignment: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM tracker.comment WHERE organization_id = $1 AND project_id = $2`, organizationId, projectId); err != nil {
 			return fmt.Errorf("cascading project delete to tracker.comment: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.transition WHERE organization_id = $1 AND project_id = $2`, organizationId, projectId); err != nil {
+			return fmt.Errorf("cascading project delete to tracker.transition: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM tracker.issue WHERE organization_id = $1 AND project_id = $2`, organizationId, projectId); err != nil {
 			return fmt.Errorf("cascading project delete to tracker.issue: %w", err)
@@ -226,7 +226,7 @@ func (s *Store) DeleteProject(ctx context.Context, organizationId, projectId str
 }
 
 func (s *Store) GetProject(ctx context.Context, organizationId, projectId string) (*model.Project, error) {
-	query := "SELECT " + postgres.QualifyColumns(ProjectWritePostgresColumns, "project") + projectJoinSelectExprs + " FROM tracker.project " + projectJoinClause + ` WHERE project.organization_id = $1 AND project.project_id = $2`
+	query := "SELECT " + postgres.QualifyColumns(ProjectPostgresColumns, "project") + " FROM tracker.project" + ` WHERE project.organization_id = $1 AND project.project_id = $2`
 	rows, err := s.client.Query(ctx, query, organizationId, projectId)
 	if err != nil {
 		return nil, fmt.Errorf("getting project: %w", err)
@@ -263,7 +263,7 @@ func (s *Store) BatchGetProjects(ctx context.Context, organizationIds []string, 
 	}
 	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
 
-	query := "SELECT " + postgres.QualifyColumns(ProjectWritePostgresColumns, "project") + projectJoinSelectExprs + " FROM tracker.project " + projectJoinClause + " " + whereClause
+	query := "SELECT " + postgres.QualifyColumns(ProjectPostgresColumns, "project") + " FROM tracker.project" + " " + whereClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
@@ -272,11 +272,9 @@ func (s *Store) BatchGetProjects(ctx context.Context, organizationIds []string, 
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Project])
 }
 
-// ListProjects selects the page before the LEFT joins, which then run for its rows alone,
-// unless readsJoinedFields: whereClause or orderByClause reads a joined field.
-func (s *Store) ListProjects(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Project, error) {
+func (s *Store) ListProjects(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Project, error) {
 	if columns == nil {
-		columns = ProjectWritePostgresColumns
+		columns = ProjectPostgresColumns
 	}
 
 	if organizationId != "-" && organizationId != "" {
@@ -284,11 +282,7 @@ func (s *Store) ListProjects(ctx context.Context, organizationId string, whereCl
 		params = append(params, organizationId)
 	}
 
-	query := "SELECT " + postgres.QualifyColumns(columns, "project") + projectJoinSelectExprs + " FROM tracker.project " + projectJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
-	if !readsJoinedFields {
-		page := "SELECT project.* FROM tracker.project" + " " + whereClause + " " + orderByClause + " " + paginationClause
-		query = "SELECT " + postgres.QualifyColumns(columns, "project") + projectJoinSelectExprs + " FROM (" + page + ") AS project " + projectJoinClause + " " + orderByClause
-	}
+	query := "SELECT " + postgres.QualifyColumns(columns, "project") + " FROM tracker.project" + " " + whereClause + " " + orderByClause + " " + paginationClause
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("selecting projects: %w", err)
@@ -310,7 +304,7 @@ type projectSearchRow struct {
 
 func (s *Store) SearchProjects(ctx context.Context, organizationId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, columns []string, params ...any) ([]*model.Project, []map[string]string, error) {
 	if columns == nil {
-		columns = ProjectWritePostgresColumns
+		columns = ProjectPostgresColumns
 	}
 
 	if organizationId != "-" && organizationId != "" {
@@ -330,11 +324,11 @@ func (s *Store) SearchProjects(ctx context.Context, organizationId string, inclu
 		params = append(params, tsQuery)
 	}
 
-	selectColumns := postgres.QualifyColumns(columns, "project") + projectJoinSelectExprs
+	selectColumns := postgres.QualifyColumns(columns, "project")
 	for _, snippetColumn := range snippetColumns {
 		selectColumns += "," + snippetColumn
 	}
-	query := "SELECT " + selectColumns + " FROM tracker.project " + projectJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
+	query := "SELECT " + selectColumns + " FROM tracker.project" + " " + whereClause + " " + orderByClause + " " + paginationClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {

@@ -101,31 +101,34 @@ func (x IssueState) Number() protoreflect.EnumNumber {
 // tree of agents. `depends_on` orders issues that cannot start before others
 // close.
 //
-// `state` moves only through TransitionIssue, which stamps `transition_time`,
-// `start_time` and `close_time` in the same write.
+// Its state and assignee are not stored on it: they are read off its latest
+// [Transition][malonaz.tracker.v1.Transition] and
+// [Assignment][malonaz.tracker.v1.Assignment], which are its history.
 type Issue struct {
-	state                          protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name                string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_CreateTime          *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
-	xxx_hidden_UpdateTime          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
-	xxx_hidden_Etag                string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
-	xxx_hidden_Labels              map[string]string      `protobuf:"bytes,5,rep,name=labels,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	xxx_hidden_Annotations         map[string]string      `protobuf:"bytes,6,rep,name=annotations,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	xxx_hidden_Title               string                 `protobuf:"bytes,7,opt,name=title,proto3"`
-	xxx_hidden_Description         string                 `protobuf:"bytes,8,opt,name=description,proto3"`
-	xxx_hidden_State               IssueState             `protobuf:"varint,9,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState"`
-	xxx_hidden_Assignee            string                 `protobuf:"bytes,10,opt,name=assignee,proto3"`
-	xxx_hidden_Creator             string                 `protobuf:"bytes,11,opt,name=creator,proto3"`
-	xxx_hidden_ParentIssue         string                 `protobuf:"bytes,12,opt,name=parent_issue,json=parentIssue,proto3"`
-	xxx_hidden_DependsOn           []string               `protobuf:"bytes,13,rep,name=depends_on,json=dependsOn,proto3"`
-	xxx_hidden_TransitionTime      *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=transition_time,json=transitionTime,proto3"`
-	xxx_hidden_StartTime           *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=start_time,json=startTime,proto3"`
-	xxx_hidden_CloseTime           *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=close_time,json=closeTime,proto3"`
-	xxx_hidden_CommentCount        int64                  `protobuf:"varint,17,opt,name=comment_count,json=commentCount,proto3"`
-	xxx_hidden_SubIssueCount       int64                  `protobuf:"varint,18,opt,name=sub_issue_count,json=subIssueCount,proto3"`
-	xxx_hidden_ClosedSubIssueCount int64                  `protobuf:"varint,19,opt,name=closed_sub_issue_count,json=closedSubIssueCount,proto3"`
-	unknownFields                  protoimpl.UnknownFields
-	sizeCache                      protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name             string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_CreateTime       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
+	xxx_hidden_UpdateTime       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
+	xxx_hidden_Etag             string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
+	xxx_hidden_Labels           map[string]string      `protobuf:"bytes,5,rep,name=labels,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Annotations      map[string]string      `protobuf:"bytes,6,rep,name=annotations,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Title            string                 `protobuf:"bytes,7,opt,name=title,proto3"`
+	xxx_hidden_Description      string                 `protobuf:"bytes,8,opt,name=description,proto3"`
+	xxx_hidden_LatestTransition string                 `protobuf:"bytes,9,opt,name=latest_transition,json=latestTransition,proto3"`
+	xxx_hidden_State            IssueState             `protobuf:"varint,10,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState"`
+	xxx_hidden_TransitionTime   *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=transition_time,json=transitionTime,proto3"`
+	xxx_hidden_TransitionCount  int64                  `protobuf:"varint,12,opt,name=transition_count,json=transitionCount,proto3"`
+	xxx_hidden_StartTime        *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=start_time,json=startTime,proto3"`
+	xxx_hidden_LatestAssignment string                 `protobuf:"bytes,14,opt,name=latest_assignment,json=latestAssignment,proto3"`
+	xxx_hidden_Assignee         string                 `protobuf:"bytes,15,opt,name=assignee,proto3"`
+	xxx_hidden_AssignmentCount  int64                  `protobuf:"varint,16,opt,name=assignment_count,json=assignmentCount,proto3"`
+	xxx_hidden_Creator          string                 `protobuf:"bytes,17,opt,name=creator,proto3"`
+	xxx_hidden_ParentIssue      string                 `protobuf:"bytes,18,opt,name=parent_issue,json=parentIssue,proto3"`
+	xxx_hidden_DependsOn        []string               `protobuf:"bytes,19,rep,name=depends_on,json=dependsOn,proto3"`
+	xxx_hidden_CommentCount     int64                  `protobuf:"varint,20,opt,name=comment_count,json=commentCount,proto3"`
+	xxx_hidden_SubIssueCount    int64                  `protobuf:"varint,21,opt,name=sub_issue_count,json=subIssueCount,proto3"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Issue) Reset() {
@@ -209,6 +212,13 @@ func (x *Issue) GetDescription() string {
 	return ""
 }
 
+func (x *Issue) GetLatestTransition() string {
+	if x != nil {
+		return x.xxx_hidden_LatestTransition
+	}
+	return ""
+}
+
 func (x *Issue) GetState() IssueState {
 	if x != nil {
 		return x.xxx_hidden_State
@@ -216,11 +226,46 @@ func (x *Issue) GetState() IssueState {
 	return IssueState_ISSUE_STATE_UNSPECIFIED
 }
 
+func (x *Issue) GetTransitionTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_TransitionTime
+	}
+	return nil
+}
+
+func (x *Issue) GetTransitionCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_TransitionCount
+	}
+	return 0
+}
+
+func (x *Issue) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_StartTime
+	}
+	return nil
+}
+
+func (x *Issue) GetLatestAssignment() string {
+	if x != nil {
+		return x.xxx_hidden_LatestAssignment
+	}
+	return ""
+}
+
 func (x *Issue) GetAssignee() string {
 	if x != nil {
 		return x.xxx_hidden_Assignee
 	}
 	return ""
+}
+
+func (x *Issue) GetAssignmentCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_AssignmentCount
+	}
+	return 0
 }
 
 func (x *Issue) GetCreator() string {
@@ -244,27 +289,6 @@ func (x *Issue) GetDependsOn() []string {
 	return nil
 }
 
-func (x *Issue) GetTransitionTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.xxx_hidden_TransitionTime
-	}
-	return nil
-}
-
-func (x *Issue) GetStartTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.xxx_hidden_StartTime
-	}
-	return nil
-}
-
-func (x *Issue) GetCloseTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.xxx_hidden_CloseTime
-	}
-	return nil
-}
-
 func (x *Issue) GetCommentCount() int64 {
 	if x != nil {
 		return x.xxx_hidden_CommentCount
@@ -275,13 +299,6 @@ func (x *Issue) GetCommentCount() int64 {
 func (x *Issue) GetSubIssueCount() int64 {
 	if x != nil {
 		return x.xxx_hidden_SubIssueCount
-	}
-	return 0
-}
-
-func (x *Issue) GetClosedSubIssueCount() int64 {
-	if x != nil {
-		return x.xxx_hidden_ClosedSubIssueCount
 	}
 	return 0
 }
@@ -318,12 +335,36 @@ func (x *Issue) SetDescription(v string) {
 	x.xxx_hidden_Description = v
 }
 
+func (x *Issue) SetLatestTransition(v string) {
+	x.xxx_hidden_LatestTransition = v
+}
+
 func (x *Issue) SetState(v IssueState) {
 	x.xxx_hidden_State = v
 }
 
+func (x *Issue) SetTransitionTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_TransitionTime = v
+}
+
+func (x *Issue) SetTransitionCount(v int64) {
+	x.xxx_hidden_TransitionCount = v
+}
+
+func (x *Issue) SetStartTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_StartTime = v
+}
+
+func (x *Issue) SetLatestAssignment(v string) {
+	x.xxx_hidden_LatestAssignment = v
+}
+
 func (x *Issue) SetAssignee(v string) {
 	x.xxx_hidden_Assignee = v
+}
+
+func (x *Issue) SetAssignmentCount(v int64) {
+	x.xxx_hidden_AssignmentCount = v
 }
 
 func (x *Issue) SetCreator(v string) {
@@ -338,28 +379,12 @@ func (x *Issue) SetDependsOn(v []string) {
 	x.xxx_hidden_DependsOn = v
 }
 
-func (x *Issue) SetTransitionTime(v *timestamppb.Timestamp) {
-	x.xxx_hidden_TransitionTime = v
-}
-
-func (x *Issue) SetStartTime(v *timestamppb.Timestamp) {
-	x.xxx_hidden_StartTime = v
-}
-
-func (x *Issue) SetCloseTime(v *timestamppb.Timestamp) {
-	x.xxx_hidden_CloseTime = v
-}
-
 func (x *Issue) SetCommentCount(v int64) {
 	x.xxx_hidden_CommentCount = v
 }
 
 func (x *Issue) SetSubIssueCount(v int64) {
 	x.xxx_hidden_SubIssueCount = v
-}
-
-func (x *Issue) SetClosedSubIssueCount(v int64) {
-	x.xxx_hidden_ClosedSubIssueCount = v
 }
 
 func (x *Issue) HasCreateTime() bool {
@@ -390,13 +415,6 @@ func (x *Issue) HasStartTime() bool {
 	return x.xxx_hidden_StartTime != nil
 }
 
-func (x *Issue) HasCloseTime() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_CloseTime != nil
-}
-
 func (x *Issue) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -411,10 +429,6 @@ func (x *Issue) ClearTransitionTime() {
 
 func (x *Issue) ClearStartTime() {
 	x.xxx_hidden_StartTime = nil
-}
-
-func (x *Issue) ClearCloseTime() {
-	x.xxx_hidden_CloseTime = nil
 }
 
 type Issue_builder struct {
@@ -441,15 +455,34 @@ type Issue_builder struct {
 	Title string
 	// The brief, in Markdown: what to do, why, and how to tell it is done.
 	Description string
-	// Where the work stands. TODO on creation; changed only by TransitionIssue.
+	// The issue's latest transition: where its state comes from.
+	// Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+	LatestTransition string
+	// Where the work stands: the latest transition's state. TODO on creation;
+	// moved by TransitionIssue.
 	State IssueState
-	// Who is doing the work now: a user, or an agent working for one. Empty
-	// while the issue is up for grabs. An agent's name extends its user's, so
+	// When the issue entered its state: the latest transition's time.
+	TransitionTime *timestamppb.Timestamp
+	// The issue's transitions. TransitionIssue takes it back to refuse a
+	// transition decided on a stale read.
+	TransitionCount int64
+	// When the issue first entered IN_PROGRESS.
+	StartTime *timestamppb.Timestamp
+	// The issue's latest assignment: where its assignee comes from. Unset
+	// while it was never assigned.
+	// Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+	LatestAssignment string
+	// Who is doing the work now, the latest assignment's assignee: a user, or
+	// an agent working for one. Empty while the issue is up for grabs. An
+	// agent's name extends its user's, so
 	// `assignee = "organizations/acme/users/malon/*"` lists the work of malon's
 	// agents.
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Assignee string
+	// The issue's assignments. AssignIssue takes it back to refuse an
+	// assignment decided on a stale read: 0 claims an issue never assigned.
+	AssignmentCount int64
 	// Who filed the issue: a user, or an agent working for one.
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
@@ -461,19 +494,11 @@ type Issue_builder struct {
 	// the organization.
 	// Format: organizations/{organization}/projects/{project}/issues/{issue}
 	DependsOn []string
-	// When the issue last changed state; unset until its first transition.
-	TransitionTime *timestamppb.Timestamp
-	// When the issue first entered IN_PROGRESS.
-	StartTime *timestamppb.Timestamp
-	// When the issue entered DONE or CANCELED; cleared when it is reopened.
-	CloseTime *timestamppb.Timestamp
 	// The comments on this issue.
 	CommentCount int64
-	// The issues naming this one as their `parent_issue`.
+	// The issues naming this one as their `parent_issue`. Their states, the
+	// issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
 	SubIssueCount int64
-	// The sub-issues that are DONE or CANCELED: with `sub_issue_count`, the
-	// issue's progress.
-	ClosedSubIssueCount int64
 }
 
 func (b0 Issue_builder) Build() *Issue {
@@ -488,17 +513,19 @@ func (b0 Issue_builder) Build() *Issue {
 	x.xxx_hidden_Annotations = b.Annotations
 	x.xxx_hidden_Title = b.Title
 	x.xxx_hidden_Description = b.Description
+	x.xxx_hidden_LatestTransition = b.LatestTransition
 	x.xxx_hidden_State = b.State
+	x.xxx_hidden_TransitionTime = b.TransitionTime
+	x.xxx_hidden_TransitionCount = b.TransitionCount
+	x.xxx_hidden_StartTime = b.StartTime
+	x.xxx_hidden_LatestAssignment = b.LatestAssignment
 	x.xxx_hidden_Assignee = b.Assignee
+	x.xxx_hidden_AssignmentCount = b.AssignmentCount
 	x.xxx_hidden_Creator = b.Creator
 	x.xxx_hidden_ParentIssue = b.ParentIssue
 	x.xxx_hidden_DependsOn = b.DependsOn
-	x.xxx_hidden_TransitionTime = b.TransitionTime
-	x.xxx_hidden_StartTime = b.StartTime
-	x.xxx_hidden_CloseTime = b.CloseTime
 	x.xxx_hidden_CommentCount = b.CommentCount
 	x.xxx_hidden_SubIssueCount = b.SubIssueCount
-	x.xxx_hidden_ClosedSubIssueCount = b.ClosedSubIssueCount
 	return m0
 }
 
@@ -506,7 +533,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xbc\x10\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x92\x14\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -518,38 +545,48 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\vannotations\x18\x06 \x03(\v2*.malonaz.tracker.v1.Issue.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12 \n" +
 	"\x05title\x18\a \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x05title\x12+\n" +
-	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12A\n" +
-	"\x05state\x18\t \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\v\xe0A\x03\xbaH\x05\x82\x01\x02\x10\x01R\x05state\x12W\n" +
-	"\bassignee\x18\n" +
-	" \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\bassignee\x12X\n" +
-	"\acreator\x18\v \x01(\tB>\xe0A\x05\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\acreator\x12A\n" +
-	"\fparent_issue\x18\f \x01(\tB\x1e\xfaA\x1b\n" +
+	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12\x95\x01\n" +
+	"\x11latest_transition\x18\t \x01(\tBh\xe0A\x03\xfaA \n" +
+	"\x1etracker.malonaz.com/Transition\xba\xea\x0f> \x01B:\n" +
+	"\x1etracker.malonaz.com/Transition\x12\x04name\"\x12\x12\x10create_time descR\x10latestTransition\x12{\n" +
+	"\x05state\x18\n" +
+	" \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateBE\xe0A\x03\xba\xea\x0f> \x01B:\n" +
+	"\x1etracker.malonaz.com/Transition\x12\x05state\x1a\x11latest_transitionR\x05state\x12\x90\x01\n" +
+	"\x0ftransition_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampBK\xe0A\x03\xba\xea\x0fD \x01B@\n" +
+	"\x1etracker.malonaz.com/Transition\x12\vcreate_time\x1a\x11latest_transitionR\x0etransitionTime\x12`\n" +
+	"\x10transition_count\x18\f \x01(\x03B5\xe0A\x03\xba\xea\x0f. \x01B*\n" +
+	"\x1etracker.malonaz.com/Transition\x12\x04name*\x02\b\x02R\x0ftransitionCount\x12\x98\x01\n" +
+	"\n" +
+	"start_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB]\xe0A\x03\xba\xea\x0fV \x01BR\n" +
+	"\x1etracker.malonaz.com/Transition\x12\vcreate_time*#\b\x03\x12\x1fstate = ISSUE_STATE_IN_PROGRESSR\tstartTime\x12\x95\x01\n" +
+	"\x11latest_assignment\x18\x0e \x01(\tBh\xe0A\x03\xfaA \n" +
+	"\x1etracker.malonaz.com/Assignment\xba\xea\x0f> \x01B:\n" +
+	"\x1etracker.malonaz.com/Assignment\x12\x04name\"\x12\x12\x10create_time descR\x10latestAssignment\x12d\n" +
+	"\bassignee\x18\x0f \x01(\tBH\xe0A\x03\xba\xea\x0fA \x01B=\n" +
+	"\x1etracker.malonaz.com/Assignment\x12\bassignee\x1a\x11latest_assignmentR\bassignee\x12`\n" +
+	"\x10assignment_count\x18\x10 \x01(\x03B5\xe0A\x03\xba\xea\x0f. \x01B*\n" +
+	"\x1etracker.malonaz.com/Assignment\x12\x04name*\x02\b\x02R\x0fassignmentCount\x12X\n" +
+	"\acreator\x18\x11 \x01(\tB>\xe0A\x05\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\acreator\x12A\n" +
+	"\fparent_issue\x18\x12 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/IssueR\vparentIssue\x12G\n" +
 	"\n" +
-	"depends_on\x18\r \x03(\tB(\xfaA\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\xbaH\a\x92\x01\x04\x10@\x18\x01R\tdependsOn\x12N\n" +
-	"\x0ftransition_time\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\x0etransitionTime\x12D\n" +
-	"\n" +
-	"start_time\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\tstartTime\x12D\n" +
-	"\n" +
-	"close_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\tcloseTime\x12W\n" +
-	"\rcomment_count\x18\x11 \x01(\x03B2\xe0A\x03\xba\xea\x0f+ \x01B'\n" +
+	"depends_on\x18\x13 \x03(\tB(\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\xbaH\a\x92\x01\x04\x10@\x18\x01R\tdependsOn\x12W\n" +
+	"\rcomment_count\x18\x14 \x01(\x03B2\xe0A\x03\xba\xea\x0f+ \x01B'\n" +
 	"\x1btracker.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x12f\n" +
-	"\x0fsub_issue_count\x18\x12 \x01(\x03B>\xe0A\x03\xba\xea\x0f7 \x01B3\n" +
-	"\x19tracker.malonaz.com/Issue\x12\x04name*\x10\b\x02\x1a\fparent_issueR\rsubIssueCount\x12\xad\x01\n" +
-	"\x16closed_sub_issue_count\x18\x13 \x01(\x03Bx\xe0A\x03\xba\xea\x0fq \x01Bm\n" +
-	"\x19tracker.malonaz.com/Issue\x12\x04name*J\b\x02\x128state = ISSUE_STATE_DONE OR state = ISSUE_STATE_CANCELED\x1a\fparent_issueR\x13closedSubIssueCount\x1a9\n" +
+	"\x0fsub_issue_count\x18\x15 \x01(\x03B>\xe0A\x03\xba\xea\x0f7 \x01B3\n" +
+	"\x19tracker.malonaz.com/Issue\x12\x04name*\x10\b\x02\x1a\fparent_issueR\rsubIssueCount\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xc4\x02\xeaAj\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xbd\x02\xeaAj\n" +
 	"\x19tracker.malonaz.com/Issue\x12>organizations/{organization}/projects/{project}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
-	"\atracker\x8a\x91$[\n" +
+	"\atracker\x8a\x91$T\n" +
 	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\aproject\x1a\t\n" +
-	"\acreated\"\x10\n" +
-	"\aupdated\x12\x05state*\t\n" +
+	"\acreated\"\t\n" +
+	"\aupdated*\t\n" +
 	"\adeleted@\x01\x82\xf6,$a879bb29-6ec7-4197-9a9a-a7540a1d7087\x9a\xf3-?\n" +
 	"\x04\x10\x01(\x01\n" +
 	"\t\x10\x01\n" +
@@ -583,12 +620,11 @@ var file_malonaz_tracker_v1_issue_proto_depIdxs = []int32{
 	0, // 4: malonaz.tracker.v1.Issue.state:type_name -> malonaz.tracker.v1.IssueState
 	4, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
 	4, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
-	4, // 7: malonaz.tracker.v1.Issue.close_time:type_name -> google.protobuf.Timestamp
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_tracker_v1_issue_proto_init() }

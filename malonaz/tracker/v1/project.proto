@@ -99,20 +99,4 @@ message Project {
   // What the project is for, in Markdown: the context every agent working on
   // its issues starts from.
   string description = 8 [(buf.validate.field).string.max_len = 65536];
-
-  // The project's issues that are neither DONE nor CANCELED.
-  int64 open_issue_count = 9 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "tracker.malonaz.com/Issue"
-        field: "name"
-        aggregate: {
-          function: FUNCTION_COUNT
-          filter: "state != ISSUE_STATE_DONE AND state != ISSUE_STATE_CANCELED"
-        }
-      }
-    }
-  ];
 }

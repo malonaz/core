@@ -90,8 +90,7 @@ message ListProjectsRequest {
     paths: [
       "create_time",
       "update_time",
-      "display_name",
-      "open_issue_count"
+      "display_name"
     ]
     default: "display_name"
   };

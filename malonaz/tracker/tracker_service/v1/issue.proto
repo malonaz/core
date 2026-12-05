@@ -222,7 +222,6 @@ message UpdateIssueRequest {
     paths: [
       "title",
       "description",
-      "assignee",
       "parent_issue",
       "depends_on",
       "labels",
@@ -238,14 +237,9 @@ message UpdateIssueRequest {
   // The issue to update. Its `etag`, when set, must match the current one.
   malonaz.tracker.v1.Issue issue = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
 
-  // The fields to update. `state` is not among them: see TransitionIssue.
+  // The fields to update. State and assignee are not among them: see
+  // TransitionIssue and AssignIssue.
   google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
-
-  // A CEL condition over `previous_issue` (as stored) and `issue` (as
-  // updated); the update fails with FAILED_PRECONDITION unless it holds.
-  // Claiming an issue only while it is up for grabs:
-  // `previous_issue.assignee == ""`.
-  string precondition = 3 [(buf.validate.field).string.max_len = 1024];
 }
 
 // Request message for TrackerService.TransitionIssue.
@@ -267,9 +261,52 @@ message TransitionIssueRequest {
     }
   ];
 
-  // If set, the request only succeeds if the current etag matches this value:
-  // the transition is decided on the issue as the caller last read it.
-  string etag = 3;
+  // Who moves the issue: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // The issue's `transition_count` as the caller read it. If set, the
+  // transition fails with ABORTED when another one landed since: the caller
+  // decided on a stale state.
+  optional int64 transition_count = 4 [(buf.validate.field).int64.gte = 1];
+}
+
+// Request message for TrackerService.AssignIssue.
+message AssignIssueRequest {
+  // The resource name of the issue to assign.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+
+  // Who to hand the issue to: a user, or an agent working for one. Empty
+  // unassigns it.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string assignee = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // Who assigns it: a user, or an agent working for one. An agent claiming
+  // an issue names itself twice.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // The issue's `assignment_count` as the caller read it. If set, the
+  // assignment fails with ABORTED when another one landed since: 0 claims the
+  // issue only if it was never assigned.
+  optional int64 assignment_count = 4 [(buf.validate.field).int64.gte = 0];
 }
 
 // Request message for TrackerService.DeleteIssue.
@@ -289,6 +326,7 @@ message DeleteIssueRequest {
   string etag = 3;
 
   // If true, the issue's comments are deleted with it. Otherwise the request
-  // fails while the issue has any.
+  // fails while the issue has any. Its transitions and assignments, its
+  // history, always go with it.
   bool force = 4;
 }

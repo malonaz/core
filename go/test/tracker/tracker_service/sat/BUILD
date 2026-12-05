@@ -1,6 +1,7 @@
 go_test(
     name = "sat",
     srcs = [
+        "assignment_test.go",
         "comment_test.go",
         "issue_test.go",
         "project_test.go",
@@ -28,6 +29,8 @@ go_test(
         "//malonaz/tracker/v1",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__grpc__status",
+        "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
     ],
 )

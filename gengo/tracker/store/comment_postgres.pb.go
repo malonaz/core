@@ -12,37 +12,9 @@ import (
 	strings "strings"
 )
 
-// Store is this service's db layer.
-type Store struct {
-	client *postgres.Client
-}
-
-// New returns a new db.
-func New(client *postgres.Client) *Store {
-	return &Store{client: client}
-}
-
-// querier is what reads go through: the pool, or the open transaction so
-// that a probe never waits on a second pool connection while holding one.
-type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (v5.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) v5.Row
-}
-
 var (
 	CommentPostgresColumns = postgres.GetDBColumns(model.Comment{})
 )
-
-// Journal publishes to the outbox journal outside any write's transaction,
-// for events about rows that are already committed.
-func (s *Store) Journal() *outbox.Journal {
-	return outbox.NewJournal(s.client)
-}
-
-// ClaimJournal claims the oldest entries of the outbox journal and deletes the ones publish published.
-func (s *Store) ClaimJournal(ctx context.Context, limit int, publish outbox.PublishFn) (int, error) {
-	return outbox.Claim(ctx, s.client, limit, publish)
-}
 
 func (s *Store) probeComment(ctx context.Context, q querier, organizationId, projectId, issueId, commentId string) (bool, string, error) {
 	query := `SELECT TRUE, etag FROM tracker.comment WHERE organization_id = $1 AND project_id = $2 AND issue_id = $3 AND comment_id = $4`

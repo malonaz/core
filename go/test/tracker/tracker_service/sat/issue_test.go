@@ -31,6 +31,9 @@ func TestIssue_Numbering(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, project.GetName()+"/issues/2", batch.GetIssues()[0].GetName())
 	require.Equal(t, project.GetName()+"/issues/3", batch.GetIssues()[1].GetName())
+	for _, issue := range batch.GetIssues() {
+		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
+	}
 
 	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: batch.GetIssues()[1].GetName()})
 	require.NoError(t, err)
@@ -43,6 +46,7 @@ func TestIssue_Numbering(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, project.GetName()+"/issues/4", preview.GetName())
+	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, preview.GetState())
 	fourth := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fourth"})
 	require.Equal(t, project.GetName()+"/issues/4", fourth.GetName())
 }
@@ -50,12 +54,20 @@ func TestIssue_Numbering(t *testing.T) {
 func TestIssue_Create(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
+	creator := userOf(t, project.GetName(), "malon") + "/agents/7f3k"
 
 	t.Run("StartsTodo", func(t *testing.T) {
 		t.Parallel()
-		issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Eager", State: trackerpb.IssueState_ISSUE_STATE_DONE})
+		issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fresh", Creator: creator})
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
-		require.Nil(t, issue.GetCloseTime())
+		require.Equal(t, issue.GetName()+"/transitions/1", issue.GetLatestTransition())
+		require.EqualValues(t, 1, issue.GetTransitionCount())
+		require.Empty(t, issue.GetAssignee())
+		require.Zero(t, issue.GetAssignmentCount())
+
+		first, err := trackerServiceClient.GetTransition(ctx, &trackerservicepb.GetTransitionRequest{Name: issue.GetLatestTransition()})
+		require.NoError(t, err)
+		require.Equal(t, creator, first.GetActor())
 	})
 
 	t.Run("IssueIDRejected", func(t *testing.T) {
@@ -89,47 +101,47 @@ func TestIssue_Create(t *testing.T) {
 		replayed, err := trackerServiceClient.CreateIssue(ctx, request)
 		require.NoError(t, err)
 		require.Equal(t, created.GetName(), replayed.GetName())
+		require.EqualValues(t, 1, replayed.GetTransitionCount())
 	})
 
-	t.Run("AssigneeIsUserOrAgent", func(t *testing.T) {
+	// State and assignee move only through their own methods.
+	t.Run("NotUpdatable", func(t *testing.T) {
 		t.Parallel()
-		user := userOf(t, project.GetName(), "malon")
-		for _, assignee := range []string{user, user + "/agents/7f3k"} {
-			issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Assigned", Assignee: assignee, Creator: user})
-			require.Equal(t, assignee, issue.GetAssignee())
+		issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fixed"})
+		for _, path := range []string{"state", "assignee"} {
+			_, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
+				Issue:      &trackerpb.Issue{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_DONE, Assignee: creator},
+				UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{path}},
+			})
+			grpcrequire.Error(t, codes.InvalidArgument, err)
 		}
-		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
-			Parent: project.GetName(),
-			Issue:  &trackerpb.Issue{Title: "Assigned", Assignee: "users/malon"},
-		})
-		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 }
 
-// An agent claims an issue only while nobody holds it; state is not updatable.
-func TestIssue_Claim(t *testing.T) {
+// An issue with comments is deleted only with force; its history always goes with it.
+func TestIssue_Delete(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
-	issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Up for grabs"})
-	agent := userOf(t, project.GetName(), "malon") + "/agents/7f3k"
-	claim := func(assignee string) (*trackerpb.Issue, error) {
-		return trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
-			Issue:        &trackerpb.Issue{Name: issue.GetName(), Assignee: assignee},
-			UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"assignee"}},
-			Precondition: `previous_issue.assignee == ""`,
-		})
-	}
-	claimed, err := claim(agent)
+	quiet := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Quiet"})
+	transition(t, quiet.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED)
+	_, err := trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: quiet.GetName()})
 	require.NoError(t, err)
-	require.Equal(t, agent, claimed.GetAssignee())
-	_, err = claim(userOf(t, project.GetName(), "jd") + "/agents/2c8m")
-	grpcrequire.Error(t, codes.FailedPrecondition, err)
 
-	_, err = trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
-		Issue:      &trackerpb.Issue{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_DONE},
-		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"state"}},
+	discussed := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Discussed"})
+	_, err = trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
+		Parent:  discussed.GetName(),
+		Comment: &trackerpb.Comment{Author: userOf(t, project.GetName(), "malon"), Body: "Hm"},
 	})
-	grpcrequire.Error(t, codes.InvalidArgument, err)
+	require.NoError(t, err)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()})
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), Force: true})
+	require.NoError(t, err)
+
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), AllowMissing: true})
+	require.NoError(t, err)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()})
+	grpcrequire.Error(t, codes.NotFound, err)
 }
 
 // What people ask the board: an agent fleet's work, the unassigned, a search by key.
@@ -137,9 +149,12 @@ func TestIssue_Queries(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
 	malon := userOf(t, project.GetName(), "malon")
-	byAgent := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Retry Twilio 30005", Assignee: malon + "/agents/7f3k"})
-	byMalon := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Review the tracker", Assignee: malon})
+	byAgent := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Retry Twilio 30005"})
+	byMalon := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Review the tracker"})
 	unassigned := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Burn-up chart"})
+	assign(t, byAgent.GetName(), malon+"/agents/7f3k")
+	assign(t, byMalon.GetName(), malon)
+	transition(t, byAgent.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
 	allProjects := organizationOf(project.GetName()) + "/projects/-"
 
 	list := func(filter string) []string {
@@ -154,12 +169,14 @@ func TestIssue_Queries(t *testing.T) {
 	require.Equal(t, []string{byAgent.GetName()}, list(`assignee = "`+malon+`/agents/*"`))
 	require.Equal(t, []string{byMalon.GetName()}, list(`assignee = "`+malon+`"`))
 	require.Equal(t, []string{unassigned.GetName()}, list(`NOT assignee:*`))
-	require.Equal(t, []string{byAgent.GetName(), byMalon.GetName(), unassigned.GetName()}, list(`state = ISSUE_STATE_TODO`))
+	require.Equal(t, []string{byMalon.GetName(), unassigned.GetName()}, list(`state = ISSUE_STATE_TODO`))
+	require.Equal(t, []string{byAgent.GetName()}, list(`state = ISSUE_STATE_IN_PROGRESS AND assignee = "`+malon+`/agents/*"`))
 
 	search, err := trackerServiceClient.SearchIssues(ctx, &trackerservicepb.SearchIssuesRequest{Parent: allProjects, Query: "edp 1"})
 	require.NoError(t, err)
 	require.NotEmpty(t, search.GetIssues())
 	require.Equal(t, byAgent.GetName(), search.GetIssues()[0].GetName())
+	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, search.GetIssues()[0].GetState())
 }
 
 // organizationOf returns the organization a project lives in.

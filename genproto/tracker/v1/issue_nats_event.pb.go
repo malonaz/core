@@ -131,7 +131,6 @@ type IssueUpdatedSubject struct {
 	stream        *IssueStream
 	_organization *string
 	_project      *string
-	_state        *IssueState
 }
 
 func (s *IssueUpdatedSubject) WithOrganization(v string) *IssueUpdatedSubject {
@@ -141,11 +140,6 @@ func (s *IssueUpdatedSubject) WithOrganization(v string) *IssueUpdatedSubject {
 
 func (s *IssueUpdatedSubject) WithProject(v string) *IssueUpdatedSubject {
 	s._project = &v
-	return s
-}
-
-func (s *IssueUpdatedSubject) WithState(v IssueState) *IssueUpdatedSubject {
-	s._state = &v
 	return s
 }
 
@@ -182,7 +176,6 @@ func (s *IssueUpdatedSubject) set(resource *Issue) error {
 	}
 	s.WithOrganization(organizationID)
 	s.WithProject(projectID)
-	s.WithState(resource.State)
 	return nil
 }
 
@@ -192,9 +185,6 @@ func (s *IssueUpdatedSubject) Get() (*nats.Subject, error) {
 	}
 	if s._project != nil && *s._project == "" {
 		return nil, fmt.Errorf("project must not be empty")
-	}
-	if s._state != nil && *s._state == 0 {
-		return nil, fmt.Errorf("state must not be unspecified")
 	}
 	tokens := []string{
 		func() string {
@@ -210,12 +200,6 @@ func (s *IssueUpdatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		"updated",
-		func() string {
-			if s._state != nil {
-				return strings.ToLower(strings.TrimPrefix(s._state.String(), "ISSUE_STATE_"))
-			}
-			return "*"
-		}(),
 	}
 	return s.stream.stream.Subject(strings.Join(tokens, ".")), nil
 }

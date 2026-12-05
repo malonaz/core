@@ -1,6 +1,9 @@
 go_library(
     name = "v1",
     srcs = [
+        "assignment.pb.go",
+        "assignment_aip.pb.go",
+        "assignment_nats_event.pb.go",
         "comment.pb.go",
         "comment_aip.pb.go",
         "comment_nats_event.pb.go",
@@ -9,6 +12,9 @@ go_library(
         "issue_nats_event.pb.go",
         "project.pb.go",
         "project_aip.pb.go",
+        "transition.pb.go",
+        "transition_aip.pb.go",
+        "transition_nats_event.pb.go",
     ],
     visibility = ["//..."],
     deps = [

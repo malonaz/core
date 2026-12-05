@@ -14,12 +14,16 @@ import google.api.client_pb2
 import google.protobuf.empty_pb2
 import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.codegen.nats.v1.nats_pb2
+import malonaz.tracker.tracker_service.v1.assignment_pb2
 import malonaz.tracker.tracker_service.v1.comment_pb2
 import malonaz.tracker.tracker_service.v1.issue_pb2
 import malonaz.tracker.tracker_service.v1.project_pb2
+import malonaz.tracker.tracker_service.v1.transition_pb2
+import malonaz.tracker.v1.assignment_pb2
 import malonaz.tracker.v1.comment_pb2
 import malonaz.tracker.v1.issue_pb2
 import malonaz.tracker.v1.project_pb2
+import malonaz.tracker.v1.transition_pb2
 import malonaz.tracker.tracker_service.v1.tracker_service_pb2
 
 
@@ -82,7 +86,27 @@ class TrackerServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def AssignIssue(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.issue_pb2.AssignIssueRequest, malonaz.tracker.v1.issue_pb2.Issue]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def DeleteIssue(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.issue_pb2.DeleteIssueRequest, google.protobuf.empty_pb2.Empty]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetTransition(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.transition_pb2.GetTransitionRequest, malonaz.tracker.v1.transition_pb2.Transition]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ListTransitions(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsRequest, malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetAssignment(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.assignment_pb2.GetAssignmentRequest, malonaz.tracker.v1.assignment_pb2.Assignment]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ListAssignments(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsRequest, malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -191,11 +215,41 @@ class TrackerServiceBase(abc.ABC):
                 malonaz.tracker.tracker_service.v1.issue_pb2.TransitionIssueRequest,
                 malonaz.tracker.v1.issue_pb2.Issue,
             ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue': grpclib.const.Handler(
+                self.AssignIssue,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.issue_pb2.AssignIssueRequest,
+                malonaz.tracker.v1.issue_pb2.Issue,
+            ),
             '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue': grpclib.const.Handler(
                 self.DeleteIssue,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.tracker.tracker_service.v1.issue_pb2.DeleteIssueRequest,
                 google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition': grpclib.const.Handler(
+                self.GetTransition,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.transition_pb2.GetTransitionRequest,
+                malonaz.tracker.v1.transition_pb2.Transition,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions': grpclib.const.Handler(
+                self.ListTransitions,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsRequest,
+                malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsResponse,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment': grpclib.const.Handler(
+                self.GetAssignment,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.assignment_pb2.GetAssignmentRequest,
+                malonaz.tracker.v1.assignment_pb2.Assignment,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments': grpclib.const.Handler(
+                self.ListAssignments,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsRequest,
+                malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsResponse,
             ),
             '/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment': grpclib.const.Handler(
                 self.CreateComment,
@@ -317,11 +371,41 @@ class TrackerServiceStub:
             malonaz.tracker.tracker_service.v1.issue_pb2.TransitionIssueRequest,
             malonaz.tracker.v1.issue_pb2.Issue,
         )
+        self.AssignIssue = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue',
+            malonaz.tracker.tracker_service.v1.issue_pb2.AssignIssueRequest,
+            malonaz.tracker.v1.issue_pb2.Issue,
+        )
         self.DeleteIssue = grpclib.client.UnaryUnaryMethod(
             channel,
             '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue',
             malonaz.tracker.tracker_service.v1.issue_pb2.DeleteIssueRequest,
             google.protobuf.empty_pb2.Empty,
+        )
+        self.GetTransition = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition',
+            malonaz.tracker.tracker_service.v1.transition_pb2.GetTransitionRequest,
+            malonaz.tracker.v1.transition_pb2.Transition,
+        )
+        self.ListTransitions = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions',
+            malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsRequest,
+            malonaz.tracker.tracker_service.v1.transition_pb2.ListTransitionsResponse,
+        )
+        self.GetAssignment = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment',
+            malonaz.tracker.tracker_service.v1.assignment_pb2.GetAssignmentRequest,
+            malonaz.tracker.v1.assignment_pb2.Assignment,
+        )
+        self.ListAssignments = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments',
+            malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsRequest,
+            malonaz.tracker.tracker_service.v1.assignment_pb2.ListAssignmentsResponse,
         )
         self.CreateComment = grpclib.client.UnaryUnaryMethod(
             channel,

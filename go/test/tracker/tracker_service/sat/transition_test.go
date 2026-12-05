@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
@@ -12,31 +14,45 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-// A transition stamps when the issue started, closed and last moved.
-func TestTransition_StampsLifecycle(t *testing.T) {
+// Each transition is a row of the issue's history; its state and times read off them.
+func TestTransition_History(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
 	issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Lifecycle"})
-	require.Nil(t, issue.GetTransitionTime())
+	agent := userOf(t, project.GetName(), "malon") + "/agents/7f3k"
+	move := func(state trackerpb.IssueState) *trackerpb.Issue {
+		moved, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state, Actor: agent})
+		require.NoError(t, err)
+		require.Equal(t, state, moved.GetState())
+		return moved
+	}
 
-	started := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
+	started := move(trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
 	require.NotNil(t, started.GetStartTime())
 	require.Equal(t, started.GetStartTime().AsTime(), started.GetTransitionTime().AsTime())
-	require.Nil(t, started.GetCloseTime())
-
-	blocked := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_BLOCKED)
-	resumed := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
+	move(trackerpb.IssueState_ISSUE_STATE_BLOCKED)
+	resumed := move(trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
 	require.Equal(t, started.GetStartTime().AsTime(), resumed.GetStartTime().AsTime(), "start_time is the first start")
-	require.True(t, resumed.GetTransitionTime().AsTime().After(blocked.GetTransitionTime().AsTime()))
+	done := move(trackerpb.IssueState_ISSUE_STATE_DONE)
+	require.EqualValues(t, 5, done.GetTransitionCount())
+	require.Equal(t, issue.GetName()+"/transitions/5", done.GetLatestTransition())
 
-	done := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_DONE)
-	require.NotNil(t, done.GetCloseTime())
-	canceled := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED)
-	require.Equal(t, done.GetCloseTime().AsTime(), canceled.GetCloseTime().AsTime(), "still closed since DONE")
-
-	reopened := transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_TODO)
-	require.Nil(t, reopened.GetCloseTime())
-	require.Equal(t, reopened, getIssue(t, issue.GetName()))
+	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()})
+	require.NoError(t, err)
+	var states []trackerpb.IssueState
+	for _, transition := range history.GetTransitions() {
+		states = append(states, transition.GetState())
+		if transition.GetName() != issue.GetName()+"/transitions/1" {
+			require.Equal(t, agent, transition.GetActor())
+		}
+	}
+	require.Equal(t, []trackerpb.IssueState{
+		trackerpb.IssueState_ISSUE_STATE_TODO,
+		trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS,
+		trackerpb.IssueState_ISSUE_STATE_BLOCKED,
+		trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS,
+		trackerpb.IssueState_ISSUE_STATE_DONE,
+	}, states)
 }
 
 func TestTransition_Refusals(t *testing.T) {
@@ -49,14 +65,24 @@ func TestTransition_Refusals(t *testing.T) {
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 	})
 
-	t.Run("StaleEtag", func(t *testing.T) {
+	t.Run("StaleCount", func(t *testing.T) {
 		transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
 		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{
-			Name:  issue.GetName(),
-			State: trackerpb.IssueState_ISSUE_STATE_DONE,
-			Etag:  issue.GetEtag(),
+			Name:            issue.GetName(),
+			State:           trackerpb.IssueState_ISSUE_STATE_CANCELED,
+			TransitionCount: proto.Int64(issue.GetTransitionCount()),
 		})
 		grpcrequire.Error(t, codes.Aborted, err)
+		got := getIssue(t, issue.GetName())
+		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, got.GetState())
+
+		done, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{
+			Name:            issue.GetName(),
+			State:           trackerpb.IssueState_ISSUE_STATE_DONE,
+			TransitionCount: proto.Int64(got.GetTransitionCount()),
+		})
+		require.NoError(t, err)
+		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_DONE, done.GetState())
 	})
 
 	t.Run("Unspecified", func(t *testing.T) {
@@ -65,27 +91,55 @@ func TestTransition_Refusals(t *testing.T) {
 	})
 }
 
-// A transition is the issue's updated event, its subject naming the new state.
+// Concurrent transitions each land as their own numbered row.
+func TestTransition_Concurrent(t *testing.T) {
+	t.Parallel()
+	project := createProject(t)
+	issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Contended"})
+	states := []trackerpb.IssueState{
+		trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS,
+		trackerpb.IssueState_ISSUE_STATE_BLOCKED,
+		trackerpb.IssueState_ISSUE_STATE_IN_REVIEW,
+		trackerpb.IssueState_ISSUE_STATE_DONE,
+	}
+	errs := make(chan error, len(states))
+	for _, state := range states {
+		go func() {
+			_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state})
+			if grpcstatus.Code(err) == codes.FailedPrecondition {
+				err = nil // Lost to a transition into the same state.
+			}
+			errs <- err
+		}()
+	}
+	for range states {
+		require.NoError(t, <-errs)
+	}
+	got := getIssue(t, issue.GetName())
+	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()})
+	require.NoError(t, err)
+	require.Len(t, history.GetTransitions(), int(got.GetTransitionCount()))
+	require.Equal(t, history.GetTransitions()[len(history.GetTransitions())-1].GetState(), got.GetState())
+}
+
+// A transition is its own created event, its subject naming the state entered.
 func TestTransition_Event(t *testing.T) {
 	t.Parallel()
 	project := createProject(t)
 	issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Watched"})
 	transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_BLOCKED)
 
-	projectRn := &trackerpb.ProjectRn{}
-	require.NoError(t, projectRn.UnmarshalString(project.GetName()))
-	subject := trackerpb.GetIssueStream().GetUpdatedSubject().
-		WithOrganization(projectRn.Organization).
-		WithProject(projectRn.Project).
+	issueRn := &trackerpb.IssueRn{}
+	require.NoError(t, issueRn.UnmarshalString(issue.GetName()))
+	subject := trackerpb.GetTransitionStream().GetCreatedSubject().
+		WithOrganization(issueRn.Organization).
+		WithProject(issueRn.Project).
+		WithIssue(issueRn.Issue).
 		WithState(trackerpb.IssueState_ISSUE_STATE_BLOCKED).
 		MustGet().
 		Name()
 	event := satEnvironment.NatsStore.Require(t, subject)
-
-	published, err := aip.ParseEventResource[*trackerpb.Issue](event)
+	published, err := aip.ParseEventResource[*trackerpb.Transition](event)
 	require.NoError(t, err)
-	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_BLOCKED, published.GetState())
-	previous, err := aip.ParseEventPreviousResource[*trackerpb.Issue](event)
-	require.NoError(t, err)
-	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, previous.GetState())
+	require.Equal(t, issue.GetName()+"/transitions/2", published.GetName())
 }

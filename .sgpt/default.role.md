@@ -77,8 +77,9 @@ updated whenever a lore is added, renamed, or removed.
   calls, sub-agents and reports, schedules, StreamAgent across replicas, tool targets, and whose identity each
   call carries (the service's own; the owner's exchanged token on tool calls).
 - `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): projects keyed
-  by id, issues numbered from a hidden sequence, state moved only by TransitionIssue, claims by update
-  precondition, people and agents as plain names (no authentication), read-time progress joins.
+  by id, issues numbered from a hidden sequence, state and assignee joined from their Transition and
+  Assignment history, TransitionIssue/AssignIssue guarded by the history's count, people and agents as
+  plain names (no authentication).
 - `lores/domain/genui` — generative-UI protocol: proto components exposed as AI
   tools, streamed as tool calls, rendered by client surfaces.
 - `lores/ai/replay-determinism` — chat replay must be byte-stable: Anthropic

@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/tracker/v1/issue.proto.
  */
 export const file_malonaz_tracker_v1_issue: GenFile = /*@__PURE__*/
-  fileDesc("Ch5tYWxvbmF6L3RyYWNrZXIvdjEvaXNzdWUucHJvdG8SEm1hbG9uYXoudHJhY2tlci52MSLNDgoFSXNzdWUSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARK+AQoLYW5ub3RhdGlvbnMYBiADKAsyKi5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUuQW5ub3RhdGlvbnNFbnRyeUJ9ukhymgFvEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqBXIDGIAguuoPBBABIAESGQoFdGl0bGUYByABKAlCCrpIB3IFEAEYgAISHgoLZGVzY3JpcHRpb24YCCABKAlCCbpIBnIEGICABBI6CgVzdGF0ZRgJIAEoDjIeLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZVN0YXRlQgvgQQO6SAWCAQIQARJNCghhc3NpZ25lZRgKIAEoCUI7ukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESTwoHY3JlYXRvchgLIAEoCUI+4EEFukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESNAoMcGFyZW50X2lzc3VlGAwgASgJQh76QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSPAoKZGVwZW5kc19vbhgNIAMoCUIo+kEbChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlukgHkgEEEEAYARI+Cg90cmFuc2l0aW9uX3RpbWUYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESOQoKc3RhcnRfdGltZRgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARI5CgpjbG9zZV90aW1lGBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEkkKDWNvbW1lbnRfY291bnQYESABKANCMuBBA7rqDysgAUInCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnQSBG5hbWUqAggCElcKD3N1Yl9pc3N1ZV9jb3VudBgSIAEoA0I+4EEDuuoPNyABQjMKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSBG5hbWUqEAgCGgxwYXJlbnRfaXNzdWUSmAEKFmNsb3NlZF9zdWJfaXNzdWVfY291bnQYEyABKANCeOBBA7rqD3EgAUJtChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlEgRuYW1lKkoIAhI4c3RhdGUgPSBJU1NVRV9TVEFURV9ET05FIE9SIHN0YXRlID0gSVNTVUVfU1RBVEVfQ0FOQ0VMRUQaDHBhcmVudF9pc3N1ZRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjIKEEFubm90YXRpb25zRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ATrEAupBagoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZRI+b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9wcm9qZWN0cy97cHJvamVjdH0vaXNzdWVzL3tpc3N1ZX0qBmlzc3VlczIFaXNzdWXSpgQJCgd0cmFja2VyipEkWwoYbWFsb25hei50cmFja2VyLnYxLmlzc3VlEgxvcmdhbml6YXRpb24SB3Byb2plY3QaCQoHY3JlYXRlZCIQCgd1cGRhdGVkEgVzdGF0ZSoJCgdkZWxldGVkQAGC9iwkYTg3OWJiMjktNmVjNy00MTk3LTlhOWEtYTc1NDBhMWQ3MDg3mvMtPwoEEAEoAQoJCgV0aXRsZRABCg8KC2Rlc2NyaXB0aW9uEAMSG3RyYWNrZXIubWFsb25hei5jb20vUHJvamVjdCrAAQoKSXNzdWVTdGF0ZRIbChdJU1NVRV9TVEFURV9VTlNQRUNJRklFRBAAEhQKEElTU1VFX1NUQVRFX1RPRE8QARIbChdJU1NVRV9TVEFURV9JTl9QUk9HUkVTUxACEhcKE0lTU1VFX1NUQVRFX0JMT0NLRUQQAxIZChVJU1NVRV9TVEFURV9JTl9SRVZJRVcQBBIUChBJU1NVRV9TVEFURV9ET05FEAUSGAoUSVNTVUVfU1RBVEVfQ0FOQ0VMRUQQBkItWitnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
+  fileDesc("Ch5tYWxvbmF6L3RyYWNrZXIvdjEvaXNzdWUucHJvdG8SEm1hbG9uYXoudHJhY2tlci52MSL9EQoFSXNzdWUSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARK+AQoLYW5ub3RhdGlvbnMYBiADKAsyKi5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUuQW5ub3RhdGlvbnNFbnRyeUJ9ukhymgFvEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqBXIDGIAguuoPBBABIAESGQoFdGl0bGUYByABKAlCCrpIB3IFEAEYgAISHgoLZGVzY3JpcHRpb24YCCABKAlCCbpIBnIEGICABBKDAQoRbGF0ZXN0X3RyYW5zaXRpb24YCSABKAlCaOBBA/pBIAoedHJhY2tlci5tYWxvbmF6LmNvbS9UcmFuc2l0aW9uuuoPPiABQjoKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhIEbmFtZSISEhBjcmVhdGVfdGltZSBkZXNjEnQKBXN0YXRlGAogASgOMh4ubWFsb25hei50cmFja2VyLnYxLklzc3VlU3RhdGVCReBBA7rqDz4gAUI6Ch50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBXN0YXRlGhFsYXRlc3RfdHJhbnNpdGlvbhKAAQoPdHJhbnNpdGlvbl90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJL4EEDuuoPRCABQkAKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUaEWxhdGVzdF90cmFuc2l0aW9uEk8KEHRyYW5zaXRpb25fY291bnQYDCABKANCNeBBA7rqDy4gAUIqCh50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBG5hbWUqAggCEo0BCgpzdGFydF90aW1lGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJd4EEDuuoPViABQlIKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUqIwgDEh9zdGF0ZSA9IElTU1VFX1NUQVRFX0lOX1BST0dSRVNTEoMBChFsYXRlc3RfYXNzaWdubWVudBgOIAEoCUJo4EED+kEgCh50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnS66g8+IAFCOgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lIhISEGNyZWF0ZV90aW1lIGRlc2MSWgoIYXNzaWduZWUYDyABKAlCSOBBA7rqD0EgAUI9Ch50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnQSCGFzc2lnbmVlGhFsYXRlc3RfYXNzaWdubWVudBJPChBhc3NpZ25tZW50X2NvdW50GBAgASgDQjXgQQO66g8uIAFCKgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lKgIIAhJPCgdjcmVhdG9yGBEgASgJQj7gQQW6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARI0CgxwYXJlbnRfaXNzdWUYEiABKAlCHvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZRI8CgpkZXBlbmRzX29uGBMgAygJQij6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAeSAQQQQBgBEkkKDWNvbW1lbnRfY291bnQYFCABKANCMuBBA7rqDysgAUInCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnQSBG5hbWUqAggCElcKD3N1Yl9pc3N1ZV9jb3VudBgVIAEoA0I+4EEDuuoPNyABQjMKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSBG5hbWUqEAgCGgxwYXJlbnRfaXNzdWUaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARoyChBBbm5vdGF0aW9uc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6vQLqQWoKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSPm9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vcHJvamVjdHMve3Byb2plY3R9L2lzc3Vlcy97aXNzdWV9KgZpc3N1ZXMyBWlzc3Vl0qYECQoHdHJhY2tlcoqRJFQKGG1hbG9uYXoudHJhY2tlci52MS5pc3N1ZRIMb3JnYW5pemF0aW9uEgdwcm9qZWN0GgkKB2NyZWF0ZWQiCQoHdXBkYXRlZCoJCgdkZWxldGVkQAGC9iwkYTg3OWJiMjktNmVjNy00MTk3LTlhOWEtYTc1NDBhMWQ3MDg3mvMtPwoEEAEoAQoJCgV0aXRsZRABCg8KC2Rlc2NyaXB0aW9uEAMSG3RyYWNrZXIubWFsb25hei5jb20vUHJvamVjdCrAAQoKSXNzdWVTdGF0ZRIbChdJU1NVRV9TVEFURV9VTlNQRUNJRklFRBAAEhQKEElTU1VFX1NUQVRFX1RPRE8QARIbChdJU1NVRV9TVEFURV9JTl9QUk9HUkVTUxACEhcKE0lTU1VFX1NUQVRFX0JMT0NLRUQQAxIZChVJU1NVRV9TVEFURV9JTl9SRVZJRVcQBBIUChBJU1NVRV9TVEFURV9ET05FEAUSGAoUSVNTVUVfU1RBVEVfQ0FOQ0VMRUQQBkItWitnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
 
 /**
  * An Issue is a unit of work, done by a person or by an agent working for one.
@@ -30,8 +30,9 @@ export const file_malonaz_tracker_v1_issue: GenFile = /*@__PURE__*/
  * tree of agents. `depends_on` orders issues that cannot start before others
  * close.
  *
- * `state` moves only through TransitionIssue, which stamps `transition_time`,
- * `start_time` and `close_time` in the same write.
+ * Its state and assignee are not stored on it: they are read off its latest
+ * [Transition][malonaz.tracker.v1.Transition] and
+ * [Assignment][malonaz.tracker.v1.Assignment], which are its history.
  *
  * @generated from message malonaz.tracker.v1.Issue
  */
@@ -98,30 +99,79 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
   description: string;
 
   /**
-   * Where the work stands. TODO on creation; changed only by TransitionIssue.
+   * The issue's latest transition: where its state comes from.
+   * Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
    *
-   * @generated from field: malonaz.tracker.v1.IssueState state = 9;
+   * @generated from field: string latest_transition = 9;
+   */
+  latestTransition: string;
+
+  /**
+   * Where the work stands: the latest transition's state. TODO on creation;
+   * moved by TransitionIssue.
+   *
+   * @generated from field: malonaz.tracker.v1.IssueState state = 10;
    */
   state: IssueState;
 
   /**
-   * Who is doing the work now: a user, or an agent working for one. Empty
-   * while the issue is up for grabs. An agent's name extends its user's, so
+   * When the issue entered its state: the latest transition's time.
+   *
+   * @generated from field: google.protobuf.Timestamp transition_time = 11;
+   */
+  transitionTime?: Timestamp;
+
+  /**
+   * The issue's transitions. TransitionIssue takes it back to refuse a
+   * transition decided on a stale read.
+   *
+   * @generated from field: int64 transition_count = 12;
+   */
+  transitionCount: bigint;
+
+  /**
+   * When the issue first entered IN_PROGRESS.
+   *
+   * @generated from field: google.protobuf.Timestamp start_time = 13;
+   */
+  startTime?: Timestamp;
+
+  /**
+   * The issue's latest assignment: where its assignee comes from. Unset
+   * while it was never assigned.
+   * Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+   *
+   * @generated from field: string latest_assignment = 14;
+   */
+  latestAssignment: string;
+
+  /**
+   * Who is doing the work now, the latest assignment's assignee: a user, or
+   * an agent working for one. Empty while the issue is up for grabs. An
+   * agent's name extends its user's, so
    * `assignee = "organizations/acme/users/malon/*"` lists the work of malon's
    * agents.
    * Format: organizations/{organization}/users/{user}
    * Format: organizations/{organization}/users/{user}/agents/{agent}
    *
-   * @generated from field: string assignee = 10;
+   * @generated from field: string assignee = 15;
    */
   assignee: string;
+
+  /**
+   * The issue's assignments. AssignIssue takes it back to refuse an
+   * assignment decided on a stale read: 0 claims an issue never assigned.
+   *
+   * @generated from field: int64 assignment_count = 16;
+   */
+  assignmentCount: bigint;
 
   /**
    * Who filed the issue: a user, or an agent working for one.
    * Format: organizations/{organization}/users/{user}
    * Format: organizations/{organization}/users/{user}/agents/{agent}
    *
-   * @generated from field: string creator = 11;
+   * @generated from field: string creator = 17;
    */
   creator: string;
 
@@ -129,7 +179,7 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
    * The issue this one is part of, in any project of the organization.
    * Format: organizations/{organization}/projects/{project}/issues/{issue}
    *
-   * @generated from field: string parent_issue = 12;
+   * @generated from field: string parent_issue = 18;
    */
   parentIssue: string;
 
@@ -138,52 +188,24 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
    * the organization.
    * Format: organizations/{organization}/projects/{project}/issues/{issue}
    *
-   * @generated from field: repeated string depends_on = 13;
+   * @generated from field: repeated string depends_on = 19;
    */
   dependsOn: string[];
 
   /**
-   * When the issue last changed state; unset until its first transition.
-   *
-   * @generated from field: google.protobuf.Timestamp transition_time = 14;
-   */
-  transitionTime?: Timestamp;
-
-  /**
-   * When the issue first entered IN_PROGRESS.
-   *
-   * @generated from field: google.protobuf.Timestamp start_time = 15;
-   */
-  startTime?: Timestamp;
-
-  /**
-   * When the issue entered DONE or CANCELED; cleared when it is reopened.
-   *
-   * @generated from field: google.protobuf.Timestamp close_time = 16;
-   */
-  closeTime?: Timestamp;
-
-  /**
    * The comments on this issue.
    *
-   * @generated from field: int64 comment_count = 17;
+   * @generated from field: int64 comment_count = 20;
    */
   commentCount: bigint;
 
   /**
-   * The issues naming this one as their `parent_issue`.
+   * The issues naming this one as their `parent_issue`. Their states, the
+   * issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
    *
-   * @generated from field: int64 sub_issue_count = 18;
+   * @generated from field: int64 sub_issue_count = 21;
    */
   subIssueCount: bigint;
-
-  /**
-   * The sub-issues that are DONE or CANCELED: with `sub_issue_count`, the
-   * issue's progress.
-   *
-   * @generated from field: int64 closed_sub_issue_count = 19;
-   */
-  closedSubIssueCount: bigint;
 };
 
 export type IssueValid = Issue;

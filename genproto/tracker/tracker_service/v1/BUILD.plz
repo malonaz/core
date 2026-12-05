@@ -1,11 +1,13 @@
 go_library(
     name = "v1",
     srcs = [
+        "assignment.pb.go",
         "comment.pb.go",
         "issue.pb.go",
         "project.pb.go",
         "tracker_service.pb.go",
         "tracker_service_grpc.pb.go",
+        "transition.pb.go",
     ],
     visibility = ["//..."],
     deps = [

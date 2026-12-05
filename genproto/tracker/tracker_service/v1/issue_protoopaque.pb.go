@@ -942,12 +942,11 @@ func (b0 SearchIssuesResponse_builder) Build() *SearchIssuesResponse {
 
 // Request message for TrackerService.UpdateIssue.
 type UpdateIssueRequest struct {
-	state                   protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Issue        *v1.Issue              `protobuf:"bytes,1,opt,name=issue,proto3"`
-	xxx_hidden_UpdateMask   *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3"`
-	xxx_hidden_Precondition string                 `protobuf:"bytes,3,opt,name=precondition,proto3"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Issue      *v1.Issue              `protobuf:"bytes,1,opt,name=issue,proto3"`
+	xxx_hidden_UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *UpdateIssueRequest) Reset() {
@@ -989,23 +988,12 @@ func (x *UpdateIssueRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
 	return nil
 }
 
-func (x *UpdateIssueRequest) GetPrecondition() string {
-	if x != nil {
-		return x.xxx_hidden_Precondition
-	}
-	return ""
-}
-
 func (x *UpdateIssueRequest) SetIssue(v *v1.Issue) {
 	x.xxx_hidden_Issue = v
 }
 
 func (x *UpdateIssueRequest) SetUpdateMask(v *fieldmaskpb.FieldMask) {
 	x.xxx_hidden_UpdateMask = v
-}
-
-func (x *UpdateIssueRequest) SetPrecondition(v string) {
-	x.xxx_hidden_Precondition = v
 }
 
 func (x *UpdateIssueRequest) HasIssue() bool {
@@ -1035,13 +1023,9 @@ type UpdateIssueRequest_builder struct {
 
 	// The issue to update. Its `etag`, when set, must match the current one.
 	Issue *v1.Issue
-	// The fields to update. `state` is not among them: see TransitionIssue.
+	// The fields to update. State and assignee are not among them: see
+	// TransitionIssue and AssignIssue.
 	UpdateMask *fieldmaskpb.FieldMask
-	// A CEL condition over `previous_issue` (as stored) and `issue` (as
-	// updated); the update fails with FAILED_PRECONDITION unless it holds.
-	// Claiming an issue only while it is up for grabs:
-	// `previous_issue.assignee == ""`.
-	Precondition string
 }
 
 func (b0 UpdateIssueRequest_builder) Build() *UpdateIssueRequest {
@@ -1050,18 +1034,20 @@ func (b0 UpdateIssueRequest_builder) Build() *UpdateIssueRequest {
 	_, _ = b, x
 	x.xxx_hidden_Issue = b.Issue
 	x.xxx_hidden_UpdateMask = b.UpdateMask
-	x.xxx_hidden_Precondition = b.Precondition
 	return m0
 }
 
 // Request message for TrackerService.TransitionIssue.
 type TransitionIssueRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name  string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_State v1.IssueState          `protobuf:"varint,2,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState"`
-	xxx_hidden_Etag  string                 `protobuf:"bytes,3,opt,name=etag,proto3"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name            string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_State           v1.IssueState          `protobuf:"varint,2,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState"`
+	xxx_hidden_Actor           string                 `protobuf:"bytes,3,opt,name=actor,proto3"`
+	xxx_hidden_TransitionCount int64                  `protobuf:"varint,4,opt,name=transition_count,json=transitionCount,proto3,oneof"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *TransitionIssueRequest) Reset() {
@@ -1103,11 +1089,18 @@ func (x *TransitionIssueRequest) GetState() v1.IssueState {
 	return v1.IssueState(0)
 }
 
-func (x *TransitionIssueRequest) GetEtag() string {
+func (x *TransitionIssueRequest) GetActor() string {
 	if x != nil {
-		return x.xxx_hidden_Etag
+		return x.xxx_hidden_Actor
 	}
 	return ""
+}
+
+func (x *TransitionIssueRequest) GetTransitionCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_TransitionCount
+	}
+	return 0
 }
 
 func (x *TransitionIssueRequest) SetName(v string) {
@@ -1118,8 +1111,25 @@ func (x *TransitionIssueRequest) SetState(v v1.IssueState) {
 	x.xxx_hidden_State = v
 }
 
-func (x *TransitionIssueRequest) SetEtag(v string) {
-	x.xxx_hidden_Etag = v
+func (x *TransitionIssueRequest) SetActor(v string) {
+	x.xxx_hidden_Actor = v
+}
+
+func (x *TransitionIssueRequest) SetTransitionCount(v int64) {
+	x.xxx_hidden_TransitionCount = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
+}
+
+func (x *TransitionIssueRequest) HasTransitionCount() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *TransitionIssueRequest) ClearTransitionCount() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_TransitionCount = 0
 }
 
 type TransitionIssueRequest_builder struct {
@@ -1130,9 +1140,14 @@ type TransitionIssueRequest_builder struct {
 	Name string
 	// The state to move the issue to: any state but its current one.
 	State v1.IssueState
-	// If set, the request only succeeds if the current etag matches this value:
-	// the transition is decided on the issue as the caller last read it.
-	Etag string
+	// Who moves the issue: a user, or an agent working for one.
+	// Format: organizations/{organization}/users/{user}
+	// Format: organizations/{organization}/users/{user}/agents/{agent}
+	Actor string
+	// The issue's `transition_count` as the caller read it. If set, the
+	// transition fails with ABORTED when another one landed since: the caller
+	// decided on a stale state.
+	TransitionCount *int64
 }
 
 func (b0 TransitionIssueRequest_builder) Build() *TransitionIssueRequest {
@@ -1141,7 +1156,142 @@ func (b0 TransitionIssueRequest_builder) Build() *TransitionIssueRequest {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_State = b.State
-	x.xxx_hidden_Etag = b.Etag
+	x.xxx_hidden_Actor = b.Actor
+	if b.TransitionCount != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		x.xxx_hidden_TransitionCount = *b.TransitionCount
+	}
+	return m0
+}
+
+// Request message for TrackerService.AssignIssue.
+type AssignIssueRequest struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name            string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_Assignee        string                 `protobuf:"bytes,2,opt,name=assignee,proto3"`
+	xxx_hidden_Actor           string                 `protobuf:"bytes,3,opt,name=actor,proto3"`
+	xxx_hidden_AssignmentCount int64                  `protobuf:"varint,4,opt,name=assignment_count,json=assignmentCount,proto3,oneof"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *AssignIssueRequest) Reset() {
+	*x = AssignIssueRequest{}
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssignIssueRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssignIssueRequest) ProtoMessage() {}
+
+func (x *AssignIssueRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *AssignIssueRequest) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *AssignIssueRequest) GetAssignee() string {
+	if x != nil {
+		return x.xxx_hidden_Assignee
+	}
+	return ""
+}
+
+func (x *AssignIssueRequest) GetActor() string {
+	if x != nil {
+		return x.xxx_hidden_Actor
+	}
+	return ""
+}
+
+func (x *AssignIssueRequest) GetAssignmentCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_AssignmentCount
+	}
+	return 0
+}
+
+func (x *AssignIssueRequest) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *AssignIssueRequest) SetAssignee(v string) {
+	x.xxx_hidden_Assignee = v
+}
+
+func (x *AssignIssueRequest) SetActor(v string) {
+	x.xxx_hidden_Actor = v
+}
+
+func (x *AssignIssueRequest) SetAssignmentCount(v int64) {
+	x.xxx_hidden_AssignmentCount = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
+}
+
+func (x *AssignIssueRequest) HasAssignmentCount() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
+}
+
+func (x *AssignIssueRequest) ClearAssignmentCount() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
+	x.xxx_hidden_AssignmentCount = 0
+}
+
+type AssignIssueRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the issue to assign.
+	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	Name string
+	// Who to hand the issue to: a user, or an agent working for one. Empty
+	// unassigns it.
+	// Format: organizations/{organization}/users/{user}
+	// Format: organizations/{organization}/users/{user}/agents/{agent}
+	Assignee string
+	// Who assigns it: a user, or an agent working for one. An agent claiming
+	// an issue names itself twice.
+	// Format: organizations/{organization}/users/{user}
+	// Format: organizations/{organization}/users/{user}/agents/{agent}
+	Actor string
+	// The issue's `assignment_count` as the caller read it. If set, the
+	// assignment fails with ABORTED when another one landed since: 0 claims the
+	// issue only if it was never assigned.
+	AssignmentCount *int64
+}
+
+func (b0 AssignIssueRequest_builder) Build() *AssignIssueRequest {
+	m0 := &AssignIssueRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Assignee = b.Assignee
+	x.xxx_hidden_Actor = b.Actor
+	if b.AssignmentCount != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		x.xxx_hidden_AssignmentCount = *b.AssignmentCount
+	}
 	return m0
 }
 
@@ -1158,7 +1308,7 @@ type DeleteIssueRequest struct {
 
 func (x *DeleteIssueRequest) Reset() {
 	*x = DeleteIssueRequest{}
-	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[12]
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1170,7 +1320,7 @@ func (x *DeleteIssueRequest) String() string {
 func (*DeleteIssueRequest) ProtoMessage() {}
 
 func (x *DeleteIssueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[12]
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1236,7 +1386,8 @@ type DeleteIssueRequest_builder struct {
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string
 	// If true, the issue's comments are deleted with it. Otherwise the request
-	// fails while the issue has any.
+	// fails while the issue has any. Its transitions and assignments, its
+	// history, always go with it.
 	Force bool
 }
 
@@ -1314,26 +1465,33 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x14SearchIssuesResponse\x121\n" +
 	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\x129\n" +
 	"\bsnippets\x18\x02 \x03(\v2\x1d.malonaz.aip.v1.SearchSnippetR\bsnippets\x12&\n" +
-	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"\xdd\x02\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"\xa5\x02\n" +
 	"\x12UpdateIssueRequest\x127\n" +
 	"\x05issue\x18\x01 \x01(\v2\x19.malonaz.tracker.v1.IssueB\x06\xbaH\x03\xd8\x01\x03R\x05issue\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"updateMask\x12,\n" +
-	"\fprecondition\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\fprecondition:\x9a\x01\xbaHE\x1aC\n" +
-	"\x13issue.name_required\x12\x16issue.name must be set\x1a\x14has(this.issue.name)\xea\x9c\xc1\x03M\n" +
+	"updateMask:\x90\x01\xbaHE\x1aC\n" +
+	"\x13issue.name_required\x12\x16issue.name must be set\x1a\x14has(this.issue.name)\xea\x9c\xc1\x03C\n" +
 	"\x05title\n" +
 	"\vdescription\n" +
-	"\bassignee\n" +
 	"\fparent_issue\n" +
 	"\n" +
 	"depends_on\n" +
 	"\x06labels\n" +
-	"\vannotations\"\xae\x01\n" +
+	"\vannotations\"\xbb\x02\n" +
 	"\x16TransitionIssueRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12C\n" +
-	"\x05state\x18\x02 \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\r\xe0A\x02\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05state\x12\x12\n" +
-	"\x04etag\x18\x03 \x01(\tR\x04etag\"\xa0\x01\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\r\xe0A\x02\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05state\x12Q\n" +
+	"\x05actor\x18\x03 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
+	"\x10transition_count\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x01H\x00R\x0ftransitionCount\x88\x01\x01B\x13\n" +
+	"\x11_transition_count\"\xcb\x02\n" +
+	"\x12AssignIssueRequest\x12;\n" +
+	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12W\n" +
+	"\bassignee\x18\x02 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\bassignee\x12Q\n" +
+	"\x05actor\x18\x03 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
+	"\x10assignment_count\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x00R\x0fassignmentCount\x88\x01\x01B\x13\n" +
+	"\x11_assignment_count\"\xa0\x01\n" +
 	"\x12DeleteIssueRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
@@ -1341,7 +1499,7 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x04etag\x18\x03 \x01(\tR\x04etag\x12\x14\n" +
 	"\x05force\x18\x04 \x01(\bR\x05forceB=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
 
-var file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_malonaz_tracker_tracker_service_v1_issue_proto_goTypes = []any{
 	(*CreateIssueRequest)(nil),        // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest
 	(*BatchCreateIssuesRequest)(nil),  // 1: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest
@@ -1355,23 +1513,24 @@ var file_malonaz_tracker_tracker_service_v1_issue_proto_goTypes = []any{
 	(*SearchIssuesResponse)(nil),      // 9: malonaz.tracker.tracker_service.v1.SearchIssuesResponse
 	(*UpdateIssueRequest)(nil),        // 10: malonaz.tracker.tracker_service.v1.UpdateIssueRequest
 	(*TransitionIssueRequest)(nil),    // 11: malonaz.tracker.tracker_service.v1.TransitionIssueRequest
-	(*DeleteIssueRequest)(nil),        // 12: malonaz.tracker.tracker_service.v1.DeleteIssueRequest
-	(*v1.Issue)(nil),                  // 13: malonaz.tracker.v1.Issue
-	(*v11.SearchSnippet)(nil),         // 14: malonaz.aip.v1.SearchSnippet
-	(*fieldmaskpb.FieldMask)(nil),     // 15: google.protobuf.FieldMask
-	(v1.IssueState)(0),                // 16: malonaz.tracker.v1.IssueState
+	(*AssignIssueRequest)(nil),        // 12: malonaz.tracker.tracker_service.v1.AssignIssueRequest
+	(*DeleteIssueRequest)(nil),        // 13: malonaz.tracker.tracker_service.v1.DeleteIssueRequest
+	(*v1.Issue)(nil),                  // 14: malonaz.tracker.v1.Issue
+	(*v11.SearchSnippet)(nil),         // 15: malonaz.aip.v1.SearchSnippet
+	(*fieldmaskpb.FieldMask)(nil),     // 16: google.protobuf.FieldMask
+	(v1.IssueState)(0),                // 17: malonaz.tracker.v1.IssueState
 }
 var file_malonaz_tracker_tracker_service_v1_issue_proto_depIdxs = []int32{
-	13, // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
+	14, // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
 	0,  // 1: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest.requests:type_name -> malonaz.tracker.tracker_service.v1.CreateIssueRequest
-	13, // 2: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	13, // 3: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	13, // 4: malonaz.tracker.tracker_service.v1.ListIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	13, // 5: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	14, // 6: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	13, // 7: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
-	15, // 8: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.update_mask:type_name -> google.protobuf.FieldMask
-	16, // 9: malonaz.tracker.tracker_service.v1.TransitionIssueRequest.state:type_name -> malonaz.tracker.v1.IssueState
+	14, // 2: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	14, // 3: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	14, // 4: malonaz.tracker.tracker_service.v1.ListIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	14, // 5: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	15, // 6: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	14, // 7: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
+	16, // 8: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.update_mask:type_name -> google.protobuf.FieldMask
+	17, // 9: malonaz.tracker.tracker_service.v1.TransitionIssueRequest.state:type_name -> malonaz.tracker.v1.IssueState
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -1384,13 +1543,15 @@ func file_malonaz_tracker_tracker_service_v1_issue_proto_init() {
 	if File_malonaz_tracker_tracker_service_v1_issue_proto != nil {
 		return
 	}
+	file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[11].OneofWrappers = []any{}
+	file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc), len(file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

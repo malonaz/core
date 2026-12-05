@@ -1,9 +1,11 @@
 filegroup(
     name = "proto",
     srcs = [
+        "assignment.proto",
         "comment.proto",
         "issue.proto",
         "project.proto",
+        "transition.proto",
     ],
     visibility = ["PUBLIC"],
 )
@@ -11,9 +13,11 @@ filegroup(
 proto_library(
     name = "v1",
     srcs = [
+        "assignment.proto",
         "comment.proto",
         "issue.proto",
         "project.proto",
+        "transition.proto",
     ],
     additional_context = {
         GO_IMPORT_PATH: "github.com/malonaz/core/genproto/tracker/v1",

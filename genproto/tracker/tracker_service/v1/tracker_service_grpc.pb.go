@@ -35,7 +35,12 @@ const (
 	TrackerService_SearchIssues_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/SearchIssues"
 	TrackerService_UpdateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
 	TrackerService_TransitionIssue_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
+	TrackerService_AssignIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
 	TrackerService_DeleteIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
+	TrackerService_GetTransition_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
+	TrackerService_ListTransitions_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
+	TrackerService_GetAssignment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment"
+	TrackerService_ListAssignments_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments"
 	TrackerService_CreateComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment"
 	TrackerService_GetComment_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/GetComment"
 	TrackerService_ListComments_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
@@ -79,12 +84,13 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteProject(ctx context.Context, in *DeleteProjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Files an issue under the project's next number, in state TODO.
+	// Files an issue under the project's next number, with its first
+	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateIssue(ctx context.Context, in *CreateIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
 	// Files issues in one transaction, numbered in request order: a whole
-	// breakdown lands, or none of it.
+	// breakdown lands, or none of it. Each starts TODO.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateIssues(ctx context.Context, in *BatchCreateIssuesRequest, opts ...grpc.CallOption) (*BatchCreateIssuesResponse, error)
@@ -104,23 +110,46 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	SearchIssues(ctx context.Context, in *SearchIssuesRequest, opts ...grpc.CallOption) (*SearchIssuesResponse, error)
-	// Updates an issue's content and assignment; its state moves through
-	// TransitionIssue.
+	// Updates an issue's content; its state and assignee move through
+	// TransitionIssue and AssignIssue.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(ctx context.Context, in *UpdateIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
-	// Moves an issue to another state, stamping `transition_time` and, on the
-	// way, `start_time` (first IN_PROGRESS) and `close_time` (DONE or CANCELED;
-	// cleared on reopening). Moving it to the state it is in is
-	// FAILED_PRECONDITION.
+	// Moves an issue to another state by writing its next transition. Moving
+	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
+	// a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(ctx context.Context, in *TransitionIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
-	// Deletes an issue; with `force`, its comments too. CANCELED is how work
-	// is dropped: deleting is for issues filed by mistake.
+	// Hands an issue to someone, or takes it back, by writing its next
+	// assignment. Assigning it to its assignee is FAILED_PRECONDITION; with
+	// `assignment_count`, an assignment landing first is ABORTED.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	AssignIssue(ctx context.Context, in *AssignIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
+	// Deletes an issue with its history; with `force`, its comments too.
+	// CANCELED is how work is dropped: deleting is for issues filed by mistake.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteIssue(ctx context.Context, in *DeleteIssueRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Gets a transition.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetTransition(ctx context.Context, in *GetTransitionRequest, opts ...grpc.CallOption) (*v1.Transition, error)
+	// Lists an issue's transitions, its state history; across issues with
+	// `projects/-/issues/-`.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListTransitions(ctx context.Context, in *ListTransitionsRequest, opts ...grpc.CallOption) (*ListTransitionsResponse, error)
+	// Gets an assignment.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetAssignment(ctx context.Context, in *GetAssignmentRequest, opts ...grpc.CallOption) (*v1.Assignment, error)
+	// Lists an issue's assignments, its assignment history; across issues with
+	// `projects/-/issues/-`.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListAssignments(ctx context.Context, in *ListAssignmentsRequest, opts ...grpc.CallOption) (*ListAssignmentsResponse, error)
 	// Comments on an issue.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -291,10 +320,60 @@ func (c *trackerServiceClient) TransitionIssue(ctx context.Context, in *Transiti
 	return out, nil
 }
 
+func (c *trackerServiceClient) AssignIssue(ctx context.Context, in *AssignIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Issue)
+	err := c.cc.Invoke(ctx, TrackerService_AssignIssue_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *trackerServiceClient) DeleteIssue(ctx context.Context, in *DeleteIssueRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, TrackerService_DeleteIssue_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) GetTransition(ctx context.Context, in *GetTransitionRequest, opts ...grpc.CallOption) (*v1.Transition, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Transition)
+	err := c.cc.Invoke(ctx, TrackerService_GetTransition_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListTransitions(ctx context.Context, in *ListTransitionsRequest, opts ...grpc.CallOption) (*ListTransitionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTransitionsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListTransitions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) GetAssignment(ctx context.Context, in *GetAssignmentRequest, opts ...grpc.CallOption) (*v1.Assignment, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Assignment)
+	err := c.cc.Invoke(ctx, TrackerService_GetAssignment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListAssignments(ctx context.Context, in *ListAssignmentsRequest, opts ...grpc.CallOption) (*ListAssignmentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAssignmentsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListAssignments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -387,12 +466,13 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteProject(context.Context, *DeleteProjectRequest) (*emptypb.Empty, error)
-	// Files an issue under the project's next number, in state TODO.
+	// Files an issue under the project's next number, with its first
+	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateIssue(context.Context, *CreateIssueRequest) (*v1.Issue, error)
 	// Files issues in one transaction, numbered in request order: a whole
-	// breakdown lands, or none of it.
+	// breakdown lands, or none of it. Each starts TODO.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateIssues(context.Context, *BatchCreateIssuesRequest) (*BatchCreateIssuesResponse, error)
@@ -412,23 +492,46 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	SearchIssues(context.Context, *SearchIssuesRequest) (*SearchIssuesResponse, error)
-	// Updates an issue's content and assignment; its state moves through
-	// TransitionIssue.
+	// Updates an issue's content; its state and assignee move through
+	// TransitionIssue and AssignIssue.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(context.Context, *UpdateIssueRequest) (*v1.Issue, error)
-	// Moves an issue to another state, stamping `transition_time` and, on the
-	// way, `start_time` (first IN_PROGRESS) and `close_time` (DONE or CANCELED;
-	// cleared on reopening). Moving it to the state it is in is
-	// FAILED_PRECONDITION.
+	// Moves an issue to another state by writing its next transition. Moving
+	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
+	// a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(context.Context, *TransitionIssueRequest) (*v1.Issue, error)
-	// Deletes an issue; with `force`, its comments too. CANCELED is how work
-	// is dropped: deleting is for issues filed by mistake.
+	// Hands an issue to someone, or takes it back, by writing its next
+	// assignment. Assigning it to its assignee is FAILED_PRECONDITION; with
+	// `assignment_count`, an assignment landing first is ABORTED.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	AssignIssue(context.Context, *AssignIssueRequest) (*v1.Issue, error)
+	// Deletes an issue with its history; with `force`, its comments too.
+	// CANCELED is how work is dropped: deleting is for issues filed by mistake.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteIssue(context.Context, *DeleteIssueRequest) (*emptypb.Empty, error)
+	// Gets a transition.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetTransition(context.Context, *GetTransitionRequest) (*v1.Transition, error)
+	// Lists an issue's transitions, its state history; across issues with
+	// `projects/-/issues/-`.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListTransitions(context.Context, *ListTransitionsRequest) (*ListTransitionsResponse, error)
+	// Gets an assignment.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetAssignment(context.Context, *GetAssignmentRequest) (*v1.Assignment, error)
+	// Lists an issue's assignments, its assignment history; across issues with
+	// `projects/-/issues/-`.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListAssignments(context.Context, *ListAssignmentsRequest) (*ListAssignmentsResponse, error)
 	// Comments on an issue.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -500,8 +603,23 @@ func (UnimplementedTrackerServiceServer) UpdateIssue(context.Context, *UpdateIss
 func (UnimplementedTrackerServiceServer) TransitionIssue(context.Context, *TransitionIssueRequest) (*v1.Issue, error) {
 	return nil, status.Error(codes.Unimplemented, "method TransitionIssue not implemented")
 }
+func (UnimplementedTrackerServiceServer) AssignIssue(context.Context, *AssignIssueRequest) (*v1.Issue, error) {
+	return nil, status.Error(codes.Unimplemented, "method AssignIssue not implemented")
+}
 func (UnimplementedTrackerServiceServer) DeleteIssue(context.Context, *DeleteIssueRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteIssue not implemented")
+}
+func (UnimplementedTrackerServiceServer) GetTransition(context.Context, *GetTransitionRequest) (*v1.Transition, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTransition not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListTransitions(context.Context, *ListTransitionsRequest) (*ListTransitionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTransitions not implemented")
+}
+func (UnimplementedTrackerServiceServer) GetAssignment(context.Context, *GetAssignmentRequest) (*v1.Assignment, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAssignment not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListAssignments(context.Context, *ListAssignmentsRequest) (*ListAssignmentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAssignments not implemented")
 }
 func (UnimplementedTrackerServiceServer) CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateComment not implemented")
@@ -790,6 +908,24 @@ func _TrackerService_TransitionIssue_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TrackerService_AssignIssue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AssignIssueRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).AssignIssue(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_AssignIssue_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).AssignIssue(ctx, req.(*AssignIssueRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TrackerService_DeleteIssue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteIssueRequest)
 	if err := dec(in); err != nil {
@@ -804,6 +940,78 @@ func _TrackerService_DeleteIssue_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(TrackerServiceServer).DeleteIssue(ctx, req.(*DeleteIssueRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_GetTransition_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTransitionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).GetTransition(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_GetTransition_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).GetTransition(ctx, req.(*GetTransitionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListTransitions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTransitionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListTransitions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListTransitions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListTransitions(ctx, req.(*ListTransitionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_GetAssignment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAssignmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).GetAssignment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_GetAssignment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).GetAssignment(ctx, req.(*GetAssignmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListAssignments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAssignmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListAssignments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListAssignments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListAssignments(ctx, req.(*ListAssignmentsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -962,8 +1170,28 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _TrackerService_TransitionIssue_Handler,
 		},
 		{
+			MethodName: "AssignIssue",
+			Handler:    _TrackerService_AssignIssue_Handler,
+		},
+		{
 			MethodName: "DeleteIssue",
 			Handler:    _TrackerService_DeleteIssue_Handler,
+		},
+		{
+			MethodName: "GetTransition",
+			Handler:    _TrackerService_GetTransition_Handler,
+		},
+		{
+			MethodName: "ListTransitions",
+			Handler:    _TrackerService_ListTransitions_Handler,
+		},
+		{
+			MethodName: "GetAssignment",
+			Handler:    _TrackerService_GetAssignment_Handler,
+		},
+		{
+			MethodName: "ListAssignments",
+			Handler:    _TrackerService_ListAssignments_Handler,
 		},
 		{
 			MethodName: "CreateComment",

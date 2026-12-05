@@ -21,8 +21,9 @@ option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 // tree of agents. `depends_on` orders issues that cannot start before others
 // close.
 //
-// `state` moves only through TransitionIssue, which stamps `transition_time`,
-// `start_time` and `close_time` in the same write.
+// Its state and assignee are not stored on it: they are read off its latest
+// [Transition][malonaz.tracker.v1.Transition] and
+// [Assignment][malonaz.tracker.v1.Assignment], which are its history.
 message Issue {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Issue"
@@ -38,10 +39,7 @@ message Issue {
       "project"
     ]
     created: {subject: "created"}
-    updated: {
-      subject: "updated"
-      subject_fields: ["state"]
-    }
+    updated: {subject: "updated"}
     deleted: {subject: "deleted"}
   };
   option (malonaz.codegen.model.v1.model_opts) = {schema_name: "tracker"};
@@ -124,27 +122,131 @@ message Issue {
   // The brief, in Markdown: what to do, why, and how to tell it is done.
   string description = 8 [(buf.validate.field).string.max_len = 65536];
 
-  // Where the work stands. TODO on creation; changed only by TransitionIssue.
-  IssueState state = 9 [
+  // The issue's latest transition: where its state comes from.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+  string latest_transition = 9 [
     (google.api.field_behavior) = OUTPUT_ONLY,
-    (buf.validate.field).enum.defined_only = true
+    (google.api.resource_reference).type = "tracker.malonaz.com/Transition",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Transition"
+        field: "name"
+        query: {order_by: "create_time desc"}
+      }
+    }
   ];
 
-  // Who is doing the work now: a user, or an agent working for one. Empty
-  // while the issue is up for grabs. An agent's name extends its user's, so
+  // Where the work stands: the latest transition's state. TODO on creation;
+  // moved by TransitionIssue.
+  IssueState state = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Transition"
+        reference: "latest_transition"
+        field: "state"
+      }
+    }
+  ];
+
+  // When the issue entered its state: the latest transition's time.
+  google.protobuf.Timestamp transition_time = 11 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Transition"
+        reference: "latest_transition"
+        field: "create_time"
+      }
+    }
+  ];
+
+  // The issue's transitions. TransitionIssue takes it back to refuse a
+  // transition decided on a stale read.
+  int64 transition_count = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Transition"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
+
+  // When the issue first entered IN_PROGRESS.
+  google.protobuf.Timestamp start_time = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Transition"
+        field: "create_time"
+        aggregate: {
+          function: FUNCTION_MIN
+          filter: "state = ISSUE_STATE_IN_PROGRESS"
+        }
+      }
+    }
+  ];
+
+  // The issue's latest assignment: where its assignee comes from. Unset
+  // while it was never assigned.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+  string latest_assignment = 14 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Assignment",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Assignment"
+        field: "name"
+        query: {order_by: "create_time desc"}
+      }
+    }
+  ];
+
+  // Who is doing the work now, the latest assignment's assignee: a user, or
+  // an agent working for one. Empty while the issue is up for grabs. An
+  // agent's name extends its user's, so
   // `assignee = "organizations/acme/users/malon/*"` lists the work of malon's
   // agents.
   // Format: organizations/{organization}/users/{user}
   // Format: organizations/{organization}/users/{user}/agents/{agent}
-  string assignee = 10 [
-    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
-    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  string assignee = 15 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Assignment"
+        reference: "latest_assignment"
+        field: "assignee"
+      }
+    }
+  ];
+
+  // The issue's assignments. AssignIssue takes it back to refuse an
+  // assignment decided on a stale read: 0 claims an issue never assigned.
+  int64 assignment_count = 16 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Assignment"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
   ];
 
   // Who filed the issue: a user, or an agent working for one.
   // Format: organizations/{organization}/users/{user}
   // Format: organizations/{organization}/users/{user}/agents/{agent}
-  string creator = 11 [
+  string creator = 17 [
     (google.api.field_behavior) = IMMUTABLE,
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
@@ -152,12 +254,12 @@ message Issue {
 
   // The issue this one is part of, in any project of the organization.
   // Format: organizations/{organization}/projects/{project}/issues/{issue}
-  string parent_issue = 12 [(google.api.resource_reference).type = "tracker.malonaz.com/Issue"];
+  string parent_issue = 18 [(google.api.resource_reference).type = "tracker.malonaz.com/Issue"];
 
   // The issues that must close before this one can start, in any project of
   // the organization.
   // Format: organizations/{organization}/projects/{project}/issues/{issue}
-  repeated string depends_on = 13 [
+  repeated string depends_on = 19 [
     (google.api.resource_reference).type = "tracker.malonaz.com/Issue",
     (buf.validate.field).repeated = {
       max_items: 64
@@ -165,26 +267,8 @@ message Issue {
     }
   ];
 
-  // When the issue last changed state; unset until its first transition.
-  google.protobuf.Timestamp transition_time = 14 [
-    (malonaz.codegen.model.v1.field_opts).nullable = true,
-    (google.api.field_behavior) = OUTPUT_ONLY
-  ];
-
-  // When the issue first entered IN_PROGRESS.
-  google.protobuf.Timestamp start_time = 15 [
-    (malonaz.codegen.model.v1.field_opts).nullable = true,
-    (google.api.field_behavior) = OUTPUT_ONLY
-  ];
-
-  // When the issue entered DONE or CANCELED; cleared when it is reopened.
-  google.protobuf.Timestamp close_time = 16 [
-    (malonaz.codegen.model.v1.field_opts).nullable = true,
-    (google.api.field_behavior) = OUTPUT_ONLY
-  ];
-
   // The comments on this issue.
-  int64 comment_count = 17 [
+  int64 comment_count = 20 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -196,8 +280,9 @@ message Issue {
     }
   ];
 
-  // The issues naming this one as their `parent_issue`.
-  int64 sub_issue_count = 18 [
+  // The issues naming this one as their `parent_issue`. Their states, the
+  // issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
+  int64 sub_issue_count = 21 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -207,24 +292,6 @@ message Issue {
         aggregate: {
           function: FUNCTION_COUNT
           back_reference: "parent_issue"
-        }
-      }
-    }
-  ];
-
-  // The sub-issues that are DONE or CANCELED: with `sub_issue_count`, the
-  // issue's progress.
-  int64 closed_sub_issue_count = 19 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "tracker.malonaz.com/Issue"
-        field: "name"
-        aggregate: {
-          function: FUNCTION_COUNT
-          back_reference: "parent_issue"
-          filter: "state = ISSUE_STATE_DONE OR state = ISSUE_STATE_CANCELED"
         }
       }
     }

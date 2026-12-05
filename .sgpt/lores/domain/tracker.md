@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Project, Issue, Comment under organizations; numbered keys from a hidden per-project sequence, state moved only by TransitionIssue (AIP-216), claims by update precondition, people and agents as plain resource names (no authentication), read-time progress joins, and the design calls behind them.'
+description: 'malonaz/tracker: Project, Issue, Comment, and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-project sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -17,43 +17,52 @@ sat's binary.
 
 ## Model
 
-- `organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}`: one tree. Users and
-  agents are referenced, never parents: a resource with two parent patterns (org | user) could have no
-  descendants in codegen.
+- `organizations/{organization}/projects/{project}/issues/{issue}` with three children: `comments`,
+  `transitions` and `assignments`. Users and agents are referenced, never parents: a resource with two
+  parent patterns (org | user) could have no descendants in codegen.
 - **The project id is its key** (`edp`, `^[a-z][a-z0-9]{1,9}$`), **the issue id its number**: EDP-42 is
   `…/projects/edp/issues/42`. Search's `id` field plus the Project ancestor make `edp 42` find it.
-- `assignee`, `creator`, `author` take a user or an agent name
+- **State and assignee are not stored on the issue.** They are query joins on its latest
+  `Transition` / `Assignment` (`latest_transition` → `state`, `transition_time`; `latest_assignment` →
+  `assignee`), plus `transition_count`, `assignment_count` and `start_time` (MIN of the IN_PROGRESS
+  transitions). The children are numbered 1, 2, 3… per issue, immutable, never deleted alone: they are
+  the issue's history, and across `projects/-/issues/-` the organization's. Each carries an `actor`.
+- `assignee`, `creator`, `author`, `actor` take a user or an agent name
   (`organizations/{o}/users/{u}[/agents/{a}]`, pattern-validated, no resource_reference since two
   types). An agent's name extends its user's, so `assignee = "…/users/malon/*"` is malon's fleet.
 - No tags, cycles, priorities or views: `labels` to filter by, `annotations` for data (PR, branch, chat).
-  `state` is a field, not a label, because the server and every client act on it (timestamps, joins,
-  event subjects); labels are taxonomy.
-- Deletes are hard (`force` cascades); CANCELED is how work is dropped.
+  `state` is a typed field, not a label, because clients act on it; labels are taxonomy.
+- Deletes are hard; CANCELED is how work is dropped.
 
 ## The hand-written parts (everything else is generated)
 
 - **Numbering**: `tracker.project.issue_sequence`, a column outside the proto, bumped by
-  `store.ReserveIssueNumbers` (`UPDATE … RETURNING`, no retry loop). Never decremented, so a deleted
-  issue's number is not reused; a replayed or failed create burns one (gaps, never reuse). `validate_only`
-  peeks. `CreateIssueRequest.issue_id` is rejected by CEL and set by the service before delegating.
-- **State** is OUTPUT_ONLY and moves only through `TransitionIssue` (AIP-216, `:transition`, etag). It
-  writes `state`, `transition_time`, `start_time` (first IN_PROGRESS), `close_time` (entering DONE or
-  CANCELED from an open state; cleared on reopening) through the generated `store.UpdateIssue` with its own
-  clause, and journals the issue's ordinary updated event (subject `…updated.{STATE}`) from the exported
-  `GetIssueStream()` helpers. Same state is FAILED_PRECONDITION; no etag retries on ABORTED like Update.
+  `store.ReserveIssueNumbers` (`UPDATE … RETURNING`). Never decremented, so a deleted issue's number is not
+  reused; a replayed or failed create burns one (gaps, never reuse). `validate_only` peeks.
+  `CreateIssueRequest.issue_id` is rejected by CEL and set by the service before delegating.
+- **Transition 1** (TODO, actor = creator) is written right after the issue, with a request id derived
+  from its name, so a retried create replays it: the onikisu quote/first-revision pattern.
+- **TransitionIssue / AssignIssue** insert the next numbered child through the generated
+  `BatchInsert{Transitions,Assignments}`, journaling its created event (subject `…created.{STATE}` for
+  transitions). The guard is the count, not an etag: the issue row is not written, so its etag does not
+  move. With `transition_count` / `assignment_count` set, a stale count or a child landing first on the
+  same number is ABORTED; without, a lost race is decided again on the fresh issue. Same state / same
+  assignee is FAILED_PRECONDITION. `assignment_count: 0` is "claim it if nobody ever had it".
 - **References** (`parent_issue`, `depends_on`): same organization, existing (BatchGet), not self, and no
   parent cycle (walk up, 64 deep max). Checked on create and on updates whose mask names them.
-- **Claims** are `UpdateIssue` with `precondition: previous_issue.assignee == ""`: no claim method.
+- **DeleteIssue** always passes `force` to the generated delete (every issue has transitions, which gate)
+  after refusing an issue with comments unless the caller forced.
 
 ## Read-time joins
 
-`Project.open_issue_count`, `Issue.comment_count`, `sub_issue_count`, `closed_sub_issue_count`: aggregate
-joins, no counters. The sub-issue ones join `issue` back onto itself along `parent_issue`; codegen aliases
-the inner table `joined_issue` for that (`lores/aip/codegen/overview`).
+`Issue.comment_count` and `sub_issue_count` are aggregates; `sub_issue_count` joins `issue` back onto
+itself along `parent_issue`, for which codegen aliases the inner table `joined_issue`
+(`lores/aip/codegen/overview`). Aggregate filters read stored columns only, so nothing counts issues *by
+state* (no open or closed counts): a ListIssues filtered on `state`, a joined field, answers that.
 
 ## Traps
 
 - A batch's nested `CreateIssueRequest.parent` is not buf-required (AIP-233 lets it inherit the batch's);
   the service's parse refuses an empty one on a single create.
-- Issue ids are text: `order_by` on name is lexicographic (10 < 9); order by `create_time`.
+- Ids are text: `order_by` on name is lexicographic (10 < 9); order by `create_time`.
 - Deleting an issue leaves `parent_issue`/`depends_on` pointing at it from others.

@@ -29,7 +29,6 @@ type Project struct {
 	Annotations    []byte    `db:"annotations" schema:"tracker" table:"project"`
 	DisplayName    string    `db:"display_name" schema:"tracker" table:"project"`
 	Description    string    `db:"description" schema:"tracker" table:"project"`
-	OpenIssueCount *int64    `db:"open_issue_count" external:"true" join_schema:"tracker" join_table:"open_issue_count" join_column:"value"`
 }
 
 func ProjectFromPb(m *v1.Project) (*Project, error) {
@@ -64,10 +63,6 @@ func ProjectFromPb(m *v1.Project) (*Project, error) {
 			return nil, fmt.Errorf("marshaling Annotations: %w", err)
 		}
 	}
-	var OpenIssueCount *int64
-	if m.OpenIssueCount != 0 {
-		OpenIssueCount = &m.OpenIssueCount
-	}
 	return &Project{
 		OrganizationID: OrganizationID,
 		ProjectID:      ProjectID,
@@ -78,7 +73,6 @@ func ProjectFromPb(m *v1.Project) (*Project, error) {
 		Annotations:    AnnotationsBytes,
 		DisplayName:    m.DisplayName,
 		Description:    m.Description,
-		OpenIssueCount: OpenIssueCount,
 	}, nil
 }
 
@@ -107,24 +101,19 @@ func (m *Project) ToPb() (*v1.Project, error) {
 			return nil, fmt.Errorf("unmarshaling Annotations: %w", err)
 		}
 	}
-	var OpenIssueCount int64
-	if m.OpenIssueCount != nil {
-		OpenIssueCount = *m.OpenIssueCount
-	}
 	name := resourcename.Sprint("organizations/{organization}/projects/{project}", m.OrganizationID, m.ProjectID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Project{
-		Name:           name,
-		CreateTime:     CreateTime,
-		UpdateTime:     UpdateTime,
-		Etag:           m.Etag,
-		Labels:         Labels,
-		Annotations:    Annotations,
-		DisplayName:    m.DisplayName,
-		Description:    m.Description,
-		OpenIssueCount: OpenIssueCount,
+		Name:        name,
+		CreateTime:  CreateTime,
+		UpdateTime:  UpdateTime,
+		Etag:        m.Etag,
+		Labels:      Labels,
+		Annotations: Annotations,
+		DisplayName: m.DisplayName,
+		Description: m.Description,
 	}, nil
 }
 

@@ -31,18 +31,17 @@ const (
 // its key. The project id is that key, chosen at creation and never changed,
 // so `organizations/acme/projects/edp` numbers its issues EDP-1, EDP-2, ...
 type Project struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name           string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_CreateTime     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
-	xxx_hidden_UpdateTime     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
-	xxx_hidden_Etag           string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
-	xxx_hidden_Labels         map[string]string      `protobuf:"bytes,5,rep,name=labels,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	xxx_hidden_Annotations    map[string]string      `protobuf:"bytes,6,rep,name=annotations,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	xxx_hidden_DisplayName    string                 `protobuf:"bytes,7,opt,name=display_name,json=displayName,proto3"`
-	xxx_hidden_Description    string                 `protobuf:"bytes,8,opt,name=description,proto3"`
-	xxx_hidden_OpenIssueCount int64                  `protobuf:"varint,9,opt,name=open_issue_count,json=openIssueCount,proto3"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name        string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_CreateTime  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
+	xxx_hidden_UpdateTime  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=update_time,json=updateTime,proto3"`
+	xxx_hidden_Etag        string                 `protobuf:"bytes,4,opt,name=etag,proto3"`
+	xxx_hidden_Labels      map[string]string      `protobuf:"bytes,5,rep,name=labels,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Annotations map[string]string      `protobuf:"bytes,6,rep,name=annotations,proto3" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_DisplayName string                 `protobuf:"bytes,7,opt,name=display_name,json=displayName,proto3"`
+	xxx_hidden_Description string                 `protobuf:"bytes,8,opt,name=description,proto3"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -126,13 +125,6 @@ func (x *Project) GetDescription() string {
 	return ""
 }
 
-func (x *Project) GetOpenIssueCount() int64 {
-	if x != nil {
-		return x.xxx_hidden_OpenIssueCount
-	}
-	return 0
-}
-
 func (x *Project) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -163,10 +155,6 @@ func (x *Project) SetDisplayName(v string) {
 
 func (x *Project) SetDescription(v string) {
 	x.xxx_hidden_Description = v
-}
-
-func (x *Project) SetOpenIssueCount(v int64) {
-	x.xxx_hidden_OpenIssueCount = v
 }
 
 func (x *Project) HasCreateTime() bool {
@@ -214,8 +202,6 @@ type Project_builder struct {
 	// What the project is for, in Markdown: the context every agent working on
 	// its issues starts from.
 	Description string
-	// The project's issues that are neither DONE nor CANCELED.
-	OpenIssueCount int64
 }
 
 func (b0 Project_builder) Build() *Project {
@@ -230,7 +216,6 @@ func (b0 Project_builder) Build() *Project {
 	x.xxx_hidden_Annotations = b.Annotations
 	x.xxx_hidden_DisplayName = b.DisplayName
 	x.xxx_hidden_Description = b.Description
-	x.xxx_hidden_OpenIssueCount = b.OpenIssueCount
 	return m0
 }
 
@@ -238,7 +223,7 @@ var File_malonaz_tracker_v1_project_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_project_proto_rawDesc = "" +
 	"\n" +
-	" malonaz/tracker/v1/project.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x8b\t\n" +
+	" malonaz/tracker/v1/project.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf1\a\n" +
 	"\aProject\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -250,9 +235,7 @@ const file_malonaz_tracker_v1_project_proto_rawDesc = "" +
 	"\vannotations\x18\x06 \x03(\v2,.malonaz.tracker.v1.Project.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12-\n" +
 	"\fdisplay_name\x18\a \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\vdisplayName\x12+\n" +
-	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12\x97\x01\n" +
-	"\x10open_issue_count\x18\t \x01(\x03Bm\xe0A\x03\xba\xea\x0ff \x01Bb\n" +
-	"\x19tracker.malonaz.com/Issue\x12\x04name*?\b\x02\x12;state != ISSUE_STATE_DONE AND state != ISSUE_STATE_CANCELEDR\x0eopenIssueCount\x1a9\n" +
+	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +

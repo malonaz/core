@@ -14,9 +14,9 @@ onyx_service_src(
 go_library(
     name = "tracker_service",
     srcs = [
+        "history.go",
         "issue.go",
         "references.go",
-        "transition.go",
         ":service.tmpl.go",
     ],
     visibility = ["//..."],
@@ -24,15 +24,14 @@ go_library(
         "//go/aip",
         "//go/grpc/status",
         "//go/nats",
-        "//go/nats/outbox",
         "//go/tracker/model",
         "//go/tracker/store",
         "//go/tracker/tracker_service/rpc",
+        "//go/uuid",
         "//malonaz/tracker/tracker_service/v1",
         "//malonaz/tracker/v1",
         "//third_party/go:google.golang.org__grpc__codes",
-        "//third_party/go:google.golang.org__protobuf__proto",
-        "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
+        "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
     ],
 )

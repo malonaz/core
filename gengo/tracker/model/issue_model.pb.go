@@ -20,27 +20,29 @@ var ErrIssueHasChildren = errors.New("issue has child resources")
 var ErrIssueETagChanged = errors.New("issue etag changed")
 
 type Issue struct {
-	OrganizationID      string     `db:"organization_id" schema:"tracker" table:"issue"`
-	ProjectID           string     `db:"project_id" schema:"tracker" table:"issue"`
-	IssueID             string     `db:"issue_id" schema:"tracker" table:"issue"`
-	CreateTime          time.Time  `db:"create_time" schema:"tracker" table:"issue"`
-	UpdateTime          time.Time  `db:"update_time" schema:"tracker" table:"issue"`
-	Etag                string     `db:"etag" schema:"tracker" table:"issue"`
-	Labels              []byte     `db:"labels" schema:"tracker" table:"issue"`
-	Annotations         []byte     `db:"annotations" schema:"tracker" table:"issue"`
-	Title               string     `db:"title" schema:"tracker" table:"issue"`
-	Description         string     `db:"description" schema:"tracker" table:"issue"`
-	State               int16      `db:"state" schema:"tracker" table:"issue"`
-	Assignee            string     `db:"assignee" schema:"tracker" table:"issue"`
-	Creator             string     `db:"creator" schema:"tracker" table:"issue"`
-	ParentIssue         string     `db:"parent_issue" schema:"tracker" table:"issue"`
-	DependsOn           []string   `db:"depends_on" schema:"tracker" table:"issue"`
-	TransitionTime      *time.Time `db:"transition_time" schema:"tracker" table:"issue"`
-	StartTime           *time.Time `db:"start_time" schema:"tracker" table:"issue"`
-	CloseTime           *time.Time `db:"close_time" schema:"tracker" table:"issue"`
-	CommentCount        *int64     `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
-	SubIssueCount       *int64     `db:"sub_issue_count" external:"true" join_schema:"tracker" join_table:"sub_issue_count" join_column:"value"`
-	ClosedSubIssueCount *int64     `db:"closed_sub_issue_count" external:"true" join_schema:"tracker" join_table:"closed_sub_issue_count" join_column:"value"`
+	OrganizationID   string     `db:"organization_id" schema:"tracker" table:"issue"`
+	ProjectID        string     `db:"project_id" schema:"tracker" table:"issue"`
+	IssueID          string     `db:"issue_id" schema:"tracker" table:"issue"`
+	CreateTime       time.Time  `db:"create_time" schema:"tracker" table:"issue"`
+	UpdateTime       time.Time  `db:"update_time" schema:"tracker" table:"issue"`
+	Etag             string     `db:"etag" schema:"tracker" table:"issue"`
+	Labels           []byte     `db:"labels" schema:"tracker" table:"issue"`
+	Annotations      []byte     `db:"annotations" schema:"tracker" table:"issue"`
+	Title            string     `db:"title" schema:"tracker" table:"issue"`
+	Description      string     `db:"description" schema:"tracker" table:"issue"`
+	LatestTransition *string    `db:"latest_transition" external:"true" join_schema:"tracker" join_table:"latest_transition" join_column:"name"`
+	State            *int16     `db:"state" external:"true" join_schema:"tracker" join_table:"latest_transition" join_column:"state"`
+	TransitionTime   *time.Time `db:"transition_time" external:"true" join_schema:"tracker" join_table:"latest_transition" join_column:"create_time"`
+	TransitionCount  *int64     `db:"transition_count" external:"true" join_schema:"tracker" join_table:"transition_count" join_column:"value"`
+	StartTime        *time.Time `db:"start_time" external:"true" join_schema:"tracker" join_table:"start_time" join_column:"value"`
+	LatestAssignment *string    `db:"latest_assignment" external:"true" join_schema:"tracker" join_table:"latest_assignment" join_column:"name"`
+	Assignee         *string    `db:"assignee" external:"true" join_schema:"tracker" join_table:"latest_assignment" join_column:"assignee"`
+	AssignmentCount  *int64     `db:"assignment_count" external:"true" join_schema:"tracker" join_table:"assignment_count" join_column:"value"`
+	Creator          string     `db:"creator" schema:"tracker" table:"issue"`
+	ParentIssue      string     `db:"parent_issue" schema:"tracker" table:"issue"`
+	DependsOn        []string   `db:"depends_on" schema:"tracker" table:"issue"`
+	CommentCount     *int64     `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
+	SubIssueCount    *int64     `db:"sub_issue_count" external:"true" join_schema:"tracker" join_table:"sub_issue_count" join_column:"value"`
 }
 
 func IssueFromPb(m *v1.Issue) (*Issue, error) {
@@ -75,9 +77,14 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 			return nil, fmt.Errorf("marshaling Annotations: %w", err)
 		}
 	}
-	DependsOn := m.DependsOn
-	if DependsOn == nil {
-		DependsOn = []string{}
+	var LatestTransition *string
+	if m.LatestTransition != "" {
+		LatestTransition = &m.LatestTransition
+	}
+	var State *int16
+	if m.State != 0 {
+		StateInt := int16(m.State)
+		State = &StateInt
 	}
 	var TransitionTime *time.Time
 	if m.TransitionTime != nil {
@@ -87,6 +94,10 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		t := m.TransitionTime.AsTime()
 		TransitionTime = &t
 	}
+	var TransitionCount *int64
+	if m.TransitionCount != 0 {
+		TransitionCount = &m.TransitionCount
+	}
 	var StartTime *time.Time
 	if m.StartTime != nil {
 		if err := m.StartTime.CheckValid(); err != nil {
@@ -95,13 +106,21 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		t := m.StartTime.AsTime()
 		StartTime = &t
 	}
-	var CloseTime *time.Time
-	if m.CloseTime != nil {
-		if err := m.CloseTime.CheckValid(); err != nil {
-			return nil, fmt.Errorf("validating close_time: %w", err)
-		}
-		t := m.CloseTime.AsTime()
-		CloseTime = &t
+	var LatestAssignment *string
+	if m.LatestAssignment != "" {
+		LatestAssignment = &m.LatestAssignment
+	}
+	var Assignee *string
+	if m.Assignee != "" {
+		Assignee = &m.Assignee
+	}
+	var AssignmentCount *int64
+	if m.AssignmentCount != 0 {
+		AssignmentCount = &m.AssignmentCount
+	}
+	DependsOn := m.DependsOn
+	if DependsOn == nil {
+		DependsOn = []string{}
 	}
 	var CommentCount *int64
 	if m.CommentCount != 0 {
@@ -111,32 +130,30 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 	if m.SubIssueCount != 0 {
 		SubIssueCount = &m.SubIssueCount
 	}
-	var ClosedSubIssueCount *int64
-	if m.ClosedSubIssueCount != 0 {
-		ClosedSubIssueCount = &m.ClosedSubIssueCount
-	}
 	return &Issue{
-		OrganizationID:      OrganizationID,
-		ProjectID:           ProjectID,
-		IssueID:             IssueID,
-		CreateTime:          m.CreateTime.AsTime(),
-		UpdateTime:          m.UpdateTime.AsTime(),
-		Etag:                m.Etag,
-		Labels:              LabelsBytes,
-		Annotations:         AnnotationsBytes,
-		Title:               m.Title,
-		Description:         m.Description,
-		State:               int16(m.State),
-		Assignee:            m.Assignee,
-		Creator:             m.Creator,
-		ParentIssue:         m.ParentIssue,
-		DependsOn:           DependsOn,
-		TransitionTime:      TransitionTime,
-		StartTime:           StartTime,
-		CloseTime:           CloseTime,
-		CommentCount:        CommentCount,
-		SubIssueCount:       SubIssueCount,
-		ClosedSubIssueCount: ClosedSubIssueCount,
+		OrganizationID:   OrganizationID,
+		ProjectID:        ProjectID,
+		IssueID:          IssueID,
+		CreateTime:       m.CreateTime.AsTime(),
+		UpdateTime:       m.UpdateTime.AsTime(),
+		Etag:             m.Etag,
+		Labels:           LabelsBytes,
+		Annotations:      AnnotationsBytes,
+		Title:            m.Title,
+		Description:      m.Description,
+		LatestTransition: LatestTransition,
+		State:            State,
+		TransitionTime:   TransitionTime,
+		TransitionCount:  TransitionCount,
+		StartTime:        StartTime,
+		LatestAssignment: LatestAssignment,
+		Assignee:         Assignee,
+		AssignmentCount:  AssignmentCount,
+		Creator:          m.Creator,
+		ParentIssue:      m.ParentIssue,
+		DependsOn:        DependsOn,
+		CommentCount:     CommentCount,
+		SubIssueCount:    SubIssueCount,
 	}, nil
 }
 
@@ -165,12 +182,24 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 			return nil, fmt.Errorf("unmarshaling Annotations: %w", err)
 		}
 	}
+	var LatestTransition string
+	if m.LatestTransition != nil {
+		LatestTransition = *m.LatestTransition
+	}
+	var State int16
+	if m.State != nil {
+		State = *m.State
+	}
 	var TransitionTime *timestamppb.Timestamp
 	if m.TransitionTime != nil {
 		TransitionTime = timestamppb.New(*m.TransitionTime)
 		if err := TransitionTime.CheckValid(); err != nil {
 			return nil, fmt.Errorf("validating transition_time: %w", err)
 		}
+	}
+	var TransitionCount int64
+	if m.TransitionCount != nil {
+		TransitionCount = *m.TransitionCount
 	}
 	var StartTime *timestamppb.Timestamp
 	if m.StartTime != nil {
@@ -179,12 +208,17 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 			return nil, fmt.Errorf("validating start_time: %w", err)
 		}
 	}
-	var CloseTime *timestamppb.Timestamp
-	if m.CloseTime != nil {
-		CloseTime = timestamppb.New(*m.CloseTime)
-		if err := CloseTime.CheckValid(); err != nil {
-			return nil, fmt.Errorf("validating close_time: %w", err)
-		}
+	var LatestAssignment string
+	if m.LatestAssignment != nil {
+		LatestAssignment = *m.LatestAssignment
+	}
+	var Assignee string
+	if m.Assignee != nil {
+		Assignee = *m.Assignee
+	}
+	var AssignmentCount int64
+	if m.AssignmentCount != nil {
+		AssignmentCount = *m.AssignmentCount
 	}
 	var CommentCount int64
 	if m.CommentCount != nil {
@@ -194,34 +228,32 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 	if m.SubIssueCount != nil {
 		SubIssueCount = *m.SubIssueCount
 	}
-	var ClosedSubIssueCount int64
-	if m.ClosedSubIssueCount != nil {
-		ClosedSubIssueCount = *m.ClosedSubIssueCount
-	}
 	name := resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}", m.OrganizationID, m.ProjectID, m.IssueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Issue{
-		Name:                name,
-		CreateTime:          CreateTime,
-		UpdateTime:          UpdateTime,
-		Etag:                m.Etag,
-		Labels:              Labels,
-		Annotations:         Annotations,
-		Title:               m.Title,
-		Description:         m.Description,
-		State:               v1.IssueState(m.State),
-		Assignee:            m.Assignee,
-		Creator:             m.Creator,
-		ParentIssue:         m.ParentIssue,
-		DependsOn:           m.DependsOn,
-		TransitionTime:      TransitionTime,
-		StartTime:           StartTime,
-		CloseTime:           CloseTime,
-		CommentCount:        CommentCount,
-		SubIssueCount:       SubIssueCount,
-		ClosedSubIssueCount: ClosedSubIssueCount,
+		Name:             name,
+		CreateTime:       CreateTime,
+		UpdateTime:       UpdateTime,
+		Etag:             m.Etag,
+		Labels:           Labels,
+		Annotations:      Annotations,
+		Title:            m.Title,
+		Description:      m.Description,
+		LatestTransition: LatestTransition,
+		State:            v1.IssueState(State),
+		TransitionTime:   TransitionTime,
+		TransitionCount:  TransitionCount,
+		StartTime:        StartTime,
+		LatestAssignment: LatestAssignment,
+		Assignee:         Assignee,
+		AssignmentCount:  AssignmentCount,
+		Creator:          m.Creator,
+		ParentIssue:      m.ParentIssue,
+		DependsOn:        m.DependsOn,
+		CommentCount:     CommentCount,
+		SubIssueCount:    SubIssueCount,
 	}, nil
 }
 

@@ -97,8 +97,8 @@ func run(ctx context.Context) (func(), error) {
 		Nats:                 true,
 		// Buffered by satEnvironment.NatsStore, which the event tests assert on.
 		NatsSubjects: []string{
-			trackerpb.GetIssueStream().Get().Subject(">").Name(),
-			trackerpb.GetCommentStream().Get().Subject(">").Name(),
+			trackerpb.GetTransitionStream().Get().Subject(">").Name(),
+			trackerpb.GetAssignmentStream().Get().Subject(">").Name(),
 		},
 	}
 	satEnvironment = sat.New(config)
@@ -150,6 +150,14 @@ func transition(t *testing.T, issue string, state trackerpb.IssueState) *tracker
 	transitioned, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue, State: state})
 	require.NoError(t, err)
 	return transitioned
+}
+
+// assign hands an issue to the assignee, empty to unassign it.
+func assign(t *testing.T, issue, assignee string) *trackerpb.Issue {
+	t.Helper()
+	assigned, err := trackerServiceClient.AssignIssue(ctx, &trackerservicepb.AssignIssueRequest{Name: issue, Assignee: assignee, Actor: assignee})
+	require.NoError(t, err)
+	return assigned
 }
 
 // getIssue reads an issue.

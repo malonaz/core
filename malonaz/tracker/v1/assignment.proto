@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package malonaz.tracker.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/v1";
+
+// An Assignment hands an issue to someone, or takes it back: the issue's
+// assignee is its latest assignment's. Assignments are numbered 1, 2, 3, ...
+// per issue and never change or go away, so they are the issue's assignment
+// history. AssignIssue writes the next one.
+message Assignment {
+  option (google.api.resource) = {
+    type: "tracker.malonaz.com/Assignment"
+    pattern: "organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}"
+    singular: "assignment"
+    plural: "assignments"
+  };
+  option (malonaz.codegen.nats.v1.event) = {
+    stream: "malonaz.tracker.v1.assignment"
+    outbox: true
+    resource_segments: [
+      "organization",
+      "project",
+      "issue"
+    ]
+    created: {subject: "created"}
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "tracker"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "20ba6520-4ff3-4955-89cf-0d27a201c60a";
+
+  // The resource name of the assignment.
+  // Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // When the issue was assigned.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Who the issue went to: a user, or an agent working for one. Empty when it
+  // was unassigned.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string assignee = 3 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // Who assigned it: a user, or an agent working for one. An agent claiming
+  // an issue is both.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+}

@@ -1,10 +1,12 @@
 go_library(
     name = "store",
     srcs = [
+        "assignment_postgres.pb.go",
         "comment_postgres.pb.go",
         "issue_number.go",
         "issue_postgres.pb.go",
         "project_postgres.pb.go",
+        "transition_postgres.pb.go",
     ],
     visibility = ["//..."],
     deps = [
