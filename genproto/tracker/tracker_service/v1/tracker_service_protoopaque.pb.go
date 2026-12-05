@@ -31,114 +31,115 @@ var File_malonaz_tracker_tracker_service_v1_tracker_service_proto protoreflect.F
 
 const file_malonaz_tracker_tracker_service_v1_tracker_service_proto_rawDesc = "" +
 	"\n" +
-	"8malonaz/tracker/tracker_service/v1/tracker_service.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a3malonaz/tracker/tracker_service/v1/assignment.proto\x1a0malonaz/tracker/tracker_service/v1/comment.proto\x1a.malonaz/tracker/tracker_service/v1/issue.proto\x1a0malonaz/tracker/tracker_service/v1/project.proto\x1a3malonaz/tracker/tracker_service/v1/transition.proto\x1a#malonaz/tracker/v1/assignment.proto\x1a malonaz/tracker/v1/comment.proto\x1a\x1emalonaz/tracker/v1/issue.proto\x1a malonaz/tracker/v1/project.proto\x1a#malonaz/tracker/v1/transition.proto2\xef,\n" +
-	"\x0eTrackerService\x12\xdb\x01\n" +
-	"\rCreateProject\x128.malonaz.tracker.tracker_service.v1.CreateProjectRequest\x1a\x1b.malonaz.tracker.v1.Project\"s\xdaA\x19parent,project,project_id´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x020:\aproject\"%/v1/{parent=organizations/*}/projects\x12\xb7\x01\n" +
+	"8malonaz/tracker/tracker_service/v1/tracker_service.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a3malonaz/tracker/tracker_service/v1/assignment.proto\x1a0malonaz/tracker/tracker_service/v1/comment.proto\x1a3malonaz/tracker/tracker_service/v1/initiative.proto\x1a.malonaz/tracker/tracker_service/v1/issue.proto\x1a3malonaz/tracker/tracker_service/v1/transition.proto\x1a#malonaz/tracker/v1/assignment.proto\x1a malonaz/tracker/v1/comment.proto\x1a#malonaz/tracker/v1/initiative.proto\x1a\x1emalonaz/tracker/v1/issue.proto\x1a#malonaz/tracker/v1/transition.proto2\xc60\n" +
+	"\x0eTrackerService\x12\xf4\x01\n" +
+	"\x10CreateInitiative\x12;.malonaz.tracker.tracker_service.v1.CreateInitiativeRequest\x1a\x1e.malonaz.tracker.v1.Initiative\"\x82\x01\xdaA\x1fparent,initiative,initiative_id´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x026:\n" +
+	"initiative\"(/v1/{parent=organizations/*}/initiatives\x12\xc6\x01\n" +
+	"\rGetInitiative\x128.malonaz.tracker.tracker_service.v1.GetInitiativeRequest\x1a\x1e.malonaz.tracker.v1.Initiative\"[\xdaA\x04name´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x02*\x12(/v1/{name=organizations/*/initiatives/*}\x12\x84\x02\n" +
+	"\x13BatchGetInitiatives\x12>.malonaz.tracker.tracker_service.v1.BatchGetInitiativesRequest\x1a?.malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse\"l\xdaA\fparent,names´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x023\x121/v1/{parent=organizations/*}/initiatives:batchGet\x12\xe9\x01\n" +
+	"\x0fListInitiatives\x12:.malonaz.tracker.tracker_service.v1.ListInitiativesRequest\x1a;.malonaz.tracker.tracker_service.v1.ListInitiativesResponse\"]\xdaA\x06parent´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x02*\x12(/v1/{parent=organizations/*}/initiatives\x12\xf6\x01\n" +
+	"\x10UpdateInitiative\x12;.malonaz.tracker.tracker_service.v1.UpdateInitiativeRequest\x1a\x1e.malonaz.tracker.v1.Initiative\"\x84\x01\xdaA\x16initiative,update_mask´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x02A:\n" +
+	"initiative23/v1/{initiative.name=organizations/*/initiatives/*}\x12\xc4\x01\n" +
+	"\x10DeleteInitiative\x12;.malonaz.tracker.tracker_service.v1.DeleteInitiativeRequest\x1a\x16.google.protobuf.Empty\"[\xdaA\x04name´- \n" +
+	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x02**(/v1/{name=organizations/*/initiatives/*}\x12\xd0\x01\n" +
+	"\vCreateIssue\x126.malonaz.tracker.tracker_service.v1.CreateIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"n\xdaA\fparent,issue´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02::\x05issue\"1/v1/{parent=organizations/*/initiatives/*}/issues\x12\x8b\x02\n" +
+	"\x11BatchCreateIssues\x12<.malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest\x1a=.malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse\"y\xdaA\x0fparent,requests´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02B:\x01*\"=/v1/{parent=organizations/*/initiatives/*}/issues:batchCreate\x12\xbb\x01\n" +
+	"\bGetIssue\x123.malonaz.tracker.tracker_service.v1.GetIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"_\xdaA\x04name´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x023\x121/v1/{name=organizations/*/initiatives/*/issues/*}\x12\xf9\x01\n" +
+	"\x0eBatchGetIssues\x129.malonaz.tracker.tracker_service.v1.BatchGetIssuesRequest\x1a:.malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse\"p\xdaA\fparent,names´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02<\x12:/v1/{parent=organizations/*/initiatives/*}/issues:batchGet\x12\xde\x01\n" +
 	"\n" +
-	"GetProject\x125.malonaz.tracker.tracker_service.v1.GetProjectRequest\x1a\x1b.malonaz.tracker.v1.Project\"U\xdaA\x04name´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x02'\x12%/v1/{name=organizations/*/projects/*}\x12\xf5\x01\n" +
-	"\x10BatchGetProjects\x12;.malonaz.tracker.tracker_service.v1.BatchGetProjectsRequest\x1a<.malonaz.tracker.tracker_service.v1.BatchGetProjectsResponse\"f\xdaA\fparent,names´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x020\x12./v1/{parent=organizations/*}/projects:batchGet\x12\xda\x01\n" +
-	"\fListProjects\x127.malonaz.tracker.tracker_service.v1.ListProjectsRequest\x1a8.malonaz.tracker.tracker_service.v1.ListProjectsResponse\"W\xdaA\x06parent´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x02'\x12%/v1/{parent=organizations/*}/projects\x12\xdd\x01\n" +
-	"\rUpdateProject\x128.malonaz.tracker.tracker_service.v1.UpdateProjectRequest\x1a\x1b.malonaz.tracker.v1.Project\"u\xdaA\x13project,update_mask´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x028:\aproject2-/v1/{project.name=organizations/*/projects/*}\x12\xb8\x01\n" +
-	"\rDeleteProject\x128.malonaz.tracker.tracker_service.v1.DeleteProjectRequest\x1a\x16.google.protobuf.Empty\"U\xdaA\x04name´-\x1d\n" +
-	"\x1btracker.malonaz.com/Project\x82\xd3\xe4\x93\x02'*%/v1/{name=organizations/*/projects/*}\x12\xcd\x01\n" +
-	"\vCreateIssue\x126.malonaz.tracker.tracker_service.v1.CreateIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"k\xdaA\fparent,issue´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x027:\x05issue\"./v1/{parent=organizations/*/projects/*}/issues\x12\x88\x02\n" +
-	"\x11BatchCreateIssues\x12<.malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest\x1a=.malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse\"v\xdaA\x0fparent,requests´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02?:\x01*\":/v1/{parent=organizations/*/projects/*}/issues:batchCreate\x12\xb8\x01\n" +
-	"\bGetIssue\x123.malonaz.tracker.tracker_service.v1.GetIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"\\\xdaA\x04name´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x020\x12./v1/{name=organizations/*/projects/*/issues/*}\x12\xf6\x01\n" +
-	"\x0eBatchGetIssues\x129.malonaz.tracker.tracker_service.v1.BatchGetIssuesRequest\x1a:.malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse\"m\xdaA\fparent,names´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/projects/*}/issues:batchGet\x12\xdb\x01\n" +
+	"ListIssues\x125.malonaz.tracker.tracker_service.v1.ListIssuesRequest\x1a6.malonaz.tracker.tracker_service.v1.ListIssuesResponse\"a\xdaA\x06parent´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x023\x121/v1/{parent=organizations/*/initiatives/*}/issues\x12\xf1\x01\n" +
+	"\fSearchIssues\x127.malonaz.tracker.tracker_service.v1.SearchIssuesRequest\x1a8.malonaz.tracker.tracker_service.v1.SearchIssuesResponse\"n\xdaA\fparent,query´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02:\x128/v1/{parent=organizations/*/initiatives/*}/issues:search\x12\xdb\x01\n" +
+	"\vUpdateIssue\x126.malonaz.tracker.tracker_service.v1.UpdateIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"y\xdaA\x11issue,update_mask´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02@:\x05issue27/v1/{issue.name=organizations/*/initiatives/*/issues/*}\x12\xbe\x01\n" +
+	"\x0fTransitionIssue\x12:.malonaz.tracker.tracker_service.v1.TransitionIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"T\xdaA\n" +
+	"name,state\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{name=organizations/*/initiatives/*/issues/*}:transition\x12\xb5\x01\n" +
+	"\vAssignIssue\x126.malonaz.tracker.tracker_service.v1.AssignIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"S\xdaA\rname,assignee\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/{name=organizations/*/initiatives/*/issues/*}:assign\x12\xbe\x01\n" +
+	"\vDeleteIssue\x126.malonaz.tracker.tracker_service.v1.DeleteIssueRequest\x1a\x16.google.protobuf.Empty\"_\xdaA\x04name´-\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x023*1/v1/{name=organizations/*/initiatives/*/issues/*}\x12\xdd\x01\n" +
+	"\rGetTransition\x128.malonaz.tracker.tracker_service.v1.GetTransitionRequest\x1a\x1e.malonaz.tracker.v1.Transition\"r\xdaA\x04name´- \n" +
+	"\x1etracker.malonaz.com/Transition\x82\xd3\xe4\x93\x02A\x12?/v1/{name=organizations/*/initiatives/*/issues/*/transitions/*}\x12\x80\x02\n" +
+	"\x0fListTransitions\x12:.malonaz.tracker.tracker_service.v1.ListTransitionsRequest\x1a;.malonaz.tracker.tracker_service.v1.ListTransitionsResponse\"t\xdaA\x06parent´- \n" +
+	"\x1etracker.malonaz.com/Transition\x82\xd3\xe4\x93\x02A\x12?/v1/{parent=organizations/*/initiatives/*/issues/*}/transitions\x12\xdd\x01\n" +
+	"\rGetAssignment\x128.malonaz.tracker.tracker_service.v1.GetAssignmentRequest\x1a\x1e.malonaz.tracker.v1.Assignment\"r\xdaA\x04name´- \n" +
+	"\x1etracker.malonaz.com/Assignment\x82\xd3\xe4\x93\x02A\x12?/v1/{name=organizations/*/initiatives/*/issues/*/assignments/*}\x12\x80\x02\n" +
+	"\x0fListAssignments\x12:.malonaz.tracker.tracker_service.v1.ListAssignmentsRequest\x1a;.malonaz.tracker.tracker_service.v1.ListAssignmentsResponse\"t\xdaA\x06parent´- \n" +
+	"\x1etracker.malonaz.com/Assignment\x82\xd3\xe4\x93\x02A\x12?/v1/{parent=organizations/*/initiatives/*/issues/*}/assignments\x12\xa9\x02\n" +
+	"\rCreateComment\x128.malonaz.tracker.tracker_service.v1.CreateCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"\xc0\x01\xdaA\x0eparent,comment´-\x1d\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02\x87\x01:\acommentZ>:\acomment\"3/v1/{parent=organizations/*/initiatives/*}/comments\"</v1/{parent=organizations/*/initiatives/*/issues/*}/comments\x12\x86\x02\n" +
 	"\n" +
-	"ListIssues\x125.malonaz.tracker.tracker_service.v1.ListIssuesRequest\x1a6.malonaz.tracker.tracker_service.v1.ListIssuesResponse\"^\xdaA\x06parent´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x020\x12./v1/{parent=organizations/*/projects/*}/issues\x12\xee\x01\n" +
-	"\fSearchIssues\x127.malonaz.tracker.tracker_service.v1.SearchIssuesRequest\x1a8.malonaz.tracker.tracker_service.v1.SearchIssuesResponse\"k\xdaA\fparent,query´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/projects/*}/issues:search\x12\xd8\x01\n" +
-	"\vUpdateIssue\x126.malonaz.tracker.tracker_service.v1.UpdateIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"v\xdaA\x11issue,update_mask´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x02=:\x05issue24/v1/{issue.name=organizations/*/projects/*/issues/*}\x12\xbb\x01\n" +
-	"\x0fTransitionIssue\x12:.malonaz.tracker.tracker_service.v1.TransitionIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"Q\xdaA\n" +
-	"name,state\x82\xd3\xe4\x93\x02>:\x01*\"9/v1/{name=organizations/*/projects/*/issues/*}:transition\x12\xb2\x01\n" +
-	"\vAssignIssue\x126.malonaz.tracker.tracker_service.v1.AssignIssueRequest\x1a\x19.malonaz.tracker.v1.Issue\"P\xdaA\rname,assignee\x82\xd3\xe4\x93\x02::\x01*\"5/v1/{name=organizations/*/projects/*/issues/*}:assign\x12\xbb\x01\n" +
-	"\vDeleteIssue\x126.malonaz.tracker.tracker_service.v1.DeleteIssueRequest\x1a\x16.google.protobuf.Empty\"\\\xdaA\x04name´-\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\x82\xd3\xe4\x93\x020*./v1/{name=organizations/*/projects/*/issues/*}\x12\xda\x01\n" +
-	"\rGetTransition\x128.malonaz.tracker.tracker_service.v1.GetTransitionRequest\x1a\x1e.malonaz.tracker.v1.Transition\"o\xdaA\x04name´- \n" +
-	"\x1etracker.malonaz.com/Transition\x82\xd3\xe4\x93\x02>\x12</v1/{name=organizations/*/projects/*/issues/*/transitions/*}\x12\xfd\x01\n" +
-	"\x0fListTransitions\x12:.malonaz.tracker.tracker_service.v1.ListTransitionsRequest\x1a;.malonaz.tracker.tracker_service.v1.ListTransitionsResponse\"q\xdaA\x06parent´- \n" +
-	"\x1etracker.malonaz.com/Transition\x82\xd3\xe4\x93\x02>\x12</v1/{parent=organizations/*/projects/*/issues/*}/transitions\x12\xda\x01\n" +
-	"\rGetAssignment\x128.malonaz.tracker.tracker_service.v1.GetAssignmentRequest\x1a\x1e.malonaz.tracker.v1.Assignment\"o\xdaA\x04name´- \n" +
-	"\x1etracker.malonaz.com/Assignment\x82\xd3\xe4\x93\x02>\x12</v1/{name=organizations/*/projects/*/issues/*/assignments/*}\x12\xfd\x01\n" +
-	"\x0fListAssignments\x12:.malonaz.tracker.tracker_service.v1.ListAssignmentsRequest\x1a;.malonaz.tracker.tracker_service.v1.ListAssignmentsResponse\"q\xdaA\x06parent´- \n" +
-	"\x1etracker.malonaz.com/Assignment\x82\xd3\xe4\x93\x02>\x12</v1/{parent=organizations/*/projects/*/issues/*}/assignments\x12\xe4\x01\n" +
-	"\rCreateComment\x128.malonaz.tracker.tracker_service.v1.CreateCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"|\xdaA\x0eparent,comment´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02D:\acomment\"9/v1/{parent=organizations/*/projects/*/issues/*}/comments\x12\xcb\x01\n" +
-	"\n" +
-	"GetComment\x125.malonaz.tracker.tracker_service.v1.GetCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"i\xdaA\x04name´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02;\x129/v1/{name=organizations/*/projects/*/issues/*/comments/*}\x12\xee\x01\n" +
-	"\fListComments\x127.malonaz.tracker.tracker_service.v1.ListCommentsRequest\x1a8.malonaz.tracker.tracker_service.v1.ListCommentsResponse\"k\xdaA\x06parent´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02;\x129/v1/{parent=organizations/*/projects/*/issues/*}/comments\x12\xf2\x01\n" +
-	"\rUpdateComment\x128.malonaz.tracker.tracker_service.v1.UpdateCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"\x89\x01\xdaA\x13comment,update_mask´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02L:\acomment2A/v1/{comment.name=organizations/*/projects/*/issues/*/comments/*}\x12\xcc\x01\n" +
-	"\rDeleteComment\x128.malonaz.tracker.tracker_service.v1.DeleteCommentRequest\x1a\x16.google.protobuf.Empty\"i\xdaA\x04name´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02;*9/v1/{name=organizations/*/projects/*/issues/*/comments/*}\x1a\xc6\x01\xcaA\x13tracker.malonaz.com\x82\x91$%\n" +
+	"GetComment\x125.malonaz.tracker.tracker_service.v1.GetCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"\xa3\x01\xdaA\x04name´-\x1d\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02uZ5\x123/v1/{name=organizations/*/initiatives/*/comments/*}\x12</v1/{name=organizations/*/initiatives/*/issues/*/comments/*}\x12\xa9\x02\n" +
+	"\fListComments\x127.malonaz.tracker.tracker_service.v1.ListCommentsRequest\x1a8.malonaz.tracker.tracker_service.v1.ListCommentsResponse\"\xa5\x01\xdaA\x06parent´-\x1d\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02uZ5\x123/v1/{parent=organizations/*/initiatives/*}/comments\x12</v1/{parent=organizations/*/initiatives/*/issues/*}/comments\x12\xbe\x02\n" +
+	"\rUpdateComment\x128.malonaz.tracker.tracker_service.v1.UpdateCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"\xd5\x01\xdaA\x13comment,update_mask´-\x1d\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02\x97\x01:\acommentZF:\acomment2;/v1/{comment.name=organizations/*/initiatives/*/comments/*}2D/v1/{comment.name=organizations/*/initiatives/*/issues/*/comments/*}\x12\x87\x02\n" +
+	"\rDeleteComment\x128.malonaz.tracker.tracker_service.v1.DeleteCommentRequest\x1a\x16.google.protobuf.Empty\"\xa3\x01\xdaA\x04name´-\x1d\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02uZ5*3/v1/{name=organizations/*/initiatives/*/comments/*}*</v1/{name=organizations/*/initiatives/*/issues/*/comments/*}\x1a\xc6\x01\xcaA\x13tracker.malonaz.com\x82\x91$%\n" +
 	"\x18malonaz.tracker.v1.issue\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$*\n" +
 	"\x1dmalonaz.tracker.v1.transition\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$*\n" +
 	"\x1dmalonaz.tracker.v1.assignment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$'\n" +
 	"\x1amalonaz.tracker.v1.comment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01B=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
 
 var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_goTypes = []any{
-	(*CreateProjectRequest)(nil),      // 0: malonaz.tracker.tracker_service.v1.CreateProjectRequest
-	(*GetProjectRequest)(nil),         // 1: malonaz.tracker.tracker_service.v1.GetProjectRequest
-	(*BatchGetProjectsRequest)(nil),   // 2: malonaz.tracker.tracker_service.v1.BatchGetProjectsRequest
-	(*ListProjectsRequest)(nil),       // 3: malonaz.tracker.tracker_service.v1.ListProjectsRequest
-	(*UpdateProjectRequest)(nil),      // 4: malonaz.tracker.tracker_service.v1.UpdateProjectRequest
-	(*DeleteProjectRequest)(nil),      // 5: malonaz.tracker.tracker_service.v1.DeleteProjectRequest
-	(*CreateIssueRequest)(nil),        // 6: malonaz.tracker.tracker_service.v1.CreateIssueRequest
-	(*BatchCreateIssuesRequest)(nil),  // 7: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest
-	(*GetIssueRequest)(nil),           // 8: malonaz.tracker.tracker_service.v1.GetIssueRequest
-	(*BatchGetIssuesRequest)(nil),     // 9: malonaz.tracker.tracker_service.v1.BatchGetIssuesRequest
-	(*ListIssuesRequest)(nil),         // 10: malonaz.tracker.tracker_service.v1.ListIssuesRequest
-	(*SearchIssuesRequest)(nil),       // 11: malonaz.tracker.tracker_service.v1.SearchIssuesRequest
-	(*UpdateIssueRequest)(nil),        // 12: malonaz.tracker.tracker_service.v1.UpdateIssueRequest
-	(*TransitionIssueRequest)(nil),    // 13: malonaz.tracker.tracker_service.v1.TransitionIssueRequest
-	(*AssignIssueRequest)(nil),        // 14: malonaz.tracker.tracker_service.v1.AssignIssueRequest
-	(*DeleteIssueRequest)(nil),        // 15: malonaz.tracker.tracker_service.v1.DeleteIssueRequest
-	(*GetTransitionRequest)(nil),      // 16: malonaz.tracker.tracker_service.v1.GetTransitionRequest
-	(*ListTransitionsRequest)(nil),    // 17: malonaz.tracker.tracker_service.v1.ListTransitionsRequest
-	(*GetAssignmentRequest)(nil),      // 18: malonaz.tracker.tracker_service.v1.GetAssignmentRequest
-	(*ListAssignmentsRequest)(nil),    // 19: malonaz.tracker.tracker_service.v1.ListAssignmentsRequest
-	(*CreateCommentRequest)(nil),      // 20: malonaz.tracker.tracker_service.v1.CreateCommentRequest
-	(*GetCommentRequest)(nil),         // 21: malonaz.tracker.tracker_service.v1.GetCommentRequest
-	(*ListCommentsRequest)(nil),       // 22: malonaz.tracker.tracker_service.v1.ListCommentsRequest
-	(*UpdateCommentRequest)(nil),      // 23: malonaz.tracker.tracker_service.v1.UpdateCommentRequest
-	(*DeleteCommentRequest)(nil),      // 24: malonaz.tracker.tracker_service.v1.DeleteCommentRequest
-	(*v1.Project)(nil),                // 25: malonaz.tracker.v1.Project
-	(*BatchGetProjectsResponse)(nil),  // 26: malonaz.tracker.tracker_service.v1.BatchGetProjectsResponse
-	(*ListProjectsResponse)(nil),      // 27: malonaz.tracker.tracker_service.v1.ListProjectsResponse
-	(*emptypb.Empty)(nil),             // 28: google.protobuf.Empty
-	(*v1.Issue)(nil),                  // 29: malonaz.tracker.v1.Issue
-	(*BatchCreateIssuesResponse)(nil), // 30: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
-	(*BatchGetIssuesResponse)(nil),    // 31: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
-	(*ListIssuesResponse)(nil),        // 32: malonaz.tracker.tracker_service.v1.ListIssuesResponse
-	(*SearchIssuesResponse)(nil),      // 33: malonaz.tracker.tracker_service.v1.SearchIssuesResponse
-	(*v1.Transition)(nil),             // 34: malonaz.tracker.v1.Transition
-	(*ListTransitionsResponse)(nil),   // 35: malonaz.tracker.tracker_service.v1.ListTransitionsResponse
-	(*v1.Assignment)(nil),             // 36: malonaz.tracker.v1.Assignment
-	(*ListAssignmentsResponse)(nil),   // 37: malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
-	(*v1.Comment)(nil),                // 38: malonaz.tracker.v1.Comment
-	(*ListCommentsResponse)(nil),      // 39: malonaz.tracker.tracker_service.v1.ListCommentsResponse
+	(*CreateInitiativeRequest)(nil),     // 0: malonaz.tracker.tracker_service.v1.CreateInitiativeRequest
+	(*GetInitiativeRequest)(nil),        // 1: malonaz.tracker.tracker_service.v1.GetInitiativeRequest
+	(*BatchGetInitiativesRequest)(nil),  // 2: malonaz.tracker.tracker_service.v1.BatchGetInitiativesRequest
+	(*ListInitiativesRequest)(nil),      // 3: malonaz.tracker.tracker_service.v1.ListInitiativesRequest
+	(*UpdateInitiativeRequest)(nil),     // 4: malonaz.tracker.tracker_service.v1.UpdateInitiativeRequest
+	(*DeleteInitiativeRequest)(nil),     // 5: malonaz.tracker.tracker_service.v1.DeleteInitiativeRequest
+	(*CreateIssueRequest)(nil),          // 6: malonaz.tracker.tracker_service.v1.CreateIssueRequest
+	(*BatchCreateIssuesRequest)(nil),    // 7: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest
+	(*GetIssueRequest)(nil),             // 8: malonaz.tracker.tracker_service.v1.GetIssueRequest
+	(*BatchGetIssuesRequest)(nil),       // 9: malonaz.tracker.tracker_service.v1.BatchGetIssuesRequest
+	(*ListIssuesRequest)(nil),           // 10: malonaz.tracker.tracker_service.v1.ListIssuesRequest
+	(*SearchIssuesRequest)(nil),         // 11: malonaz.tracker.tracker_service.v1.SearchIssuesRequest
+	(*UpdateIssueRequest)(nil),          // 12: malonaz.tracker.tracker_service.v1.UpdateIssueRequest
+	(*TransitionIssueRequest)(nil),      // 13: malonaz.tracker.tracker_service.v1.TransitionIssueRequest
+	(*AssignIssueRequest)(nil),          // 14: malonaz.tracker.tracker_service.v1.AssignIssueRequest
+	(*DeleteIssueRequest)(nil),          // 15: malonaz.tracker.tracker_service.v1.DeleteIssueRequest
+	(*GetTransitionRequest)(nil),        // 16: malonaz.tracker.tracker_service.v1.GetTransitionRequest
+	(*ListTransitionsRequest)(nil),      // 17: malonaz.tracker.tracker_service.v1.ListTransitionsRequest
+	(*GetAssignmentRequest)(nil),        // 18: malonaz.tracker.tracker_service.v1.GetAssignmentRequest
+	(*ListAssignmentsRequest)(nil),      // 19: malonaz.tracker.tracker_service.v1.ListAssignmentsRequest
+	(*CreateCommentRequest)(nil),        // 20: malonaz.tracker.tracker_service.v1.CreateCommentRequest
+	(*GetCommentRequest)(nil),           // 21: malonaz.tracker.tracker_service.v1.GetCommentRequest
+	(*ListCommentsRequest)(nil),         // 22: malonaz.tracker.tracker_service.v1.ListCommentsRequest
+	(*UpdateCommentRequest)(nil),        // 23: malonaz.tracker.tracker_service.v1.UpdateCommentRequest
+	(*DeleteCommentRequest)(nil),        // 24: malonaz.tracker.tracker_service.v1.DeleteCommentRequest
+	(*v1.Initiative)(nil),               // 25: malonaz.tracker.v1.Initiative
+	(*BatchGetInitiativesResponse)(nil), // 26: malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
+	(*ListInitiativesResponse)(nil),     // 27: malonaz.tracker.tracker_service.v1.ListInitiativesResponse
+	(*emptypb.Empty)(nil),               // 28: google.protobuf.Empty
+	(*v1.Issue)(nil),                    // 29: malonaz.tracker.v1.Issue
+	(*BatchCreateIssuesResponse)(nil),   // 30: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
+	(*BatchGetIssuesResponse)(nil),      // 31: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
+	(*ListIssuesResponse)(nil),          // 32: malonaz.tracker.tracker_service.v1.ListIssuesResponse
+	(*SearchIssuesResponse)(nil),        // 33: malonaz.tracker.tracker_service.v1.SearchIssuesResponse
+	(*v1.Transition)(nil),               // 34: malonaz.tracker.v1.Transition
+	(*ListTransitionsResponse)(nil),     // 35: malonaz.tracker.tracker_service.v1.ListTransitionsResponse
+	(*v1.Assignment)(nil),               // 36: malonaz.tracker.v1.Assignment
+	(*ListAssignmentsResponse)(nil),     // 37: malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
+	(*v1.Comment)(nil),                  // 38: malonaz.tracker.v1.Comment
+	(*ListCommentsResponse)(nil),        // 39: malonaz.tracker.tracker_service.v1.ListCommentsResponse
 }
 var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_depIdxs = []int32{
-	0,  // 0: malonaz.tracker.tracker_service.v1.TrackerService.CreateProject:input_type -> malonaz.tracker.tracker_service.v1.CreateProjectRequest
-	1,  // 1: malonaz.tracker.tracker_service.v1.TrackerService.GetProject:input_type -> malonaz.tracker.tracker_service.v1.GetProjectRequest
-	2,  // 2: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetProjects:input_type -> malonaz.tracker.tracker_service.v1.BatchGetProjectsRequest
-	3,  // 3: malonaz.tracker.tracker_service.v1.TrackerService.ListProjects:input_type -> malonaz.tracker.tracker_service.v1.ListProjectsRequest
-	4,  // 4: malonaz.tracker.tracker_service.v1.TrackerService.UpdateProject:input_type -> malonaz.tracker.tracker_service.v1.UpdateProjectRequest
-	5,  // 5: malonaz.tracker.tracker_service.v1.TrackerService.DeleteProject:input_type -> malonaz.tracker.tracker_service.v1.DeleteProjectRequest
+	0,  // 0: malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative:input_type -> malonaz.tracker.tracker_service.v1.CreateInitiativeRequest
+	1,  // 1: malonaz.tracker.tracker_service.v1.TrackerService.GetInitiative:input_type -> malonaz.tracker.tracker_service.v1.GetInitiativeRequest
+	2,  // 2: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetInitiatives:input_type -> malonaz.tracker.tracker_service.v1.BatchGetInitiativesRequest
+	3,  // 3: malonaz.tracker.tracker_service.v1.TrackerService.ListInitiatives:input_type -> malonaz.tracker.tracker_service.v1.ListInitiativesRequest
+	4,  // 4: malonaz.tracker.tracker_service.v1.TrackerService.UpdateInitiative:input_type -> malonaz.tracker.tracker_service.v1.UpdateInitiativeRequest
+	5,  // 5: malonaz.tracker.tracker_service.v1.TrackerService.DeleteInitiative:input_type -> malonaz.tracker.tracker_service.v1.DeleteInitiativeRequest
 	6,  // 6: malonaz.tracker.tracker_service.v1.TrackerService.CreateIssue:input_type -> malonaz.tracker.tracker_service.v1.CreateIssueRequest
 	7,  // 7: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateIssues:input_type -> malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest
 	8,  // 8: malonaz.tracker.tracker_service.v1.TrackerService.GetIssue:input_type -> malonaz.tracker.tracker_service.v1.GetIssueRequest
@@ -158,12 +159,12 @@ var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_depIdxs = []in
 	22, // 22: malonaz.tracker.tracker_service.v1.TrackerService.ListComments:input_type -> malonaz.tracker.tracker_service.v1.ListCommentsRequest
 	23, // 23: malonaz.tracker.tracker_service.v1.TrackerService.UpdateComment:input_type -> malonaz.tracker.tracker_service.v1.UpdateCommentRequest
 	24, // 24: malonaz.tracker.tracker_service.v1.TrackerService.DeleteComment:input_type -> malonaz.tracker.tracker_service.v1.DeleteCommentRequest
-	25, // 25: malonaz.tracker.tracker_service.v1.TrackerService.CreateProject:output_type -> malonaz.tracker.v1.Project
-	25, // 26: malonaz.tracker.tracker_service.v1.TrackerService.GetProject:output_type -> malonaz.tracker.v1.Project
-	26, // 27: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetProjects:output_type -> malonaz.tracker.tracker_service.v1.BatchGetProjectsResponse
-	27, // 28: malonaz.tracker.tracker_service.v1.TrackerService.ListProjects:output_type -> malonaz.tracker.tracker_service.v1.ListProjectsResponse
-	25, // 29: malonaz.tracker.tracker_service.v1.TrackerService.UpdateProject:output_type -> malonaz.tracker.v1.Project
-	28, // 30: malonaz.tracker.tracker_service.v1.TrackerService.DeleteProject:output_type -> google.protobuf.Empty
+	25, // 25: malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative:output_type -> malonaz.tracker.v1.Initiative
+	25, // 26: malonaz.tracker.tracker_service.v1.TrackerService.GetInitiative:output_type -> malonaz.tracker.v1.Initiative
+	26, // 27: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetInitiatives:output_type -> malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
+	27, // 28: malonaz.tracker.tracker_service.v1.TrackerService.ListInitiatives:output_type -> malonaz.tracker.tracker_service.v1.ListInitiativesResponse
+	25, // 29: malonaz.tracker.tracker_service.v1.TrackerService.UpdateInitiative:output_type -> malonaz.tracker.v1.Initiative
+	28, // 30: malonaz.tracker.tracker_service.v1.TrackerService.DeleteInitiative:output_type -> google.protobuf.Empty
 	29, // 31: malonaz.tracker.tracker_service.v1.TrackerService.CreateIssue:output_type -> malonaz.tracker.v1.Issue
 	30, // 32: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateIssues:output_type -> malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
 	29, // 33: malonaz.tracker.tracker_service.v1.TrackerService.GetIssue:output_type -> malonaz.tracker.v1.Issue
@@ -197,8 +198,8 @@ func file_malonaz_tracker_tracker_service_v1_tracker_service_proto_init() {
 	}
 	file_malonaz_tracker_tracker_service_v1_assignment_proto_init()
 	file_malonaz_tracker_tracker_service_v1_comment_proto_init()
+	file_malonaz_tracker_tracker_service_v1_initiative_proto_init()
 	file_malonaz_tracker_tracker_service_v1_issue_proto_init()
-	file_malonaz_tracker_tracker_service_v1_project_proto_init()
 	file_malonaz_tracker_tracker_service_v1_transition_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

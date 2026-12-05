@@ -3,8 +3,8 @@ go_test(
     srcs = [
         "assignment_test.go",
         "comment_test.go",
+        "initiative_test.go",
         "issue_test.go",
-        "project_test.go",
         "reference_test.go",
         "sat_test.go",
         "transition_test.go",

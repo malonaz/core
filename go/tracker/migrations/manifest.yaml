@@ -3,5 +3,7 @@
 migrations:
   - path: tracker/001_init.sql
     hash: 0177179a2356947b043fba810cbd7ce1
+  - path: tracker/002_initiative.sql
+    hash: c44bd21efa2de0ed9be2c32fdac31793
   - path: outbox/001_journal.sql
     hash: 977d037c6b13ae2e607a5c97728ad00a

@@ -290,3 +290,31 @@ func TestAggregateJoin_BackReference(t *testing.T) {
 		require.ErrorContains(t, err, `back_reference field "author" references pattern "organizations/{organization}/authors/{author}", not "organizations/{organization}/shelves/{shelf}"`)
 	})
 }
+
+func TestAggregateJoin_MultiPatternDescendant(t *testing.T) {
+	const shelf = "malonaz.test.library.v1.Shelf"
+
+	t.Run("NarrowestPattern_OtherIdentifiersNull", func(t *testing.T) {
+		joins, err := resolveJoins(t, shelf)
+		require.NoError(t, err)
+		join := joinByKey(t, joins, "aggregate:note_count")
+		expected := []schema.JoinCondition{
+			{SourceColumn: "organization_id", ChildExpr: "%s.organization_id"},
+			{SourceColumn: "shelf_id", ChildExpr: "%s.shelf_id"},
+			{SourceColumn: "author_id", IsNull: true},
+		}
+		require.Equal(t, expected, join.Conditions)
+		require.Equal(t, "note.author_id IS NULL", join.Conditions[2].Render("note", "shelf"))
+	})
+
+	t.Run("EquallyNarrowPatterns", func(t *testing.T) {
+		const note = "malonaz.test.library.v1.Note"
+		message := compile(t, shelf, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			resourceDescriptor := proto.GetExtension(messageProto(note).GetOptions(), annotationspb.E_Resource).(*annotationspb.ResourceDescriptor)
+			resourceDescriptor.Pattern = append(resourceDescriptor.Pattern, "organizations/{organization}/shelves/{shelf}/drafts/{note}")
+			proto.SetExtension(messageProto(note).GetOptions(), annotationspb.E_Resource, resourceDescriptor)
+		})
+		_, err := schema.ParseJoins(message)
+		require.ErrorContains(t, err, `descendant join on "library.test.malonaz.com/Note" is ambiguous: patterns "organizations/{organization}/shelves/{shelf}/notes/{note}" and "organizations/{organization}/shelves/{shelf}/drafts/{note}" both extend "organizations/{organization}/shelves/{shelf}"`)
+	})
+}

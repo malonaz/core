@@ -122,6 +122,7 @@ type Shelf struct {
 	xxx_hidden_InventoryTime           *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=inventory_time,json=inventoryTime,proto3"`
 	xxx_hidden_UninventoriedBookCount  int64                  `protobuf:"varint,27,opt,name=uninventoried_book_count,json=uninventoriedBookCount,proto3"`
 	xxx_hidden_OldestUninventoriedBook string                 `protobuf:"bytes,28,opt,name=oldest_uninventoried_book,json=oldestUninventoriedBook,proto3"`
+	xxx_hidden_NoteCount               int64                  `protobuf:"varint,29,opt,name=note_count,json=noteCount,proto3"`
 	unknownFields                      protoimpl.UnknownFields
 	sizeCache                          protoimpl.SizeCache
 }
@@ -347,6 +348,13 @@ func (x *Shelf) GetOldestUninventoriedBook() string {
 	return ""
 }
 
+func (x *Shelf) GetNoteCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_NoteCount
+	}
+	return 0
+}
+
 func (x *Shelf) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -457,6 +465,10 @@ func (x *Shelf) SetUninventoriedBookCount(v int64) {
 
 func (x *Shelf) SetOldestUninventoriedBook(v string) {
 	x.xxx_hidden_OldestUninventoriedBook = v
+}
+
+func (x *Shelf) SetNoteCount(v int64) {
+	x.xxx_hidden_NoteCount = v
 }
 
 func (x *Shelf) HasCreateTime() bool {
@@ -642,6 +654,10 @@ type Shelf_builder struct {
 	// filter as uninventoried_book_count, in a query join.
 	// Format: organizations/{organization}/shelves/{shelf}/books/{book}
 	OldestUninventoriedBook string
+	// The live notes on this shelf: an aggregate over a multi-pattern
+	// descendant, correlated through its shelf pattern, so author and
+	// organization notes are not counted.
+	NoteCount int64
 }
 
 func (b0 Shelf_builder) Build() *Shelf {
@@ -676,6 +692,7 @@ func (b0 Shelf_builder) Build() *Shelf {
 	x.xxx_hidden_InventoryTime = b.InventoryTime
 	x.xxx_hidden_UninventoriedBookCount = b.UninventoriedBookCount
 	x.xxx_hidden_OldestUninventoriedBook = b.OldestUninventoriedBook
+	x.xxx_hidden_NoteCount = b.NoteCount
 	return m0
 }
 
@@ -1052,7 +1069,7 @@ var File_malonaz_test_library_v1_shelf_proto protoreflect.FileDescriptor
 
 const file_malonaz_test_library_v1_shelf_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/test/library/v1/shelf.proto\x12\x17malonaz.test.library.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x19google/type/decimal.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xac\x18\n" +
+	"#malonaz/test/library/v1/shelf.proto\x12\x17malonaz.test.library.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x19google/type/decimal.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x94\x19\n" +
 	"\x05Shelf\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1115,7 +1132,10 @@ const file_malonaz_test_library_v1_shelf_proto_rawDesc = "" +
 	"\x19oldest_uninventoried_book\x18\x1c \x01(\tB\xa5\x01\xe0A\x03\xfaA\x1f\n" +
 	"\x1dlibrary.test.malonaz.com/Book\xba\xea\x0f| \x01Bx\n" +
 	"\x1dlibrary.test.malonaz.com/Book\x12\x04name\"Q\n" +
-	">NOT this.inventory_time:* OR create_time > this.inventory_time\x12\x0fcreate_time ascR\x17oldestUninventoriedBook\x1a9\n" +
+	">NOT this.inventory_time:* OR create_time > this.inventory_time\x12\x0fcreate_time ascR\x17oldestUninventoriedBook\x12f\n" +
+	"\n" +
+	"note_count\x18\x1d \x01(\x03BG\xe0A\x03\xba\xea\x0f@ \x01B<\n" +
+	"\x1dlibrary.test.malonaz.com/Note\x12\x04name*\x15\b\x02\x12\x11NOT delete_time:*R\tnoteCount\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xed\x02\xeaA^\n" +

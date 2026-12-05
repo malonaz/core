@@ -58,7 +58,13 @@ registry is per package — cross-package parent/child links do not exist):
 - **Multi-pattern** resources (e.g. `Note` under Organization | Author | Shelf)
   live in one table: shared identifier columns are `NOT NULL`, pattern-specific
   ones nullable, and unset identifiers match `IS NULL`. They cannot declare
-  joins, and cannot have descendants.
+  joins, and cannot have descendants. A parent may aggregate over one
+  (`Shelf.note_count` over `Note`): the subquery correlates through the
+  narrowest pattern extending the parent's and requires the identifier
+  columns of the others to be `IS NULL`, so an initiative counts its own
+  comments and not its issues' (tracker `Initiative.comment_count`). Two
+  equally narrow patterns are a generation error; query joins over a
+  multi-pattern descendant are still refused (no single name expression).
 - **Silent** resources are declared with a file-level `resource_definition`
   (or a message without `model_opts`), e.g. the library `Organization`. They
   have no table: no store, no RPCs, and cascades traverse but skip them.

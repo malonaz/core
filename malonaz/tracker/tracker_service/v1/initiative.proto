@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package malonaz.tracker.tracker_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/tracker/v1/initiative.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1";
+
+// Request message for TrackerService.CreateInitiative.
+message CreateInitiativeRequest {
+  // The organization the initiative belongs to.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Organization"
+  ];
+
+  // The initiative's key, which prefixes its issues: `tracker` numbers them
+  // TRACKER-1, TRACKER-2, ... Lowercase letters, digits and single hyphens,
+  // at most 63 characters. Never changes.
+  string initiative_id = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    }
+  ];
+
+  // The initiative to create.
+  malonaz.tracker.v1.Initiative initiative = 3 [(buf.validate.field).required = true];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the initiative it created instead of failing.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the initiative.
+  bool validate_only = 5;
+}
+
+// Request message for TrackerService.GetInitiative.
+message GetInitiativeRequest {
+  // The resource name of the initiative to retrieve.
+  // Format: organizations/{organization}/initiatives/{initiative}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+  ];
+}
+
+// Request message for TrackerService.BatchGetInitiatives.
+message BatchGetInitiativesRequest {
+  // The organization owning every requested initiative. Optional; when set,
+  // every name must be a direct child of it.
+  // Format: organizations/{organization}
+  string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Organization"];
+
+  // The resource names of the initiatives to retrieve, at most 1000.
+  // Format: organizations/{organization}/initiatives/{initiative}
+  repeated string names = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+  ];
+}
+
+// Response message for TrackerService.BatchGetInitiatives.
+message BatchGetInitiativesResponse {
+  // The initiatives requested, in request order.
+  repeated malonaz.tracker.v1.Initiative initiatives = 1;
+}
+
+// Request message for TrackerService.ListInitiatives.
+message ListInitiativesRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "create_time",
+      "update_time",
+      "title"
+    ]
+    default: "title"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The organization to list initiatives of.
+  // Format: organizations/{organization}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Organization"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of initiatives to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListInitiatives` call.
+  string page_token = 5;
+}
+
+// Response message for TrackerService.ListInitiatives.
+message ListInitiativesResponse {
+  // The initiatives.
+  repeated malonaz.tracker.v1.Initiative initiatives = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request message for TrackerService.UpdateInitiative.
+message UpdateInitiativeRequest {
+  option (malonaz.codegen.aip.v1.update) = {
+    paths: [
+      "title",
+      "description",
+      "owner",
+      "labels",
+      "annotations"
+    ]
+  };
+  option (buf.validate.message).cel = {
+    id: "initiative.name_required"
+    message: "initiative.name must be set"
+    expression: "has(this.initiative.name)"
+  };
+
+  // The initiative to update. Its `etag`, when set, must match the current one.
+  malonaz.tracker.v1.Initiative initiative = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}
+
+// Request message for TrackerService.DeleteInitiative.
+message DeleteInitiativeRequest {
+  // The resource name of the initiative to delete.
+  // Format: organizations/{organization}/initiatives/{initiative}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+  ];
+
+  // If true, and the initiative is not found, the request succeeds and does nothing.
+  bool allow_missing = 2;
+
+  // If set, the request only succeeds if the current etag matches this value.
+  string etag = 3;
+
+  // If true, the initiative's comments, its issues and theirs are deleted with it.
+  // Otherwise the request fails while the initiative has any.
+  bool force = 4;
+}

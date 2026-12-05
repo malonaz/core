@@ -40,7 +40,7 @@ func (s *AssignmentStream) Get() *nats.Stream {
 type AssignmentCreatedSubject struct {
 	stream        *AssignmentStream
 	_organization *string
-	_project      *string
+	_initiative   *string
 	_issue        *string
 }
 
@@ -49,8 +49,8 @@ func (s *AssignmentCreatedSubject) WithOrganization(v string) *AssignmentCreated
 	return s
 }
 
-func (s *AssignmentCreatedSubject) WithProject(v string) *AssignmentCreatedSubject {
-	s._project = &v
+func (s *AssignmentCreatedSubject) WithInitiative(v string) *AssignmentCreatedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -86,12 +86,12 @@ func (s *AssignmentCreatedSubject) Publish(ctx context.Context, publisher nats.P
 }
 
 func (s *AssignmentCreatedSubject) set(resource *Assignment) error {
-	var organizationID, projectID, issueID, assignmentID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}", &organizationID, &projectID, &issueID, &assignmentID); err != nil {
+	var organizationID, initiativeID, issueID, assignmentID string
+	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}", &organizationID, &initiativeID, &issueID, &assignmentID); err != nil {
 		return fmt.Errorf("parsing resource name: %v", err)
 	}
 	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
+	s.WithInitiative(initiativeID)
 	s.WithIssue(issueID)
 	return nil
 }
@@ -100,8 +100,8 @@ func (s *AssignmentCreatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	if s._issue != nil && *s._issue == "" {
 		return nil, fmt.Errorf("issue must not be empty")
@@ -114,8 +114,8 @@ func (s *AssignmentCreatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),

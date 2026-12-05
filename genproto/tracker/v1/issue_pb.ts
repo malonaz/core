@@ -18,12 +18,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/tracker/v1/issue.proto.
  */
 export const file_malonaz_tracker_v1_issue: GenFile = /*@__PURE__*/
-  fileDesc("Ch5tYWxvbmF6L3RyYWNrZXIvdjEvaXNzdWUucHJvdG8SEm1hbG9uYXoudHJhY2tlci52MSL9EQoFSXNzdWUSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARK+AQoLYW5ub3RhdGlvbnMYBiADKAsyKi5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUuQW5ub3RhdGlvbnNFbnRyeUJ9ukhymgFvEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqBXIDGIAguuoPBBABIAESGQoFdGl0bGUYByABKAlCCrpIB3IFEAEYgAISHgoLZGVzY3JpcHRpb24YCCABKAlCCbpIBnIEGICABBKDAQoRbGF0ZXN0X3RyYW5zaXRpb24YCSABKAlCaOBBA/pBIAoedHJhY2tlci5tYWxvbmF6LmNvbS9UcmFuc2l0aW9uuuoPPiABQjoKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhIEbmFtZSISEhBjcmVhdGVfdGltZSBkZXNjEnQKBXN0YXRlGAogASgOMh4ubWFsb25hei50cmFja2VyLnYxLklzc3VlU3RhdGVCReBBA7rqDz4gAUI6Ch50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBXN0YXRlGhFsYXRlc3RfdHJhbnNpdGlvbhKAAQoPdHJhbnNpdGlvbl90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJL4EEDuuoPRCABQkAKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUaEWxhdGVzdF90cmFuc2l0aW9uEk8KEHRyYW5zaXRpb25fY291bnQYDCABKANCNeBBA7rqDy4gAUIqCh50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBG5hbWUqAggCEo0BCgpzdGFydF90aW1lGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJd4EEDuuoPViABQlIKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUqIwgDEh9zdGF0ZSA9IElTU1VFX1NUQVRFX0lOX1BST0dSRVNTEoMBChFsYXRlc3RfYXNzaWdubWVudBgOIAEoCUJo4EED+kEgCh50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnS66g8+IAFCOgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lIhISEGNyZWF0ZV90aW1lIGRlc2MSWgoIYXNzaWduZWUYDyABKAlCSOBBA7rqD0EgAUI9Ch50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnQSCGFzc2lnbmVlGhFsYXRlc3RfYXNzaWdubWVudBJPChBhc3NpZ25tZW50X2NvdW50GBAgASgDQjXgQQO66g8uIAFCKgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lKgIIAhJPCgdjcmVhdG9yGBEgASgJQj7gQQW6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARI0CgxwYXJlbnRfaXNzdWUYEiABKAlCHvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZRI8CgpkZXBlbmRzX29uGBMgAygJQij6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAeSAQQQQBgBEkkKDWNvbW1lbnRfY291bnQYFCABKANCMuBBA7rqDysgAUInCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnQSBG5hbWUqAggCElcKD3N1Yl9pc3N1ZV9jb3VudBgVIAEoA0I+4EEDuuoPNyABQjMKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSBG5hbWUqEAgCGgxwYXJlbnRfaXNzdWUaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARoyChBBbm5vdGF0aW9uc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6vQLqQWoKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSPm9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vcHJvamVjdHMve3Byb2plY3R9L2lzc3Vlcy97aXNzdWV9KgZpc3N1ZXMyBWlzc3Vl0qYECQoHdHJhY2tlcoqRJFQKGG1hbG9uYXoudHJhY2tlci52MS5pc3N1ZRIMb3JnYW5pemF0aW9uEgdwcm9qZWN0GgkKB2NyZWF0ZWQiCQoHdXBkYXRlZCoJCgdkZWxldGVkQAGC9iwkYTg3OWJiMjktNmVjNy00MTk3LTlhOWEtYTc1NDBhMWQ3MDg3mvMtPwoEEAEoAQoJCgV0aXRsZRABCg8KC2Rlc2NyaXB0aW9uEAMSG3RyYWNrZXIubWFsb25hei5jb20vUHJvamVjdCrAAQoKSXNzdWVTdGF0ZRIbChdJU1NVRV9TVEFURV9VTlNQRUNJRklFRBAAEhQKEElTU1VFX1NUQVRFX1RPRE8QARIbChdJU1NVRV9TVEFURV9JTl9QUk9HUkVTUxACEhcKE0lTU1VFX1NUQVRFX0JMT0NLRUQQAxIZChVJU1NVRV9TVEFURV9JTl9SRVZJRVcQBBIUChBJU1NVRV9TVEFURV9ET05FEAUSGAoUSVNTVUVfU1RBVEVfQ0FOQ0VMRUQQBkItWitnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
+  fileDesc("Ch5tYWxvbmF6L3RyYWNrZXIvdjEvaXNzdWUucHJvdG8SEm1hbG9uYXoudHJhY2tlci52MSLCEgoFSXNzdWUSEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARK+AQoLYW5ub3RhdGlvbnMYBiADKAsyKi5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUuQW5ub3RhdGlvbnNFbnRyeUJ9ukhymgFvEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqBXIDGIAguuoPBBABIAESGQoFdGl0bGUYByABKAlCCrpIB3IFEAEYgAISHgoLZGVzY3JpcHRpb24YCCABKAlCCbpIBnIEGICABBKDAQoRbGF0ZXN0X3RyYW5zaXRpb24YCSABKAlCaOBBA/pBIAoedHJhY2tlci5tYWxvbmF6LmNvbS9UcmFuc2l0aW9uuuoPPiABQjoKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhIEbmFtZSISEhBjcmVhdGVfdGltZSBkZXNjEnQKBXN0YXRlGAogASgOMh4ubWFsb25hei50cmFja2VyLnYxLklzc3VlU3RhdGVCReBBA7rqDz4gAUI6Ch50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBXN0YXRlGhFsYXRlc3RfdHJhbnNpdGlvbhKAAQoPdHJhbnNpdGlvbl90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJL4EEDuuoPRCABQkAKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUaEWxhdGVzdF90cmFuc2l0aW9uEk8KEHRyYW5zaXRpb25fY291bnQYDCABKANCNeBBA7rqDy4gAUIqCh50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb24SBG5hbWUqAggCEo0BCgpzdGFydF90aW1lGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEJd4EEDuuoPViABQlIKHnRyYWNrZXIubWFsb25hei5jb20vVHJhbnNpdGlvbhILY3JlYXRlX3RpbWUqIwgDEh9zdGF0ZSA9IElTU1VFX1NUQVRFX0lOX1BST0dSRVNTEoMBChFsYXRlc3RfYXNzaWdubWVudBgOIAEoCUJo4EED+kEgCh50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnS66g8+IAFCOgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lIhISEGNyZWF0ZV90aW1lIGRlc2MSWgoIYXNzaWduZWUYDyABKAlCSOBBA7rqD0EgAUI9Ch50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnQSCGFzc2lnbmVlGhFsYXRlc3RfYXNzaWdubWVudBJPChBhc3NpZ25tZW50X2NvdW50GBAgASgDQjXgQQO66g8uIAFCKgoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50EgRuYW1lKgIIAhJPCgdjcmVhdG9yGBEgASgJQj7gQQW6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARI0CgxwYXJlbnRfaXNzdWUYEiABKAlCHvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZRI8CgpkZXBlbmRzX29uGBMgAygJQij6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAeSAQQQQBgBEkkKDWNvbW1lbnRfY291bnQYFCABKANCMuBBA7rqDysgAUInCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnQSBG5hbWUqAggCElcKD3N1Yl9pc3N1ZV9jb3VudBgVIAEoA0I+4EEDuuoPNyABQjMKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSBG5hbWUqEAgCGgxwYXJlbnRfaXNzdWUSNwoEa2luZBgWIAEoDjIdLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZUtpbmRCCrpIB4IBBBABIAAaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARoyChBBbm5vdGF0aW9uc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6yQLqQXAKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWUSRG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vaW5pdGlhdGl2ZXMve2luaXRpYXRpdmV9L2lzc3Vlcy97aXNzdWV9KgZpc3N1ZXMyBWlzc3Vl0qYECQoHdHJhY2tlcoqRJFcKGG1hbG9uYXoudHJhY2tlci52MS5pc3N1ZRIMb3JnYW5pemF0aW9uEgppbml0aWF0aXZlGgkKB2NyZWF0ZWQiCQoHdXBkYXRlZCoJCgdkZWxldGVkQAGC9iwkYTg3OWJiMjktNmVjNy00MTk3LTlhOWEtYTc1NDBhMWQ3MDg3mvMtQgoEEAEoAQoJCgV0aXRsZRABCg8KC2Rlc2NyaXB0aW9uEAMSHnRyYWNrZXIubWFsb25hei5jb20vSW5pdGlhdGl2ZSrAAQoKSXNzdWVTdGF0ZRIbChdJU1NVRV9TVEFURV9VTlNQRUNJRklFRBAAEhQKEElTU1VFX1NUQVRFX1RPRE8QARIbChdJU1NVRV9TVEFURV9JTl9QUk9HUkVTUxACEhcKE0lTU1VFX1NUQVRFX0JMT0NLRUQQAxIZChVJU1NVRV9TVEFURV9JTl9SRVZJRVcQBBIUChBJU1NVRV9TVEFURV9ET05FEAUSGAoUSVNTVUVfU1RBVEVfQ0FOQ0VMRUQQBip7CglJc3N1ZUtpbmQSGgoWSVNTVUVfS0lORF9VTlNQRUNJRklFRBAAEhMKD0lTU1VFX0tJTkRfSURFQRABEhMKD0lTU1VFX0tJTkRfVEFTSxACEhQKEElTU1VFX0tJTkRfU1BJS0UQAxISCg5JU1NVRV9LSU5EX0JVRxAEQi1aK2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3RyYWNrZXIvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
 
 /**
  * An Issue is a unit of work, done by a person or by an agent working for one.
- * Its id is its number in the project, allocated by the server in sequence and
- * never reused: EDP-42 is `organizations/{organization}/projects/edp/issues/42`.
+ * Its id is its number in the initiative, allocated by the server in sequence and
+ * never reused: EDP-42 is `organizations/{organization}/initiatives/edp/issues/42`.
  *
  * Work splits along `parent_issue`: an agent that hands parts of an issue to
  * sub-agents files one sub-issue for each, so the tree of issues mirrors the
@@ -39,7 +39,7 @@ export const file_malonaz_tracker_v1_issue: GenFile = /*@__PURE__*/
 export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
   /**
    * The resource name of the issue.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -69,8 +69,7 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
   etag: string;
 
   /**
-   * The labels on this issue: short values to filter by, e.g. `kind: bug`,
-   * `repo: onikisu`.
+   * The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
    *
    * @generated from field: map<string, string> labels = 5;
    */
@@ -100,7 +99,7 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
 
   /**
    * The issue's latest transition: where its state comes from.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
    *
    * @generated from field: string latest_transition = 9;
    */
@@ -139,7 +138,7 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
   /**
    * The issue's latest assignment: where its assignee comes from. Unset
    * while it was never assigned.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
    *
    * @generated from field: string latest_assignment = 14;
    */
@@ -176,17 +175,17 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
   creator: string;
 
   /**
-   * The issue this one is part of, in any project of the organization.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * The issue this one is part of, in any initiative of the organization.
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
    *
    * @generated from field: string parent_issue = 18;
    */
   parentIssue: string;
 
   /**
-   * The issues that must close before this one can start, in any project of
+   * The issues that must close before this one can start, in any initiative of
    * the organization.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
    *
    * @generated from field: repeated string depends_on = 19;
    */
@@ -206,6 +205,15 @@ export type Issue = Message<"malonaz.tracker.v1.Issue"> & {
    * @generated from field: int64 sub_issue_count = 21;
    */
   subIssueCount: bigint;
+
+  /**
+   * What kind of work the issue is, which says how it ends: an idea is
+   * accepted or dropped, a task or a bug ends in a change, a spike in findings.
+   * An idea becomes a task once accepted.
+   *
+   * @generated from field: malonaz.tracker.v1.IssueKind kind = 22;
+   */
+  kind: IssueKind;
 };
 
 export type IssueValid = Issue;
@@ -278,4 +286,53 @@ export enum IssueState {
  */
 export const IssueStateSchema: GenEnum<IssueState> = /*@__PURE__*/
   enumDesc(file_malonaz_tracker_v1_issue, 0);
+
+/**
+ * What kind of work an issue is.
+ *
+ * @generated from enum malonaz.tracker.v1.IssueKind
+ */
+export enum IssueKind {
+  /**
+   * Used to detect an unset field.
+   *
+   * @generated from enum value: ISSUE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A proposal, not yet committed work: accepted (it becomes a task) or
+   * dropped.
+   *
+   * @generated from enum value: ISSUE_KIND_IDEA = 1;
+   */
+  IDEA = 1,
+
+  /**
+   * Work that ends in a change, e.g. a pull request.
+   *
+   * @generated from enum value: ISSUE_KIND_TASK = 2;
+   */
+  TASK = 2,
+
+  /**
+   * A time-boxed investigation that ends in findings, reported in comments.
+   *
+   * @generated from enum value: ISSUE_KIND_SPIKE = 3;
+   */
+  SPIKE = 3,
+
+  /**
+   * Something broken to fix: ends in a change, like a task.
+   *
+   * @generated from enum value: ISSUE_KIND_BUG = 4;
+   */
+  BUG = 4,
+}
+
+/**
+ * Describes the enum malonaz.tracker.v1.IssueKind.
+ */
+export const IssueKindSchema: GenEnum<IssueKind> = /*@__PURE__*/
+  enumDesc(file_malonaz_tracker_v1_issue, 1);
 

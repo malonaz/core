@@ -41,8 +41,7 @@ func (s *CommentStream) Get() *nats.Stream {
 type CommentCreatedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_project      *string
-	_issue        *string
+	_initiative   *string
 }
 
 func (s *CommentCreatedSubject) WithOrganization(v string) *CommentCreatedSubject {
@@ -50,13 +49,8 @@ func (s *CommentCreatedSubject) WithOrganization(v string) *CommentCreatedSubjec
 	return s
 }
 
-func (s *CommentCreatedSubject) WithProject(v string) *CommentCreatedSubject {
-	s._project = &v
-	return s
-}
-
-func (s *CommentCreatedSubject) WithIssue(v string) *CommentCreatedSubject {
-	s._issue = &v
+func (s *CommentCreatedSubject) WithInitiative(v string) *CommentCreatedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -87,13 +81,30 @@ func (s *CommentCreatedSubject) Publish(ctx context.Context, publisher nats.Publ
 }
 
 func (s *CommentCreatedSubject) set(resource *Comment) error {
-	var organizationID, projectID, issueID, commentID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", &organizationID, &projectID, &issueID, &commentID); err != nil {
-		return fmt.Errorf("parsing resource name: %v", err)
+	matched := false
+	{
+		var organizationID0, initiativeID0, issueID0, commentID0 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+				s.WithOrganization(organizationID0)
+				s.WithInitiative(initiativeID0)
+				matched = true
+			}
+		}
 	}
-	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
-	s.WithIssue(issueID)
+	{
+		var organizationID1, initiativeID1, commentID1 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+				s.WithOrganization(organizationID1)
+				s.WithInitiative(initiativeID1)
+				matched = true
+			}
+		}
+	}
+	if !matched {
+		return fmt.Errorf("parsing resource name %q: no pattern matched", resource.GetName())
+	}
 	return nil
 }
 
@@ -101,11 +112,8 @@ func (s *CommentCreatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
-	}
-	if s._issue != nil && *s._issue == "" {
-		return nil, fmt.Errorf("issue must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -115,14 +123,8 @@ func (s *CommentCreatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
-			}
-			return "*"
-		}(),
-		func() string {
-			if s._issue != nil {
-				return *s._issue
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),
@@ -146,8 +148,7 @@ func (s *CommentStream) GetCreatedSubject() *CommentCreatedSubject {
 type CommentUpdatedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_project      *string
-	_issue        *string
+	_initiative   *string
 }
 
 func (s *CommentUpdatedSubject) WithOrganization(v string) *CommentUpdatedSubject {
@@ -155,13 +156,8 @@ func (s *CommentUpdatedSubject) WithOrganization(v string) *CommentUpdatedSubjec
 	return s
 }
 
-func (s *CommentUpdatedSubject) WithProject(v string) *CommentUpdatedSubject {
-	s._project = &v
-	return s
-}
-
-func (s *CommentUpdatedSubject) WithIssue(v string) *CommentUpdatedSubject {
-	s._issue = &v
+func (s *CommentUpdatedSubject) WithInitiative(v string) *CommentUpdatedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -192,13 +188,30 @@ func (s *CommentUpdatedSubject) Publish(ctx context.Context, publisher nats.Publ
 }
 
 func (s *CommentUpdatedSubject) set(resource *Comment) error {
-	var organizationID, projectID, issueID, commentID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", &organizationID, &projectID, &issueID, &commentID); err != nil {
-		return fmt.Errorf("parsing resource name: %v", err)
+	matched := false
+	{
+		var organizationID0, initiativeID0, issueID0, commentID0 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+				s.WithOrganization(organizationID0)
+				s.WithInitiative(initiativeID0)
+				matched = true
+			}
+		}
 	}
-	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
-	s.WithIssue(issueID)
+	{
+		var organizationID1, initiativeID1, commentID1 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+				s.WithOrganization(organizationID1)
+				s.WithInitiative(initiativeID1)
+				matched = true
+			}
+		}
+	}
+	if !matched {
+		return fmt.Errorf("parsing resource name %q: no pattern matched", resource.GetName())
+	}
 	return nil
 }
 
@@ -206,11 +219,8 @@ func (s *CommentUpdatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
-	}
-	if s._issue != nil && *s._issue == "" {
-		return nil, fmt.Errorf("issue must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -220,14 +230,8 @@ func (s *CommentUpdatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
-			}
-			return "*"
-		}(),
-		func() string {
-			if s._issue != nil {
-				return *s._issue
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),
@@ -251,8 +255,7 @@ func (s *CommentStream) GetUpdatedSubject() *CommentUpdatedSubject {
 type CommentDeletedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_project      *string
-	_issue        *string
+	_initiative   *string
 }
 
 func (s *CommentDeletedSubject) WithOrganization(v string) *CommentDeletedSubject {
@@ -260,13 +263,8 @@ func (s *CommentDeletedSubject) WithOrganization(v string) *CommentDeletedSubjec
 	return s
 }
 
-func (s *CommentDeletedSubject) WithProject(v string) *CommentDeletedSubject {
-	s._project = &v
-	return s
-}
-
-func (s *CommentDeletedSubject) WithIssue(v string) *CommentDeletedSubject {
-	s._issue = &v
+func (s *CommentDeletedSubject) WithInitiative(v string) *CommentDeletedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -297,13 +295,30 @@ func (s *CommentDeletedSubject) Publish(ctx context.Context, publisher nats.Publ
 }
 
 func (s *CommentDeletedSubject) set(resource *Comment) error {
-	var organizationID, projectID, issueID, commentID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", &organizationID, &projectID, &issueID, &commentID); err != nil {
-		return fmt.Errorf("parsing resource name: %v", err)
+	matched := false
+	{
+		var organizationID0, initiativeID0, issueID0, commentID0 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+				s.WithOrganization(organizationID0)
+				s.WithInitiative(initiativeID0)
+				matched = true
+			}
+		}
 	}
-	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
-	s.WithIssue(issueID)
+	{
+		var organizationID1, initiativeID1, commentID1 string
+		if !matched {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+				s.WithOrganization(organizationID1)
+				s.WithInitiative(initiativeID1)
+				matched = true
+			}
+		}
+	}
+	if !matched {
+		return fmt.Errorf("parsing resource name %q: no pattern matched", resource.GetName())
+	}
 	return nil
 }
 
@@ -311,11 +326,8 @@ func (s *CommentDeletedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
-	}
-	if s._issue != nil && *s._issue == "" {
-		return nil, fmt.Errorf("issue must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -325,14 +337,8 @@ func (s *CommentDeletedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
-			}
-			return "*"
-		}(),
-		func() string {
-			if s._issue != nil {
-				return *s._issue
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),

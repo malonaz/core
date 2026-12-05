@@ -231,3 +231,24 @@ func TestAggregateJoin_BackReference(t *testing.T) {
 		require.EqualValues(t, 1, getAuthor(t, other.Name).BookCount)
 	})
 }
+
+// A shelf counts its own live notes alone: notes are a multi-pattern
+// descendant, and the author's and organization's are not the shelf's.
+func TestAggregateJoin_ShelfNotes(t *testing.T) {
+	t.Parallel()
+	organizationParent := getOrganizationParent()
+	shelf := createTestShelf(t, organizationParent, "AggregateJoin Notes Shelf", librarypb.ShelfGenre_SHELF_GENRE_FICTION)
+	author := createTestAuthor(t, organizationParent, "AggregateJoin Notes Author")
+	require.Zero(t, shelf.NoteCount)
+
+	createTestNote(t, shelf.Name, "AggregateJoin Shelf Note One")
+	deleted := createTestNote(t, shelf.Name, "AggregateJoin Shelf Note Two")
+	createTestNote(t, shelf.Name, "AggregateJoin Shelf Note Three")
+	createTestNote(t, author.Name, "AggregateJoin Author Note")
+	createTestNote(t, organizationParent, "AggregateJoin Organization Note")
+	deleteNoteRequest := &libraryservicepb.DeleteNoteRequest{Name: deleted.Name}
+	_, err := libraryServiceClient.DeleteNote(ctx, deleteNoteRequest)
+	require.NoError(t, err)
+
+	require.EqualValues(t, 2, getShelf(t, shelf.Name).NoteCount)
+}

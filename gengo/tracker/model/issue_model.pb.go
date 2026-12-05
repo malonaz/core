@@ -21,7 +21,7 @@ var ErrIssueETagChanged = errors.New("issue etag changed")
 
 type Issue struct {
 	OrganizationID   string     `db:"organization_id" schema:"tracker" table:"issue"`
-	ProjectID        string     `db:"project_id" schema:"tracker" table:"issue"`
+	InitiativeID     string     `db:"initiative_id" schema:"tracker" table:"issue"`
 	IssueID          string     `db:"issue_id" schema:"tracker" table:"issue"`
 	CreateTime       time.Time  `db:"create_time" schema:"tracker" table:"issue"`
 	UpdateTime       time.Time  `db:"update_time" schema:"tracker" table:"issue"`
@@ -43,6 +43,7 @@ type Issue struct {
 	DependsOn        []string   `db:"depends_on" schema:"tracker" table:"issue"`
 	CommentCount     *int64     `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
 	SubIssueCount    *int64     `db:"sub_issue_count" external:"true" join_schema:"tracker" join_table:"sub_issue_count" join_column:"value"`
+	Kind             int16      `db:"kind" schema:"tracker" table:"issue"`
 }
 
 func IssueFromPb(m *v1.Issue) (*Issue, error) {
@@ -50,7 +51,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, ProjectID, IssueID, err := ParseIssueName(m.Name)
+	OrganizationID, InitiativeID, IssueID, err := ParseIssueName(m.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +133,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 	}
 	return &Issue{
 		OrganizationID:   OrganizationID,
-		ProjectID:        ProjectID,
+		InitiativeID:     InitiativeID,
 		IssueID:          IssueID,
 		CreateTime:       m.CreateTime.AsTime(),
 		UpdateTime:       m.UpdateTime.AsTime(),
@@ -154,6 +155,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		DependsOn:        DependsOn,
 		CommentCount:     CommentCount,
 		SubIssueCount:    SubIssueCount,
+		Kind:             int16(m.Kind),
 	}, nil
 }
 
@@ -228,7 +230,7 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 	if m.SubIssueCount != nil {
 		SubIssueCount = *m.SubIssueCount
 	}
-	name := resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}", m.OrganizationID, m.ProjectID, m.IssueID)
+	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", m.OrganizationID, m.InitiativeID, m.IssueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
@@ -254,13 +256,14 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 		DependsOn:        m.DependsOn,
 		CommentCount:     CommentCount,
 		SubIssueCount:    SubIssueCount,
+		Kind:             v1.IssueKind(m.Kind),
 	}, nil
 }
 
 func ParseIssueName(name string) (string, string, string, error) {
-	var OrganizationID, ProjectID, IssueID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/projects/{project}/issues/{issue}", &OrganizationID, &ProjectID, &IssueID); err != nil {
+	var OrganizationID, InitiativeID, IssueID string
+	if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &OrganizationID, &InitiativeID, &IssueID); err != nil {
 		return "", "", "", fmt.Errorf("parsing resource name: %v", err)
 	}
-	return OrganizationID, ProjectID, IssueID, nil
+	return OrganizationID, InitiativeID, IssueID, nil
 }

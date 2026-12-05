@@ -363,6 +363,7 @@ func TestFromMessage_AllFields_Shelf(t *testing.T) {
 		"inventory_time",
 		"uninventoried_book_count",
 		"oldest_uninventoried_book",
+		"note_count",
 	}, paths)
 }
 

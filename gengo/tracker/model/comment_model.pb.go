@@ -21,8 +21,8 @@ var ErrCommentETagChanged = errors.New("comment etag changed")
 
 type Comment struct {
 	OrganizationID string    `db:"organization_id" schema:"tracker" table:"comment"`
-	ProjectID      string    `db:"project_id" schema:"tracker" table:"comment"`
-	IssueID        string    `db:"issue_id" schema:"tracker" table:"comment"`
+	InitiativeID   string    `db:"initiative_id" schema:"tracker" table:"comment"`
+	IssueID        *string   `db:"issue_id" schema:"tracker" table:"comment"`
 	CommentID      string    `db:"comment_id" schema:"tracker" table:"comment"`
 	CreateTime     time.Time `db:"create_time" schema:"tracker" table:"comment"`
 	UpdateTime     time.Time `db:"update_time" schema:"tracker" table:"comment"`
@@ -38,11 +38,15 @@ func CommentFromPb(m *v1.Comment) (*Comment, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, ProjectID, IssueID, CommentID, err := ParseCommentName(m.Name)
+	OrganizationID, InitiativeID, IssueID, CommentID, err := ParseCommentName(m.Name)
 	if err != nil {
 		return nil, err
 	}
 
+	var IssueIDPtr *string
+	if IssueID != "" {
+		IssueIDPtr = &IssueID
+	}
 	if err := m.CreateTime.CheckValid(); err != nil {
 		return nil, fmt.Errorf("validating create_time: %w", err)
 	}
@@ -67,8 +71,8 @@ func CommentFromPb(m *v1.Comment) (*Comment, error) {
 	}
 	return &Comment{
 		OrganizationID: OrganizationID,
-		ProjectID:      ProjectID,
-		IssueID:        IssueID,
+		InitiativeID:   InitiativeID,
+		IssueID:        IssueIDPtr,
 		CommentID:      CommentID,
 		CreateTime:     m.CreateTime.AsTime(),
 		UpdateTime:     m.UpdateTime.AsTime(),
@@ -105,7 +109,13 @@ func (m *Comment) ToPb() (*v1.Comment, error) {
 			return nil, fmt.Errorf("unmarshaling Annotations: %w", err)
 		}
 	}
-	name := resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", m.OrganizationID, m.ProjectID, m.IssueID, m.CommentID)
+	var name string
+	switch {
+	case m.IssueID != nil:
+		name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", m.OrganizationID, m.InitiativeID, *m.IssueID, m.CommentID)
+	default:
+		name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/comments/{comment}", m.OrganizationID, m.InitiativeID, m.CommentID)
+	}
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
@@ -122,9 +132,20 @@ func (m *Comment) ToPb() (*v1.Comment, error) {
 }
 
 func ParseCommentName(name string) (string, string, string, string, error) {
-	var OrganizationID, ProjectID, IssueID, CommentID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", &OrganizationID, &ProjectID, &IssueID, &CommentID); err != nil {
-		return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", name):
+		var OrganizationID, InitiativeID, IssueID, CommentID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &OrganizationID, &InitiativeID, &IssueID, &CommentID); err != nil {
+			return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
+		}
+		return OrganizationID, InitiativeID, IssueID, CommentID, nil
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/comments/{comment}", name):
+		var OrganizationID, InitiativeID, CommentID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &OrganizationID, &InitiativeID, &CommentID); err != nil {
+			return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
+		}
+		return OrganizationID, InitiativeID, "", CommentID, nil
+	default:
+		return "", "", "", "", fmt.Errorf("parsing resource name: %q does not match any pattern of comment", name)
 	}
-	return OrganizationID, ProjectID, IssueID, CommentID, nil
 }

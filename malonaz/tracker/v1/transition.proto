@@ -20,7 +20,7 @@ option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 message Transition {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Transition"
-    pattern: "organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}"
+    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}"
     singular: "transition"
     plural: "transitions"
   };
@@ -29,7 +29,7 @@ message Transition {
     outbox: true
     resource_segments: [
       "organization",
-      "project",
+      "initiative",
       "issue"
     ]
     created: {
@@ -41,7 +41,7 @@ message Transition {
   option (malonaz.codegen.aip.v1.uuid_namespace) = "91ae41d3-e467-4fc4-9589-9a8a7ee5eaa7";
 
   // The resource name of the transition.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // When the issue entered the state.

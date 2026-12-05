@@ -322,6 +322,24 @@ message Shelf {
       }
     }
   ];
+
+  // The live notes on this shelf: an aggregate over a multi-pattern
+  // descendant, correlated through its shelf pattern, so author and
+  // organization notes are not counted.
+  int64 note_count = 29 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "library.test.malonaz.com/Note"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "NOT delete_time:*"
+        }
+      }
+    }
+  ];
 }
 
 // Metadata for a shelf.

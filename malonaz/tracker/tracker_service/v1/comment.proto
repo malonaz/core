@@ -13,12 +13,13 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 
 // Request message for TrackerService.CreateComment.
 message CreateCommentRequest {
-  // The issue to comment on.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  // The issue or the initiative to comment on.
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/initiatives/{initiative}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+    (google.api.resource_reference).child_type = "tracker.malonaz.com/Comment"
   ];
 
   // The ID to use for the comment, which becomes the final component of its
@@ -49,7 +50,8 @@ message CreateCommentRequest {
 // Request message for TrackerService.GetComment.
 message GetCommentRequest {
   // The resource name of the comment to retrieve.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -71,13 +73,15 @@ message ListCommentsRequest {
     paths: ["*"]
   };
 
-  // The issue to list comments of. `-` lists across issues and projects:
-  // `organizations/{organization}/projects/-/issues/-` is the team's feed.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  // The issue or the initiative to list comments of: an initiative's are its
+  // own, not its issues'. `-` lists across them:
+  // `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/initiatives/{initiative}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+    (google.api.resource_reference).child_type = "tracker.malonaz.com/Comment"
   ];
 
   // @autogen.
@@ -130,7 +134,8 @@ message UpdateCommentRequest {
 // Request message for TrackerService.DeleteComment.
 message DeleteCommentRequest {
   // The resource name of the comment to delete.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,

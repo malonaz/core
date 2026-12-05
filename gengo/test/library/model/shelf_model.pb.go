@@ -55,6 +55,7 @@ type Shelf struct {
 	InventoryTime           *time.Time       `db:"inventory_time" schema:"library" table:"shelf"`
 	UninventoriedBookCount  *int64           `db:"uninventoried_book_count" external:"true" join_schema:"library" join_table:"uninventoried_book_count" join_column:"value"`
 	OldestUninventoriedBook *string          `db:"oldest_uninventoried_book" external:"true" join_schema:"library" join_table:"oldest_uninventoried_book" join_column:"name"`
+	NoteCount               *int64           `db:"note_count" external:"true" join_schema:"library" join_table:"note_count" join_column:"value"`
 }
 
 func ShelfFromPb(m *v1.Shelf) (*Shelf, error) {
@@ -193,6 +194,10 @@ func ShelfFromPb(m *v1.Shelf) (*Shelf, error) {
 	if m.OldestUninventoriedBook != "" {
 		OldestUninventoriedBook = &m.OldestUninventoriedBook
 	}
+	var NoteCount *int64
+	if m.NoteCount != 0 {
+		NoteCount = &m.NoteCount
+	}
 	return &Shelf{
 		OrganizationID:          OrganizationID,
 		ShelfID:                 ShelfID,
@@ -223,6 +228,7 @@ func ShelfFromPb(m *v1.Shelf) (*Shelf, error) {
 		InventoryTime:           InventoryTime,
 		UninventoriedBookCount:  UninventoriedBookCount,
 		OldestUninventoriedBook: OldestUninventoriedBook,
+		NoteCount:               NoteCount,
 	}, nil
 }
 
@@ -339,6 +345,10 @@ func (m *Shelf) ToPb() (*v1.Shelf, error) {
 	if m.OldestUninventoriedBook != nil {
 		OldestUninventoriedBook = *m.OldestUninventoriedBook
 	}
+	var NoteCount int64
+	if m.NoteCount != nil {
+		NoteCount = *m.NoteCount
+	}
 	name := resourcename.Sprint("organizations/{organization}/shelves/{shelf}", m.OrganizationID, m.ShelfID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -372,6 +382,7 @@ func (m *Shelf) ToPb() (*v1.Shelf, error) {
 		InventoryTime:           InventoryTime,
 		UninventoriedBookCount:  UninventoriedBookCount,
 		OldestUninventoriedBook: OldestUninventoriedBook,
+		NoteCount:               NoteCount,
 	}, nil
 }
 

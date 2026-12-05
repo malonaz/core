@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/tracker/tracker_service/v1/comment.proto.
  */
 export const file_malonaz_tracker_tracker_service_v1_comment: GenFile = /*@__PURE__*/
-  fileDesc("CjBtYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL2NvbW1lbnQucHJvdG8SIm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEi+AEKFENyZWF0ZUNvbW1lbnRSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlukgDyAEBEjkKCmNvbW1lbnRfaWQYAiABKAlCJbpIInIdEAEYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiTYAQESNAoHY29tbWVudBgDIAEoCzIbLm1hbG9uYXoudHJhY2tlci52MS5Db21tZW50Qga6SAPIAQESHwoKcmVxdWVzdF9pZBgEIAEoCUILukgIcgOwAQHYAQESFQoNdmFsaWRhdGVfb25seRgFIAEoCCJMChFHZXRDb21tZW50UmVxdWVzdBI3CgRuYW1lGAEgASgJQingQQL6QR0KG3RyYWNrZXIubWFsb25hei5jb20vQ29tbWVudLpIA8gBASLdAQoTTGlzdENvbW1lbnRzUmVxdWVzdBI3CgZwYXJlbnQYASABKAlCJ+BBAvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIA8gBARIOCgZmaWx0ZXIYAiABKAkSEAoIb3JkZXJfYnkYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAk6OILzLQIIZIrzLScKC2NyZWF0ZV90aW1lCgt1cGRhdGVfdGltZRILY3JlYXRlX3RpbWWS8y0DCgEqIl4KFExpc3RDb21tZW50c1Jlc3BvbnNlEi0KCGNvbW1lbnRzGAEgAygLMhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIvUBChRVcGRhdGVDb21tZW50UmVxdWVzdBI0Cgdjb21tZW50GAEgASgLMhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnRCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATpuukhLGkkKFWNvbW1lbnQubmFtZV9yZXF1aXJlZBIYY29tbWVudC5uYW1lIG11c3QgYmUgc2V0GhZoYXModGhpcy5jb21tZW50Lm5hbWUp6pzBAxsKBGJvZHkKBmxhYmVscwoLYW5ub3RhdGlvbnMidAoURGVsZXRlQ29tbWVudFJlcXVlc3QSNwoEbmFtZRgBIAEoCUIp4EEC+kEdCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnS6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJQj1aO2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_codegen_aip_v1_aip, file_malonaz_tracker_v1_comment]);
+  fileDesc("CjBtYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL2NvbW1lbnQucHJvdG8SIm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEi+gEKFENyZWF0ZUNvbW1lbnRSZXF1ZXN0EjkKBnBhcmVudBgBIAEoCUIp4EEC+kEdEht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnS6SAPIAQESOQoKY29tbWVudF9pZBgCIAEoCUIlukgich0QARg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJNgBARI0Cgdjb21tZW50GAMgASgLMhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnRCBrpIA8gBARIfCgpyZXF1ZXN0X2lkGAQgASgJQgu6SAhyA7ABAdgBARIVCg12YWxpZGF0ZV9vbmx5GAUgASgIIkwKEUdldENvbW1lbnRSZXF1ZXN0EjcKBG5hbWUYASABKAlCKeBBAvpBHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50ukgDyAEBIt8BChNMaXN0Q29tbWVudHNSZXF1ZXN0EjkKBnBhcmVudBgBIAEoCUIp4EEC+kEdEht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnS6SAPIAQESDgoGZmlsdGVyGAIgASgJEhAKCG9yZGVyX2J5GAMgASgJEh0KCXBhZ2Vfc2l6ZRgEIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAUgASgJOjiC8y0CCGSK8y0nCgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUSC2NyZWF0ZV90aW1lkvMtAwoBKiJeChRMaXN0Q29tbWVudHNSZXNwb25zZRItCghjb21tZW50cxgBIAMoCzIbLm1hbG9uYXoudHJhY2tlci52MS5Db21tZW50EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSL1AQoUVXBkYXRlQ29tbWVudFJlcXVlc3QSNAoHY29tbWVudBgBIAEoCzIbLm1hbG9uYXoudHJhY2tlci52MS5Db21tZW50Qga6SAPYAQMSNwoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQga6SAPIAQE6brpISxpJChVjb21tZW50Lm5hbWVfcmVxdWlyZWQSGGNvbW1lbnQubmFtZSBtdXN0IGJlIHNldBoWaGFzKHRoaXMuY29tbWVudC5uYW1lKeqcwQMbCgRib2R5CgZsYWJlbHMKC2Fubm90YXRpb25zInQKFERlbGV0ZUNvbW1lbnRSZXF1ZXN0EjcKBG5hbWUYASABKAlCKeBBAvpBHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50ukgDyAEBEhUKDWFsbG93X21pc3NpbmcYAiABKAgSDAoEZXRhZxgDIAEoCUI9WjtnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3RyYWNrZXJfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_codegen_aip_v1_aip, file_malonaz_tracker_v1_comment]);
 
 /**
  * Request message for TrackerService.CreateComment.
@@ -27,8 +27,9 @@ export const file_malonaz_tracker_tracker_service_v1_comment: GenFile = /*@__PUR
  */
 export type CreateCommentRequest = Message<"malonaz.tracker.tracker_service.v1.CreateCommentRequest"> & {
   /**
-   * The issue to comment on.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * The issue or the initiative to comment on.
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}
    *
    * @generated from field: string parent = 1;
    */
@@ -72,8 +73,9 @@ export type CreateCommentRequest = Message<"malonaz.tracker.tracker_service.v1.C
  */
 export type CreateCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.CreateCommentRequest"> & {
   /**
-   * The issue to comment on.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * The issue or the initiative to comment on.
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}
    *
    * @generated from field: string parent = 1;
    */
@@ -125,7 +127,8 @@ export const CreateCommentRequestSchema: GenMessage<CreateCommentRequest, {valid
 export type GetCommentRequest = Message<"malonaz.tracker.tracker_service.v1.GetCommentRequest"> & {
   /**
    * The resource name of the comment to retrieve.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -140,7 +143,8 @@ export type GetCommentRequest = Message<"malonaz.tracker.tracker_service.v1.GetC
 export type GetCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.GetCommentRequest"> & {
   /**
    * The resource name of the comment to retrieve.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -161,9 +165,11 @@ export const GetCommentRequestSchema: GenMessage<GetCommentRequest, {validType: 
  */
 export type ListCommentsRequest = Message<"malonaz.tracker.tracker_service.v1.ListCommentsRequest"> & {
   /**
-   * The issue to list comments of. `-` lists across issues and projects:
-   * `organizations/{organization}/projects/-/issues/-` is the team's feed.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * The issue or the initiative to list comments of: an initiative's are its
+   * own, not its issues'. `-` lists across them:
+   * `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}
    *
    * @generated from field: string parent = 1;
    */
@@ -205,9 +211,11 @@ export type ListCommentsRequest = Message<"malonaz.tracker.tracker_service.v1.Li
  */
 export type ListCommentsRequestValid = Message<"malonaz.tracker.tracker_service.v1.ListCommentsRequest"> & {
   /**
-   * The issue to list comments of. `-` lists across issues and projects:
-   * `organizations/{organization}/projects/-/issues/-` is the team's feed.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}
+   * The issue or the initiative to list comments of: an initiative's are its
+   * own, not its issues'. `-` lists across them:
+   * `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/initiatives/{initiative}
    *
    * @generated from field: string parent = 1;
    */
@@ -336,7 +344,8 @@ export const UpdateCommentRequestSchema: GenMessage<UpdateCommentRequest, {valid
 export type DeleteCommentRequest = Message<"malonaz.tracker.tracker_service.v1.DeleteCommentRequest"> & {
   /**
    * The resource name of the comment to delete.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -365,7 +374,8 @@ export type DeleteCommentRequest = Message<"malonaz.tracker.tracker_service.v1.D
 export type DeleteCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.DeleteCommentRequest"> & {
   /**
    * The resource name of the comment to delete.
-   * Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
