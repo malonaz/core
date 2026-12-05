@@ -46,6 +46,10 @@ const (
 	TrackerService_ListComments_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
 	TrackerService_UpdateComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateComment"
 	TrackerService_DeleteComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment"
+	TrackerService_BatchCreateLinks_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateLinks"
+	TrackerService_BatchGetLinks_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetLinks"
+	TrackerService_ListLinks_FullMethodName           = "/malonaz.tracker.tracker_service.v1.TrackerService/ListLinks"
+	TrackerService_DeleteLink_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteLink"
 )
 
 // TrackerServiceClient is the client API for TrackerService service.
@@ -79,6 +83,11 @@ const (
 //     initiative's discussion.
 //     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     request, branch, commit, artifact, chat or document. Immutable; read and
+//     made in batches (no Get, no Create).
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
+//     organizations/{organization}/initiatives/{initiative}/links/{link}
 //
 // `-` as the initiative, or the issue, lists across them.
 type TrackerServiceClient interface {
@@ -193,6 +202,25 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Links issues and initiatives to pull requests, branches, commits,
+	// artifacts, chats and documents, all or none. A uri linked twice from the
+	// same issue or initiative is ALREADY_EXISTS.
+	//
+	// See: https://google.aip.dev/233 (Batch methods: Create).
+	BatchCreateLinks(ctx context.Context, in *BatchCreateLinksRequest, opts ...grpc.CallOption) (*BatchCreateLinksResponse, error)
+	// Gets links by name, all or none.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetLinks(ctx context.Context, in *BatchGetLinksRequest, opts ...grpc.CallOption) (*BatchGetLinksResponse, error)
+	// Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
+	// lists every issue's: filter on `uri` to find the issues a pull request serves.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListLinks(ctx context.Context, in *ListLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error)
+	// Deletes a link: it simply disappears, leaving no history.
+	//
+	// See: https://google.aip.dev/135 (Standard methods: Delete).
+	DeleteLink(ctx context.Context, in *DeleteLinkRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type trackerServiceClient struct {
@@ -453,6 +481,46 @@ func (c *trackerServiceClient) DeleteComment(ctx context.Context, in *DeleteComm
 	return out, nil
 }
 
+func (c *trackerServiceClient) BatchCreateLinks(ctx context.Context, in *BatchCreateLinksRequest, opts ...grpc.CallOption) (*BatchCreateLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchCreateLinksResponse)
+	err := c.cc.Invoke(ctx, TrackerService_BatchCreateLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) BatchGetLinks(ctx context.Context, in *BatchGetLinksRequest, opts ...grpc.CallOption) (*BatchGetLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetLinksResponse)
+	err := c.cc.Invoke(ctx, TrackerService_BatchGetLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListLinks(ctx context.Context, in *ListLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListLinksResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, TrackerService_DeleteLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TrackerServiceServer is the server API for TrackerService service.
 // All implementations should embed UnimplementedTrackerServiceServer
 // for forward compatibility.
@@ -484,6 +552,11 @@ func (c *trackerServiceClient) DeleteComment(ctx context.Context, in *DeleteComm
 //     initiative's discussion.
 //     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     request, branch, commit, artifact, chat or document. Immutable; read and
+//     made in batches (no Get, no Create).
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
+//     organizations/{organization}/initiatives/{initiative}/links/{link}
 //
 // `-` as the initiative, or the issue, lists across them.
 type TrackerServiceServer interface {
@@ -598,6 +671,25 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error)
+	// Links issues and initiatives to pull requests, branches, commits,
+	// artifacts, chats and documents, all or none. A uri linked twice from the
+	// same issue or initiative is ALREADY_EXISTS.
+	//
+	// See: https://google.aip.dev/233 (Batch methods: Create).
+	BatchCreateLinks(context.Context, *BatchCreateLinksRequest) (*BatchCreateLinksResponse, error)
+	// Gets links by name, all or none.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetLinks(context.Context, *BatchGetLinksRequest) (*BatchGetLinksResponse, error)
+	// Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
+	// lists every issue's: filter on `uri` to find the issues a pull request serves.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListLinks(context.Context, *ListLinksRequest) (*ListLinksResponse, error)
+	// Deletes a link: it simply disappears, leaving no history.
+	//
+	// See: https://google.aip.dev/135 (Standard methods: Delete).
+	DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error)
 }
 
 // UnimplementedTrackerServiceServer should be embedded to have
@@ -681,6 +773,18 @@ func (UnimplementedTrackerServiceServer) UpdateComment(context.Context, *UpdateC
 }
 func (UnimplementedTrackerServiceServer) DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteComment not implemented")
+}
+func (UnimplementedTrackerServiceServer) BatchCreateLinks(context.Context, *BatchCreateLinksRequest) (*BatchCreateLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchCreateLinks not implemented")
+}
+func (UnimplementedTrackerServiceServer) BatchGetLinks(context.Context, *BatchGetLinksRequest) (*BatchGetLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetLinks not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListLinks(context.Context, *ListLinksRequest) (*ListLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListLinks not implemented")
+}
+func (UnimplementedTrackerServiceServer) DeleteLink(context.Context, *DeleteLinkRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteLink not implemented")
 }
 func (UnimplementedTrackerServiceServer) testEmbeddedByValue() {}
 
@@ -1152,6 +1256,78 @@ func _TrackerService_DeleteComment_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TrackerService_BatchCreateLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchCreateLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).BatchCreateLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_BatchCreateLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).BatchCreateLinks(ctx, req.(*BatchCreateLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_BatchGetLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).BatchGetLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_BatchGetLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).BatchGetLinks(ctx, req.(*BatchGetLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListLinks(ctx, req.(*ListLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_DeleteLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).DeleteLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_DeleteLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).DeleteLink(ctx, req.(*DeleteLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TrackerService_ServiceDesc is the grpc.ServiceDesc for TrackerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1258,6 +1434,22 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteComment",
 			Handler:    _TrackerService_DeleteComment_Handler,
+		},
+		{
+			MethodName: "BatchCreateLinks",
+			Handler:    _TrackerService_BatchCreateLinks_Handler,
+		},
+		{
+			MethodName: "BatchGetLinks",
+			Handler:    _TrackerService_BatchGetLinks_Handler,
+		},
+		{
+			MethodName: "ListLinks",
+			Handler:    _TrackerService_ListLinks_Handler,
+		},
+		{
+			MethodName: "DeleteLink",
+			Handler:    _TrackerService_DeleteLink_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

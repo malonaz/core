@@ -5,6 +5,7 @@ go_library(
         "comment_model.pb.go",
         "initiative_model.pb.go",
         "issue_model.pb.go",
+        "link_model.pb.go",
         "transition_model.pb.go",
     ],
     visibility = ["//..."],

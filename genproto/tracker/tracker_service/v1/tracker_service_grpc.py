@@ -18,6 +18,7 @@ import malonaz.tracker.tracker_service.v1.assignment_pb2
 import malonaz.tracker.tracker_service.v1.comment_pb2
 import malonaz.tracker.tracker_service.v1.initiative_pb2
 import malonaz.tracker.tracker_service.v1.issue_pb2
+import malonaz.tracker.tracker_service.v1.link_pb2
 import malonaz.tracker.tracker_service.v1.transition_pb2
 import malonaz.tracker.v1.assignment_pb2
 import malonaz.tracker.v1.comment_pb2
@@ -127,6 +128,22 @@ class TrackerServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def DeleteComment(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.comment_pb2.DeleteCommentRequest, google.protobuf.empty_pb2.Empty]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def BatchCreateLinks(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksRequest, malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def BatchGetLinks(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksRequest, malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ListLinks(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.link_pb2.ListLinksRequest, malonaz.tracker.tracker_service.v1.link_pb2.ListLinksResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def DeleteLink(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.link_pb2.DeleteLinkRequest, google.protobuf.empty_pb2.Empty]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -279,6 +296,30 @@ class TrackerServiceBase(abc.ABC):
                 self.DeleteComment,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.tracker.tracker_service.v1.comment_pb2.DeleteCommentRequest,
+                google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateLinks': grpclib.const.Handler(
+                self.BatchCreateLinks,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksRequest,
+                malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksResponse,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetLinks': grpclib.const.Handler(
+                self.BatchGetLinks,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksRequest,
+                malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksResponse,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListLinks': grpclib.const.Handler(
+                self.ListLinks,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.link_pb2.ListLinksRequest,
+                malonaz.tracker.tracker_service.v1.link_pb2.ListLinksResponse,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteLink': grpclib.const.Handler(
+                self.DeleteLink,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.link_pb2.DeleteLinkRequest,
                 google.protobuf.empty_pb2.Empty,
             ),
         }
@@ -435,5 +476,29 @@ class TrackerServiceStub:
             channel,
             '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment',
             malonaz.tracker.tracker_service.v1.comment_pb2.DeleteCommentRequest,
+            google.protobuf.empty_pb2.Empty,
+        )
+        self.BatchCreateLinks = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateLinks',
+            malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksRequest,
+            malonaz.tracker.tracker_service.v1.link_pb2.BatchCreateLinksResponse,
+        )
+        self.BatchGetLinks = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetLinks',
+            malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksRequest,
+            malonaz.tracker.tracker_service.v1.link_pb2.BatchGetLinksResponse,
+        )
+        self.ListLinks = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListLinks',
+            malonaz.tracker.tracker_service.v1.link_pb2.ListLinksRequest,
+            malonaz.tracker.tracker_service.v1.link_pb2.ListLinksResponse,
+        )
+        self.DeleteLink = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteLink',
+            malonaz.tracker.tracker_service.v1.link_pb2.DeleteLinkRequest,
             google.protobuf.empty_pb2.Empty,
         )

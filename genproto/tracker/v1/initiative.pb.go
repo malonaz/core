@@ -59,7 +59,9 @@ type Initiative struct {
 	// Format: organizations/{organization}/users/{user}
 	Owner string `protobuf:"bytes,9,opt,name=owner,proto3" json:"owner,omitempty"`
 	// The initiative's own comments: its discussion, not its issues' logs.
-	CommentCount  int64 `protobuf:"varint,10,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
+	CommentCount int64 `protobuf:"varint,10,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
+	// The initiative's own links, not its issues'.
+	LinkCount     int64 `protobuf:"varint,11,opt,name=link_count,json=linkCount,proto3" json:"link_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -159,6 +161,13 @@ func (x *Initiative) GetCommentCount() int64 {
 	return 0
 }
 
+func (x *Initiative) GetLinkCount() int64 {
+	if x != nil {
+		return x.LinkCount
+	}
+	return 0
+}
+
 func (x *Initiative) SetName(v string) {
 	x.Name = v
 }
@@ -197,6 +206,10 @@ func (x *Initiative) SetOwner(v string) {
 
 func (x *Initiative) SetCommentCount(v int64) {
 	x.CommentCount = v
+}
+
+func (x *Initiative) SetLinkCount(v int64) {
+	x.LinkCount = v
 }
 
 func (x *Initiative) HasCreateTime() bool {
@@ -250,6 +263,8 @@ type Initiative_builder struct {
 	Owner string
 	// The initiative's own comments: its discussion, not its issues' logs.
 	CommentCount int64
+	// The initiative's own links, not its issues'.
+	LinkCount int64
 }
 
 func (b0 Initiative_builder) Build() *Initiative {
@@ -266,6 +281,7 @@ func (b0 Initiative_builder) Build() *Initiative {
 	x.Description = b.Description
 	x.Owner = b.Owner
 	x.CommentCount = b.CommentCount
+	x.LinkCount = b.LinkCount
 	return m0
 }
 
@@ -273,7 +289,7 @@ var File_malonaz_tracker_v1_initiative_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_initiative_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/tracker/v1/initiative.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x91\t\n" +
+	"#malonaz/tracker/v1/initiative.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xe7\t\n" +
 	"\n" +
 	"Initiative\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
@@ -286,11 +302,15 @@ const file_malonaz_tracker_v1_initiative_proto_rawDesc = "" +
 	"\vannotations\x18\x06 \x03(\v2/.malonaz.tracker.v1.Initiative.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12 \n" +
 	"\x05title\x18\a \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x05title\x12+\n" +
-	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12A\n" +
-	"\x05owner\x18\t \x01(\tB+\xbaH(\xc8\x01\x01r#2!^organizations/[^/]+/users/[^/]+$R\x05owner\x12W\n" +
+	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12G\n" +
+	"\x05owner\x18\t \x01(\tB1\xfaA\x03\n" +
+	"\x01*\xbaH(\xc8\x01\x01r#2!^organizations/[^/]+/users/[^/]+$R\x05owner\x12W\n" +
 	"\rcomment_count\x18\n" +
 	" \x01(\x03B2\xe0A\x03\xba\xea\x0f+ \x01B'\n" +
-	"\x1btracker.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x1a9\n" +
+	"\x1btracker.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x12N\n" +
+	"\n" +
+	"link_count\x18\v \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
+	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +

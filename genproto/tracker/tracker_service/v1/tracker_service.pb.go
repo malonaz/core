@@ -31,7 +31,7 @@ var File_malonaz_tracker_tracker_service_v1_tracker_service_proto protoreflect.F
 
 const file_malonaz_tracker_tracker_service_v1_tracker_service_proto_rawDesc = "" +
 	"\n" +
-	"8malonaz/tracker/tracker_service/v1/tracker_service.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a3malonaz/tracker/tracker_service/v1/assignment.proto\x1a0malonaz/tracker/tracker_service/v1/comment.proto\x1a3malonaz/tracker/tracker_service/v1/initiative.proto\x1a.malonaz/tracker/tracker_service/v1/issue.proto\x1a3malonaz/tracker/tracker_service/v1/transition.proto\x1a#malonaz/tracker/v1/assignment.proto\x1a malonaz/tracker/v1/comment.proto\x1a#malonaz/tracker/v1/initiative.proto\x1a\x1emalonaz/tracker/v1/issue.proto\x1a#malonaz/tracker/v1/transition.proto2\xc60\n" +
+	"8malonaz/tracker/tracker_service/v1/tracker_service.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a3malonaz/tracker/tracker_service/v1/assignment.proto\x1a0malonaz/tracker/tracker_service/v1/comment.proto\x1a3malonaz/tracker/tracker_service/v1/initiative.proto\x1a.malonaz/tracker/tracker_service/v1/issue.proto\x1a-malonaz/tracker/tracker_service/v1/link.proto\x1a3malonaz/tracker/tracker_service/v1/transition.proto\x1a#malonaz/tracker/v1/assignment.proto\x1a malonaz/tracker/v1/comment.proto\x1a#malonaz/tracker/v1/initiative.proto\x1a\x1emalonaz/tracker/v1/issue.proto\x1a#malonaz/tracker/v1/transition.proto2\x99:\n" +
 	"\x0eTrackerService\x12\xf4\x01\n" +
 	"\x10CreateInitiative\x12;.malonaz.tracker.tracker_service.v1.CreateInitiativeRequest\x1a\x1e.malonaz.tracker.v1.Initiative\"\x82\x01\xdaA\x1fparent,initiative,initiative_id´- \n" +
 	"\x1etracker.malonaz.com/Initiative\x82\xd3\xe4\x93\x026:\n" +
@@ -85,11 +85,21 @@ const file_malonaz_tracker_tracker_service_v1_tracker_service_proto_rawDesc = ""
 	"\rUpdateComment\x128.malonaz.tracker.tracker_service.v1.UpdateCommentRequest\x1a\x1b.malonaz.tracker.v1.Comment\"\xd5\x01\xdaA\x13comment,update_mask´-\x1d\n" +
 	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02\x97\x01:\acommentZF:\acomment2;/v1/{comment.name=organizations/*/initiatives/*/comments/*}2D/v1/{comment.name=organizations/*/initiatives/*/issues/*/comments/*}\x12\x87\x02\n" +
 	"\rDeleteComment\x128.malonaz.tracker.tracker_service.v1.DeleteCommentRequest\x1a\x16.google.protobuf.Empty\"\xa3\x01\xdaA\x04name´-\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02uZ5*3/v1/{name=organizations/*/initiatives/*/comments/*}*</v1/{name=organizations/*/initiatives/*/issues/*/comments/*}\x1a\xc6\x01\xcaA\x13tracker.malonaz.com\x82\x91$%\n" +
+	"\x1btracker.malonaz.com/Comment\x82\xd3\xe4\x93\x02uZ5*3/v1/{name=organizations/*/initiatives/*/comments/*}*</v1/{name=organizations/*/initiatives/*/issues/*/comments/*}\x12\xd4\x02\n" +
+	"\x10BatchCreateLinks\x12;.malonaz.tracker.tracker_service.v1.BatchCreateLinksRequest\x1a<.malonaz.tracker.tracker_service.v1.BatchCreateLinksResponse\"\xc4\x01\xdaA\x0fparent,requests´-\x1a\n" +
+	"\x18tracker.malonaz.com/Link\x82\xd3\xe4\x93\x02\x8d\x01:\x01*ZA:\x01*\"</v1/{parent=organizations/*/initiatives/*}/links:batchCreate\"E/v1/{parent=organizations/*/initiatives/*/issues/*}/links:batchCreate\x12\xbc\x02\n" +
+	"\rBatchGetLinks\x128.malonaz.tracker.tracker_service.v1.BatchGetLinksRequest\x1a9.malonaz.tracker.tracker_service.v1.BatchGetLinksResponse\"\xb5\x01\xdaA\fparent,names´-\x1a\n" +
+	"\x18tracker.malonaz.com/Link\x82\xd3\xe4\x93\x02\x81\x01Z;\x129/v1/{parent=organizations/*/initiatives/*}/links:batchGet\x12B/v1/{parent=organizations/*/initiatives/*/issues/*}/links:batchGet\x12\x97\x02\n" +
+	"\tListLinks\x124.malonaz.tracker.tracker_service.v1.ListLinksRequest\x1a5.malonaz.tracker.tracker_service.v1.ListLinksResponse\"\x9c\x01\xdaA\x06parent´-\x1a\n" +
+	"\x18tracker.malonaz.com/Link\x82\xd3\xe4\x93\x02oZ2\x120/v1/{parent=organizations/*/initiatives/*}/links\x129/v1/{parent=organizations/*/initiatives/*/issues/*}/links\x12\xf8\x01\n" +
+	"\n" +
+	"DeleteLink\x125.malonaz.tracker.tracker_service.v1.DeleteLinkRequest\x1a\x16.google.protobuf.Empty\"\x9a\x01\xdaA\x04name´-\x1a\n" +
+	"\x18tracker.malonaz.com/Link\x82\xd3\xe4\x93\x02oZ2*0/v1/{name=organizations/*/initiatives/*/links/*}*9/v1/{name=organizations/*/initiatives/*/issues/*/links/*}\x1a\xee\x01\xcaA\x13tracker.malonaz.com\x82\x91$%\n" +
 	"\x18malonaz.tracker.v1.issue\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$*\n" +
 	"\x1dmalonaz.tracker.v1.transition\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$*\n" +
 	"\x1dmalonaz.tracker.v1.assignment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$'\n" +
-	"\x1amalonaz.tracker.v1.comment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01B=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
+	"\x1amalonaz.tracker.v1.comment\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$$\n" +
+	"\x17malonaz.tracker.v1.link\x12\x05\b\x80\x9a\x9e\x018\x01@\x01B=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
 
 var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_goTypes = []any{
 	(*CreateInitiativeRequest)(nil),     // 0: malonaz.tracker.tracker_service.v1.CreateInitiativeRequest
@@ -117,21 +127,28 @@ var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_goTypes = []an
 	(*ListCommentsRequest)(nil),         // 22: malonaz.tracker.tracker_service.v1.ListCommentsRequest
 	(*UpdateCommentRequest)(nil),        // 23: malonaz.tracker.tracker_service.v1.UpdateCommentRequest
 	(*DeleteCommentRequest)(nil),        // 24: malonaz.tracker.tracker_service.v1.DeleteCommentRequest
-	(*v1.Initiative)(nil),               // 25: malonaz.tracker.v1.Initiative
-	(*BatchGetInitiativesResponse)(nil), // 26: malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
-	(*ListInitiativesResponse)(nil),     // 27: malonaz.tracker.tracker_service.v1.ListInitiativesResponse
-	(*emptypb.Empty)(nil),               // 28: google.protobuf.Empty
-	(*v1.Issue)(nil),                    // 29: malonaz.tracker.v1.Issue
-	(*BatchCreateIssuesResponse)(nil),   // 30: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
-	(*BatchGetIssuesResponse)(nil),      // 31: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
-	(*ListIssuesResponse)(nil),          // 32: malonaz.tracker.tracker_service.v1.ListIssuesResponse
-	(*SearchIssuesResponse)(nil),        // 33: malonaz.tracker.tracker_service.v1.SearchIssuesResponse
-	(*v1.Transition)(nil),               // 34: malonaz.tracker.v1.Transition
-	(*ListTransitionsResponse)(nil),     // 35: malonaz.tracker.tracker_service.v1.ListTransitionsResponse
-	(*v1.Assignment)(nil),               // 36: malonaz.tracker.v1.Assignment
-	(*ListAssignmentsResponse)(nil),     // 37: malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
-	(*v1.Comment)(nil),                  // 38: malonaz.tracker.v1.Comment
-	(*ListCommentsResponse)(nil),        // 39: malonaz.tracker.tracker_service.v1.ListCommentsResponse
+	(*BatchCreateLinksRequest)(nil),     // 25: malonaz.tracker.tracker_service.v1.BatchCreateLinksRequest
+	(*BatchGetLinksRequest)(nil),        // 26: malonaz.tracker.tracker_service.v1.BatchGetLinksRequest
+	(*ListLinksRequest)(nil),            // 27: malonaz.tracker.tracker_service.v1.ListLinksRequest
+	(*DeleteLinkRequest)(nil),           // 28: malonaz.tracker.tracker_service.v1.DeleteLinkRequest
+	(*v1.Initiative)(nil),               // 29: malonaz.tracker.v1.Initiative
+	(*BatchGetInitiativesResponse)(nil), // 30: malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
+	(*ListInitiativesResponse)(nil),     // 31: malonaz.tracker.tracker_service.v1.ListInitiativesResponse
+	(*emptypb.Empty)(nil),               // 32: google.protobuf.Empty
+	(*v1.Issue)(nil),                    // 33: malonaz.tracker.v1.Issue
+	(*BatchCreateIssuesResponse)(nil),   // 34: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
+	(*BatchGetIssuesResponse)(nil),      // 35: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
+	(*ListIssuesResponse)(nil),          // 36: malonaz.tracker.tracker_service.v1.ListIssuesResponse
+	(*SearchIssuesResponse)(nil),        // 37: malonaz.tracker.tracker_service.v1.SearchIssuesResponse
+	(*v1.Transition)(nil),               // 38: malonaz.tracker.v1.Transition
+	(*ListTransitionsResponse)(nil),     // 39: malonaz.tracker.tracker_service.v1.ListTransitionsResponse
+	(*v1.Assignment)(nil),               // 40: malonaz.tracker.v1.Assignment
+	(*ListAssignmentsResponse)(nil),     // 41: malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
+	(*v1.Comment)(nil),                  // 42: malonaz.tracker.v1.Comment
+	(*ListCommentsResponse)(nil),        // 43: malonaz.tracker.tracker_service.v1.ListCommentsResponse
+	(*BatchCreateLinksResponse)(nil),    // 44: malonaz.tracker.tracker_service.v1.BatchCreateLinksResponse
+	(*BatchGetLinksResponse)(nil),       // 45: malonaz.tracker.tracker_service.v1.BatchGetLinksResponse
+	(*ListLinksResponse)(nil),           // 46: malonaz.tracker.tracker_service.v1.ListLinksResponse
 }
 var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative:input_type -> malonaz.tracker.tracker_service.v1.CreateInitiativeRequest
@@ -159,33 +176,41 @@ var file_malonaz_tracker_tracker_service_v1_tracker_service_proto_depIdxs = []in
 	22, // 22: malonaz.tracker.tracker_service.v1.TrackerService.ListComments:input_type -> malonaz.tracker.tracker_service.v1.ListCommentsRequest
 	23, // 23: malonaz.tracker.tracker_service.v1.TrackerService.UpdateComment:input_type -> malonaz.tracker.tracker_service.v1.UpdateCommentRequest
 	24, // 24: malonaz.tracker.tracker_service.v1.TrackerService.DeleteComment:input_type -> malonaz.tracker.tracker_service.v1.DeleteCommentRequest
-	25, // 25: malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative:output_type -> malonaz.tracker.v1.Initiative
-	25, // 26: malonaz.tracker.tracker_service.v1.TrackerService.GetInitiative:output_type -> malonaz.tracker.v1.Initiative
-	26, // 27: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetInitiatives:output_type -> malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
-	27, // 28: malonaz.tracker.tracker_service.v1.TrackerService.ListInitiatives:output_type -> malonaz.tracker.tracker_service.v1.ListInitiativesResponse
-	25, // 29: malonaz.tracker.tracker_service.v1.TrackerService.UpdateInitiative:output_type -> malonaz.tracker.v1.Initiative
-	28, // 30: malonaz.tracker.tracker_service.v1.TrackerService.DeleteInitiative:output_type -> google.protobuf.Empty
-	29, // 31: malonaz.tracker.tracker_service.v1.TrackerService.CreateIssue:output_type -> malonaz.tracker.v1.Issue
-	30, // 32: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateIssues:output_type -> malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
-	29, // 33: malonaz.tracker.tracker_service.v1.TrackerService.GetIssue:output_type -> malonaz.tracker.v1.Issue
-	31, // 34: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetIssues:output_type -> malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
-	32, // 35: malonaz.tracker.tracker_service.v1.TrackerService.ListIssues:output_type -> malonaz.tracker.tracker_service.v1.ListIssuesResponse
-	33, // 36: malonaz.tracker.tracker_service.v1.TrackerService.SearchIssues:output_type -> malonaz.tracker.tracker_service.v1.SearchIssuesResponse
-	29, // 37: malonaz.tracker.tracker_service.v1.TrackerService.UpdateIssue:output_type -> malonaz.tracker.v1.Issue
-	29, // 38: malonaz.tracker.tracker_service.v1.TrackerService.TransitionIssue:output_type -> malonaz.tracker.v1.Issue
-	29, // 39: malonaz.tracker.tracker_service.v1.TrackerService.AssignIssue:output_type -> malonaz.tracker.v1.Issue
-	28, // 40: malonaz.tracker.tracker_service.v1.TrackerService.DeleteIssue:output_type -> google.protobuf.Empty
-	34, // 41: malonaz.tracker.tracker_service.v1.TrackerService.GetTransition:output_type -> malonaz.tracker.v1.Transition
-	35, // 42: malonaz.tracker.tracker_service.v1.TrackerService.ListTransitions:output_type -> malonaz.tracker.tracker_service.v1.ListTransitionsResponse
-	36, // 43: malonaz.tracker.tracker_service.v1.TrackerService.GetAssignment:output_type -> malonaz.tracker.v1.Assignment
-	37, // 44: malonaz.tracker.tracker_service.v1.TrackerService.ListAssignments:output_type -> malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
-	38, // 45: malonaz.tracker.tracker_service.v1.TrackerService.CreateComment:output_type -> malonaz.tracker.v1.Comment
-	38, // 46: malonaz.tracker.tracker_service.v1.TrackerService.GetComment:output_type -> malonaz.tracker.v1.Comment
-	39, // 47: malonaz.tracker.tracker_service.v1.TrackerService.ListComments:output_type -> malonaz.tracker.tracker_service.v1.ListCommentsResponse
-	38, // 48: malonaz.tracker.tracker_service.v1.TrackerService.UpdateComment:output_type -> malonaz.tracker.v1.Comment
-	28, // 49: malonaz.tracker.tracker_service.v1.TrackerService.DeleteComment:output_type -> google.protobuf.Empty
-	25, // [25:50] is the sub-list for method output_type
-	0,  // [0:25] is the sub-list for method input_type
+	25, // 25: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateLinks:input_type -> malonaz.tracker.tracker_service.v1.BatchCreateLinksRequest
+	26, // 26: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetLinks:input_type -> malonaz.tracker.tracker_service.v1.BatchGetLinksRequest
+	27, // 27: malonaz.tracker.tracker_service.v1.TrackerService.ListLinks:input_type -> malonaz.tracker.tracker_service.v1.ListLinksRequest
+	28, // 28: malonaz.tracker.tracker_service.v1.TrackerService.DeleteLink:input_type -> malonaz.tracker.tracker_service.v1.DeleteLinkRequest
+	29, // 29: malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative:output_type -> malonaz.tracker.v1.Initiative
+	29, // 30: malonaz.tracker.tracker_service.v1.TrackerService.GetInitiative:output_type -> malonaz.tracker.v1.Initiative
+	30, // 31: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetInitiatives:output_type -> malonaz.tracker.tracker_service.v1.BatchGetInitiativesResponse
+	31, // 32: malonaz.tracker.tracker_service.v1.TrackerService.ListInitiatives:output_type -> malonaz.tracker.tracker_service.v1.ListInitiativesResponse
+	29, // 33: malonaz.tracker.tracker_service.v1.TrackerService.UpdateInitiative:output_type -> malonaz.tracker.v1.Initiative
+	32, // 34: malonaz.tracker.tracker_service.v1.TrackerService.DeleteInitiative:output_type -> google.protobuf.Empty
+	33, // 35: malonaz.tracker.tracker_service.v1.TrackerService.CreateIssue:output_type -> malonaz.tracker.v1.Issue
+	34, // 36: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateIssues:output_type -> malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse
+	33, // 37: malonaz.tracker.tracker_service.v1.TrackerService.GetIssue:output_type -> malonaz.tracker.v1.Issue
+	35, // 38: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetIssues:output_type -> malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse
+	36, // 39: malonaz.tracker.tracker_service.v1.TrackerService.ListIssues:output_type -> malonaz.tracker.tracker_service.v1.ListIssuesResponse
+	37, // 40: malonaz.tracker.tracker_service.v1.TrackerService.SearchIssues:output_type -> malonaz.tracker.tracker_service.v1.SearchIssuesResponse
+	33, // 41: malonaz.tracker.tracker_service.v1.TrackerService.UpdateIssue:output_type -> malonaz.tracker.v1.Issue
+	33, // 42: malonaz.tracker.tracker_service.v1.TrackerService.TransitionIssue:output_type -> malonaz.tracker.v1.Issue
+	33, // 43: malonaz.tracker.tracker_service.v1.TrackerService.AssignIssue:output_type -> malonaz.tracker.v1.Issue
+	32, // 44: malonaz.tracker.tracker_service.v1.TrackerService.DeleteIssue:output_type -> google.protobuf.Empty
+	38, // 45: malonaz.tracker.tracker_service.v1.TrackerService.GetTransition:output_type -> malonaz.tracker.v1.Transition
+	39, // 46: malonaz.tracker.tracker_service.v1.TrackerService.ListTransitions:output_type -> malonaz.tracker.tracker_service.v1.ListTransitionsResponse
+	40, // 47: malonaz.tracker.tracker_service.v1.TrackerService.GetAssignment:output_type -> malonaz.tracker.v1.Assignment
+	41, // 48: malonaz.tracker.tracker_service.v1.TrackerService.ListAssignments:output_type -> malonaz.tracker.tracker_service.v1.ListAssignmentsResponse
+	42, // 49: malonaz.tracker.tracker_service.v1.TrackerService.CreateComment:output_type -> malonaz.tracker.v1.Comment
+	42, // 50: malonaz.tracker.tracker_service.v1.TrackerService.GetComment:output_type -> malonaz.tracker.v1.Comment
+	43, // 51: malonaz.tracker.tracker_service.v1.TrackerService.ListComments:output_type -> malonaz.tracker.tracker_service.v1.ListCommentsResponse
+	42, // 52: malonaz.tracker.tracker_service.v1.TrackerService.UpdateComment:output_type -> malonaz.tracker.v1.Comment
+	32, // 53: malonaz.tracker.tracker_service.v1.TrackerService.DeleteComment:output_type -> google.protobuf.Empty
+	44, // 54: malonaz.tracker.tracker_service.v1.TrackerService.BatchCreateLinks:output_type -> malonaz.tracker.tracker_service.v1.BatchCreateLinksResponse
+	45, // 55: malonaz.tracker.tracker_service.v1.TrackerService.BatchGetLinks:output_type -> malonaz.tracker.tracker_service.v1.BatchGetLinksResponse
+	46, // 56: malonaz.tracker.tracker_service.v1.TrackerService.ListLinks:output_type -> malonaz.tracker.tracker_service.v1.ListLinksResponse
+	32, // 57: malonaz.tracker.tracker_service.v1.TrackerService.DeleteLink:output_type -> google.protobuf.Empty
+	29, // [29:58] is the sub-list for method output_type
+	0,  // [0:29] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -200,6 +225,7 @@ func file_malonaz_tracker_tracker_service_v1_tracker_service_proto_init() {
 	file_malonaz_tracker_tracker_service_v1_comment_proto_init()
 	file_malonaz_tracker_tracker_service_v1_initiative_proto_init()
 	file_malonaz_tracker_tracker_service_v1_issue_proto_init()
+	file_malonaz_tracker_tracker_service_v1_link_proto_init()
 	file_malonaz_tracker_tracker_service_v1_transition_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

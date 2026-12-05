@@ -218,6 +218,7 @@ message Issue {
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string assignee = 15 [
     (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "*",
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
       join: {
@@ -247,6 +248,7 @@ message Issue {
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string creator = 17 [
     (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
@@ -303,6 +305,19 @@ message Issue {
     defined_only: true
     not_in: [0]
   }];
+
+  // The links on this issue: its pull requests, branches, chats and documents.
+  int64 link_count = 23 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Link"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
 }
 
 // Where an issue's work stands.

@@ -7,3 +7,5 @@ migrations:
     hash: c44bd21efa2de0ed9be2c32fdac31793
   - path: outbox/001_journal.sql
     hash: 977d037c6b13ae2e607a5c97728ad00a
+  - path: tracker/003_link.sql
+    hash: d71f85ffae46c6dbc0d62aa1539623c2

@@ -106,6 +106,7 @@ message Initiative {
   // Ownership moves with an update.
   // Format: organizations/{organization}/users/{user}
   string owner = 9 [
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).required = true,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+$"
   ];
@@ -117,6 +118,19 @@ message Initiative {
       nullable: true
       join: {
         resource_type: "tracker.malonaz.com/Comment"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
+
+  // The initiative's own links, not its issues'.
+  int64 link_count = 11 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "tracker.malonaz.com/Link"
         field: "name"
         aggregate: {function: FUNCTION_COUNT}
       }

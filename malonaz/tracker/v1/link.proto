@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package malonaz.tracker.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+
+option go_package = "github.com/malonaz/core/genproto/tracker/v1";
+
+// A Link points an issue, or an initiative, at what its work produced or
+// happened in: a pull request, a branch, a commit, a published page, an
+// agent's chat, a document. Links are part of the activity beside comments,
+// transitions and assignments, but not its history: they are never edited,
+// and a deleted link is gone. A uri is linked once per issue or initiative.
+message Link {
+  option (google.api.resource) = {
+    type: "tracker.malonaz.com/Link"
+    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}"
+    pattern: "organizations/{organization}/initiatives/{initiative}/links/{link}"
+    singular: "link"
+    plural: "links"
+  };
+  option (malonaz.codegen.nats.v1.event) = {
+    stream: "malonaz.tracker.v1.link"
+    outbox: true
+    resource_segments: [
+      "organization",
+      "initiative"
+    ]
+    created: {subject: "created"}
+    deleted: {subject: "deleted"}
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "tracker"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "77b2e18b-b2fc-4c0e-9bb0-5d83f2cc054c";
+
+  // The resource name of the link.
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
+  // Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // When the link was made.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the uri points at.
+  LinkType type = 3 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // Where the linked thing lives: an absolute URI, linked once per issue or initiative.
+  string uri = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string = {
+      uri: true
+      max_len: 2048
+    }
+  ];
+
+  // A short label for the link, e.g. a pull request's title. Optional.
+  string title = 5 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 256
+  ];
+
+  // Who made the link: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string actor = 6 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+}
+
+// What a link points at.
+enum LinkType {
+  // Used to detect an unset field.
+  LINK_TYPE_UNSPECIFIED = 0;
+
+  // A pull request (or merge request) carrying the work.
+  LINK_TYPE_PULL_REQUEST = 1;
+
+  // A branch the work is on, before or without a pull request.
+  LINK_TYPE_BRANCH = 2;
+
+  // A single commit, e.g. a fix landed directly.
+  LINK_TYPE_COMMIT = 3;
+
+  // A page the work published: a report, a preview, a dashboard.
+  LINK_TYPE_ARTIFACT = 4;
+
+  // An agent's chat: the transcript of the session that did the work.
+  LINK_TYPE_CHAT = 5;
+
+  // Anything else: a design doc, a spec, a ticket elsewhere.
+  LINK_TYPE_DOCUMENT = 6;
+}

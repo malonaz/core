@@ -6,6 +6,7 @@ go_library(
         "initiative_postgres.pb.go",
         "issue_number.go",
         "issue_postgres.pb.go",
+        "link_postgres.pb.go",
         "transition_postgres.pb.go",
     ],
     visibility = ["//..."],

@@ -1527,19 +1527,22 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\n" +
 	"depends_on\n" +
 	"\x06labels\n" +
-	"\vannotations\"\xbb\x02\n" +
+	"\vannotations\"\xc1\x02\n" +
 	"\x16TransitionIssueRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12C\n" +
-	"\x05state\x18\x02 \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\r\xe0A\x02\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05state\x12Q\n" +
-	"\x05actor\x18\x03 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\r\xe0A\x02\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05state\x12W\n" +
+	"\x05actor\x18\x03 \x01(\tBA\xfaA\x03\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
 	"\x10transition_count\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x01H\x00R\x0ftransitionCount\x88\x01\x01B\x13\n" +
-	"\x11_transition_count\"\xcb\x02\n" +
+	"\x11_transition_count\"\xd7\x02\n" +
 	"\x12AssignIssueRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12W\n" +
-	"\bassignee\x18\x02 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\bassignee\x12Q\n" +
-	"\x05actor\x18\x03 \x01(\tB;\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
+	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12]\n" +
+	"\bassignee\x18\x02 \x01(\tBA\xfaA\x03\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\bassignee\x12W\n" +
+	"\x05actor\x18\x03 \x01(\tBA\xfaA\x03\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor\x127\n" +
 	"\x10assignment_count\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x00R\x0fassignmentCount\x88\x01\x01B\x13\n" +
 	"\x11_assignment_count\"\xa0\x01\n" +
 	"\x12DeleteIssueRequest\x12;\n" +
