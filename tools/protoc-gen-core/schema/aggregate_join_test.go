@@ -304,6 +304,17 @@ func TestAggregateJoin_MultiPatternDescendant(t *testing.T) {
 			{SourceColumn: "author_id", IsNull: true},
 		}
 		require.Equal(t, expected, join.Conditions)
-		require.Equal(t, "note.author_id IS NULL", expected[2].Render("note", "shelf"))
+		require.Equal(t, "note.author_id IS NULL", join.Conditions[2].Render("note", "shelf"))
+	})
+
+	t.Run("EquallyNarrowPatterns", func(t *testing.T) {
+		const note = "malonaz.test.library.v1.Note"
+		message := compile(t, shelf, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			resourceDescriptor := proto.GetExtension(messageProto(note).GetOptions(), annotationspb.E_Resource).(*annotationspb.ResourceDescriptor)
+			resourceDescriptor.Pattern = append(resourceDescriptor.Pattern, "organizations/{organization}/shelves/{shelf}/drafts/{note}")
+			proto.SetExtension(messageProto(note).GetOptions(), annotationspb.E_Resource, resourceDescriptor)
+		})
+		_, err := schema.ParseJoins(message)
+		require.ErrorContains(t, err, `descendant join on "library.test.malonaz.com/Note" is ambiguous: patterns "organizations/{organization}/shelves/{shelf}/notes/{note}" and "organizations/{organization}/shelves/{shelf}/drafts/{note}" both extend "organizations/{organization}/shelves/{shelf}"`)
 	})
 }
