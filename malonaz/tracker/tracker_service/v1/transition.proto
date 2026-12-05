@@ -13,7 +13,7 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 // Request message for TrackerService.GetTransition.
 message GetTransitionRequest {
   // The resource name of the transition to retrieve.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -32,9 +32,9 @@ message ListTransitionsRequest {
     paths: ["*"]
   };
 
-  // The issue to list transitions of. `-` lists across issues and projects:
-  // `organizations/{organization}/projects/-/issues/-` is the organization's history.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}
+  // The issue to list transitions of. `-` lists across issues and initiatives:
+  // `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,

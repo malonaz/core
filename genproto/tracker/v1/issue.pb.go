@@ -92,9 +92,66 @@ func (x IssueState) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// What kind of work an issue is.
+type IssueKind int32
+
+const (
+	// Used to detect an unset field.
+	IssueKind_ISSUE_KIND_UNSPECIFIED IssueKind = 0
+	// A proposal, not yet committed work: accepted (it becomes a task) or
+	// dropped.
+	IssueKind_ISSUE_KIND_IDEA IssueKind = 1
+	// Work that ends in a change, e.g. a pull request.
+	IssueKind_ISSUE_KIND_TASK IssueKind = 2
+	// A time-boxed investigation that ends in findings, reported in comments.
+	IssueKind_ISSUE_KIND_SPIKE IssueKind = 3
+	// Something broken to fix: ends in a change, like a task.
+	IssueKind_ISSUE_KIND_BUG IssueKind = 4
+)
+
+// Enum value maps for IssueKind.
+var (
+	IssueKind_name = map[int32]string{
+		0: "ISSUE_KIND_UNSPECIFIED",
+		1: "ISSUE_KIND_IDEA",
+		2: "ISSUE_KIND_TASK",
+		3: "ISSUE_KIND_SPIKE",
+		4: "ISSUE_KIND_BUG",
+	}
+	IssueKind_value = map[string]int32{
+		"ISSUE_KIND_UNSPECIFIED": 0,
+		"ISSUE_KIND_IDEA":        1,
+		"ISSUE_KIND_TASK":        2,
+		"ISSUE_KIND_SPIKE":       3,
+		"ISSUE_KIND_BUG":         4,
+	}
+)
+
+func (x IssueKind) Enum() *IssueKind {
+	p := new(IssueKind)
+	*p = x
+	return p
+}
+
+func (x IssueKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IssueKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_tracker_v1_issue_proto_enumTypes[1].Descriptor()
+}
+
+func (IssueKind) Type() protoreflect.EnumType {
+	return &file_malonaz_tracker_v1_issue_proto_enumTypes[1]
+}
+
+func (x IssueKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // An Issue is a unit of work, done by a person or by an agent working for one.
-// Its id is its number in the project, allocated by the server in sequence and
-// never reused: EDP-42 is `organizations/{organization}/projects/edp/issues/42`.
+// Its id is its number in the initiative, allocated by the server in sequence and
+// never reused: EDP-42 is `organizations/{organization}/initiatives/edp/issues/42`.
 //
 // Work splits along `parent_issue`: an agent that hands parts of an issue to
 // sub-agents files one sub-issue for each, so the tree of issues mirrors the
@@ -107,7 +164,7 @@ func (x IssueState) Number() protoreflect.EnumNumber {
 type Issue struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The creation timestamp of the issue.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -117,8 +174,7 @@ type Issue struct {
 	// Can be sent in update, transition and delete requests to ensure the client
 	// has an up-to-date value before proceeding.
 	Etag string `protobuf:"bytes,4,opt,name=etag,proto3" json:"etag,omitempty"`
-	// The labels on this issue: short values to filter by, e.g. `kind: bug`,
-	// `repo: onikisu`.
+	// The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
 	Labels map[string]string `protobuf:"bytes,5,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The annotations on this issue: data carried for tools, never filtered on,
 	// e.g. the pull request, the branch or the agent's chat.
@@ -128,7 +184,7 @@ type Issue struct {
 	// The brief, in Markdown: what to do, why, and how to tell it is done.
 	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
 	// The issue's latest transition: where its state comes from.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
 	LatestTransition string `protobuf:"bytes,9,opt,name=latest_transition,json=latestTransition,proto3" json:"latest_transition,omitempty"`
 	// Where the work stands: the latest transition's state. TODO on creation;
 	// moved by TransitionIssue.
@@ -142,7 +198,7 @@ type Issue struct {
 	StartTime *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
 	// The issue's latest assignment: where its assignee comes from. Unset
 	// while it was never assigned.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
 	LatestAssignment string `protobuf:"bytes,14,opt,name=latest_assignment,json=latestAssignment,proto3" json:"latest_assignment,omitempty"`
 	// Who is doing the work now, the latest assignment's assignee: a user, or
 	// an agent working for one. Empty while the issue is up for grabs. An
@@ -159,18 +215,22 @@ type Issue struct {
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Creator string `protobuf:"bytes,17,opt,name=creator,proto3" json:"creator,omitempty"`
-	// The issue this one is part of, in any project of the organization.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// The issue this one is part of, in any initiative of the organization.
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	ParentIssue string `protobuf:"bytes,18,opt,name=parent_issue,json=parentIssue,proto3" json:"parent_issue,omitempty"`
-	// The issues that must close before this one can start, in any project of
+	// The issues that must close before this one can start, in any initiative of
 	// the organization.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	DependsOn []string `protobuf:"bytes,19,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
 	// The comments on this issue.
 	CommentCount int64 `protobuf:"varint,20,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
 	// The issues naming this one as their `parent_issue`. Their states, the
 	// issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
 	SubIssueCount int64 `protobuf:"varint,21,opt,name=sub_issue_count,json=subIssueCount,proto3" json:"sub_issue_count,omitempty"`
+	// What kind of work the issue is, which says how it ends: an idea is
+	// accepted or dropped, a task or a bug ends in a change, a spike in findings.
+	// An idea becomes a task once accepted.
+	Kind          IssueKind `protobuf:"varint,22,opt,name=kind,proto3,enum=malonaz.tracker.v1.IssueKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -347,6 +407,13 @@ func (x *Issue) GetSubIssueCount() int64 {
 	return 0
 }
 
+func (x *Issue) GetKind() IssueKind {
+	if x != nil {
+		return x.Kind
+	}
+	return IssueKind_ISSUE_KIND_UNSPECIFIED
+}
+
 func (x *Issue) SetName(v string) {
 	x.Name = v
 }
@@ -431,6 +498,10 @@ func (x *Issue) SetSubIssueCount(v int64) {
 	x.SubIssueCount = v
 }
 
+func (x *Issue) SetKind(v IssueKind) {
+	x.Kind = v
+}
+
 func (x *Issue) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -479,7 +550,7 @@ type Issue_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	Name string
 	// The creation timestamp of the issue.
 	CreateTime *timestamppb.Timestamp
@@ -489,8 +560,7 @@ type Issue_builder struct {
 	// Can be sent in update, transition and delete requests to ensure the client
 	// has an up-to-date value before proceeding.
 	Etag string
-	// The labels on this issue: short values to filter by, e.g. `kind: bug`,
-	// `repo: onikisu`.
+	// The labels on this issue: short values to filter by, e.g. `repo: onikisu`.
 	Labels map[string]string
 	// The annotations on this issue: data carried for tools, never filtered on,
 	// e.g. the pull request, the branch or the agent's chat.
@@ -500,7 +570,7 @@ type Issue_builder struct {
 	// The brief, in Markdown: what to do, why, and how to tell it is done.
 	Description string
 	// The issue's latest transition: where its state comes from.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
 	LatestTransition string
 	// Where the work stands: the latest transition's state. TODO on creation;
 	// moved by TransitionIssue.
@@ -514,7 +584,7 @@ type Issue_builder struct {
 	StartTime *timestamppb.Timestamp
 	// The issue's latest assignment: where its assignee comes from. Unset
 	// while it was never assigned.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
 	LatestAssignment string
 	// Who is doing the work now, the latest assignment's assignee: a user, or
 	// an agent working for one. Empty while the issue is up for grabs. An
@@ -531,18 +601,22 @@ type Issue_builder struct {
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Creator string
-	// The issue this one is part of, in any project of the organization.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// The issue this one is part of, in any initiative of the organization.
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	ParentIssue string
-	// The issues that must close before this one can start, in any project of
+	// The issues that must close before this one can start, in any initiative of
 	// the organization.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	DependsOn []string
 	// The comments on this issue.
 	CommentCount int64
 	// The issues naming this one as their `parent_issue`. Their states, the
 	// issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
 	SubIssueCount int64
+	// What kind of work the issue is, which says how it ends: an idea is
+	// accepted or dropped, a task or a bug ends in a change, a spike in findings.
+	// An idea becomes a task once accepted.
+	Kind IssueKind
 }
 
 func (b0 Issue_builder) Build() *Issue {
@@ -570,6 +644,7 @@ func (b0 Issue_builder) Build() *Issue {
 	x.DependsOn = b.DependsOn
 	x.CommentCount = b.CommentCount
 	x.SubIssueCount = b.SubIssueCount
+	x.Kind = b.Kind
 	return m0
 }
 
@@ -577,7 +652,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x92\x14\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xdd\x14\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -619,24 +694,27 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\rcomment_count\x18\x14 \x01(\x03B2\xe0A\x03\xba\xea\x0f+ \x01B'\n" +
 	"\x1btracker.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x12f\n" +
 	"\x0fsub_issue_count\x18\x15 \x01(\x03B>\xe0A\x03\xba\xea\x0f7 \x01B3\n" +
-	"\x19tracker.malonaz.com/Issue\x12\x04name*\x10\b\x02\x1a\fparent_issueR\rsubIssueCount\x1a9\n" +
+	"\x19tracker.malonaz.com/Issue\x12\x04name*\x10\b\x02\x1a\fparent_issueR\rsubIssueCount\x12=\n" +
+	"\x04kind\x18\x16 \x01(\x0e2\x1d.malonaz.tracker.v1.IssueKindB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04kind\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xbd\x02\xeaAj\n" +
-	"\x19tracker.malonaz.com/Issue\x12>organizations/{organization}/projects/{project}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
-	"\atracker\x8a\x91$T\n" +
-	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\aproject\x1a\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xc9\x02\xeaAp\n" +
+	"\x19tracker.malonaz.com/Issue\x12Dorganizations/{organization}/initiatives/{initiative}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
+	"\atracker\x8a\x91$W\n" +
+	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\n" +
+	"initiative\x1a\t\n" +
 	"\acreated\"\t\n" +
 	"\aupdated*\t\n" +
-	"\adeleted@\x01\x82\xf6,$a879bb29-6ec7-4197-9a9a-a7540a1d7087\x9a\xf3-?\n" +
+	"\adeleted@\x01\x82\xf6,$a879bb29-6ec7-4197-9a9a-a7540a1d7087\x9a\xf3-B\n" +
 	"\x04\x10\x01(\x01\n" +
 	"\t\x10\x01\n" +
 	"\x05title\n" +
 	"\x0f\x10\x03\n" +
-	"\vdescription\x12\x1btracker.malonaz.com/Project*\xc0\x01\n" +
+	"\vdescription\x12\x1etracker.malonaz.com/Initiative*\xc0\x01\n" +
 	"\n" +
 	"IssueState\x12\x1b\n" +
 	"\x17ISSUE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -645,30 +723,38 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x13ISSUE_STATE_BLOCKED\x10\x03\x12\x19\n" +
 	"\x15ISSUE_STATE_IN_REVIEW\x10\x04\x12\x14\n" +
 	"\x10ISSUE_STATE_DONE\x10\x05\x12\x18\n" +
-	"\x14ISSUE_STATE_CANCELED\x10\x06B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
+	"\x14ISSUE_STATE_CANCELED\x10\x06*{\n" +
+	"\tIssueKind\x12\x1a\n" +
+	"\x16ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fISSUE_KIND_IDEA\x10\x01\x12\x13\n" +
+	"\x0fISSUE_KIND_TASK\x10\x02\x12\x14\n" +
+	"\x10ISSUE_KIND_SPIKE\x10\x03\x12\x12\n" +
+	"\x0eISSUE_KIND_BUG\x10\x04B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
-var file_malonaz_tracker_v1_issue_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_malonaz_tracker_v1_issue_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_malonaz_tracker_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_tracker_v1_issue_proto_goTypes = []any{
 	(IssueState)(0),               // 0: malonaz.tracker.v1.IssueState
-	(*Issue)(nil),                 // 1: malonaz.tracker.v1.Issue
-	nil,                           // 2: malonaz.tracker.v1.Issue.LabelsEntry
-	nil,                           // 3: malonaz.tracker.v1.Issue.AnnotationsEntry
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
+	(IssueKind)(0),                // 1: malonaz.tracker.v1.IssueKind
+	(*Issue)(nil),                 // 2: malonaz.tracker.v1.Issue
+	nil,                           // 3: malonaz.tracker.v1.Issue.LabelsEntry
+	nil,                           // 4: malonaz.tracker.v1.Issue.AnnotationsEntry
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
 }
 var file_malonaz_tracker_v1_issue_proto_depIdxs = []int32{
-	4, // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
-	4, // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
-	2, // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
-	3, // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
+	5, // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
+	5, // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
+	3, // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
+	4, // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
 	0, // 4: malonaz.tracker.v1.Issue.state:type_name -> malonaz.tracker.v1.IssueState
-	4, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
-	4, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	5, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
+	5, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
+	1, // 7: malonaz.tracker.v1.Issue.kind:type_name -> malonaz.tracker.v1.IssueKind
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_tracker_v1_issue_proto_init() }
@@ -681,7 +767,7 @@ func file_malonaz_tracker_v1_issue_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_v1_issue_proto_rawDesc), len(file_malonaz_tracker_v1_issue_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,

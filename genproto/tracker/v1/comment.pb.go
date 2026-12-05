@@ -28,14 +28,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A Comment is an entry in an issue's log: an agent reporting progress, asking
-// a question or recording a decision, or a person answering. Comments are
-// listed oldest first by default, and across issues
-// (`organizations/{organization}/projects/-/issues/-`) they are the team's feed.
+// A Comment is an entry in an issue's log (an agent reporting progress, asking
+// a question or recording a decision, or a person answering) or in an
+// initiative's discussion (its status and decisions). Comments are listed
+// oldest first by default, and across issues
+// (`organizations/{organization}/initiatives/-/issues/-`) they are the team's feed.
 type Comment struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the comment.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The creation timestamp of the comment.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -198,7 +200,8 @@ type Comment_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
 	Name string
 	// The creation timestamp of the comment.
 	CreateTime *timestamppb.Timestamp
@@ -239,7 +242,7 @@ var File_malonaz_tracker_v1_comment_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_comment_proto_rawDesc = "" +
 	"\n" +
-	" malonaz/tracker/v1/comment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xf3\b\n" +
+	" malonaz/tracker/v1/comment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xc2\t\n" +
 	"\aComment\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -248,18 +251,19 @@ const file_malonaz_tracker_v1_comment_proto_rawDesc = "" +
 	"updateTime\x12\x12\n" +
 	"\x04etag\x18\x04 \x01(\tR\x04etag\x12\xd5\x01\n" +
 	"\x06labels\x18\x05 \x03(\v2'.malonaz.tracker.v1.Comment.LabelsEntryB\x93\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\xba\xea\x0f\x04\x10\x01 \x01R\x06labels\x12\xcd\x01\n" +
-	"\vannotations\x18\x06 \x03(\v2,.malonaz.tracker.v1.Comment.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12S\n" +
-	"\x06author\x18\a \x01(\tB;\xe0A\x05\xbaH5r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x06author\x12\x1f\n" +
+	"\vannotations\x18\x06 \x03(\v2,.malonaz.tracker.v1.Comment.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12V\n" +
+	"\x06author\x18\a \x01(\tB>\xe0A\x05\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x06author\x12\x1f\n" +
 	"\x04body\x18\b \x01(\tB\v\xbaH\br\x06\x10\x01\x18\x80\x80\x04R\x04body\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x9d\x02\xeaA\x83\x01\n" +
-	"\x1btracker.malonaz.com/Comment\x12Qorganizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}*\bcomments2\acommentҦ\x04\t\n" +
-	"\atracker\x8a\x91$]\n" +
-	"\x1amalonaz.tracker.v1.comment\x12\forganization\x12\aproject\x12\x05issue\x1a\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xe9\x02\xeaA\xd3\x01\n" +
+	"\x1btracker.malonaz.com/Comment\x12Worganizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}\x12Horganizations/{organization}/initiatives/{initiative}/comments/{comment}*\bcomments2\acommentҦ\x04\t\n" +
+	"\atracker\x8a\x91$Y\n" +
+	"\x1amalonaz.tracker.v1.comment\x12\forganization\x12\n" +
+	"initiative\x1a\t\n" +
 	"\acreated\"\t\n" +
 	"\aupdated*\t\n" +
 	"\adeleted@\x01\x82\xf6,$59086951-7a15-4857-87a4-7e47e056e55dB-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"

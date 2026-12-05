@@ -13,12 +13,41 @@ import (
 // CommentRnType is the resource type of CommentRn.
 const CommentRnType = "tracker.malonaz.com/Comment"
 
-// NewCommentRn is the resource named comment under parent, which must follow one of: "organizations/{organization}/projects/{project}/issues/{issue}".
-func NewCommentRn(parent string, comment string) (*CommentRn, error) {
+// CommentRn is any of the resource's patterns: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", "organizations/{organization}/initiatives/{initiative}/comments/{comment}".
+type CommentRn interface {
+	aip.Rn
+	isCommentRn()
+}
+
+// ParseCommentRn parses name under whichever pattern it matches.
+func ParseCommentRn(name string) (CommentRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/projects/{project}/issues/{issue}", parent):
-		n := &CommentRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/projects/{project}/issues/{issue}", &n.Organization, &n.Project, &n.Issue); err != nil {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", name):
+		return ParseIssueCommentRn(name)
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/comments/{comment}", name):
+		return ParseInitiativeCommentRn(name)
+	}
+	return nil, fmt.Errorf("resource name %q matches no pattern of tracker.malonaz.com/Comment", name)
+}
+
+// MatchCommentRn reports whether name follows any pattern of tracker.malonaz.com/Comment.
+func MatchCommentRn(name string) bool {
+	return resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", name) || resourcename.Match("organizations/{organization}/initiatives/{initiative}/comments/{comment}", name)
+}
+
+// NewCommentRn is the resource named comment under parent, which must follow one of: "organizations/{organization}/initiatives/{initiative}/issues/{issue}", "organizations/{organization}/initiatives/{initiative}".
+func NewCommentRn(parent string, comment string) (CommentRn, error) {
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", parent):
+		n := &IssueCommentRn{}
+		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &n.Organization, &n.Initiative, &n.Issue); err != nil {
+			return nil, err
+		}
+		n.Comment = comment
+		return n, nil
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", parent):
+		n := &InitiativeCommentRn{}
+		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}", &n.Organization, &n.Initiative); err != nil {
 			return nil, err
 		}
 		n.Comment = comment
@@ -27,73 +56,75 @@ func NewCommentRn(parent string, comment string) (*CommentRn, error) {
 	return nil, fmt.Errorf("parent %q matches no parent pattern of tracker.malonaz.com/Comment", parent)
 }
 
-// CommentRnPattern is the pattern CommentRn follows.
-const CommentRnPattern = "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}"
+// IssueCommentRnPattern is the pattern IssueCommentRn follows.
+const IssueCommentRnPattern = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}"
 
-// CommentRn is the resource name "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}".
-type CommentRn struct {
+// IssueCommentRn is the resource name "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}".
+type IssueCommentRn struct {
 	Organization string
-	Project      string
+	Initiative   string
 	Issue        string
 	Comment      string
 }
 
-// ParseCommentRn parses and validates name against CommentRnPattern.
-func ParseCommentRn(name string) (*CommentRn, error) {
-	n := &CommentRn{}
+func (*IssueCommentRn) isCommentRn() {}
+
+// ParseIssueCommentRn parses and validates name against IssueCommentRnPattern.
+func ParseIssueCommentRn(name string) (*IssueCommentRn, error) {
+	n := &IssueCommentRn{}
 	if err := n.UnmarshalString(name); err != nil {
 		return nil, err
 	}
 	return n, nil
 }
 
-// MatchCommentRn reports whether name follows CommentRnPattern.
-func MatchCommentRn(name string) bool {
-	return resourcename.Match(CommentRnPattern, name)
+// MatchIssueCommentRn reports whether name follows IssueCommentRnPattern.
+func MatchIssueCommentRn(name string) bool {
+	return resourcename.Match(IssueCommentRnPattern, name)
 }
 
-// CommentRn returns the tracker.malonaz.com/Comment under n.
-func (n *OrganizationRn) CommentRn(project string, issue string, comment string) *CommentRn {
-	return &CommentRn{
+// IssueCommentRn returns the tracker.malonaz.com/Comment under n.
+func (n *OrganizationRn) IssueCommentRn(initiative string, issue string, comment string) *IssueCommentRn {
+	return &IssueCommentRn{
 		Organization: n.Organization,
-		Project:      project,
+		Initiative:   initiative,
 		Issue:        issue,
 		Comment:      comment,
 	}
 }
 
-// CommentRn returns the tracker.malonaz.com/Comment under n.
-func (n *ProjectRn) CommentRn(issue string, comment string) *CommentRn {
-	return &CommentRn{
+// IssueCommentRn returns the tracker.malonaz.com/Comment under n.
+func (n *InitiativeRn) IssueCommentRn(issue string, comment string) *IssueCommentRn {
+	return &IssueCommentRn{
 		Organization: n.Organization,
-		Project:      n.Project,
+		Initiative:   n.Initiative,
 		Issue:        issue,
 		Comment:      comment,
 	}
 }
 
-// CommentRn returns the tracker.malonaz.com/Comment under n.
-func (n *IssueRn) CommentRn(comment string) *CommentRn {
-	return &CommentRn{
+// IssueCommentRn returns the tracker.malonaz.com/Comment under n.
+func (n *IssueRn) IssueCommentRn(comment string) *IssueCommentRn {
+	return &IssueCommentRn{
 		Organization: n.Organization,
-		Project:      n.Project,
+		Initiative:   n.Initiative,
 		Issue:        n.Issue,
 		Comment:      comment,
 	}
 }
 
-func (n *CommentRn) Validate() error {
+func (n *IssueCommentRn) Validate() error {
 	if n.Organization == "" {
 		return fmt.Errorf("organization: empty")
 	}
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Project == "" {
-		return fmt.Errorf("project: empty")
+	if n.Initiative == "" {
+		return fmt.Errorf("initiative: empty")
 	}
-	if strings.IndexByte(n.Project, '/') != -1 {
-		return fmt.Errorf("project: contains illegal character '/'")
+	if strings.IndexByte(n.Initiative, '/') != -1 {
+		return fmt.Errorf("initiative: contains illegal character '/'")
 	}
 	if n.Issue == "" {
 		return fmt.Errorf("issue: empty")
@@ -110,64 +141,184 @@ func (n *CommentRn) Validate() error {
 	return nil
 }
 
-func (n *CommentRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Project == aip.Wildcard || n.Issue == aip.Wildcard || n.Comment == aip.Wildcard
+func (n *IssueCommentRn) ContainsWildcard() bool {
+	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Issue == aip.Wildcard || n.Comment == aip.Wildcard
 }
 
-func (n *CommentRn) String() string {
-	return resourcename.Sprint(CommentRnPattern, n.Organization, n.Project, n.Issue, n.Comment)
+func (n *IssueCommentRn) String() string {
+	return resourcename.Sprint(IssueCommentRnPattern, n.Organization, n.Initiative, n.Issue, n.Comment)
 }
 
 // MarshalText implements encoding.TextMarshaler.
-func (n *CommentRn) MarshalText() ([]byte, error) {
+func (n *IssueCommentRn) MarshalText() ([]byte, error) {
 	if err := n.Validate(); err != nil {
 		return nil, err
 	}
 	return []byte(n.String()), nil
 }
 
-// UnmarshalString parses and validates name against CommentRnPattern.
-func (n *CommentRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, CommentRnPattern, &n.Organization, &n.Project, &n.Issue, &n.Comment); err != nil {
+// UnmarshalString parses and validates name against IssueCommentRnPattern.
+func (n *IssueCommentRn) UnmarshalString(name string) error {
+	if err := resourcename.Sscan(name, IssueCommentRnPattern, &n.Organization, &n.Initiative, &n.Issue, &n.Comment); err != nil {
 		return err
 	}
 	return n.Validate()
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
-func (n *CommentRn) UnmarshalText(text []byte) error {
+func (n *IssueCommentRn) UnmarshalText(text []byte) error {
 	return n.UnmarshalString(string(text))
 }
 
-func (n *CommentRn) Type() string { return CommentRnType }
+func (n *IssueCommentRn) Type() string { return CommentRnType }
 
-func (n *CommentRn) Pattern() string { return CommentRnPattern }
+func (n *IssueCommentRn) Pattern() string { return IssueCommentRnPattern }
 
-func (n *CommentRn) ID() string { return n.Comment }
+func (n *IssueCommentRn) ID() string { return n.Comment }
 
-func (n *CommentRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}", n.Organization, n.Project, n.Issue)
+func (n *IssueCommentRn) Parent() string {
+	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", n.Organization, n.Initiative, n.Issue)
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue n is under.
-func (n *CommentRn) IssueRn() *IssueRn {
+func (n *IssueCommentRn) IssueRn() *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Project:      n.Project,
+		Initiative:   n.Initiative,
 		Issue:        n.Issue,
 	}
 }
 
-// ProjectRn returns the tracker.malonaz.com/Project n is under.
-func (n *CommentRn) ProjectRn() *ProjectRn {
-	return &ProjectRn{
+// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
+func (n *IssueCommentRn) InitiativeRn() *InitiativeRn {
+	return &InitiativeRn{
 		Organization: n.Organization,
-		Project:      n.Project,
+		Initiative:   n.Initiative,
 	}
 }
 
 // OrganizationRn returns the tracker.malonaz.com/Organization n is under.
-func (n *CommentRn) OrganizationRn() *OrganizationRn {
+func (n *IssueCommentRn) OrganizationRn() *OrganizationRn {
+	return &OrganizationRn{
+		Organization: n.Organization,
+	}
+}
+
+// InitiativeCommentRnPattern is the pattern InitiativeCommentRn follows.
+const InitiativeCommentRnPattern = "organizations/{organization}/initiatives/{initiative}/comments/{comment}"
+
+// InitiativeCommentRn is the resource name "organizations/{organization}/initiatives/{initiative}/comments/{comment}".
+type InitiativeCommentRn struct {
+	Organization string
+	Initiative   string
+	Comment      string
+}
+
+func (*InitiativeCommentRn) isCommentRn() {}
+
+// ParseInitiativeCommentRn parses and validates name against InitiativeCommentRnPattern.
+func ParseInitiativeCommentRn(name string) (*InitiativeCommentRn, error) {
+	n := &InitiativeCommentRn{}
+	if err := n.UnmarshalString(name); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// MatchInitiativeCommentRn reports whether name follows InitiativeCommentRnPattern.
+func MatchInitiativeCommentRn(name string) bool {
+	return resourcename.Match(InitiativeCommentRnPattern, name)
+}
+
+// InitiativeCommentRn returns the tracker.malonaz.com/Comment under n.
+func (n *OrganizationRn) InitiativeCommentRn(initiative string, comment string) *InitiativeCommentRn {
+	return &InitiativeCommentRn{
+		Organization: n.Organization,
+		Initiative:   initiative,
+		Comment:      comment,
+	}
+}
+
+// InitiativeCommentRn returns the tracker.malonaz.com/Comment under n.
+func (n *InitiativeRn) InitiativeCommentRn(comment string) *InitiativeCommentRn {
+	return &InitiativeCommentRn{
+		Organization: n.Organization,
+		Initiative:   n.Initiative,
+		Comment:      comment,
+	}
+}
+
+func (n *InitiativeCommentRn) Validate() error {
+	if n.Organization == "" {
+		return fmt.Errorf("organization: empty")
+	}
+	if strings.IndexByte(n.Organization, '/') != -1 {
+		return fmt.Errorf("organization: contains illegal character '/'")
+	}
+	if n.Initiative == "" {
+		return fmt.Errorf("initiative: empty")
+	}
+	if strings.IndexByte(n.Initiative, '/') != -1 {
+		return fmt.Errorf("initiative: contains illegal character '/'")
+	}
+	if n.Comment == "" {
+		return fmt.Errorf("comment: empty")
+	}
+	if strings.IndexByte(n.Comment, '/') != -1 {
+		return fmt.Errorf("comment: contains illegal character '/'")
+	}
+	return nil
+}
+
+func (n *InitiativeCommentRn) ContainsWildcard() bool {
+	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Comment == aip.Wildcard
+}
+
+func (n *InitiativeCommentRn) String() string {
+	return resourcename.Sprint(InitiativeCommentRnPattern, n.Organization, n.Initiative, n.Comment)
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (n *InitiativeCommentRn) MarshalText() ([]byte, error) {
+	if err := n.Validate(); err != nil {
+		return nil, err
+	}
+	return []byte(n.String()), nil
+}
+
+// UnmarshalString parses and validates name against InitiativeCommentRnPattern.
+func (n *InitiativeCommentRn) UnmarshalString(name string) error {
+	if err := resourcename.Sscan(name, InitiativeCommentRnPattern, &n.Organization, &n.Initiative, &n.Comment); err != nil {
+		return err
+	}
+	return n.Validate()
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (n *InitiativeCommentRn) UnmarshalText(text []byte) error {
+	return n.UnmarshalString(string(text))
+}
+
+func (n *InitiativeCommentRn) Type() string { return CommentRnType }
+
+func (n *InitiativeCommentRn) Pattern() string { return InitiativeCommentRnPattern }
+
+func (n *InitiativeCommentRn) ID() string { return n.Comment }
+
+func (n *InitiativeCommentRn) Parent() string {
+	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", n.Organization, n.Initiative)
+}
+
+// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
+func (n *InitiativeCommentRn) InitiativeRn() *InitiativeRn {
+	return &InitiativeRn{
+		Organization: n.Organization,
+		Initiative:   n.Initiative,
+	}
+}
+
+// OrganizationRn returns the tracker.malonaz.com/Organization n is under.
+func (n *InitiativeCommentRn) OrganizationRn() *OrganizationRn {
 	return &OrganizationRn{
 		Organization: n.Organization,
 	}

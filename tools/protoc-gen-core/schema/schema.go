@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/huandu/xstrings"
@@ -153,10 +154,16 @@ type JoinCondition struct {
 	// "split_part(%s.active_revision, '/', 12)" or, for a reconstructed name,
 	// "'shelves/' || %[1]s.shelf_id".
 	ChildExpr string
+	// IsNull requires SourceColumn to be NULL instead, excluding the joined
+	// rows of another pattern; ChildExpr is unused.
+	IsNull bool
 }
 
 // Render returns the SQL condition, qualifying both sides.
 func (c JoinCondition) Render(alias, childTable string) string {
+	if c.IsNull {
+		return fmt.Sprintf("%s.%s IS NULL", alias, c.SourceColumn)
+	}
 	return fmt.Sprintf("%s.%s = %s", alias, c.SourceColumn, fmt.Sprintf(c.ChildExpr, childTable))
 }
 
@@ -656,7 +663,10 @@ func ancestorJoinKey(ancestorType string) string {
 
 // descendantJoinConditions equates each of this resource's identifier columns
 // with the descendant's corresponding foreign key column, correlating the
-// lateral subquery with the outer row.
+// lateral subquery with the outer row. A multi-pattern descendant is joined
+// through its narrowest pattern extending this resource's: the identifier
+// columns of its other patterns must be NULL, so a comment under an initiative
+// is counted by the initiative and not by an issue, nor the other way around.
 func descendantJoinConditions(message *protogen.Message, descendantType string) ([]JoinCondition, error) {
 	descendant, err := resolveJoinSource(descendantType)
 	if err != nil {
@@ -674,12 +684,24 @@ func descendantJoinConditions(message *protogen.Message, descendantType string) 
 	if err != nil {
 		return nil, err
 	}
-	descendantPattern, err := descendant.resource.SinglePattern()
-	if err != nil {
-		return nil, fmt.Errorf("descendant join on %q: %w", descendantType, err)
+	var descendantPattern *resource.ParsedPattern
+	for _, pattern := range descendant.resource.Patterns {
+		if !strings.HasPrefix(pattern.Value, ownPattern.Value+"/") {
+			continue
+		}
+		switch {
+		case descendantPattern == nil || len(pattern.Variables) < len(descendantPattern.Variables):
+			descendantPattern = pattern
+		case len(pattern.Variables) == len(descendantPattern.Variables):
+			return nil, fmt.Errorf("descendant join on %q is ambiguous: patterns %q and %q both extend %q", descendantType, descendantPattern.Value, pattern.Value, ownPattern.Value)
+		}
 	}
-	if !strings.HasPrefix(descendantPattern.Value, ownPattern.Value+"/") {
-		return nil, fmt.Errorf("descendant join resource pattern %q does not extend %q", descendantPattern.Value, ownPattern.Value)
+	if descendantPattern == nil {
+		patterns := make([]string, 0, len(descendant.resource.Patterns))
+		for _, pattern := range descendant.resource.Patterns {
+			patterns = append(patterns, strconv.Quote(pattern.Value))
+		}
+		return nil, fmt.Errorf("descendant join resource pattern %s does not extend %q", strings.Join(patterns, ", "), ownPattern.Value)
 	}
 
 	ownBindings, err := ColumnBindings(ownPattern, ownModelOpts)
@@ -702,6 +724,22 @@ func descendantJoinConditions(message *protogen.Message, descendantType string) 
 			return nil, fmt.Errorf("descendant %q has no identifier column for variable %q", descendantType, ownBinding.Variable)
 		}
 		conditions = append(conditions, JoinCondition{SourceColumn: descendantColumn, ChildExpr: "%s." + ownBinding.Column})
+	}
+	if len(descendant.resource.Patterns) == 1 {
+		return conditions, nil
+	}
+	unionBindings, err := UnionColumnBindings(descendant.resource, descendant.modelOpts)
+	if err != nil {
+		return nil, err
+	}
+	patternColumnSet := make(map[string]struct{}, len(descendantBindings))
+	for _, binding := range descendantBindings {
+		patternColumnSet[binding.Column] = struct{}{}
+	}
+	for _, binding := range unionBindings {
+		if _, ok := patternColumnSet[binding.Column]; !ok {
+			conditions = append(conditions, JoinCondition{SourceColumn: binding.Column, IsNull: true})
+		}
 	}
 	return conditions, nil
 }

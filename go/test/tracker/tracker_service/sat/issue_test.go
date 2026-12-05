@@ -13,24 +13,24 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// Issues are numbered in sequence per project, batches in request order, and
+// Issues are numbered in sequence per initiative, batches in request order, and
 // a deleted issue's number is never handed out again.
 func TestIssue_Numbering(t *testing.T) {
 	t.Parallel()
-	project := createProject(t)
-	first := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "First"})
-	require.Equal(t, project.GetName()+"/issues/1", first.GetName())
+	initiative := createInitiative(t)
+	first := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
+	require.Equal(t, initiative.GetName()+"/issues/1", first.GetName())
 
 	batch, err := trackerServiceClient.BatchCreateIssues(ctx, &trackerservicepb.BatchCreateIssuesRequest{
-		Parent: project.GetName(),
+		Parent: initiative.GetName(),
 		Requests: []*trackerservicepb.CreateIssueRequest{
-			{Issue: &trackerpb.Issue{Title: "Second"}},
-			{Issue: &trackerpb.Issue{Title: "Third"}},
+			{Issue: &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"}},
+			{Issue: &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Third"}},
 		},
 	})
 	require.NoError(t, err)
-	require.Equal(t, project.GetName()+"/issues/2", batch.GetIssues()[0].GetName())
-	require.Equal(t, project.GetName()+"/issues/3", batch.GetIssues()[1].GetName())
+	require.Equal(t, initiative.GetName()+"/issues/2", batch.GetIssues()[0].GetName())
+	require.Equal(t, initiative.GetName()+"/issues/3", batch.GetIssues()[1].GetName())
 	for _, issue := range batch.GetIssues() {
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
 	}
@@ -40,25 +40,25 @@ func TestIssue_Numbering(t *testing.T) {
 
 	// A dry run previews the next number without taking it.
 	preview, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
-		Parent:       project.GetName(),
-		Issue:        &trackerpb.Issue{Title: "Preview"},
+		Parent:       initiative.GetName(),
+		Issue:        &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Preview"},
 		ValidateOnly: true,
 	})
 	require.NoError(t, err)
-	require.Equal(t, project.GetName()+"/issues/4", preview.GetName())
+	require.Equal(t, initiative.GetName()+"/issues/4", preview.GetName())
 	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, preview.GetState())
-	fourth := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fourth"})
-	require.Equal(t, project.GetName()+"/issues/4", fourth.GetName())
+	fourth := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Fourth"})
+	require.Equal(t, initiative.GetName()+"/issues/4", fourth.GetName())
 }
 
 func TestIssue_Create(t *testing.T) {
 	t.Parallel()
-	project := createProject(t)
-	creator := userOf(t, project.GetName(), "malon") + "/agents/7f3k"
+	initiative := createInitiative(t)
+	creator := userOf(t, initiative.GetName(), "malon") + "/agents/7f3k"
 
 	t.Run("StartsTodo", func(t *testing.T) {
 		t.Parallel()
-		issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fresh", Creator: creator})
+		issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Fresh", Creator: creator})
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
 		require.Equal(t, issue.GetName()+"/transitions/1", issue.GetLatestTransition())
 		require.EqualValues(t, 1, issue.GetTransitionCount())
@@ -73,18 +73,18 @@ func TestIssue_Create(t *testing.T) {
 	t.Run("IssueIDRejected", func(t *testing.T) {
 		t.Parallel()
 		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
-			Parent:  project.GetName(),
+			Parent:  initiative.GetName(),
 			IssueId: "42",
-			Issue:   &trackerpb.Issue{Title: "Chosen"},
+			Issue:   &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Chosen"},
 		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 
-	t.Run("UnknownProject", func(t *testing.T) {
+	t.Run("UnknownInitiative", func(t *testing.T) {
 		t.Parallel()
 		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
-			Parent: newOrganization() + "/projects/edp",
-			Issue:  &trackerpb.Issue{Title: "Orphan"},
+			Parent: newOrganization() + "/initiatives/edp",
+			Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Orphan"},
 		})
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
@@ -92,8 +92,8 @@ func TestIssue_Create(t *testing.T) {
 	t.Run("Replay", func(t *testing.T) {
 		t.Parallel()
 		request := &trackerservicepb.CreateIssueRequest{
-			Parent:    project.GetName(),
-			Issue:     &trackerpb.Issue{Title: "Retried"},
+			Parent:    initiative.GetName(),
+			Issue:     &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Retried"},
 			RequestId: uuid.MustNewV7().String(),
 		}
 		created, err := trackerServiceClient.CreateIssue(ctx, request)
@@ -107,7 +107,7 @@ func TestIssue_Create(t *testing.T) {
 	// State and assignee move only through their own methods.
 	t.Run("NotUpdatable", func(t *testing.T) {
 		t.Parallel()
-		issue := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Fixed"})
+		issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Fixed"})
 		for _, path := range []string{"state", "assignee"} {
 			_, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 				Issue:      &trackerpb.Issue{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_DONE, Assignee: creator},
@@ -121,16 +121,16 @@ func TestIssue_Create(t *testing.T) {
 // An issue with comments is deleted only with force; its history always goes with it.
 func TestIssue_Delete(t *testing.T) {
 	t.Parallel()
-	project := createProject(t)
-	quiet := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Quiet"})
+	initiative := createInitiative(t)
+	quiet := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Quiet"})
 	transition(t, quiet.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED)
 	_, err := trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: quiet.GetName()})
 	require.NoError(t, err)
 
-	discussed := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Discussed"})
+	discussed := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Discussed"})
 	_, err = trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 		Parent:  discussed.GetName(),
-		Comment: &trackerpb.Comment{Author: userOf(t, project.GetName(), "malon"), Body: "Hm"},
+		Comment: &trackerpb.Comment{Author: userOf(t, initiative.GetName(), "malon"), Body: "Hm"},
 	})
 	require.NoError(t, err)
 	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()})
@@ -147,18 +147,18 @@ func TestIssue_Delete(t *testing.T) {
 // What people ask the board: an agent fleet's work, the unassigned, a search by key.
 func TestIssue_Queries(t *testing.T) {
 	t.Parallel()
-	project := createProject(t)
-	malon := userOf(t, project.GetName(), "malon")
-	byAgent := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Retry Twilio 30005"})
-	byMalon := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Review the tracker"})
-	unassigned := createIssue(t, project.GetName(), &trackerpb.Issue{Title: "Burn-up chart"})
+	initiative := createInitiative(t)
+	malon := userOf(t, initiative.GetName(), "malon")
+	byAgent := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Retry Twilio 30005"})
+	byMalon := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Review the tracker"})
+	unassigned := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Burn-up chart"})
 	assign(t, byAgent.GetName(), malon+"/agents/7f3k")
 	assign(t, byMalon.GetName(), malon)
 	transition(t, byAgent.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
-	allProjects := organizationOf(project.GetName()) + "/projects/-"
+	allInitiatives := organizationOf(initiative.GetName()) + "/initiatives/-"
 
 	list := func(filter string) []string {
-		response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: allProjects, Filter: filter, OrderBy: "create_time"})
+		response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: allInitiatives, Filter: filter, OrderBy: "create_time"})
 		require.NoError(t, err)
 		var names []string
 		for _, issue := range response.GetIssues() {
@@ -172,18 +172,50 @@ func TestIssue_Queries(t *testing.T) {
 	require.Equal(t, []string{byMalon.GetName(), unassigned.GetName()}, list(`state = ISSUE_STATE_TODO`))
 	require.Equal(t, []string{byAgent.GetName()}, list(`state = ISSUE_STATE_IN_PROGRESS AND assignee = "`+malon+`/agents/*"`))
 
-	search, err := trackerServiceClient.SearchIssues(ctx, &trackerservicepb.SearchIssuesRequest{Parent: allProjects, Query: "edp 1"})
+	search, err := trackerServiceClient.SearchIssues(ctx, &trackerservicepb.SearchIssuesRequest{Parent: allInitiatives, Query: "edp 1"})
 	require.NoError(t, err)
 	require.NotEmpty(t, search.GetIssues())
 	require.Equal(t, byAgent.GetName(), search.GetIssues()[0].GetName())
 	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, search.GetIssues()[0].GetState())
 }
 
-// organizationOf returns the organization a project lives in.
-func organizationOf(project string) string {
-	projectRn := &trackerpb.ProjectRn{}
-	if err := projectRn.UnmarshalString(project); err != nil {
+// An issue's kind is required, filters, and moves: an idea becomes a task.
+func TestIssue_Kind(t *testing.T) {
+	t.Parallel()
+	initiative := createInitiative(t)
+	idea := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_IDEA, Title: "Board swimlanes"})
+	spike := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_SPIKE, Title: "Why is search slow"})
+	createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Broken key"})
+
+	for _, kind := range []trackerpb.IssueKind{trackerpb.IssueKind_ISSUE_KIND_UNSPECIFIED, trackerpb.IssueKind(42)} {
+		createIssueRequest := &trackerservicepb.CreateIssueRequest{
+			Parent: initiative.GetName(),
+			Issue:  &trackerpb.Issue{Kind: kind, Title: "Kindless"},
+		}
+		_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+		grpcrequire.Error(t, codes.InvalidArgument, err)
+	}
+
+	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: initiative.GetName(), Filter: "kind = ISSUE_KIND_SPIKE"}
+	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	require.NoError(t, err)
+	require.Len(t, listIssuesResponse.GetIssues(), 1)
+	require.Equal(t, spike.GetName(), listIssuesResponse.GetIssues()[0].GetName())
+
+	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+		Issue:      &trackerpb.Issue{Name: idea.GetName(), Kind: trackerpb.IssueKind_ISSUE_KIND_TASK},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"kind"}},
+	}
+	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	require.NoError(t, err)
+	require.Equal(t, trackerpb.IssueKind_ISSUE_KIND_TASK, updated.GetKind())
+}
+
+// organizationOf returns the organization an initiative lives in.
+func organizationOf(initiative string) string {
+	initiativeRn := &trackerpb.InitiativeRn{}
+	if err := initiativeRn.UnmarshalString(initiative); err != nil {
 		panic(err)
 	}
-	return "organizations/" + projectRn.Organization
+	return "organizations/" + initiativeRn.Organization
 }

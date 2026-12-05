@@ -21,31 +21,31 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TrackerService_CreateProject_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateProject"
-	TrackerService_GetProject_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/GetProject"
-	TrackerService_BatchGetProjects_FullMethodName  = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetProjects"
-	TrackerService_ListProjects_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/ListProjects"
-	TrackerService_UpdateProject_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateProject"
-	TrackerService_DeleteProject_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteProject"
-	TrackerService_CreateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue"
-	TrackerService_BatchCreateIssues_FullMethodName = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateIssues"
-	TrackerService_GetIssue_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/GetIssue"
-	TrackerService_BatchGetIssues_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetIssues"
-	TrackerService_ListIssues_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListIssues"
-	TrackerService_SearchIssues_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/SearchIssues"
-	TrackerService_UpdateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
-	TrackerService_TransitionIssue_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
-	TrackerService_AssignIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
-	TrackerService_DeleteIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
-	TrackerService_GetTransition_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
-	TrackerService_ListTransitions_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
-	TrackerService_GetAssignment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment"
-	TrackerService_ListAssignments_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments"
-	TrackerService_CreateComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment"
-	TrackerService_GetComment_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/GetComment"
-	TrackerService_ListComments_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
-	TrackerService_UpdateComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateComment"
-	TrackerService_DeleteComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment"
+	TrackerService_CreateInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative"
+	TrackerService_GetInitiative_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative"
+	TrackerService_BatchGetInitiatives_FullMethodName = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives"
+	TrackerService_ListInitiatives_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives"
+	TrackerService_UpdateInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative"
+	TrackerService_DeleteInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative"
+	TrackerService_CreateIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue"
+	TrackerService_BatchCreateIssues_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateIssues"
+	TrackerService_GetIssue_FullMethodName            = "/malonaz.tracker.tracker_service.v1.TrackerService/GetIssue"
+	TrackerService_BatchGetIssues_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetIssues"
+	TrackerService_ListIssues_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/ListIssues"
+	TrackerService_SearchIssues_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/SearchIssues"
+	TrackerService_UpdateIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
+	TrackerService_TransitionIssue_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
+	TrackerService_AssignIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
+	TrackerService_DeleteIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
+	TrackerService_GetTransition_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
+	TrackerService_ListTransitions_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
+	TrackerService_GetAssignment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment"
+	TrackerService_ListAssignments_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments"
+	TrackerService_CreateComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment"
+	TrackerService_GetComment_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/GetComment"
+	TrackerService_ListComments_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
+	TrackerService_UpdateComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateComment"
+	TrackerService_DeleteComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment"
 )
 
 // TrackerServiceClient is the client API for TrackerService service.
@@ -60,31 +60,31 @@ const (
 // sets (`creator`, `assignee`, `author`), naming a user or an agent working
 // for one. Deciding who may call what is the host's.
 type TrackerServiceClient interface {
-	// Creates a project under the key its `project_id` names.
+	// Creates an initiative under the key its `initiative_id` names.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateProject(ctx context.Context, in *CreateProjectRequest, opts ...grpc.CallOption) (*v1.Project, error)
-	// Gets a project.
+	CreateInitiative(ctx context.Context, in *CreateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
+	// Gets an initiative.
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetProject(ctx context.Context, in *GetProjectRequest, opts ...grpc.CallOption) (*v1.Project, error)
-	// Gets projects by name, all or none.
+	GetInitiative(ctx context.Context, in *GetInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
+	// Gets initiatives by name, all or none.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetProjects(ctx context.Context, in *BatchGetProjectsRequest, opts ...grpc.CallOption) (*BatchGetProjectsResponse, error)
-	// Lists an organization's projects.
+	BatchGetInitiatives(ctx context.Context, in *BatchGetInitiativesRequest, opts ...grpc.CallOption) (*BatchGetInitiativesResponse, error)
+	// Lists an organization's initiatives.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListProjects(ctx context.Context, in *ListProjectsRequest, opts ...grpc.CallOption) (*ListProjectsResponse, error)
-	// Updates a project.
+	ListInitiatives(ctx context.Context, in *ListInitiativesRequest, opts ...grpc.CallOption) (*ListInitiativesResponse, error)
+	// Updates an initiative.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateProject(ctx context.Context, in *UpdateProjectRequest, opts ...grpc.CallOption) (*v1.Project, error)
-	// Deletes a project; with `force`, its issues and their comments too.
+	UpdateInitiative(ctx context.Context, in *UpdateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
+	// Deletes an initiative; with `force`, its comments, its issues and theirs too.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteProject(ctx context.Context, in *DeleteProjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Files an issue under the project's next number, with its first
+	DeleteInitiative(ctx context.Context, in *DeleteInitiativeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Files an issue under the initiative's next number, with its first
 	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -102,7 +102,7 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(ctx context.Context, in *BatchGetIssuesRequest, opts ...grpc.CallOption) (*BatchGetIssuesResponse, error)
-	// Lists a project's issues, or every project's with `projects/-`.
+	// Lists an initiative's issues, or every initiative's with `initiatives/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(ctx context.Context, in *ListIssuesRequest, opts ...grpc.CallOption) (*ListIssuesResponse, error)
@@ -137,7 +137,7 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(ctx context.Context, in *GetTransitionRequest, opts ...grpc.CallOption) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `projects/-/issues/-`.
+	// `initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(ctx context.Context, in *ListTransitionsRequest, opts ...grpc.CallOption) (*ListTransitionsResponse, error)
@@ -146,11 +146,11 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(ctx context.Context, in *GetAssignmentRequest, opts ...grpc.CallOption) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `projects/-/issues/-`.
+	// `initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(ctx context.Context, in *ListAssignmentsRequest, opts ...grpc.CallOption) (*ListAssignmentsResponse, error)
-	// Comments on an issue.
+	// Comments on an issue, or on an initiative.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
@@ -158,7 +158,8 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Lists an issue's comments, or the team's feed with `projects/-/issues/-`.
+	// Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
+	// is the feed of every issue's comments, `initiatives/-` of every initiative's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
@@ -180,60 +181,60 @@ func NewTrackerServiceClient(cc grpc.ClientConnInterface) TrackerServiceClient {
 	return &trackerServiceClient{cc}
 }
 
-func (c *trackerServiceClient) CreateProject(ctx context.Context, in *CreateProjectRequest, opts ...grpc.CallOption) (*v1.Project, error) {
+func (c *trackerServiceClient) CreateInitiative(ctx context.Context, in *CreateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Project)
-	err := c.cc.Invoke(ctx, TrackerService_CreateProject_FullMethodName, in, out, cOpts...)
+	out := new(v1.Initiative)
+	err := c.cc.Invoke(ctx, TrackerService_CreateInitiative_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) GetProject(ctx context.Context, in *GetProjectRequest, opts ...grpc.CallOption) (*v1.Project, error) {
+func (c *trackerServiceClient) GetInitiative(ctx context.Context, in *GetInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Project)
-	err := c.cc.Invoke(ctx, TrackerService_GetProject_FullMethodName, in, out, cOpts...)
+	out := new(v1.Initiative)
+	err := c.cc.Invoke(ctx, TrackerService_GetInitiative_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) BatchGetProjects(ctx context.Context, in *BatchGetProjectsRequest, opts ...grpc.CallOption) (*BatchGetProjectsResponse, error) {
+func (c *trackerServiceClient) BatchGetInitiatives(ctx context.Context, in *BatchGetInitiativesRequest, opts ...grpc.CallOption) (*BatchGetInitiativesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchGetProjectsResponse)
-	err := c.cc.Invoke(ctx, TrackerService_BatchGetProjects_FullMethodName, in, out, cOpts...)
+	out := new(BatchGetInitiativesResponse)
+	err := c.cc.Invoke(ctx, TrackerService_BatchGetInitiatives_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) ListProjects(ctx context.Context, in *ListProjectsRequest, opts ...grpc.CallOption) (*ListProjectsResponse, error) {
+func (c *trackerServiceClient) ListInitiatives(ctx context.Context, in *ListInitiativesRequest, opts ...grpc.CallOption) (*ListInitiativesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListProjectsResponse)
-	err := c.cc.Invoke(ctx, TrackerService_ListProjects_FullMethodName, in, out, cOpts...)
+	out := new(ListInitiativesResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListInitiatives_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) UpdateProject(ctx context.Context, in *UpdateProjectRequest, opts ...grpc.CallOption) (*v1.Project, error) {
+func (c *trackerServiceClient) UpdateInitiative(ctx context.Context, in *UpdateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Project)
-	err := c.cc.Invoke(ctx, TrackerService_UpdateProject_FullMethodName, in, out, cOpts...)
+	out := new(v1.Initiative)
+	err := c.cc.Invoke(ctx, TrackerService_UpdateInitiative_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) DeleteProject(ctx context.Context, in *DeleteProjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *trackerServiceClient) DeleteInitiative(ctx context.Context, in *DeleteInitiativeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, TrackerService_DeleteProject_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, TrackerService_DeleteInitiative_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -442,31 +443,31 @@ func (c *trackerServiceClient) DeleteComment(ctx context.Context, in *DeleteComm
 // sets (`creator`, `assignee`, `author`), naming a user or an agent working
 // for one. Deciding who may call what is the host's.
 type TrackerServiceServer interface {
-	// Creates a project under the key its `project_id` names.
+	// Creates an initiative under the key its `initiative_id` names.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateProject(context.Context, *CreateProjectRequest) (*v1.Project, error)
-	// Gets a project.
+	CreateInitiative(context.Context, *CreateInitiativeRequest) (*v1.Initiative, error)
+	// Gets an initiative.
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetProject(context.Context, *GetProjectRequest) (*v1.Project, error)
-	// Gets projects by name, all or none.
+	GetInitiative(context.Context, *GetInitiativeRequest) (*v1.Initiative, error)
+	// Gets initiatives by name, all or none.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetProjects(context.Context, *BatchGetProjectsRequest) (*BatchGetProjectsResponse, error)
-	// Lists an organization's projects.
+	BatchGetInitiatives(context.Context, *BatchGetInitiativesRequest) (*BatchGetInitiativesResponse, error)
+	// Lists an organization's initiatives.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListProjects(context.Context, *ListProjectsRequest) (*ListProjectsResponse, error)
-	// Updates a project.
+	ListInitiatives(context.Context, *ListInitiativesRequest) (*ListInitiativesResponse, error)
+	// Updates an initiative.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateProject(context.Context, *UpdateProjectRequest) (*v1.Project, error)
-	// Deletes a project; with `force`, its issues and their comments too.
+	UpdateInitiative(context.Context, *UpdateInitiativeRequest) (*v1.Initiative, error)
+	// Deletes an initiative; with `force`, its comments, its issues and theirs too.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteProject(context.Context, *DeleteProjectRequest) (*emptypb.Empty, error)
-	// Files an issue under the project's next number, with its first
+	DeleteInitiative(context.Context, *DeleteInitiativeRequest) (*emptypb.Empty, error)
+	// Files an issue under the initiative's next number, with its first
 	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -484,7 +485,7 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(context.Context, *BatchGetIssuesRequest) (*BatchGetIssuesResponse, error)
-	// Lists a project's issues, or every project's with `projects/-`.
+	// Lists an initiative's issues, or every initiative's with `initiatives/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(context.Context, *ListIssuesRequest) (*ListIssuesResponse, error)
@@ -519,7 +520,7 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(context.Context, *GetTransitionRequest) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `projects/-/issues/-`.
+	// `initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(context.Context, *ListTransitionsRequest) (*ListTransitionsResponse, error)
@@ -528,11 +529,11 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(context.Context, *GetAssignmentRequest) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `projects/-/issues/-`.
+	// `initiatives/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(context.Context, *ListAssignmentsRequest) (*ListAssignmentsResponse, error)
-	// Comments on an issue.
+	// Comments on an issue, or on an initiative.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error)
@@ -540,7 +541,8 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(context.Context, *GetCommentRequest) (*v1.Comment, error)
-	// Lists an issue's comments, or the team's feed with `projects/-/issues/-`.
+	// Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
+	// is the feed of every issue's comments, `initiatives/-` of every initiative's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
@@ -561,23 +563,23 @@ type TrackerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTrackerServiceServer struct{}
 
-func (UnimplementedTrackerServiceServer) CreateProject(context.Context, *CreateProjectRequest) (*v1.Project, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateProject not implemented")
+func (UnimplementedTrackerServiceServer) CreateInitiative(context.Context, *CreateInitiativeRequest) (*v1.Initiative, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateInitiative not implemented")
 }
-func (UnimplementedTrackerServiceServer) GetProject(context.Context, *GetProjectRequest) (*v1.Project, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetProject not implemented")
+func (UnimplementedTrackerServiceServer) GetInitiative(context.Context, *GetInitiativeRequest) (*v1.Initiative, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetInitiative not implemented")
 }
-func (UnimplementedTrackerServiceServer) BatchGetProjects(context.Context, *BatchGetProjectsRequest) (*BatchGetProjectsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchGetProjects not implemented")
+func (UnimplementedTrackerServiceServer) BatchGetInitiatives(context.Context, *BatchGetInitiativesRequest) (*BatchGetInitiativesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetInitiatives not implemented")
 }
-func (UnimplementedTrackerServiceServer) ListProjects(context.Context, *ListProjectsRequest) (*ListProjectsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListProjects not implemented")
+func (UnimplementedTrackerServiceServer) ListInitiatives(context.Context, *ListInitiativesRequest) (*ListInitiativesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListInitiatives not implemented")
 }
-func (UnimplementedTrackerServiceServer) UpdateProject(context.Context, *UpdateProjectRequest) (*v1.Project, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateProject not implemented")
+func (UnimplementedTrackerServiceServer) UpdateInitiative(context.Context, *UpdateInitiativeRequest) (*v1.Initiative, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateInitiative not implemented")
 }
-func (UnimplementedTrackerServiceServer) DeleteProject(context.Context, *DeleteProjectRequest) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteProject not implemented")
+func (UnimplementedTrackerServiceServer) DeleteInitiative(context.Context, *DeleteInitiativeRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteInitiative not implemented")
 }
 func (UnimplementedTrackerServiceServer) CreateIssue(context.Context, *CreateIssueRequest) (*v1.Issue, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateIssue not implemented")
@@ -656,110 +658,110 @@ func RegisterTrackerServiceServer(s grpc.ServiceRegistrar, srv TrackerServiceSer
 	s.RegisterService(&TrackerService_ServiceDesc, srv)
 }
 
-func _TrackerService_CreateProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateProjectRequest)
+func _TrackerService_CreateInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateInitiativeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).CreateProject(ctx, in)
+		return srv.(TrackerServiceServer).CreateInitiative(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_CreateProject_FullMethodName,
+		FullMethod: TrackerService_CreateInitiative_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).CreateProject(ctx, req.(*CreateProjectRequest))
+		return srv.(TrackerServiceServer).CreateInitiative(ctx, req.(*CreateInitiativeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_GetProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetProjectRequest)
+func _TrackerService_GetInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInitiativeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).GetProject(ctx, in)
+		return srv.(TrackerServiceServer).GetInitiative(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_GetProject_FullMethodName,
+		FullMethod: TrackerService_GetInitiative_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).GetProject(ctx, req.(*GetProjectRequest))
+		return srv.(TrackerServiceServer).GetInitiative(ctx, req.(*GetInitiativeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_BatchGetProjects_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchGetProjectsRequest)
+func _TrackerService_BatchGetInitiatives_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetInitiativesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).BatchGetProjects(ctx, in)
+		return srv.(TrackerServiceServer).BatchGetInitiatives(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_BatchGetProjects_FullMethodName,
+		FullMethod: TrackerService_BatchGetInitiatives_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).BatchGetProjects(ctx, req.(*BatchGetProjectsRequest))
+		return srv.(TrackerServiceServer).BatchGetInitiatives(ctx, req.(*BatchGetInitiativesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_ListProjects_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListProjectsRequest)
+func _TrackerService_ListInitiatives_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListInitiativesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).ListProjects(ctx, in)
+		return srv.(TrackerServiceServer).ListInitiatives(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_ListProjects_FullMethodName,
+		FullMethod: TrackerService_ListInitiatives_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).ListProjects(ctx, req.(*ListProjectsRequest))
+		return srv.(TrackerServiceServer).ListInitiatives(ctx, req.(*ListInitiativesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_UpdateProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateProjectRequest)
+func _TrackerService_UpdateInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateInitiativeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).UpdateProject(ctx, in)
+		return srv.(TrackerServiceServer).UpdateInitiative(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_UpdateProject_FullMethodName,
+		FullMethod: TrackerService_UpdateInitiative_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).UpdateProject(ctx, req.(*UpdateProjectRequest))
+		return srv.(TrackerServiceServer).UpdateInitiative(ctx, req.(*UpdateInitiativeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_DeleteProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteProjectRequest)
+func _TrackerService_DeleteInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteInitiativeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).DeleteProject(ctx, in)
+		return srv.(TrackerServiceServer).DeleteInitiative(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_DeleteProject_FullMethodName,
+		FullMethod: TrackerService_DeleteInitiative_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).DeleteProject(ctx, req.(*DeleteProjectRequest))
+		return srv.(TrackerServiceServer).DeleteInitiative(ctx, req.(*DeleteInitiativeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1114,28 +1116,28 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*TrackerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateProject",
-			Handler:    _TrackerService_CreateProject_Handler,
+			MethodName: "CreateInitiative",
+			Handler:    _TrackerService_CreateInitiative_Handler,
 		},
 		{
-			MethodName: "GetProject",
-			Handler:    _TrackerService_GetProject_Handler,
+			MethodName: "GetInitiative",
+			Handler:    _TrackerService_GetInitiative_Handler,
 		},
 		{
-			MethodName: "BatchGetProjects",
-			Handler:    _TrackerService_BatchGetProjects_Handler,
+			MethodName: "BatchGetInitiatives",
+			Handler:    _TrackerService_BatchGetInitiatives_Handler,
 		},
 		{
-			MethodName: "ListProjects",
-			Handler:    _TrackerService_ListProjects_Handler,
+			MethodName: "ListInitiatives",
+			Handler:    _TrackerService_ListInitiatives_Handler,
 		},
 		{
-			MethodName: "UpdateProject",
-			Handler:    _TrackerService_UpdateProject_Handler,
+			MethodName: "UpdateInitiative",
+			Handler:    _TrackerService_UpdateInitiative_Handler,
 		},
 		{
-			MethodName: "DeleteProject",
-			Handler:    _TrackerService_DeleteProject_Handler,
+			MethodName: "DeleteInitiative",
+			Handler:    _TrackerService_DeleteInitiative_Handler,
 		},
 		{
 			MethodName: "CreateIssue",

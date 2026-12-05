@@ -74,7 +74,7 @@ type GetTransitionRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the transition to retrieve.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
 	Name string
 }
 
@@ -181,9 +181,9 @@ func (x *ListTransitionsRequest) SetPageToken(v string) {
 type ListTransitionsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to list transitions of. `-` lists across issues and projects:
-	// `organizations/{organization}/projects/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// The issue to list transitions of. `-` lists across issues and initiatives:
+	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
 	Parent string
 	// @autogen.
 	Filter string

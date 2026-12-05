@@ -133,8 +133,9 @@ func (x *CreateCommentRequest) ClearComment() {
 type CreateCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to comment on.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// The issue or the initiative to comment on.
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}
 	Parent string
 	// The ID to use for the comment, which becomes the final component of its
 	// name. Generated when empty.
@@ -208,7 +209,8 @@ type GetCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment to retrieve.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
 	Name string
 }
 
@@ -315,9 +317,11 @@ func (x *ListCommentsRequest) SetPageToken(v string) {
 type ListCommentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to list comments of. `-` lists across issues and projects:
-	// `organizations/{organization}/projects/-/issues/-` is the team's feed.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}
+	// The issue or the initiative to list comments of: an initiative's are its
+	// own, not its issues'. `-` lists across them:
+	// `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/initiatives/{initiative}
 	Parent string
 	// @autogen.
 	Filter string
@@ -585,7 +589,8 @@ type DeleteCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment to delete.
-	// Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
 	Name string
 	// If true, and the comment is not found, the request succeeds and does nothing.
 	AllowMissing bool
@@ -607,10 +612,9 @@ var File_malonaz_tracker_tracker_service_v1_comment_proto protoreflect.FileDescr
 
 const file_malonaz_tracker_tracker_service_v1_comment_proto_rawDesc = "" +
 	"\n" +
-	"0malonaz/tracker/tracker_service/v1/comment.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a malonaz/tracker/v1/comment.proto\"\xad\x02\n" +
-	"\x14CreateCommentRequest\x12?\n" +
-	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x06parent\x12D\n" +
+	"0malonaz/tracker/tracker_service/v1/comment.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a malonaz/tracker/v1/comment.proto\"\xaf\x02\n" +
+	"\x14CreateCommentRequest\x12A\n" +
+	"\x06parent\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\x12\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01R\x06parent\x12D\n" +
 	"\n" +
 	"comment_id\x18\x02 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\tcommentId\x12=\n" +
 	"\acomment\x18\x03 \x01(\v2\x1b.malonaz.tracker.v1.CommentB\x06\xbaH\x03\xc8\x01\x01R\acomment\x12*\n" +
@@ -619,10 +623,9 @@ const file_malonaz_tracker_tracker_service_v1_comment_proto_rawDesc = "" +
 	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"R\n" +
 	"\x11GetCommentRequest\x12=\n" +
 	"\x04name\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\n" +
-	"\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01R\x04name\"\x8b\x02\n" +
-	"\x13ListCommentsRequest\x12?\n" +
-	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
+	"\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01R\x04name\"\x8d\x02\n" +
+	"\x13ListCommentsRequest\x12A\n" +
+	"\x06parent\x18\x01 \x01(\tB)\xe0A\x02\xfaA\x1d\x12\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
 	"\x06filter\x18\x02 \x01(\tR\x06filter\x12\x19\n" +
 	"\border_by\x18\x03 \x01(\tR\aorderBy\x12'\n" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +

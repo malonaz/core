@@ -12,14 +12,16 @@ import "malonaz/codegen/nats/v1/nats.proto";
 
 option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 
-// A Comment is an entry in an issue's log: an agent reporting progress, asking
-// a question or recording a decision, or a person answering. Comments are
-// listed oldest first by default, and across issues
-// (`organizations/{organization}/projects/-/issues/-`) they are the team's feed.
+// A Comment is an entry in an issue's log (an agent reporting progress, asking
+// a question or recording a decision, or a person answering) or in an
+// initiative's discussion (its status and decisions). Comments are listed
+// oldest first by default, and across issues
+// (`organizations/{organization}/initiatives/-/issues/-`) they are the team's feed.
 message Comment {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Comment"
-    pattern: "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}"
+    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}"
+    pattern: "organizations/{organization}/initiatives/{initiative}/comments/{comment}"
     singular: "comment"
     plural: "comments"
   };
@@ -28,8 +30,7 @@ message Comment {
     outbox: true
     resource_segments: [
       "organization",
-      "project",
-      "issue"
+      "initiative"
     ]
     created: {subject: "created"}
     updated: {subject: "updated"}
@@ -39,7 +40,8 @@ message Comment {
   option (malonaz.codegen.aip.v1.uuid_namespace) = "59086951-7a15-4857-87a4-7e47e056e55d";
 
   // The resource name of the comment.
-  // Format: organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // The creation timestamp of the comment.
@@ -91,6 +93,7 @@ message Comment {
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string author = 7 [
     (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
 

@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Project, Issue, Comment, and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-project sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
+description: 'malonaz/tracker: Initiative (owned by a person), Issue (with a kind), Comment (on an issue or an initiative), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-initiative sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -17,26 +17,38 @@ sat's binary.
 
 ## Model
 
-- `organizations/{organization}/projects/{project}/issues/{issue}` with three children: `comments`,
+- `organizations/{organization}/initiatives/{initiative}/issues/{issue}` with three children: `comments`,
   `transitions` and `assignments`. Users and agents are referenced, never parents: a resource with two
   parent patterns (org | user) could have no descendants in codegen.
-- **The project id is its key** (`edp`, `^[a-z][a-z0-9]{1,9}$`), **the issue id its number**: EDP-42 is
-  `…/projects/edp/issues/42`. Search's `id` field plus the Project ancestor make `edp 42` find it.
+- **An Initiative is a deliverable** (not a team, and not onikisu's homeowner Project, hence the name), with a
+  required `owner`: a user, never an agent, updatable. Its id is its key, the issue id its number: TRACKER-42 is
+  `…/initiatives/tracker/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63).
+  Search's `id` field plus the Initiative ancestor make `tracker 42` find it. Moving an issue to another
+  initiative would renumber it: there is no move.
+- **Comment has two patterns**: `…/initiatives/{i}/comments/{c}` (the initiative's discussion) and
+  `…/initiatives/{i}/issues/{issue}/comments/{c}` (an issue's log), one table with a nullable `issue_id`.
+  `Initiative.comment_count` counts its own alone (`lores/aip/codegen/overview`, multi-pattern); ListComments on
+  an initiative lists its own, on `initiatives/-/issues/-` every issue's. Events are subjected on organization and
+  initiative only, the segments every pattern shares.
+- **`Issue.kind`** (`IDEA`, `TASK`, `SPIKE`, `BUG`) is a required enum, not a label: agents pick it from their tool
+  schema and the server refuses anything else. Updatable (an idea becomes a task); a new kind is a core change on
+  purpose. No state rules are tied to it yet.
 - **State and assignee are not stored on the issue.** They are query joins on its latest
   `Transition` / `Assignment` (`latest_transition` → `state`, `transition_time`; `latest_assignment` →
   `assignee`), plus `transition_count`, `assignment_count` and `start_time` (MIN of the IN_PROGRESS
   transitions). The children are numbered 1, 2, 3… per issue, immutable, never deleted alone: they are
-  the issue's history, and across `projects/-/issues/-` the organization's. Each carries an `actor`.
+  the issue's history, and across `initiatives/-/issues/-` the organization's. Each carries an `actor`.
 - `assignee`, `creator`, `author`, `actor` take a user or an agent name
   (`organizations/{o}/users/{u}[/agents/{a}]`, pattern-validated, no resource_reference since two
-  types). An agent's name extends its user's, so `assignee = "…/users/malon/*"` is malon's fleet.
+  types). `creator`, `actor` and `author` may be left empty for the host to fill from the session (onikisu
+  does). An agent's name extends its user's, so `assignee = "…/users/malon/*"` is malon's fleet.
 - No tags, cycles, priorities or views: `labels` to filter by, `annotations` for data (PR, branch, chat).
   `state` is a typed field, not a label, because clients act on it; labels are taxonomy.
 - Deletes are hard; CANCELED is how work is dropped.
 
 ## The hand-written parts (everything else is generated)
 
-- **Numbering**: `tracker.project.issue_sequence`, a column outside the proto, bumped by
+- **Numbering**: `tracker.initiative.issue_sequence`, a column outside the proto, bumped by
   `store.ReserveIssueNumbers` (`UPDATE … RETURNING`). Never decremented, so a deleted issue's number is not
   reused; a replayed or failed create burns one (gaps, never reuse). `validate_only` peeks.
   `CreateIssueRequest.issue_id` is rejected by CEL and set by the service before delegating.

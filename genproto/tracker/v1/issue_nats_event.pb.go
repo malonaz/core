@@ -41,7 +41,7 @@ func (s *IssueStream) Get() *nats.Stream {
 type IssueCreatedSubject struct {
 	stream        *IssueStream
 	_organization *string
-	_project      *string
+	_initiative   *string
 }
 
 func (s *IssueCreatedSubject) WithOrganization(v string) *IssueCreatedSubject {
@@ -49,8 +49,8 @@ func (s *IssueCreatedSubject) WithOrganization(v string) *IssueCreatedSubject {
 	return s
 }
 
-func (s *IssueCreatedSubject) WithProject(v string) *IssueCreatedSubject {
-	s._project = &v
+func (s *IssueCreatedSubject) WithInitiative(v string) *IssueCreatedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -81,12 +81,12 @@ func (s *IssueCreatedSubject) Publish(ctx context.Context, publisher nats.Publis
 }
 
 func (s *IssueCreatedSubject) set(resource *Issue) error {
-	var organizationID, projectID, issueID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}", &organizationID, &projectID, &issueID); err != nil {
+	var organizationID, initiativeID, issueID string
+	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationID, &initiativeID, &issueID); err != nil {
 		return fmt.Errorf("parsing resource name: %v", err)
 	}
 	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
+	s.WithInitiative(initiativeID)
 	return nil
 }
 
@@ -94,8 +94,8 @@ func (s *IssueCreatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -105,8 +105,8 @@ func (s *IssueCreatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),
@@ -130,7 +130,7 @@ func (s *IssueStream) GetCreatedSubject() *IssueCreatedSubject {
 type IssueUpdatedSubject struct {
 	stream        *IssueStream
 	_organization *string
-	_project      *string
+	_initiative   *string
 }
 
 func (s *IssueUpdatedSubject) WithOrganization(v string) *IssueUpdatedSubject {
@@ -138,8 +138,8 @@ func (s *IssueUpdatedSubject) WithOrganization(v string) *IssueUpdatedSubject {
 	return s
 }
 
-func (s *IssueUpdatedSubject) WithProject(v string) *IssueUpdatedSubject {
-	s._project = &v
+func (s *IssueUpdatedSubject) WithInitiative(v string) *IssueUpdatedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -170,12 +170,12 @@ func (s *IssueUpdatedSubject) Publish(ctx context.Context, publisher nats.Publis
 }
 
 func (s *IssueUpdatedSubject) set(resource *Issue) error {
-	var organizationID, projectID, issueID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}", &organizationID, &projectID, &issueID); err != nil {
+	var organizationID, initiativeID, issueID string
+	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationID, &initiativeID, &issueID); err != nil {
 		return fmt.Errorf("parsing resource name: %v", err)
 	}
 	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
+	s.WithInitiative(initiativeID)
 	return nil
 }
 
@@ -183,8 +183,8 @@ func (s *IssueUpdatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -194,8 +194,8 @@ func (s *IssueUpdatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),
@@ -219,7 +219,7 @@ func (s *IssueStream) GetUpdatedSubject() *IssueUpdatedSubject {
 type IssueDeletedSubject struct {
 	stream        *IssueStream
 	_organization *string
-	_project      *string
+	_initiative   *string
 }
 
 func (s *IssueDeletedSubject) WithOrganization(v string) *IssueDeletedSubject {
@@ -227,8 +227,8 @@ func (s *IssueDeletedSubject) WithOrganization(v string) *IssueDeletedSubject {
 	return s
 }
 
-func (s *IssueDeletedSubject) WithProject(v string) *IssueDeletedSubject {
-	s._project = &v
+func (s *IssueDeletedSubject) WithInitiative(v string) *IssueDeletedSubject {
+	s._initiative = &v
 	return s
 }
 
@@ -259,12 +259,12 @@ func (s *IssueDeletedSubject) Publish(ctx context.Context, publisher nats.Publis
 }
 
 func (s *IssueDeletedSubject) set(resource *Issue) error {
-	var organizationID, projectID, issueID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/projects/{project}/issues/{issue}", &organizationID, &projectID, &issueID); err != nil {
+	var organizationID, initiativeID, issueID string
+	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationID, &initiativeID, &issueID); err != nil {
 		return fmt.Errorf("parsing resource name: %v", err)
 	}
 	s.WithOrganization(organizationID)
-	s.WithProject(projectID)
+	s.WithInitiative(initiativeID)
 	return nil
 }
 
@@ -272,8 +272,8 @@ func (s *IssueDeletedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._project != nil && *s._project == "" {
-		return nil, fmt.Errorf("project must not be empty")
+	if s._initiative != nil && *s._initiative == "" {
+		return nil, fmt.Errorf("initiative must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -283,8 +283,8 @@ func (s *IssueDeletedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._project != nil {
-				return *s._project
+			if s._initiative != nil {
+				return *s._initiative
 			}
 			return "*"
 		}(),

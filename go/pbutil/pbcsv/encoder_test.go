@@ -25,7 +25,7 @@ func TestEncoder(t *testing.T) {
 		"shelf_number", "featured",
 		"latest_draft_book", "extra.note", "extra.rank", "total_page_count", "book_count",
 		"total_price", "last_book_create_time", "opened_date", "inventory_time",
-		"uninventoried_book_count", "oldest_uninventoried_book",
+		"uninventoried_book_count", "oldest_uninventoried_book", "note_count",
 	}, encoder.Header())
 
 	t.Run("set", func(t *testing.T) {
@@ -58,7 +58,7 @@ func TestEncoder(t *testing.T) {
 			"", "0", "", "", "SHELF_GENRE_UNSPECIFIED", "0", "false",
 			"", "", "", "0", "0",
 			"12.50", "", "2026-03-04", "",
-			"0", "",
+			"0", "", "0",
 		}, record)
 	})
 
@@ -71,7 +71,7 @@ func TestEncoder(t *testing.T) {
 			"", "0", "", "", "SHELF_GENRE_UNSPECIFIED", "0", "false",
 			"", "", "", "0", "0",
 			"", "", "", "",
-			"0", "",
+			"0", "", "0",
 		}, record)
 	})
 }

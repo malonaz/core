@@ -30,7 +30,7 @@ from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1
 from malonaz.tracker.v1 import comment_pb2 as malonaz_dot_tracker_dot_v1_dot_comment__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0malonaz/tracker/tracker_service/v1/comment.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a malonaz/tracker/v1/comment.proto\"\xf8\x01\n\x14\x43reateCommentRequest\x12\x37\n\x06parent\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01\x12\x39\n\ncomment_id\x18\x02 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x34\n\x07\x63omment\x18\x03 \x01(\x0b\x32\x1b.malonaz.tracker.v1.CommentB\x06\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"L\n\x11GetCommentRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\"\xdd\x01\n\x13ListCommentsRequest\x12\x37\n\x06parent\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:8\x82\xf3-\x02\x08\x64\x8a\xf3-\'\n\x0b\x63reate_time\n\x0bupdate_time\x12\x0b\x63reate_time\x92\xf3-\x03\n\x01*\"^\n\x14ListCommentsResponse\x12-\n\x08\x63omments\x18\x01 \x03(\x0b\x32\x1b.malonaz.tracker.v1.Comment\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\xf5\x01\n\x14UpdateCommentRequest\x12\x34\n\x07\x63omment\x18\x01 \x01(\x0b\x32\x1b.malonaz.tracker.v1.CommentB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:n\xbaHK\x1aI\n\x15\x63omment.name_required\x12\x18\x63omment.name must be set\x1a\x16has(this.comment.name)\xea\x9c\xc1\x03\x1b\n\x04\x62ody\n\x06labels\n\x0b\x61nnotations\"t\n\x14\x44\x65leteCommentRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\tB=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n0malonaz/tracker/tracker_service/v1/comment.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a malonaz/tracker/v1/comment.proto\"\xfa\x01\n\x14\x43reateCommentRequest\x12\x39\n\x06parent\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\x12\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\x12\x39\n\ncomment_id\x18\x02 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x34\n\x07\x63omment\x18\x03 \x01(\x0b\x32\x1b.malonaz.tracker.v1.CommentB\x06\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"L\n\x11GetCommentRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\"\xdf\x01\n\x13ListCommentsRequest\x12\x39\n\x06parent\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\x12\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:8\x82\xf3-\x02\x08\x64\x8a\xf3-\'\n\x0b\x63reate_time\n\x0bupdate_time\x12\x0b\x63reate_time\x92\xf3-\x03\n\x01*\"^\n\x14ListCommentsResponse\x12-\n\x08\x63omments\x18\x01 \x03(\x0b\x32\x1b.malonaz.tracker.v1.Comment\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\xf5\x01\n\x14UpdateCommentRequest\x12\x34\n\x07\x63omment\x18\x01 \x01(\x0b\x32\x1b.malonaz.tracker.v1.CommentB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:n\xbaHK\x1aI\n\x15\x63omment.name_required\x12\x18\x63omment.name must be set\x1a\x16has(this.comment.name)\xea\x9c\xc1\x03\x1b\n\x04\x62ody\n\x06labels\n\x0b\x61nnotations\"t\n\x14\x44\x65leteCommentRequest\x12\x37\n\x04name\x18\x01 \x01(\tB)\xe0\x41\x02\xfa\x41\x1d\n\x1btracker.malonaz.com/Comment\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\tB=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,7 +39,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1'
   _globals['_CREATECOMMENTREQUEST'].fields_by_name['parent']._loaded_options = None
-  _globals['_CREATECOMMENTREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\033\n\031tracker.malonaz.com/Issue\272H\003\310\001\001'
+  _globals['_CREATECOMMENTREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\035\022\033tracker.malonaz.com/Comment\272H\003\310\001\001'
   _globals['_CREATECOMMENTREQUEST'].fields_by_name['comment_id']._loaded_options = None
   _globals['_CREATECOMMENTREQUEST'].fields_by_name['comment_id']._serialized_options = b'\272H\"r\035\020\001\030?2\027^[a-z0-9](-?[a-z0-9])*$\330\001\001'
   _globals['_CREATECOMMENTREQUEST'].fields_by_name['comment']._loaded_options = None
@@ -49,7 +49,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GETCOMMENTREQUEST'].fields_by_name['name']._loaded_options = None
   _globals['_GETCOMMENTREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\035\n\033tracker.malonaz.com/Comment\272H\003\310\001\001'
   _globals['_LISTCOMMENTSREQUEST'].fields_by_name['parent']._loaded_options = None
-  _globals['_LISTCOMMENTSREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\033\n\031tracker.malonaz.com/Issue\272H\003\310\001\001'
+  _globals['_LISTCOMMENTSREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\035\022\033tracker.malonaz.com/Comment\272H\003\310\001\001'
   _globals['_LISTCOMMENTSREQUEST'].fields_by_name['page_size']._loaded_options = None
   _globals['_LISTCOMMENTSREQUEST'].fields_by_name['page_size']._serialized_options = b'\272H\007\032\005\030\350\007(\000'
   _globals['_LISTCOMMENTSREQUEST']._loaded_options = None
@@ -63,15 +63,15 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_DELETECOMMENTREQUEST'].fields_by_name['name']._loaded_options = None
   _globals['_DELETECOMMENTREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\035\n\033tracker.malonaz.com/Comment\272H\003\310\001\001'
   _globals['_CREATECOMMENTREQUEST']._serialized_start=280
-  _globals['_CREATECOMMENTREQUEST']._serialized_end=528
-  _globals['_GETCOMMENTREQUEST']._serialized_start=530
-  _globals['_GETCOMMENTREQUEST']._serialized_end=606
-  _globals['_LISTCOMMENTSREQUEST']._serialized_start=609
-  _globals['_LISTCOMMENTSREQUEST']._serialized_end=830
-  _globals['_LISTCOMMENTSRESPONSE']._serialized_start=832
-  _globals['_LISTCOMMENTSRESPONSE']._serialized_end=926
-  _globals['_UPDATECOMMENTREQUEST']._serialized_start=929
-  _globals['_UPDATECOMMENTREQUEST']._serialized_end=1174
-  _globals['_DELETECOMMENTREQUEST']._serialized_start=1176
-  _globals['_DELETECOMMENTREQUEST']._serialized_end=1292
+  _globals['_CREATECOMMENTREQUEST']._serialized_end=530
+  _globals['_GETCOMMENTREQUEST']._serialized_start=532
+  _globals['_GETCOMMENTREQUEST']._serialized_end=608
+  _globals['_LISTCOMMENTSREQUEST']._serialized_start=611
+  _globals['_LISTCOMMENTSREQUEST']._serialized_end=834
+  _globals['_LISTCOMMENTSRESPONSE']._serialized_start=836
+  _globals['_LISTCOMMENTSRESPONSE']._serialized_end=930
+  _globals['_UPDATECOMMENTREQUEST']._serialized_start=933
+  _globals['_UPDATECOMMENTREQUEST']._serialized_end=1178
+  _globals['_DELETECOMMENTREQUEST']._serialized_start=1180
+  _globals['_DELETECOMMENTREQUEST']._serialized_end=1296
 # @@protoc_insertion_point(module_scope)

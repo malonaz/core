@@ -51,7 +51,7 @@ type AssignmentWithRequestID struct {
 
 var (
 	AssignmentWithRequestIDPostgresColumns = postgres.GetDBColumns(AssignmentWithRequestID{})
-	assignmentInsertPostgresQuery          = `INSERT INTO tracker.assignment %s VALUES %s ON CONFLICT(organization_id, project_id, issue_id, assignment_id) DO UPDATE SET assignment_id = EXCLUDED.assignment_id`
+	assignmentInsertPostgresQuery          = `INSERT INTO tracker.assignment %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id, assignment_id) DO UPDATE SET assignment_id = EXCLUDED.assignment_id`
 	assignmentInsertReturningClause        = ` RETURNING ` + strings.Join(AssignmentWithRequestIDPostgresColumns, ",")
 	assignmentGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(AssignmentWithRequestIDPostgresColumns, "assignment") + " FROM tracker.assignment" + ` WHERE assignment.request_id = ANY($1)`
 )
@@ -158,12 +158,12 @@ func (s *Store) UpdateAssignment(ctx context.Context, _assignment *model.Assignm
 
 	query := strings.Replace(updateAssignmentPostgresQuery, "#update_clause#", updateClause, 1)
 	numUpdateParams := len(updateParams)
-	whereClause := fmt.Sprintf("organization_id = $%d AND project_id = $%d AND issue_id = $%d AND assignment_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3, numUpdateParams+4)
+	whereClause := fmt.Sprintf("organization_id = $%d AND initiative_id = $%d AND issue_id = $%d AND assignment_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3, numUpdateParams+4)
 	query = strings.Replace(query, "#where_clause#", whereClause, 1)
 
 	params := append(updateParams,
 		_assignment.OrganizationID,
-		_assignment.ProjectID,
+		_assignment.InitiativeID,
 		_assignment.IssueID,
 		_assignment.AssignmentID,
 	)
@@ -196,12 +196,12 @@ func (s *Store) UpdateAssignment(ctx context.Context, _assignment *model.Assignm
 	return result, nil
 }
 
-var deleteAssignmentPostgresQuery = `DELETE FROM tracker.assignment WHERE organization_id = $1 AND project_id = $2 AND issue_id = $3 AND assignment_id = $4 RETURNING ` +
+var deleteAssignmentPostgresQuery = `DELETE FROM tracker.assignment WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3 AND assignment_id = $4 RETURNING ` +
 	strings.Join(AssignmentPostgresColumns, ",")
 
-func (s *Store) DeleteAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error) {
+func (s *Store) DeleteAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error) {
 	query := deleteAssignmentPostgresQuery
-	params := []any{organizationId, projectId, issueId, assignmentId}
+	params := []any{organizationId, initiativeId, issueId, assignmentId}
 	var deleted *model.Assignment
 	transactionFN := func(tx postgres.Tx) error {
 		deleted = nil
@@ -231,9 +231,9 @@ func (s *Store) DeleteAssignment(ctx context.Context, organizationId, projectId,
 	return deleted, nil
 }
 
-func (s *Store) GetAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string) (*model.Assignment, error) {
-	query := "SELECT " + postgres.QualifyColumns(AssignmentPostgresColumns, "assignment") + " FROM tracker.assignment" + ` WHERE assignment.organization_id = $1 AND assignment.project_id = $2 AND assignment.issue_id = $3 AND assignment.assignment_id = $4`
-	rows, err := s.client.Query(ctx, query, organizationId, projectId, issueId, assignmentId)
+func (s *Store) GetAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string) (*model.Assignment, error) {
+	query := "SELECT " + postgres.QualifyColumns(AssignmentPostgresColumns, "assignment") + " FROM tracker.assignment" + ` WHERE assignment.organization_id = $1 AND assignment.initiative_id = $2 AND assignment.issue_id = $3 AND assignment.assignment_id = $4`
+	rows, err := s.client.Query(ctx, query, organizationId, initiativeId, issueId, assignmentId)
 	if err != nil {
 		return nil, fmt.Errorf("getting assignment: %w", err)
 	}
@@ -247,9 +247,9 @@ func (s *Store) GetAssignment(ctx context.Context, organizationId, projectId, is
 	return row, nil
 }
 
-func (s *Store) BatchGetAssignments(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error) {
+func (s *Store) BatchGetAssignments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error) {
 	n := len(organizationIds)
-	if len(projectIds) != n {
+	if len(initiativeIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -268,11 +268,11 @@ func (s *Store) BatchGetAssignments(ctx context.Context, organizationIds []strin
 		base := i * 4
 		conditions := make([]string, 4)
 		conditions[0] = fmt.Sprintf("assignment.organization_id = $%d", base+1)
-		conditions[1] = fmt.Sprintf("assignment.project_id = $%d", base+2)
+		conditions[1] = fmt.Sprintf("assignment.initiative_id = $%d", base+2)
 		conditions[2] = fmt.Sprintf("assignment.issue_id = $%d", base+3)
 		conditions[3] = fmt.Sprintf("assignment.assignment_id = $%d", base+4)
 		params = append(params, organizationIds[i])
-		params = append(params, projectIds[i])
+		params = append(params, initiativeIds[i])
 		params = append(params, issueIds[i])
 		params = append(params, assignmentIds[i])
 		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
@@ -288,7 +288,7 @@ func (s *Store) BatchGetAssignments(ctx context.Context, organizationIds []strin
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Assignment])
 }
 
-func (s *Store) ListAssignments(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Assignment, error) {
+func (s *Store) ListAssignments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Assignment, error) {
 	if columns == nil {
 		columns = AssignmentPostgresColumns
 	}
@@ -297,9 +297,9 @@ func (s *Store) ListAssignments(ctx context.Context, organizationId, projectId, 
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("assignment.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if projectId != "-" && projectId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("assignment.project_id = $%d", len(params)+1))
-		params = append(params, projectId)
+	if initiativeId != "-" && initiativeId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("assignment.initiative_id = $%d", len(params)+1))
+		params = append(params, initiativeId)
 	}
 	if issueId != "-" && issueId != "" {
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("assignment.issue_id = $%d", len(params)+1))

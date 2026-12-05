@@ -124,22 +124,24 @@ func newOrganization() string {
 	return "organizations/" + uuid.MustNewV7().String()
 }
 
-// createProject creates the project `edp` in a fresh organization.
-func createProject(t *testing.T) *trackerpb.Project {
+// createInitiative creates the initiative `edp`, owned by malon, in a fresh organization.
+func createInitiative(t *testing.T) *trackerpb.Initiative {
 	t.Helper()
-	project, err := trackerServiceClient.CreateProject(ctx, &trackerservicepb.CreateProjectRequest{
-		Parent:    newOrganization(),
-		ProjectId: "edp",
-		Project:   &trackerpb.Project{DisplayName: "Engine Delivery"},
-	})
+	organization := newOrganization()
+	createInitiativeRequest := &trackerservicepb.CreateInitiativeRequest{
+		Parent:       organization,
+		InitiativeId: "edp",
+		Initiative:   &trackerpb.Initiative{Title: "Engine Delivery", Owner: organization + "/users/malon"},
+	}
+	initiative, err := trackerServiceClient.CreateInitiative(ctx, createInitiativeRequest)
 	require.NoError(t, err)
-	return project
+	return initiative
 }
 
-// createIssue files an issue in the project.
-func createIssue(t *testing.T, project string, issue *trackerpb.Issue) *trackerpb.Issue {
+// createIssue files an issue in the initiative.
+func createIssue(t *testing.T, initiative string, issue *trackerpb.Issue) *trackerpb.Issue {
 	t.Helper()
-	created, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{Parent: project, Issue: issue})
+	created, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{Parent: initiative, Issue: issue})
 	require.NoError(t, err)
 	return created
 }
@@ -168,10 +170,10 @@ func getIssue(t *testing.T, name string) *trackerpb.Issue {
 	return issue
 }
 
-// userOf returns the name of a user of the project's organization.
-func userOf(t *testing.T, project, user string) string {
+// userOf returns the name of a user of the initiative's organization.
+func userOf(t *testing.T, initiative, user string) string {
 	t.Helper()
-	projectRn := &trackerpb.ProjectRn{}
-	require.NoError(t, projectRn.UnmarshalString(project))
-	return "organizations/" + projectRn.Organization + "/users/" + user
+	initiativeRn := &trackerpb.InitiativeRn{}
+	require.NoError(t, initiativeRn.UnmarshalString(initiative))
+	return "organizations/" + initiativeRn.Organization + "/users/" + user
 }

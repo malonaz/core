@@ -290,3 +290,20 @@ func TestAggregateJoin_BackReference(t *testing.T) {
 		require.ErrorContains(t, err, `back_reference field "author" references pattern "organizations/{organization}/authors/{author}", not "organizations/{organization}/shelves/{shelf}"`)
 	})
 }
+
+func TestAggregateJoin_MultiPatternDescendant(t *testing.T) {
+	const shelf = "malonaz.test.library.v1.Shelf"
+
+	t.Run("NarrowestPattern_OtherIdentifiersNull", func(t *testing.T) {
+		joins, err := resolveJoins(t, shelf)
+		require.NoError(t, err)
+		join := joinByKey(t, joins, "aggregate:note_count")
+		expected := []schema.JoinCondition{
+			{SourceColumn: "organization_id", ChildExpr: "%s.organization_id"},
+			{SourceColumn: "shelf_id", ChildExpr: "%s.shelf_id"},
+			{SourceColumn: "author_id", IsNull: true},
+		}
+		require.Equal(t, expected, join.Conditions)
+		require.Equal(t, "note.author_id IS NULL", expected[2].Render("note", "shelf"))
+	})
+}

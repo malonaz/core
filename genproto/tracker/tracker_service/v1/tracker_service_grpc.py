@@ -16,13 +16,13 @@ import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.codegen.nats.v1.nats_pb2
 import malonaz.tracker.tracker_service.v1.assignment_pb2
 import malonaz.tracker.tracker_service.v1.comment_pb2
+import malonaz.tracker.tracker_service.v1.initiative_pb2
 import malonaz.tracker.tracker_service.v1.issue_pb2
-import malonaz.tracker.tracker_service.v1.project_pb2
 import malonaz.tracker.tracker_service.v1.transition_pb2
 import malonaz.tracker.v1.assignment_pb2
 import malonaz.tracker.v1.comment_pb2
+import malonaz.tracker.v1.initiative_pb2
 import malonaz.tracker.v1.issue_pb2
-import malonaz.tracker.v1.project_pb2
 import malonaz.tracker.v1.transition_pb2
 import malonaz.tracker.tracker_service.v1.tracker_service_pb2
 
@@ -30,27 +30,27 @@ import malonaz.tracker.tracker_service.v1.tracker_service_pb2
 class TrackerServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def CreateProject(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.CreateProjectRequest, malonaz.tracker.v1.project_pb2.Project]') -> None:
+    async def CreateInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
         pass
 
     @abc.abstractmethod
-    async def GetProject(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.GetProjectRequest, malonaz.tracker.v1.project_pb2.Project]') -> None:
+    async def GetInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
         pass
 
     @abc.abstractmethod
-    async def BatchGetProjects(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsRequest, malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsResponse]') -> None:
+    async def BatchGetInitiatives(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest, malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def ListProjects(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsRequest, malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsResponse]') -> None:
+    async def ListInitiatives(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest, malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def UpdateProject(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.UpdateProjectRequest, malonaz.tracker.v1.project_pb2.Project]') -> None:
+    async def UpdateInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
         pass
 
     @abc.abstractmethod
-    async def DeleteProject(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.project_pb2.DeleteProjectRequest, google.protobuf.empty_pb2.Empty]') -> None:
+    async def DeleteInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest, google.protobuf.empty_pb2.Empty]') -> None:
         pass
 
     @abc.abstractmethod
@@ -131,40 +131,40 @@ class TrackerServiceBase(abc.ABC):
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
-            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateProject': grpclib.const.Handler(
-                self.CreateProject,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative': grpclib.const.Handler(
+                self.CreateInitiative,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.CreateProjectRequest,
-                malonaz.tracker.v1.project_pb2.Project,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest,
+                malonaz.tracker.v1.initiative_pb2.Initiative,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/GetProject': grpclib.const.Handler(
-                self.GetProject,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative': grpclib.const.Handler(
+                self.GetInitiative,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.GetProjectRequest,
-                malonaz.tracker.v1.project_pb2.Project,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest,
+                malonaz.tracker.v1.initiative_pb2.Initiative,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetProjects': grpclib.const.Handler(
-                self.BatchGetProjects,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives': grpclib.const.Handler(
+                self.BatchGetInitiatives,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsRequest,
-                malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsResponse,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/ListProjects': grpclib.const.Handler(
-                self.ListProjects,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives': grpclib.const.Handler(
+                self.ListInitiatives,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsRequest,
-                malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsResponse,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateProject': grpclib.const.Handler(
-                self.UpdateProject,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative': grpclib.const.Handler(
+                self.UpdateInitiative,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.UpdateProjectRequest,
-                malonaz.tracker.v1.project_pb2.Project,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest,
+                malonaz.tracker.v1.initiative_pb2.Initiative,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteProject': grpclib.const.Handler(
-                self.DeleteProject,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative': grpclib.const.Handler(
+                self.DeleteInitiative,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.project_pb2.DeleteProjectRequest,
+                malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest,
                 google.protobuf.empty_pb2.Empty,
             ),
             '/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue': grpclib.const.Handler(
@@ -287,40 +287,40 @@ class TrackerServiceBase(abc.ABC):
 class TrackerServiceStub:
 
     def __init__(self, channel: grpclib.client.Channel) -> None:
-        self.CreateProject = grpclib.client.UnaryUnaryMethod(
+        self.CreateInitiative = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateProject',
-            malonaz.tracker.tracker_service.v1.project_pb2.CreateProjectRequest,
-            malonaz.tracker.v1.project_pb2.Project,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest,
+            malonaz.tracker.v1.initiative_pb2.Initiative,
         )
-        self.GetProject = grpclib.client.UnaryUnaryMethod(
+        self.GetInitiative = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/GetProject',
-            malonaz.tracker.tracker_service.v1.project_pb2.GetProjectRequest,
-            malonaz.tracker.v1.project_pb2.Project,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest,
+            malonaz.tracker.v1.initiative_pb2.Initiative,
         )
-        self.BatchGetProjects = grpclib.client.UnaryUnaryMethod(
+        self.BatchGetInitiatives = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetProjects',
-            malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsRequest,
-            malonaz.tracker.tracker_service.v1.project_pb2.BatchGetProjectsResponse,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest,
+            malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse,
         )
-        self.ListProjects = grpclib.client.UnaryUnaryMethod(
+        self.ListInitiatives = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/ListProjects',
-            malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsRequest,
-            malonaz.tracker.tracker_service.v1.project_pb2.ListProjectsResponse,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest,
+            malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse,
         )
-        self.UpdateProject = grpclib.client.UnaryUnaryMethod(
+        self.UpdateInitiative = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateProject',
-            malonaz.tracker.tracker_service.v1.project_pb2.UpdateProjectRequest,
-            malonaz.tracker.v1.project_pb2.Project,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest,
+            malonaz.tracker.v1.initiative_pb2.Initiative,
         )
-        self.DeleteProject = grpclib.client.UnaryUnaryMethod(
+        self.DeleteInitiative = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteProject',
-            malonaz.tracker.tracker_service.v1.project_pb2.DeleteProjectRequest,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative',
+            malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest,
             google.protobuf.empty_pb2.Empty,
         )
         self.CreateIssue = grpclib.client.UnaryUnaryMethod(

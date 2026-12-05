@@ -9,13 +9,13 @@ import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/nats/v1/nats.proto";
 import "malonaz/tracker/tracker_service/v1/assignment.proto";
 import "malonaz/tracker/tracker_service/v1/comment.proto";
+import "malonaz/tracker/tracker_service/v1/initiative.proto";
 import "malonaz/tracker/tracker_service/v1/issue.proto";
-import "malonaz/tracker/tracker_service/v1/project.proto";
 import "malonaz/tracker/tracker_service/v1/transition.proto";
 import "malonaz/tracker/v1/assignment.proto";
 import "malonaz/tracker/v1/comment.proto";
+import "malonaz/tracker/v1/initiative.proto";
 import "malonaz/tracker/v1/issue.proto";
-import "malonaz/tracker/v1/project.proto";
 import "malonaz/tracker/v1/transition.proto";
 
 option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1";
@@ -54,77 +54,77 @@ service TrackerService {
     storage: STORAGE_TYPE_FILE
   };
 
-  // ===== Project Management =====
+  // ===== Initiative Management =====
 
-  // Creates a project under the key its `project_id` names.
+  // Creates an initiative under the key its `initiative_id` names.
   //
   // See: https://google.aip.dev/133 (Standard methods: Create).
-  rpc CreateProject(CreateProjectRequest) returns (malonaz.tracker.v1.Project) {
+  rpc CreateInitiative(CreateInitiativeRequest) returns (malonaz.tracker.v1.Initiative) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*}/projects"
-      body: "project"
+      post: "/v1/{parent=organizations/*}/initiatives"
+      body: "initiative"
     };
-    option (google.api.method_signature) = "parent,project,project_id";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (google.api.method_signature) = "parent,initiative,initiative_id";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
-  // Gets a project.
+  // Gets an initiative.
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
-  rpc GetProject(GetProjectRequest) returns (malonaz.tracker.v1.Project) {
-    option (google.api.http) = {get: "/v1/{name=organizations/*/projects/*}"};
+  rpc GetInitiative(GetInitiativeRequest) returns (malonaz.tracker.v1.Initiative) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/initiatives/*}"};
     option (google.api.method_signature) = "name";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
-  // Gets projects by name, all or none.
+  // Gets initiatives by name, all or none.
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
-  rpc BatchGetProjects(BatchGetProjectsRequest) returns (BatchGetProjectsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*}/projects:batchGet"};
+  rpc BatchGetInitiatives(BatchGetInitiativesRequest) returns (BatchGetInitiativesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/initiatives:batchGet"};
     option (google.api.method_signature) = "parent,names";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
-  // Lists an organization's projects.
+  // Lists an organization's initiatives.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
-  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*}/projects"};
+  rpc ListInitiatives(ListInitiativesRequest) returns (ListInitiativesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/initiatives"};
     option (google.api.method_signature) = "parent";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
-  // Updates a project.
+  // Updates an initiative.
   //
   // See: https://google.aip.dev/134 (Standard methods: Update).
-  rpc UpdateProject(UpdateProjectRequest) returns (malonaz.tracker.v1.Project) {
+  rpc UpdateInitiative(UpdateInitiativeRequest) returns (malonaz.tracker.v1.Initiative) {
     option (google.api.http) = {
-      patch: "/v1/{project.name=organizations/*/projects/*}"
-      body: "project"
+      patch: "/v1/{initiative.name=organizations/*/initiatives/*}"
+      body: "initiative"
     };
-    option (google.api.method_signature) = "project,update_mask";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (google.api.method_signature) = "initiative,update_mask";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
-  // Deletes a project; with `force`, its issues and their comments too.
+  // Deletes an initiative; with `force`, its comments, its issues and theirs too.
   //
   // See: https://google.aip.dev/135 (Standard methods: Delete).
-  rpc DeleteProject(DeleteProjectRequest) returns (google.protobuf.Empty) {
-    option (google.api.http) = {delete: "/v1/{name=organizations/*/projects/*}"};
+  rpc DeleteInitiative(DeleteInitiativeRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/initiatives/*}"};
     option (google.api.method_signature) = "name";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Project";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Initiative";
   }
 
   // ===== Issue Management =====
 
-  // Files an issue under the project's next number, with its first
+  // Files an issue under the initiative's next number, with its first
   // transition, to TODO.
   //
   // See: https://google.aip.dev/133 (Standard methods: Create).
   rpc CreateIssue(CreateIssueRequest) returns (malonaz.tracker.v1.Issue) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/projects/*}/issues"
+      post: "/v1/{parent=organizations/*/initiatives/*}/issues"
       body: "issue"
     };
     option (google.api.method_signature) = "parent,issue";
@@ -137,7 +137,7 @@ service TrackerService {
   // See: https://google.aip.dev/233 (Batch methods: Create).
   rpc BatchCreateIssues(BatchCreateIssuesRequest) returns (BatchCreateIssuesResponse) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/projects/*}/issues:batchCreate"
+      post: "/v1/{parent=organizations/*/initiatives/*}/issues:batchCreate"
       body: "*"
     };
     option (google.api.method_signature) = "parent,requests";
@@ -148,7 +148,7 @@ service TrackerService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetIssue(GetIssueRequest) returns (malonaz.tracker.v1.Issue) {
-    option (google.api.http) = {get: "/v1/{name=organizations/*/projects/*/issues/*}"};
+    option (google.api.http) = {get: "/v1/{name=organizations/*/initiatives/*/issues/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
@@ -157,16 +157,16 @@ service TrackerService {
   //
   // See: https://google.aip.dev/231 (Batch methods: Get).
   rpc BatchGetIssues(BatchGetIssuesRequest) returns (BatchGetIssuesResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*}/issues:batchGet"};
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/initiatives/*}/issues:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
 
-  // Lists a project's issues, or every project's with `projects/-`.
+  // Lists an initiative's issues, or every initiative's with `initiatives/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*}/issues"};
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/initiatives/*}/issues"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
@@ -175,7 +175,7 @@ service TrackerService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc SearchIssues(SearchIssuesRequest) returns (SearchIssuesResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*}/issues:search"};
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/initiatives/*}/issues:search"};
     option (google.api.method_signature) = "parent,query";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
@@ -186,7 +186,7 @@ service TrackerService {
   // See: https://google.aip.dev/134 (Standard methods: Update).
   rpc UpdateIssue(UpdateIssueRequest) returns (malonaz.tracker.v1.Issue) {
     option (google.api.http) = {
-      patch: "/v1/{issue.name=organizations/*/projects/*/issues/*}"
+      patch: "/v1/{issue.name=organizations/*/initiatives/*/issues/*}"
       body: "issue"
     };
     option (google.api.method_signature) = "issue,update_mask";
@@ -200,7 +200,7 @@ service TrackerService {
   // See: https://google.aip.dev/216 (States).
   rpc TransitionIssue(TransitionIssueRequest) returns (malonaz.tracker.v1.Issue) {
     option (google.api.http) = {
-      post: "/v1/{name=organizations/*/projects/*/issues/*}:transition"
+      post: "/v1/{name=organizations/*/initiatives/*/issues/*}:transition"
       body: "*"
     };
     option (google.api.method_signature) = "name,state";
@@ -213,7 +213,7 @@ service TrackerService {
   // See: https://google.aip.dev/136 (Custom methods).
   rpc AssignIssue(AssignIssueRequest) returns (malonaz.tracker.v1.Issue) {
     option (google.api.http) = {
-      post: "/v1/{name=organizations/*/projects/*/issues/*}:assign"
+      post: "/v1/{name=organizations/*/initiatives/*/issues/*}:assign"
       body: "*"
     };
     option (google.api.method_signature) = "name,assignee";
@@ -224,7 +224,7 @@ service TrackerService {
   //
   // See: https://google.aip.dev/135 (Standard methods: Delete).
   rpc DeleteIssue(DeleteIssueRequest) returns (google.protobuf.Empty) {
-    option (google.api.http) = {delete: "/v1/{name=organizations/*/projects/*/issues/*}"};
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/initiatives/*/issues/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Issue";
   }
@@ -235,17 +235,17 @@ service TrackerService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetTransition(GetTransitionRequest) returns (malonaz.tracker.v1.Transition) {
-    option (google.api.http) = {get: "/v1/{name=organizations/*/projects/*/issues/*/transitions/*}"};
+    option (google.api.http) = {get: "/v1/{name=organizations/*/initiatives/*/issues/*/transitions/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Transition";
   }
 
   // Lists an issue's transitions, its state history; across issues with
-  // `projects/-/issues/-`.
+  // `initiatives/-/issues/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListTransitions(ListTransitionsRequest) returns (ListTransitionsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*/issues/*}/transitions"};
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/initiatives/*/issues/*}/transitions"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Transition";
   }
@@ -254,30 +254,34 @@ service TrackerService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetAssignment(GetAssignmentRequest) returns (malonaz.tracker.v1.Assignment) {
-    option (google.api.http) = {get: "/v1/{name=organizations/*/projects/*/issues/*/assignments/*}"};
+    option (google.api.http) = {get: "/v1/{name=organizations/*/initiatives/*/issues/*/assignments/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Assignment";
   }
 
   // Lists an issue's assignments, its assignment history; across issues with
-  // `projects/-/issues/-`.
+  // `initiatives/-/issues/-`.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListAssignments(ListAssignmentsRequest) returns (ListAssignmentsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*/issues/*}/assignments"};
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/initiatives/*/issues/*}/assignments"};
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Assignment";
   }
 
   // ===== Comment Management =====
 
-  // Comments on an issue.
+  // Comments on an issue, or on an initiative.
   //
   // See: https://google.aip.dev/133 (Standard methods: Create).
   rpc CreateComment(CreateCommentRequest) returns (malonaz.tracker.v1.Comment) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/projects/*/issues/*}/comments"
+      post: "/v1/{parent=organizations/*/initiatives/*/issues/*}/comments"
       body: "comment"
+      additional_bindings: {
+        post: "/v1/{parent=organizations/*/initiatives/*}/comments"
+        body: "comment"
+      }
     };
     option (google.api.method_signature) = "parent,comment";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
@@ -287,16 +291,23 @@ service TrackerService {
   //
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetComment(GetCommentRequest) returns (malonaz.tracker.v1.Comment) {
-    option (google.api.http) = {get: "/v1/{name=organizations/*/projects/*/issues/*/comments/*}"};
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/initiatives/*/issues/*/comments/*}"
+      additional_bindings: {get: "/v1/{name=organizations/*/initiatives/*/comments/*}"}
+    };
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
   }
 
-  // Lists an issue's comments, or the team's feed with `projects/-/issues/-`.
+  // Lists an issue's comments, or an initiative's own. `initiatives/-/issues/-`
+  // is the feed of every issue's comments, `initiatives/-` of every initiative's.
   //
   // See: https://google.aip.dev/132 (Standard methods: List).
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/projects/*/issues/*}/comments"};
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/initiatives/*/issues/*}/comments"
+      additional_bindings: {get: "/v1/{parent=organizations/*/initiatives/*}/comments"}
+    };
     option (google.api.method_signature) = "parent";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
   }
@@ -306,8 +317,12 @@ service TrackerService {
   // See: https://google.aip.dev/134 (Standard methods: Update).
   rpc UpdateComment(UpdateCommentRequest) returns (malonaz.tracker.v1.Comment) {
     option (google.api.http) = {
-      patch: "/v1/{comment.name=organizations/*/projects/*/issues/*/comments/*}"
+      patch: "/v1/{comment.name=organizations/*/initiatives/*/issues/*/comments/*}"
       body: "comment"
+      additional_bindings: {
+        patch: "/v1/{comment.name=organizations/*/initiatives/*/comments/*}"
+        body: "comment"
+      }
     };
     option (google.api.method_signature) = "comment,update_mask";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
@@ -317,7 +332,10 @@ service TrackerService {
   //
   // See: https://google.aip.dev/135 (Standard methods: Delete).
   rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty) {
-    option (google.api.http) = {delete: "/v1/{name=organizations/*/projects/*/issues/*/comments/*}"};
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*/initiatives/*/issues/*/comments/*}"
+      additional_bindings: {delete: "/v1/{name=organizations/*/initiatives/*/comments/*}"}
+    };
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
   }

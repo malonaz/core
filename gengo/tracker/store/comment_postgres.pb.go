@@ -16,9 +16,22 @@ var (
 	CommentPostgresColumns = postgres.GetDBColumns(model.Comment{})
 )
 
-func (s *Store) probeComment(ctx context.Context, q querier, organizationId, projectId, issueId, commentId string) (bool, string, error) {
-	query := `SELECT TRUE, etag FROM tracker.comment WHERE organization_id = $1 AND project_id = $2 AND issue_id = $3 AND comment_id = $4`
-	params := []any{organizationId, projectId, issueId, commentId}
+func (s *Store) probeComment(ctx context.Context, q querier, organizationId, initiativeId, issueId, commentId string) (bool, string, error) {
+	conditions := make([]string, 0, 4)
+	params := make([]any, 0, 4)
+	params = append(params, organizationId)
+	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+	params = append(params, initiativeId)
+	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	if issueId != "" {
+		params = append(params, issueId)
+		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
+	} else {
+		conditions = append(conditions, "issue_id IS NULL")
+	}
+	params = append(params, commentId)
+	conditions = append(conditions, fmt.Sprintf("comment_id = $%d", len(params)))
+	query := "SELECT TRUE, etag FROM tracker.comment WHERE " + strings.Join(conditions, " AND ")
 	var live bool
 	var currentEtag string
 	if err := q.QueryRow(ctx, query, params...).Scan(&live, &currentEtag); err != nil {
@@ -37,7 +50,7 @@ type CommentWithRequestID struct {
 
 var (
 	CommentWithRequestIDPostgresColumns = postgres.GetDBColumns(CommentWithRequestID{})
-	commentInsertPostgresQuery          = `INSERT INTO tracker.comment %s VALUES %s ON CONFLICT(organization_id, project_id, issue_id, comment_id) DO UPDATE SET comment_id = EXCLUDED.comment_id`
+	commentInsertPostgresQuery          = `INSERT INTO tracker.comment %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id, comment_id) DO UPDATE SET comment_id = EXCLUDED.comment_id`
 	commentInsertReturningClause        = ` RETURNING ` + strings.Join(CommentWithRequestIDPostgresColumns, ",")
 	commentGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(CommentWithRequestIDPostgresColumns, "comment") + " FROM tracker.comment" + ` WHERE comment.request_id = ANY($1)`
 )
@@ -140,19 +153,31 @@ var updateCommentPostgresQuery = `UPDATE tracker.comment SET #update_clause# WHE
 	strings.Join(CommentPostgresColumns, ",")
 
 func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, updateClause string, updateColumns []string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
-	updateParams := postgres.GetParams(_comment, updateColumns...)
+	organizationId := _comment.OrganizationID
+	initiativeId := _comment.InitiativeID
+	issueId := ""
+	if _comment.IssueID != nil {
+		issueId = *_comment.IssueID
+	}
+	commentId := _comment.CommentID
+
+	params := postgres.GetParams(_comment, updateColumns...)
+	conditions := make([]string, 0, 4)
+	params = append(params, organizationId)
+	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+	params = append(params, initiativeId)
+	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	if issueId != "" {
+		params = append(params, issueId)
+		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
+	} else {
+		conditions = append(conditions, "issue_id IS NULL")
+	}
+	params = append(params, commentId)
+	conditions = append(conditions, fmt.Sprintf("comment_id = $%d", len(params)))
 
 	query := strings.Replace(updateCommentPostgresQuery, "#update_clause#", updateClause, 1)
-	numUpdateParams := len(updateParams)
-	whereClause := fmt.Sprintf("organization_id = $%d AND project_id = $%d AND issue_id = $%d AND comment_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3, numUpdateParams+4)
-	query = strings.Replace(query, "#where_clause#", whereClause, 1)
-
-	params := append(updateParams,
-		_comment.OrganizationID,
-		_comment.ProjectID,
-		_comment.IssueID,
-		_comment.CommentID,
-	)
+	query = strings.Replace(query, "#where_clause#", strings.Join(conditions, " AND "), 1)
 
 	if etag != "" {
 		query = strings.Replace(query, "RETURNING", fmt.Sprintf("AND etag = $%d RETURNING", len(params)+1), 1)
@@ -169,7 +194,7 @@ func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, upda
 		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeComment(ctx, tx, _comment.OrganizationID, _comment.ProjectID, _comment.IssueID, _comment.CommentID)
+				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, initiativeId, issueId, commentId)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -194,12 +219,22 @@ func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, upda
 	return result, nil
 }
 
-var deleteCommentPostgresQuery = `DELETE FROM tracker.comment WHERE organization_id = $1 AND project_id = $2 AND issue_id = $3 AND comment_id = $4 RETURNING ` +
-	strings.Join(CommentPostgresColumns, ",")
-
-func (s *Store) DeleteComment(ctx context.Context, organizationId, projectId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
-	query := deleteCommentPostgresQuery
-	params := []any{organizationId, projectId, issueId, commentId}
+func (s *Store) DeleteComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
+	conditions := make([]string, 0, 4)
+	params := make([]any, 0, 5)
+	params = append(params, organizationId)
+	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+	params = append(params, initiativeId)
+	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	if issueId != "" {
+		params = append(params, issueId)
+		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
+	} else {
+		conditions = append(conditions, "issue_id IS NULL")
+	}
+	params = append(params, commentId)
+	conditions = append(conditions, fmt.Sprintf("comment_id = $%d", len(params)))
+	query := fmt.Sprintf("DELETE FROM tracker.comment WHERE %s RETURNING ", strings.Join(conditions, " AND ")) + strings.Join(CommentPostgresColumns, ",")
 	if etag != "" {
 		query = strings.Replace(query, "RETURNING", fmt.Sprintf("AND etag = $%d RETURNING", len(params)+1), 1)
 		params = append(params, etag)
@@ -215,7 +250,7 @@ func (s *Store) DeleteComment(ctx context.Context, organizationId, projectId, is
 		deleted, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, projectId, issueId, commentId)
+				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, initiativeId, issueId, commentId)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -240,9 +275,23 @@ func (s *Store) DeleteComment(ctx context.Context, organizationId, projectId, is
 	return deleted, nil
 }
 
-func (s *Store) GetComment(ctx context.Context, organizationId, projectId, issueId, commentId string) (*model.Comment, error) {
-	query := "SELECT " + postgres.QualifyColumns(CommentPostgresColumns, "comment") + " FROM tracker.comment" + ` WHERE comment.organization_id = $1 AND comment.project_id = $2 AND comment.issue_id = $3 AND comment.comment_id = $4`
-	rows, err := s.client.Query(ctx, query, organizationId, projectId, issueId, commentId)
+func (s *Store) GetComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string) (*model.Comment, error) {
+	conditions := make([]string, 0, 4)
+	params := make([]any, 0, 4)
+	params = append(params, organizationId)
+	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+	params = append(params, initiativeId)
+	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	if issueId != "" {
+		params = append(params, issueId)
+		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
+	} else {
+		conditions = append(conditions, "issue_id IS NULL")
+	}
+	params = append(params, commentId)
+	conditions = append(conditions, fmt.Sprintf("comment_id = $%d", len(params)))
+	query := "SELECT " + postgres.QualifyColumns(CommentPostgresColumns, "comment") + " FROM tracker.comment" + " WHERE " + strings.Join(conditions, " AND ")
+	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
 		return nil, fmt.Errorf("getting comment: %w", err)
 	}
@@ -256,9 +305,9 @@ func (s *Store) GetComment(ctx context.Context, organizationId, projectId, issue
 	return row, nil
 }
 
-func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error) {
+func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error) {
 	n := len(organizationIds)
-	if len(projectIds) != n {
+	if len(initiativeIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -274,16 +323,19 @@ func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, 
 	orClauses := make([]string, n)
 	params := make([]any, 0, n*4)
 	for i := 0; i < n; i++ {
-		base := i * 4
-		conditions := make([]string, 4)
-		conditions[0] = fmt.Sprintf("comment.organization_id = $%d", base+1)
-		conditions[1] = fmt.Sprintf("comment.project_id = $%d", base+2)
-		conditions[2] = fmt.Sprintf("comment.issue_id = $%d", base+3)
-		conditions[3] = fmt.Sprintf("comment.comment_id = $%d", base+4)
+		conditions := make([]string, 0, 4)
 		params = append(params, organizationIds[i])
-		params = append(params, projectIds[i])
-		params = append(params, issueIds[i])
+		conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
+		params = append(params, initiativeIds[i])
+		conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+		if issueIds[i] != "" {
+			params = append(params, issueIds[i])
+			conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
+		} else {
+			conditions = append(conditions, "issue_id IS NULL")
+		}
 		params = append(params, commentIds[i])
+		conditions = append(conditions, fmt.Sprintf("comment_id = $%d", len(params)))
 		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
 	}
 	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
@@ -297,7 +349,7 @@ func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, 
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 }
 
-func (s *Store) ListComments(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Comment, error) {
+func (s *Store) ListComments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Comment, error) {
 	if columns == nil {
 		columns = CommentPostgresColumns
 	}
@@ -306,13 +358,17 @@ func (s *Store) ListComments(ctx context.Context, organizationId, projectId, iss
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if projectId != "-" && projectId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.project_id = $%d", len(params)+1))
-		params = append(params, projectId)
+	if initiativeId != "-" && initiativeId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.initiative_id = $%d", len(params)+1))
+		params = append(params, initiativeId)
 	}
-	if issueId != "-" && issueId != "" {
+	if issueId == "-" {
+		whereClause = postgres.AddToWhereClause(whereClause, "comment.issue_id IS NOT NULL")
+	} else if issueId != "" {
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.issue_id = $%d", len(params)+1))
 		params = append(params, issueId)
+	} else {
+		whereClause = postgres.AddToWhereClause(whereClause, "comment.issue_id IS NULL")
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "comment") + " FROM tracker.comment" + " " + whereClause + " " + orderByClause + " " + paginationClause

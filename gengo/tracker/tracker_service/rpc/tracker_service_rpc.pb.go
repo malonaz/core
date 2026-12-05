@@ -29,7 +29,7 @@ import (
 )
 
 type trackerServiceStore interface {
-	trackerService_ProjectStore
+	trackerService_InitiativeStore
 	trackerService_IssueStore
 	trackerService_TransitionStore
 	trackerService_AssignmentStore
@@ -40,7 +40,7 @@ type trackerServiceStore interface {
 type TrackerServiceServer struct {
 	natsClient   *nats.Client
 	outboxPoller *outbox.Poller
-	*trackerService_ProjectServer
+	*trackerService_InitiativeServer
 	*trackerService_IssueServer
 	*trackerService_TransitionServer
 	*trackerService_AssignmentServer
@@ -54,7 +54,7 @@ func NewTrackerServiceServer(store trackerServiceStore, natsClient *nats.Client)
 			Name:  "tracker-service-outbox",
 			Claim: store.ClaimJournal,
 		}, natsClient),
-		trackerService_ProjectServer:    newTrackerService_ProjectServer(store),
+		trackerService_InitiativeServer: newTrackerService_InitiativeServer(store),
 		trackerService_IssueServer:      newTrackerService_IssueServer(store, natsClient),
 		trackerService_TransitionServer: newTrackerService_TransitionServer(store, natsClient),
 		trackerService_AssignmentServer: newTrackerService_AssignmentServer(store, natsClient),
@@ -81,33 +81,33 @@ func (s *TrackerServiceServer) Close() {
 	s.outboxPoller.Close()
 }
 
-type trackerService_ProjectStore interface {
-	BatchInsertProjects(ctx context.Context, requestIDs []string, projects []*model.Project) ([]*model.Project, error)
-	UpdateProject(ctx context.Context, project *model.Project, updateClause string, columns []string, etag string) (*model.Project, error)
-	DeleteProject(ctx context.Context, organizationId, projectId string, etag string, force bool) (*model.Project, error)
-	GetProject(ctx context.Context, organizationId, projectId string) (*model.Project, error)
-	BatchGetProjects(ctx context.Context, organizationIds []string, projectIds []string) ([]*model.Project, error)
-	ListProjects(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Project, error)
+type trackerService_InitiativeStore interface {
+	BatchInsertInitiatives(ctx context.Context, requestIDs []string, initiatives []*model.Initiative) ([]*model.Initiative, error)
+	UpdateInitiative(ctx context.Context, initiative *model.Initiative, updateClause string, columns []string, etag string) (*model.Initiative, error)
+	DeleteInitiative(ctx context.Context, organizationId, initiativeId string, etag string, force bool) (*model.Initiative, error)
+	GetInitiative(ctx context.Context, organizationId, initiativeId string) (*model.Initiative, error)
+	BatchGetInitiatives(ctx context.Context, organizationIds []string, initiativeIds []string) ([]*model.Initiative, error)
+	ListInitiatives(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Initiative, error)
 }
 
-type trackerService_ProjectServer struct {
-	store trackerService_ProjectStore
+type trackerService_InitiativeServer struct {
+	store trackerService_InitiativeStore
 }
 
-func newTrackerService_ProjectServer(store trackerService_ProjectStore) *trackerService_ProjectServer {
-	return &trackerService_ProjectServer{
+func newTrackerService_InitiativeServer(store trackerService_InitiativeStore) *trackerService_InitiativeServer {
+	return &trackerService_InitiativeServer{
 		store: store,
 	}
 }
 
-func (s *trackerService_ProjectServer) prepareCreateProject(ctx context.Context, request *v11.CreateProjectRequest, importing bool) (*model.Project, error) {
+func (s *trackerService_InitiativeServer) prepareCreateInitiative(ctx context.Context, request *v11.CreateInitiativeRequest, importing bool) (*model.Initiative, error) {
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
 	}
-	projectId := request.ProjectId
-	if projectId == "" {
-		projectId = aip.NewSystemGeneratedBase32ResourceID()
+	initiativeId := request.InitiativeId
+	if initiativeId == "" {
+		initiativeId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
 	var organizationId string
@@ -118,95 +118,95 @@ func (s *trackerService_ProjectServer) prepareCreateProject(ctx context.Context,
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
-	request.Project.Name = resourcename.Sprint("organizations/{organization}/projects/{project}", organizationId, projectId)
+	request.Initiative.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", organizationId, initiativeId)
 
 	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
 	// them, unless the x-migration-request header vouches for the client's.
 	if values := metadata.ValueFromIncomingContext(ctx, "x-migration-request"); !importing && len(values) > 0 {
-		if request.Project.CreateTime == nil {
+		if request.Initiative.CreateTime == nil {
 			return nil, status.Errorf(codes.InvalidArgument, "x-migration-request used without setting a create_time").Err()
 		}
-	} else if !importing || request.Project.CreateTime == nil {
-		request.Project.CreateTime = timestamppb.Now()
+	} else if !importing || request.Initiative.CreateTime == nil {
+		request.Initiative.CreateTime = timestamppb.Now()
 	}
-	if !importing || request.Project.UpdateTime == nil {
-		request.Project.UpdateTime = request.Project.CreateTime
+	if !importing || request.Initiative.UpdateTime == nil {
+		request.Initiative.UpdateTime = request.Initiative.CreateTime
 	}
 
 	{ // Capture the Etag.
 		var err error
-		request.Project.Etag, err = aip.ComputeETag(request.Project)
+		request.Initiative.Etag, err = aip.ComputeETag(request.Initiative)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
 		}
 	}
 
 	// STEP 3: Convert the resource to the database representation.
-	projectModel, err := model.ProjectFromPb(request.Project)
+	initiativeModel, err := model.InitiativeFromPb(request.Initiative)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting project from pb to model: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting initiative from pb to model: %v", err).Err()
 	}
 
-	return projectModel, nil
+	return initiativeModel, nil
 }
 
-func (s *trackerService_ProjectServer) CreateProject(ctx context.Context, request *v11.CreateProjectRequest) (*v13.Project, error) {
-	projectModel, err := s.prepareCreateProject(ctx, request, false)
+func (s *trackerService_InitiativeServer) CreateInitiative(ctx context.Context, request *v11.CreateInitiativeRequest) (*v13.Initiative, error) {
+	initiativeModel, err := s.prepareCreateInitiative(ctx, request, false)
 	if err != nil {
 		return nil, err
 	}
 
 	if request.ValidateOnly {
-		return request.Project, nil
+		return request.Initiative, nil
 	}
 
 	// STEP 4: Insert the resource.
-	dbProjects, err := s.store.BatchInsertProjects(ctx, []string{request.RequestId}, []*model.Project{projectModel})
+	dbInitiatives, err := s.store.BatchInsertInitiatives(ctx, []string{request.RequestId}, []*model.Initiative{initiativeModel})
 	if err != nil {
-		if errors.Is(err, model.ErrProjectAlreadyExists) {
-			return nil, status.Errorf(codes.AlreadyExists, "project already exists").Err()
+		if errors.Is(err, model.ErrInitiativeAlreadyExists) {
+			return nil, status.Errorf(codes.AlreadyExists, "initiative already exists").Err()
 		}
-		return nil, status.FromError(err, "inserting projects").Err()
+		return nil, status.FromError(err, "inserting initiatives").Err()
 	}
-	if len(dbProjects) != 1 {
-		return nil, status.Errorf(codes.Internal, "expected 1 inserted project, got %d", len(dbProjects)).Err()
+	if len(dbInitiatives) != 1 {
+		return nil, status.Errorf(codes.Internal, "expected 1 inserted initiative, got %d", len(dbInitiatives)).Err()
 	}
 
-	project, err := dbProjects[0].ToPb()
+	initiative, err := dbInitiatives[0].ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting project from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
 	}
 
-	return project, nil
+	return initiative, nil
 }
 
-func (s *trackerService_ProjectServer) GetProject(ctx context.Context, request *v11.GetProjectRequest) (*v13.Project, error) {
+func (s *trackerService_InitiativeServer) GetInitiative(ctx context.Context, request *v11.GetInitiativeRequest) (*v13.Initiative, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, projectId, err := model.ParseProjectName(request.Name)
+	organizationId, initiativeId, err := model.ParseInitiativeName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbProjectModel, err := s.store.GetProject(ctx, organizationId, projectId)
+	dbInitiativeModel, err := s.store.GetInitiative(ctx, organizationId, initiativeId)
 	if err != nil {
-		if errors.Is(err, model.ErrProjectNotExist) {
-			return nil, status.Errorf(codes.NotFound, "project does not exist").Err()
+		if errors.Is(err, model.ErrInitiativeNotExist) {
+			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
 		}
-		return nil, status.FromError(err, "getting project").Err()
+		return nil, status.FromError(err, "getting initiative").Err()
 	}
 
-	project, err := dbProjectModel.ToPb()
+	initiative, err := dbInitiativeModel.ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting project from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
 	}
-	return project, nil
+	return initiative, nil
 }
 
-func (s *trackerService_ProjectServer) BatchGetProjects(ctx context.Context, request *v11.BatchGetProjectsRequest) (*v11.BatchGetProjectsResponse, error) {
+func (s *trackerService_InitiativeServer) BatchGetInitiatives(ctx context.Context, request *v11.BatchGetInitiativesRequest) (*v11.BatchGetInitiativesResponse, error) {
 	var organizationId string
 	if request.Parent != "" {
 		if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -215,7 +215,7 @@ func (s *trackerService_ProjectServer) BatchGetProjects(ctx context.Context, req
 	}
 
 	organizationIds := make([]string, len(request.GetNames()))
-	projectIds := make([]string, len(request.GetNames()))
+	initiativeIds := make([]string, len(request.GetNames()))
 
 	for i, name := range request.Names {
 		if resourcename.ContainsWildcard(name) {
@@ -224,48 +224,48 @@ func (s *trackerService_ProjectServer) BatchGetProjects(ctx context.Context, req
 		if request.Parent != "" && !resourcename.HasParent(name, request.Parent) {
 			return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
 		}
-		organizationId, projectId, err := model.ParseProjectName(name)
+		organizationId, initiativeId, err := model.ParseInitiativeName(name)
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
 		}
 		organizationIds[i] = organizationId
-		projectIds[i] = projectId
+		initiativeIds[i] = initiativeId
 	}
 
-	dbProjects, err := s.store.BatchGetProjects(ctx, organizationIds, projectIds)
+	dbInitiatives, err := s.store.BatchGetInitiatives(ctx, organizationIds, initiativeIds)
 	if err != nil {
-		return nil, status.FromError(err, "batch getting project").Err()
+		return nil, status.FromError(err, "batch getting initiative").Err()
 	}
-	if len(dbProjects) != len(request.Names) {
-		return nil, status.Errorf(codes.NotFound, "expected %d projects, found %d", len(request.Names), len(dbProjects)).Err()
+	if len(dbInitiatives) != len(request.Names) {
+		return nil, status.Errorf(codes.NotFound, "expected %d initiatives, found %d", len(request.Names), len(dbInitiatives)).Err()
 	}
 
-	projectNameToProject := make(map[string]*v13.Project, len(request.Names))
-	for _, dbProjectModel := range dbProjects {
-		project, err := dbProjectModel.ToPb()
+	initiativeNameToInitiative := make(map[string]*v13.Initiative, len(request.Names))
+	for _, dbInitiativeModel := range dbInitiatives {
+		initiative, err := dbInitiativeModel.ToPb()
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "converting project from model to pb: %v", err).Err()
+			return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
 		}
-		projectNameToProject[project.Name] = project
+		initiativeNameToInitiative[initiative.Name] = initiative
 	}
 
-	projects := make([]*v13.Project, 0, len(dbProjects))
+	initiatives := make([]*v13.Initiative, 0, len(dbInitiatives))
 	for _, name := range request.Names {
-		project, ok := projectNameToProject[name]
+		initiative, ok := initiativeNameToInitiative[name]
 		if !ok {
 			return nil, status.Errorf(codes.NotFound, "could not find %q", name).Err()
 		}
-		projects = append(projects, project)
+		initiatives = append(initiatives, initiative)
 	}
 
-	return &v11.BatchGetProjectsResponse{
-		Projects: projects,
+	return &v11.BatchGetInitiativesResponse{
+		Initiatives: initiatives,
 	}, nil
 }
 
-var listProjectsRequestParser = aip.MustNewListRequestParser[*v11.ListProjectsRequest, *v13.Project](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+var listInitiativesRequestParser = aip.MustNewListRequestParser[*v11.ListInitiativesRequest, *v13.Initiative](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
 
-func (s *trackerService_ProjectServer) ListProjects(ctx context.Context, request *v11.ListProjectsRequest) (*v11.ListProjectsResponse, error) {
+func (s *trackerService_InitiativeServer) ListInitiatives(ctx context.Context, request *v11.ListInitiativesRequest) (*v11.ListInitiativesResponse, error) {
 	// Parse parent names
 	var organizationId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -273,7 +273,7 @@ func (s *trackerService_ProjectServer) ListProjects(ctx context.Context, request
 	}
 
 	// Parse request
-	parsedRequest, err := listProjectsRequestParser.Parse(request)
+	parsedRequest, err := listInitiativesRequestParser.Parse(request)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
 	}
@@ -281,39 +281,39 @@ func (s *trackerService_ProjectServer) ListProjects(ctx context.Context, request
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbProjects, err := s.store.ListProjects(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbInitiatives, err := s.store.ListInitiatives(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
-		return nil, status.FromError(err, "listing projects").Err()
+		return nil, status.FromError(err, "listing initiatives").Err()
 	}
-	nextPageToken := parsedRequest.GetNextPageToken(len(dbProjects))
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbInitiatives))
 	if nextPageToken != "" {
-		dbProjects = dbProjects[:len(dbProjects)-1]
+		dbInitiatives = dbInitiatives[:len(dbInitiatives)-1]
 	}
 
 	// Convert back to proto.
-	projects := make([]*v13.Project, 0, len(dbProjects))
-	for _, dbProject := range dbProjects {
-		project, err := dbProject.ToPb()
+	initiatives := make([]*v13.Initiative, 0, len(dbInitiatives))
+	for _, dbInitiative := range dbInitiatives {
+		initiative, err := dbInitiative.ToPb()
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "converting model.Project to Project: %v", err).Err()
+			return nil, status.Errorf(codes.Internal, "converting model.Initiative to Initiative: %v", err).Err()
 		}
-		projects = append(projects, project)
+		initiatives = append(initiatives, initiative)
 	}
 
 	// Create and return response.
-	return &v11.ListProjectsResponse{
-		Projects:      projects,
+	return &v11.ListInitiativesResponse{
+		Initiatives:   initiatives,
 		NextPageToken: nextPageToken,
 	}, nil
 }
 
-var updateProjectRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateProjectRequest, *v13.Project]()
+var updateInitiativeRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateInitiativeRequest, *v13.Initiative]()
 
-func (s *trackerService_ProjectServer) UpdateProject(ctx context.Context, request *v11.UpdateProjectRequest) (*v13.Project, error) {
+func (s *trackerService_InitiativeServer) UpdateInitiative(ctx context.Context, request *v11.UpdateInitiativeRequest) (*v13.Initiative, error) {
 	for {
-		response, err := s.updateProject(ctx, request)
+		response, err := s.updateInitiative(ctx, request)
 		if err != nil {
-			if request.GetProject().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
+			if request.GetInitiative().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
 				// Request did not specify an ETag => we retry.
 				// In order to understand why we still use ETag in the db layer, consider the following situation:
 				//  > `resource.metadata` is stored as JSONB in the store.
@@ -336,100 +336,100 @@ func (s *trackerService_ProjectServer) UpdateProject(ctx context.Context, reques
 	}
 }
 
-func (s *trackerService_ProjectServer) updateProject(ctx context.Context, request *v11.UpdateProjectRequest) (*v13.Project, error) {
+func (s *trackerService_InitiativeServer) updateInitiative(ctx context.Context, request *v11.UpdateInitiativeRequest) (*v13.Initiative, error) {
 	if len(request.GetUpdateMask().GetPaths()) == 0 {
 		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
 	}
-	if resourcename.ContainsWildcard(request.Project.Name) {
+	if resourcename.ContainsWildcard(request.Initiative.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
 	// STEP 1: Parse request.
-	parsedRequest, err := updateProjectRequestParser.Parse(request)
+	parsedRequest, err := updateInitiativeRequestParser.Parse(request)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing request: %v", err).Err()
 	}
 
 	// STEP 2: retrieve existing resource.
-	getProjectRequest := &v11.GetProjectRequest{Name: request.Project.Name}
-	existingProject, err := s.GetProject(ctx, getProjectRequest)
+	getInitiativeRequest := &v11.GetInitiativeRequest{Name: request.Initiative.Name}
+	existingInitiative, err := s.GetInitiative(ctx, getInitiativeRequest)
 	if err != nil {
 		return nil, err
 	}
 	// Capture the Etag. If it is not set, use the latest available Etag.
-	etag := request.GetProject().GetEtag()
+	etag := request.GetInitiative().GetEtag()
 	if etag == "" {
-		etag = existingProject.GetEtag()
+		etag = existingInitiative.GetEtag()
 	}
 
 	// STEP 3: Patch the existing resource.
-	patchedProject := proto.CloneOf(existingProject)
-	parsedRequest.ApplyFieldMask(patchedProject, request.Project)
-	if err := protovalidate.Validate(patchedProject); err != nil {
+	patchedInitiative := proto.CloneOf(existingInitiative)
+	parsedRequest.ApplyFieldMask(patchedInitiative, request.Initiative)
+	if err := protovalidate.Validate(patchedInitiative); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
 
 	// Set the update time.
-	patchedProject.UpdateTime = timestamppb.Now()
+	patchedInitiative.UpdateTime = timestamppb.Now()
 	{ // Compute the new Etag.
 		var err error
-		patchedProject.Etag, err = aip.ComputeETag(patchedProject)
+		patchedInitiative.Etag, err = aip.ComputeETag(patchedInitiative)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "computing new etag: %v", err).Err()
 		}
 	}
 
 	// STEP 4: Insert patched resource.
-	projectModel, err := model.ProjectFromPb(patchedProject)
+	initiativeModel, err := model.InitiativeFromPb(patchedInitiative)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting project from pb to model: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting initiative from pb to model: %v", err).Err()
 	}
-	dbProjectModel, err := s.store.UpdateProject(ctx, projectModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
+	dbInitiativeModel, err := s.store.UpdateInitiative(ctx, initiativeModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
 	if err != nil {
-		if errors.Is(err, model.ErrProjectNotExist) {
-			return nil, status.Errorf(codes.NotFound, "project does not exist").Err()
+		if errors.Is(err, model.ErrInitiativeNotExist) {
+			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
 		}
-		if errors.Is(err, model.ErrProjectETagChanged) {
+		if errors.Is(err, model.ErrInitiativeETagChanged) {
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
 		}
-		return nil, status.FromError(err, "updating project").Err()
+		return nil, status.FromError(err, "updating initiative").Err()
 	}
 
-	project, err := dbProjectModel.ToPb()
+	initiative, err := dbInitiativeModel.ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting project from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
 	}
 
-	return project, nil
+	return initiative, nil
 }
 
-func (s *trackerService_ProjectServer) DeleteProject(ctx context.Context, request *v11.DeleteProjectRequest) (*emptypb.Empty, error) {
+func (s *trackerService_InitiativeServer) DeleteInitiative(ctx context.Context, request *v11.DeleteInitiativeRequest) (*emptypb.Empty, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, projectId, err := model.ParseProjectName(request.Name)
+	organizationId, initiativeId, err := model.ParseInitiativeName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteProject(ctx, organizationId, projectId, request.GetEtag(), request.GetForce())
+	_, err = s.store.DeleteInitiative(ctx, organizationId, initiativeId, request.GetEtag(), request.GetForce())
 	if err != nil {
-		if errors.Is(err, model.ErrProjectNotExist) {
+		if errors.Is(err, model.ErrInitiativeNotExist) {
 			if request.AllowMissing {
 				return &emptypb.Empty{}, nil
 			}
-			return nil, status.Errorf(codes.NotFound, "project does not exist").Err()
+			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
 		}
-		if errors.Is(err, model.ErrProjectHasChildren) {
-			return nil, status.Errorf(codes.FailedPrecondition, "project has child resources; set force to delete them too").Err()
+		if errors.Is(err, model.ErrInitiativeHasChildren) {
+			return nil, status.Errorf(codes.FailedPrecondition, "initiative has child resources; set force to delete them too").Err()
 		}
-		if errors.Is(err, model.ErrProjectETagChanged) {
+		if errors.Is(err, model.ErrInitiativeETagChanged) {
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
 		}
-		return nil, status.FromError(err, "deleting project").Err()
+		return nil, status.FromError(err, "deleting initiative").Err()
 	}
 
 	return &emptypb.Empty{}, nil
@@ -438,12 +438,12 @@ func (s *trackerService_ProjectServer) DeleteProject(ctx context.Context, reques
 type trackerService_IssueStore interface {
 	BatchInsertIssues(ctx context.Context, requestIDs []string, issues []*model.Issue, journal outbox.JournalFn[*model.Issue]) ([]*model.Issue, error)
 	UpdateIssue(ctx context.Context, issue *model.Issue, updateClause string, columns []string, etag string, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
-	DeleteIssue(ctx context.Context, organizationId, projectId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
-	GetIssue(ctx context.Context, organizationId, projectId, issueId string) (*model.Issue, error)
+	DeleteIssue(ctx context.Context, organizationId, initiativeId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
+	GetIssue(ctx context.Context, organizationId, initiativeId, issueId string) (*model.Issue, error)
 	Journal() *outbox.Journal
-	BatchGetIssues(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string) ([]*model.Issue, error)
-	ListIssues(ctx context.Context, organizationId, projectId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Issue, error)
-	SearchIssues(ctx context.Context, organizationId, projectId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Issue, []map[string]string, error)
+	BatchGetIssues(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string) ([]*model.Issue, error)
+	ListIssues(ctx context.Context, organizationId, initiativeId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Issue, error)
+	SearchIssues(ctx context.Context, organizationId, initiativeId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Issue, []map[string]string, error)
 }
 
 type trackerService_IssueServer struct {
@@ -545,15 +545,15 @@ func (s *trackerService_IssueServer) prepareCreateIssue(ctx context.Context, req
 		issueId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
-	var organizationId, projectId string
+	var organizationId, initiativeId string
 	if resourcename.ContainsWildcard(request.Parent) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}", &organizationId, &projectId); err != nil {
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
-	request.Issue.Name = resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}", organizationId, projectId, issueId)
+	request.Issue.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", organizationId, initiativeId, issueId)
 
 	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
 	// them, unless the x-migration-request header vouches for the client's.
@@ -689,13 +689,13 @@ func (s *trackerService_IssueServer) GetIssue(ctx context.Context, request *v11.
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, projectId, issueId, err := model.ParseIssueName(request.Name)
+	organizationId, initiativeId, issueId, err := model.ParseIssueName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbIssueModel, err := s.store.GetIssue(ctx, organizationId, projectId, issueId)
+	dbIssueModel, err := s.store.GetIssue(ctx, organizationId, initiativeId, issueId)
 	if err != nil {
 		if errors.Is(err, model.ErrIssueNotExist) {
 			return nil, status.Errorf(codes.NotFound, "issue does not exist").Err()
@@ -711,15 +711,15 @@ func (s *trackerService_IssueServer) GetIssue(ctx context.Context, request *v11.
 }
 
 func (s *trackerService_IssueServer) BatchGetIssues(ctx context.Context, request *v11.BatchGetIssuesRequest) (*v11.BatchGetIssuesResponse, error) {
-	var organizationId, projectId string
+	var organizationId, initiativeId string
 	if request.Parent != "" {
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}", &organizationId, &projectId); err != nil {
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
 	}
 
 	organizationIds := make([]string, len(request.GetNames()))
-	projectIds := make([]string, len(request.GetNames()))
+	initiativeIds := make([]string, len(request.GetNames()))
 	issueIds := make([]string, len(request.GetNames()))
 
 	for i, name := range request.Names {
@@ -729,16 +729,16 @@ func (s *trackerService_IssueServer) BatchGetIssues(ctx context.Context, request
 		if request.Parent != "" && !resourcename.HasParent(name, request.Parent) {
 			return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
 		}
-		organizationId, projectId, issueId, err := model.ParseIssueName(name)
+		organizationId, initiativeId, issueId, err := model.ParseIssueName(name)
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
 		}
 		organizationIds[i] = organizationId
-		projectIds[i] = projectId
+		initiativeIds[i] = initiativeId
 		issueIds[i] = issueId
 	}
 
-	dbIssues, err := s.store.BatchGetIssues(ctx, organizationIds, projectIds, issueIds)
+	dbIssues, err := s.store.BatchGetIssues(ctx, organizationIds, initiativeIds, issueIds)
 	if err != nil {
 		return nil, status.FromError(err, "batch getting issue").Err()
 	}
@@ -773,8 +773,8 @@ var listIssuesRequestParser = aip.MustNewListRequestParser[*v11.ListIssuesReques
 
 func (s *trackerService_IssueServer) ListIssues(ctx context.Context, request *v11.ListIssuesRequest) (*v11.ListIssuesResponse, error) {
 	// Parse parent names
-	var organizationId, projectId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}", &organizationId, &projectId); err != nil {
+	var organizationId, initiativeId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -787,7 +787,7 @@ func (s *trackerService_IssueServer) ListIssues(ctx context.Context, request *v1
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbIssues, err := s.store.ListIssues(ctx, organizationId, projectId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
+	dbIssues, err := s.store.ListIssues(ctx, organizationId, initiativeId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing issues").Err()
 	}
@@ -817,8 +817,8 @@ var searchIssuesRequestParser = aip.MustNewSearchRequestParser[*v11.SearchIssues
 
 func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *v11.SearchIssuesRequest) (*v11.SearchIssuesResponse, error) {
 	// Parse parent names
-	var organizationId, projectId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}", &organizationId, &projectId); err != nil {
+	var organizationId, initiativeId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -831,7 +831,7 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbIssues, dbSnippets, err := s.store.SearchIssues(ctx, organizationId, projectId, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbIssues, dbSnippets, err := s.store.SearchIssues(ctx, organizationId, initiativeId, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "searching issues").Err()
 	}
@@ -855,11 +855,11 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 				if match, ok := dbSnippets[i]["title"]; ok {
 					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "title", Match: match})
 				}
-				if match, ok := dbSnippets[i]["project.id"]; ok {
-					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "project.id", Match: match})
+				if match, ok := dbSnippets[i]["initiative.id"]; ok {
+					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "initiative.id", Match: match})
 				}
-				if match, ok := dbSnippets[i]["project.display_name"]; ok {
-					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "project.display_name", Match: match})
+				if match, ok := dbSnippets[i]["initiative.title"]; ok {
+					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "initiative.title", Match: match})
 				}
 				if match, ok := dbSnippets[i]["description"]; ok {
 					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "description", Match: match})
@@ -989,13 +989,13 @@ func (s *trackerService_IssueServer) DeleteIssue(ctx context.Context, request *v
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, projectId, issueId, err := model.ParseIssueName(request.Name)
+	organizationId, initiativeId, issueId, err := model.ParseIssueName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteIssue(ctx, organizationId, projectId, issueId, request.GetEtag(), request.GetForce(), s.issueDeletedJournal)
+	_, err = s.store.DeleteIssue(ctx, organizationId, initiativeId, issueId, request.GetEtag(), request.GetForce(), s.issueDeletedJournal)
 	if err != nil {
 		if errors.Is(err, model.ErrIssueNotExist) {
 			if request.AllowMissing {
@@ -1018,11 +1018,11 @@ func (s *trackerService_IssueServer) DeleteIssue(ctx context.Context, request *v
 type trackerService_TransitionStore interface {
 	BatchInsertTransitions(ctx context.Context, requestIDs []string, transitions []*model.Transition, journal outbox.JournalFn[*model.Transition]) ([]*model.Transition, error)
 	UpdateTransition(ctx context.Context, transition *model.Transition, updateClause string, columns []string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
-	DeleteTransition(ctx context.Context, organizationId, projectId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
-	GetTransition(ctx context.Context, organizationId, projectId, issueId, transitionId string) (*model.Transition, error)
+	DeleteTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
+	GetTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string) (*model.Transition, error)
 	Journal() *outbox.Journal
-	BatchGetTransitions(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error)
-	ListTransitions(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Transition, error)
+	BatchGetTransitions(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error)
+	ListTransitions(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Transition, error)
 }
 
 type trackerService_TransitionServer struct {
@@ -1067,13 +1067,13 @@ func (s *trackerService_TransitionServer) GetTransition(ctx context.Context, req
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, projectId, issueId, transitionId, err := model.ParseTransitionName(request.Name)
+	organizationId, initiativeId, issueId, transitionId, err := model.ParseTransitionName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbTransitionModel, err := s.store.GetTransition(ctx, organizationId, projectId, issueId, transitionId)
+	dbTransitionModel, err := s.store.GetTransition(ctx, organizationId, initiativeId, issueId, transitionId)
 	if err != nil {
 		if errors.Is(err, model.ErrTransitionNotExist) {
 			return nil, status.Errorf(codes.NotFound, "transition does not exist").Err()
@@ -1092,8 +1092,8 @@ var listTransitionsRequestParser = aip.MustNewListRequestParser[*v11.ListTransit
 
 func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, request *v11.ListTransitionsRequest) (*v11.ListTransitionsResponse, error) {
 	// Parse parent names
-	var organizationId, projectId, issueId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
+	var organizationId, initiativeId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -1106,7 +1106,7 @@ func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, r
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbTransitions, err := s.store.ListTransitions(ctx, organizationId, projectId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbTransitions, err := s.store.ListTransitions(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing transitions").Err()
 	}
@@ -1135,11 +1135,11 @@ func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, r
 type trackerService_AssignmentStore interface {
 	BatchInsertAssignments(ctx context.Context, requestIDs []string, assignments []*model.Assignment, journal outbox.JournalFn[*model.Assignment]) ([]*model.Assignment, error)
 	UpdateAssignment(ctx context.Context, assignment *model.Assignment, updateClause string, columns []string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
-	DeleteAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
-	GetAssignment(ctx context.Context, organizationId, projectId, issueId, assignmentId string) (*model.Assignment, error)
+	DeleteAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
+	GetAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string) (*model.Assignment, error)
 	Journal() *outbox.Journal
-	BatchGetAssignments(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error)
-	ListAssignments(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Assignment, error)
+	BatchGetAssignments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error)
+	ListAssignments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Assignment, error)
 }
 
 type trackerService_AssignmentServer struct {
@@ -1184,13 +1184,13 @@ func (s *trackerService_AssignmentServer) GetAssignment(ctx context.Context, req
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, projectId, issueId, assignmentId, err := model.ParseAssignmentName(request.Name)
+	organizationId, initiativeId, issueId, assignmentId, err := model.ParseAssignmentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbAssignmentModel, err := s.store.GetAssignment(ctx, organizationId, projectId, issueId, assignmentId)
+	dbAssignmentModel, err := s.store.GetAssignment(ctx, organizationId, initiativeId, issueId, assignmentId)
 	if err != nil {
 		if errors.Is(err, model.ErrAssignmentNotExist) {
 			return nil, status.Errorf(codes.NotFound, "assignment does not exist").Err()
@@ -1209,8 +1209,8 @@ var listAssignmentsRequestParser = aip.MustNewListRequestParser[*v11.ListAssignm
 
 func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, request *v11.ListAssignmentsRequest) (*v11.ListAssignmentsResponse, error) {
 	// Parse parent names
-	var organizationId, projectId, issueId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
+	var organizationId, initiativeId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -1223,7 +1223,7 @@ func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, r
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbAssignments, err := s.store.ListAssignments(ctx, organizationId, projectId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbAssignments, err := s.store.ListAssignments(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing assignments").Err()
 	}
@@ -1252,11 +1252,11 @@ func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, r
 type trackerService_CommentStore interface {
 	BatchInsertComments(ctx context.Context, requestIDs []string, comments []*model.Comment, journal outbox.JournalFn[*model.Comment]) ([]*model.Comment, error)
 	UpdateComment(ctx context.Context, comment *model.Comment, updateClause string, columns []string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
-	DeleteComment(ctx context.Context, organizationId, projectId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
-	GetComment(ctx context.Context, organizationId, projectId, issueId, commentId string) (*model.Comment, error)
+	DeleteComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
+	GetComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string) (*model.Comment, error)
 	Journal() *outbox.Journal
-	BatchGetComments(ctx context.Context, organizationIds []string, projectIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error)
-	ListComments(ctx context.Context, organizationId, projectId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Comment, error)
+	BatchGetComments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error)
+	ListComments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Comment, error)
 }
 
 type trackerService_CommentServer struct {
@@ -1358,15 +1358,24 @@ func (s *trackerService_CommentServer) prepareCreateComment(ctx context.Context,
 		commentId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
-	var organizationId, projectId, issueId string
+	var organizationId, initiativeId, issueId string
 	if resourcename.ContainsWildcard(request.Parent) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+		request.Comment.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", organizationId, initiativeId, issueId, commentId)
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+		request.Comment.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/comments/{comment}", organizationId, initiativeId, commentId)
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
 	}
-
-	request.Comment.Name = resourcename.Sprint("organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}", organizationId, projectId, issueId, commentId)
 
 	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
 	// them, unless the x-migration-request header vouches for the client's.
@@ -1433,13 +1442,13 @@ func (s *trackerService_CommentServer) GetComment(ctx context.Context, request *
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, projectId, issueId, commentId, err := model.ParseCommentName(request.Name)
+	organizationId, initiativeId, issueId, commentId, err := model.ParseCommentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbCommentModel, err := s.store.GetComment(ctx, organizationId, projectId, issueId, commentId)
+	dbCommentModel, err := s.store.GetComment(ctx, organizationId, initiativeId, issueId, commentId)
 	if err != nil {
 		if errors.Is(err, model.ErrCommentNotExist) {
 			return nil, status.Errorf(codes.NotFound, "comment does not exist").Err()
@@ -1458,9 +1467,18 @@ var listCommentsRequestParser = aip.MustNewListRequestParser[*v11.ListCommentsRe
 
 func (s *trackerService_CommentServer) ListComments(ctx context.Context, request *v11.ListCommentsRequest) (*v11.ListCommentsResponse, error) {
 	// Parse parent names
-	var organizationId, projectId, issueId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/projects/{project}/issues/{issue}", &organizationId, &projectId, &issueId); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	var organizationId, initiativeId, issueId string
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
 	}
 
 	// Parse request
@@ -1472,7 +1490,7 @@ func (s *trackerService_CommentServer) ListComments(ctx context.Context, request
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbComments, err := s.store.ListComments(ctx, organizationId, projectId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbComments, err := s.store.ListComments(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing comments").Err()
 	}
@@ -1600,13 +1618,13 @@ func (s *trackerService_CommentServer) DeleteComment(ctx context.Context, reques
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, projectId, issueId, commentId, err := model.ParseCommentName(request.Name)
+	organizationId, initiativeId, issueId, commentId, err := model.ParseCommentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteComment(ctx, organizationId, projectId, issueId, commentId, request.GetEtag(), s.commentDeletedJournal)
+	_, err = s.store.DeleteComment(ctx, organizationId, initiativeId, issueId, commentId, request.GetEtag(), s.commentDeletedJournal)
 	if err != nil {
 		if errors.Is(err, model.ErrCommentNotExist) {
 			if request.AllowMissing {
