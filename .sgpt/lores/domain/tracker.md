@@ -13,7 +13,8 @@ transition and comment on issues; people follow the same board. Protos in `malon
 (resources) and `malonaz/tracker/tracker_service/v1` (`TrackerService`), service in
 `go/tracker/tracker_service`, database `tracker` (`go/tracker/migrations`, outbox included), sat in
 `go/test/tracker/tracker_service/sat`. A host (onikisu) serves it; core's `cmd/tracker-service` is the
-sat's binary.
+sat's binary. Resource names are written with the pattern's variables (`{organization}`, `{initiative}`, `{issue}`,
+`{comment}`, `{user}`, `{agent}`), never abbreviations.
 
 ## Model
 
@@ -25,8 +26,9 @@ sat's binary.
   `…/initiatives/tracker/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63).
   Search's `id` field plus the Initiative ancestor make `tracker 42` find it. Moving an issue to another
   initiative would renumber it: there is no move.
-- **Comment has two patterns**: `…/initiatives/{i}/comments/{c}` (the initiative's discussion) and
-  `…/initiatives/{i}/issues/{issue}/comments/{c}` (an issue's log), one table with a nullable `issue_id`.
+- **Comment has two patterns**: `organizations/{organization}/initiatives/{initiative}/comments/{comment}` (the
+  initiative's discussion) and `organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}`
+  (an issue's log), one table with a nullable `issue_id`.
   `Initiative.comment_count` counts its own alone (`lores/aip/codegen/overview`, multi-pattern); ListComments on
   an initiative lists its own, on `initiatives/-/issues/-` every issue's. Events are subjected on organization and
   initiative only, the segments every pattern shares.
@@ -39,7 +41,7 @@ sat's binary.
   transitions). The children are numbered 1, 2, 3… per issue, immutable, never deleted alone: they are
   the issue's history, and across `initiatives/-/issues/-` the organization's. Each carries an `actor`.
 - `assignee`, `creator`, `author`, `actor` take a user or an agent name
-  (`organizations/{o}/users/{u}[/agents/{a}]`, pattern-validated, no resource_reference since two
+  (`organizations/{organization}/users/{user}[/agents/{agent}]`, pattern-validated, no resource_reference since two
   types). `creator`, `actor` and `author` may be left empty for the host to fill from the session (onikisu
   does). An agent's name extends its user's, so `assignee = "…/users/malon/*"` is malon's fleet.
 - No tags, cycles, priorities or views: `labels` to filter by, `annotations` for data (PR, branch, chat).
