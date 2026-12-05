@@ -44,6 +44,7 @@ type Issue struct {
 	CommentCount     *int64     `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
 	SubIssueCount    *int64     `db:"sub_issue_count" external:"true" join_schema:"tracker" join_table:"sub_issue_count" join_column:"value"`
 	Kind             int16      `db:"kind" schema:"tracker" table:"issue"`
+	LinkCount        *int64     `db:"link_count" external:"true" join_schema:"tracker" join_table:"link_count" join_column:"value"`
 }
 
 func IssueFromPb(m *v1.Issue) (*Issue, error) {
@@ -131,6 +132,10 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 	if m.SubIssueCount != 0 {
 		SubIssueCount = &m.SubIssueCount
 	}
+	var LinkCount *int64
+	if m.LinkCount != 0 {
+		LinkCount = &m.LinkCount
+	}
 	return &Issue{
 		OrganizationID:   OrganizationID,
 		InitiativeID:     InitiativeID,
@@ -156,6 +161,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		CommentCount:     CommentCount,
 		SubIssueCount:    SubIssueCount,
 		Kind:             int16(m.Kind),
+		LinkCount:        LinkCount,
 	}, nil
 }
 
@@ -230,6 +236,10 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 	if m.SubIssueCount != nil {
 		SubIssueCount = *m.SubIssueCount
 	}
+	var LinkCount int64
+	if m.LinkCount != nil {
+		LinkCount = *m.LinkCount
+	}
 	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", m.OrganizationID, m.InitiativeID, m.IssueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -257,6 +267,7 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 		CommentCount:     CommentCount,
 		SubIssueCount:    SubIssueCount,
 		Kind:             v1.IssueKind(m.Kind),
+		LinkCount:        LinkCount,
 	}, nil
 }
 

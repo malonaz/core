@@ -13,12 +13,12 @@ import (
 
 var (
 	InitiativePostgresColumns      = postgres.GetDBColumns(model.Initiative{})
-	InitiativeWritePostgresColumns = postgres.GetDBColumns(model.Initiative{}, postgres.ExceptColumns("comment_count"))
+	InitiativeWritePostgresColumns = postgres.GetDBColumns(model.Initiative{}, postgres.ExceptColumns("comment_count", "link_count"))
 )
 
-var initiativeJoinSubqueryExpr = `,(SELECT COUNT(*) FROM tracker.comment AS comment WHERE comment.organization_id = initiative.organization_id AND comment.initiative_id = initiative.initiative_id AND comment.issue_id IS NULL) AS comment_count`
-var initiativeJoinSelectExprs = `,comment_count.value AS comment_count`
-var initiativeJoinClause = `LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.comment AS comment WHERE comment.organization_id = initiative.organization_id AND comment.initiative_id = initiative.initiative_id AND comment.issue_id IS NULL) AS comment_count ON TRUE`
+var initiativeJoinSubqueryExpr = `,(SELECT COUNT(*) FROM tracker.comment AS comment WHERE comment.organization_id = initiative.organization_id AND comment.initiative_id = initiative.initiative_id AND comment.issue_id IS NULL) AS comment_count,(SELECT COUNT(*) FROM tracker.link AS link WHERE link.organization_id = initiative.organization_id AND link.initiative_id = initiative.initiative_id AND link.issue_id IS NULL) AS link_count`
+var initiativeJoinSelectExprs = `,comment_count.value AS comment_count,link_count.value AS link_count`
+var initiativeJoinClause = `LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.comment AS comment WHERE comment.organization_id = initiative.organization_id AND comment.initiative_id = initiative.initiative_id AND comment.issue_id IS NULL) AS comment_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.link AS link WHERE link.organization_id = initiative.organization_id AND link.initiative_id = initiative.initiative_id AND link.issue_id IS NULL) AS link_count ON TRUE`
 
 func (s *Store) probeInitiative(ctx context.Context, q querier, organizationId, initiativeId string) (bool, string, error) {
 	query := `SELECT TRUE, etag FROM tracker.initiative WHERE organization_id = $1 AND initiative_id = $2`
@@ -41,7 +41,7 @@ type InitiativeWithRequestID struct {
 
 var (
 	InitiativeWithRequestIDPostgresColumns      = postgres.GetDBColumns(InitiativeWithRequestID{})
-	InitiativeWithRequestIDWritePostgresColumns = postgres.GetDBColumns(InitiativeWithRequestID{}, postgres.ExceptColumns("comment_count"))
+	InitiativeWithRequestIDWritePostgresColumns = postgres.GetDBColumns(InitiativeWithRequestID{}, postgres.ExceptColumns("comment_count", "link_count"))
 	initiativeInsertPostgresQuery               = `INSERT INTO tracker.initiative %s VALUES %s ON CONFLICT(organization_id, initiative_id) DO UPDATE SET initiative_id = EXCLUDED.initiative_id`
 	initiativeInsertReturningClause             = ` RETURNING ` + strings.Join(InitiativeWithRequestIDWritePostgresColumns, ",") + initiativeJoinSubqueryExpr
 	initiativeGetByRequestIDsQuery              = "SELECT " + postgres.QualifyColumns(InitiativeWithRequestIDWritePostgresColumns, "initiative") + initiativeJoinSelectExprs + " FROM tracker.initiative " + initiativeJoinClause + ` WHERE initiative.request_id = ANY($1)`
@@ -184,7 +184,7 @@ func (s *Store) DeleteInitiative(ctx context.Context, organizationId, initiative
 		deleted = nil
 		if !force {
 			var hasChildren bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tracker.comment WHERE organization_id = $1 AND initiative_id = $2) OR EXISTS (SELECT 1 FROM tracker.issue WHERE organization_id = $1 AND initiative_id = $2)`, organizationId, initiativeId).Scan(&hasChildren); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tracker.comment WHERE organization_id = $1 AND initiative_id = $2) OR EXISTS (SELECT 1 FROM tracker.issue WHERE organization_id = $1 AND initiative_id = $2) OR EXISTS (SELECT 1 FROM tracker.link WHERE organization_id = $1 AND initiative_id = $2)`, organizationId, initiativeId).Scan(&hasChildren); err != nil {
 				return fmt.Errorf("checking initiative children: %w", err)
 			}
 			if hasChildren {
@@ -200,11 +200,17 @@ func (s *Store) DeleteInitiative(ctx context.Context, organizationId, initiative
 		if _, err := tx.Exec(ctx, `DELETE FROM tracker.comment WHERE organization_id = $1 AND initiative_id = $2`, organizationId, initiativeId); err != nil {
 			return fmt.Errorf("cascading initiative delete to tracker.comment: %w", err)
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.link WHERE organization_id = $1 AND initiative_id = $2`, organizationId, initiativeId); err != nil {
+			return fmt.Errorf("cascading initiative delete to tracker.link: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM tracker.transition WHERE organization_id = $1 AND initiative_id = $2`, organizationId, initiativeId); err != nil {
 			return fmt.Errorf("cascading initiative delete to tracker.transition: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM tracker.issue WHERE organization_id = $1 AND initiative_id = $2`, organizationId, initiativeId); err != nil {
 			return fmt.Errorf("cascading initiative delete to tracker.issue: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.link WHERE organization_id = $1 AND initiative_id = $2`, organizationId, initiativeId); err != nil {
+			return fmt.Errorf("cascading initiative delete to tracker.link: %w", err)
 		}
 
 		rows, err := tx.Query(ctx, query, params...)

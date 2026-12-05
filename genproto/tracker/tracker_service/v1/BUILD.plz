@@ -5,6 +5,7 @@ go_library(
         "comment.pb.go",
         "initiative.pb.go",
         "issue.pb.go",
+        "link.pb.go",
         "tracker_service.pb.go",
         "tracker_service_grpc.pb.go",
         "transition.pb.go",

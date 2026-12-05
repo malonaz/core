@@ -11,6 +11,7 @@ import "malonaz/tracker/tracker_service/v1/assignment.proto";
 import "malonaz/tracker/tracker_service/v1/comment.proto";
 import "malonaz/tracker/tracker_service/v1/initiative.proto";
 import "malonaz/tracker/tracker_service/v1/issue.proto";
+import "malonaz/tracker/tracker_service/v1/link.proto";
 import "malonaz/tracker/tracker_service/v1/transition.proto";
 import "malonaz/tracker/v1/assignment.proto";
 import "malonaz/tracker/v1/comment.proto";
@@ -71,6 +72,12 @@ service TrackerService {
   };
   option (malonaz.codegen.nats.v1.stream) = {
     name: "malonaz.tracker.v1.comment"
+    max_age: {seconds: 2592000}
+    retention: RETENTION_POLICY_LIMITS
+    storage: STORAGE_TYPE_FILE
+  };
+  option (malonaz.codegen.nats.v1.stream) = {
+    name: "malonaz.tracker.v1.link"
     max_age: {seconds: 2592000}
     retention: RETENTION_POLICY_LIMITS
     storage: STORAGE_TYPE_FILE
@@ -360,5 +367,68 @@ service TrackerService {
     };
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Comment";
+  }
+
+  // ===== Link Management =====
+  //
+  // Links deviate from AIP-131 and AIP-133 on purpose: there is no GetLink
+  // and no CreateLink. A link is only ever read beside its siblings (an
+  // issue's activity, every issue a pull request serves), and is made by
+  // tools that often make several at once; BatchGetLinks and BatchCreateLinks
+  // with one name or one request do the rest. Links are immutable: no Update.
+
+  // Links issues and initiatives to pull requests, branches, commits,
+  // artifacts, chats and documents, all or none. A uri linked twice from the
+  // same issue or initiative is ALREADY_EXISTS.
+  //
+  // See: https://google.aip.dev/233 (Batch methods: Create).
+  rpc BatchCreateLinks(BatchCreateLinksRequest) returns (BatchCreateLinksResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/initiatives/*/issues/*}/links:batchCreate"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{parent=organizations/*/initiatives/*}/links:batchCreate"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "parent,requests";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Link";
+  }
+
+  // Gets links by name, all or none.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetLinks(BatchGetLinksRequest) returns (BatchGetLinksResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/initiatives/*/issues/*}/links:batchGet"
+      additional_bindings: {get: "/v1/{parent=organizations/*/initiatives/*}/links:batchGet"}
+    };
+    option (google.api.method_signature) = "parent,names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Link";
+  }
+
+  // Lists an issue's links, or an initiative's own. `initiatives/-/issues/-`
+  // lists every issue's: filter on `uri` to find the issues a pull request serves.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListLinks(ListLinksRequest) returns (ListLinksResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/initiatives/*/issues/*}/links"
+      additional_bindings: {get: "/v1/{parent=organizations/*/initiatives/*}/links"}
+    };
+    option (google.api.method_signature) = "parent";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Link";
+  }
+
+  // Deletes a link: it simply disappears, leaving no history.
+  //
+  // See: https://google.aip.dev/135 (Standard methods: Delete).
+  rpc DeleteLink(DeleteLinkRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*/initiatives/*/issues/*/links/*}"
+      additional_bindings: {delete: "/v1/{name=organizations/*/initiatives/*/links/*}"}
+    };
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "tracker.malonaz.com/Link";
   }
 }

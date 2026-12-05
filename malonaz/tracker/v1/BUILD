@@ -5,6 +5,7 @@ filegroup(
         "comment.proto",
         "initiative.proto",
         "issue.proto",
+        "link.proto",
         "transition.proto",
     ],
     visibility = ["PUBLIC"],
@@ -17,6 +18,7 @@ proto_library(
         "comment.proto",
         "initiative.proto",
         "issue.proto",
+        "link.proto",
         "transition.proto",
     ],
     additional_context = {

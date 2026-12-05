@@ -5,6 +5,7 @@ go_test(
         "comment_test.go",
         "initiative_test.go",
         "issue_test.go",
+        "link_test.go",
         "reference_test.go",
         "sat_test.go",
         "transition_test.go",

@@ -34,6 +34,7 @@ type trackerServiceStore interface {
 	trackerService_TransitionStore
 	trackerService_AssignmentStore
 	trackerService_CommentStore
+	trackerService_LinkStore
 	ClaimJournal(ctx context.Context, limit int, publish outbox.PublishFn) (int, error)
 }
 
@@ -45,6 +46,7 @@ type TrackerServiceServer struct {
 	*trackerService_TransitionServer
 	*trackerService_AssignmentServer
 	*trackerService_CommentServer
+	*trackerService_LinkServer
 }
 
 func NewTrackerServiceServer(store trackerServiceStore, natsClient *nats.Client) *TrackerServiceServer {
@@ -59,6 +61,7 @@ func NewTrackerServiceServer(store trackerServiceStore, natsClient *nats.Client)
 		trackerService_TransitionServer: newTrackerService_TransitionServer(store, natsClient),
 		trackerService_AssignmentServer: newTrackerService_AssignmentServer(store, natsClient),
 		trackerService_CommentServer:    newTrackerService_CommentServer(store, natsClient),
+		trackerService_LinkServer:       newTrackerService_LinkServer(store, natsClient),
 	}
 }
 
@@ -1636,6 +1639,342 @@ func (s *trackerService_CommentServer) DeleteComment(ctx context.Context, reques
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
 		}
 		return nil, status.FromError(err, "deleting comment").Err()
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+type trackerService_LinkStore interface {
+	BatchInsertLinks(ctx context.Context, requestIDs []string, links []*model.Link, journal outbox.JournalFn[*model.Link]) ([]*model.Link, error)
+	UpdateLink(ctx context.Context, link *model.Link, updateClause string, columns []string, journal outbox.JournalFn[*model.Link]) (*model.Link, error)
+	DeleteLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string, journal outbox.JournalFn[*model.Link]) (*model.Link, error)
+	GetLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string) (*model.Link, error)
+	Journal() *outbox.Journal
+	BatchGetLinks(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, linkIds []string) ([]*model.Link, error)
+	ListLinks(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Link, error)
+}
+
+type trackerService_LinkServer struct {
+	store      trackerService_LinkStore
+	natsClient *nats.Client
+}
+
+func newTrackerService_LinkServer(store trackerService_LinkStore, natsClient *nats.Client) *trackerService_LinkServer {
+	return &trackerService_LinkServer{
+		store:      store,
+		natsClient: natsClient,
+	}
+}
+
+// publishLinkCreatedEvents publishes the link created events through the publisher.
+func (s *trackerService_LinkServer) publishLinkCreatedEvents(ctx context.Context, publisher nats.Publisher, link *v13.Link) error {
+	{
+		subject := v13.GetLinkStream().GetCreatedSubject()
+		if err := subject.Publish(ctx, publisher, link); err != nil {
+			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+		}
+	}
+	return nil
+}
+
+// linkCreatedJournal journals the created events of a write's committed rows.
+func (s *trackerService_LinkServer) linkCreatedJournal(ctx context.Context, publisher nats.Publisher, rows []*model.Link) error {
+	for _, row := range rows {
+		link, err := row.ToPb()
+		if err != nil {
+			return status.Errorf(codes.Internal, "converting link from model to pb: %v", err).Err()
+		}
+		if err := s.publishLinkCreatedEvents(ctx, publisher, link); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// publishLinkDeletedEvents publishes the link deleted events through the publisher.
+func (s *trackerService_LinkServer) publishLinkDeletedEvents(ctx context.Context, publisher nats.Publisher, link *v13.Link) error {
+	{
+		subject := v13.GetLinkStream().GetDeletedSubject()
+		if err := subject.Publish(ctx, publisher, link); err != nil {
+			return status.Errorf(codes.Internal, "journaling deleted event: %v", err).Err()
+		}
+	}
+	return nil
+}
+
+// linkDeletedJournal journals the deleted events of a write's committed rows.
+func (s *trackerService_LinkServer) linkDeletedJournal(ctx context.Context, publisher nats.Publisher, rows []*model.Link) error {
+	for _, row := range rows {
+		link, err := row.ToPb()
+		if err != nil {
+			return status.Errorf(codes.Internal, "converting link from model to pb: %v", err).Err()
+		}
+		if err := s.publishLinkDeletedEvents(ctx, publisher, link); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *trackerService_LinkServer) prepareCreateLink(ctx context.Context, request *v11.CreateLinkRequest, importing bool) (*model.Link, error) {
+	// STEP 1: Set identifiers.
+	if request.RequestId == "" { // We always set a request id
+		request.RequestId = uuid.MustNewV7().String()
+	}
+	linkId := request.LinkId
+	if linkId == "" {
+		linkId = aip.NewSystemGeneratedBase32ResourceID()
+	}
+
+	var organizationId, initiativeId, issueId string
+	if resourcename.ContainsWildcard(request.Parent) {
+		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
+	}
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+		request.Link.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", organizationId, initiativeId, issueId, linkId)
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+		request.Link.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/links/{link}", organizationId, initiativeId, linkId)
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
+	}
+
+	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
+	// them, unless the x-migration-request header vouches for the client's.
+	if values := metadata.ValueFromIncomingContext(ctx, "x-migration-request"); !importing && len(values) > 0 {
+		if request.Link.CreateTime == nil {
+			return nil, status.Errorf(codes.InvalidArgument, "x-migration-request used without setting a create_time").Err()
+		}
+	} else if !importing || request.Link.CreateTime == nil {
+		request.Link.CreateTime = timestamppb.Now()
+	}
+
+	// STEP 3: Convert the resource to the database representation.
+	linkModel, err := model.LinkFromPb(request.Link)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting link from pb to model: %v", err).Err()
+	}
+
+	return linkModel, nil
+}
+
+func (s *trackerService_LinkServer) BatchCreateLinks(ctx context.Context, request *v11.BatchCreateLinksRequest) (*v11.BatchCreateLinksResponse, error) {
+	if resourcename.ContainsWildcard(request.Parent) {
+		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
+	}
+	n := len(request.Requests)
+	requestIDs := make([]string, 0, n)
+	requestIDSet := make(map[string]struct{}, n)
+	linkModels := make([]*model.Link, 0, n)
+	names := make(map[string]struct{}, n)
+	for i, createRequest := range request.Requests {
+		// A sub-request inherits the batch parent; an explicit one must agree.
+		if request.Parent != "" {
+			if createRequest.Parent == "" {
+				createRequest.Parent = request.Parent
+			} else if createRequest.Parent != request.Parent {
+				return nil, status.Errorf(codes.InvalidArgument, "requests[%d].parent %q does not match parent %q", i, createRequest.Parent, request.Parent).Err()
+			}
+		}
+		linkModel, err := s.prepareCreateLink(ctx, createRequest, false)
+		if err != nil {
+			return nil, status.FromError(err, "requests[%d]", i).Err()
+		}
+		if _, ok := names[createRequest.Link.Name]; ok {
+			return nil, status.Errorf(codes.InvalidArgument, "requests[%d]: duplicate link name %q", i, createRequest.Link.Name).Err()
+		}
+		names[createRequest.Link.Name] = struct{}{}
+		if _, ok := requestIDSet[createRequest.RequestId]; ok {
+			return nil, status.Errorf(codes.InvalidArgument, "requests[%d]: duplicate request_id %q", i, createRequest.RequestId).Err()
+		}
+		requestIDSet[createRequest.RequestId] = struct{}{}
+		requestIDs = append(requestIDs, createRequest.RequestId)
+		linkModels = append(linkModels, linkModel)
+	}
+
+	if request.ValidateOnly {
+		links := make([]*v13.Link, n)
+		for i, createRequest := range request.Requests {
+			links[i] = createRequest.Link
+		}
+		return &v11.BatchCreateLinksResponse{Links: links}, nil
+	}
+
+	// Insert the whole batch atomically.
+	dbLinks, err := s.store.BatchInsertLinks(ctx, requestIDs, linkModels, s.linkCreatedJournal)
+	if err != nil {
+		if errors.Is(err, model.ErrLinkAlreadyExists) {
+			return nil, status.Errorf(codes.AlreadyExists, "link already exists").Err()
+		}
+		return nil, status.FromError(err, "inserting links").Err()
+	}
+	if len(dbLinks) != n {
+		return nil, status.Errorf(codes.Internal, "expected %d inserted links, got %d", n, len(dbLinks)).Err()
+	}
+
+	links := make([]*v13.Link, n)
+	for i, dbLinkModel := range dbLinks {
+		link, err := dbLinkModel.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting link from model to pb: %v", err).Err()
+		}
+		links[i] = link
+	}
+
+	return &v11.BatchCreateLinksResponse{Links: links}, nil
+}
+
+func (s *trackerService_LinkServer) BatchGetLinks(ctx context.Context, request *v11.BatchGetLinksRequest) (*v11.BatchGetLinksResponse, error) {
+	var parentPatternValue string
+	if request.Parent != "" {
+		switch {
+		case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
+			parentPatternValue = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}"
+		case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
+			parentPatternValue = "organizations/{organization}/initiatives/{initiative}/links/{link}"
+		default:
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
+		}
+	}
+
+	organizationIds := make([]string, len(request.GetNames()))
+	initiativeIds := make([]string, len(request.GetNames()))
+	issueIds := make([]string, len(request.GetNames()))
+	linkIds := make([]string, len(request.GetNames()))
+
+	for i, name := range request.Names {
+		if resourcename.ContainsWildcard(name) {
+			return nil, status.Errorf(codes.InvalidArgument, "name cannot contain wildcard").Err()
+		}
+		if request.Parent != "" {
+			if !resourcename.HasParent(name, request.Parent) {
+				return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
+			}
+			if !resourcename.Match(parentPatternValue, name) {
+				return nil, status.Errorf(codes.InvalidArgument, "name %q is not a direct child of parent %q", name, request.Parent).Err()
+			}
+		}
+		organizationId, initiativeId, issueId, linkId, err := model.ParseLinkName(name)
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
+		}
+		organizationIds[i] = organizationId
+		initiativeIds[i] = initiativeId
+		issueIds[i] = issueId
+		linkIds[i] = linkId
+	}
+
+	dbLinks, err := s.store.BatchGetLinks(ctx, organizationIds, initiativeIds, issueIds, linkIds)
+	if err != nil {
+		return nil, status.FromError(err, "batch getting link").Err()
+	}
+	if len(dbLinks) != len(request.Names) {
+		return nil, status.Errorf(codes.NotFound, "expected %d links, found %d", len(request.Names), len(dbLinks)).Err()
+	}
+
+	linkNameToLink := make(map[string]*v13.Link, len(request.Names))
+	for _, dbLinkModel := range dbLinks {
+		link, err := dbLinkModel.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting link from model to pb: %v", err).Err()
+		}
+		linkNameToLink[link.Name] = link
+	}
+
+	links := make([]*v13.Link, 0, len(dbLinks))
+	for _, name := range request.Names {
+		link, ok := linkNameToLink[name]
+		if !ok {
+			return nil, status.Errorf(codes.NotFound, "could not find %q", name).Err()
+		}
+		links = append(links, link)
+	}
+
+	return &v11.BatchGetLinksResponse{
+		Links: links,
+	}, nil
+}
+
+var listLinksRequestParser = aip.MustNewListRequestParser[*v11.ListLinksRequest, *v13.Link](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *trackerService_LinkServer) ListLinks(ctx context.Context, request *v11.ListLinksRequest) (*v11.ListLinksResponse, error) {
+	// Parse parent names
+	var organizationId, initiativeId, issueId string
+	switch {
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listLinksRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbLinks, err := s.store.ListLinks(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing links").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbLinks))
+	if nextPageToken != "" {
+		dbLinks = dbLinks[:len(dbLinks)-1]
+	}
+
+	// Convert back to proto.
+	links := make([]*v13.Link, 0, len(dbLinks))
+	for _, dbLink := range dbLinks {
+		link, err := dbLink.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Link to Link: %v", err).Err()
+		}
+		links = append(links, link)
+	}
+
+	// Create and return response.
+	return &v11.ListLinksResponse{
+		Links:         links,
+		NextPageToken: nextPageToken,
+	}, nil
+}
+
+func (s *trackerService_LinkServer) DeleteLink(ctx context.Context, request *v11.DeleteLinkRequest) (*emptypb.Empty, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	// STEP 1: Parse resource name.
+	organizationId, initiativeId, issueId, linkId, err := model.ParseLinkName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// STEP 2: Hard delete the resource.
+	_, err = s.store.DeleteLink(ctx, organizationId, initiativeId, issueId, linkId, s.linkDeletedJournal)
+	if err != nil {
+		if errors.Is(err, model.ErrLinkNotExist) {
+			if request.AllowMissing {
+				return &emptypb.Empty{}, nil
+			}
+			return nil, status.Errorf(codes.NotFound, "link does not exist").Err()
+		}
+		return nil, status.FromError(err, "deleting link").Err()
 	}
 
 	return &emptypb.Empty{}, nil

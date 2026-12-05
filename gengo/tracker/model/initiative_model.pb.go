@@ -31,6 +31,7 @@ type Initiative struct {
 	Description    string    `db:"description" schema:"tracker" table:"initiative"`
 	Owner          string    `db:"owner" schema:"tracker" table:"initiative"`
 	CommentCount   *int64    `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
+	LinkCount      *int64    `db:"link_count" external:"true" join_schema:"tracker" join_table:"link_count" join_column:"value"`
 }
 
 func InitiativeFromPb(m *v1.Initiative) (*Initiative, error) {
@@ -69,6 +70,10 @@ func InitiativeFromPb(m *v1.Initiative) (*Initiative, error) {
 	if m.CommentCount != 0 {
 		CommentCount = &m.CommentCount
 	}
+	var LinkCount *int64
+	if m.LinkCount != 0 {
+		LinkCount = &m.LinkCount
+	}
 	return &Initiative{
 		OrganizationID: OrganizationID,
 		InitiativeID:   InitiativeID,
@@ -81,6 +86,7 @@ func InitiativeFromPb(m *v1.Initiative) (*Initiative, error) {
 		Description:    m.Description,
 		Owner:          m.Owner,
 		CommentCount:   CommentCount,
+		LinkCount:      LinkCount,
 	}, nil
 }
 
@@ -113,6 +119,10 @@ func (m *Initiative) ToPb() (*v1.Initiative, error) {
 	if m.CommentCount != nil {
 		CommentCount = *m.CommentCount
 	}
+	var LinkCount int64
+	if m.LinkCount != nil {
+		LinkCount = *m.LinkCount
+	}
 	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", m.OrganizationID, m.InitiativeID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -128,6 +138,7 @@ func (m *Initiative) ToPb() (*v1.Initiative, error) {
 		Description:  m.Description,
 		Owner:        m.Owner,
 		CommentCount: CommentCount,
+		LinkCount:    LinkCount,
 	}, nil
 }
 

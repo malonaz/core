@@ -185,6 +185,7 @@ type Issue struct {
 	xxx_hidden_CommentCount     int64                  `protobuf:"varint,20,opt,name=comment_count,json=commentCount,proto3"`
 	xxx_hidden_SubIssueCount    int64                  `protobuf:"varint,21,opt,name=sub_issue_count,json=subIssueCount,proto3"`
 	xxx_hidden_Kind             IssueKind              `protobuf:"varint,22,opt,name=kind,proto3,enum=malonaz.tracker.v1.IssueKind"`
+	xxx_hidden_LinkCount        int64                  `protobuf:"varint,23,opt,name=link_count,json=linkCount,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -368,6 +369,13 @@ func (x *Issue) GetKind() IssueKind {
 	return IssueKind_ISSUE_KIND_UNSPECIFIED
 }
 
+func (x *Issue) GetLinkCount() int64 {
+	if x != nil {
+		return x.xxx_hidden_LinkCount
+	}
+	return 0
+}
+
 func (x *Issue) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -454,6 +462,10 @@ func (x *Issue) SetSubIssueCount(v int64) {
 
 func (x *Issue) SetKind(v IssueKind) {
 	x.xxx_hidden_Kind = v
+}
+
+func (x *Issue) SetLinkCount(v int64) {
+	x.xxx_hidden_LinkCount = v
 }
 
 func (x *Issue) HasCreateTime() bool {
@@ -571,6 +583,8 @@ type Issue_builder struct {
 	// accepted or dropped, a task or a bug ends in a change, a spike in findings.
 	// An idea becomes a task once accepted.
 	Kind IssueKind
+	// The links on this issue: its pull requests, branches, chats and documents.
+	LinkCount int64
 }
 
 func (b0 Issue_builder) Build() *Issue {
@@ -599,6 +613,7 @@ func (b0 Issue_builder) Build() *Issue {
 	x.xxx_hidden_CommentCount = b.CommentCount
 	x.xxx_hidden_SubIssueCount = b.SubIssueCount
 	x.xxx_hidden_Kind = b.Kind
+	x.xxx_hidden_LinkCount = b.LinkCount
 	return m0
 }
 
@@ -606,7 +621,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xdd\x14\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xb9\x15\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -634,12 +649,14 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x1etracker.malonaz.com/Transition\x12\vcreate_time*#\b\x03\x12\x1fstate = ISSUE_STATE_IN_PROGRESSR\tstartTime\x12\x95\x01\n" +
 	"\x11latest_assignment\x18\x0e \x01(\tBh\xe0A\x03\xfaA \n" +
 	"\x1etracker.malonaz.com/Assignment\xba\xea\x0f> \x01B:\n" +
-	"\x1etracker.malonaz.com/Assignment\x12\x04name\"\x12\x12\x10create_time descR\x10latestAssignment\x12d\n" +
-	"\bassignee\x18\x0f \x01(\tBH\xe0A\x03\xba\xea\x0fA \x01B=\n" +
+	"\x1etracker.malonaz.com/Assignment\x12\x04name\"\x12\x12\x10create_time descR\x10latestAssignment\x12j\n" +
+	"\bassignee\x18\x0f \x01(\tBN\xe0A\x03\xfaA\x03\n" +
+	"\x01*\xba\xea\x0fA \x01B=\n" +
 	"\x1etracker.malonaz.com/Assignment\x12\bassignee\x1a\x11latest_assignmentR\bassignee\x12`\n" +
 	"\x10assignment_count\x18\x10 \x01(\x03B5\xe0A\x03\xba\xea\x0f. \x01B*\n" +
-	"\x1etracker.malonaz.com/Assignment\x12\x04name*\x02\b\x02R\x0fassignmentCount\x12X\n" +
-	"\acreator\x18\x11 \x01(\tB>\xe0A\x05\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\acreator\x12A\n" +
+	"\x1etracker.malonaz.com/Assignment\x12\x04name*\x02\b\x02R\x0fassignmentCount\x12^\n" +
+	"\acreator\x18\x11 \x01(\tBD\xe0A\x05\xfaA\x03\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\acreator\x12A\n" +
 	"\fparent_issue\x18\x12 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/IssueR\vparentIssue\x12G\n" +
 	"\n" +
@@ -650,7 +667,10 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x0fsub_issue_count\x18\x15 \x01(\x03B>\xe0A\x03\xba\xea\x0f7 \x01B3\n" +
 	"\x19tracker.malonaz.com/Issue\x12\x04name*\x10\b\x02\x1a\fparent_issueR\rsubIssueCount\x12=\n" +
 	"\x04kind\x18\x16 \x01(\x0e2\x1d.malonaz.tracker.v1.IssueKindB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04kind\x1a9\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04kind\x12N\n" +
+	"\n" +
+	"link_count\x18\x17 \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
+	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +

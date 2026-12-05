@@ -49,6 +49,7 @@ message Assignment {
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string assignee = 3 [
     (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
@@ -59,6 +60,7 @@ message Assignment {
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string actor = 4 [
     (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];

@@ -266,6 +266,7 @@ message TransitionIssueRequest {
   // Format: organizations/{organization}/users/{user}
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string actor = 3 [
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
@@ -291,6 +292,7 @@ message AssignIssueRequest {
   // Format: organizations/{organization}/users/{user}
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string assignee = 2 [
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
@@ -300,6 +302,7 @@ message AssignIssueRequest {
   // Format: organizations/{organization}/users/{user}
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string actor = 3 [
+    (google.api.resource_reference).type = "*",
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
