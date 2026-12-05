@@ -13,10 +13,11 @@ import (
 )
 
 type MethodInvoker struct {
-	conn *grpc.ClientConn
+	conn grpc.ClientConnInterface
 }
 
-func NewMethodInvoker(conn *grpc.ClientConn) *MethodInvoker {
+// NewMethodInvoker invokes methods over conn: any ClientConnInterface, so a caller may dial lazily.
+func NewMethodInvoker(conn grpc.ClientConnInterface) *MethodInvoker {
 	return &MethodInvoker{conn: conn}
 }
 
