@@ -59,6 +59,28 @@ const (
 // The service authenticates no one. Who did something is a field the caller
 // sets (`creator`, `assignee`, `author`), naming a user or an agent working
 // for one. Deciding who may call what is the host's.
+//
+// # Resource model
+//
+//   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
+//     person, keyed by its id, with its own comments.
+//     Format: organizations/{organization}/initiatives/{initiative}
+//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
+//     along `parent_issue`; its state and assignee are its latest transition's
+//     and assignment's.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+//   - [Transition][malonaz.tracker.v1.Transition]: an issue entering a state,
+//     its state history.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+//   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
+//     its assignment history.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
+//     initiative's discussion.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
+//     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//
+// `-` as the initiative, or the issue, lists across them.
 type TrackerServiceClient interface {
 	// Creates an initiative under the key its `initiative_id` names.
 	//
@@ -442,6 +464,28 @@ func (c *trackerServiceClient) DeleteComment(ctx context.Context, in *DeleteComm
 // The service authenticates no one. Who did something is a field the caller
 // sets (`creator`, `assignee`, `author`), naming a user or an agent working
 // for one. Deciding who may call what is the host's.
+//
+// # Resource model
+//
+//   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
+//     person, keyed by its id, with its own comments.
+//     Format: organizations/{organization}/initiatives/{initiative}
+//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
+//     along `parent_issue`; its state and assignee are its latest transition's
+//     and assignment's.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+//   - [Transition][malonaz.tracker.v1.Transition]: an issue entering a state,
+//     its state history.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+//   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
+//     its assignment history.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
+//     initiative's discussion.
+//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
+//     organizations/{organization}/initiatives/{initiative}/comments/{comment}
+//
+// `-` as the initiative, or the issue, lists across them.
 type TrackerServiceServer interface {
 	// Creates an initiative under the key its `initiative_id` names.
 	//
