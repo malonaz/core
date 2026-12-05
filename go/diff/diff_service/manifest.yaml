@@ -1,0 +1,14 @@
+name: diff-service
+target: //go/diff/diff_service
+include_runtime: true
+codegens:
+  - rpc:
+      name: diff-service
+      store: diff
+      target: //gengo/diff/diff_service/rpc
+      nats: true
+dependencies:
+  - nats: {}
+  - postgres_db_client:
+      name: diff
+      target: //gengo/diff/store

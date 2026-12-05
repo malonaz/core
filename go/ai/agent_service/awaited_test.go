@@ -350,6 +350,65 @@ func TestAwaited_GenuiArgumentsNormalized(t *testing.T) {
 	require.Equal(t, expected, actual)
 }
 
+func TestAwaited_GenuiDiffCardAndDiffReview(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{
+		toolGrant("toolSets/genui/tools/DiffCard"),
+		toolGrant("toolSets/genui/tools/DiffReview"),
+	}})
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(
+			newToolCall("call-card", "Generate_DiffCard", map[string]any{
+				"tool_call_title": "Show incremental diff",
+				"diff":            "organizations/hearth/diffs/diffs-2",
+				"revision":        "organizations/hearth/diffs/diffs-2/revisions/2",
+				"view":            "DIFF_VIEW_INCREMENTAL",
+			}),
+			newToolCall("call-review", "Generate_DiffReview", map[string]any{
+				"tool_call_title": "Request diff review",
+				"diff":            "organizations/hearth/diffs/diffs-2",
+				"revision":        "organizations/hearth/diffs/diffs-2/revisions/2",
+				"view":            "DIFF_VIEW_FULL",
+				"title":           "Review core diff service",
+			}),
+		),
+		textGeneration("proceeding"),
+	)
+	sendText(t, service, agent.Name, "review this")
+
+	agent = waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
+	require.Equal(t, "ok", toolResults(service.aiService.messages(agent.Chat))["call-card"].GetContent())
+	require.Len(t, agent.GetLatestTurn().GetAwaitedToolCalls(), 1)
+	require.Equal(t, "toolSets/genui/tools/DiffReview", agent.GetLatestTurn().GetAwaitedToolCalls()[0].GetTool())
+
+	// Unspecified verdict fails validation.
+	unspecified := &aipb.ToolResult{}
+	require.NoError(t, genuipb.Annotations.InputResponse.Set(unspecified, &genuipb.InputResponse{
+		ComponentId: "call-review",
+		Response:    &genuipb.InputResponse_DiffReview{DiffReview: &genuipb.DiffReviewResponse{}},
+	}))
+	_, err := resolve(t, service, agent.Name, "call-review", unspecified)
+	require.True(t, status.HasCode(err, codes.InvalidArgument))
+
+	// Valid DiffReviewResponse resolves the awaited call and resumes the turn.
+	answer := &aipb.ToolResult{}
+	require.NoError(t, genuipb.Annotations.InputResponse.Set(answer, &genuipb.InputResponse{
+		ComponentId: "call-review",
+		Response: &genuipb.InputResponse_DiffReview{DiffReview: &genuipb.DiffReviewResponse{
+			Verdict: genuipb.DiffReviewVerdict_DIFF_REVIEW_VERDICT_APPROVED,
+			Review:  "organizations/hearth/diffs/diffs-2/reviews/1",
+			Note:    "Looks clean",
+		}},
+	}))
+	_, err = resolve(t, service, agent.Name, "call-review", answer)
+	require.NoError(t, err)
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-review"]
+	require.Contains(t, toolResult.GetContent(), "DIFF_REVIEW_VERDICT_APPROVED")
+	require.Contains(t, toolResult.GetContent(), "organizations/hearth/diffs/diffs-2/reviews/1")
+}
+
 func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	healthServer := &fakeHealthServer{}
 	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)

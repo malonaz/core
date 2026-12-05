@@ -46,6 +46,8 @@ const (
 	LinkType_LINK_TYPE_CHAT LinkType = 5
 	// Anything else: a design doc, a spec, a ticket elsewhere.
 	LinkType_LINK_TYPE_DOCUMENT LinkType = 6
+	// A code diff tracked in DiffService.
+	LinkType_LINK_TYPE_DIFF LinkType = 7
 )
 
 // Enum value maps for LinkType.
@@ -58,6 +60,7 @@ var (
 		4: "LINK_TYPE_ARTIFACT",
 		5: "LINK_TYPE_CHAT",
 		6: "LINK_TYPE_DOCUMENT",
+		7: "LINK_TYPE_DIFF",
 	}
 	LinkType_value = map[string]int32{
 		"LINK_TYPE_UNSPECIFIED":  0,
@@ -67,6 +70,7 @@ var (
 		"LINK_TYPE_ARTIFACT":     4,
 		"LINK_TYPE_CHAT":         5,
 		"LINK_TYPE_DOCUMENT":     6,
+		"LINK_TYPE_DIFF":         7,
 	}
 )
 
@@ -274,7 +278,7 @@ const file_malonaz_tracker_v1_link_proto_rawDesc = "" +
 	"\x17malonaz.tracker.v1.link\x12\forganization\x12\n" +
 	"initiative\x1a\t\n" +
 	"\acreated*\t\n" +
-	"\adeleted@\x01\x82\xf6,$77b2e18b-b2fc-4c0e-9bb0-5d83f2cc054c*\xb1\x01\n" +
+	"\adeleted@\x01\x82\xf6,$77b2e18b-b2fc-4c0e-9bb0-5d83f2cc054c*\xc5\x01\n" +
 	"\bLinkType\x12\x19\n" +
 	"\x15LINK_TYPE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16LINK_TYPE_PULL_REQUEST\x10\x01\x12\x14\n" +
@@ -282,7 +286,8 @@ const file_malonaz_tracker_v1_link_proto_rawDesc = "" +
 	"\x10LINK_TYPE_COMMIT\x10\x03\x12\x16\n" +
 	"\x12LINK_TYPE_ARTIFACT\x10\x04\x12\x12\n" +
 	"\x0eLINK_TYPE_CHAT\x10\x05\x12\x16\n" +
-	"\x12LINK_TYPE_DOCUMENT\x10\x06B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
+	"\x12LINK_TYPE_DOCUMENT\x10\x06\x12\x12\n" +
+	"\x0eLINK_TYPE_DIFF\x10\aB-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
 var file_malonaz_tracker_v1_link_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_malonaz_tracker_v1_link_proto_msgTypes = make([]protoimpl.MessageInfo, 1)

@@ -1,0 +1,8 @@
+name: diff-service
+servers:
+  - name: diff-service
+    grpc:
+      services:
+        - service: diff-service
+          proto: //malonaz/diff/diff_service/v1
+          manifest: //go/diff/diff_service:manifest

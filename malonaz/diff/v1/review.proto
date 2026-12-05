@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package malonaz.diff.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/v1";
+
+// A Review records a reviewer's verdict on a specific [Revision][malonaz.diff.v1.Revision].
+// Numbered 1, 2, 3... per diff and immutable, forming the diff's verdict history.
+message Review {
+  option (google.api.resource) = {
+    type: "diff.malonaz.com/Review"
+    pattern: "organizations/{organization}/diffs/{diff}/reviews/{review}"
+    singular: "review"
+    plural: "reviews"
+  };
+  option (malonaz.codegen.nats.v1.event) = {
+    stream: "malonaz.diff.v1.review"
+    outbox: true
+    resource_segments: [
+      "organization",
+      "diff"
+    ]
+    created: {
+      subject: "created"
+      subject_fields: ["verdict"]
+    }
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "diff"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "92e61d2a-1d1a-4c7d-a6e4-0a946338d173";
+
+  // The resource name of the review.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // When the review was submitted.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The revision evaluated by this review (must belong to the same diff).
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string revision = 3 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision",
+    (buf.validate.field).required = true
+  ];
+
+  // Who submitted the review: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string author = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // The reviewer's verdict.
+  ReviewVerdict verdict = 5 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // Optional overall summary in Markdown.
+  string body = 6 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 65536
+  ];
+}
+
+// Verdict recorded by a [Review][malonaz.diff.v1.Review].
+enum ReviewVerdict {
+  // Used to detect an unset field.
+  REVIEW_VERDICT_UNSPECIFIED = 0;
+
+  // Feedback submitted without approving or requesting changes.
+  REVIEW_VERDICT_COMMENTED = 1;
+
+  // Approved as of `revision`.
+  REVIEW_VERDICT_APPROVED = 2;
+
+  // Changes requested on `revision`.
+  REVIEW_VERDICT_CHANGES_REQUESTED = 3;
+}

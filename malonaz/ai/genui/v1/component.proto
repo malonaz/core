@@ -4,6 +4,7 @@ package malonaz.ai.genui.v1;
 
 import "buf/validate/validate.proto";
 import "malonaz/ai/genui/v1/content.proto";
+import "malonaz/ai/genui/v1/diff.proto";
 import "malonaz/ai/genui/v1/input.proto";
 import "malonaz/ai/genui/v1/resource.proto";
 
@@ -61,6 +62,9 @@ message Component {
     // A hierarchy of related resources rendered as an indented tree.
     ResourceTree resource_tree = 17;
 
+    // A display card for a pushed code diff or revision.
+    DiffCard diff_card = 18;
+
     // ------------------------------- Input -------------------------------
 
     // A question with constrained answers.
@@ -83,5 +87,8 @@ message Component {
 
     // A calendar/clock input.
     DateTimePicker date_time_picker = 16;
+
+    // An interactive code review gate on a pushed diff or revision.
+    DiffReview diff_review = 19;
   }
 }
