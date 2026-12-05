@@ -1,9 +1,21 @@
 go_library(
     name = "format",
     srcs = ["format.go"],
+    resources = ["buf.yaml"],
     visibility = ["//tools/niwa/..."],
     deps = [
         "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["format_test.go"],
+    resources = ["buf.yaml"],
+    deps = [
+        ":format",
+        "//third_party/go:github.com__stretchr__testify__require",
         "//tools/niwa/repo",
     ],
 )

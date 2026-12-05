@@ -28,11 +28,6 @@ genrule(
     visibility = ["PUBLIC"],
 )
 
-export_file(
-    name = "buf.yaml",
-    src = "buf.yaml",
-)
-
 # gofmt alone: lint and tidy format with it without downloading the ~400MB toolchain.
 genrule(
     name = "gofmt",
@@ -55,13 +50,12 @@ def niwa_command(name, go = False):
     go_flags = "--go-version-file $(out_location :go_version) --gofmt $(out_exe :gofmt)" if go else "--gofmt $(out_exe :gofmt)"
     data = [
         ":buf",
-        ":buf.yaml",
         ":gofmt",
         ":niwa",
     ] + ([":go_version"] if go else [])
     sh_cmd(
         name = name,
-        cmd = f"$(out_exe :niwa) {go_flags} --buf $(out_exe :buf) --buf-config $(out_location :buf.yaml) {name} \\$@",
+        cmd = f"$(out_exe :niwa) {go_flags} --buf $(out_exe :buf) {name} \\$@",
         # data, not deps: a remote `plz run` downloads only a script's data.
         data = data,
         visibility = ["PUBLIC"],

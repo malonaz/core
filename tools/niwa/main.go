@@ -22,7 +22,6 @@ var opts struct {
 	GoVersionFile string `long:"go-version-file" description:"File holding the expected GOVERSION; reuses host go when it matches instead of downloading the plz toolchain."`
 	Gofmt         string `long:"gofmt" description:"The gofmt to format with, from the same Go release." default:"gofmt"`
 	Buf           string `long:"buf" description:"The buf tool." default:"buf"`
-	BufConfig     string `long:"buf-config" description:"The buf.yaml of a repository without its own."`
 	// Agent workspaces read the committed copies; IDEs read plz-out/gen too, which it leaves stale.
 	ChangedCodegen bool `long:"changed-codegen" env:"NIWA_CHANGED_CODEGEN" description:"Outside CI, build only the codegen targets changed since origin/master."`
 	Args           struct {
@@ -61,8 +60,8 @@ func run(ctx context.Context) error {
 	}
 	// Codegen builds the formatted protos; everything after it reads its outputs.
 	generated := codegen.New(r, opts.ChangedCodegen)
-	formatProto, generate := format.Proto(r, opts.BufConfig), generated.Step()
-	maintain := pipeline.Parallel(buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r, opts.BufConfig))
+	formatProto, generate := format.Proto(r), generated.Step()
+	maintain := pipeline.Parallel(buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r))
 	nameToCommand := map[string]pipeline.Step{
 		"lint": lint(r, formatProto, generate, maintain),
 		// Modules come after codegen: committed generated code (onyx mains) imports packages too.
