@@ -9,3 +9,5 @@ migrations:
     hash: 977d037c6b13ae2e607a5c97728ad00a
   - path: tracker/003_link.sql
     hash: d71f85ffae46c6dbc0d62aa1539623c2
+  - path: tracker/004_issue_priority.sql
+    hash: e22a7f519dddf926dee5cae0d00a7cd2

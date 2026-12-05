@@ -211,6 +211,47 @@ func TestIssue_Kind(t *testing.T) {
 	require.Equal(t, trackerpb.IssueKind_ISSUE_KIND_TASK, updated.GetKind())
 }
 
+// Priority is optional: boards filter and order by it, and it is updated like the content.
+func TestIssue_Priority(t *testing.T) {
+	t.Parallel()
+	initiative := createInitiative(t)
+	unprioritized := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Someday"})
+	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_UNSPECIFIED, unprioritized.GetPriority())
+	low := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Polish", Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_LOW})
+	urgent := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Outage", Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT})
+	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT, urgent.GetPriority())
+
+	createIssueRequest := &trackerservicepb.CreateIssueRequest{
+		Parent: initiative.GetName(),
+		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Unknown", Priority: trackerpb.IssuePriority(42)},
+	}
+	_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: initiative.GetName(), Filter: "priority = ISSUE_PRIORITY_URGENT"}
+	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	require.NoError(t, err)
+	require.Len(t, listIssuesResponse.GetIssues(), 1)
+	require.Equal(t, urgent.GetName(), listIssuesResponse.GetIssues()[0].GetName())
+
+	listIssuesRequest = &trackerservicepb.ListIssuesRequest{Parent: initiative.GetName(), OrderBy: "priority desc, create_time"}
+	listIssuesResponse, err = trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	require.NoError(t, err)
+	var names []string
+	for _, issue := range listIssuesResponse.GetIssues() {
+		names = append(names, issue.GetName())
+	}
+	require.Equal(t, []string{urgent.GetName(), low.GetName(), unprioritized.GetName()}, names)
+
+	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+		Issue:      &trackerpb.Issue{Name: low.GetName(), Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"priority"}},
+	}
+	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	require.NoError(t, err)
+	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH, updated.GetPriority())
+}
+
 // organizationOf returns the organization an initiative lives in.
 func organizationOf(initiative string) string {
 	initiativeRn := &trackerpb.InitiativeRn{}

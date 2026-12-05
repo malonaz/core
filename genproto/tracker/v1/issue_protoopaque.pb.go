@@ -149,6 +149,62 @@ func (x IssueKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// An issue's priority.
+type IssuePriority int32
+
+const (
+	// Used to detect an unset field.
+	IssuePriority_ISSUE_PRIORITY_UNSPECIFIED IssuePriority = 0
+	// Low.
+	IssuePriority_ISSUE_PRIORITY_LOW IssuePriority = 1
+	// Medium.
+	IssuePriority_ISSUE_PRIORITY_MEDIUM IssuePriority = 2
+	// High.
+	IssuePriority_ISSUE_PRIORITY_HIGH IssuePriority = 3
+	// Urgent.
+	IssuePriority_ISSUE_PRIORITY_URGENT IssuePriority = 4
+)
+
+// Enum value maps for IssuePriority.
+var (
+	IssuePriority_name = map[int32]string{
+		0: "ISSUE_PRIORITY_UNSPECIFIED",
+		1: "ISSUE_PRIORITY_LOW",
+		2: "ISSUE_PRIORITY_MEDIUM",
+		3: "ISSUE_PRIORITY_HIGH",
+		4: "ISSUE_PRIORITY_URGENT",
+	}
+	IssuePriority_value = map[string]int32{
+		"ISSUE_PRIORITY_UNSPECIFIED": 0,
+		"ISSUE_PRIORITY_LOW":         1,
+		"ISSUE_PRIORITY_MEDIUM":      2,
+		"ISSUE_PRIORITY_HIGH":        3,
+		"ISSUE_PRIORITY_URGENT":      4,
+	}
+)
+
+func (x IssuePriority) Enum() *IssuePriority {
+	p := new(IssuePriority)
+	*p = x
+	return p
+}
+
+func (x IssuePriority) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IssuePriority) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_tracker_v1_issue_proto_enumTypes[2].Descriptor()
+}
+
+func (IssuePriority) Type() protoreflect.EnumType {
+	return &file_malonaz_tracker_v1_issue_proto_enumTypes[2]
+}
+
+func (x IssuePriority) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // An Issue is a unit of work, done by a person or by an agent working for one.
 // Its id is its number in the initiative, allocated by the server in sequence and
 // never reused: EDP-42 is `organizations/{organization}/initiatives/edp/issues/42`.
@@ -186,6 +242,7 @@ type Issue struct {
 	xxx_hidden_SubIssueCount    int64                  `protobuf:"varint,21,opt,name=sub_issue_count,json=subIssueCount,proto3"`
 	xxx_hidden_Kind             IssueKind              `protobuf:"varint,22,opt,name=kind,proto3,enum=malonaz.tracker.v1.IssueKind"`
 	xxx_hidden_LinkCount        int64                  `protobuf:"varint,23,opt,name=link_count,json=linkCount,proto3"`
+	xxx_hidden_Priority         IssuePriority          `protobuf:"varint,24,opt,name=priority,proto3,enum=malonaz.tracker.v1.IssuePriority"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -376,6 +433,13 @@ func (x *Issue) GetLinkCount() int64 {
 	return 0
 }
 
+func (x *Issue) GetPriority() IssuePriority {
+	if x != nil {
+		return x.xxx_hidden_Priority
+	}
+	return IssuePriority_ISSUE_PRIORITY_UNSPECIFIED
+}
+
 func (x *Issue) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -466,6 +530,10 @@ func (x *Issue) SetKind(v IssueKind) {
 
 func (x *Issue) SetLinkCount(v int64) {
 	x.xxx_hidden_LinkCount = v
+}
+
+func (x *Issue) SetPriority(v IssuePriority) {
+	x.xxx_hidden_Priority = v
 }
 
 func (x *Issue) HasCreateTime() bool {
@@ -585,6 +653,8 @@ type Issue_builder struct {
 	Kind IssueKind
 	// The links on this issue: its pull requests, branches, chats and documents.
 	LinkCount int64
+	// The issue's priority.
+	Priority IssuePriority
 }
 
 func (b0 Issue_builder) Build() *Issue {
@@ -614,6 +684,7 @@ func (b0 Issue_builder) Build() *Issue {
 	x.xxx_hidden_SubIssueCount = b.SubIssueCount
 	x.xxx_hidden_Kind = b.Kind
 	x.xxx_hidden_LinkCount = b.LinkCount
+	x.xxx_hidden_Priority = b.Priority
 	return m0
 }
 
@@ -621,7 +692,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xb9\x15\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x82\x16\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -670,7 +741,8 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04kind\x12N\n" +
 	"\n" +
 	"link_count\x18\x17 \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
-	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x1a9\n" +
+	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x12G\n" +
+	"\bpriority\x18\x18 \x01(\x0e2!.malonaz.tracker.v1.IssuePriorityB\b\xbaH\x05\x82\x01\x02\x10\x01R\bpriority\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -703,32 +775,40 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x0fISSUE_KIND_IDEA\x10\x01\x12\x13\n" +
 	"\x0fISSUE_KIND_TASK\x10\x02\x12\x14\n" +
 	"\x10ISSUE_KIND_SPIKE\x10\x03\x12\x12\n" +
-	"\x0eISSUE_KIND_BUG\x10\x04B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
+	"\x0eISSUE_KIND_BUG\x10\x04*\x96\x01\n" +
+	"\rIssuePriority\x12\x1e\n" +
+	"\x1aISSUE_PRIORITY_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12ISSUE_PRIORITY_LOW\x10\x01\x12\x19\n" +
+	"\x15ISSUE_PRIORITY_MEDIUM\x10\x02\x12\x17\n" +
+	"\x13ISSUE_PRIORITY_HIGH\x10\x03\x12\x19\n" +
+	"\x15ISSUE_PRIORITY_URGENT\x10\x04B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
-var file_malonaz_tracker_v1_issue_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_malonaz_tracker_v1_issue_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_malonaz_tracker_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_tracker_v1_issue_proto_goTypes = []any{
 	(IssueState)(0),               // 0: malonaz.tracker.v1.IssueState
 	(IssueKind)(0),                // 1: malonaz.tracker.v1.IssueKind
-	(*Issue)(nil),                 // 2: malonaz.tracker.v1.Issue
-	nil,                           // 3: malonaz.tracker.v1.Issue.LabelsEntry
-	nil,                           // 4: malonaz.tracker.v1.Issue.AnnotationsEntry
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(IssuePriority)(0),            // 2: malonaz.tracker.v1.IssuePriority
+	(*Issue)(nil),                 // 3: malonaz.tracker.v1.Issue
+	nil,                           // 4: malonaz.tracker.v1.Issue.LabelsEntry
+	nil,                           // 5: malonaz.tracker.v1.Issue.AnnotationsEntry
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_malonaz_tracker_v1_issue_proto_depIdxs = []int32{
-	5, // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
-	5, // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
-	3, // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
-	4, // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
+	6, // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
+	6, // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
+	4, // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
+	5, // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
 	0, // 4: malonaz.tracker.v1.Issue.state:type_name -> malonaz.tracker.v1.IssueState
-	5, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
-	5, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
+	6, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
+	6, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
 	1, // 7: malonaz.tracker.v1.Issue.kind:type_name -> malonaz.tracker.v1.IssueKind
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	2, // 8: malonaz.tracker.v1.Issue.priority:type_name -> malonaz.tracker.v1.IssuePriority
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_tracker_v1_issue_proto_init() }
@@ -741,7 +821,7 @@ func file_malonaz_tracker_v1_issue_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_v1_issue_proto_rawDesc), len(file_malonaz_tracker_v1_issue_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
