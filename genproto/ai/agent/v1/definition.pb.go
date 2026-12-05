@@ -79,9 +79,11 @@ func (x AgentSpec_ToolGrant_Approval) Number() protoreflect.EnumNumber {
 }
 
 // A Definition is a reusable agent blueprint: what an agent is told, which
-// model it runs on and which tools it holds. Agents
-// snapshot their definition's spec at creation, so editing a definition never
-// changes a running agent.
+// tools it holds and which model it runs on. A definition fixes the model and
+// reasoning effort it sets; one it leaves unset is chosen when an agent is
+// launched from it. Its instructions, tools, sub-agent definitions and depth
+// are always its own. Agents snapshot their resolved spec at creation, so
+// editing a definition never changes a running agent.
 type Definition struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the definition.
@@ -101,7 +103,8 @@ type Definition struct {
 	Title string `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"`
 	// What this definition is for, shown when picking one.
 	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
-	// The spec every agent created from this definition snapshots.
+	// The spec every agent created from this definition snapshots, with the
+	// model and reasoning effort it leaves unset chosen at launch.
 	Spec          *AgentSpec `protobuf:"bytes,9,opt,name=spec,proto3" json:"spec,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -295,7 +298,8 @@ type Definition_builder struct {
 	Title string
 	// What this definition is for, shown when picking one.
 	Description string
-	// The spec every agent created from this definition snapshots.
+	// The spec every agent created from this definition snapshots, with the
+	// model and reasoning effort it leaves unset chosen at launch.
 	Spec *AgentSpec
 }
 
@@ -323,10 +327,13 @@ type AgentSpec struct {
 	// The system prompt the agent runs under.
 	Instructions string `protobuf:"bytes,1,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	// The model the agent generates with, as its owner: a model the owner may not
-	// use fails the agent's turns.
+	// use fails the agent's turns. An agent always has one. A definition may
+	// leave it unset, to be chosen at each launch from it.
 	// Format: providers/{provider}/models/{model}
 	Model string `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	// The reasoning effort the agent generates with.
+	// The reasoning effort the agent generates with. A definition may leave it
+	// unset, to be chosen at each launch from it. Unset on an agent, its
+	// generations carry none.
 	ReasoningEffort v1.ReasoningEffort `protobuf:"varint,3,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
 	// The tools the agent may call, granted whole set or tool by tool. Built-in
 	// agent tools (launching sub-agents, messaging its tree, labelling itself,
@@ -440,10 +447,13 @@ type AgentSpec_builder struct {
 	// The system prompt the agent runs under.
 	Instructions string
 	// The model the agent generates with, as its owner: a model the owner may not
-	// use fails the agent's turns.
+	// use fails the agent's turns. An agent always has one. A definition may
+	// leave it unset, to be chosen at each launch from it.
 	// Format: providers/{provider}/models/{model}
 	Model string
-	// The reasoning effort the agent generates with.
+	// The reasoning effort the agent generates with. A definition may leave it
+	// unset, to be chosen at each launch from it. Unset on an agent, its
+	// generations carry none.
 	ReasoningEffort v1.ReasoningEffort
 	// The tools the agent may call, granted whole set or tool by tool. Built-in
 	// agent tools (launching sub-agents, messaging its tree, labelling itself,
@@ -701,11 +711,11 @@ const file_malonaz_ai_agent_v1_definition_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xa0\x01\xeaAq\n" +
 	"\x1fagent.ai.malonaz.com/Definition\x125organizations/{organization}/definitions/{definition}*\vdefinitions2\n" +
-	"definitionҦ\x04\x00\x82\xf6,$52df68c3-048c-4b78-a12f-6056650a0113\"\x82\b\n" +
+	"definitionҦ\x04\x00\x82\xf6,$52df68c3-048c-4b78-a12f-6056650a0113\"\xfc\a\n" +
 	"\tAgentSpec\x12-\n" +
-	"\finstructions\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x10R\finstructions\x125\n" +
-	"\x05model\x18\x02 \x01(\tB\x1f\xfaA\x16\n" +
-	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12S\n" +
+	"\finstructions\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x10R\finstructions\x12/\n" +
+	"\x05model\x18\x02 \x01(\tB\x19\xfaA\x16\n" +
+	"\x14ai.malonaz.com/ModelR\x05model\x12S\n" +
 	"\x10reasoning_effort\x18\x03 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12I\n" +
 	"\x05tools\x18\x04 \x03(\v2(.malonaz.ai.agent.v1.AgentSpec.ToolGrantB\t\xbaH\x06\x92\x01\x03\x10\x80\x02R\x05tools\x12`\n" +
 	"\x15sub_agent_definitions\x18\x05 \x03(\tB,\xfaA!\n" +

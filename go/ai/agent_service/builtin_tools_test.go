@@ -210,6 +210,55 @@ func TestBuiltinTools_CreateAgentsGatesDefinitions(t *testing.T) {
 	require.Equal(t, "You review.", subAgents[0].Spec.Instructions)
 }
 
+// A definition's open model and reasoning effort default to the caller's, as an ad-hoc sub-agent's do, or take the
+// launch's; a model it fixes may not be changed, nor its instructions and tools given.
+func TestBuiltinTools_CreateAgentsFillsWhatTheDefinitionLeavesOpen(t *testing.T) {
+	service := newTestService(t)
+	service.aiService.setDefaultGeneration(textGeneration("done"))
+	user := newTestUser(t)
+	openDefinition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You review."})
+	fixedDefinition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You review.", Model: testModel})
+	agent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{
+		Model:               otherModel,
+		ReasoningEffort:     aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
+		SubAgentDefinitions: []string{openDefinition.Name, fixedDefinition.Name},
+		MaxSubAgentDepth:    1,
+	})
+	createAgentsCall := func(id string, subAgent map[string]any) *aipb.ToolCall {
+		subAgent["title"], subAgent["task"] = "reviewer", "review"
+		return newToolCall(id, createAgentsToolName, map[string]any{"tool_call_title": "Launch a reviewer", "agents": []any{subAgent}})
+	}
+
+	toolResult := callBuiltinTool(t, service, agent, createAgentsCall("call-1", map[string]any{"definition": openDefinition.Name}))
+	require.Nil(t, toolResult.GetError(), toolResult.GetError().GetMessage())
+	toolResult = callBuiltinTool(t, service, agent, createAgentsCall("call-2", map[string]any{"definition": openDefinition.Name, "model": testModel}))
+	require.Nil(t, toolResult.GetError(), toolResult.GetError().GetMessage())
+	toolResult = callBuiltinTool(t, service, agent, createAgentsCall("call-3", map[string]any{"definition": fixedDefinition.Name, "model": testModel}))
+	require.Nil(t, toolResult.GetError(), toolResult.GetError().GetMessage())
+	subAgents := listChildAgents(t, service, agent)
+	require.Len(t, subAgents, 3)
+	nameToSubAgent := map[string]*agentpb.Agent{}
+	for _, subAgent := range subAgents {
+		require.Equal(t, "You review.", subAgent.Spec.Instructions)
+		require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_HIGH, subAgent.Spec.ReasoningEffort)
+		nameToSubAgent[subAgent.Definition+"/"+subAgent.Spec.Model] = subAgent
+	}
+	require.Contains(t, nameToSubAgent, openDefinition.Name+"/"+otherModel)
+	require.Contains(t, nameToSubAgent, openDefinition.Name+"/"+testModel)
+	require.Contains(t, nameToSubAgent, fixedDefinition.Name+"/"+testModel)
+
+	for _, subAgent := range []map[string]any{
+		{"definition": fixedDefinition.Name, "model": otherModel},
+		{"definition": openDefinition.Name, "instructions": "You edit."},
+	} {
+		toolResult = callBuiltinTool(t, service, agent, createAgentsCall("call-4", subAgent))
+		require.Equal(t, int32(codes.InvalidArgument), toolResult.GetError().GetCode())
+	}
+	require.Equal(t, "agent 1 (\"reviewer\"): definition "+fixedDefinition.Name+" fixes model to "+testModel+": omit it",
+		callBuiltinTool(t, service, agent, createAgentsCall("call-5", map[string]any{"definition": fixedDefinition.Name, "model": otherModel})).GetError().GetMessage())
+	require.Len(t, listChildAgents(t, service, agent), 3)
+}
+
 func TestBuiltinTools_CreateAgentsRejectsToolsTheCallerLacks(t *testing.T) {
 	service := newTestReplica(t, newFakeAiService(), targetSelf, (&fakeHealthServer{}).register)
 	agent := createTestAgent(t, service, healthCheckGrant)

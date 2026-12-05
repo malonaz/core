@@ -17,12 +17,6 @@ option go_package = "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 
 // Request message for AgentService.CreateAgent.
 message CreateAgentRequest {
-  option (buf.validate.message).cel = {
-    id: "create_agent.definition_or_spec"
-    message: "exactly one of agent.definition and agent.spec must be set"
-    expression: "(this.agent.definition != '') != has(this.agent.spec)"
-  };
-
   // The user owning the agent.
   // Format: organizations/{organization}/users/{user}
   string parent = 1 [
@@ -31,7 +25,9 @@ message CreateAgentRequest {
     (google.api.resource_reference).type = "agent.ai.malonaz.com/User"
   ];
 
-  // The agent to create: from a definition, or ad-hoc with an inline spec.
+  // The agent to create: ad-hoc with an inline spec naming its model, or from
+  // a definition, with a spec setting only the model and reasoning effort the
+  // definition leaves unset.
   malonaz.ai.agent.v1.Agent agent = 2 [(buf.validate.field).required = true];
 
   // The ID to use for the agent, which becomes the final component of its name.

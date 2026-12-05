@@ -881,18 +881,19 @@ type CreateAgentsToolArguments_SubAgent_builder struct {
 	// The sub-agent's task, its first message. It shares none of your context: include everything it needs, and
 	// what to report back.
 	Task string
-	// The definition to run, one of those you may launch. Omit for an ad-hoc sub-agent.
+	// The definition to run, one of those you may launch. It sets the sub-agent's instructions and tools, and its
+	// model and reasoning effort unless it leaves them open. Omit for an ad-hoc sub-agent.
 	// Format: organizations/{organization}/definitions/{definition}
 	Definition string
-	// An ad-hoc sub-agent's system prompt. Required without a definition.
+	// An ad-hoc sub-agent's system prompt. Required without a definition, refused with one.
 	Instructions string
-	// An ad-hoc sub-agent's model. Defaults to yours.
+	// The sub-agent's model. Defaults to yours. Omit it when the definition sets one.
 	// Format: providers/{provider}/models/{model}
 	Model string
-	// An ad-hoc sub-agent's reasoning effort. Defaults to yours.
+	// The sub-agent's reasoning effort. Defaults to yours. Omit it when the definition sets one.
 	ReasoningEffort v1.ReasoningEffort
 	// An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-	// defaults to yours and may only tighten it. The built-in agent tools are always given.
+	// defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
 	Tools []*v11.AgentSpec_ToolGrant
 }
 

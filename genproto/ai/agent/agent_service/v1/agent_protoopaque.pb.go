@@ -126,7 +126,9 @@ type CreateAgentRequest_builder struct {
 	// The user owning the agent.
 	// Format: organizations/{organization}/users/{user}
 	Parent string
-	// The agent to create: from a definition, or ad-hoc with an inline spec.
+	// The agent to create: ad-hoc with an inline spec naming its model, or from
+	// a definition, with a spec setting only the model and reasoning effort the
+	// definition leaves unset.
 	Agent *v1.Agent
 	// The ID to use for the agent, which becomes the final component of its name.
 	AgentId string
@@ -2178,15 +2180,14 @@ var File_malonaz_ai_agent_agent_service_v1_agent_proto protoreflect.FileDescript
 
 const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"-malonaz/ai/agent/agent_service/v1/agent.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a4malonaz/ai/agent/agent_service/v1/builtin_tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a\x18malonaz/aip/v1/aip.proto\x1a malonaz/codegen/aip/v1/aip.proto\"\x9b\x03\n" +
+	"-malonaz/ai/agent/agent_service/v1/agent.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a4malonaz/ai/agent/agent_service/v1/builtin_tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a\x18malonaz/aip/v1/aip.proto\x1a malonaz/codegen/aip/v1/aip.proto\"\xfd\x01\n" +
 	"\x12CreateAgentRequest\x12?\n" +
 	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x128\n" +
 	"\x05agent\x18\x02 \x01(\v2\x1a.malonaz.ai.agent.v1.AgentB\x06\xbaH\x03\xc8\x01\x01R\x05agent\x12@\n" +
 	"\bagent_id\x18\x03 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\aagentId\x12*\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId:\x9b\x01\xbaH\x97\x01\x1a\x94\x01\n" +
-	"\x1fcreate_agent.definition_or_spec\x12:exactly one of agent.definition and agent.spec must be set\x1a5(this.agent.definition != '') != has(this.agent.spec)\"O\n" +
+	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"O\n" +
 	"\x0fGetAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\"\x8a\x02\n" +

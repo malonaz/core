@@ -19,9 +19,11 @@ option (google.api.resource_definition) = {
 };
 
 // A Definition is a reusable agent blueprint: what an agent is told, which
-// model it runs on and which tools it holds. Agents
-// snapshot their definition's spec at creation, so editing a definition never
-// changes a running agent.
+// tools it holds and which model it runs on. A definition fixes the model and
+// reasoning effort it sets; one it leaves unset is chosen when an agent is
+// launched from it. Its instructions, tools, sub-agent definitions and depth
+// are always its own. Agents snapshot their resolved spec at creation, so
+// editing a definition never changes a running agent.
 message Definition {
   option (google.api.resource) = {
     type: "agent.ai.malonaz.com/Definition"
@@ -78,7 +80,8 @@ message Definition {
   // What this definition is for, shown when picking one.
   string description = 8 [(buf.validate.field).string.max_len = 2048];
 
-  // The spec every agent created from this definition snapshots.
+  // The spec every agent created from this definition snapshots, with the
+  // model and reasoning effort it leaves unset chosen at launch.
   AgentSpec spec = 9 [
     (buf.validate.field).required = true,
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
@@ -99,14 +102,14 @@ message AgentSpec {
   string instructions = 1 [(buf.validate.field).string.max_len = 262144];
 
   // The model the agent generates with, as its owner: a model the owner may not
-  // use fails the agent's turns.
+  // use fails the agent's turns. An agent always has one. A definition may
+  // leave it unset, to be chosen at each launch from it.
   // Format: providers/{provider}/models/{model}
-  string model = 2 [
-    (buf.validate.field).required = true,
-    (google.api.resource_reference).type = "ai.malonaz.com/Model"
-  ];
+  string model = 2 [(google.api.resource_reference).type = "ai.malonaz.com/Model"];
 
-  // The reasoning effort the agent generates with.
+  // The reasoning effort the agent generates with. A definition may leave it
+  // unset, to be chosen at each launch from it. Unset on an agent, its
+  // generations carry none.
   malonaz.ai.v1.ReasoningEffort reasoning_effort = 3 [(buf.validate.field).enum.defined_only = true];
 
   // The tools the agent may call, granted whole set or tool by tool. Built-in

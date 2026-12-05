@@ -39,6 +39,11 @@ message Agent {
     message: "definition or spec must be set"
     expression: "this.definition != '' || has(this.spec)"
   };
+  option (buf.validate.message).cel = {
+    id: "agent.ad_hoc_model"
+    message: "an agent without a definition must set spec.model"
+    expression: "this.definition != '' || !has(this.spec) || this.spec.model != ''"
+  };
   option (malonaz.codegen.model.v1.model_opts) = {};
   option (malonaz.codegen.aip.v1.uuid_namespace) = "a8d40bb6-3f99-4d02-95ff-71b5be47b1e7";
   option (malonaz.codegen.aip.v1.search) = {
@@ -120,15 +125,18 @@ message Agent {
   string title = 8 [(buf.validate.field).string.max_len = 512];
 
   // The definition this agent was created from. Empty for an ad-hoc agent.
+  // At creation, `spec` may set beside it only the model and reasoning effort
+  // the definition leaves unset, and must set the model if it does.
   // Format: organizations/{organization}/definitions/{definition}
   string definition = 9 [
     (google.api.field_behavior) = IMMUTABLE,
     (google.api.resource_reference).type = "agent.ai.malonaz.com/Definition"
   ];
 
-  // The spec this agent runs: its definition's, snapshotted at creation, or
-  // the inline spec of an ad-hoc agent. Its tool grants change with
-  // UpdateAgent, and when a user approves a call always.
+  // The spec this agent runs, always with a model: the inline spec of an
+  // ad-hoc agent, or its definition's, snapshotted at creation with the model
+  // and reasoning effort it leaves unset taken from the spec given then. Its
+  // tool grants change with UpdateAgent, and when a user approves a call always.
   AgentSpec spec = 10 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true
