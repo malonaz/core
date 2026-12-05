@@ -240,9 +240,11 @@ func TestOperation_AnOperationDoneOnReturnIsNotWaitedOn(t *testing.T) {
 	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/now"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
 	expectedCalls := []operationCall{{method: importBooksMethod, operation: importOperation(agent, "call-1"), subject: userOf(t, agent)}}
 	require.Equal(t, expectedCalls, target.recordedCalls())
+	// Done on return: there is nothing to follow.
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
 }
 
-func TestOperation_ACancelledTurnCancelsTheOperation(t *testing.T) {
+func TestOperation_ACancelledTurnLeavesTheOperationRunning(t *testing.T) {
 	service, target, agent := newLongRunningTestReplica(t)
 	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "block")))
 	sendText(t, service, agent.Name, "import")
@@ -254,15 +256,66 @@ func TestOperation_ACancelledTurnCancelsTheOperation(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agentpb.Turn_OUTCOME_CANCELLED, cancelledAgent.GetLatestTurn().GetOutcome())
 	require.Contains(t, toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError().GetMessage(), "cancelled")
-	// The cancellation follows the turn's end, best effort.
-	require.Eventually(t, func() bool { return len(target.recordedCalls()) == 3 }, waitTimeout, waitTick)
+	// The turn stops waiting: nothing cancels the operation.
+	require.Never(t, func() bool { return len(target.recordedCalls()) > 2 }, 10*waitTick, waitTick)
 	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
 	expectedCalls := []operationCall{
 		{method: importBooksMethod, operation: operation, subject: owner},
 		{method: waitOperationMethod, operation: operation, subject: owner, timeout: operationWaitTimeout},
-		{method: cancelOperationMethod, operation: operation, subject: owner},
 	}
 	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+// An async call returns its operation as soon as it starts, stamped on the call; nothing waits on it.
+func TestOperation_AnAsyncCallReturnsTheOperation(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	asyncSchema := findTool(toolbox.tools, importBooksTool).GetJsonSchema().GetProperties()[asyncArgument]
+	require.Equal(t, "boolean", asyncSchema.GetType())
+	toolCall := importCall("call-1", "dune", "emma")
+	toolCall.GetArguments().GetFields()[asyncArgument] = structpb.NewBoolValue(true)
+	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	operation := importOperation(agent, "call-1")
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Equal(t, map[string]any{"name": operation}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	require.Equal(t, operation, stampedOperation(service, agent, "call-1"))
+	expectedCalls := []operationCall{{method: importBooksMethod, operation: operation, subject: userOf(t, agent)}}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+// A waited call is stamped with its operation too; a failed stamp leaves the call running.
+func TestOperation_TheOperationIsStampedOnTheCall(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "dune")), textGeneration("imported"))
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, importOperation(agent, "call-1"), stampedOperation(service, agent, "call-1"))
+
+	service, _, agent = newLongRunningTestReplica(t)
+	service.aiService.setUpdateMessageError(status.Errorf(codes.Unavailable, "the store is down").Err())
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "dune")), textGeneration("imported"))
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Nil(t, toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError())
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
+}
+
+// stampedOperation returns the operation stamped on a call in the agent's chat, if any.
+func stampedOperation(service *testReplica, agent *agentpb.Agent, toolCallID string) string {
+	for _, message := range service.aiService.messages(agent.Chat) {
+		for _, toolCall := range toolCalls(message) {
+			if toolCall.GetId() == toolCallID {
+				operation, _ := agentpb.Annotations.Operation.Get(toolCall)
+				return operation
+			}
+		}
+	}
+	return ""
 }
 
 func TestOperation_ALostLeaseLeavesTheOperationToTheTakeover(t *testing.T) {

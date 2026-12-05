@@ -152,7 +152,12 @@ snapshots do not carry the chat.
   (`operation.go`), its outcome the call's result: the response unpacked with the target's reflected schema, or the
   error status. It calls `Operations.WaitOperation` (timeout 5m, each call its own deadline just above it, not the tool
   call timeout) on the method's target, which serves Operations beside the service, as the owner; an operation done on
-  return is not waited on. A cancelled turn (`errTurnCancelled`) cancels the operation, best effort; a lost lease or a
+  return is not waited on. Each long-running tool takes an `async` boolean beside its request (added to its schema,
+  stripped before the call, skipped if the request has an `async` field): true returns `{name}` of the operation at
+  once, and the model follows it with the Operations tools. A pending operation's name is stamped on the call as
+  `agent.ai.malonaz.com/operation` (`turnRunner.stampOperation`: `UpdateMessage` of the assistant message's blocks,
+  republished, best effort) so clients show its metadata and cancel it. Nothing cancels an operation for the agent: a
+  cancelled turn stops waiting and leaves it running; a lost lease or a
   stopping replica leaves it: the replica taking the turn over runs the unanswered call again (`reattachable`: a
   long-running method with a request_id) and gets the same operation back by its request id, where any other call
   started before is answered as interrupted.

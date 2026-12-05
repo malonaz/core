@@ -62,6 +62,8 @@ type fakeAiService struct {
 	nameToSpend       map[string]float64
 	computeStatsCalls int
 	lastComputeStats  *aiservicepb.ComputeStatsRequest
+	// updateMessageError, if set, fails every UpdateMessage.
+	updateMessageError error
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -292,6 +294,38 @@ func (c *fakeAiService) GetMessage(ctx context.Context, request *aiservicepb.Get
 		}
 	}
 	return nil, status.Errorf(codes.NotFound, "message %s does not exist", request.Name).Err()
+}
+
+// UpdateMessage replaces a message's blocks: the only path the AgentService updates.
+func (c *fakeAiService) UpdateMessage(ctx context.Context, request *aiservicepb.UpdateMessageRequest, _ ...grpc.CallOption) (*aipb.Message, error) {
+	if err := authenticate(ctx); err != nil {
+		return nil, err
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.updateMessageError != nil {
+		return nil, c.updateMessageError
+	}
+	if !slices.Equal(request.GetUpdateMask().GetPaths(), []string{"blocks"}) {
+		return nil, status.Errorf(codes.InvalidArgument, "the fake updates only blocks, not %v", request.GetUpdateMask().GetPaths()).Err()
+	}
+	messageRn, err := aipb.ParseMessageRn(request.GetMessage().GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+	for _, message := range c.chatToMessages[messageRn.ChatRn().String()] {
+		if message.Name == request.GetMessage().GetName() {
+			message.Blocks = proto.CloneOf(request.GetMessage()).GetBlocks()
+			return proto.CloneOf(message), nil
+		}
+	}
+	return nil, status.Errorf(codes.NotFound, "message %s does not exist", request.GetMessage().GetName()).Err()
+}
+
+func (c *fakeAiService) setUpdateMessageError(err error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.updateMessageError = err
 }
 
 // ListMessages pages through a chat in create_time order, ascending unless ordered "create_time desc". It knows the
