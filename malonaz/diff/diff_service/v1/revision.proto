@@ -10,8 +10,8 @@ import "malonaz/diff/v1/revision.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 
-// Request message for DiffService.CreateRevision.
-message CreateRevisionRequest {
+// Request message for DiffService.PushRevision.
+message PushRevisionRequest {
   // The diff to push the next revision under.
   // Format: organizations/{organization}/diffs/{diff}
   string parent = 1 [
@@ -22,13 +22,19 @@ message CreateRevisionRequest {
 
   // Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
   // Server assigns name, number, base_revision, file stats, and file summaries.
-  malonaz.diff.v1.Revision revision = 2 [(buf.validate.field).required = true];
+  malonaz.diff.v1.Revision revision = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
 
   // Full unified git diff (`base..head`). Required; at most 10 MiB.
-  string patch = 3 [(buf.validate.field).string = {
-    min_len: 1
-    max_bytes: 10485760
-  }];
+  string patch = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_bytes: 10485760
+    }
+  ];
 
   // Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
   // Rejected on revision 1.
@@ -135,8 +141,8 @@ message ListRevisionsResponse {
   string next_page_token = 2;
 }
 
-// Request message for DiffService.GetRevisionPatch.
-message GetRevisionPatchRequest {
+// Request message for DiffService.FetchRevisionPatch.
+message FetchRevisionPatchRequest {
   // The resource name of the revision whose patch to retrieve.
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
   string name = 1 [
@@ -161,8 +167,8 @@ message GetRevisionPatchRequest {
   }];
 }
 
-// Response message for DiffService.GetRevisionPatch.
-message GetRevisionPatchResponse {
+// Response message for DiffService.FetchRevisionPatch.
+message FetchRevisionPatchResponse {
   // Unified git diff text (filtered to `paths` if requested).
   string patch = 1;
 

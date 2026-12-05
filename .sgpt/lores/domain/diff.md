@@ -20,11 +20,12 @@ A host (onikisu) serves it; core's `cmd/diff-service` is the sat's binary.
   `reviews`) and `checks` under `revisions`:
   - **Diff** is mutable metadata (`title`, `description`, `repository`, `branch`, `base_ref`,
     `state`, `external_url`, `labels`, `annotations`) plus read-time joins for `latest_revision`
-    (with chained `latest_revision_number`, `file_count`, `additions`, `deletions`),
-    `revision_count`, `latest_review` (with chained `latest_verdict`, `latest_review_revision`),
-    `open_comment_count` (unresolved root threads), `draft_comment_count`, and `comment_count`.
-    Indexed for full-text `SearchDiffs` across `diff_id`, `title`, `branch`, `repository`, and
-    `description`.
+    (with chained `latest_revision_number`, `latest_revision_time`, `file_count`, `additions`,
+    `deletions`), `revision_count`, `latest_review` (with chained `latest_verdict`,
+    `latest_review_revision`), `open_comment_count` (unresolved root threads),
+    `draft_comment_count`, and `comment_count`. Indexed for full-text `SearchDiffs` across
+    `diff_id`, `title`, `branch`, `repository`, and `description`. `ListDiffs` defaults to
+    `create_time desc` and `update_time` only moves on `UpdateDiff` (matching `tracker`).
   - **Revision** is an immutable numbered push (`1`, `2`, `3`…) carrying git metadata (`base_ref`,
     `base_sha`, `head_ref`, `head_sha`, `tree_sha`, `working_tree_dirty`), `base_revision`,
     `incremental_basis`, server-parsed file stats & JSONB `DiffFile` summaries (`files`,
@@ -53,8 +54,9 @@ A host (onikisu) serves it; core's `cmd/diff-service` is the sat's binary.
 - Limits: 10 MiB raw UTF-8 per patch (`patch`, `incremental_patch`), 16 MiB combined, and at most
   5,000 changed files per patch.
 - `go/diff/diff_service/patch.go` parses `git diff` unified headers in pure Go to compute
-  authoritative `DiffFile` summaries and totals on `CreateRevision`, reject malformed payloads, and
-  slice patches by `paths` on `GetRevisionPatch`.
+  authoritative `DiffFile` summaries and totals on `PushRevision`, reject malformed payloads, and
+  slice patches by `paths` on `FetchRevisionPatch` (reusing stored `Revision.files` without
+  re-parsing when `paths` is empty).
 
 ## Hand-written parts (everything else is generated)
 
@@ -65,6 +67,7 @@ A host (onikisu) serves it; core's `cmd/diff-service` is the sat's binary.
 - **Deletes**: `DeleteDiff` refuses when comments or reviews exist unless `force` is set, and
   always cascades revisions, patches, and checks. `DeleteComment` refuses on a root comment with
   replies unless `force` is set, cascading replies atomically (honoring `etag`) when forced.
-- **ReportCheck**: idempotent create-or-update by `check_id` reusing generated `CreateCheck`,
-  `GetCheck`, and `UpdateCheck` with an etag retry loop so validation and NATS outbox events stay
-  consistent.
+- **ReportCheck**: idempotent create-or-update by `check_id` (`GetCheck` first, then `UpdateCheck`
+  honoring optional `update_mask` — or replacing all mutable fields when empty — falling back to
+  validated `CreateCheck` on `NotFound`) with an etag retry loop so validation and NATS outbox
+  events stay consistent.

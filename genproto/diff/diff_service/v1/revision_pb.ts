@@ -16,14 +16,14 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/diff/diff_service/v1/revision.proto.
  */
 export const file_malonaz_diff_diff_service_v1_revision: GenFile = /*@__PURE__*/
-  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIrQCChVDcmVhdGVSZXZpc2lvblJlcXVlc3QSMwoGcGFyZW50GAEgASgJQiPgQQL6QRcKFWRpZmYubWFsb25hei5jb20vRGlmZrpIA8gBARIzCghyZXZpc2lvbhgCIAEoCzIZLm1hbG9uYXouZGlmZi52MS5SZXZpc2lvbkIGukgDyAEBEhsKBXBhdGNoGAMgASgJQgy6SAlyBxABKICAgAUSJQoRaW5jcmVtZW50YWxfcGF0Y2gYBCABKAlCCrpIB3IFKICAgAUSNQoNYmFzZV9yZXZpc2lvbhgFIAEoCUIe+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uEh8KCnJlcXVlc3RfaWQYBiABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYByABKAgiSwoSR2V0UmV2aXNpb25SZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBASKIAQoYQmF0Y2hHZXRSZXZpc2lvbnNSZXF1ZXN0EioKBnBhcmVudBgBIAEoCUIa+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZmYSQAoFbmFtZXMYAiADKAlCMfpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIEJIBDQgBEOgHGAEiBHICEAEiSQoZQmF0Y2hHZXRSZXZpc2lvbnNSZXNwb25zZRIsCglyZXZpc2lvbnMYASADKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb24i1QEKFExpc3RSZXZpc2lvbnNSZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESDgoGZmlsdGVyGAIgASgJEhAKCG9yZGVyX2J5GAMgASgJEh0KCXBhZ2Vfc2l6ZRgEIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAUgASgJOjOC8y0CCGSK8y0iCgZudW1iZXIKC2NyZWF0ZV90aW1lEgtudW1iZXIgZGVzY5LzLQMKASoiXgoVTGlzdFJldmlzaW9uc1Jlc3BvbnNlEiwKCXJldmlzaW9ucxgBIAMoCzIZLm1hbG9uYXouZGlmZi52MS5SZXZpc2lvbhIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiqQEKF0dldFJldmlzaW9uUGF0Y2hSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIyCgRraW5kGAIgASgOMhoubWFsb25hei5kaWZmLnYxLlBhdGNoS2luZEIIukgFggECEAESIwoFcGF0aHMYAyADKAlCFLpIEZIBDhDIARgBIgdyBRABGIAEIlMKGEdldFJldmlzaW9uUGF0Y2hSZXNwb25zZRINCgVwYXRjaBgBIAEoCRIoCgVmaWxlcxgCIAMoCzIZLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZUI3WjVnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9kaWZmL2RpZmZfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
+  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIrgCChNQdXNoUmV2aXNpb25SZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESNgoIcmV2aXNpb24YAiABKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb25CCeBBArpIA8gBARIeCgVwYXRjaBgDIAEoCUIP4EECukgJcgcQASiAgIAFEiUKEWluY3JlbWVudGFsX3BhdGNoGAQgASgJQgq6SAdyBSiAgIAFEjUKDWJhc2VfcmV2aXNpb24YBSABKAlCHvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbhIfCgpyZXF1ZXN0X2lkGAYgASgJQgu6SAhyA7ABAdgBARIVCg12YWxpZGF0ZV9vbmx5GAcgASgIIksKEkdldFJldmlzaW9uUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SAPIAQEiiAEKGEJhdGNoR2V0UmV2aXNpb25zUmVxdWVzdBIqCgZwYXJlbnQYASABKAlCGvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmEkAKBW5hbWVzGAIgAygJQjH6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SBCSAQ0IARDoBxgBIgRyAhABIkkKGUJhdGNoR2V0UmV2aXNpb25zUmVzcG9uc2USLAoJcmV2aXNpb25zGAEgAygLMhkubWFsb25hei5kaWZmLnYxLlJldmlzaW9uItUBChRMaXN0UmV2aXNpb25zUmVxdWVzdBIzCgZwYXJlbnQYASABKAlCI+BBAvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIdCglwYWdlX3NpemUYBCABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgFIAEoCTozgvMtAghkivMtIgoGbnVtYmVyCgtjcmVhdGVfdGltZRILbnVtYmVyIGRlc2OS8y0DCgEqIl4KFUxpc3RSZXZpc2lvbnNSZXNwb25zZRIsCglyZXZpc2lvbnMYASADKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIqsBChlGZXRjaFJldmlzaW9uUGF0Y2hSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIyCgRraW5kGAIgASgOMhoubWFsb25hei5kaWZmLnYxLlBhdGNoS2luZEIIukgFggECEAESIwoFcGF0aHMYAyADKAlCFLpIEZIBDhDIARgBIgdyBRABGIAEIlUKGkZldGNoUmV2aXNpb25QYXRjaFJlc3BvbnNlEg0KBXBhdGNoGAEgASgJEigKBWZpbGVzGAIgAygLMhkubWFsb25hei5kaWZmLnYxLkRpZmZGaWxlQjdaNWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2RpZmYvZGlmZl9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
 
 /**
- * Request message for DiffService.CreateRevision.
+ * Request message for DiffService.PushRevision.
  *
- * @generated from message malonaz.diff.diff_service.v1.CreateRevisionRequest
+ * @generated from message malonaz.diff.diff_service.v1.PushRevisionRequest
  */
-export type CreateRevisionRequest = Message<"malonaz.diff.diff_service.v1.CreateRevisionRequest"> & {
+export type PushRevisionRequest = Message<"malonaz.diff.diff_service.v1.PushRevisionRequest"> & {
   /**
    * The diff to push the next revision under.
    * Format: organizations/{organization}/diffs/{diff}
@@ -81,11 +81,11 @@ export type CreateRevisionRequest = Message<"malonaz.diff.diff_service.v1.Create
 };
 
 /**
- * Request message for DiffService.CreateRevision.
+ * Request message for DiffService.PushRevision.
  *
- * @generated from message malonaz.diff.diff_service.v1.CreateRevisionRequest
+ * @generated from message malonaz.diff.diff_service.v1.PushRevisionRequest
  */
-export type CreateRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.CreateRevisionRequest"> & {
+export type PushRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.PushRevisionRequest"> & {
   /**
    * The diff to push the next revision under.
    * Format: organizations/{organization}/diffs/{diff}
@@ -143,10 +143,10 @@ export type CreateRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.C
 };
 
 /**
- * Describes the message malonaz.diff.diff_service.v1.CreateRevisionRequest.
- * Use `create(CreateRevisionRequestSchema)` to create a new message.
+ * Describes the message malonaz.diff.diff_service.v1.PushRevisionRequest.
+ * Use `create(PushRevisionRequestSchema)` to create a new message.
  */
-export const CreateRevisionRequestSchema: GenMessage<CreateRevisionRequest, {validType: CreateRevisionRequestValid}> = /*@__PURE__*/
+export const PushRevisionRequestSchema: GenMessage<PushRevisionRequest, {validType: PushRevisionRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_diff_diff_service_v1_revision, 0);
 
 /**
@@ -365,11 +365,11 @@ export const ListRevisionsResponseSchema: GenMessage<ListRevisionsResponse, {val
   messageDesc(file_malonaz_diff_diff_service_v1_revision, 5);
 
 /**
- * Request message for DiffService.GetRevisionPatch.
+ * Request message for DiffService.FetchRevisionPatch.
  *
- * @generated from message malonaz.diff.diff_service.v1.GetRevisionPatchRequest
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
  */
-export type GetRevisionPatchRequest = Message<"malonaz.diff.diff_service.v1.GetRevisionPatchRequest"> & {
+export type FetchRevisionPatchRequest = Message<"malonaz.diff.diff_service.v1.FetchRevisionPatchRequest"> & {
   /**
    * The resource name of the revision whose patch to retrieve.
    * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
@@ -394,11 +394,11 @@ export type GetRevisionPatchRequest = Message<"malonaz.diff.diff_service.v1.GetR
 };
 
 /**
- * Request message for DiffService.GetRevisionPatch.
+ * Request message for DiffService.FetchRevisionPatch.
  *
- * @generated from message malonaz.diff.diff_service.v1.GetRevisionPatchRequest
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
  */
-export type GetRevisionPatchRequestValid = Message<"malonaz.diff.diff_service.v1.GetRevisionPatchRequest"> & {
+export type FetchRevisionPatchRequestValid = Message<"malonaz.diff.diff_service.v1.FetchRevisionPatchRequest"> & {
   /**
    * The resource name of the revision whose patch to retrieve.
    * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
@@ -423,18 +423,18 @@ export type GetRevisionPatchRequestValid = Message<"malonaz.diff.diff_service.v1
 };
 
 /**
- * Describes the message malonaz.diff.diff_service.v1.GetRevisionPatchRequest.
- * Use `create(GetRevisionPatchRequestSchema)` to create a new message.
+ * Describes the message malonaz.diff.diff_service.v1.FetchRevisionPatchRequest.
+ * Use `create(FetchRevisionPatchRequestSchema)` to create a new message.
  */
-export const GetRevisionPatchRequestSchema: GenMessage<GetRevisionPatchRequest, {validType: GetRevisionPatchRequestValid}> = /*@__PURE__*/
+export const FetchRevisionPatchRequestSchema: GenMessage<FetchRevisionPatchRequest, {validType: FetchRevisionPatchRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_diff_diff_service_v1_revision, 6);
 
 /**
- * Response message for DiffService.GetRevisionPatch.
+ * Response message for DiffService.FetchRevisionPatch.
  *
- * @generated from message malonaz.diff.diff_service.v1.GetRevisionPatchResponse
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
  */
-export type GetRevisionPatchResponse = Message<"malonaz.diff.diff_service.v1.GetRevisionPatchResponse"> & {
+export type FetchRevisionPatchResponse = Message<"malonaz.diff.diff_service.v1.FetchRevisionPatchResponse"> & {
   /**
    * Unified git diff text (filtered to `paths` if requested).
    *
@@ -450,12 +450,12 @@ export type GetRevisionPatchResponse = Message<"malonaz.diff.diff_service.v1.Get
   files: DiffFile[];
 };
 
-export type GetRevisionPatchResponseValid = GetRevisionPatchResponse;
+export type FetchRevisionPatchResponseValid = FetchRevisionPatchResponse;
 
 /**
- * Describes the message malonaz.diff.diff_service.v1.GetRevisionPatchResponse.
- * Use `create(GetRevisionPatchResponseSchema)` to create a new message.
+ * Describes the message malonaz.diff.diff_service.v1.FetchRevisionPatchResponse.
+ * Use `create(FetchRevisionPatchResponseSchema)` to create a new message.
  */
-export const GetRevisionPatchResponseSchema: GenMessage<GetRevisionPatchResponse, {validType: GetRevisionPatchResponseValid}> = /*@__PURE__*/
+export const FetchRevisionPatchResponseSchema: GenMessage<FetchRevisionPatchResponse, {validType: FetchRevisionPatchResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_diff_diff_service_v1_revision, 7);
 

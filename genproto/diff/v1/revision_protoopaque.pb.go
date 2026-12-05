@@ -189,7 +189,7 @@ func (x DiffFileChangeType) Number() protoreflect.EnumNumber {
 }
 
 // A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
-// Immutable. Raw unified patch text is fetched via DiffService.GetRevisionPatch
+// Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
 // so metadata reads and NATS events stay compact.
 type Revision struct {
 	state                                protoimpl.MessageState `protogen:"opaque.v1"`

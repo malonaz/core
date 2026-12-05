@@ -28,11 +28,11 @@ const (
 	DiffService_SearchDiffs_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/SearchDiffs"
 	DiffService_UpdateDiff_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/UpdateDiff"
 	DiffService_DeleteDiff_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/DeleteDiff"
-	DiffService_CreateRevision_FullMethodName      = "/malonaz.diff.diff_service.v1.DiffService/CreateRevision"
+	DiffService_PushRevision_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/PushRevision"
 	DiffService_GetRevision_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/GetRevision"
 	DiffService_BatchGetRevisions_FullMethodName   = "/malonaz.diff.diff_service.v1.DiffService/BatchGetRevisions"
 	DiffService_ListRevisions_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/ListRevisions"
-	DiffService_GetRevisionPatch_FullMethodName    = "/malonaz.diff.diff_service.v1.DiffService/GetRevisionPatch"
+	DiffService_FetchRevisionPatch_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch"
 	DiffService_CreateComment_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/CreateComment"
 	DiffService_BatchCreateComments_FullMethodName = "/malonaz.diff.diff_service.v1.DiffService/BatchCreateComments"
 	DiffService_GetComment_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/GetComment"
@@ -71,7 +71,7 @@ const (
 //     Format: organizations/{organization}/diffs/{diff}
 //   - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //     diff. Compact metadata + file stats; raw unified patches live off-resource
-//     and are read via GetRevisionPatch.
+//     and are read via FetchRevisionPatch.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
 //   - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
 //     1-level reply comment, supporting agent-drafted comments (`DRAFT`).
@@ -116,7 +116,7 @@ type DiffServiceClient interface {
 	// full patch and optional incremental patch.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	CreateRevision(ctx context.Context, in *CreateRevisionRequest, opts ...grpc.CallOption) (*v1.Revision, error)
+	PushRevision(ctx context.Context, in *PushRevisionRequest, opts ...grpc.CallOption) (*v1.Revision, error)
 	// Gets a revision's metadata and per-file summaries (no raw patch bytes).
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
@@ -129,10 +129,10 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListRevisions(ctx context.Context, in *ListRevisionsRequest, opts ...grpc.CallOption) (*ListRevisionsResponse, error)
-	// Reads a revision's unified patch (full or incremental), optionally filtered to `paths`.
+	// Fetches a revision's unified patch (full or incremental), optionally filtered to `paths`.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	GetRevisionPatch(ctx context.Context, in *GetRevisionPatchRequest, opts ...grpc.CallOption) (*GetRevisionPatchResponse, error)
+	FetchRevisionPatch(ctx context.Context, in *FetchRevisionPatchRequest, opts ...grpc.CallOption) (*FetchRevisionPatchResponse, error)
 	// Creates a comment on a diff.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -202,6 +202,8 @@ type DiffServiceClient interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteCheck(ctx context.Context, in *DeleteCheckRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Idempotently creates or updates a revision check by its stable `check_id` slug.
+	// When updating an existing check, `update_mask` restricts which fields are modified
+	// (or replaces all mutable fields when empty).
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReportCheck(ctx context.Context, in *ReportCheckRequest, opts ...grpc.CallOption) (*v1.Check, error)
@@ -285,10 +287,10 @@ func (c *diffServiceClient) DeleteDiff(ctx context.Context, in *DeleteDiffReques
 	return out, nil
 }
 
-func (c *diffServiceClient) CreateRevision(ctx context.Context, in *CreateRevisionRequest, opts ...grpc.CallOption) (*v1.Revision, error) {
+func (c *diffServiceClient) PushRevision(ctx context.Context, in *PushRevisionRequest, opts ...grpc.CallOption) (*v1.Revision, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Revision)
-	err := c.cc.Invoke(ctx, DiffService_CreateRevision_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, DiffService_PushRevision_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -325,10 +327,10 @@ func (c *diffServiceClient) ListRevisions(ctx context.Context, in *ListRevisions
 	return out, nil
 }
 
-func (c *diffServiceClient) GetRevisionPatch(ctx context.Context, in *GetRevisionPatchRequest, opts ...grpc.CallOption) (*GetRevisionPatchResponse, error) {
+func (c *diffServiceClient) FetchRevisionPatch(ctx context.Context, in *FetchRevisionPatchRequest, opts ...grpc.CallOption) (*FetchRevisionPatchResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetRevisionPatchResponse)
-	err := c.cc.Invoke(ctx, DiffService_GetRevisionPatch_FullMethodName, in, out, cOpts...)
+	out := new(FetchRevisionPatchResponse)
+	err := c.cc.Invoke(ctx, DiffService_FetchRevisionPatch_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -533,7 +535,7 @@ func (c *diffServiceClient) ReportCheck(ctx context.Context, in *ReportCheckRequ
 //     Format: organizations/{organization}/diffs/{diff}
 //   - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //     diff. Compact metadata + file stats; raw unified patches live off-resource
-//     and are read via GetRevisionPatch.
+//     and are read via FetchRevisionPatch.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
 //   - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
 //     1-level reply comment, supporting agent-drafted comments (`DRAFT`).
@@ -578,7 +580,7 @@ type DiffServiceServer interface {
 	// full patch and optional incremental patch.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	CreateRevision(context.Context, *CreateRevisionRequest) (*v1.Revision, error)
+	PushRevision(context.Context, *PushRevisionRequest) (*v1.Revision, error)
 	// Gets a revision's metadata and per-file summaries (no raw patch bytes).
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
@@ -591,10 +593,10 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListRevisions(context.Context, *ListRevisionsRequest) (*ListRevisionsResponse, error)
-	// Reads a revision's unified patch (full or incremental), optionally filtered to `paths`.
+	// Fetches a revision's unified patch (full or incremental), optionally filtered to `paths`.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	GetRevisionPatch(context.Context, *GetRevisionPatchRequest) (*GetRevisionPatchResponse, error)
+	FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error)
 	// Creates a comment on a diff.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -664,6 +666,8 @@ type DiffServiceServer interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteCheck(context.Context, *DeleteCheckRequest) (*emptypb.Empty, error)
 	// Idempotently creates or updates a revision check by its stable `check_id` slug.
+	// When updating an existing check, `update_mask` restricts which fields are modified
+	// (or replaces all mutable fields when empty).
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReportCheck(context.Context, *ReportCheckRequest) (*v1.Check, error)
@@ -697,8 +701,8 @@ func (UnimplementedDiffServiceServer) UpdateDiff(context.Context, *UpdateDiffReq
 func (UnimplementedDiffServiceServer) DeleteDiff(context.Context, *DeleteDiffRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDiff not implemented")
 }
-func (UnimplementedDiffServiceServer) CreateRevision(context.Context, *CreateRevisionRequest) (*v1.Revision, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateRevision not implemented")
+func (UnimplementedDiffServiceServer) PushRevision(context.Context, *PushRevisionRequest) (*v1.Revision, error) {
+	return nil, status.Error(codes.Unimplemented, "method PushRevision not implemented")
 }
 func (UnimplementedDiffServiceServer) GetRevision(context.Context, *GetRevisionRequest) (*v1.Revision, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRevision not implemented")
@@ -709,8 +713,8 @@ func (UnimplementedDiffServiceServer) BatchGetRevisions(context.Context, *BatchG
 func (UnimplementedDiffServiceServer) ListRevisions(context.Context, *ListRevisionsRequest) (*ListRevisionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRevisions not implemented")
 }
-func (UnimplementedDiffServiceServer) GetRevisionPatch(context.Context, *GetRevisionPatchRequest) (*GetRevisionPatchResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetRevisionPatch not implemented")
+func (UnimplementedDiffServiceServer) FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FetchRevisionPatch not implemented")
 }
 func (UnimplementedDiffServiceServer) CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateComment not implemented")
@@ -912,20 +916,20 @@ func _DiffService_DeleteDiff_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DiffService_CreateRevision_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateRevisionRequest)
+func _DiffService_PushRevision_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PushRevisionRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(DiffServiceServer).CreateRevision(ctx, in)
+		return srv.(DiffServiceServer).PushRevision(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: DiffService_CreateRevision_FullMethodName,
+		FullMethod: DiffService_PushRevision_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).CreateRevision(ctx, req.(*CreateRevisionRequest))
+		return srv.(DiffServiceServer).PushRevision(ctx, req.(*PushRevisionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -984,20 +988,20 @@ func _DiffService_ListRevisions_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DiffService_GetRevisionPatch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetRevisionPatchRequest)
+func _DiffService_FetchRevisionPatch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FetchRevisionPatchRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(DiffServiceServer).GetRevisionPatch(ctx, in)
+		return srv.(DiffServiceServer).FetchRevisionPatch(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: DiffService_GetRevisionPatch_FullMethodName,
+		FullMethod: DiffService_FetchRevisionPatch_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).GetRevisionPatch(ctx, req.(*GetRevisionPatchRequest))
+		return srv.(DiffServiceServer).FetchRevisionPatch(ctx, req.(*FetchRevisionPatchRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1362,8 +1366,8 @@ var DiffService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _DiffService_DeleteDiff_Handler,
 		},
 		{
-			MethodName: "CreateRevision",
-			Handler:    _DiffService_CreateRevision_Handler,
+			MethodName: "PushRevision",
+			Handler:    _DiffService_PushRevision_Handler,
 		},
 		{
 			MethodName: "GetRevision",
@@ -1378,8 +1382,8 @@ var DiffService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _DiffService_ListRevisions_Handler,
 		},
 		{
-			MethodName: "GetRevisionPatch",
-			Handler:    _DiffService_GetRevisionPatch_Handler,
+			MethodName: "FetchRevisionPatch",
+			Handler:    _DiffService_FetchRevisionPatch_Handler,
 		},
 		{
 			MethodName: "CreateComment",

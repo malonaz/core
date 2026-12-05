@@ -84,29 +84,38 @@ func TestCheck_ReportUpsertAndRollups(t *testing.T) {
 	require.EqualValues(t, 1, gotRev.GetFailedCheckCount())
 	require.EqualValues(t, 2, gotRev.GetRunningCheckCount())
 
-	// Re-report lint as PASSED with end_time & url — updates in place!
+	// Re-report lint as PASSED with partial update_mask — preserves display_name, required, external_id, labels.
 	endTime := timestamppb.New(startTime.AsTime().Add(30 * time.Second))
 	updatedLint, err := diffServiceClient.ReportCheck(ctx, &diffservicepb.ReportCheckRequest{
 		Parent:  rev.GetName(),
 		CheckId: "lint",
 		Check: &diffpb.Check{
-			DisplayName: "CI / lint",
 			State:       diffpb.CheckState_CHECK_STATE_PASSED,
 			Summary:     "All linters passed",
 			Url:         "https://github.com/malonaz/core/actions/runs/556",
-			Required:    true,
-			ExternalId:  "github:check_run:101",
 			StartTime:   startTime,
 			EndTime:     endTime,
-			Labels:      map[string]string{"provider": "github"},
 			Annotations: map[string]string{"github.onikisu.com/run-id": "556"},
 		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"state", "summary", "url", "start_time", "end_time", "annotations"}},
 	})
 	require.NoError(t, err)
 	require.Equal(t, lintCheck.GetName(), updatedLint.GetName())
+	require.Equal(t, "CI / lint", updatedLint.GetDisplayName())
+	require.True(t, updatedLint.GetRequired())
+	require.Equal(t, "github:check_run:101", updatedLint.GetExternalId())
+	require.Equal(t, map[string]string{"provider": "github"}, updatedLint.GetLabels())
 	require.Equal(t, diffpb.CheckState_CHECK_STATE_PASSED, updatedLint.GetState())
 	require.Equal(t, "All linters passed", updatedLint.GetSummary())
 	require.NotNil(t, updatedLint.GetEndTime())
+
+	// Creating a new check via ReportCheck still validates required fields (display_name, state).
+	_, err = diffServiceClient.ReportCheck(ctx, &diffservicepb.ReportCheckRequest{
+		Parent:  rev.GetName(),
+		CheckId: "invalid-new-check",
+		Check:   &diffpb.Check{State: diffpb.CheckState_CHECK_STATE_RUNNING},
+	})
+	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Standard UpdateCheck also works.
 	updatedSat, err := diffServiceClient.UpdateCheck(ctx, &diffservicepb.UpdateCheckRequest{

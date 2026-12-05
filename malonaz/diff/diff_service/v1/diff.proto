@@ -92,11 +92,12 @@ message ListDiffsRequest {
     paths: [
       "create_time",
       "update_time",
+      "latest_revision_time",
       "latest_revision_number",
       "state",
       "latest_verdict"
     ]
-    default: "update_time desc"
+    default: "create_time desc"
   };
   option (malonaz.codegen.aip.v1.filtering) = {
     paths: ["*"]

@@ -200,13 +200,13 @@ func createDiff(t *testing.T, organization string, diff *diffpb.Diff) *diffpb.Di
 
 func createRevision(t *testing.T, diffName string, revision *diffpb.Revision, patch, incrementalPatch string) *diffpb.Revision {
 	t.Helper()
-	createRevisionRequest := &diffservicepb.CreateRevisionRequest{
+	pushRevisionRequest := &diffservicepb.PushRevisionRequest{
 		Parent:           diffName,
 		Revision:         revision,
 		Patch:            patch,
 		IncrementalPatch: incrementalPatch,
 	}
-	created, err := diffServiceClient.CreateRevision(ctx, createRevisionRequest)
+	created, err := diffServiceClient.PushRevision(ctx, pushRevisionRequest)
 	require.NoError(t, err)
 	return created
 }

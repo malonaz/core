@@ -21,32 +21,32 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	author := userOf(t, diff.GetName(), "jack")
 
 	// Revision 1 rejects incremental_patch.
-	badRev1Request := &diffservicepb.CreateRevisionRequest{
+	badRev1Request := &diffservicepb.PushRevisionRequest{
 		Parent:           diff.GetName(),
 		Revision:         &diffpb.Revision{Author: author},
 		Patch:            samplePatchRev1,
 		IncrementalPatch: samplePatchRev2Incremental,
 	}
-	_, err := diffServiceClient.CreateRevision(ctx, badRev1Request)
+	_, err := diffServiceClient.PushRevision(ctx, badRev1Request)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// ValidateOnly previews revision 1 without bumping revision_sequence.
-	previewRequest := &diffservicepb.CreateRevisionRequest{
+	previewRequest := &diffservicepb.PushRevisionRequest{
 		Parent:       diff.GetName(),
 		Revision:     &diffpb.Revision{Author: author, Message: "dry run"},
 		Patch:        samplePatchRev1,
 		ValidateOnly: true,
 	}
-	preview, err := diffServiceClient.CreateRevision(ctx, previewRequest)
+	preview, err := diffServiceClient.PushRevision(ctx, previewRequest)
 	require.NoError(t, err)
 	require.Equal(t, diff.GetName()+"/revisions/1", preview.GetName())
 	require.EqualValues(t, 1, preview.GetNumber())
 	require.EqualValues(t, 2, preview.GetFileCount())
 	require.Zero(t, getDiff(t, diff.GetName()).GetRevisionCount())
 
-	// Create revision 1 with idempotent request_id.
+	// Push revision 1 with idempotent request_id.
 	rev1RequestID := uuid.MustNewV7().String()
-	createRev1Request := &diffservicepb.CreateRevisionRequest{
+	pushRev1Request := &diffservicepb.PushRevisionRequest{
 		Parent:    diff.GetName(),
 		RequestId: rev1RequestID,
 		Revision: &diffpb.Revision{
@@ -62,7 +62,7 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 		},
 		Patch: samplePatchRev1,
 	}
-	rev1, err := diffServiceClient.CreateRevision(ctx, createRev1Request)
+	rev1, err := diffServiceClient.PushRevision(ctx, pushRev1Request)
 	require.NoError(t, err)
 	require.Equal(t, diff.GetName()+"/revisions/1", rev1.GetName())
 	require.EqualValues(t, 1, rev1.GetNumber())
@@ -74,20 +74,20 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	require.Equal(t, []string{"pnpm-lock.yaml"}, rev1.GetOmittedPaths())
 
 	// Replay with same request_id returns rev 1 and does not bump sequence.
-	rev1Replay, err := diffServiceClient.CreateRevision(ctx, createRev1Request)
+	rev1Replay, err := diffServiceClient.PushRevision(ctx, pushRev1Request)
 	require.NoError(t, err)
 	require.Equal(t, rev1.GetName(), rev1Replay.GetName())
 	require.EqualValues(t, 1, getDiff(t, diff.GetName()).GetRevisionCount())
 
 	// Revision 1 has full patch, no incremental patch.
-	rev1FullPatch, err := diffServiceClient.GetRevisionPatch(ctx, &diffservicepb.GetRevisionPatchRequest{
+	rev1FullPatch, err := diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
 		Name: rev1.GetName(),
 	})
 	require.NoError(t, err)
 	require.Equal(t, samplePatchRev1, rev1FullPatch.GetPatch())
 	require.Len(t, rev1FullPatch.GetFiles(), 2)
 
-	_, err = diffServiceClient.GetRevisionPatch(ctx, &diffservicepb.GetRevisionPatchRequest{
+	_, err = diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
 		Name: rev1.GetName(),
 		Kind: diffpb.PatchKind_PATCH_KIND_INCREMENTAL,
 	})
@@ -117,13 +117,14 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	gotDiff := getDiff(t, diff.GetName())
 	require.Equal(t, rev2.GetName(), gotDiff.GetLatestRevision())
 	require.EqualValues(t, 2, gotDiff.GetLatestRevisionNumber())
+	require.Equal(t, rev2.GetCreateTime(), gotDiff.GetLatestRevisionTime())
 	require.EqualValues(t, 2, gotDiff.GetFileCount())
 	require.EqualValues(t, 6, gotDiff.GetAdditions())
 	require.EqualValues(t, 1, gotDiff.GetDeletions())
 	require.EqualValues(t, 2, gotDiff.GetRevisionCount())
 
-	// GetRevisionPatch with kind=INCREMENTAL and with paths filter.
-	incPatchResponse, err := diffServiceClient.GetRevisionPatch(ctx, &diffservicepb.GetRevisionPatchRequest{
+	// FetchRevisionPatch with kind=INCREMENTAL and with paths filter.
+	incPatchResponse, err := diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
 		Name: rev2.GetName(),
 		Kind: diffpb.PatchKind_PATCH_KIND_INCREMENTAL,
 	})
@@ -131,7 +132,7 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	require.Equal(t, samplePatchRev2Incremental, incPatchResponse.GetPatch())
 	require.Len(t, incPatchResponse.GetFiles(), 1)
 
-	filteredPatchResponse, err := diffServiceClient.GetRevisionPatch(ctx, &diffservicepb.GetRevisionPatchRequest{
+	filteredPatchResponse, err := diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
 		Name:  rev2.GetName(),
 		Kind:  diffpb.PatchKind_PATCH_KIND_FULL,
 		Paths: []string{"README.md"},
@@ -189,7 +190,7 @@ func TestRevision_ValidationAndSizeLimits(t *testing.T) {
 	createRevision(t, diffB.GetName(), &diffpb.Revision{}, samplePatchRev1, "")
 
 	t.Run("MalformedPatchRejected", func(t *testing.T) {
-		_, err := diffServiceClient.CreateRevision(ctx, &diffservicepb.CreateRevisionRequest{
+		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
 			Parent:   diffA.GetName(),
 			Revision: &diffpb.Revision{},
 			Patch:    "not a unified diff at all",
@@ -198,7 +199,7 @@ func TestRevision_ValidationAndSizeLimits(t *testing.T) {
 	})
 
 	t.Run("CrossDiffBaseRevisionRejected", func(t *testing.T) {
-		_, err := diffServiceClient.CreateRevision(ctx, &diffservicepb.CreateRevisionRequest{
+		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
 			Parent:           diffB.GetName(),
 			Revision:         &diffpb.Revision{},
 			Patch:            samplePatchRev2Full,
@@ -212,7 +213,7 @@ func TestRevision_ValidationAndSizeLimits(t *testing.T) {
 		// Two valid ~9 MiB patches each within 10 MiB individually, but > 16 MiB combined.
 		bigLine := "+" + strings.Repeat("a", 9*1024*1024) + "\n"
 		bigPatch := "diff --git a/big.txt b/big.txt\nnew file mode 100644\n--- /dev/null\n+++ b/big.txt\n@@ -0,0 +1 @@\n" + bigLine
-		_, err := diffServiceClient.CreateRevision(ctx, &diffservicepb.CreateRevisionRequest{
+		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
 			Parent:           diffA.GetName(),
 			Revision:         &diffpb.Revision{},
 			Patch:            bigPatch,

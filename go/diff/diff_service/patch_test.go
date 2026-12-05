@@ -206,3 +206,15 @@ func TestPatchZstdRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, sampleMultiFilePatch, decompressed)
 }
+
+func TestParseUnifiedDiff_CRLF(t *testing.T) {
+	crlfPatch := strings.ReplaceAll(sampleMultiFilePatch, "\n", "\r\n")
+	parsed, err := parseUnifiedDiff(crlfPatch)
+	require.NoError(t, err)
+	require.Len(t, parsed.files, 5)
+	require.Equal(t, "pkg/new_name.go", parsed.files[3].GetPath())
+	require.Equal(t, "pkg/old_name.go", parsed.files[3].GetOldPath())
+	require.Equal(t, diffpb.DiffFileChangeType_DIFF_FILE_CHANGE_TYPE_RENAMED, parsed.files[3].GetChangeType())
+	require.True(t, parsed.files[4].GetBinary())
+	require.Equal(t, "assets/logo.png", parsed.files[4].GetPath())
+}

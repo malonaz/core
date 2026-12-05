@@ -321,6 +321,19 @@ message Diff {
       max_len: 2048
     }
   ];
+
+  // When `latest_revision` was pushed.
+  google.protobuf.Timestamp latest_revision_time = 27 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Revision"
+        reference: "latest_revision"
+        field: "create_time"
+      }
+    }
+  ];
 }
 
 // Lifecycle state of a [Diff][malonaz.diff.v1.Diff].

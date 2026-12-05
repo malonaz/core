@@ -130,11 +130,15 @@ func splitDiffSections(patch string) ([]string, error) {
 
 func parseDiffSection(raw string) (*diffpb.DiffFile, error) {
 	lines := strings.Split(raw, "\n")
-	if len(lines) == 0 || !strings.HasPrefix(lines[0], "diff --git ") {
+	if len(lines) == 0 {
+		return nil, fmt.Errorf("invalid diff section header")
+	}
+	headerLine := strings.TrimSuffix(lines[0], "\r")
+	if !strings.HasPrefix(headerLine, "diff --git ") {
 		return nil, fmt.Errorf("invalid diff section header")
 	}
 
-	headerOld, headerNew, err := parseDiffGitHeader(lines[0])
+	headerOld, headerNew, err := parseDiffGitHeader(headerLine)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +157,8 @@ func parseDiffSection(raw string) (*diffpb.DiffFile, error) {
 		deletions  int32
 	)
 
-	for _, line := range lines[1:] {
+	for _, rawLine := range lines[1:] {
+		line := strings.TrimSuffix(rawLine, "\r")
 		if strings.HasPrefix(line, "@@ ") {
 			inHunk = true
 			continue

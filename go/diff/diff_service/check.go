@@ -3,6 +3,7 @@ package diff_service
 import (
 	"context"
 
+	"buf.build/go/protovalidate"
 	"go.einride.tech/aip/resourcename"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -30,6 +31,8 @@ var reportCheckUpdatePaths = []string{
 }
 
 // ReportCheck idempotently creates or updates a check by its stable check_id slug.
+// When updating an existing check, update_mask limits which fields change (defaulting
+// to all mutable fields when empty).
 func (s *Service) ReportCheck(ctx context.Context, request *pb.ReportCheckRequest) (*diffpb.Check, error) {
 	if resourcename.ContainsWildcard(request.GetParent()) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
@@ -40,44 +43,51 @@ func (s *Service) ReportCheck(ctx context.Context, request *pb.ReportCheckReques
 	}
 	checkName := revisionRn.CheckRn(request.GetCheckId()).String()
 
+	updateMask := request.GetUpdateMask()
+	if len(updateMask.GetPaths()) == 0 {
+		updateMask = &fieldmaskpb.FieldMask{Paths: reportCheckUpdatePaths}
+	}
+
 	for attempt := 0; attempt < maxReportCheckAttempts; attempt++ {
+		getCheckRequest := &pb.GetCheckRequest{Name: checkName}
+		existing, err := s.GetCheck(ctx, getCheckRequest)
+		if err == nil {
+			updatedCheck := proto.CloneOf(request.GetCheck())
+			updatedCheck.Name = checkName
+			updatedCheck.Etag = existing.GetEtag()
+			updateCheckRequest := &pb.UpdateCheckRequest{
+				Check:      updatedCheck,
+				UpdateMask: updateMask,
+			}
+			updated, updateErr := s.UpdateCheck(ctx, updateCheckRequest)
+			if updateErr == nil {
+				return updated, nil
+			}
+			if status.HasCode(updateErr, codes.Aborted, codes.NotFound) {
+				continue
+			}
+			return nil, updateErr
+		}
+		if !status.HasCode(err, codes.NotFound) {
+			return nil, err
+		}
+
 		createCheckRequest := &pb.CreateCheckRequest{
 			Parent:  request.GetParent(),
 			CheckId: request.GetCheckId(),
 			Check:   proto.CloneOf(request.GetCheck()),
 		}
-		created, err := s.CreateCheck(ctx, createCheckRequest)
-		if err == nil {
+		if validateErr := protovalidate.Validate(createCheckRequest); validateErr != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "validating check: %v", validateErr).Err()
+		}
+		created, createErr := s.CreateCheck(ctx, createCheckRequest)
+		if createErr == nil {
 			return created, nil
 		}
-		if !status.HasCode(err, codes.AlreadyExists) {
-			return nil, err
-		}
-
-		getCheckRequest := &pb.GetCheckRequest{Name: checkName}
-		existing, err := s.GetCheck(ctx, getCheckRequest)
-		if err != nil {
-			if status.HasCode(err, codes.NotFound) {
-				continue
-			}
-			return nil, err
-		}
-
-		updatedCheck := proto.CloneOf(request.GetCheck())
-		updatedCheck.Name = checkName
-		updatedCheck.Etag = existing.GetEtag()
-		updateCheckRequest := &pb.UpdateCheckRequest{
-			Check:      updatedCheck,
-			UpdateMask: &fieldmaskpb.FieldMask{Paths: reportCheckUpdatePaths},
-		}
-		updated, err := s.UpdateCheck(ctx, updateCheckRequest)
-		if err == nil {
-			return updated, nil
-		}
-		if status.HasCode(err, codes.Aborted, codes.NotFound) {
+		if status.HasCode(createErr, codes.AlreadyExists) {
 			continue
 		}
-		return nil, err
+		return nil, createErr
 	}
 	return nil, status.Errorf(codes.Aborted, "concurrent updates to check %q exceeded retry limit", checkName).Err()
 }
