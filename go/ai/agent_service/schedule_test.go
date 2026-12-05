@@ -373,6 +373,26 @@ func TestWakeAgent_LaunchesAFreshSubAgent(t *testing.T) {
 	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 }
 
+// A run launching a sub-agent from a definition leaving the model open runs it on the agent's model.
+func TestWakeAgent_LaunchesFromAnOpenDefinition(t *testing.T) {
+	service := newTestService(t)
+	service.aiService.setDefaultGeneration(textGeneration("inbox summarized"))
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You summarize."})
+	agent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: otherModel, SubAgentDefinitions: []string{definition.Name}, MaxSubAgentDepth: 1})
+	mustSchedule(t, service, agent, "call-1", map[string]any{"delay": "60s", "sub_agent": map[string]any{"title": "digest", "task": "summarize the inbox", "definition": definition.Name}})
+	job := service.scheduler.jobsOf(t, agent.Name)[0]
+
+	_, err := service.scheduler.run(t, service, job.Payload, job.Name)
+
+	require.NoError(t, err)
+	subAgents := listChildAgents(t, service, agent)
+	require.Len(t, subAgents, 1)
+	require.Equal(t, definition.Name, subAgents[0].Definition)
+	require.Equal(t, otherModel, subAgents[0].Spec.Model)
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+}
+
 func TestWakeAgent_FreshRunRespectsTheDepth(t *testing.T) {
 	service := newTestService(t)
 	leafAgent := createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Instructions: "Be helpful.", Model: testModel})

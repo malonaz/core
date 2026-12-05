@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/malonaz/core/gengo/ai/agent/model"
@@ -27,6 +29,20 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 	userRn, err := agentpb.ParseUserRn(request.Parent)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
+	}
+	// Before any check: a replay returns its agent whatever the request or the definition now says.
+	if request.RequestId != "" {
+		agentModel, err := s.agentPostgresStore.GetAgentByRequestID(ctx, userRn.Organization, userRn.User, request.RequestId)
+		if err == nil {
+			agent, err := agentModel.ToPb()
+			if err != nil {
+				return nil, status.Errorf(codes.Internal, "converting agent from model to pb: %v", err).Err()
+			}
+			return agent, nil
+		}
+		if !errors.Is(err, model.ErrAgentNotExist) {
+			return nil, status.Errorf(codes.Internal, "getting agent by request id: %v", err).Err()
+		}
 	}
 	if err := s.checkSpendLimit(ctx, userRn); err != nil {
 		return nil, err
@@ -59,7 +75,7 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 		}
 	}
 	if agent.Definition != "" {
-		if agent.Spec, err = s.snapshotDefinitionSpec(ctx, agentRn, agent.Definition, parentAgent); err != nil {
+		if agent.Spec, err = s.definitionSpec(ctx, agentRn, agent.Definition, agent.Spec, parentAgent); err != nil {
 			return nil, err
 		}
 	}
@@ -171,14 +187,19 @@ func (s *Service) getLiveParentAgent(ctx context.Context, agentRn *agentpb.Agent
 	return parentAgent, nil
 }
 
-// snapshotDefinitionSpec returns the spec of a live definition of the agent's organization, which a parent agent must allow.
-func (s *Service) snapshotDefinitionSpec(ctx context.Context, agentRn *agentpb.AgentRn, name string, parentAgent *agentpb.Agent) (*agentpb.AgentSpec, error) {
+// definitionSpec returns the spec an agent runs from a live definition of its organization, which a parent agent must
+// allow: the definition's, with what it leaves open set as the launch's spec sets it.
+func (s *Service) definitionSpec(ctx context.Context, agentRn *agentpb.AgentRn, name string, launch *agentpb.AgentSpec, parentAgent *agentpb.Agent) (*agentpb.AgentSpec, error) {
 	definitionRn, err := agentpb.ParseDefinitionRn(name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing definition: %v", err).Err()
 	}
 	if definitionRn.Organization != agentRn.Organization {
 		return nil, status.Errorf(codes.InvalidArgument, "definition %s belongs to another organization", name).Err()
+	}
+	if fields := definitionOwnedFields(launch); len(fields) > 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "beside a definition, spec may set only model and reasoning_effort: %s are always the definition's",
+			strings.Join(fields, ", ")).Err()
 	}
 	if parentAgent != nil && !slices.Contains(parentAgent.GetSpec().GetSubAgentDefinitions(), name) {
 		return nil, status.Errorf(codes.FailedPrecondition, "parent agent %s may not launch sub-agents from definition %s", parentAgent.Name, name).Err()
@@ -191,7 +212,57 @@ func (s *Service) snapshotDefinitionSpec(ctx context.Context, agentRn *agentpb.A
 	if definition.DeleteTime != nil {
 		return nil, status.Errorf(codes.FailedPrecondition, "definition %s is deleted", name).Err()
 	}
-	return definition.Spec, nil
+	spec, err := resolveSpec(definition, launch, "spec.")
+	if err != nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "%v", err).Err()
+	}
+	return spec, nil
+}
+
+// definitionOwnedFields returns the paths of the fields a launch's spec sets that are always its definition's.
+func definitionOwnedFields(launch *agentpb.AgentSpec) []string {
+	if launch == nil {
+		return nil
+	}
+	owned := proto.CloneOf(launch)
+	owned.Model, owned.ReasoningEffort = "", aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED
+	var fields []string
+	owned.ProtoReflect().Range(func(field protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
+		fields = append(fields, "spec."+string(field.Name()))
+		return true
+	})
+	slices.Sort(fields)
+	return fields
+}
+
+// resolveSpec returns the spec an agent launched from a definition runs: the definition's, with the model and reasoning
+// effort it leaves unset taken from the launch's spec. The launch may repeat a value the definition fixes, never change
+// it, and must set the model the definition leaves open. Errors name fields as fieldPrefix and the field's name.
+func resolveSpec(definition *agentpb.Definition, launch *agentpb.AgentSpec, fieldPrefix string) (*agentpb.AgentSpec, error) {
+	spec := proto.CloneOf(definition.GetSpec())
+	if !fillOpen(&spec.Model, launch.GetModel()) {
+		return nil, fmt.Errorf("definition %s fixes %smodel to %s: omit it", definition.GetName(), fieldPrefix, spec.GetModel())
+	}
+	if !fillOpen(&spec.ReasoningEffort, launch.GetReasoningEffort()) {
+		return nil, fmt.Errorf("definition %s fixes %sreasoning_effort to %s: omit it", definition.GetName(), fieldPrefix, spec.GetReasoningEffort())
+	}
+	if spec.GetModel() == "" {
+		return nil, fmt.Errorf("definition %s leaves the model open: set %smodel", definition.GetName(), fieldPrefix)
+	}
+	return spec, nil
+}
+
+// fillOpen sets a field its definition leaves unset to the launch's value. It reports false if the definition fixes it
+// to another value than the launch's.
+func fillOpen[T comparable](field *T, launched T) bool {
+	var zero T
+	switch {
+	case *field == zero:
+		*field = launched
+	case launched != zero && launched != *field:
+		return false
+	}
+	return true
 }
 
 // UpdateAgent updates an agent's labels, annotations, title or tool grants. New grants take effect at its next turn.

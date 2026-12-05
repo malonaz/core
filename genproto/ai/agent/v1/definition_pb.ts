@@ -19,13 +19,15 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/definition.proto.
  */
 export const file_malonaz_ai_agent_v1_definition: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L2FpL2FnZW50L3YxL2RlZmluaXRpb24ucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEi8gUKCkRlZmluaXRpb24SEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjoKC2RlbGV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEgwKBGV0YWcYBSABKAkS0QEKBmxhYmVscxgGIAMoCzIrLm1hbG9uYXouYWkuYWdlbnQudjEuRGVmaW5pdGlvbi5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARIaCgV0aXRsZRgHIAEoCUILukgIcgMYgAHIAQESHQoLZGVzY3JpcHRpb24YCCABKAlCCLpIBXIDGIAQEjoKBHNwZWMYCSABKAsyHi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50U3BlY0IMukgDyAEBuuoPAhABGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6oAHqQXEKH2FnZW50LmFpLm1hbG9uYXouY29tL0RlZmluaXRpb24SNW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vZGVmaW5pdGlvbnMve2RlZmluaXRpb259KgtkZWZpbml0aW9uczIKZGVmaW5pdGlvbtKmBACC9iwkNTJkZjY4YzMtMDQ4Yy00Yjc4LWExMmYtNjA1NjY1MGEwMTEzIpUHCglBZ2VudFNwZWMSHwoMaW5zdHJ1Y3Rpb25zGAEgASgJQgm6SAZyBBiAgBASLgoFbW9kZWwYAiABKAlCH/pBFgoUYWkubWFsb25hei5jb20vTW9kZWy6SAPIAQESQgoQcmVhc29uaW5nX2VmZm9ydBgDIAEoDjIeLm1hbG9uYXouYWkudjEuUmVhc29uaW5nRWZmb3J0Qgi6SAWCAQIQARJCCgV0b29scxgEIAMoCzIoLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudEIJukgGkgEDEIACEksKFXN1Yl9hZ2VudF9kZWZpbml0aW9ucxgFIAMoCUIs+kEhCh9hZ2VudC5haS5tYWxvbmF6LmNvbS9EZWZpbml0aW9uukgFkgECGAESJgoTbWF4X3N1Yl9hZ2VudF9kZXB0aBgGIAEoBUIJukgGGgQYCCgAGu8CCglUb29sR3JhbnQSTAoIdG9vbF9zZXQYAyABKAlCOPpBHgocYWdlbnQuYWkubWFsb25hei5jb20vVG9vbFNldLpIFHISMhBedG9vbFNldHMvW14vXSskSAASUQoEdG9vbBgEIAEoCUJB+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Ub29sukggch4yHF50b29sU2V0cy9bXi9dKy90b29scy9bXi9dKyRIABJNCghhcHByb3ZhbBgCIAEoDjIxLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudC5BcHByb3ZhbEIIukgFggECEAEiVgoIQXBwcm92YWwSGAoUQVBQUk9WQUxfVU5TUEVDSUZJRUQQABIVChFBUFBST1ZBTF9SRVFVSVJFRBABEhkKFUFQUFJPVkFMX05PVF9SRVFVSVJFRBACQg4KBWdyYW50EgW6SAIIAUoECAEQAlIEbmFtZTrHAbpIwwEawAEKF2FnZW50X3NwZWMudW5pcXVlX3Rvb2xzEiphIHRvb2wgb3IgdG9vbCBzZXQgaXMgZ3JhbnRlZCBhdCBtb3N0IG9uY2UaeXRoaXMudG9vbHMuYWxsKGdyYW50LCB0aGlzLnRvb2xzLmZpbHRlcihvdGhlciwgb3RoZXIudG9vbF9zZXQgPT0gZ3JhbnQudG9vbF9zZXQgJiYgb3RoZXIudG9vbCA9PSBncmFudC50b29sKS5zaXplKCkgPT0gMSlCjwFaLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3Yx6kFeCiFhZ2VudC5haS5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb24SHG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0qDW9yZ2FuaXphdGlvbnMyDG9yZ2FuaXphdGlvbmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_v1_message, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
+  fileDesc("CiRtYWxvbmF6L2FpL2FnZW50L3YxL2RlZmluaXRpb24ucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEi8gUKCkRlZmluaXRpb24SEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjoKC2RlbGV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEgwKBGV0YWcYBSABKAkS0QEKBmxhYmVscxgGIAMoCzIrLm1hbG9uYXouYWkuYWdlbnQudjEuRGVmaW5pdGlvbi5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARIaCgV0aXRsZRgHIAEoCUILukgIcgMYgAHIAQESHQoLZGVzY3JpcHRpb24YCCABKAlCCLpIBXIDGIAQEjoKBHNwZWMYCSABKAsyHi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50U3BlY0IMukgDyAEBuuoPAhABGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6oAHqQXEKH2FnZW50LmFpLm1hbG9uYXouY29tL0RlZmluaXRpb24SNW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vZGVmaW5pdGlvbnMve2RlZmluaXRpb259KgtkZWZpbml0aW9uczIKZGVmaW5pdGlvbtKmBACC9iwkNTJkZjY4YzMtMDQ4Yy00Yjc4LWExMmYtNjA1NjY1MGEwMTEzIo8HCglBZ2VudFNwZWMSHwoMaW5zdHJ1Y3Rpb25zGAEgASgJQgm6SAZyBBiAgBASKAoFbW9kZWwYAiABKAlCGfpBFgoUYWkubWFsb25hei5jb20vTW9kZWwSQgoQcmVhc29uaW5nX2VmZm9ydBgDIAEoDjIeLm1hbG9uYXouYWkudjEuUmVhc29uaW5nRWZmb3J0Qgi6SAWCAQIQARJCCgV0b29scxgEIAMoCzIoLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudEIJukgGkgEDEIACEksKFXN1Yl9hZ2VudF9kZWZpbml0aW9ucxgFIAMoCUIs+kEhCh9hZ2VudC5haS5tYWxvbmF6LmNvbS9EZWZpbml0aW9uukgFkgECGAESJgoTbWF4X3N1Yl9hZ2VudF9kZXB0aBgGIAEoBUIJukgGGgQYCCgAGu8CCglUb29sR3JhbnQSTAoIdG9vbF9zZXQYAyABKAlCOPpBHgocYWdlbnQuYWkubWFsb25hei5jb20vVG9vbFNldLpIFHISMhBedG9vbFNldHMvW14vXSskSAASUQoEdG9vbBgEIAEoCUJB+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Ub29sukggch4yHF50b29sU2V0cy9bXi9dKy90b29scy9bXi9dKyRIABJNCghhcHByb3ZhbBgCIAEoDjIxLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRTcGVjLlRvb2xHcmFudC5BcHByb3ZhbEIIukgFggECEAEiVgoIQXBwcm92YWwSGAoUQVBQUk9WQUxfVU5TUEVDSUZJRUQQABIVChFBUFBST1ZBTF9SRVFVSVJFRBABEhkKFUFQUFJPVkFMX05PVF9SRVFVSVJFRBACQg4KBWdyYW50EgW6SAIIAUoECAEQAlIEbmFtZTrHAbpIwwEawAEKF2FnZW50X3NwZWMudW5pcXVlX3Rvb2xzEiphIHRvb2wgb3IgdG9vbCBzZXQgaXMgZ3JhbnRlZCBhdCBtb3N0IG9uY2UaeXRoaXMudG9vbHMuYWxsKGdyYW50LCB0aGlzLnRvb2xzLmZpbHRlcihvdGhlciwgb3RoZXIudG9vbF9zZXQgPT0gZ3JhbnQudG9vbF9zZXQgJiYgb3RoZXIudG9vbCA9PSBncmFudC50b29sKS5zaXplKCkgPT0gMSlCjwFaLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3Yx6kFeCiFhZ2VudC5haS5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb24SHG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0qDW9yZ2FuaXphdGlvbnMyDG9yZ2FuaXphdGlvbmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_v1_message, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
 
 /**
  * A Definition is a reusable agent blueprint: what an agent is told, which
- * model it runs on and which tools it holds. Agents
- * snapshot their definition's spec at creation, so editing a definition never
- * changes a running agent.
+ * tools it holds and which model it runs on. A definition fixes the model and
+ * reasoning effort it sets; one it leaves unset is chosen when an agent is
+ * launched from it. Its instructions, tools, sub-agent definitions and depth
+ * are always its own. Agents snapshot their resolved spec at creation, so
+ * editing a definition never changes a running agent.
  *
  * @generated from message malonaz.ai.agent.v1.Definition
  */
@@ -88,7 +90,8 @@ export type Definition = Message<"malonaz.ai.agent.v1.Definition"> & {
   description: string;
 
   /**
-   * The spec every agent created from this definition snapshots.
+   * The spec every agent created from this definition snapshots, with the
+   * model and reasoning effort it leaves unset chosen at launch.
    *
    * @generated from field: malonaz.ai.agent.v1.AgentSpec spec = 9;
    */
@@ -97,9 +100,11 @@ export type Definition = Message<"malonaz.ai.agent.v1.Definition"> & {
 
 /**
  * A Definition is a reusable agent blueprint: what an agent is told, which
- * model it runs on and which tools it holds. Agents
- * snapshot their definition's spec at creation, so editing a definition never
- * changes a running agent.
+ * tools it holds and which model it runs on. A definition fixes the model and
+ * reasoning effort it sets; one it leaves unset is chosen when an agent is
+ * launched from it. Its instructions, tools, sub-agent definitions and depth
+ * are always its own. Agents snapshot their resolved spec at creation, so
+ * editing a definition never changes a running agent.
  *
  * @generated from message malonaz.ai.agent.v1.Definition
  */
@@ -162,7 +167,8 @@ export type DefinitionValid = Message<"malonaz.ai.agent.v1.Definition"> & {
   description: string;
 
   /**
-   * The spec every agent created from this definition snapshots.
+   * The spec every agent created from this definition snapshots, with the
+   * model and reasoning effort it leaves unset chosen at launch.
    *
    * @generated from field: malonaz.ai.agent.v1.AgentSpec spec = 9;
    */
@@ -193,7 +199,8 @@ export type AgentSpec = Message<"malonaz.ai.agent.v1.AgentSpec"> & {
 
   /**
    * The model the agent generates with, as its owner: a model the owner may not
-   * use fails the agent's turns.
+   * use fails the agent's turns. An agent always has one. A definition may
+   * leave it unset, to be chosen at each launch from it.
    * Format: providers/{provider}/models/{model}
    *
    * @generated from field: string model = 2;
@@ -201,7 +208,9 @@ export type AgentSpec = Message<"malonaz.ai.agent.v1.AgentSpec"> & {
   model: string;
 
   /**
-   * The reasoning effort the agent generates with.
+   * The reasoning effort the agent generates with. A definition may leave it
+   * unset, to be chosen at each launch from it. Unset on an agent, its
+   * generations carry none.
    *
    * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 3;
    */
@@ -234,63 +243,7 @@ export type AgentSpec = Message<"malonaz.ai.agent.v1.AgentSpec"> & {
   maxSubAgentDepth: number;
 };
 
-/**
- * An AgentSpec is how an agent behaves: shared by a
- * [Definition][malonaz.ai.agent.v1.Definition] and the snapshot carried by
- * each [Agent][malonaz.ai.agent.v1.Agent].
- *
- * @generated from message malonaz.ai.agent.v1.AgentSpec
- */
-export type AgentSpecValid = Message<"malonaz.ai.agent.v1.AgentSpec"> & {
-  /**
-   * The system prompt the agent runs under.
-   *
-   * @generated from field: string instructions = 1;
-   */
-  instructions: string;
-
-  /**
-   * The model the agent generates with, as its owner: a model the owner may not
-   * use fails the agent's turns.
-   * Format: providers/{provider}/models/{model}
-   *
-   * @generated from field: string model = 2;
-   */
-  model: string;
-
-  /**
-   * The reasoning effort the agent generates with.
-   *
-   * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 3;
-   */
-  reasoningEffort: ReasoningEffort;
-
-  /**
-   * The tools the agent may call, granted whole set or tool by tool. Built-in
-   * agent tools (launching sub-agents, messaging its tree, labelling itself,
-   * scheduling) are always held.
-   *
-   * @generated from field: repeated malonaz.ai.agent.v1.AgentSpec.ToolGrant tools = 4;
-   */
-  tools: AgentSpec_ToolGrantValid[];
-
-  /**
-   * The definitions this agent may launch sub-agents from. Empty allows ad-hoc
-   * sub-agents only, carrying an inline spec.
-   * Format: organizations/{organization}/definitions/{definition}
-   *
-   * @generated from field: repeated string sub_agent_definitions = 5;
-   */
-  subAgentDefinitions: string[];
-
-  /**
-   * How many levels of sub-agents below it the agent may launch: 0 may not
-   * launch any. A sub-agent's is at most its parent's less one.
-   *
-   * @generated from field: int32 max_sub_agent_depth = 6;
-   */
-  maxSubAgentDepth: number;
-};
+export type AgentSpecValid = AgentSpec;
 
 /**
  * Describes the message malonaz.ai.agent.v1.AgentSpec.

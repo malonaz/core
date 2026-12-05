@@ -169,8 +169,9 @@ func structuredToolResult(toolCall *aipb.ToolCall, message proto.Message) (*aipb
 
 const createAgentsToolDescription = "Launch one or more sub-agents, each working on its own task concurrently with you. " +
 	"Every sub-agent launched without a `definition` MUST be given `instructions`, its system prompt, alongside its `title` and `task`: one without is refused. " +
-	"Each sub-agent runs either a `definition` you may launch, which sets its instructions, model, reasoning effort and tools, " +
-	"or ad-hoc `instructions`, with a `model`, `reasoning_effort` and `tools` (a subset of yours) that default to yours. " +
+	"Each sub-agent runs either a `definition` you may launch, which sets its instructions and tools, " +
+	"or ad-hoc `instructions` with `tools` (a subset of yours, defaulting to all of them). " +
+	"Its `model` and `reasoning_effort` default to yours, unless its definition sets them: then omit them. " +
 	"It receives its `task` as its first message and shares none of your context: include everything it needs, and what to report back. " +
 	"Launching never blocks: this returns the sub-agents' names at once. " +
 	"After launching, END YOUR TURN: each time a sub-agent ends a turn, its report arrives as a new message that wakes you, naming the sub-agent. " +
@@ -187,7 +188,7 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 	// Validate every launch first, so an invalid one launches none.
 	subAgents := make([]*agentpb.Agent, 0, len(arguments.GetAgents()))
 	for i, subAgentArguments := range arguments.GetAgents() {
-		subAgent, err := newSubAgent(agent, subAgentArguments)
+		subAgent, err := s.newSubAgent(ctx, agent, subAgentArguments)
 		if err == nil {
 			err = s.validateTools(subAgent.GetSpec())
 		}
@@ -238,9 +239,9 @@ func mayLaunchSubAgents(agent *agentpb.Agent) error {
 	return nil
 }
 
-// newSubAgent validates a launch against what the caller may delegate: only its own definitions and tools. Ad-hoc
-// settings default to the caller's.
-func newSubAgent(agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToolArguments_SubAgent) (*agentpb.Agent, error) {
+// newSubAgent validates a launch against what the caller may delegate: only its own definitions and tools. The model
+// and reasoning effort default to the caller's, unless the definition sets them.
+func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToolArguments_SubAgent) (*agentpb.Agent, error) {
 	spec := agent.GetSpec()
 	subAgent := &agentpb.Agent{
 		Title:       arguments.GetTitle(),
@@ -248,8 +249,8 @@ func newSubAgent(agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToo
 	}
 
 	if arguments.GetDefinition() != "" {
-		if arguments.GetInstructions() != "" || arguments.GetModel() != "" || arguments.GetReasoningEffort() != aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED || len(arguments.GetTools()) > 0 {
-			return nil, fmt.Errorf("a definition sets the instructions, model, reasoning_effort and tools: omit them")
+		if arguments.GetInstructions() != "" || len(arguments.GetTools()) > 0 {
+			return nil, fmt.Errorf("a definition sets the instructions and tools: omit them")
 		}
 		if !slices.Contains(spec.GetSubAgentDefinitions(), arguments.GetDefinition()) {
 			if len(spec.GetSubAgentDefinitions()) == 0 {
@@ -258,7 +259,24 @@ func newSubAgent(agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToo
 			return nil, fmt.Errorf("you may not launch definition %q: launch one of %s, or an ad-hoc sub-agent",
 				arguments.GetDefinition(), strings.Join(spec.GetSubAgentDefinitions(), ", "))
 		}
+		getDefinitionRequest := &agentservicepb.GetDefinitionRequest{Name: arguments.GetDefinition()}
+		definition, err := s.GetDefinition(ctx, getDefinitionRequest)
+		if err != nil {
+			return nil, fmt.Errorf("getting definition %q: %w", arguments.GetDefinition(), err)
+		}
+		launch := &agentpb.AgentSpec{Model: arguments.GetModel(), ReasoningEffort: arguments.GetReasoningEffort()}
+		if definition.GetSpec().GetModel() == "" {
+			launch.Model = cmp.Or(launch.Model, spec.GetModel())
+		}
+		if definition.GetSpec().GetReasoningEffort() == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
+			launch.ReasoningEffort = cmp.Or(launch.ReasoningEffort, spec.GetReasoningEffort())
+		}
+		// CreateAgent resolves it again: checked here, a refusal launches none.
+		if _, err := resolveSpec(definition, launch, ""); err != nil {
+			return nil, err
+		}
 		subAgent.Definition = arguments.GetDefinition()
+		subAgent.Spec = launch
 		return subAgent, nil
 	}
 

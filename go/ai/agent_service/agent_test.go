@@ -12,6 +12,7 @@ import (
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
@@ -215,9 +216,134 @@ func TestAgent_UpdateTitleAndLabels(t *testing.T) {
 func TestAgent_CreateAgentRequestNamesDefinitionOrSpec(t *testing.T) {
 	user := "organizations/o/users/u"
 	both := &agentservicepb.CreateAgentRequest{Parent: user, Agent: &agentpb.Agent{Definition: "organizations/o/definitions/d", Spec: &agentpb.AgentSpec{Model: testModel}}}
-	require.ErrorContains(t, protovalidate.Validate(both), "exactly one of agent.definition and agent.spec")
+	require.NoError(t, protovalidate.Validate(both))
+	definitionOnly := &agentservicepb.CreateAgentRequest{Parent: user, Agent: &agentpb.Agent{Definition: "organizations/o/definitions/d"}}
+	require.NoError(t, protovalidate.Validate(definitionOnly))
 	neither := &agentservicepb.CreateAgentRequest{Parent: user, Agent: &agentpb.Agent{}}
-	require.Error(t, protovalidate.Validate(neither))
+	require.ErrorContains(t, protovalidate.Validate(neither), "definition or spec must be set")
 	spec := &agentservicepb.CreateAgentRequest{Parent: user, Agent: &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}}}
 	require.NoError(t, protovalidate.Validate(spec))
+	// An ad-hoc agent names its model: only a definition may leave it to the launch.
+	noModel := &agentservicepb.CreateAgentRequest{Parent: user, Agent: &agentpb.Agent{Spec: &agentpb.AgentSpec{Instructions: "You write."}}}
+	require.ErrorContains(t, protovalidate.Validate(noModel), "an agent without a definition must set spec.model")
+	openDefinition := &agentservicepb.CreateDefinitionRequest{Parent: "organizations/o", Definition: &agentpb.Definition{Title: "open", Spec: &agentpb.AgentSpec{Instructions: "You write."}}}
+	require.NoError(t, protovalidate.Validate(openDefinition))
+}
+
+const otherModel = "providers/p/models/other"
+
+// createTestDefinition creates a definition with a spec in a user's organization.
+func createTestDefinition(t *testing.T, service *testReplica, user string, spec *agentpb.AgentSpec) *agentpb.Definition {
+	t.Helper()
+	userRn, err := agentpb.ParseUserRn(user)
+	require.NoError(t, err)
+	createDefinitionRequest := &agentservicepb.CreateDefinitionRequest{
+		Parent:     userRn.OrganizationRn().String(),
+		Definition: &agentpb.Definition{Title: "definition", Spec: spec},
+	}
+	definition, err := service.CreateDefinition(context.Background(), createDefinitionRequest)
+	require.NoError(t, err)
+	return definition
+}
+
+// createFromDefinition creates an agent from a definition, with a launch spec.
+func createFromDefinition(service *testReplica, user, definition string, spec *agentpb.AgentSpec) (*agentpb.Agent, error) {
+	createAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent: user,
+		Agent:  &agentpb.Agent{Title: "launched", Definition: definition, Spec: spec},
+	}
+	return service.CreateAgent(context.Background(), createAgentRequest)
+}
+
+// A definition leaving the model and reasoning effort open takes them from the launch, keeping everything else.
+func TestAgent_CreateFromAnOpenDefinitionTakesTheLaunchModel(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You write.", MaxSubAgentDepth: 1})
+
+	agent, err := createFromDefinition(service, user, definition.Name, &agentpb.AgentSpec{Model: otherModel, ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH})
+
+	require.NoError(t, err)
+	require.Equal(t, definition.Name, agent.Definition)
+	require.Equal(t, "You write.", agent.Spec.Instructions)
+	require.Equal(t, otherModel, agent.Spec.Model)
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_HIGH, agent.Spec.ReasoningEffort)
+	require.Equal(t, int32(1), agent.Spec.MaxSubAgentDepth)
+
+	// The reasoning effort may stay unset, the model may not.
+	agent, err = createFromDefinition(service, user, definition.Name, &agentpb.AgentSpec{Model: otherModel})
+	require.NoError(t, err)
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED, agent.Spec.ReasoningEffort)
+	for _, spec := range []*agentpb.AgentSpec{nil, {ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW}} {
+		_, err = createFromDefinition(service, user, definition.Name, spec)
+		require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
+		require.ErrorContains(t, err, "definition "+definition.Name+" leaves the model open: set spec.model")
+	}
+}
+
+// A definition fixes the model and reasoning effort it sets: a launch may repeat them, never change them.
+func TestAgent_CreateFromADefinitionKeepsWhatItFixes(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{
+		Instructions:    "You write.",
+		Model:           testModel,
+		ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW,
+	})
+
+	for _, spec := range []*agentpb.AgentSpec{nil, {Model: testModel}, {Model: testModel, ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW}} {
+		agent, err := createFromDefinition(service, user, definition.Name, spec)
+		require.NoError(t, err)
+		require.Equal(t, testModel, agent.Spec.Model)
+		require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, agent.Spec.ReasoningEffort)
+	}
+
+	_, err := createFromDefinition(service, user, definition.Name, &agentpb.AgentSpec{Model: otherModel})
+	require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
+	require.ErrorContains(t, err, "definition "+definition.Name+" fixes spec.model to "+testModel+": omit it")
+	_, err = createFromDefinition(service, user, definition.Name, &agentpb.AgentSpec{ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH})
+	require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
+	require.ErrorContains(t, err, "definition "+definition.Name+" fixes spec.reasoning_effort to REASONING_EFFORT_LOW: omit it")
+}
+
+// Beside a definition, a spec sets only the model and reasoning effort: the rest is always the definition's.
+func TestAgent_CreateFromADefinitionRefusesItsOtherFields(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You write."})
+
+	_, err := createFromDefinition(service, user, definition.Name, &agentpb.AgentSpec{
+		Model:            otherModel,
+		Instructions:     "You edit.",
+		Tools:            []*agentpb.AgentSpec_ToolGrant{toolGrant("toolSets/genui")},
+		MaxSubAgentDepth: 1,
+	})
+
+	require.True(t, status.HasCode(err, codes.InvalidArgument), err)
+	require.ErrorContains(t, err, "beside a definition, spec may set only model and reasoning_effort: spec.instructions, spec.max_sub_agent_depth, spec.tools are always the definition's")
+}
+
+// A replayed request id returns the agent it created, whatever the request or the definition now says.
+func TestAgent_CreateAgentReplaysItsRequestIDWhateverThePayload(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You write."})
+	createAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent:    user,
+		Agent:     &agentpb.Agent{Definition: definition.Name, Spec: &agentpb.AgentSpec{Model: otherModel}},
+		RequestId: uuid.MustNewV7().String(),
+	}
+	agent, err := service.CreateAgent(context.Background(), createAgentRequest)
+	require.NoError(t, err)
+
+	deleteDefinitionRequest := &agentservicepb.DeleteDefinitionRequest{Name: definition.Name}
+	_, err = service.DeleteDefinition(context.Background(), deleteDefinitionRequest)
+	require.NoError(t, err)
+	for _, spec := range []*agentpb.AgentSpec{{Model: otherModel}, nil, {Model: testModel, Instructions: "You edit."}} {
+		createAgentRequest.Agent.Spec = spec
+		replayedAgent, err := service.CreateAgent(context.Background(), createAgentRequest)
+		require.NoError(t, err)
+		require.Equal(t, agent.Name, replayedAgent.Name)
+		require.Equal(t, otherModel, replayedAgent.Spec.Model)
+	}
 }

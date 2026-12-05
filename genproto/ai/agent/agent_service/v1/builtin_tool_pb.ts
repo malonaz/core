@@ -76,7 +76,8 @@ export type CreateAgentsToolArguments_SubAgent = Message<"malonaz.ai.agent.agent
   task: string;
 
   /**
-   * The definition to run, one of those you may launch. Omit for an ad-hoc sub-agent.
+   * The definition to run, one of those you may launch. It sets the sub-agent's instructions and tools, and its
+   * model and reasoning effort unless it leaves them open. Omit for an ad-hoc sub-agent.
    * Format: organizations/{organization}/definitions/{definition}
    *
    * @generated from field: string definition = 3;
@@ -84,14 +85,14 @@ export type CreateAgentsToolArguments_SubAgent = Message<"malonaz.ai.agent.agent
   definition: string;
 
   /**
-   * An ad-hoc sub-agent's system prompt. Required without a definition.
+   * An ad-hoc sub-agent's system prompt. Required without a definition, refused with one.
    *
    * @generated from field: string instructions = 4;
    */
   instructions: string;
 
   /**
-   * An ad-hoc sub-agent's model. Defaults to yours.
+   * The sub-agent's model. Defaults to yours. Omit it when the definition sets one.
    * Format: providers/{provider}/models/{model}
    *
    * @generated from field: string model = 5;
@@ -99,7 +100,7 @@ export type CreateAgentsToolArguments_SubAgent = Message<"malonaz.ai.agent.agent
   model: string;
 
   /**
-   * An ad-hoc sub-agent's reasoning effort. Defaults to yours.
+   * The sub-agent's reasoning effort. Defaults to yours. Omit it when the definition sets one.
    *
    * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 6;
    */
@@ -107,7 +108,7 @@ export type CreateAgentsToolArguments_SubAgent = Message<"malonaz.ai.agent.agent
 
   /**
    * An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-   * defaults to yours and may only tighten it. The built-in agent tools are always given.
+   * defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
    *
    * @generated from field: repeated malonaz.ai.agent.v1.AgentSpec.ToolGrant tools = 7;
    */
@@ -136,7 +137,8 @@ export type CreateAgentsToolArguments_SubAgentValid = Message<"malonaz.ai.agent.
   task: string;
 
   /**
-   * The definition to run, one of those you may launch. Omit for an ad-hoc sub-agent.
+   * The definition to run, one of those you may launch. It sets the sub-agent's instructions and tools, and its
+   * model and reasoning effort unless it leaves them open. Omit for an ad-hoc sub-agent.
    * Format: organizations/{organization}/definitions/{definition}
    *
    * @generated from field: string definition = 3;
@@ -144,14 +146,14 @@ export type CreateAgentsToolArguments_SubAgentValid = Message<"malonaz.ai.agent.
   definition: string;
 
   /**
-   * An ad-hoc sub-agent's system prompt. Required without a definition.
+   * An ad-hoc sub-agent's system prompt. Required without a definition, refused with one.
    *
    * @generated from field: string instructions = 4;
    */
   instructions: string;
 
   /**
-   * An ad-hoc sub-agent's model. Defaults to yours.
+   * The sub-agent's model. Defaults to yours. Omit it when the definition sets one.
    * Format: providers/{provider}/models/{model}
    *
    * @generated from field: string model = 5;
@@ -159,7 +161,7 @@ export type CreateAgentsToolArguments_SubAgentValid = Message<"malonaz.ai.agent.
   model: string;
 
   /**
-   * An ad-hoc sub-agent's reasoning effort. Defaults to yours.
+   * The sub-agent's reasoning effort. Defaults to yours. Omit it when the definition sets one.
    *
    * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 6;
    */
@@ -167,7 +169,7 @@ export type CreateAgentsToolArguments_SubAgentValid = Message<"malonaz.ai.agent.
 
   /**
    * An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-   * defaults to yours and may only tighten it. The built-in agent tools are always given.
+   * defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
    *
    * @generated from field: repeated malonaz.ai.agent.v1.AgentSpec.ToolGrant tools = 7;
    */

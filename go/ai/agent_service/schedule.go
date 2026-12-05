@@ -59,7 +59,7 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 			return nil, err
 		}
 		// Validated again at each run: the payload is only a request, whoever created it.
-		subAgent, err := s.validateSubAgent(agent, wake.SubAgent)
+		subAgent, err := s.validateSubAgent(ctx, agent, wake.SubAgent)
 		if err != nil {
 			return nil, err
 		}
@@ -165,7 +165,7 @@ func createSchedule(ctx context.Context, s *Service, agent *agentpb.Agent, toolC
 		wakeAgentRequest.Wake = &agentservicepb.WakeAgentRequest_Message{Message: argumentsWake.Message}
 	case *agentservicepb.ScheduleToolArguments_SubAgent:
 		// Checked now, so a launch that would fail fails here rather than at every run.
-		if _, err := s.validateSubAgent(agent, argumentsWake.SubAgent); err != nil {
+		if _, err := s.validateSubAgent(ctx, agent, argumentsWake.SubAgent); err != nil {
 			return nil, err
 		}
 		wakeAgentRequest.Wake = &agentservicepb.WakeAgentRequest_SubAgent{SubAgent: argumentsWake.SubAgent}
@@ -219,11 +219,11 @@ func createSchedule(ctx context.Context, s *Service, agent *agentpb.Agent, toolC
 }
 
 // validateSubAgent validates the launch of a sub-agent by an agent, as create_agents does.
-func (s *Service) validateSubAgent(agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToolArguments_SubAgent) (*agentpb.Agent, error) {
+func (s *Service) validateSubAgent(ctx context.Context, agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToolArguments_SubAgent) (*agentpb.Agent, error) {
 	if err := mayLaunchSubAgents(agent); err != nil {
 		return nil, err
 	}
-	subAgent, err := newSubAgent(agent, arguments)
+	subAgent, err := s.newSubAgent(ctx, agent, arguments)
 	if err == nil {
 		err = s.validateTools(subAgent.GetSpec())
 	}

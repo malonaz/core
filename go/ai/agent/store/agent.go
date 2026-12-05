@@ -45,6 +45,19 @@ func (t *Tx) InsertAgent(ctx context.Context, requestID string, agent *model.Age
 	return &inserted.Agent, created, nil
 }
 
+// GetAgentByRequestID reads the agent a request id inserted under a user, tombstones included.
+func (s *Store) GetAgentByRequestID(ctx context.Context, organizationID, userID, requestID string) (*model.Agent, error) {
+	query := agentSelectQuery + "WHERE organization_id = $1 AND user_id = $2 AND request_id = $3"
+	agents, err := collectAgents(ctx, s.client, query, organizationID, userID, requestID)
+	if err != nil {
+		return nil, err
+	}
+	if len(agents) == 0 {
+		return nil, model.ErrAgentNotExist
+	}
+	return agents[0], nil
+}
+
 // SaveAgent rewrites every non-key column of an agent.
 func (t *Tx) SaveAgent(ctx context.Context, agent *model.Agent) error {
 	commandTag, err := t.tx.Exec(ctx, agentSaveQuery.sql, postgres.GetParams(agent, agentSaveQuery.columns...)...)
