@@ -133,8 +133,9 @@ snapshots do not carry the chat.
   not returned is left out. Spec validation stays offline: an unreachable grant is accepted and trimmed at turn time.
   Trimming saves context and failed calls; every call is still the target's decision.
 - A spec grants by resource name (`AgentSpec.ToolGrant`: oneof `tool_set` | `tool`, plus `approval`). A set grant
-  reaches the model as a discovery tool set (services) or one tool per component (genui); a lone tool grant as one
-  tool; a tool grant inside a granted set only refines its approval (the tool's grant, else its set's, else
+  reaches the model as a discovery tool set (`<Service>_Discover` for services, `Genui_Discover` for genui: a schema
+  enters the context only once discovered); a lone tool grant as one tool, eagerly (grant the few components an agent
+  always uses that way); a tool grant inside a granted set only refines its approval (the tool's grant, else its set's, else
   NO_SIDE_EFFECTS runs and anything else awaits). Validation checks the set is configured and components exist
   (no network: a wrong method fails the first turn); genui grants take no approval.
 - Ad-hoc sub-agents get the parent's grants, or a subset: a held grant or a tool of a held set, approvals inherited

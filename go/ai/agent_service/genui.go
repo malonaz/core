@@ -13,6 +13,7 @@ import (
 	genuipb "github.com/malonaz/core/genproto/ai/genui/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	aitool "github.com/malonaz/core/go/ai/tool"
+	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 )
@@ -20,6 +21,10 @@ import (
 const (
 	// genuiToolSet is the id of the genui components' tool set.
 	genuiToolSet = "genui"
+	// genuiDiscoveryToolName is the tool a granted genui set reaches the model as.
+	genuiDiscoveryToolName = "Genui_Discover"
+	// genuiToolSetDescription leads the discovery tool's description, before each component's.
+	genuiToolSetDescription = "Generative UI components, rendered by the clients following you: show the user structured content, or ask them for input."
 )
 
 // genuiComponent is a genui component an agent may render, by calling its tool.
@@ -39,6 +44,9 @@ type genuiComponents struct {
 	components          []*genuiComponent
 	idToComponent       map[string]*genuiComponent
 	toolNameToComponent map[string]*genuiComponent
+	// toolSet is what a grant of the whole set reaches the model as: a component's schema enters the context only once
+	// discovered.
+	toolSet *aipb.ToolSet
 }
 
 func newGenuiComponents() (*genuiComponents, error) {
@@ -47,6 +55,7 @@ func newGenuiComponents() (*genuiComponents, error) {
 		return nil, err
 	}
 	genuiComponents := &genuiComponents{idToComponent: map[string]*genuiComponent{}, toolNameToComponent: map[string]*genuiComponent{}}
+	var discoverableTools []*aipb.Tool
 	fields := (&genuipb.Component{}).ProtoReflect().Descriptor().Oneofs().ByName("component").Fields()
 	for i := 0; i < fields.Len(); i++ {
 		message := fields.Get(i).Message()
@@ -70,7 +79,20 @@ func newGenuiComponents() (*genuiComponents, error) {
 		genuiComponents.components = append(genuiComponents.components, genuiComponent)
 		genuiComponents.idToComponent[string(message.Name())] = genuiComponent
 		genuiComponents.toolNameToComponent[tool.GetName()] = genuiComponent
+		// A clone: a component granted alone keeps its tool unannotated.
+		discoverableTool := proto.CloneOf(tool)
+		aipb.Annotations.ToolSetName.Set(discoverableTool, genuiToolSet)
+		aipb.Annotations.DiscoverableTool.Set(discoverableTool, aip.LabelValueTrue)
+		discoverableTools = append(discoverableTools, discoverableTool)
 	}
+	createDiscoveryToolRequest := &aitool.CreateDiscoveryToolRequest{
+		Name:        genuiDiscoveryToolName,
+		Description: genuiToolSetDescription,
+		Tools:       discoverableTools,
+	}
+	discoveryTool := aitool.CreateDiscoveryTool(createDiscoveryToolRequest)
+	aipb.Annotations.ToolSetName.Set(discoveryTool, genuiToolSet)
+	genuiComponents.toolSet = &aipb.ToolSet{Name: genuiToolSet, DiscoveryTool: discoveryTool, Tools: discoverableTools}
 	return genuiComponents, nil
 }
 
