@@ -18,3 +18,12 @@ go_library(
         "//third_party/go:github.com__nats-io__nats-server__v2__test",
     ],
 )
+
+go_test(
+    name = "test",
+    srcs = ["sat_test.go"],
+    deps = [
+        ":sat",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)

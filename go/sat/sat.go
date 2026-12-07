@@ -5,8 +5,10 @@ package sat
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -86,6 +88,8 @@ type SAT struct {
 	natsStoreDir   string
 	natsClient     *nats.Client
 	natsClientOnce sync.Once
+	// logPath is the absolute path of the log Start writes, empty when Debug sends it to stdout.
+	logPath string
 
 	// NatsStore buffers everything published to Config.NatsSubjects, or is nil if none were
 	// given. It subscribes before any SUT starts, so events emitted during boot are caught too.
@@ -162,12 +166,15 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 func (s *SAT) Start(ctx context.Context) error {
 	// Instantiate raw logger.
 	loggingOpts := &logging.Opts{
-		Level:    logging.LevelDebug,
-		Format:   logging.FormatRaw,
-		FilePath: "sat.log",
+		Level:  logging.LevelDebug,
+		Format: logging.FormatRaw,
 	}
-	if s.config.Debug {
-		loggingOpts.FilePath = ""
+	if !s.config.Debug {
+		logPath, err := filepath.Abs("sat.log")
+		if err != nil {
+			return fmt.Errorf("resolving the log's path: %w", err)
+		}
+		s.logPath, loggingOpts.FilePath = logPath, logPath
 	}
 	rawLogger, err := logging.NewLogger(loggingOpts)
 	if err != nil {
@@ -288,4 +295,36 @@ func (s *SAT) Cleanup() {
 	if s.natsStoreDir != "" {
 		os.RemoveAll(s.natsStoreDir)
 	}
+}
+
+// PrintLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to stdout, where Please
+// shows it for a failed run. Please holds a test's whole output in memory, so a full debug log can exhaust a small
+// machine. It reads the log Start wrote wherever the caller now runs, after Cleanup too, and prints nothing for a SAT
+// that is nil, never started or in Debug, whose log went to stdout already.
+func (s *SAT) PrintLog(maxBytes int64) {
+	if err := s.printLog(os.Stdout, maxBytes); err != nil {
+		fmt.Fprintln(os.Stderr, "printing the SAT's log:", err)
+	}
+}
+
+func (s *SAT) printLog(w io.Writer, maxBytes int64) error {
+	if s == nil || s.logPath == "" {
+		return nil
+	}
+	file, err := os.Open(s.logPath)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	if info.Size() > maxBytes {
+		if _, err := file.Seek(-maxBytes, io.SeekEnd); err != nil {
+			return err
+		}
+	}
+	_, err = io.Copy(w, file)
+	return err
 }
