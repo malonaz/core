@@ -84,7 +84,7 @@ func (x ScheduleState) Number() protoreflect.EnumNumber {
 // it is routed, retried, listed and cancelled like any other; its `schedule`
 // field ties it back to its schedule.
 //
-// The scheduler owns `queue`, `method`, `state`, `last_schedule_time`,
+// The scheduler owns `queue`, `method`, `pool`, `state`, `last_schedule_time`,
 // `next_schedule_time`, `last_job` and `missed_tick_count`; producers own
 // `payload`, `cron`, `time_zone`, `priority`, `run_window` and `labels`.
 //
@@ -102,6 +102,7 @@ type Schedule struct {
 	xxx_hidden_Payload          *anypb.Any             `protobuf:"bytes,6,opt,name=payload,proto3"`
 	xxx_hidden_Queue            string                 `protobuf:"bytes,7,opt,name=queue,proto3"`
 	xxx_hidden_Method           string                 `protobuf:"bytes,8,opt,name=method,proto3"`
+	xxx_hidden_Pool             string                 `protobuf:"bytes,19,opt,name=pool,proto3"`
 	xxx_hidden_Cron             string                 `protobuf:"bytes,9,opt,name=cron,proto3"`
 	xxx_hidden_TimeZone         string                 `protobuf:"bytes,10,opt,name=time_zone,json=timeZone,proto3"`
 	xxx_hidden_State            ScheduleState          `protobuf:"varint,11,opt,name=state,proto3,enum=malonaz.scheduler.v1.ScheduleState"`
@@ -193,6 +194,13 @@ func (x *Schedule) GetQueue() string {
 func (x *Schedule) GetMethod() string {
 	if x != nil {
 		return x.xxx_hidden_Method
+	}
+	return ""
+}
+
+func (x *Schedule) GetPool() string {
+	if x != nil {
+		return x.xxx_hidden_Pool
 	}
 	return ""
 }
@@ -297,6 +305,10 @@ func (x *Schedule) SetQueue(v string) {
 
 func (x *Schedule) SetMethod(v string) {
 	x.xxx_hidden_Method = v
+}
+
+func (x *Schedule) SetPool(v string) {
+	x.xxx_hidden_Pool = v
 }
 
 func (x *Schedule) SetCron(v string) {
@@ -431,6 +443,9 @@ type Schedule_builder struct {
 	// The gRPC method the payload is delivered to, e.g.
 	// `/engine.engine_service.v1.EngineService/AnalyzeBook`: the queue's.
 	Method string
+	// The pool of `queue`: that of the scheduler service that created the
+	// schedule. Every tick's job is created in it, whichever instance ticks.
+	Pool string
 	// The recurrence, as a standard five-field cron expression
 	// (`minute hour day-of-month month day-of-week`), evaluated in `time_zone`.
 	Cron string
@@ -476,6 +491,7 @@ func (b0 Schedule_builder) Build() *Schedule {
 	x.xxx_hidden_Payload = b.Payload
 	x.xxx_hidden_Queue = b.Queue
 	x.xxx_hidden_Method = b.Method
+	x.xxx_hidden_Pool = b.Pool
 	x.xxx_hidden_Cron = b.Cron
 	x.xxx_hidden_TimeZone = b.TimeZone
 	x.xxx_hidden_State = b.State
@@ -493,7 +509,7 @@ var File_malonaz_scheduler_v1_schedule_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_schedule_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/scheduler/v1/schedule.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\x1emalonaz/scheduler/v1/job.proto\"\xdf\v\n" +
+	"#malonaz/scheduler/v1/schedule.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\x1emalonaz/scheduler/v1/job.proto\"\xf8\v\n" +
 	"\bSchedule\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -505,7 +521,8 @@ const file_malonaz_scheduler_v1_schedule_proto_rawDesc = "" +
 	"\apayload\x18\x06 \x01(\v2\x14.google.protobuf.AnyB\x0f\xe0A\x05\xbaH\x03\xc8\x01\x01\xba\xea\x0f\x02\x18\x01R\apayload\x129\n" +
 	"\x05queue\x18\a \x01(\tB#\xe0A\x03\xfaA\x1d\n" +
 	"\x1bscheduler.malonaz.com/QueueR\x05queue\x12\x1b\n" +
-	"\x06method\x18\b \x01(\tB\x03\xe0A\x03R\x06method\x12\x1f\n" +
+	"\x06method\x18\b \x01(\tB\x03\xe0A\x03R\x06method\x12\x17\n" +
+	"\x04pool\x18\x13 \x01(\tB\x03\xe0A\x03R\x04pool\x12\x1f\n" +
 	"\x04cron\x18\t \x01(\tB\v\xbaH\b\xc8\x01\x01r\x03\x18\x80\x02R\x04cron\x12$\n" +
 	"\ttime_zone\x18\n" +
 	" \x01(\tB\a\xbaH\x04r\x02\x18@R\btimeZone\x12F\n" +

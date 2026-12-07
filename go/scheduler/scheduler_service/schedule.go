@@ -26,10 +26,11 @@ import (
 const defaultTimeZone = "UTC"
 
 // CreateSchedule accepts only the producer-owned fields, routes the schedule
-// to the queue its payload type selects and sets its first tick.
+// to the queue its payload type selects in the service's pool and sets its
+// first tick.
 func (s *Service) CreateSchedule(ctx context.Context, request *pb.CreateScheduleRequest) (*schedulerpb.Schedule, error) {
 	declared := request.GetSchedule()
-	queue, err := s.queueByRequestType(ctx, declared.GetPayload().GetTypeUrl())
+	queue, err := s.queueByRequestType(ctx, s.opts.Pool, declared.GetPayload().GetTypeUrl())
 	if err != nil {
 		if errors.Is(err, model.ErrQueueNotExist) {
 			return nil, status.Errorf(codes.InvalidArgument, "no queue accepts %s", declared.GetPayload().GetTypeUrl()).Err()
@@ -49,6 +50,7 @@ func (s *Service) CreateSchedule(ctx context.Context, request *pb.CreateSchedule
 		Payload:          declared.GetPayload(),
 		Queue:            queue.GetName(),
 		Method:           scheduler.MethodPath(queue.GetService(), queue.GetMethod()),
+		Pool:             queue.GetPool(),
 		Cron:             declared.GetCron(),
 		TimeZone:         timeZone,
 		State:            schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED,
@@ -158,7 +160,7 @@ func (s *Service) RunSchedule(ctx context.Context, request *pb.RunScheduleReques
 	if request.GetRequestId() != "" {
 		createJobRequest.RequestId = uuid.NewV5(scheduleRunRequestIDNamespace, schedule.GetName()+"/"+request.GetRequestId()).String()
 	}
-	return s.createJob(ctx, createJobRequest, schedule.GetName())
+	return s.createJob(ctx, createJobRequest, schedule.GetPool(), schedule.GetName())
 }
 
 // setScheduleState moves the schedule to state under its row lock; a schedule

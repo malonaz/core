@@ -64,12 +64,14 @@ export const file_malonaz_scheduler_scheduler_service_v1_scheduler_service: GenF
  *
  * # Delivery
  *
- * At creation, a job's payload type URL selects its queue. The dispatcher
- * claims due PENDING jobs, invokes the queue's method on its endpoint with the
- * payload as request body under the queue's attempt timeout, and records the
- * outcome: SUCCEEDED with the response, or PENDING again with the next attempt
- * scheduled after the backoff, or FAILED with the error once attempts are
- * exhausted or the error is not retryable. A method may attach a
+ * At creation, a job's payload type URL selects its queue among those of the
+ * scheduler service's pool. Pools let several dispatchers share a database
+ * while serving the same methods: each converges and claims only its pool's
+ * queues. The dispatcher claims due PENDING jobs, invokes the queue's method
+ * on its endpoint with the payload as request body under the queue's attempt
+ * timeout, and records the outcome: SUCCEEDED with the response, or PENDING
+ * again with the next attempt scheduled after the backoff, or FAILED with the
+ * error once attempts are exhausted or the error is not retryable. A method may attach a
  * `google.rpc.RetryInfo` detail to its error to set the wait before the next
  * attempt. Every attempt is recorded in the job's `metadata`.
  *
@@ -235,7 +237,8 @@ export const SchedulerService: GenService<{
     output: typeof ComputeQueueStatsResponseSchema;
   },
   /**
-   * Create a job in the queue its payload type selects. Fails with
+   * Create a job in the queue its payload type selects within the service's
+   * pool (`--scheduler-service.pool`, the default pool unset). Fails with
    * FAILED_PRECONDITION when no queue accepts the payload type. A job on a
    * PAUSED queue is accepted and waits. When the job carries a `unique_key`
    * that already has a PENDING job, no job is created and that job is returned
@@ -419,11 +422,11 @@ export const SchedulerService: GenService<{
     output: typeof JobSchema;
   },
   /**
-   * Create a schedule in the queue its payload type selects. Fails with
-   * INVALID_ARGUMENT when no queue accepts the payload type, when `cron` is
-   * not a five-field cron expression, or when `time_zone` is not an IANA
-   * zone. The schedule starts ENABLED with `next_schedule_time` at the first
-   * occurrence after now.
+   * Create a schedule in the queue its payload type selects within the
+   * service's pool. Fails with INVALID_ARGUMENT when no queue accepts the
+   * payload type, when `cron` is not a five-field cron expression, or when
+   * `time_zone` is not an IANA zone. The schedule starts ENABLED with
+   * `next_schedule_time` at the first occurrence after now.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).
    *

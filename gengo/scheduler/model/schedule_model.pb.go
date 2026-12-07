@@ -33,6 +33,7 @@ type Schedule struct {
 	Payload          []byte         `db:"payload" schema:"scheduler" table:"schedule"`
 	Queue            string         `db:"queue" schema:"scheduler" table:"schedule"`
 	Method           string         `db:"method" schema:"scheduler" table:"schedule"`
+	Pool             string         `db:"pool" schema:"scheduler" table:"schedule"`
 	Cron             string         `db:"cron" schema:"scheduler" table:"schedule"`
 	TimeZone         string         `db:"time_zone" schema:"scheduler" table:"schedule"`
 	State            int16          `db:"state" schema:"scheduler" table:"schedule"`
@@ -122,6 +123,7 @@ func ScheduleFromPb(m *v1.Schedule) (*Schedule, error) {
 		Payload:          PayloadBytes,
 		Queue:            m.Queue,
 		Method:           m.Method,
+		Pool:             m.Pool,
 		Cron:             m.Cron,
 		TimeZone:         m.TimeZone,
 		State:            int16(m.State),
@@ -202,6 +204,7 @@ func (m *Schedule) ToPb() (*v1.Schedule, error) {
 		Payload:          Payload,
 		Queue:            m.Queue,
 		Method:           m.Method,
+		Pool:             m.Pool,
 		Cron:             m.Cron,
 		TimeZone:         m.TimeZone,
 		State:            v1.ScheduleState(m.State),

@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/scheduler/v1/schedule.proto.
  */
 export const file_malonaz_scheduler_v1_schedule: GenFile = /*@__PURE__*/
-  fileDesc("CiNtYWxvbmF6L3NjaGVkdWxlci92MS9zY2hlZHVsZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEilwoKCFNjaGVkdWxlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEtABCgZsYWJlbHMYBSADKAsyKi5tYWxvbmF6LnNjaGVkdWxlci52MS5TY2hlZHVsZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARI2CgdwYXlsb2FkGAYgASgLMhQuZ29vZ2xlLnByb3RvYnVmLkFueUIP4EEFukgDyAEBuuoPAhgBEjIKBXF1ZXVlGAcgASgJQiPgQQP6QR0KG3NjaGVkdWxlci5tYWxvbmF6LmNvbS9RdWV1ZRITCgZtZXRob2QYCCABKAlCA+BBAxIZCgRjcm9uGAkgASgJQgu6SAhyAxiAAsgBARIaCgl0aW1lX3pvbmUYCiABKAlCB7pIBHICGEASPwoFc3RhdGUYCyABKA4yIy5tYWxvbmF6LnNjaGVkdWxlci52MS5TY2hlZHVsZVN0YXRlQgvgQQO6SAWCAQIQARIkCghwcmlvcml0eRgMIAEoBUISukgPGg0YZCic//////////8BEj0KCnJ1bl93aW5kb3cYDSABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CDrpIBaoBAioAuuoPAiABEkEKEmxhc3Rfc2NoZWR1bGVfdGltZRgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARJBChJuZXh0X3NjaGVkdWxlX3RpbWUYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESOQoIbGFzdF9qb2IYECABKAlCJ+BBA/pBGwoZc2NoZWR1bGVyLm1hbG9uYXouY29tL0pvYrrqDwIgARIeChFtaXNzZWRfdGlja19jb3VudBgRIAEoBUID4EEDEkEKDmxhc3Rfam9iX3N0YXRlGBIgASgOMh4ubWFsb25hei5zY2hlZHVsZXIudjEuSm9iU3RhdGVCCeBBA7rqDwIoARotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBOvkB6kG+AQoec2NoZWR1bGVyLm1hbG9uYXouY29tL1NjaGVkdWxlEhRzY2hlZHVsZXMve3NjaGVkdWxlfRIxb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9zY2hlZHVsZXMve3NjaGVkdWxlfRI+b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS91c2Vycy97dXNlcn0vc2NoZWR1bGVzL3tzY2hlZHVsZX0qCXNjaGVkdWxlczIIc2NoZWR1bGXSpgQLCglzY2hlZHVsZXKC9iwkNGM3MjhhN2QtOTcxMS00Yjc3LThlNmMtZTk4NTU0Yzk5ZTkwKmYKDVNjaGVkdWxlU3RhdGUSHgoaU0NIRURVTEVfU1RBVEVfVU5TUEVDSUZJRUQQABIaChZTQ0hFRFVMRV9TVEFURV9FTkFCTEVEEAESGQoVU0NIRURVTEVfU1RBVEVfUEFVU0VEEAJCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vc2NoZWR1bGVyL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_any, file_google_protobuf_duration, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_v1_job]);
+  fileDesc("CiNtYWxvbmF6L3NjaGVkdWxlci92MS9zY2hlZHVsZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEiqgoKCFNjaGVkdWxlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEtABCgZsYWJlbHMYBSADKAsyKi5tYWxvbmF6LnNjaGVkdWxlci52MS5TY2hlZHVsZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARI2CgdwYXlsb2FkGAYgASgLMhQuZ29vZ2xlLnByb3RvYnVmLkFueUIP4EEFukgDyAEBuuoPAhgBEjIKBXF1ZXVlGAcgASgJQiPgQQP6QR0KG3NjaGVkdWxlci5tYWxvbmF6LmNvbS9RdWV1ZRITCgZtZXRob2QYCCABKAlCA+BBAxIRCgRwb29sGBMgASgJQgPgQQMSGQoEY3JvbhgJIAEoCUILukgIcgMYgALIAQESGgoJdGltZV96b25lGAogASgJQge6SARyAhhAEj8KBXN0YXRlGAsgASgOMiMubWFsb25hei5zY2hlZHVsZXIudjEuU2NoZWR1bGVTdGF0ZUIL4EEDukgFggECEAESJAoIcHJpb3JpdHkYDCABKAVCErpIDxoNGGQonP//////////ARI9CgpydW5fd2luZG93GA0gASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQg66SAWqAQIqALrqDwIgARJBChJsYXN0X3NjaGVkdWxlX3RpbWUYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESQQoSbmV4dF9zY2hlZHVsZV90aW1lGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEjkKCGxhc3Rfam9iGBAgASgJQifgQQP6QRsKGXNjaGVkdWxlci5tYWxvbmF6LmNvbS9Kb2K66g8CIAESHgoRbWlzc2VkX3RpY2tfY291bnQYESABKAVCA+BBAxJBCg5sYXN0X2pvYl9zdGF0ZRgSIAEoDjIeLm1hbG9uYXouc2NoZWR1bGVyLnYxLkpvYlN0YXRlQgngQQO66g8CKAEaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ATr5AepBvgEKHnNjaGVkdWxlci5tYWxvbmF6LmNvbS9TY2hlZHVsZRIUc2NoZWR1bGVzL3tzY2hlZHVsZX0SMW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vc2NoZWR1bGVzL3tzY2hlZHVsZX0SPm9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3NjaGVkdWxlcy97c2NoZWR1bGV9KglzY2hlZHVsZXMyCHNjaGVkdWxl0qYECwoJc2NoZWR1bGVygvYsJDRjNzI4YTdkLTk3MTEtNGI3Ny04ZTZjLWU5ODU1NGM5OWU5MCpmCg1TY2hlZHVsZVN0YXRlEh4KGlNDSEVEVUxFX1NUQVRFX1VOU1BFQ0lGSUVEEAASGgoWU0NIRURVTEVfU1RBVEVfRU5BQkxFRBABEhkKFVNDSEVEVUxFX1NUQVRFX1BBVVNFRBACQi9aLWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3NjaGVkdWxlci92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_any, file_google_protobuf_duration, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_v1_job]);
 
 /**
  * A Schedule is recurring work declared once: a cron expression and a payload
@@ -29,7 +29,7 @@ export const file_malonaz_scheduler_v1_schedule: GenFile = /*@__PURE__*/
  * it is routed, retried, listed and cancelled like any other; its `schedule`
  * field ties it back to its schedule.
  *
- * The scheduler owns `queue`, `method`, `state`, `last_schedule_time`,
+ * The scheduler owns `queue`, `method`, `pool`, `state`, `last_schedule_time`,
  * `next_schedule_time`, `last_job` and `missed_tick_count`; producers own
  * `payload`, `cron`, `time_zone`, `priority`, `run_window` and `labels`.
  *
@@ -103,6 +103,14 @@ export type Schedule = Message<"malonaz.scheduler.v1.Schedule"> & {
    * @generated from field: string method = 8;
    */
   method: string;
+
+  /**
+   * The pool of `queue`: that of the scheduler service that created the
+   * schedule. Every tick's job is created in it, whichever instance ticks.
+   *
+   * @generated from field: string pool = 19;
+   */
+  pool: string;
 
   /**
    * The recurrence, as a standard five-field cron expression
@@ -194,7 +202,7 @@ export type Schedule = Message<"malonaz.scheduler.v1.Schedule"> & {
  * it is routed, retried, listed and cancelled like any other; its `schedule`
  * field ties it back to its schedule.
  *
- * The scheduler owns `queue`, `method`, `state`, `last_schedule_time`,
+ * The scheduler owns `queue`, `method`, `pool`, `state`, `last_schedule_time`,
  * `next_schedule_time`, `last_job` and `missed_tick_count`; producers own
  * `payload`, `cron`, `time_zone`, `priority`, `run_window` and `labels`.
  *
@@ -268,6 +276,14 @@ export type ScheduleValid = Message<"malonaz.scheduler.v1.Schedule"> & {
    * @generated from field: string method = 8;
    */
   method: string;
+
+  /**
+   * The pool of `queue`: that of the scheduler service that created the
+   * schedule. Every tick's job is created in it, whichever instance ticks.
+   *
+   * @generated from field: string pool = 19;
+   */
+  pool: string;
 
   /**
    * The recurrence, as a standard five-field cron expression

@@ -5,6 +5,7 @@ go_test(
         "job_test.go",
         "longrunning_test.go",
         "policy_test.go",
+        "pool_test.go",
         "processor_test.go",
         "queue_test.go",
         "retention_test.go",

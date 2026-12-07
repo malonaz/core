@@ -89,7 +89,8 @@ func runWindowEnd(expression *cron.Expression, schedule *schedulerpb.Schedule, t
 }
 
 // createScheduledJob enqueues the tick's job through CreateJob, so it gets the
-// routing and validation every job gets, under the schedule's parent.
+// routing and validation every job gets, under the schedule's parent and in
+// its pool.
 func (s *Service) createScheduledJob(ctx context.Context, schedule *schedulerpb.Schedule, tick, expireTime time.Time) (*schedulerpb.Job, error) {
 	createJobRequest, err := newScheduleJobRequest(schedule)
 	if err != nil {
@@ -98,7 +99,7 @@ func (s *Service) createScheduledJob(ctx context.Context, schedule *schedulerpb.
 	createJobRequest.Job.ScheduleTime = timestamppb.New(tick)
 	createJobRequest.Job.ExpireTime = timestamppb.New(expireTime)
 	createJobRequest.RequestId = uuid.NewV5(scheduleTickRequestIDNamespace, schedule.GetName()+"/"+tick.UTC().Format(time.RFC3339)).String()
-	return s.createJob(ctx, createJobRequest, schedule.GetName())
+	return s.createJob(ctx, createJobRequest, schedule.GetPool(), schedule.GetName())
 }
 
 // newScheduleJobRequest returns the create of a job the schedule describes:
