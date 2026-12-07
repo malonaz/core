@@ -7,7 +7,6 @@ import (
 	fmt "fmt"
 	v5 "github.com/jackc/pgx/v5"
 	model "github.com/malonaz/core/gengo/diff/model"
-	outbox "github.com/malonaz/core/go/nats/outbox"
 	postgres "github.com/malonaz/core/go/postgres"
 	strings "strings"
 )
@@ -56,7 +55,7 @@ func orderRevisionsByRequestID(requestIDs []string, rows []*RevisionWithRequestI
 	return ordered, nil
 }
 
-func (s *Store) BatchInsertRevisions(ctx context.Context, requestIDs []string, revisions []*model.Revision, journal outbox.JournalFn[*model.Revision]) ([]*model.Revision, error) {
+func (s *Store) BatchInsertRevisions(ctx context.Context, requestIDs []string, revisions []*model.Revision) ([]*model.Revision, error) {
 	n := len(revisions)
 	if len(requestIDs) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -88,11 +87,6 @@ func (s *Store) BatchInsertRevisions(ctx context.Context, requestIDs []string, r
 			return err
 		}
 
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), inserted); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 
@@ -109,16 +103,7 @@ func (s *Store) BatchInsertRevisions(ctx context.Context, requestIDs []string, r
 				return nil, lookupErr
 			}
 			if len(existing) == n {
-				replayed, err := orderRevisionsByRequestID(requestIDs, existing)
-				if err != nil {
-					return nil, err
-				}
-				if journal != nil {
-					if err := journal(ctx, s.Journal(), replayed); err != nil {
-						return nil, err
-					}
-				}
-				return replayed, nil
+				return orderRevisionsByRequestID(requestIDs, existing)
 			}
 			// Not a whole replay: another unique constraint of the table fired.
 			return nil, model.ErrRevisionAlreadyExists
@@ -131,7 +116,7 @@ func (s *Store) BatchInsertRevisions(ctx context.Context, requestIDs []string, r
 var updateRevisionPostgresQuery = `UPDATE diff.revision SET #update_clause# WHERE #where_clause# RETURNING ` +
 	strings.Join(RevisionWritePostgresColumns, ",") + revisionJoinSubqueryExpr
 
-func (s *Store) UpdateRevision(ctx context.Context, _revision *model.Revision, updateClause string, updateColumns []string, journal outbox.JournalFn[*model.Revision]) (*model.Revision, error) {
+func (s *Store) UpdateRevision(ctx context.Context, _revision *model.Revision, updateClause string, updateColumns []string) (*model.Revision, error) {
 	updateParams := postgres.GetParams(_revision, updateColumns...)
 
 	query := strings.Replace(updateRevisionPostgresQuery, "#update_clause#", updateClause, 1)
@@ -145,38 +130,24 @@ func (s *Store) UpdateRevision(ctx context.Context, _revision *model.Revision, u
 		_revision.RevisionID,
 	)
 
-	var result *model.Revision
-	transactionFN := func(tx postgres.Tx) error {
-		result = nil
-		rows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return err
-		}
-		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Revision])
-		if err != nil {
-			if err == v5.ErrNoRows {
-				return model.ErrRevisionNotExist
-			}
-			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Revision{result}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
 		return nil, err
 	}
-	return result, nil
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Revision])
+	if err != nil {
+		if err == v5.ErrNoRows {
+			return nil, model.ErrRevisionNotExist
+		}
+		return nil, err
+	}
+	return row, nil
 }
 
 var deleteRevisionPostgresQuery = `DELETE FROM diff.revision WHERE organization_id = $1 AND diff_id = $2 AND revision_id = $3 RETURNING ` +
 	strings.Join(RevisionWritePostgresColumns, ",") + revisionJoinSubqueryExpr
 
-func (s *Store) DeleteRevision(ctx context.Context, organizationId, diffId, revisionId string, force bool, journal outbox.JournalFn[*model.Revision]) (*model.Revision, error) {
+func (s *Store) DeleteRevision(ctx context.Context, organizationId, diffId, revisionId string, force bool) (*model.Revision, error) {
 	query := deleteRevisionPostgresQuery
 	params := []any{organizationId, diffId, revisionId}
 	var deleted *model.Revision
@@ -205,11 +176,6 @@ func (s *Store) DeleteRevision(ctx context.Context, organizationId, diffId, revi
 				return model.ErrRevisionNotExist
 			}
 			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Revision{deleted}); err != nil {
-				return err
-			}
 		}
 		return nil
 	}

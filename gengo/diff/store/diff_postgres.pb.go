@@ -7,7 +7,6 @@ import (
 	fmt "fmt"
 	v5 "github.com/jackc/pgx/v5"
 	model "github.com/malonaz/core/gengo/diff/model"
-	outbox "github.com/malonaz/core/go/nats/outbox"
 	postgres "github.com/malonaz/core/go/postgres"
 	strings "strings"
 )
@@ -70,7 +69,7 @@ func orderDiffsByRequestID(requestIDs []string, rows []*DiffWithRequestID) ([]*m
 	return ordered, nil
 }
 
-func (s *Store) BatchInsertDiffs(ctx context.Context, requestIDs []string, diffs []*model.Diff, journal outbox.JournalFn[*model.Diff]) ([]*model.Diff, error) {
+func (s *Store) BatchInsertDiffs(ctx context.Context, requestIDs []string, diffs []*model.Diff) ([]*model.Diff, error) {
 	n := len(diffs)
 	if len(requestIDs) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -102,11 +101,6 @@ func (s *Store) BatchInsertDiffs(ctx context.Context, requestIDs []string, diffs
 			return err
 		}
 
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), inserted); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 
@@ -123,16 +117,7 @@ func (s *Store) BatchInsertDiffs(ctx context.Context, requestIDs []string, diffs
 				return nil, lookupErr
 			}
 			if len(existing) == n {
-				replayed, err := orderDiffsByRequestID(requestIDs, existing)
-				if err != nil {
-					return nil, err
-				}
-				if journal != nil {
-					if err := journal(ctx, s.Journal(), replayed); err != nil {
-						return nil, err
-					}
-				}
-				return replayed, nil
+				return orderDiffsByRequestID(requestIDs, existing)
 			}
 			// Not a whole replay: another unique constraint of the table fired.
 			return nil, model.ErrDiffAlreadyExists
@@ -145,7 +130,7 @@ func (s *Store) BatchInsertDiffs(ctx context.Context, requestIDs []string, diffs
 var updateDiffPostgresQuery = `UPDATE diff.diff SET #update_clause# WHERE #where_clause# RETURNING ` +
 	strings.Join(DiffWritePostgresColumns, ",") + diffJoinSubqueryExpr
 
-func (s *Store) UpdateDiff(ctx context.Context, _diff *model.Diff, updateClause string, updateColumns []string, etag string, journal outbox.JournalFn[*model.Diff]) (*model.Diff, error) {
+func (s *Store) UpdateDiff(ctx context.Context, _diff *model.Diff, updateClause string, updateColumns []string, etag string) (*model.Diff, error) {
 	updateParams := postgres.GetParams(_diff, updateColumns...)
 
 	query := strings.Replace(updateDiffPostgresQuery, "#update_clause#", updateClause, 1)
@@ -163,45 +148,31 @@ func (s *Store) UpdateDiff(ctx context.Context, _diff *model.Diff, updateClause 
 		params = append(params, etag)
 	}
 
-	var result *model.Diff
-	transactionFN := func(tx postgres.Tx) error {
-		result = nil
-		rows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return err
-		}
-		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Diff])
-		if err != nil {
-			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeDiff(ctx, tx, _diff.OrganizationID, _diff.DiffID)
-				if probeErr != nil {
-					return probeErr
-				}
-				if etag != "" && currentEtag != etag {
-					return model.ErrDiffETagChanged
-				}
-				return fmt.Errorf("update matched no rows but diff exists")
-			}
-			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Diff{result}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
 		return nil, err
 	}
-	return result, nil
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Diff])
+	if err != nil {
+		if err == v5.ErrNoRows {
+			_, currentEtag, probeErr := s.probeDiff(ctx, s.client, _diff.OrganizationID, _diff.DiffID)
+			if probeErr != nil {
+				return nil, probeErr
+			}
+			if etag != "" && currentEtag != etag {
+				return nil, model.ErrDiffETagChanged
+			}
+			return nil, fmt.Errorf("update matched no rows but diff exists")
+		}
+		return nil, err
+	}
+	return row, nil
 }
 
 var deleteDiffPostgresQuery = `DELETE FROM diff.diff WHERE organization_id = $1 AND diff_id = $2 RETURNING ` +
 	strings.Join(DiffWritePostgresColumns, ",") + diffJoinSubqueryExpr
 
-func (s *Store) DeleteDiff(ctx context.Context, organizationId, diffId string, etag string, force bool, journal outbox.JournalFn[*model.Diff]) (*model.Diff, error) {
+func (s *Store) DeleteDiff(ctx context.Context, organizationId, diffId string, etag string, force bool) (*model.Diff, error) {
 	query := deleteDiffPostgresQuery
 	params := []any{organizationId, diffId}
 	if etag != "" {
@@ -244,11 +215,6 @@ func (s *Store) DeleteDiff(ctx context.Context, organizationId, diffId string, e
 				return fmt.Errorf("delete matched no rows but diff exists")
 			}
 			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Diff{deleted}); err != nil {
-				return err
-			}
 		}
 		return nil
 	}

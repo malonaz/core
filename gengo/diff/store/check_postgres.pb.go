@@ -7,7 +7,6 @@ import (
 	fmt "fmt"
 	v5 "github.com/jackc/pgx/v5"
 	model "github.com/malonaz/core/gengo/diff/model"
-	outbox "github.com/malonaz/core/go/nats/outbox"
 	postgres "github.com/malonaz/core/go/postgres"
 	strings "strings"
 )
@@ -32,17 +31,6 @@ type querier interface {
 var (
 	CheckPostgresColumns = postgres.GetDBColumns(model.Check{})
 )
-
-// Journal publishes to the outbox journal outside any write's transaction,
-// for events about rows that are already committed.
-func (s *Store) Journal() *outbox.Journal {
-	return outbox.NewJournal(s.client)
-}
-
-// ClaimJournal claims the oldest entries of the outbox journal and deletes the ones publish published.
-func (s *Store) ClaimJournal(ctx context.Context, limit int, publish outbox.PublishFn) (int, error) {
-	return outbox.Claim(ctx, s.client, limit, publish)
-}
 
 func (s *Store) probeCheck(ctx context.Context, q querier, organizationId, diffId, revisionId, checkId string) (bool, string, error) {
 	query := `SELECT TRUE, etag FROM diff.revision_check WHERE organization_id = $1 AND diff_id = $2 AND revision_id = $3 AND check_id = $4`
@@ -92,7 +80,7 @@ func orderChecksByRequestID(requestIDs []string, rows []*CheckWithRequestID) ([]
 	return ordered, nil
 }
 
-func (s *Store) BatchInsertChecks(ctx context.Context, requestIDs []string, checks []*model.Check, journal outbox.JournalFn[*model.Check]) ([]*model.Check, error) {
+func (s *Store) BatchInsertChecks(ctx context.Context, requestIDs []string, checks []*model.Check) ([]*model.Check, error) {
 	n := len(checks)
 	if len(requestIDs) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -124,11 +112,6 @@ func (s *Store) BatchInsertChecks(ctx context.Context, requestIDs []string, chec
 			return err
 		}
 
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), inserted); err != nil {
-				return err
-			}
-		}
 		return nil
 	}
 
@@ -145,16 +128,7 @@ func (s *Store) BatchInsertChecks(ctx context.Context, requestIDs []string, chec
 				return nil, lookupErr
 			}
 			if len(existing) == n {
-				replayed, err := orderChecksByRequestID(requestIDs, existing)
-				if err != nil {
-					return nil, err
-				}
-				if journal != nil {
-					if err := journal(ctx, s.Journal(), replayed); err != nil {
-						return nil, err
-					}
-				}
-				return replayed, nil
+				return orderChecksByRequestID(requestIDs, existing)
 			}
 			// Not a whole replay: another unique constraint of the table fired.
 			return nil, model.ErrCheckAlreadyExists
@@ -167,7 +141,7 @@ func (s *Store) BatchInsertChecks(ctx context.Context, requestIDs []string, chec
 var updateCheckPostgresQuery = `UPDATE diff.revision_check SET #update_clause# WHERE #where_clause# RETURNING ` +
 	strings.Join(CheckPostgresColumns, ",")
 
-func (s *Store) UpdateCheck(ctx context.Context, _check *model.Check, updateClause string, updateColumns []string, etag string, journal outbox.JournalFn[*model.Check]) (*model.Check, error) {
+func (s *Store) UpdateCheck(ctx context.Context, _check *model.Check, updateClause string, updateColumns []string, etag string) (*model.Check, error) {
 	updateParams := postgres.GetParams(_check, updateColumns...)
 
 	query := strings.Replace(updateCheckPostgresQuery, "#update_clause#", updateClause, 1)
@@ -187,85 +161,56 @@ func (s *Store) UpdateCheck(ctx context.Context, _check *model.Check, updateClau
 		params = append(params, etag)
 	}
 
-	var result *model.Check
-	transactionFN := func(tx postgres.Tx) error {
-		result = nil
-		rows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return err
-		}
-		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Check])
-		if err != nil {
-			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeCheck(ctx, tx, _check.OrganizationID, _check.DiffID, _check.RevisionID, _check.CheckID)
-				if probeErr != nil {
-					return probeErr
-				}
-				if etag != "" && currentEtag != etag {
-					return model.ErrCheckETagChanged
-				}
-				return fmt.Errorf("update matched no rows but check exists")
-			}
-			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Check{result}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
 		return nil, err
 	}
-	return result, nil
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Check])
+	if err != nil {
+		if err == v5.ErrNoRows {
+			_, currentEtag, probeErr := s.probeCheck(ctx, s.client, _check.OrganizationID, _check.DiffID, _check.RevisionID, _check.CheckID)
+			if probeErr != nil {
+				return nil, probeErr
+			}
+			if etag != "" && currentEtag != etag {
+				return nil, model.ErrCheckETagChanged
+			}
+			return nil, fmt.Errorf("update matched no rows but check exists")
+		}
+		return nil, err
+	}
+	return row, nil
 }
 
 var deleteCheckPostgresQuery = `DELETE FROM diff.revision_check WHERE organization_id = $1 AND diff_id = $2 AND revision_id = $3 AND check_id = $4 RETURNING ` +
 	strings.Join(CheckPostgresColumns, ",")
 
-func (s *Store) DeleteCheck(ctx context.Context, organizationId, diffId, revisionId, checkId string, etag string, journal outbox.JournalFn[*model.Check]) (*model.Check, error) {
+func (s *Store) DeleteCheck(ctx context.Context, organizationId, diffId, revisionId, checkId string, etag string) (*model.Check, error) {
 	query := deleteCheckPostgresQuery
 	params := []any{organizationId, diffId, revisionId, checkId}
 	if etag != "" {
 		query = strings.Replace(query, "RETURNING", fmt.Sprintf("AND etag = $%d RETURNING", len(params)+1), 1)
 		params = append(params, etag)
 	}
-	var deleted *model.Check
-	transactionFN := func(tx postgres.Tx) error {
-		deleted = nil
-
-		rows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return err
-		}
-		deleted, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Check])
-		if err != nil {
-			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeCheck(ctx, tx, organizationId, diffId, revisionId, checkId)
-				if probeErr != nil {
-					return probeErr
-				}
-				if etag != "" && currentEtag != etag {
-					return model.ErrCheckETagChanged
-				}
-				return fmt.Errorf("delete matched no rows but check exists")
-			}
-			return err
-		}
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Check{deleted}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
 		return nil, err
 	}
-	return deleted, nil
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Check])
+	if err != nil {
+		if err == v5.ErrNoRows {
+			_, currentEtag, probeErr := s.probeCheck(ctx, s.client, organizationId, diffId, revisionId, checkId)
+			if probeErr != nil {
+				return nil, probeErr
+			}
+			if etag != "" && currentEtag != etag {
+				return nil, model.ErrCheckETagChanged
+			}
+			return nil, fmt.Errorf("delete matched no rows but check exists")
+		}
+		return nil, err
+	}
+	return row, nil
 }
 
 func (s *Store) GetCheck(ctx context.Context, organizationId, diffId, revisionId, checkId string) (*model.Check, error) {

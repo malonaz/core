@@ -6,7 +6,6 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
-import "malonaz/codegen/nats/v1/nats.proto";
 import "malonaz/diff/diff_service/v1/check.proto";
 import "malonaz/diff/diff_service/v1/diff.proto";
 import "malonaz/diff/diff_service/v1/revision.proto";
@@ -37,24 +36,6 @@ option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 //   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}
 service DiffService {
   option (google.api.default_host) = "diff.malonaz.com";
-  option (malonaz.codegen.nats.v1.stream) = {
-    name: "malonaz.diff.v1.diff"
-    max_age: {seconds: 2592000}
-    retention: RETENTION_POLICY_LIMITS
-    storage: STORAGE_TYPE_FILE
-  };
-  option (malonaz.codegen.nats.v1.stream) = {
-    name: "malonaz.diff.v1.revision"
-    max_age: {seconds: 2592000}
-    retention: RETENTION_POLICY_LIMITS
-    storage: STORAGE_TYPE_FILE
-  };
-  option (malonaz.codegen.nats.v1.stream) = {
-    name: "malonaz.diff.v1.check"
-    max_age: {seconds: 2592000}
-    retention: RETENTION_POLICY_LIMITS
-    storage: STORAGE_TYPE_FILE
-  };
 
   // ===== Diff Management =====
 

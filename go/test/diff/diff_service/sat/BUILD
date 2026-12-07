@@ -16,7 +16,6 @@ go_test(
     },
     test_outputs = ["sat.log"],
     deps = [
-        "//go/aip",
         "//go/grpc",
         "//go/grpc/require",
         "//go/prometheus",

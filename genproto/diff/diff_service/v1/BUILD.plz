@@ -11,7 +11,6 @@ go_library(
     deps = [
         "//malonaz/aip/v1",
         "//malonaz/codegen/aip/v1",
-        "//malonaz/codegen/nats/v1",
         "//malonaz/diff/v1",
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",

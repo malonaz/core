@@ -12,7 +12,6 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	_ "github.com/malonaz/core/genproto/codegen/model/v1"
-	_ "github.com/malonaz/core/genproto/codegen/nats/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -190,7 +189,7 @@ func (x DiffFileChangeType) Number() protoreflect.EnumNumber {
 
 // A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
 // Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
-// so metadata reads and NATS events stay compact.
+// so metadata reads stay compact.
 type Revision struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the revision.
@@ -847,7 +846,7 @@ var File_malonaz_diff_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xbf\x0f\n" +
+	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x80\x0f\n" +
 	"\bRevision\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -890,11 +889,9 @@ const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\x12failed_check_count\x18\x1b \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x1e\b\x02\x12\x1astate = CHECK_STATE_FAILEDR\x10failedCheckCount\x12\x98\x01\n" +
 	"\x13running_check_count\x18\x1c \x01(\x03Bh\xe0A\x03\xba\xea\x0fa \x01B]\n" +
-	"\x16diff.malonaz.com/Check\x12\x04name*=\b\x02\x129state = CHECK_STATE_QUEUED OR state = CHECK_STATE_RUNNINGR\x11runningCheckCount:\xe4\x01\xeaAp\n" +
+	"\x16diff.malonaz.com/Check\x12\x04name*=\b\x02\x129state = CHECK_STATE_QUEUED OR state = CHECK_STATE_RUNNINGR\x11runningCheckCount:\xa5\x01\xeaAp\n" +
 	"\x19diff.malonaz.com/Revision\x12>organizations/{organization}/diffs/{diff}/revisions/{revision}*\trevisions2\brevisionҦ\x04\x06\n" +
-	"\x04diff\x8a\x91$;\n" +
-	"\x18malonaz.diff.v1.revision\x12\forganization\x12\x04diff\x1a\t\n" +
-	"\acreated@\x01\x82\xf6,$e70c63ac-d9fd-4e19-ab69-fec6371f6860\"\xd3\x01\n" +
+	"\x04diff\x82\xf6,$e70c63ac-d9fd-4e19-ab69-fec6371f6860\"\xd3\x01\n" +
 	"\bDiffFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x19\n" +
 	"\bold_path\x18\x02 \x01(\tR\aoldPath\x12D\n" +

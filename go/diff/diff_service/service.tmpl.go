@@ -8,7 +8,6 @@ import (
 
 	"github.com/malonaz/core/gengo/diff/diff_service/rpc"
 	"github.com/malonaz/core/gengo/diff/store"
-	"github.com/malonaz/core/go/nats"
 )
 
 type Opts struct{}
@@ -27,7 +26,6 @@ type Service struct {
 	log                *slog.Logger
 	opts               *Opts
 	withServiceAccount func(context.Context) context.Context
-	natsClient         *nats.Client
 	diffPostgresStore  *store.Store
 }
 
@@ -38,7 +36,6 @@ func (s *Service) WithLogger(logger *slog.Logger) *Service {
 
 func New(
 	opts *Opts,
-	natsClient *nats.Client,
 	diffPostgresStore *store.Store,
 ) (*Service, error) {
 	runtime, err := newRuntime(opts)
@@ -49,10 +46,9 @@ func New(
 		runtime:           runtime,
 		log:               slog.Default(),
 		opts:              opts,
-		natsClient:        natsClient,
 		diffPostgresStore: diffPostgresStore,
 	}
-	service.DiffServiceServer = rpc.NewDiffServiceServer(diffPostgresStore, natsClient)
+	service.DiffServiceServer = rpc.NewDiffServiceServer(diffPostgresStore)
 	return service, nil
 }
 
