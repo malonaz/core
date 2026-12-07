@@ -244,7 +244,18 @@ func (s *Service) DeleteJob(ctx context.Context, request *pb.DeleteJobRequest) (
 	if request.GetEtag() == "" {
 		request.Etag = job.GetEtag()
 	}
-	return s.SchedulerServiceServer.DeleteJob(ctx, request)
+	empty, err := s.SchedulerServiceServer.DeleteJob(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	if !transition.IsTerminal(job.GetState()) {
+		if _, _, jobID, parseErr := model.ParseJobName(job.GetName()); parseErr == nil {
+			if err := s.schedulerPostgresStore.UnblockDependents(ctx, jobID); err != nil {
+				return nil, status.FromError(err, "unblocking dependents of deleted job").Err()
+			}
+		}
+	}
+	return empty, nil
 }
 
 // RetryJob retries a FAILED or CANCELLED job; see retry. A keyed job whose key

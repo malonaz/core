@@ -28,4 +28,4 @@ migrations:
   - path: job/008_namespace.sql
     hash: 74267b37ea416bbc0735ac410c88b9d7
   - path: job/009_depends_on.sql
-    hash: e011e001897becdd7fcfb7489dad7c2f
+    hash: 7b27ee101a56850cbd0810193901640c

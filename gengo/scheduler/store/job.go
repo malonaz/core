@@ -128,15 +128,33 @@ func writeJobs(ctx context.Context, tx postgres.Tx, jobs []*LockedJob, transitio
 	if len(jobs) == 0 {
 		return nil
 	}
+	var completedJobIDs, cancelledWaitingJobIDs []string
 	batch := &v5.Batch{}
 	for _, job := range jobs {
+		previousState := job.State
 		if err := transition(job); err != nil {
 			return err
 		}
 		params := append(postgres.GetParams(&job.Job, jobTransitionColumns...), job.JobID)
 		batch.Queue(jobTransitionQuery, params...)
+		if isTerminalState(job.State) {
+			if !isTerminalState(previousState) {
+				completedJobIDs = append(completedJobIDs, job.JobID)
+			}
+			if schedulerpb.JobState(previousState) == schedulerpb.JobState_JOB_STATE_WAITING {
+				cancelledWaitingJobIDs = append(cancelledWaitingJobIDs, job.JobID)
+			}
+		}
 	}
-	return tx.SendBatch(ctx, batch).Close()
+	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+		return err
+	}
+	if len(cancelledWaitingJobIDs) > 0 {
+		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_dependency WHERE job_id = ANY($1)", cancelledWaitingJobIDs); err != nil {
+			return fmt.Errorf("cleaning up cancelled job dependencies: %w", err)
+		}
+	}
+	return unblockDependents(ctx, tx, completedJobIDs)
 }
 
 // TransitionJob locks one job and applies transition to it. The transition
@@ -221,16 +239,20 @@ func (s *Store) DeleteJobsByName(ctx context.Context, names JobNames, allowMissi
 			return names.missing(jobs)
 		}
 		jobIDs := make([]string, len(jobs))
+		var nonTerminalJobIDs []string
 		for i, job := range jobs {
 			if err := check(job); err != nil {
 				return err
 			}
 			jobIDs[i] = job.JobID
+			if !isTerminalState(job.State) {
+				nonTerminalJobIDs = append(nonTerminalJobIDs, job.JobID)
+			}
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job WHERE job_id = ANY($1)", jobIDs); err != nil {
 			return fmt.Errorf("deleting jobs: %w", err)
 		}
-		return nil
+		return unblockDependents(ctx, tx, nonTerminalJobIDs)
 	}
 	return s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN)
 }
@@ -238,21 +260,44 @@ func (s *Store) DeleteJobsByName(ctx context.Context, names JobNames, allowMissi
 // UpdateRunningJob writes the given columns of a job the caller believes to be
 // RUNNING and returns the fresh row. It is the worker's write path: the state
 // predicate makes a cancelled or reaped job's late writes no-ops, surfaced as
-// ErrJobNotRunning.
+// ErrJobNotRunning. Terminal transitions also unblock dependent jobs in the
+// same transaction.
 func (s *Store) UpdateRunningJob(ctx context.Context, job *model.Job, columns ...string) (*model.Job, error) {
 	params := append(postgres.GetParams(job, columns...), job.JobID, int16(schedulerpb.JobState_JOB_STATE_RUNNING))
 	query := updateQuery("scheduler.job", columns) + fmt.Sprintf(" WHERE job_id = $%d AND state = $%d RETURNING ", len(columns)+1, len(columns)+2) +
 		postgres.SelectQuery("%s", JobPostgresColumns)
-	rows, err := s.client.Query(ctx, query, params...)
-	if err != nil {
-		return nil, fmt.Errorf("updating running job: %w", err)
-	}
-	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
-	if err != nil {
-		if errors.Is(err, v5.ErrNoRows) {
-			return nil, ErrJobNotRunning
+	if !isTerminalState(job.State) {
+		rows, err := s.client.Query(ctx, query, params...)
+		if err != nil {
+			return nil, fmt.Errorf("updating running job: %w", err)
 		}
-		return nil, fmt.Errorf("collecting row: %w", err)
+		row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
+		if err != nil {
+			if errors.Is(err, v5.ErrNoRows) {
+				return nil, ErrJobNotRunning
+			}
+			return nil, fmt.Errorf("collecting row: %w", err)
+		}
+		return row, nil
+	}
+
+	var row *model.Job
+	transactionFN := func(tx postgres.Tx) error {
+		rows, err := tx.Query(ctx, query, params...)
+		if err != nil {
+			return fmt.Errorf("updating running job: %w", err)
+		}
+		row, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
+		if err != nil {
+			if errors.Is(err, v5.ErrNoRows) {
+				return ErrJobNotRunning
+			}
+			return fmt.Errorf("collecting row: %w", err)
+		}
+		return unblockDependents(ctx, tx, []string{row.JobID})
+	}
+	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+		return nil, err
 	}
 	return row, nil
 }
@@ -355,9 +400,7 @@ func (s *Store) InsertJobWithDependencies(ctx context.Context, requestID string,
 
 		var unmetJobIDs []string
 		for _, dep := range deps {
-			switch schedulerpb.JobState(dep.State) {
-			case schedulerpb.JobState_JOB_STATE_SUCCEEDED, schedulerpb.JobState_JOB_STATE_FAILED, schedulerpb.JobState_JOB_STATE_CANCELLED:
-			default:
+			if !isTerminalState(dep.State) {
 				unmetJobIDs = append(unmetJobIDs, dep.JobID)
 			}
 		}
@@ -415,4 +458,58 @@ func (s *Store) InsertJobWithDependencies(ctx context.Context, requestID string,
 		return nil, err
 	}
 	return inserted, nil
+}
+
+func isTerminalState(state int16) bool {
+	switch schedulerpb.JobState(state) {
+	case schedulerpb.JobState_JOB_STATE_SUCCEEDED, schedulerpb.JobState_JOB_STATE_FAILED, schedulerpb.JobState_JOB_STATE_CANCELLED:
+		return true
+	}
+	return false
+}
+
+const unblockDependentsQuery = `
+WITH resolved AS (
+    DELETE FROM scheduler.job_dependency
+    WHERE depends_on_job_id = ANY($1)
+    RETURNING job_id
+), counts AS (
+    SELECT job_id, count(*)::int AS resolved_count
+    FROM resolved
+    GROUP BY job_id
+), ordered AS (
+    SELECT job.job_id, counts.resolved_count
+    FROM scheduler.job
+    JOIN counts ON counts.job_id = job.job_id
+    ORDER BY job.job_id
+    FOR UPDATE OF job
+)
+UPDATE scheduler.job
+SET unmet_dependencies = unmet_dependencies - ordered.resolved_count,
+    state = CASE WHEN unmet_dependencies - ordered.resolved_count = 0 AND state = $2 THEN $3 ELSE state END,
+    update_time = CASE WHEN unmet_dependencies - ordered.resolved_count = 0 AND state = $2 THEN now() AT TIME ZONE 'UTC' ELSE update_time END
+FROM ordered
+WHERE scheduler.job.job_id = ordered.job_id`
+
+// unblockDependents removes dependency edges for completedJobIDs, decrements
+// each dependent's unmet_dependencies, and moves any reaching 0 from WAITING to
+// PENDING (firing job_notify).
+func unblockDependents(ctx context.Context, tx postgres.Tx, completedJobIDs []string) error {
+	if len(completedJobIDs) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, unblockDependentsQuery, completedJobIDs, int16(schedulerpb.JobState_JOB_STATE_WAITING), int16(schedulerpb.JobState_JOB_STATE_PENDING)); err != nil {
+		return fmt.Errorf("unblocking dependent jobs: %w", err)
+	}
+	return nil
+}
+
+// UnblockDependents unblocks any jobs waiting on completedJobIDs.
+func (s *Store) UnblockDependents(ctx context.Context, completedJobIDs ...string) error {
+	if len(completedJobIDs) == 0 {
+		return nil
+	}
+	return s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, func(tx postgres.Tx) error {
+		return unblockDependents(ctx, tx, completedJobIDs)
+	})
 }
