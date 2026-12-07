@@ -1971,12 +1971,13 @@ func (*wakeAgentRequest_SubAgent) isWakeAgentRequest_Wake() {}
 
 // ToolCall announces a tool call.
 type StreamAgentResponse_ToolCall struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Id    string                 `protobuf:"bytes,1,opt,name=id,proto3"`
-	xxx_hidden_Name  string                 `protobuf:"bytes,2,opt,name=name,proto3"`
-	xxx_hidden_Title string                 `protobuf:"bytes,3,opt,name=title,proto3"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id        string                 `protobuf:"bytes,1,opt,name=id,proto3"`
+	xxx_hidden_Name      string                 `protobuf:"bytes,2,opt,name=name,proto3"`
+	xxx_hidden_Title     string                 `protobuf:"bytes,3,opt,name=title,proto3"`
+	xxx_hidden_Operation string                 `protobuf:"bytes,4,opt,name=operation,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *StreamAgentResponse_ToolCall) Reset() {
@@ -2025,6 +2026,13 @@ func (x *StreamAgentResponse_ToolCall) GetTitle() string {
 	return ""
 }
 
+func (x *StreamAgentResponse_ToolCall) GetOperation() string {
+	if x != nil {
+		return x.xxx_hidden_Operation
+	}
+	return ""
+}
+
 func (x *StreamAgentResponse_ToolCall) SetId(v string) {
 	x.xxx_hidden_Id = v
 }
@@ -2037,6 +2045,10 @@ func (x *StreamAgentResponse_ToolCall) SetTitle(v string) {
 	x.xxx_hidden_Title = v
 }
 
+func (x *StreamAgentResponse_ToolCall) SetOperation(v string) {
+	x.xxx_hidden_Operation = v
+}
+
 type StreamAgentResponse_ToolCall_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2046,6 +2058,10 @@ type StreamAgentResponse_ToolCall_builder struct {
 	Name string
 	// The title the agent gave the call.
 	Title string
+	// The operation a long-running call started, once its target returned it
+	// pending: the call is announced again with it, so clients follow the
+	// operation's metadata and may cancel it while the call runs.
+	Operation string
 }
 
 func (b0 StreamAgentResponse_ToolCall_builder) Build() *StreamAgentResponse_ToolCall {
@@ -2055,6 +2071,7 @@ func (b0 StreamAgentResponse_ToolCall_builder) Build() *StreamAgentResponse_Tool
 	x.xxx_hidden_Id = b.Id
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Title = b.Title
+	x.xxx_hidden_Operation = b.Operation
 	return m0
 }
 
@@ -2248,7 +2265,7 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12-\n" +
 	"\x12include_transcript\x18\x02 \x01(\bR\x11includeTranscript\x12/\n" +
-	"\x13include_descendants\x18\x03 \x01(\bR\x12includeDescendants\"\xd1\x05\n" +
+	"\x13include_descendants\x18\x03 \x01(\bR\x12includeDescendants\"\xef\x05\n" +
 	"\x13StreamAgentResponse\x125\n" +
 	"\x05agent\x18\x01 \x01(\tB\x1f\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/AgentR\x05agent\x128\n" +
@@ -2257,11 +2274,12 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x0ftool_call_ended\x18\x04 \x01(\v2D.malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEndedH\x00R\rtoolCallEnded\x12,\n" +
 	"\x05delta\x18\x05 \x01(\v2\x14.malonaz.ai.v1.BlockH\x00R\x05delta\x122\n" +
 	"\amessage\x18\x06 \x01(\v2\x16.malonaz.ai.v1.MessageH\x00R\amessage\x12s\n" +
-	"\x10generation_reset\x18\a \x01(\v2F.malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationResetH\x00R\x0fgenerationReset\x1aD\n" +
+	"\x10generation_reset\x18\a \x01(\v2F.malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationResetH\x00R\x0fgenerationReset\x1ab\n" +
 	"\bToolCall\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x1a7\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x1c\n" +
+	"\toperation\x18\x04 \x01(\tR\toperation\x1a7\n" +
 	"\rToolCallEnded\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06failed\x18\x02 \x01(\bR\x06failed\x1a\x11\n" +

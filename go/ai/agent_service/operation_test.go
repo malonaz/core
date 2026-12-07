@@ -438,3 +438,57 @@ func TestOperation_ACancelledTurnLeavesABackgroundedOperation(t *testing.T) {
 	}
 	require.Equal(t, expectedCalls, target.recordedCalls())
 }
+
+// announcedToolCalls returns the tool call announcements among a stream's responses.
+func announcedToolCalls(responses []*agentservicepb.StreamAgentResponse) []*agentservicepb.StreamAgentResponse_ToolCall {
+	var toolCalls []*agentservicepb.StreamAgentResponse_ToolCall
+	for _, response := range responses {
+		if toolCall := response.GetToolCall(); toolCall != nil {
+			toolCalls = append(toolCalls, toolCall)
+		}
+	}
+	return toolCalls
+}
+
+// requireToolCalls asserts the tool call announcements a stream carried, in order.
+func requireToolCalls(t *testing.T, expected, actual []*agentservicepb.StreamAgentResponse_ToolCall) {
+	t.Helper()
+	equal := func(a, b *agentservicepb.StreamAgentResponse_ToolCall) bool { return proto.Equal(a, b) }
+	require.True(t, slices.EqualFunc(expected, actual, equal), "expected %v, got %v", expected, actual)
+}
+
+func TestOperation_APendingOperationIsAnnouncedWithItsCall(t *testing.T) {
+	for name, toolCall := range map[string]*aipb.ToolCall{
+		"awaited":    importCall("call-1", "dune"),
+		"background": backgroundImportCall("call-1", "dune"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			service, _, agent := newLongRunningTestReplica(t)
+			service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("done"))
+			stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name})
+			stream.next(t)
+
+			sendText(t, service, agent.Name, "import")
+
+			responses := stream.until(t, isIdleSnapshot(agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED))
+			expectedToolCalls := []*agentservicepb.StreamAgentResponse_ToolCall{
+				{Id: "call-1", Name: importBooksTool, Title: "Import books"},
+				{Id: "call-1", Name: importBooksTool, Title: "Import books", Operation: importOperation(agent, "call-1")},
+			}
+			requireToolCalls(t, expectedToolCalls, announcedToolCalls(responses))
+		})
+	}
+}
+
+func TestOperation_AnOperationDoneOnReturnIsNotAnnounced(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "now")), textGeneration("imported"))
+	stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name})
+	stream.next(t)
+
+	sendText(t, service, agent.Name, "import")
+
+	responses := stream.until(t, isIdleSnapshot(agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED))
+	expectedToolCalls := []*agentservicepb.StreamAgentResponse_ToolCall{{Id: "call-1", Name: importBooksTool, Title: "Import books"}}
+	requireToolCalls(t, expectedToolCalls, announcedToolCalls(responses))
+}

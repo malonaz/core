@@ -263,6 +263,7 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		return nil, err
 	}
 	r.toolbox = toolbox
+	toolbox.announceOperation = r.announceOperation
 	if err := r.resume(ctx); err != nil {
 		return nil, err
 	}
@@ -758,12 +759,18 @@ func (a *toolCallAnnouncer) partialTitleComplete(toolCall *aipb.ToolCall) bool {
 
 // announceToolCall announces a tool call with its title.
 func (r *turnRunner) announceToolCall(toolCall *aipb.ToolCall) {
+	r.announceOperation(toolCall, "")
+}
+
+// announceOperation announces a tool call with its title and the operation it started, if any.
+func (r *turnRunner) announceOperation(toolCall *aipb.ToolCall, operation string) {
 	title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
 	r.publish(&agentservicepb.StreamAgentResponse{
 		Content: &agentservicepb.StreamAgentResponse_ToolCall_{ToolCall: &agentservicepb.StreamAgentResponse_ToolCall{
-			Id:    toolCall.GetId(),
-			Name:  toolCall.GetName(),
-			Title: title,
+			Id:        toolCall.GetId(),
+			Name:      toolCall.GetName(),
+			Title:     title,
+			Operation: operation,
 		}},
 	})
 }

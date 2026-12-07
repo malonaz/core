@@ -293,6 +293,11 @@ message StreamAgentResponse {
 
     // The title the agent gave the call.
     string title = 3;
+
+    // The operation a long-running call started, once its target returned it
+    // pending: the call is announced again with it, so clients follow the
+    // operation's metadata and may cancel it while the call runs.
+    string operation = 4;
   }
 
   // ToolCallEnded marks a tool call's return.
