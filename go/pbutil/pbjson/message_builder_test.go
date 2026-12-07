@@ -446,3 +446,22 @@ func findMessageDescriptor(t *testing.T, fullName protoreflect.FullName) protore
 	require.True(t, ok)
 	return messageDescriptor
 }
+
+func TestGetRunInBackground(t *testing.T) {
+	for _, testCase := range []struct {
+		name     string
+		args     map[string]any
+		expected bool
+	}{
+		{name: "absent", args: map[string]any{}, expected: false},
+		{name: "true", args: map[string]any{"run_in_background": true}, expected: true},
+		{name: "false", args: map[string]any{"run_in_background": false}, expected: false},
+		{name: "true as a string", args: map[string]any{"run_in_background": "true"}, expected: true},
+		{name: "false as a string", args: map[string]any{"run_in_background": "false"}, expected: false},
+		{name: "not a bool", args: map[string]any{"run_in_background": "soon"}, expected: false},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			require.Equal(t, testCase.expected, GetRunInBackground(testCase.args))
+		})
+	}
+}
