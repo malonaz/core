@@ -52,8 +52,8 @@ type toolbox struct {
 	ownerToken               ownerToken
 	// toolSetToReachable holds the names of each granted service's methods its owner could call, asked once a turn.
 	toolSetToReachable map[string][]string
-	// announceOperation, when set, tells the agent's clients the operation a long-running call started.
-	announceOperation func(toolCall *aipb.ToolCall, operation string)
+	// stampOperation, when set, records the operation a long-running call started on the call, as soon as known.
+	stampOperation func(ctx context.Context, toolCallID, operation string)
 }
 
 // methodTool is a tool calling a gRPC method.
@@ -485,7 +485,14 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 		return nil, err
 	}
 	if longRunning(methodTool.method) {
-		if response, err = b.operationOutcome(ownerCtx, methodTool, toolCall, response, operationReadMask); err != nil {
+		operation, err := toOperation(response)
+		if err != nil {
+			return nil, err
+		}
+		if !operation.GetDone() && b.stampOperation != nil {
+			b.stampOperation(ctx, toolCall.GetId(), operation.GetName())
+		}
+		if response, err = b.operationOutcome(ownerCtx, methodTool, toolCall, operation, operationReadMask); err != nil {
 			return nil, err
 		}
 	}

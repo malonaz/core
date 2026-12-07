@@ -62,23 +62,17 @@ func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolC
 	return readMask, nil
 }
 
-// operationOutcome is a long-running call's result, its operation announced to the agent's clients while pending: the
-// operation for a backgrounded call, which nothing awaits, or its response once done for any other.
-func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, response proto.Message, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
-	operation, err := toOperation(response)
-	if err != nil {
-		return nil, err
-	}
-	if !operation.GetDone() && b.announceOperation != nil {
-		b.announceOperation(toolCall, operation.GetName())
-	}
+// operationOutcome is a long-running call's result: its operation for a backgrounded call, which nothing awaits, or its
+// response once done for any other.
+func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
 	if pbjson.GetRunInBackground(toolCall.GetArguments().AsMap()) {
 		if readMask == nil {
 			return operation, nil
 		}
 		return maskOperationResponse(methodTool, operation, readMask)
 	}
-	if response, err = b.awaitOperation(ctx, methodTool, operation); err != nil {
+	response, err := b.awaitOperation(ctx, methodTool, operation)
+	if err != nil {
 		return nil, err
 	}
 	if readMask != nil {

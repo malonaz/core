@@ -439,25 +439,20 @@ func TestOperation_ACancelledTurnLeavesABackgroundedOperation(t *testing.T) {
 	require.Equal(t, expectedCalls, target.recordedCalls())
 }
 
-// announcedToolCalls returns the tool call announcements among a stream's responses.
-func announcedToolCalls(responses []*agentservicepb.StreamAgentResponse) []*agentservicepb.StreamAgentResponse_ToolCall {
-	var toolCalls []*agentservicepb.StreamAgentResponse_ToolCall
-	for _, response := range responses {
-		if toolCall := response.GetToolCall(); toolCall != nil {
-			toolCalls = append(toolCalls, toolCall)
+// stampedOperation returns the operation stamped on a call in the agent's chat, if any.
+func stampedOperation(service *testReplica, agent *agentpb.Agent, toolCallID string) string {
+	for _, message := range service.aiService.messages(agent.Chat) {
+		for _, toolCall := range toolCalls(message) {
+			if toolCall.GetId() == toolCallID {
+				operation, _ := agentpb.Annotations.Operation.Get(toolCall)
+				return operation
+			}
 		}
 	}
-	return toolCalls
+	return ""
 }
 
-// requireToolCalls asserts the tool call announcements a stream carried, in order.
-func requireToolCalls(t *testing.T, expected, actual []*agentservicepb.StreamAgentResponse_ToolCall) {
-	t.Helper()
-	equal := func(a, b *agentservicepb.StreamAgentResponse_ToolCall) bool { return proto.Equal(a, b) }
-	require.True(t, slices.EqualFunc(expected, actual, equal), "expected %v, got %v", expected, actual)
-}
-
-func TestOperation_APendingOperationIsAnnouncedWithItsCall(t *testing.T) {
+func TestOperation_APendingOperationIsStampedOnItsCall(t *testing.T) {
 	for name, toolCall := range map[string]*aipb.ToolCall{
 		"awaited":    importCall("call-1", "dune"),
 		"background": backgroundImportCall("call-1", "dune"),
@@ -465,30 +460,35 @@ func TestOperation_APendingOperationIsAnnouncedWithItsCall(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			service, _, agent := newLongRunningTestReplica(t)
 			service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("done"))
-			stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name})
-			stream.next(t)
 
 			sendText(t, service, agent.Name, "import")
 
-			responses := stream.until(t, isIdleSnapshot(agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED))
-			expectedToolCalls := []*agentservicepb.StreamAgentResponse_ToolCall{
-				{Id: "call-1", Name: importBooksTool, Title: "Import books"},
-				{Id: "call-1", Name: importBooksTool, Title: "Import books", Operation: importOperation(agent, "call-1")},
-			}
-			requireToolCalls(t, expectedToolCalls, announcedToolCalls(responses))
+			waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+			require.Equal(t, importOperation(agent, "call-1"), stampedOperation(service, agent, "call-1"))
 		})
 	}
 }
 
-func TestOperation_AnOperationDoneOnReturnIsNotAnnounced(t *testing.T) {
+func TestOperation_AnOperationDoneOnReturnIsNotStamped(t *testing.T) {
 	service, _, agent := newLongRunningTestReplica(t)
 	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "now")), textGeneration("imported"))
-	stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name})
-	stream.next(t)
 
 	sendText(t, service, agent.Name, "import")
 
-	responses := stream.until(t, isIdleSnapshot(agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED))
-	expectedToolCalls := []*agentservicepb.StreamAgentResponse_ToolCall{{Id: "call-1", Name: importBooksTool, Title: "Import books"}}
-	requireToolCalls(t, expectedToolCalls, announcedToolCalls(responses))
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
+}
+
+func TestOperation_AFailedStampLeavesTheCallRunning(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.aiService.setUpdateMessageError(status.Errorf(codes.Unavailable, "the store is down").Err())
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "dune")), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/dune"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
 }
