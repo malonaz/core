@@ -16,7 +16,6 @@ go_protoc_gen_core(
 filegroup(
     name = "handwritten",
     srcs = [
-        "comment_replies.go",
         "revision_patch.go",
         "sequence.go",
     ],
@@ -29,7 +28,6 @@ filegroup(
 go_library(
     name = "store",
     srcs = [
-        "comment_replies.go",
         "revision_patch.go",
         "sequence.go",
         ":codegen",

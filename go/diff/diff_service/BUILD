@@ -15,10 +15,8 @@ go_library(
     name = "diff_service",
     srcs = [
         "check.go",
-        "comment.go",
         "diff.go",
         "patch.go",
-        "review.go",
         "revision.go",
         ":service.tmpl.go",
     ],
@@ -36,7 +34,6 @@ go_library(
         "//third_party/go:go.einride.tech__aip__resourcename",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",
-        "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
     ],

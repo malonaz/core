@@ -34,7 +34,7 @@ type DiffState int32
 const (
 	// Used to detect an unset field.
 	DiffState_DIFF_STATE_UNSPECIFIED DiffState = 0
-	// Active and accepting revisions, comments, and reviews.
+	// Active and accepting revisions and checks.
 	DiffState_DIFF_STATE_OPEN DiffState = 1
 	// Finished (merged or abandoned). Can be reopened via UpdateDiff.
 	DiffState_DIFF_STATE_CLOSED DiffState = 2
@@ -76,10 +76,9 @@ func (x DiffState) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// A Diff is a reviewable code change tracked across numbered pushed
-// [Revision][malonaz.diff.v1.Revision]s, with inline
-// [Comment][malonaz.diff.v1.Comment]s and [Review][malonaz.diff.v1.Review]
-// verdicts.
+// A Diff is a code change tracked across numbered pushed
+// [Revision][malonaz.diff.v1.Revision]s with per-revision CI
+// [Check][malonaz.diff.v1.Check]s.
 type Diff struct {
 	state                           protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name                 string                 `protobuf:"bytes,1,opt,name=name,proto3"`
@@ -101,14 +100,8 @@ type Diff struct {
 	xxx_hidden_Additions            int32                  `protobuf:"varint,17,opt,name=additions,proto3"`
 	xxx_hidden_Deletions            int32                  `protobuf:"varint,18,opt,name=deletions,proto3"`
 	xxx_hidden_RevisionCount        int64                  `protobuf:"varint,19,opt,name=revision_count,json=revisionCount,proto3"`
-	xxx_hidden_LatestReview         string                 `protobuf:"bytes,20,opt,name=latest_review,json=latestReview,proto3"`
-	xxx_hidden_LatestVerdict        ReviewVerdict          `protobuf:"varint,21,opt,name=latest_verdict,json=latestVerdict,proto3,enum=malonaz.diff.v1.ReviewVerdict"`
-	xxx_hidden_LatestReviewRevision string                 `protobuf:"bytes,22,opt,name=latest_review_revision,json=latestReviewRevision,proto3"`
-	xxx_hidden_OpenCommentCount     int64                  `protobuf:"varint,23,opt,name=open_comment_count,json=openCommentCount,proto3"`
-	xxx_hidden_DraftCommentCount    int64                  `protobuf:"varint,24,opt,name=draft_comment_count,json=draftCommentCount,proto3"`
-	xxx_hidden_CommentCount         int64                  `protobuf:"varint,25,opt,name=comment_count,json=commentCount,proto3"`
-	xxx_hidden_ExternalUrl          string                 `protobuf:"bytes,26,opt,name=external_url,json=externalUrl,proto3"`
-	xxx_hidden_LatestRevisionTime   *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=latest_revision_time,json=latestRevisionTime,proto3"`
+	xxx_hidden_ExternalUrl          string                 `protobuf:"bytes,20,opt,name=external_url,json=externalUrl,proto3"`
+	xxx_hidden_LatestRevisionTime   *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=latest_revision_time,json=latestRevisionTime,proto3"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -271,48 +264,6 @@ func (x *Diff) GetRevisionCount() int64 {
 	return 0
 }
 
-func (x *Diff) GetLatestReview() string {
-	if x != nil {
-		return x.xxx_hidden_LatestReview
-	}
-	return ""
-}
-
-func (x *Diff) GetLatestVerdict() ReviewVerdict {
-	if x != nil {
-		return x.xxx_hidden_LatestVerdict
-	}
-	return ReviewVerdict_REVIEW_VERDICT_UNSPECIFIED
-}
-
-func (x *Diff) GetLatestReviewRevision() string {
-	if x != nil {
-		return x.xxx_hidden_LatestReviewRevision
-	}
-	return ""
-}
-
-func (x *Diff) GetOpenCommentCount() int64 {
-	if x != nil {
-		return x.xxx_hidden_OpenCommentCount
-	}
-	return 0
-}
-
-func (x *Diff) GetDraftCommentCount() int64 {
-	if x != nil {
-		return x.xxx_hidden_DraftCommentCount
-	}
-	return 0
-}
-
-func (x *Diff) GetCommentCount() int64 {
-	if x != nil {
-		return x.xxx_hidden_CommentCount
-	}
-	return 0
-}
-
 func (x *Diff) GetExternalUrl() string {
 	if x != nil {
 		return x.xxx_hidden_ExternalUrl
@@ -403,30 +354,6 @@ func (x *Diff) SetRevisionCount(v int64) {
 	x.xxx_hidden_RevisionCount = v
 }
 
-func (x *Diff) SetLatestReview(v string) {
-	x.xxx_hidden_LatestReview = v
-}
-
-func (x *Diff) SetLatestVerdict(v ReviewVerdict) {
-	x.xxx_hidden_LatestVerdict = v
-}
-
-func (x *Diff) SetLatestReviewRevision(v string) {
-	x.xxx_hidden_LatestReviewRevision = v
-}
-
-func (x *Diff) SetOpenCommentCount(v int64) {
-	x.xxx_hidden_OpenCommentCount = v
-}
-
-func (x *Diff) SetDraftCommentCount(v int64) {
-	x.xxx_hidden_DraftCommentCount = v
-}
-
-func (x *Diff) SetCommentCount(v int64) {
-	x.xxx_hidden_CommentCount = v
-}
-
 func (x *Diff) SetExternalUrl(v string) {
 	x.xxx_hidden_ExternalUrl = v
 }
@@ -515,20 +442,6 @@ type Diff_builder struct {
 	Deletions int32
 	// Total number of pushed revisions.
 	RevisionCount int64
-	// Latest submitted review verdict.
-	// Format: organizations/{organization}/diffs/{diff}/reviews/{review}
-	LatestReview string
-	// Verdict of `latest_review`.
-	LatestVerdict ReviewVerdict
-	// The revision `latest_review` evaluated; compare against `latest_revision` to detect stale verdicts.
-	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-	LatestReviewRevision string
-	// Number of unresolved root comment threads.
-	OpenCommentCount int64
-	// Number of pending drafted comments awaiting accept, edit, or deletion.
-	DraftCommentCount int64
-	// Total number of comments on this diff.
-	CommentCount int64
 	// External URL linked to this diff, e.g. a GitHub pull request URL.
 	ExternalUrl string
 	// When `latest_revision` was pushed.
@@ -558,12 +471,6 @@ func (b0 Diff_builder) Build() *Diff {
 	x.xxx_hidden_Additions = b.Additions
 	x.xxx_hidden_Deletions = b.Deletions
 	x.xxx_hidden_RevisionCount = b.RevisionCount
-	x.xxx_hidden_LatestReview = b.LatestReview
-	x.xxx_hidden_LatestVerdict = b.LatestVerdict
-	x.xxx_hidden_LatestReviewRevision = b.LatestReviewRevision
-	x.xxx_hidden_OpenCommentCount = b.OpenCommentCount
-	x.xxx_hidden_DraftCommentCount = b.DraftCommentCount
-	x.xxx_hidden_CommentCount = b.CommentCount
 	x.xxx_hidden_ExternalUrl = b.ExternalUrl
 	x.xxx_hidden_LatestRevisionTime = b.LatestRevisionTime
 	return m0
@@ -573,7 +480,7 @@ var File_malonaz_diff_v1_diff_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a\x1cmalonaz/diff/v1/review.proto\"\x8e\x17\n" +
+	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x83\x11\n" +
 	"\x04Diff\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -609,23 +516,9 @@ const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\tdeletions\x18\x12 \x01(\x05BB\xe0A\x03\xba\xea\x0f; \x01B7\n" +
 	"\x19diff.malonaz.com/Revision\x12\tdeletions\x1a\x0flatest_revisionR\tdeletions\x12W\n" +
 	"\x0erevision_count\x18\x13 \x01(\x03B0\xe0A\x03\xba\xea\x0f) \x01B%\n" +
-	"\x19diff.malonaz.com/Revision\x12\x04name*\x02\b\x02R\rrevisionCount\x12\x7f\n" +
-	"\rlatest_review\x18\x14 \x01(\tBZ\xe0A\x03\xfaA\x19\n" +
-	"\x17diff.malonaz.com/Review\xba\xea\x0f7 \x01B3\n" +
-	"\x17diff.malonaz.com/Review\x12\x04name\"\x12\x12\x10create_time descR\flatestReview\x12\x8b\x01\n" +
-	"\x0elatest_verdict\x18\x15 \x01(\x0e2\x1e.malonaz.diff.v1.ReviewVerdictBD\xe0A\x03\xbaH\x05\x82\x01\x02\x10\x01\xba\xea\x0f5 \x01B1\n" +
-	"\x17diff.malonaz.com/Review\x12\averdict\x1a\rlatest_reviewR\rlatestVerdict\x12\x91\x01\n" +
-	"\x16latest_review_revision\x18\x16 \x01(\tB[\xe0A\x03\xfaA\x1b\n" +
-	"\x19diff.malonaz.com/Revision\xba\xea\x0f6 \x01B2\n" +
-	"\x17diff.malonaz.com/Review\x12\brevision\x1a\rlatest_reviewR\x14latestReviewRevision\x12\x91\x01\n" +
-	"\x12open_comment_count\x18\x17 \x01(\x03Bc\xe0A\x03\xba\xea\x0f\\ \x01BX\n" +
-	"\x18diff.malonaz.com/Comment\x12\x04name*6\b\x02\x122state = COMMENT_STATE_OPEN AND parent_comment = \"\"R\x10openCommentCount\x12|\n" +
-	"\x13draft_comment_count\x18\x18 \x01(\x03BL\xe0A\x03\xba\xea\x0fE \x01BA\n" +
-	"\x18diff.malonaz.com/Comment\x12\x04name*\x1f\b\x02\x12\x1bstate = COMMENT_STATE_DRAFTR\x11draftCommentCount\x12T\n" +
-	"\rcomment_count\x18\x19 \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
-	"\x18diff.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x121\n" +
-	"\fexternal_url\x18\x1a \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\x80\x10\x88\x01\x01R\vexternalUrl\x12\x92\x01\n" +
-	"\x14latest_revision_time\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampBD\xe0A\x03\xba\xea\x0f= \x01B9\n" +
+	"\x19diff.malonaz.com/Revision\x12\x04name*\x02\b\x02R\rrevisionCount\x121\n" +
+	"\fexternal_url\x18\x14 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\x80\x10\x88\x01\x01R\vexternalUrl\x12\x92\x01\n" +
+	"\x14latest_revision_time\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampBD\xe0A\x03\xba\xea\x0f= \x01B9\n" +
 	"\x19diff.malonaz.com/Revision\x12\vcreate_time\x1a\x0flatest_revisionR\x12latestRevisionTime\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -664,7 +557,6 @@ var file_malonaz_diff_v1_diff_proto_goTypes = []any{
 	nil,                           // 2: malonaz.diff.v1.Diff.LabelsEntry
 	nil,                           // 3: malonaz.diff.v1.Diff.AnnotationsEntry
 	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(ReviewVerdict)(0),            // 5: malonaz.diff.v1.ReviewVerdict
 }
 var file_malonaz_diff_v1_diff_proto_depIdxs = []int32{
 	4, // 0: malonaz.diff.v1.Diff.create_time:type_name -> google.protobuf.Timestamp
@@ -672,13 +564,12 @@ var file_malonaz_diff_v1_diff_proto_depIdxs = []int32{
 	2, // 2: malonaz.diff.v1.Diff.labels:type_name -> malonaz.diff.v1.Diff.LabelsEntry
 	3, // 3: malonaz.diff.v1.Diff.annotations:type_name -> malonaz.diff.v1.Diff.AnnotationsEntry
 	0, // 4: malonaz.diff.v1.Diff.state:type_name -> malonaz.diff.v1.DiffState
-	5, // 5: malonaz.diff.v1.Diff.latest_verdict:type_name -> malonaz.diff.v1.ReviewVerdict
-	4, // 6: malonaz.diff.v1.Diff.latest_revision_time:type_name -> google.protobuf.Timestamp
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	4, // 5: malonaz.diff.v1.Diff.latest_revision_time:type_name -> google.protobuf.Timestamp
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_diff_v1_diff_proto_init() }
@@ -686,7 +577,6 @@ func file_malonaz_diff_v1_diff_proto_init() {
 	if File_malonaz_diff_v1_diff_proto != nil {
 		return
 	}
-	file_malonaz_diff_v1_review_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -2,10 +2,8 @@ filegroup(
     name = "proto",
     srcs = [
         "check.proto",
-        "comment.proto",
         "diff.proto",
         "diff_service.proto",
-        "review.proto",
         "revision.proto",
     ],
     visibility = ["PUBLIC"],
@@ -15,10 +13,8 @@ grpc_library(
     name = "v1",
     srcs = [
         "check.proto",
-        "comment.proto",
         "diff.proto",
         "diff_service.proto",
-        "review.proto",
         "revision.proto",
     ],
     additional_context = {

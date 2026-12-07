@@ -21,44 +21,33 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DiffService_CreateDiff_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/CreateDiff"
-	DiffService_GetDiff_FullMethodName             = "/malonaz.diff.diff_service.v1.DiffService/GetDiff"
-	DiffService_BatchGetDiffs_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/BatchGetDiffs"
-	DiffService_ListDiffs_FullMethodName           = "/malonaz.diff.diff_service.v1.DiffService/ListDiffs"
-	DiffService_SearchDiffs_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/SearchDiffs"
-	DiffService_UpdateDiff_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/UpdateDiff"
-	DiffService_DeleteDiff_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/DeleteDiff"
-	DiffService_PushRevision_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/PushRevision"
-	DiffService_GetRevision_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/GetRevision"
-	DiffService_BatchGetRevisions_FullMethodName   = "/malonaz.diff.diff_service.v1.DiffService/BatchGetRevisions"
-	DiffService_ListRevisions_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/ListRevisions"
-	DiffService_FetchRevisionPatch_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch"
-	DiffService_CreateComment_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/CreateComment"
-	DiffService_BatchCreateComments_FullMethodName = "/malonaz.diff.diff_service.v1.DiffService/BatchCreateComments"
-	DiffService_GetComment_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/GetComment"
-	DiffService_BatchGetComments_FullMethodName    = "/malonaz.diff.diff_service.v1.DiffService/BatchGetComments"
-	DiffService_ListComments_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/ListComments"
-	DiffService_UpdateComment_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/UpdateComment"
-	DiffService_DeleteComment_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/DeleteComment"
-	DiffService_CreateReview_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/CreateReview"
-	DiffService_GetReview_FullMethodName           = "/malonaz.diff.diff_service.v1.DiffService/GetReview"
-	DiffService_BatchGetReviews_FullMethodName     = "/malonaz.diff.diff_service.v1.DiffService/BatchGetReviews"
-	DiffService_ListReviews_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/ListReviews"
-	DiffService_CreateCheck_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/CreateCheck"
-	DiffService_GetCheck_FullMethodName            = "/malonaz.diff.diff_service.v1.DiffService/GetCheck"
-	DiffService_BatchGetChecks_FullMethodName      = "/malonaz.diff.diff_service.v1.DiffService/BatchGetChecks"
-	DiffService_ListChecks_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/ListChecks"
-	DiffService_UpdateCheck_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/UpdateCheck"
-	DiffService_DeleteCheck_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/DeleteCheck"
-	DiffService_ReportCheck_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/ReportCheck"
+	DiffService_CreateDiff_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/CreateDiff"
+	DiffService_GetDiff_FullMethodName            = "/malonaz.diff.diff_service.v1.DiffService/GetDiff"
+	DiffService_BatchGetDiffs_FullMethodName      = "/malonaz.diff.diff_service.v1.DiffService/BatchGetDiffs"
+	DiffService_ListDiffs_FullMethodName          = "/malonaz.diff.diff_service.v1.DiffService/ListDiffs"
+	DiffService_SearchDiffs_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/SearchDiffs"
+	DiffService_UpdateDiff_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/UpdateDiff"
+	DiffService_DeleteDiff_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/DeleteDiff"
+	DiffService_PushRevision_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/PushRevision"
+	DiffService_GetRevision_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/GetRevision"
+	DiffService_BatchGetRevisions_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/BatchGetRevisions"
+	DiffService_ListRevisions_FullMethodName      = "/malonaz.diff.diff_service.v1.DiffService/ListRevisions"
+	DiffService_FetchRevisionPatch_FullMethodName = "/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch"
+	DiffService_CreateCheck_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/CreateCheck"
+	DiffService_GetCheck_FullMethodName           = "/malonaz.diff.diff_service.v1.DiffService/GetCheck"
+	DiffService_BatchGetChecks_FullMethodName     = "/malonaz.diff.diff_service.v1.DiffService/BatchGetChecks"
+	DiffService_ListChecks_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/ListChecks"
+	DiffService_UpdateCheck_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/UpdateCheck"
+	DiffService_DeleteCheck_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/DeleteCheck"
+	DiffService_ReportCheck_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/ReportCheck"
 )
 
 // DiffServiceClient is the client API for DiffService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// DiffService tracks pushed code diffs across numbered revisions, with inline
-// comments, review verdicts, and per-revision CI checks.
+// DiffService tracks pushed code diffs across numbered revisions with
+// per-revision CI checks.
 //
 // The service authenticates no one. Who did something is a field the caller
 // sets (`creator`, `author`), naming a user or an agent working for one.
@@ -66,19 +55,13 @@ const (
 //
 // # Resource model
 //
-//   - [Diff][malonaz.diff.v1.Diff]: a reviewable code change with read-time joins
-//     for its latest revision, latest review, and comment counts.
+//   - [Diff][malonaz.diff.v1.Diff]: a tracked code change with read-time joins
+//     for its latest revision and revision count.
 //     Format: organizations/{organization}/diffs/{diff}
 //   - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //     diff. Compact metadata + file stats; raw unified patches live off-resource
 //     and are read via FetchRevisionPatch.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-//   - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
-//     1-level reply comment, supporting agent-drafted comments (`DRAFT`).
-//     Format: organizations/{organization}/diffs/{diff}/comments/{comment}
-//   - [Review][malonaz.diff.v1.Review]: an immutable numbered review verdict on a
-//     specific revision.
-//     Format: organizations/{organization}/diffs/{diff}/reviews/{review}
 //   - [Check][malonaz.diff.v1.Check]: a provider-agnostic CI check status on a
 //     revision, keyed by a stable slug so re-runs update in place.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}
@@ -107,8 +90,8 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateDiff(ctx context.Context, in *UpdateDiffRequest, opts ...grpc.CallOption) (*v1.Diff, error)
-	// Deletes a diff with its revisions, patches, and checks. Refuses when comments
-	// or reviews exist unless `force` is set.
+	// Deletes a diff. Refuses when revisions exist unless `force` is set, which
+	// cascades revisions, patches, and checks.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(ctx context.Context, in *DeleteDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -133,50 +116,6 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchRevisionPatch(ctx context.Context, in *FetchRevisionPatchRequest, opts ...grpc.CallOption) (*FetchRevisionPatchResponse, error)
-	// Creates a comment on a diff.
-	//
-	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Creates comments atomically in one transaction.
-	//
-	// See: https://google.aip.dev/233 (Batch methods: Create).
-	BatchCreateComments(ctx context.Context, in *BatchCreateCommentsRequest, opts ...grpc.CallOption) (*BatchCreateCommentsResponse, error)
-	// Gets a comment.
-	//
-	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Gets comments by name, all or none.
-	//
-	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetComments(ctx context.Context, in *BatchGetCommentsRequest, opts ...grpc.CallOption) (*BatchGetCommentsResponse, error)
-	// Lists a diff's comments, or every diff's with `organizations/{organization}/diffs/-`.
-	//
-	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
-	// Updates a comment's body, state, labels, or annotations.
-	//
-	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateComment(ctx context.Context, in *UpdateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Deletes a comment. Deleting a root comment with replies fails unless `force` is set.
-	//
-	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Submits a numbered review verdict on a diff revision.
-	//
-	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateReview(ctx context.Context, in *CreateReviewRequest, opts ...grpc.CallOption) (*v1.Review, error)
-	// Gets a review.
-	//
-	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetReview(ctx context.Context, in *GetReviewRequest, opts ...grpc.CallOption) (*v1.Review, error)
-	// Gets reviews by name, all or none.
-	//
-	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetReviews(ctx context.Context, in *BatchGetReviewsRequest, opts ...grpc.CallOption) (*BatchGetReviewsResponse, error)
-	// Lists a diff's reviews, or every diff's with `organizations/{organization}/diffs/-`.
-	//
-	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListReviews(ctx context.Context, in *ListReviewsRequest, opts ...grpc.CallOption) (*ListReviewsResponse, error)
 	// Creates a CI check status on a revision.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -337,116 +276,6 @@ func (c *diffServiceClient) FetchRevisionPatch(ctx context.Context, in *FetchRev
 	return out, nil
 }
 
-func (c *diffServiceClient) CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Comment)
-	err := c.cc.Invoke(ctx, DiffService_CreateComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) BatchCreateComments(ctx context.Context, in *BatchCreateCommentsRequest, opts ...grpc.CallOption) (*BatchCreateCommentsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchCreateCommentsResponse)
-	err := c.cc.Invoke(ctx, DiffService_BatchCreateComments_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Comment)
-	err := c.cc.Invoke(ctx, DiffService_GetComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) BatchGetComments(ctx context.Context, in *BatchGetCommentsRequest, opts ...grpc.CallOption) (*BatchGetCommentsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchGetCommentsResponse)
-	err := c.cc.Invoke(ctx, DiffService_BatchGetComments_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListCommentsResponse)
-	err := c.cc.Invoke(ctx, DiffService_ListComments_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) UpdateComment(ctx context.Context, in *UpdateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Comment)
-	err := c.cc.Invoke(ctx, DiffService_UpdateComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, DiffService_DeleteComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) CreateReview(ctx context.Context, in *CreateReviewRequest, opts ...grpc.CallOption) (*v1.Review, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Review)
-	err := c.cc.Invoke(ctx, DiffService_CreateReview_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) GetReview(ctx context.Context, in *GetReviewRequest, opts ...grpc.CallOption) (*v1.Review, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Review)
-	err := c.cc.Invoke(ctx, DiffService_GetReview_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) BatchGetReviews(ctx context.Context, in *BatchGetReviewsRequest, opts ...grpc.CallOption) (*BatchGetReviewsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchGetReviewsResponse)
-	err := c.cc.Invoke(ctx, DiffService_BatchGetReviews_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *diffServiceClient) ListReviews(ctx context.Context, in *ListReviewsRequest, opts ...grpc.CallOption) (*ListReviewsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListReviewsResponse)
-	err := c.cc.Invoke(ctx, DiffService_ListReviews_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *diffServiceClient) CreateCheck(ctx context.Context, in *CreateCheckRequest, opts ...grpc.CallOption) (*v1.Check, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Check)
@@ -521,8 +350,8 @@ func (c *diffServiceClient) ReportCheck(ctx context.Context, in *ReportCheckRequ
 // All implementations should embed UnimplementedDiffServiceServer
 // for forward compatibility.
 //
-// DiffService tracks pushed code diffs across numbered revisions, with inline
-// comments, review verdicts, and per-revision CI checks.
+// DiffService tracks pushed code diffs across numbered revisions with
+// per-revision CI checks.
 //
 // The service authenticates no one. Who did something is a field the caller
 // sets (`creator`, `author`), naming a user or an agent working for one.
@@ -530,19 +359,13 @@ func (c *diffServiceClient) ReportCheck(ctx context.Context, in *ReportCheckRequ
 //
 // # Resource model
 //
-//   - [Diff][malonaz.diff.v1.Diff]: a reviewable code change with read-time joins
-//     for its latest revision, latest review, and comment counts.
+//   - [Diff][malonaz.diff.v1.Diff]: a tracked code change with read-time joins
+//     for its latest revision and revision count.
 //     Format: organizations/{organization}/diffs/{diff}
 //   - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //     diff. Compact metadata + file stats; raw unified patches live off-resource
 //     and are read via FetchRevisionPatch.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-//   - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
-//     1-level reply comment, supporting agent-drafted comments (`DRAFT`).
-//     Format: organizations/{organization}/diffs/{diff}/comments/{comment}
-//   - [Review][malonaz.diff.v1.Review]: an immutable numbered review verdict on a
-//     specific revision.
-//     Format: organizations/{organization}/diffs/{diff}/reviews/{review}
 //   - [Check][malonaz.diff.v1.Check]: a provider-agnostic CI check status on a
 //     revision, keyed by a stable slug so re-runs update in place.
 //     Format: organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}
@@ -571,8 +394,8 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateDiff(context.Context, *UpdateDiffRequest) (*v1.Diff, error)
-	// Deletes a diff with its revisions, patches, and checks. Refuses when comments
-	// or reviews exist unless `force` is set.
+	// Deletes a diff. Refuses when revisions exist unless `force` is set, which
+	// cascades revisions, patches, and checks.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(context.Context, *DeleteDiffRequest) (*emptypb.Empty, error)
@@ -597,50 +420,6 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error)
-	// Creates a comment on a diff.
-	//
-	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error)
-	// Creates comments atomically in one transaction.
-	//
-	// See: https://google.aip.dev/233 (Batch methods: Create).
-	BatchCreateComments(context.Context, *BatchCreateCommentsRequest) (*BatchCreateCommentsResponse, error)
-	// Gets a comment.
-	//
-	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetComment(context.Context, *GetCommentRequest) (*v1.Comment, error)
-	// Gets comments by name, all or none.
-	//
-	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetComments(context.Context, *BatchGetCommentsRequest) (*BatchGetCommentsResponse, error)
-	// Lists a diff's comments, or every diff's with `organizations/{organization}/diffs/-`.
-	//
-	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
-	// Updates a comment's body, state, labels, or annotations.
-	//
-	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateComment(context.Context, *UpdateCommentRequest) (*v1.Comment, error)
-	// Deletes a comment. Deleting a root comment with replies fails unless `force` is set.
-	//
-	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error)
-	// Submits a numbered review verdict on a diff revision.
-	//
-	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateReview(context.Context, *CreateReviewRequest) (*v1.Review, error)
-	// Gets a review.
-	//
-	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetReview(context.Context, *GetReviewRequest) (*v1.Review, error)
-	// Gets reviews by name, all or none.
-	//
-	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetReviews(context.Context, *BatchGetReviewsRequest) (*BatchGetReviewsResponse, error)
-	// Lists a diff's reviews, or every diff's with `organizations/{organization}/diffs/-`.
-	//
-	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListReviews(context.Context, *ListReviewsRequest) (*ListReviewsResponse, error)
 	// Creates a CI check status on a revision.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -715,39 +494,6 @@ func (UnimplementedDiffServiceServer) ListRevisions(context.Context, *ListRevisi
 }
 func (UnimplementedDiffServiceServer) FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FetchRevisionPatch not implemented")
-}
-func (UnimplementedDiffServiceServer) CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateComment not implemented")
-}
-func (UnimplementedDiffServiceServer) BatchCreateComments(context.Context, *BatchCreateCommentsRequest) (*BatchCreateCommentsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchCreateComments not implemented")
-}
-func (UnimplementedDiffServiceServer) GetComment(context.Context, *GetCommentRequest) (*v1.Comment, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetComment not implemented")
-}
-func (UnimplementedDiffServiceServer) BatchGetComments(context.Context, *BatchGetCommentsRequest) (*BatchGetCommentsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchGetComments not implemented")
-}
-func (UnimplementedDiffServiceServer) ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListComments not implemented")
-}
-func (UnimplementedDiffServiceServer) UpdateComment(context.Context, *UpdateCommentRequest) (*v1.Comment, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateComment not implemented")
-}
-func (UnimplementedDiffServiceServer) DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteComment not implemented")
-}
-func (UnimplementedDiffServiceServer) CreateReview(context.Context, *CreateReviewRequest) (*v1.Review, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateReview not implemented")
-}
-func (UnimplementedDiffServiceServer) GetReview(context.Context, *GetReviewRequest) (*v1.Review, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetReview not implemented")
-}
-func (UnimplementedDiffServiceServer) BatchGetReviews(context.Context, *BatchGetReviewsRequest) (*BatchGetReviewsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchGetReviews not implemented")
-}
-func (UnimplementedDiffServiceServer) ListReviews(context.Context, *ListReviewsRequest) (*ListReviewsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListReviews not implemented")
 }
 func (UnimplementedDiffServiceServer) CreateCheck(context.Context, *CreateCheckRequest) (*v1.Check, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateCheck not implemented")
@@ -1006,204 +752,6 @@ func _DiffService_FetchRevisionPatch_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DiffService_CreateComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).CreateComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_CreateComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).CreateComment(ctx, req.(*CreateCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_BatchCreateComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchCreateCommentsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).BatchCreateComments(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_BatchCreateComments_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).BatchCreateComments(ctx, req.(*BatchCreateCommentsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_GetComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).GetComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_GetComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).GetComment(ctx, req.(*GetCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_BatchGetComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchGetCommentsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).BatchGetComments(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_BatchGetComments_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).BatchGetComments(ctx, req.(*BatchGetCommentsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_ListComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListCommentsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).ListComments(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_ListComments_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).ListComments(ctx, req.(*ListCommentsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_UpdateComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).UpdateComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_UpdateComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).UpdateComment(ctx, req.(*UpdateCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_DeleteComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).DeleteComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_DeleteComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).DeleteComment(ctx, req.(*DeleteCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_CreateReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateReviewRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).CreateReview(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_CreateReview_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).CreateReview(ctx, req.(*CreateReviewRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_GetReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetReviewRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).GetReview(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_GetReview_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).GetReview(ctx, req.(*GetReviewRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_BatchGetReviews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchGetReviewsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).BatchGetReviews(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_BatchGetReviews_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).BatchGetReviews(ctx, req.(*BatchGetReviewsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DiffService_ListReviews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListReviewsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DiffServiceServer).ListReviews(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DiffService_ListReviews_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DiffServiceServer).ListReviews(ctx, req.(*ListReviewsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _DiffService_CreateCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateCheckRequest)
 	if err := dec(in); err != nil {
@@ -1384,50 +932,6 @@ var DiffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FetchRevisionPatch",
 			Handler:    _DiffService_FetchRevisionPatch_Handler,
-		},
-		{
-			MethodName: "CreateComment",
-			Handler:    _DiffService_CreateComment_Handler,
-		},
-		{
-			MethodName: "BatchCreateComments",
-			Handler:    _DiffService_BatchCreateComments_Handler,
-		},
-		{
-			MethodName: "GetComment",
-			Handler:    _DiffService_GetComment_Handler,
-		},
-		{
-			MethodName: "BatchGetComments",
-			Handler:    _DiffService_BatchGetComments_Handler,
-		},
-		{
-			MethodName: "ListComments",
-			Handler:    _DiffService_ListComments_Handler,
-		},
-		{
-			MethodName: "UpdateComment",
-			Handler:    _DiffService_UpdateComment_Handler,
-		},
-		{
-			MethodName: "DeleteComment",
-			Handler:    _DiffService_DeleteComment_Handler,
-		},
-		{
-			MethodName: "CreateReview",
-			Handler:    _DiffService_CreateReview_Handler,
-		},
-		{
-			MethodName: "GetReview",
-			Handler:    _DiffService_GetReview_Handler,
-		},
-		{
-			MethodName: "BatchGetReviews",
-			Handler:    _DiffService_BatchGetReviews_Handler,
-		},
-		{
-			MethodName: "ListReviews",
-			Handler:    _DiffService_ListReviews_Handler,
 		},
 		{
 			MethodName: "CreateCheck",

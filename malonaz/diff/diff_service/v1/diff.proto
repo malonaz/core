@@ -94,8 +94,7 @@ message ListDiffsRequest {
       "update_time",
       "latest_revision_time",
       "latest_revision_number",
-      "state",
-      "latest_verdict"
+      "state"
     ]
     default: "create_time desc"
   };
@@ -229,7 +228,7 @@ message DeleteDiffRequest {
   // If set, the request only succeeds if the current etag matches this value.
   string etag = 3;
 
-  // If true, the diff's comments and reviews are deleted with it. Otherwise the
-  // request fails while any exist. Revisions, patches, and checks always cascade.
+  // If true, the diff's revisions, patches, and checks are deleted with it.
+  // Otherwise the request fails while any exist.
   bool force = 4;
 }

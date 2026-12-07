@@ -2,9 +2,7 @@ go_library(
     name = "model",
     srcs = [
         "check_model.pb.go",
-        "comment_model.pb.go",
         "diff_model.pb.go",
-        "review_model.pb.go",
         "revision_model.pb.go",
     ],
     visibility = ["//..."],

@@ -2,11 +2,9 @@ go_library(
     name = "v1",
     srcs = [
         "check.pb.go",
-        "comment.pb.go",
         "diff.pb.go",
         "diff_service.pb.go",
         "diff_service_grpc.pb.go",
-        "review.pb.go",
         "revision.pb.go",
     ],
     visibility = ["//..."],

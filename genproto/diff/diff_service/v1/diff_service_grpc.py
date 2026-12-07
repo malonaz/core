@@ -15,14 +15,10 @@ import google.protobuf.empty_pb2
 import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.codegen.nats.v1.nats_pb2
 import malonaz.diff.diff_service.v1.check_pb2
-import malonaz.diff.diff_service.v1.comment_pb2
 import malonaz.diff.diff_service.v1.diff_pb2
-import malonaz.diff.diff_service.v1.review_pb2
 import malonaz.diff.diff_service.v1.revision_pb2
 import malonaz.diff.v1.check_pb2
-import malonaz.diff.v1.comment_pb2
 import malonaz.diff.v1.diff_pb2
-import malonaz.diff.v1.review_pb2
 import malonaz.diff.v1.revision_pb2
 import malonaz.diff.diff_service.v1.diff_service_pb2
 
@@ -75,50 +71,6 @@ class DiffServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def FetchRevisionPatch(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest, malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def CreateComment(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.CreateCommentRequest, malonaz.diff.v1.comment_pb2.Comment]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def BatchCreateComments(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsRequest, malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def GetComment(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.GetCommentRequest, malonaz.diff.v1.comment_pb2.Comment]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def BatchGetComments(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsRequest, malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def ListComments(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.ListCommentsRequest, malonaz.diff.diff_service.v1.comment_pb2.ListCommentsResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def UpdateComment(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.UpdateCommentRequest, malonaz.diff.v1.comment_pb2.Comment]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def DeleteComment(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.comment_pb2.DeleteCommentRequest, google.protobuf.empty_pb2.Empty]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def CreateReview(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.review_pb2.CreateReviewRequest, malonaz.diff.v1.review_pb2.Review]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def GetReview(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.review_pb2.GetReviewRequest, malonaz.diff.v1.review_pb2.Review]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def BatchGetReviews(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsRequest, malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def ListReviews(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.review_pb2.ListReviewsRequest, malonaz.diff.diff_service.v1.review_pb2.ListReviewsResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -222,72 +174,6 @@ class DiffServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
                 malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/CreateComment': grpclib.const.Handler(
-                self.CreateComment,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.CreateCommentRequest,
-                malonaz.diff.v1.comment_pb2.Comment,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/BatchCreateComments': grpclib.const.Handler(
-                self.BatchCreateComments,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsRequest,
-                malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsResponse,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/GetComment': grpclib.const.Handler(
-                self.GetComment,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.GetCommentRequest,
-                malonaz.diff.v1.comment_pb2.Comment,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/BatchGetComments': grpclib.const.Handler(
-                self.BatchGetComments,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsRequest,
-                malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsResponse,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/ListComments': grpclib.const.Handler(
-                self.ListComments,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.ListCommentsRequest,
-                malonaz.diff.diff_service.v1.comment_pb2.ListCommentsResponse,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/UpdateComment': grpclib.const.Handler(
-                self.UpdateComment,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.UpdateCommentRequest,
-                malonaz.diff.v1.comment_pb2.Comment,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/DeleteComment': grpclib.const.Handler(
-                self.DeleteComment,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.comment_pb2.DeleteCommentRequest,
-                google.protobuf.empty_pb2.Empty,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/CreateReview': grpclib.const.Handler(
-                self.CreateReview,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.review_pb2.CreateReviewRequest,
-                malonaz.diff.v1.review_pb2.Review,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/GetReview': grpclib.const.Handler(
-                self.GetReview,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.review_pb2.GetReviewRequest,
-                malonaz.diff.v1.review_pb2.Review,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/BatchGetReviews': grpclib.const.Handler(
-                self.BatchGetReviews,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsRequest,
-                malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsResponse,
-            ),
-            '/malonaz.diff.diff_service.v1.DiffService/ListReviews': grpclib.const.Handler(
-                self.ListReviews,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.diff.diff_service.v1.review_pb2.ListReviewsRequest,
-                malonaz.diff.diff_service.v1.review_pb2.ListReviewsResponse,
             ),
             '/malonaz.diff.diff_service.v1.DiffService/CreateCheck': grpclib.const.Handler(
                 self.CreateCheck,
@@ -408,72 +294,6 @@ class DiffServiceStub:
             '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch',
             malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
             malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
-        )
-        self.CreateComment = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/CreateComment',
-            malonaz.diff.diff_service.v1.comment_pb2.CreateCommentRequest,
-            malonaz.diff.v1.comment_pb2.Comment,
-        )
-        self.BatchCreateComments = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/BatchCreateComments',
-            malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsRequest,
-            malonaz.diff.diff_service.v1.comment_pb2.BatchCreateCommentsResponse,
-        )
-        self.GetComment = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/GetComment',
-            malonaz.diff.diff_service.v1.comment_pb2.GetCommentRequest,
-            malonaz.diff.v1.comment_pb2.Comment,
-        )
-        self.BatchGetComments = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/BatchGetComments',
-            malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsRequest,
-            malonaz.diff.diff_service.v1.comment_pb2.BatchGetCommentsResponse,
-        )
-        self.ListComments = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/ListComments',
-            malonaz.diff.diff_service.v1.comment_pb2.ListCommentsRequest,
-            malonaz.diff.diff_service.v1.comment_pb2.ListCommentsResponse,
-        )
-        self.UpdateComment = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/UpdateComment',
-            malonaz.diff.diff_service.v1.comment_pb2.UpdateCommentRequest,
-            malonaz.diff.v1.comment_pb2.Comment,
-        )
-        self.DeleteComment = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/DeleteComment',
-            malonaz.diff.diff_service.v1.comment_pb2.DeleteCommentRequest,
-            google.protobuf.empty_pb2.Empty,
-        )
-        self.CreateReview = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/CreateReview',
-            malonaz.diff.diff_service.v1.review_pb2.CreateReviewRequest,
-            malonaz.diff.v1.review_pb2.Review,
-        )
-        self.GetReview = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/GetReview',
-            malonaz.diff.diff_service.v1.review_pb2.GetReviewRequest,
-            malonaz.diff.v1.review_pb2.Review,
-        )
-        self.BatchGetReviews = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/BatchGetReviews',
-            malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsRequest,
-            malonaz.diff.diff_service.v1.review_pb2.BatchGetReviewsResponse,
-        )
-        self.ListReviews = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.diff.diff_service.v1.DiffService/ListReviews',
-            malonaz.diff.diff_service.v1.review_pb2.ListReviewsRequest,
-            malonaz.diff.diff_service.v1.review_pb2.ListReviewsResponse,
         )
         self.CreateCheck = grpclib.client.UnaryUnaryMethod(
             channel,

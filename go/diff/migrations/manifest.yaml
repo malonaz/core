@@ -2,6 +2,6 @@
 # Append-only: never reorder or edit an entry whose migration has been applied.
 migrations:
   - path: diff/001_init.sql
-    hash: 3ab2a9faa6746a329903a8081c512f46
+    hash: b83394775cd53c41d4392c07c768d535
   - path: outbox/001_journal.sql
     hash: 977d037c6b13ae2e607a5c97728ad00a

@@ -137,10 +137,6 @@ func TestToolCatalogue_ToolsListedByNameWithTheirFacts(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, diffCard.ReadOnly)
 	require.False(t, diffCard.ResolvedByClient)
-	diffReview, err := service.GetTool(context.Background(), &agentservicepb.GetToolRequest{Name: "toolSets/genui/tools/DiffReview"})
-	require.NoError(t, err)
-	require.True(t, diffReview.ReadOnly)
-	require.True(t, diffReview.ResolvedByClient)
 	_, err = service.GetTool(context.Background(), &agentservicepb.GetToolRequest{Name: healthToolSet + "/tools/Watch"})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
 }

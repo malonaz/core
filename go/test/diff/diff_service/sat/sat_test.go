@@ -149,7 +149,6 @@ func run(ctx context.Context) (func(), error) {
 		Nats:                 true,
 		NatsSubjects: []string{
 			diffpb.GetRevisionStream().Get().Subject(">").Name(),
-			diffpb.GetReviewStream().Get().Subject(">").Name(),
 			diffpb.GetCheckStream().Get().Subject(">").Name(),
 		},
 	}

@@ -2,9 +2,7 @@ filegroup(
     name = "proto",
     srcs = [
         "check.proto",
-        "comment.proto",
         "diff.proto",
-        "review.proto",
         "revision.proto",
     ],
     visibility = ["PUBLIC"],
@@ -14,9 +12,7 @@ proto_library(
     name = "v1",
     srcs = [
         "check.proto",
-        "comment.proto",
         "diff.proto",
-        "review.proto",
         "revision.proto",
     ],
     additional_context = {

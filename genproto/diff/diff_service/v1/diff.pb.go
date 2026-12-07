@@ -915,8 +915,8 @@ type DeleteDiffRequest struct {
 	AllowMissing bool `protobuf:"varint,2,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string `protobuf:"bytes,3,opt,name=etag,proto3" json:"etag,omitempty"`
-	// If true, the diff's comments and reviews are deleted with it. Otherwise the
-	// request fails while any exist. Revisions, patches, and checks always cascade.
+	// If true, the diff's revisions, patches, and checks are deleted with it.
+	// Otherwise the request fails while any exist.
 	Force         bool `protobuf:"varint,4,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1001,8 +1001,8 @@ type DeleteDiffRequest_builder struct {
 	AllowMissing bool
 	// If set, the request only succeeds if the current etag matches this value.
 	Etag string
-	// If true, the diff's comments and reviews are deleted with it. Otherwise the
-	// request fails while any exist. Revisions, patches, and checks always cascade.
+	// If true, the diff's revisions, patches, and checks are deleted with it.
+	// Otherwise the request fails while any exist.
 	Force bool
 }
 
@@ -1039,7 +1039,7 @@ const file_malonaz_diff_diff_service_v1_diff_proto_rawDesc = "" +
 	"\x05names\x18\x02 \x03(\tB-\xfaA\x17\n" +
 	"\x15diff.malonaz.com/Diff\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"D\n" +
 	"\x15BatchGetDiffsResponse\x12+\n" +
-	"\x05diffs\x18\x01 \x03(\v2\x15.malonaz.diff.v1.DiffR\x05diffs\"\xd7\x02\n" +
+	"\x05diffs\x18\x01 \x03(\v2\x15.malonaz.diff.v1.DiffR\x05diffs\"\xc6\x02\n" +
 	"\x10ListDiffsRequest\x12C\n" +
 	"\x06parent\x18\x01 \x01(\tB+\xe0A\x02\xfaA\x1f\n" +
 	"\x1ddiff.malonaz.com/Organization\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
@@ -1048,13 +1048,12 @@ const file_malonaz_diff_diff_service_v1_diff_proto_rawDesc = "" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x05 \x01(\tR\tpageToken:\x82\x01\x82\xf3-\x02\bd\x8a\xf3-q\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken:r\x82\xf3-\x02\bd\x8a\xf3-a\n" +
 	"\vcreate_time\n" +
 	"\vupdate_time\n" +
 	"\x14latest_revision_time\n" +
 	"\x16latest_revision_number\n" +
-	"\x05state\n" +
-	"\x0elatest_verdict\x12\x10create_time desc\x92\xf3-\x03\n" +
+	"\x05state\x12\x10create_time desc\x92\xf3-\x03\n" +
 	"\x01*\"h\n" +
 	"\x11ListDiffsResponse\x12+\n" +
 	"\x05diffs\x18\x01 \x03(\v2\x15.malonaz.diff.v1.DiffR\x05diffs\x12&\n" +

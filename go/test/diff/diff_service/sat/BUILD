@@ -2,9 +2,7 @@ go_test(
     name = "sat",
     srcs = [
         "check_test.go",
-        "comment_test.go",
         "diff_test.go",
-        "review_test.go",
         "revision_test.go",
         "sat_test.go",
     ],

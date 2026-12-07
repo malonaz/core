@@ -8,20 +8,16 @@ import "google/protobuf/empty.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/nats/v1/nats.proto";
 import "malonaz/diff/diff_service/v1/check.proto";
-import "malonaz/diff/diff_service/v1/comment.proto";
 import "malonaz/diff/diff_service/v1/diff.proto";
-import "malonaz/diff/diff_service/v1/review.proto";
 import "malonaz/diff/diff_service/v1/revision.proto";
 import "malonaz/diff/v1/check.proto";
-import "malonaz/diff/v1/comment.proto";
 import "malonaz/diff/v1/diff.proto";
-import "malonaz/diff/v1/review.proto";
 import "malonaz/diff/v1/revision.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 
-// DiffService tracks pushed code diffs across numbered revisions, with inline
-// comments, review verdicts, and per-revision CI checks.
+// DiffService tracks pushed code diffs across numbered revisions with
+// per-revision CI checks.
 //
 // The service authenticates no one. Who did something is a field the caller
 // sets (`creator`, `author`), naming a user or an agent working for one.
@@ -29,19 +25,13 @@ option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 //
 // # Resource model
 //
-// - [Diff][malonaz.diff.v1.Diff]: a reviewable code change with read-time joins
-//   for its latest revision, latest review, and comment counts.
+// - [Diff][malonaz.diff.v1.Diff]: a tracked code change with read-time joins
+//   for its latest revision and revision count.
 //   Format: organizations/{organization}/diffs/{diff}
 // - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
 //   diff. Compact metadata + file stats; raw unified patches live off-resource
 //   and are read via FetchRevisionPatch.
 //   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-// - [Comment][malonaz.diff.v1.Comment]: inline, file-level, diff-level, or
-//   1-level reply comment, supporting agent-drafted comments (`DRAFT`).
-//   Format: organizations/{organization}/diffs/{diff}/comments/{comment}
-// - [Review][malonaz.diff.v1.Review]: an immutable numbered review verdict on a
-//   specific revision.
-//   Format: organizations/{organization}/diffs/{diff}/reviews/{review}
 // - [Check][malonaz.diff.v1.Check]: a provider-agnostic CI check status on a
 //   revision, keyed by a stable slug so re-runs update in place.
 //   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}
@@ -55,18 +45,6 @@ service DiffService {
   };
   option (malonaz.codegen.nats.v1.stream) = {
     name: "malonaz.diff.v1.revision"
-    max_age: {seconds: 2592000}
-    retention: RETENTION_POLICY_LIMITS
-    storage: STORAGE_TYPE_FILE
-  };
-  option (malonaz.codegen.nats.v1.stream) = {
-    name: "malonaz.diff.v1.comment"
-    max_age: {seconds: 2592000}
-    retention: RETENTION_POLICY_LIMITS
-    storage: STORAGE_TYPE_FILE
-  };
-  option (malonaz.codegen.nats.v1.stream) = {
-    name: "malonaz.diff.v1.review"
     max_age: {seconds: 2592000}
     retention: RETENTION_POLICY_LIMITS
     storage: STORAGE_TYPE_FILE
@@ -144,8 +122,8 @@ service DiffService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
   }
 
-  // Deletes a diff with its revisions, patches, and checks. Refuses when comments
-  // or reviews exist unless `force` is set.
+  // Deletes a diff. Refuses when revisions exist unless `force` is set, which
+  // cascades revisions, patches, and checks.
   //
   // See: https://google.aip.dev/135 (Standard methods: Delete).
   rpc DeleteDiff(DeleteDiffRequest) returns (google.protobuf.Empty) {
@@ -205,127 +183,6 @@ service DiffService {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch"};
     option (google.api.method_signature) = "name";
-  }
-
-  // ===== Comment Management =====
-
-  // Creates a comment on a diff.
-  //
-  // See: https://google.aip.dev/133 (Standard methods: Create).
-  rpc CreateComment(CreateCommentRequest) returns (malonaz.diff.v1.Comment) {
-    option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/diffs/*}/comments"
-      body: "comment"
-    };
-    option (google.api.method_signature) = "parent,comment";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Creates comments atomically in one transaction.
-  //
-  // See: https://google.aip.dev/233 (Batch methods: Create).
-  rpc BatchCreateComments(BatchCreateCommentsRequest) returns (BatchCreateCommentsResponse) {
-    option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/diffs/*}/comments:batchCreate"
-      body: "*"
-    };
-    option (google.api.method_signature) = "parent,requests";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Gets a comment.
-  //
-  // See: https://google.aip.dev/131 (Standard methods: Get).
-  rpc GetComment(GetCommentRequest) returns (malonaz.diff.v1.Comment) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/comments/*}"};
-    option (google.api.method_signature) = "name";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Gets comments by name, all or none.
-  //
-  // See: https://google.aip.dev/231 (Batch methods: Get).
-  rpc BatchGetComments(BatchGetCommentsRequest) returns (BatchGetCommentsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/comments:batchGet"};
-    option (google.api.method_signature) = "parent,names";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Lists a diff's comments, or every diff's with `organizations/{organization}/diffs/-`.
-  //
-  // See: https://google.aip.dev/132 (Standard methods: List).
-  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/comments"};
-    option (google.api.method_signature) = "parent";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Updates a comment's body, state, labels, or annotations.
-  //
-  // See: https://google.aip.dev/134 (Standard methods: Update).
-  rpc UpdateComment(UpdateCommentRequest) returns (malonaz.diff.v1.Comment) {
-    option (google.api.http) = {
-      patch: "/v1/{comment.name=organizations/*/diffs/*/comments/*}"
-      body: "comment"
-    };
-    option (google.api.method_signature) = "comment,update_mask";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // Deletes a comment. Deleting a root comment with replies fails unless `force` is set.
-  //
-  // See: https://google.aip.dev/135 (Standard methods: Delete).
-  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty) {
-    option (google.api.http) = {delete: "/v1/{name=organizations/*/diffs/*/comments/*}"};
-    option (google.api.method_signature) = "name";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Comment";
-  }
-
-  // ===== Review Management =====
-
-  // Submits a numbered review verdict on a diff revision.
-  //
-  // See: https://google.aip.dev/133 (Standard methods: Create).
-  rpc CreateReview(CreateReviewRequest) returns (malonaz.diff.v1.Review) {
-    option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/diffs/*}/reviews"
-      body: "review"
-    };
-    option (google.api.method_signature) = "parent,review";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
-  }
-
-  // Gets a review.
-  //
-  // See: https://google.aip.dev/131 (Standard methods: Get).
-  rpc GetReview(GetReviewRequest) returns (malonaz.diff.v1.Review) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/reviews/*}"};
-    option (google.api.method_signature) = "name";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
-  }
-
-  // Gets reviews by name, all or none.
-  //
-  // See: https://google.aip.dev/231 (Batch methods: Get).
-  rpc BatchGetReviews(BatchGetReviewsRequest) returns (BatchGetReviewsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/reviews:batchGet"};
-    option (google.api.method_signature) = "parent,names";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
-  }
-
-  // Lists a diff's reviews, or every diff's with `organizations/{organization}/diffs/-`.
-  //
-  // See: https://google.aip.dev/132 (Standard methods: List).
-  rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/reviews"};
-    option (google.api.method_signature) = "parent";
-    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Review";
   }
 
   // ===== Check Management =====

@@ -40,12 +40,6 @@ type Diff struct {
 	Additions            *int32     `db:"additions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"additions"`
 	Deletions            *int32     `db:"deletions" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"deletions"`
 	RevisionCount        *int64     `db:"revision_count" external:"true" join_schema:"diff" join_table:"revision_count" join_column:"value"`
-	LatestReview         *string    `db:"latest_review" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"name"`
-	LatestVerdict        *int16     `db:"latest_verdict" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"verdict"`
-	LatestReviewRevision *string    `db:"latest_review_revision" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"revision"`
-	OpenCommentCount     *int64     `db:"open_comment_count" external:"true" join_schema:"diff" join_table:"open_comment_count" join_column:"value"`
-	DraftCommentCount    *int64     `db:"draft_comment_count" external:"true" join_schema:"diff" join_table:"draft_comment_count" join_column:"value"`
-	CommentCount         *int64     `db:"comment_count" external:"true" join_schema:"diff" join_table:"comment_count" join_column:"value"`
 	ExternalUrl          string     `db:"external_url" schema:"diff" table:"diff"`
 	LatestRevisionTime   *time.Time `db:"latest_revision_time" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"create_time"`
 }
@@ -106,31 +100,6 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 	if m.RevisionCount != 0 {
 		RevisionCount = &m.RevisionCount
 	}
-	var LatestReview *string
-	if m.LatestReview != "" {
-		LatestReview = &m.LatestReview
-	}
-	var LatestVerdict *int16
-	if m.LatestVerdict != 0 {
-		LatestVerdictInt := int16(m.LatestVerdict)
-		LatestVerdict = &LatestVerdictInt
-	}
-	var LatestReviewRevision *string
-	if m.LatestReviewRevision != "" {
-		LatestReviewRevision = &m.LatestReviewRevision
-	}
-	var OpenCommentCount *int64
-	if m.OpenCommentCount != 0 {
-		OpenCommentCount = &m.OpenCommentCount
-	}
-	var DraftCommentCount *int64
-	if m.DraftCommentCount != 0 {
-		DraftCommentCount = &m.DraftCommentCount
-	}
-	var CommentCount *int64
-	if m.CommentCount != 0 {
-		CommentCount = &m.CommentCount
-	}
 	var LatestRevisionTime *time.Time
 	if m.LatestRevisionTime != nil {
 		if err := m.LatestRevisionTime.CheckValid(); err != nil {
@@ -160,12 +129,6 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 		Additions:            Additions,
 		Deletions:            Deletions,
 		RevisionCount:        RevisionCount,
-		LatestReview:         LatestReview,
-		LatestVerdict:        LatestVerdict,
-		LatestReviewRevision: LatestReviewRevision,
-		OpenCommentCount:     OpenCommentCount,
-		DraftCommentCount:    DraftCommentCount,
-		CommentCount:         CommentCount,
 		ExternalUrl:          m.ExternalUrl,
 		LatestRevisionTime:   LatestRevisionTime,
 	}, nil
@@ -220,30 +183,6 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 	if m.RevisionCount != nil {
 		RevisionCount = *m.RevisionCount
 	}
-	var LatestReview string
-	if m.LatestReview != nil {
-		LatestReview = *m.LatestReview
-	}
-	var LatestVerdict int16
-	if m.LatestVerdict != nil {
-		LatestVerdict = *m.LatestVerdict
-	}
-	var LatestReviewRevision string
-	if m.LatestReviewRevision != nil {
-		LatestReviewRevision = *m.LatestReviewRevision
-	}
-	var OpenCommentCount int64
-	if m.OpenCommentCount != nil {
-		OpenCommentCount = *m.OpenCommentCount
-	}
-	var DraftCommentCount int64
-	if m.DraftCommentCount != nil {
-		DraftCommentCount = *m.DraftCommentCount
-	}
-	var CommentCount int64
-	if m.CommentCount != nil {
-		CommentCount = *m.CommentCount
-	}
 	var LatestRevisionTime *timestamppb.Timestamp
 	if m.LatestRevisionTime != nil {
 		LatestRevisionTime = timestamppb.New(*m.LatestRevisionTime)
@@ -275,12 +214,6 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 		Additions:            Additions,
 		Deletions:            Deletions,
 		RevisionCount:        RevisionCount,
-		LatestReview:         LatestReview,
-		LatestVerdict:        v1.ReviewVerdict(LatestVerdict),
-		LatestReviewRevision: LatestReviewRevision,
-		OpenCommentCount:     OpenCommentCount,
-		DraftCommentCount:    DraftCommentCount,
-		CommentCount:         CommentCount,
 		ExternalUrl:          m.ExternalUrl,
 		LatestRevisionTime:   LatestRevisionTime,
 	}, nil

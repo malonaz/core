@@ -87,8 +87,5 @@ message Component {
 
     // A calendar/clock input.
     DateTimePicker date_time_picker = 16;
-
-    // An interactive code review gate on a pushed diff or revision.
-    DiffReview diff_review = 19;
   }
 }

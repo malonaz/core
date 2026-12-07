@@ -9,7 +9,6 @@ import "google/protobuf/timestamp.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
 import "malonaz/codegen/nats/v1/nats.proto";
-import "malonaz/diff/v1/review.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/v1";
 option (google.api.resource_definition) = {
@@ -19,10 +18,9 @@ option (google.api.resource_definition) = {
   plural: "organizations"
 };
 
-// A Diff is a reviewable code change tracked across numbered pushed
-// [Revision][malonaz.diff.v1.Revision]s, with inline
-// [Comment][malonaz.diff.v1.Comment]s and [Review][malonaz.diff.v1.Review]
-// verdicts.
+// A Diff is a code change tracked across numbered pushed
+// [Revision][malonaz.diff.v1.Revision]s with per-revision CI
+// [Check][malonaz.diff.v1.Check]s.
 message Diff {
   option (google.api.resource) = {
     type: "diff.malonaz.com/Diff"
@@ -224,97 +222,8 @@ message Diff {
     }
   ];
 
-  // Latest submitted review verdict.
-  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
-  string latest_review = 20 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (google.api.resource_reference).type = "diff.malonaz.com/Review",
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Review"
-        field: "name"
-        query: {order_by: "create_time desc"}
-      }
-    }
-  ];
-
-  // Verdict of `latest_review`.
-  ReviewVerdict latest_verdict = 21 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (buf.validate.field).enum.defined_only = true,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Review"
-        reference: "latest_review"
-        field: "verdict"
-      }
-    }
-  ];
-
-  // The revision `latest_review` evaluated; compare against `latest_revision` to detect stale verdicts.
-  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-  string latest_review_revision = 22 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (google.api.resource_reference).type = "diff.malonaz.com/Revision",
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Review"
-        reference: "latest_review"
-        field: "revision"
-      }
-    }
-  ];
-
-  // Number of unresolved root comment threads.
-  int64 open_comment_count = 23 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Comment"
-        field: "name"
-        aggregate: {
-          function: FUNCTION_COUNT
-          filter: "state = COMMENT_STATE_OPEN AND parent_comment = \"\""
-        }
-      }
-    }
-  ];
-
-  // Number of pending drafted comments awaiting accept, edit, or deletion.
-  int64 draft_comment_count = 24 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Comment"
-        field: "name"
-        aggregate: {
-          function: FUNCTION_COUNT
-          filter: "state = COMMENT_STATE_DRAFT"
-        }
-      }
-    }
-  ];
-
-  // Total number of comments on this diff.
-  int64 comment_count = 25 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (malonaz.codegen.model.v1.field_opts) = {
-      nullable: true
-      join: {
-        resource_type: "diff.malonaz.com/Comment"
-        field: "name"
-        aggregate: {function: FUNCTION_COUNT}
-      }
-    }
-  ];
-
   // External URL linked to this diff, e.g. a GitHub pull request URL.
-  string external_url = 26 [
+  string external_url = 20 [
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string = {
       uri: true
@@ -323,7 +232,7 @@ message Diff {
   ];
 
   // When `latest_revision` was pushed.
-  google.protobuf.Timestamp latest_revision_time = 27 [
+  google.protobuf.Timestamp latest_revision_time = 21 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -341,7 +250,7 @@ enum DiffState {
   // Used to detect an unset field.
   DIFF_STATE_UNSPECIFIED = 0;
 
-  // Active and accepting revisions, comments, and reviews.
+  // Active and accepting revisions and checks.
   DIFF_STATE_OPEN = 1;
 
   // Finished (merged or abandoned). Can be reopened via UpdateDiff.
