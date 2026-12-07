@@ -403,5 +403,32 @@ message WakeAgentRequest {
     // A sub-agent of the agent, launched with its task as its first message:
     // each run starts from a fresh context, and its report wakes the agent.
     CreateAgentsToolArguments.SubAgent sub_agent = 3;
+
+    // A backgrounded long-running tool call's operation to wait on: once done,
+    // its outcome is queued on the agent as a message.
+    OperationWake operation = 4;
+  }
+
+  // A backgrounded operation watched by WakeAgent until it is done.
+  message OperationWake {
+    // The operation to wait on.
+    string operation = 1 [(buf.validate.field).required = true];
+
+    // Full protobuf name of the service that started the operation.
+    string service = 2 [(buf.validate.field).required = true];
+
+    // Name of the method on `service` that started the operation.
+    string method = 3 [(buf.validate.field).required = true];
+
+    // The tool call's title, shown in the wake message.
+    string title = 4;
+
+    // Response read mask paths from the original tool call, applied to the
+    // unpacked response once the operation is done.
+    repeated string response_read_mask = 5;
+
+    // Zero on the first watch job; incremented on each follow-up job when
+    // WaitOperation returns before the operation finishes.
+    uint32 round = 6;
   }
 }

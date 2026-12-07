@@ -331,7 +331,7 @@ service AgentService {
   // See: https://google.aip.dev/136 (Custom methods).
   rpc WakeAgent(WakeAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
     option (malonaz.codegen.scheduler.v1.method).policy = {
-      attempt_timeout: {seconds: 30}
+      attempt_timeout: {seconds: 330}
       max_attempts: 5
     };
   }

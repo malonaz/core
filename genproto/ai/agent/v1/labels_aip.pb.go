@@ -8,9 +8,10 @@ type LabelAgent struct {
 }
 
 type LabelWake struct {
-	GetKey   func() string
-	Self     string
-	SubAgent string
+	GetKey    func() string
+	Self      string
+	SubAgent  string
+	Operation string
 }
 
 type LabelPurpose struct {
@@ -34,8 +35,9 @@ var Labels = LabelSet{
 		GetKey: func() string {
 			return "agent.ai.malonaz.com/wake"
 		},
-		Self:     "self",
-		SubAgent: "sub-agent",
+		Self:      "self",
+		SubAgent:  "sub-agent",
+		Operation: "operation",
 	},
 	Purpose: LabelPurpose{
 		GetKey: func() string {

@@ -30,7 +30,7 @@ var File_malonaz_ai_agent_agent_service_v1_agent_service_proto protoreflect.File
 
 const file_malonaz_ai_agent_agent_service_v1_agent_service_proto_rawDesc = "" +
 	"\n" +
-	"5malonaz/ai/agent/agent_service/v1/agent_service.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a-malonaz/ai/agent/agent_service/v1/agent.proto\x1a2malonaz/ai/agent/agent_service/v1/definition.proto\x1a3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x1a,malonaz/ai/agent/agent_service/v1/tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a\x1emalonaz/ai/agent/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto2\x8c,\n" +
+	"5malonaz/ai/agent/agent_service/v1/agent_service.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a-malonaz/ai/agent/agent_service/v1/agent.proto\x1a2malonaz/ai/agent/agent_service/v1/definition.proto\x1a3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x1a,malonaz/ai/agent/agent_service/v1/tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a\x1emalonaz/ai/agent/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto2\x8d,\n" +
 	"\fAgentService\x12\xe6\x01\n" +
 	"\x10CreateDefinition\x12:.malonaz.ai.agent.agent_service.v1.CreateDefinitionRequest\x1a\x1f.malonaz.ai.agent.v1.Definition\"u\xdaA\x11parent,definition´-!\n" +
 	"\x1fagent.ai.malonaz.com/Definition\x82\xd3\xe4\x93\x026:\n" +
@@ -70,10 +70,10 @@ const file_malonaz_ai_agent_agent_service_v1_agent_service_proto_rawDesc = "" +
 	"\vStreamAgent\x125.malonaz.ai.agent.agent_service.v1.StreamAgentRequest\x1a6.malonaz.ai.agent.agent_service.v1.StreamAgentResponse\"D\xdaA\x04name\x82\xd3\xe4\x93\x024\x122/v1/{name=organizations/*/users/*/agents/*}:stream\x90\x02\x010\x01\x12\xc4\x01\n" +
 	"\x0fApproveToolCall\x129.malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"Z\xdaA\x11name,tool_call_id\x82\xd3\xe4\x93\x02@:\x01*\";/v1/{name=organizations/*/users/*/agents/*}:approveToolCall\x12\xcb\x01\n" +
 	"\x0fResolveToolCall\x129.malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"a\xdaA\x18name,tool_call_id,result\x82\xd3\xe4\x93\x02@:\x01*\";/v1/{name=organizations/*/users/*/agents/*}:resolveToolCall\x12\xb1\x01\n" +
-	"\fMessageAgent\x126.malonaz.ai.agent.agent_service.v1.MessageAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"M\xdaA\fname,message\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{name=organizations/*/users/*/agents/*}:message\x12j\n" +
-	"\tWakeAgent\x123.malonaz.ai.agent.agent_service.v1.WakeAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"\f\xc2\xcf$\b\n" +
-	"\x06\n" +
-	"\x02\b\x1e\x10\x05\x12\xf9\x01\n" +
+	"\fMessageAgent\x126.malonaz.ai.agent.agent_service.v1.MessageAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"M\xdaA\fname,message\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{name=organizations/*/users/*/agents/*}:message\x12k\n" +
+	"\tWakeAgent\x123.malonaz.ai.agent.agent_service.v1.WakeAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"\r\xc2\xcf$\t\n" +
+	"\a\n" +
+	"\x03\b\xca\x02\x10\x05\x12\xf9\x01\n" +
 	"\rGetSpendLimit\x127.malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest\x1a\x1f.malonaz.ai.agent.v1.SpendLimit\"\x8d\x01\xdaA\x04name´-!\n" +
 	"\x1fagent.ai.malonaz.com/SpendLimit\x82\xd3\xe4\x93\x02XZ/\x12-/v1/{name=organizations/*/users/*/spendLimit}\x12%/v1/{name=organizations/*/spendLimit}\x90\x02\x01\x12\xc2\x02\n" +
 	"\x10UpdateSpendLimit\x12:.malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest\x1a\x1f.malonaz.ai.agent.v1.SpendLimit\"\xd0\x01\xdaA\x17spend_limit,update_mask´-!\n" +

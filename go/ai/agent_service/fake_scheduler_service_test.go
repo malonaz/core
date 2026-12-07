@@ -327,7 +327,7 @@ func matchesJobFilter(parent string, job *schedulerpb.Job, filter string) bool {
 	case pendingRunFilter(agentRn):
 		return pending
 	case pendingOneOffFilter(agentRn):
-		return pending && job.Schedule == ""
+		return pending && job.Schedule == "" && job.Labels[agentpb.Labels.Wake.GetKey()] != agentpb.Labels.Wake.Operation
 	}
 	return false
 }

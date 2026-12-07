@@ -64,6 +64,8 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 			return nil, err
 		}
 		return s.launchSubAgent(ctx, agent, subAgent, wake.SubAgent.GetTask(), requestID("agent"), requestID("task"))
+	case *agentservicepb.WakeAgentRequest_Operation:
+		return s.wakeOperation(ctx, request, wake.Operation, requestID)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "wake is required").Err()
 	}
@@ -101,9 +103,9 @@ func pendingRunFilter(agentRn *agentpb.AgentRn) string {
 	return agentScheduleFilter(agentRn) + " AND state = JOB_STATE_PENDING"
 }
 
-// pendingOneOffFilter selects an agent's pending one-off runs.
+// pendingOneOffFilter selects an agent's pending one-off schedule runs, excluding background-operation watchers.
 func pendingOneOffFilter(agentRn *agentpb.AgentRn) string {
-	return pendingRunFilter(agentRn) + " AND NOT schedule:*"
+	return fmt.Sprintf("%s AND NOT schedule:* AND labels.%q != %q", pendingRunFilter(agentRn), agentpb.Labels.Wake.GetKey(), agentpb.Labels.Wake.Operation)
 }
 
 // cancelSchedules deletes an agent's schedules and cancels its pending runs, one-offs and ticks alike, as the service.

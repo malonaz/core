@@ -1872,6 +1872,7 @@ type WakeAgentRequest struct {
 	//
 	//	*WakeAgentRequest_Message
 	//	*WakeAgentRequest_SubAgent
+	//	*WakeAgentRequest_Operation
 	Wake          isWakeAgentRequest_Wake `protobuf_oneof:"wake"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1934,6 +1935,15 @@ func (x *WakeAgentRequest) GetSubAgent() *CreateAgentsToolArguments_SubAgent {
 	return nil
 }
 
+func (x *WakeAgentRequest) GetOperation() *WakeAgentRequest_OperationWake {
+	if x != nil {
+		if x, ok := x.Wake.(*WakeAgentRequest_Operation); ok {
+			return x.Operation
+		}
+	}
+	return nil
+}
+
 func (x *WakeAgentRequest) SetName(v string) {
 	x.Name = v
 }
@@ -1948,6 +1958,14 @@ func (x *WakeAgentRequest) SetSubAgent(v *CreateAgentsToolArguments_SubAgent) {
 		return
 	}
 	x.Wake = &WakeAgentRequest_SubAgent{v}
+}
+
+func (x *WakeAgentRequest) SetOperation(v *WakeAgentRequest_OperationWake) {
+	if v == nil {
+		x.Wake = nil
+		return
+	}
+	x.Wake = &WakeAgentRequest_Operation{v}
 }
 
 func (x *WakeAgentRequest) HasWake() bool {
@@ -1973,6 +1991,14 @@ func (x *WakeAgentRequest) HasSubAgent() bool {
 	return ok
 }
 
+func (x *WakeAgentRequest) HasOperation() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Wake.(*WakeAgentRequest_Operation)
+	return ok
+}
+
 func (x *WakeAgentRequest) ClearWake() {
 	x.Wake = nil
 }
@@ -1989,9 +2015,16 @@ func (x *WakeAgentRequest) ClearSubAgent() {
 	}
 }
 
+func (x *WakeAgentRequest) ClearOperation() {
+	if _, ok := x.Wake.(*WakeAgentRequest_Operation); ok {
+		x.Wake = nil
+	}
+}
+
 const WakeAgentRequest_Wake_not_set_case case_WakeAgentRequest_Wake = 0
 const WakeAgentRequest_Message_case case_WakeAgentRequest_Wake = 2
 const WakeAgentRequest_SubAgent_case case_WakeAgentRequest_Wake = 3
+const WakeAgentRequest_Operation_case case_WakeAgentRequest_Wake = 4
 
 func (x *WakeAgentRequest) WhichWake() case_WakeAgentRequest_Wake {
 	if x == nil {
@@ -2002,6 +2035,8 @@ func (x *WakeAgentRequest) WhichWake() case_WakeAgentRequest_Wake {
 		return WakeAgentRequest_Message_case
 	case *WakeAgentRequest_SubAgent:
 		return WakeAgentRequest_SubAgent_case
+	case *WakeAgentRequest_Operation:
+		return WakeAgentRequest_Operation_case
 	default:
 		return WakeAgentRequest_Wake_not_set_case
 	}
@@ -2022,6 +2057,9 @@ type WakeAgentRequest_builder struct {
 	// A sub-agent of the agent, launched with its task as its first message:
 	// each run starts from a fresh context, and its report wakes the agent.
 	SubAgent *CreateAgentsToolArguments_SubAgent
+	// A backgrounded long-running tool call's operation to wait on: once done,
+	// its outcome is queued on the agent as a message.
+	Operation *WakeAgentRequest_OperationWake
 	// -- end of Wake
 }
 
@@ -2035,6 +2073,9 @@ func (b0 WakeAgentRequest_builder) Build() *WakeAgentRequest {
 	}
 	if b.SubAgent != nil {
 		x.Wake = &WakeAgentRequest_SubAgent{b.SubAgent}
+	}
+	if b.Operation != nil {
+		x.Wake = &WakeAgentRequest_Operation{b.Operation}
 	}
 	return m0
 }
@@ -2065,9 +2106,17 @@ type WakeAgentRequest_SubAgent struct {
 	SubAgent *CreateAgentsToolArguments_SubAgent `protobuf:"bytes,3,opt,name=sub_agent,json=subAgent,proto3,oneof"`
 }
 
+type WakeAgentRequest_Operation struct {
+	// A backgrounded long-running tool call's operation to wait on: once done,
+	// its outcome is queued on the agent as a message.
+	Operation *WakeAgentRequest_OperationWake `protobuf:"bytes,4,opt,name=operation,proto3,oneof"`
+}
+
 func (*WakeAgentRequest_Message) isWakeAgentRequest_Wake() {}
 
 func (*WakeAgentRequest_SubAgent) isWakeAgentRequest_Wake() {}
+
+func (*WakeAgentRequest_Operation) isWakeAgentRequest_Wake() {}
 
 // ToolCall announces a tool call.
 type StreamAgentResponse_ToolCall struct {
@@ -2281,6 +2330,150 @@ func (b0 StreamAgentResponse_GenerationReset_builder) Build() *StreamAgentRespon
 	return m0
 }
 
+// A backgrounded operation watched by WakeAgent until it is done.
+type WakeAgentRequest_OperationWake struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The operation to wait on.
+	Operation string `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
+	// Full protobuf name of the service that started the operation.
+	Service string `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
+	// Name of the method on `service` that started the operation.
+	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
+	// The tool call's title, shown in the wake message.
+	Title string `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	// Response read mask paths from the original tool call, applied to the
+	// unpacked response once the operation is done.
+	ResponseReadMask []string `protobuf:"bytes,5,rep,name=response_read_mask,json=responseReadMask,proto3" json:"response_read_mask,omitempty"`
+	// Zero on the first watch job; incremented on each follow-up job when
+	// WaitOperation returns before the operation finishes.
+	Round         uint32 `protobuf:"varint,6,opt,name=round,proto3" json:"round,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WakeAgentRequest_OperationWake) Reset() {
+	*x = WakeAgentRequest_OperationWake{}
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WakeAgentRequest_OperationWake) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WakeAgentRequest_OperationWake) ProtoMessage() {}
+
+func (x *WakeAgentRequest_OperationWake) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *WakeAgentRequest_OperationWake) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *WakeAgentRequest_OperationWake) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *WakeAgentRequest_OperationWake) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *WakeAgentRequest_OperationWake) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *WakeAgentRequest_OperationWake) GetResponseReadMask() []string {
+	if x != nil {
+		return x.ResponseReadMask
+	}
+	return nil
+}
+
+func (x *WakeAgentRequest_OperationWake) GetRound() uint32 {
+	if x != nil {
+		return x.Round
+	}
+	return 0
+}
+
+func (x *WakeAgentRequest_OperationWake) SetOperation(v string) {
+	x.Operation = v
+}
+
+func (x *WakeAgentRequest_OperationWake) SetService(v string) {
+	x.Service = v
+}
+
+func (x *WakeAgentRequest_OperationWake) SetMethod(v string) {
+	x.Method = v
+}
+
+func (x *WakeAgentRequest_OperationWake) SetTitle(v string) {
+	x.Title = v
+}
+
+func (x *WakeAgentRequest_OperationWake) SetResponseReadMask(v []string) {
+	x.ResponseReadMask = v
+}
+
+func (x *WakeAgentRequest_OperationWake) SetRound(v uint32) {
+	x.Round = v
+}
+
+type WakeAgentRequest_OperationWake_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The operation to wait on.
+	Operation string
+	// Full protobuf name of the service that started the operation.
+	Service string
+	// Name of the method on `service` that started the operation.
+	Method string
+	// The tool call's title, shown in the wake message.
+	Title string
+	// Response read mask paths from the original tool call, applied to the
+	// unpacked response once the operation is done.
+	ResponseReadMask []string
+	// Zero on the first watch job; incremented on each follow-up job when
+	// WaitOperation returns before the operation finishes.
+	Round uint32
+}
+
+func (b0 WakeAgentRequest_OperationWake_builder) Build() *WakeAgentRequest_OperationWake {
+	m0 := &WakeAgentRequest_OperationWake{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Operation = b.Operation
+	x.Service = b.Service
+	x.Method = b.Method
+	x.Title = b.Title
+	x.ResponseReadMask = b.ResponseReadMask
+	x.Round = b.Round
+	return m0
+}
+
 var File_malonaz_ai_agent_agent_service_v1_agent_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
@@ -2389,15 +2582,23 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12+\n" +
 	"\ftool_call_id\x18\x02 \x01(\tB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\n" +
 	"toolCallId\x12<\n" +
-	"\x06result\x18\x03 \x01(\v2\x19.malonaz.ai.v1.ToolResultB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x06result\"\xea\x01\n" +
+	"\x06result\x18\x03 \x01(\v2\x19.malonaz.ai.v1.ToolResultB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x06result\"\xa1\x04\n" +
 	"\x10WakeAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\amessage\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\amessage\x12d\n" +
-	"\tsub_agent\x18\x03 \x01(\v2E.malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgentH\x00R\bsubAgentB\r\n" +
+	"\tsub_agent\x18\x03 \x01(\v2E.malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgentH\x00R\bsubAgent\x12a\n" +
+	"\toperation\x18\x04 \x01(\v2A.malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWakeH\x00R\toperation\x1a\xd1\x01\n" +
+	"\rOperationWake\x12$\n" +
+	"\toperation\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\toperation\x12 \n" +
+	"\aservice\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\aservice\x12\x1e\n" +
+	"\x06method\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06method\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12,\n" +
+	"\x12response_read_mask\x18\x05 \x03(\tR\x10responseReadMask\x12\x14\n" +
+	"\x05round\x18\x06 \x01(\rR\x05roundB\r\n" +
 	"\x04wake\x12\x05\xbaH\x02\b\x01B<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
 
-var file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_goTypes = []any{
 	(*CreateAgentRequest)(nil),                  // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest
 	(*GetAgentRequest)(nil),                     // 1: malonaz.ai.agent.agent_service.v1.GetAgentRequest
@@ -2418,35 +2619,37 @@ var file_malonaz_ai_agent_agent_service_v1_agent_proto_goTypes = []any{
 	(*StreamAgentResponse_ToolCall)(nil),        // 16: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
 	(*StreamAgentResponse_ToolCallEnded)(nil),   // 17: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
 	(*StreamAgentResponse_GenerationReset)(nil), // 18: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
-	(*v1.Agent)(nil),                            // 19: malonaz.ai.agent.v1.Agent
-	(*fieldmaskpb.FieldMask)(nil),               // 20: google.protobuf.FieldMask
-	(*v11.SearchSnippet)(nil),                   // 21: malonaz.aip.v1.SearchSnippet
-	(*v12.Block)(nil),                           // 22: malonaz.ai.v1.Block
-	(*v12.Message)(nil),                         // 23: malonaz.ai.v1.Message
-	(*v12.ToolResult)(nil),                      // 24: malonaz.ai.v1.ToolResult
-	(*CreateAgentsToolArguments_SubAgent)(nil),  // 25: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	(*WakeAgentRequest_OperationWake)(nil),      // 19: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWake
+	(*v1.Agent)(nil),                            // 20: malonaz.ai.agent.v1.Agent
+	(*fieldmaskpb.FieldMask)(nil),               // 21: google.protobuf.FieldMask
+	(*v11.SearchSnippet)(nil),                   // 22: malonaz.aip.v1.SearchSnippet
+	(*v12.Block)(nil),                           // 23: malonaz.ai.v1.Block
+	(*v12.Message)(nil),                         // 24: malonaz.ai.v1.Message
+	(*v12.ToolResult)(nil),                      // 25: malonaz.ai.v1.ToolResult
+	(*CreateAgentsToolArguments_SubAgent)(nil),  // 26: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
 }
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
-	19, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	19, // 1: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	20, // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
-	19, // 3: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	19, // 4: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	21, // 5: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	19, // 6: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
+	20, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	20, // 1: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	21, // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	20, // 3: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	20, // 4: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	22, // 5: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	20, // 6: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
 	16, // 7: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
 	17, // 8: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call_ended:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
-	22, // 9: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
-	23, // 10: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
+	23, // 9: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
+	24, // 10: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
 	18, // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.generation_reset:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
-	23, // 12: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
-	24, // 13: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
-	25, // 14: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	24, // 12: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
+	25, // 13: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
+	26, // 14: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	19, // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.operation:type_name -> malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWake
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_agent_service_v1_agent_proto_init() }
@@ -2466,6 +2669,7 @@ func file_malonaz_ai_agent_agent_service_v1_agent_proto_init() {
 	file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15].OneofWrappers = []any{
 		(*WakeAgentRequest_Message)(nil),
 		(*WakeAgentRequest_SubAgent)(nil),
+		(*WakeAgentRequest_Operation)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2473,7 +2677,7 @@ func file_malonaz_ai_agent_agent_service_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc), len(file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
