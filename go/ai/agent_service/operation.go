@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
 
@@ -19,11 +18,10 @@ import (
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 	"github.com/malonaz/core/go/pbutil/pbjson"
+	"github.com/malonaz/core/go/pbutil/pbreflection"
 )
 
 const (
-	// operationFullName is the response type of a long-running method (AIP-151).
-	operationFullName = protoreflect.FullName("google.longrunning.Operation")
 	// operationWaitTimeout is how long one WaitOperation waits: the scheduler caps it there anyway.
 	operationWaitTimeout = 5 * time.Minute
 	// operationWaitGrace lets a wait's deadline outlast its timeout, so the target answers first.
@@ -32,16 +30,11 @@ const (
 	operationCancelTimeout = 10 * time.Second
 )
 
-// longRunning reports whether a method is long-running: it returns an operation.
-func longRunning(method protoreflect.MethodDescriptor) bool {
-	return method.Output().FullName() == operationFullName
-}
-
 // operationReadMask returns the read mask of a long-running call, checked before the call runs, or nil when the
 // method is not long-running or the mask masks nothing. The target never sees it: it would prune the operation, its
 // name included, so the operation's response is pruned once done instead.
 func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolCall) (*pbfieldmask.FieldMask, error) {
-	if !longRunning(methodTool.method) {
+	if !pbreflection.LongRunning(methodTool.method) {
 		return nil, nil
 	}
 	readMaskProto, ok := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap())
@@ -122,7 +115,7 @@ func (b *toolbox) awaitOperation(ctx context.Context, methodTool *methodTool, op
 // method whose request id, derived from the call, returns the operation the call started.
 func (b *toolbox) reattachable(toolCall *aipb.ToolCall) bool {
 	methodTool, ok := b.toolNameToMethodTool[toolCall.GetName()]
-	return ok && longRunning(methodTool.method) && requestIDField(methodTool.method) != nil
+	return ok && pbreflection.LongRunning(methodTool.method) && requestIDField(methodTool.method) != nil
 }
 
 // waitOperation waits once on an operation, within a deadline of its own: no longer than the wait's timeout.

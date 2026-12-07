@@ -26,6 +26,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -35,6 +36,10 @@ const (
 	// and as a tool.
 	importBooksGrant = "toolSets/" + libraryService + "/tools/ImportBooks"
 	importBooksTool  = "LibraryService_ImportBooks"
+	// operationsService is the Operations of the fake long-running target, and waitOperationTool its WaitOperation as
+	// a tool.
+	operationsService = "google.longrunning.Operations"
+	waitOperationTool = "Operations_WaitOperation"
 	// The methods the fake long-running target records.
 	importBooksMethod     = "ImportBooks"
 	waitOperationMethod   = "WaitOperation"
@@ -71,8 +76,8 @@ type fakeLongRunningTarget struct {
 	blocked chan struct{}
 }
 
-// newTestLongRunningTarget serves a fake long-running target with reflection on its own unix socket and returns its
-// endpoint.
+// newTestLongRunningTarget serves a fake long-running target with reflection, behind the field mask middleware, on its
+// own unix socket and returns its endpoint.
 func newTestLongRunningTarget(t *testing.T) (*fakeLongRunningTarget, string) {
 	t.Helper()
 	socketDirectory, err := os.MkdirTemp("", "operation")
@@ -81,7 +86,7 @@ func newTestLongRunningTarget(t *testing.T) (*fakeLongRunningTarget, string) {
 	listener, err := net.Listen("unix", socketPath)
 	require.NoError(t, err)
 	target := &fakeLongRunningTarget{operationToImport: map[string]*fakeImport{}, blocked: make(chan struct{})}
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(testInterceptor.Unary()), grpc.ChainStreamInterceptor(testInterceptor.Stream()))
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(testInterceptor.Unary(), middleware.UnaryServerFieldMask()), grpc.ChainStreamInterceptor(testInterceptor.Stream()))
 	librarypb.RegisterLibraryServiceServer(server, target)
 	longrunningpb.RegisterOperationsServer(server, target)
 	reflection.Register(server)
@@ -168,13 +173,13 @@ func (f *fakeLongRunningTarget) CancelOperation(ctx context.Context, request *lo
 	return &emptypb.Empty{}, nil
 }
 
-// newLongRunningTestReplica returns a replica routing the library service to a fake long-running target, and an agent
-// granted ImportBooks.
+// newLongRunningTestReplica returns a replica routing the library service and its operations to a fake long-running
+// target, and an agent granted ImportBooks.
 func newLongRunningTestReplica(t *testing.T) (*testReplica, *fakeLongRunningTarget, *agentpb.Agent) {
 	t.Helper()
 	target, endpoint := newTestLongRunningTarget(t)
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
-		opts.ToolTargets = map[string]string{libraryService: endpoint}
+		opts.ToolTargets = map[string]string{libraryService: endpoint, operationsService: endpoint}
 	})
 	return service, target, createTestAgent(t, service, importBooksGrant)
 }
@@ -338,14 +343,18 @@ func backgroundImportCall(id string, titles ...string) *aipb.ToolCall {
 
 func TestOperation_OnlyLongRunningMethodsRunInBackground(t *testing.T) {
 	service, _, agent := newLongRunningTestReplica(t)
-	setAgent := createTestAgent(t, service, "toolSets/"+libraryService)
+	setAgent := createTestAgent(t, service, "toolSets/"+libraryService, "toolSets/"+operationsService)
 	toolbox, err := service.newToolbox(context.Background(), agent)
 	require.NoError(t, err)
 	setToolbox, err := service.newToolbox(context.Background(), setAgent)
 	require.NoError(t, err)
 
-	// A lone tool's schema, and a set's: whether a method's own configuration or the set's built it.
-	tools := slices.Concat(toolbox.tools, setToolbox.toolSets[0].GetTools())
+	// A lone tool's schema, and a set's: whether a method's own configuration or the set's built it. The Operations'
+	// methods return an operation but are not long-running.
+	tools := slices.Clone(toolbox.tools)
+	for _, toolSet := range setToolbox.toolSets {
+		tools = append(tools, toolSet.GetTools()...)
+	}
 	var backgroundable []string
 	for _, tool := range tools {
 		if runInBackground, ok := tool.GetJsonSchema().GetProperties()["run_in_background"]; ok {
@@ -357,6 +366,34 @@ func TestOperation_OnlyLongRunningMethodsRunInBackground(t *testing.T) {
 	}
 	expectedBackgroundable := []string{importBooksTool, "LibraryService_ExportShelves", importBooksTool, "LibraryService_ExportBooks"}
 	require.ElementsMatch(t, expectedBackgroundable, backgroundable)
+}
+
+func TestOperation_AnOperationsMethodReturnsTheOperationUnawaited(t *testing.T) {
+	service, target, _ := newLongRunningTestReplica(t)
+	agent := createTestAgent(t, service, importBooksGrant, "toolSets/"+operationsService+"/tools/WaitOperation")
+	operation := importOperation(agent, "call-1")
+	waitCall := newToolCall("call-2", waitOperationTool, map[string]any{
+		"tool_call_title":    "Wait on the import",
+		"name":               operation,
+		"timeout":            "60s",
+		"response_read_mask": "name,done",
+	})
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), toolCallGeneration(waitCall), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	owner := userOf(t, agent)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-2"]
+	require.Nil(t, toolResult.GetError())
+	// The read mask prunes the operation itself, its response included.
+	require.Equal(t, map[string]any{"name": operation, "done": true}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	// One wait, with the call's timeout: never awaited until done.
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: waitOperationMethod, operation: operation, subject: owner, timeout: time.Minute},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
 }
 
 func TestOperation_RunInBackgroundIsStrippedFromTheRequest(t *testing.T) {
