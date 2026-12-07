@@ -432,6 +432,31 @@ message WakeAgentRequest {
     // A sub-agent of the agent, launched with its task as its first message:
     // each run starts from a fresh context, and its report wakes the agent.
     CreateAgentsToolArguments.SubAgent sub_agent = 3;
+
+    // A backgrounded long-running tool call's operation: once its job reaches a
+    // terminal state, WakeAgent fetches the operation and queues its outcome on
+    // the agent as a message.
+    OperationWake operation = 4;
+  }
+
+  // A backgrounded operation whose outcome WakeAgent delivers to the agent once
+  // the operation's job finishes.
+  message OperationWake {
+    // The operation to fetch once its job is terminal.
+    string operation = 1 [(buf.validate.field).required = true];
+
+    // Full protobuf name of the service that started the operation.
+    string service = 2 [(buf.validate.field).required = true];
+
+    // Name of the method on `service` that started the operation.
+    string method = 3 [(buf.validate.field).required = true];
+
+    // The tool call's title, shown in the wake message.
+    string title = 4;
+
+    // Response read mask from the original tool call, applied to the unpacked
+    // response once the operation is done.
+    google.protobuf.FieldMask response_read_mask = 5;
   }
 }
 

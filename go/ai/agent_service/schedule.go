@@ -43,16 +43,19 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	}
 	// A run acts as the service, as turns do.
 	ctx = s.asService(ctx)
-	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
-		return nil, err
-	}
 
 	switch wake := request.Wake.(type) {
 	case *agentservicepb.WakeAgentRequest_Message:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		// Sent by the agent itself, which scheduled it.
 		message := ai.NewUserMessage(ai.NewTextBlock(wake.Message))
 		return s.messageAgent(ctx, request.Name, message, requester{principal: request.Name}, requestID("message"))
 	case *agentservicepb.WakeAgentRequest_SubAgent:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		getAgentRequest := &agentservicepb.GetAgentRequest{Name: request.Name}
 		agent, err := s.GetAgent(ctx, getAgentRequest)
 		if err != nil {
@@ -64,6 +67,8 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 			return nil, err
 		}
 		return s.launchSubAgent(ctx, agent, subAgent, wake.SubAgent.GetTask(), requestID("agent"), requestID("task"))
+	case *agentservicepb.WakeAgentRequest_Operation:
+		return s.wakeOperation(ctx, request, wake.Operation, requestID)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "wake is required").Err()
 	}
@@ -96,14 +101,14 @@ func agentScheduleFilter(agentRn *agentpb.AgentRn) string {
 	return fmt.Sprintf("labels.%q = %q", agentpb.Labels.Agent.GetKey(), agentRn.Agent)
 }
 
-// pendingRunFilter selects an agent's pending runs: its one-offs, and its schedules' ticks, which carry their labels.
+// pendingRunFilter selects an agent's pending or waiting runs: its one-offs, its schedules' ticks, and background-operation wakes.
 func pendingRunFilter(agentRn *agentpb.AgentRn) string {
-	return agentScheduleFilter(agentRn) + " AND state = JOB_STATE_PENDING"
+	return agentScheduleFilter(agentRn) + " AND (state = JOB_STATE_PENDING OR state = JOB_STATE_WAITING)"
 }
 
-// pendingOneOffFilter selects an agent's pending one-off runs.
+// pendingOneOffFilter selects an agent's pending one-off schedule runs, excluding background-operation wakes.
 func pendingOneOffFilter(agentRn *agentpb.AgentRn) string {
-	return pendingRunFilter(agentRn) + " AND NOT schedule:*"
+	return fmt.Sprintf("%s AND state = JOB_STATE_PENDING AND NOT schedule:* AND labels.%q != %q", agentScheduleFilter(agentRn), agentpb.Labels.Wake.GetKey(), agentpb.Labels.Wake.Operation)
 }
 
 // cancelSchedules deletes an agent's schedules and cancels its pending runs, one-offs and ticks alike, as the service.
@@ -290,6 +295,9 @@ func describeWake(payload *anypb.Any) string {
 	}
 	if subAgent := wakeAgentRequest.GetSubAgent(); subAgent != nil {
 		return fmt.Sprintf("launches sub-agent %q with task %q", subAgent.GetTitle(), subAgent.GetTask())
+	}
+	if operation := wakeAgentRequest.GetOperation(); operation != nil {
+		return fmt.Sprintf("wakes on operation %s", operation.GetOperation())
 	}
 	return fmt.Sprintf("wakes you with %q", wakeAgentRequest.GetMessage())
 }

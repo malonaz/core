@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -24,10 +25,12 @@ import (
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/scheduler/longrunning"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -42,6 +45,7 @@ const (
 	waitOperationTool = "Operations_WaitOperation"
 	// The methods the fake long-running target records.
 	importBooksMethod     = "ImportBooks"
+	getOperationMethod    = "GetOperation"
 	waitOperationMethod   = "WaitOperation"
 	cancelOperationMethod = "CancelOperation"
 )
@@ -144,6 +148,25 @@ func (f *fakeLongRunningTarget) ImportBooks(ctx context.Context, request *librar
 		f.operationToImport[name] = &fakeImport{titles: request.GetTitlesSource().GetTitles()}
 	}
 	return f.operation(name)
+}
+
+func (f *fakeLongRunningTarget) GetOperation(ctx context.Context, request *longrunningpb.GetOperationRequest) (*longrunningpb.Operation, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	f.record(ctx, operationCall{method: getOperationMethod, operation: request.GetName()})
+	if _, ok := f.operationToImport[request.GetName()]; !ok {
+		return nil, status.Errorf(codes.NotFound, "operation %s does not exist", request.GetName()).Err()
+	}
+	return f.operation(request.GetName())
+}
+
+// complete marks an import done so GetOperation returns its terminal result.
+func (f *fakeLongRunningTarget) complete(name string) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if fakeImport, ok := f.operationToImport[name]; ok {
+		fakeImport.waits = len(fakeImport.titles)
+	}
 }
 
 func (f *fakeLongRunningTarget) WaitOperation(ctx context.Context, request *longrunningpb.WaitOperationRequest) (*longrunningpb.Operation, error) {
@@ -528,4 +551,102 @@ func TestOperation_AFailedStampLeavesTheCallRunning(t *testing.T) {
 	require.Nil(t, toolResult.GetError())
 	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/dune"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
 	require.Empty(t, stampedOperation(service, agent, "call-1"))
+}
+
+func TestOperation_ABackgroundedOperationWakesTheAgentWhenDone(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	toolCall := backgroundImportCall("call-1", "dune", "emma")
+	toolCall.GetArguments().GetFields()["response_read_mask"] = structpb.NewStringValue("names")
+	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	// One wake job is queued in WAITING depending on the operation's job, hidden from listAgentSchedules.
+	agentRn, err := agentpb.ParseAgentRn(agent.Name)
+	require.NoError(t, err)
+	_, scheduleJobs, err := service.listAgentSchedules(asTestService(t), agentRn)
+	require.NoError(t, err)
+	require.Empty(t, scheduleJobs)
+	jobs := service.scheduler.jobsOf(t, agent.Name)
+	require.Len(t, jobs, 1)
+	operation := importOperation(agent, "call-1")
+	expectedJobName, ok := longrunning.JobName(operation)
+	require.True(t, ok)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, jobs[0].GetState())
+	require.Equal(t, []string{expectedJobName}, jobs[0].GetDependsOn())
+	require.Equal(t, agentpb.Labels.Wake.Operation, jobs[0].GetLabels()[agentpb.Labels.Wake.GetKey()])
+
+	// Once the operation completes and the scheduler unblocks WakeAgent, it calls GetOperation once as the owner and wakes the agent.
+	target.complete(operation)
+	service.aiService.script(agent.Chat, textGeneration("all imported"))
+	_, err = service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
+	require.NoError(t, err)
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	owner := userOf(t, agent)
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: operation, subject: owner},
+		{method: getOperationMethod, operation: operation, subject: owner},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+
+	var wakeText string
+	for _, message := range service.aiService.messages(agent.Chat) {
+		if text := messageText(message); strings.Contains(text, "Background operation") {
+			wakeText = text
+		}
+	}
+	require.Contains(t, wakeText, operation)
+	require.Contains(t, wakeText, "organizations/o/shelves/s/books/dune")
+	require.Contains(t, wakeText, "organizations/o/shelves/s/books/emma")
+}
+
+func TestOperation_AFailedBackgroundedOperationWakesTheAgentWithItsError(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "fail")), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	jobs := service.scheduler.jobsOf(t, agent.Name)
+	require.Len(t, jobs, 1)
+	target.complete(importOperation(agent, "call-1"))
+	service.aiService.script(agent.Chat, textGeneration("noted"))
+	_, err := service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
+	require.NoError(t, err)
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	var wakeText string
+	for _, message := range service.aiService.messages(agent.Chat) {
+		if text := messageText(message); strings.Contains(text, "Background operation") {
+			wakeText = text
+		}
+	}
+	require.Contains(t, wakeText, "failed (FailedPrecondition): the shelf is full")
+}
+
+func TestOperation_ADeletedAgentCancelsBackgroundWake(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	jobs := service.scheduler.jobsOf(t, agent.Name)
+	require.Len(t, jobs, 1)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, jobs[0].GetState())
+
+	deleteAgentRequest := &agentservicepb.DeleteAgentRequest{Name: agent.Name}
+	_, err := service.DeleteAgent(ownerContext(t, agent.Name), deleteAgentRequest)
+	require.NoError(t, err)
+
+	// DeleteAgent cancels the WAITING wake job.
+	requireJobState(t, service, jobs[0].GetName(), schedulerpb.JobState_JOB_STATE_CANCELLED)
+
+	// Running the job after deletion is a no-op and never calls GetOperation.
+	_, err = service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
+	require.NoError(t, err)
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	require.Equal(t, []operationCall{{method: importBooksMethod, operation: operation, subject: owner}}, target.recordedCalls())
 }
