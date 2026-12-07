@@ -142,12 +142,12 @@ func (s *Service) scheduleOperationWake(ctx context.Context, agentName, jobName 
 }
 
 // wakeOperation fetches the completed backgrounded operation as the agent's owner and queues its outcome on the agent.
-func (s *Service) wakeOperation(ctx context.Context, request *agentservicepb.WakeAgentRequest, watch *agentservicepb.WakeAgentRequest_OperationWake, requestID func(string) string) (*agentpb.Agent, error) {
-	getAgentRequest := &agentservicepb.GetAgentRequest{Name: request.GetName()}
+func (s *Service) wakeOperation(ctx context.Context, agentRn *agentpb.AgentRn, agentName string, watch *agentservicepb.WakeAgentRequest_OperationWake, requestID func(string) string) (*agentpb.Agent, error) {
+	getAgentRequest := &agentservicepb.GetAgentRequest{Name: agentName}
 	agent, err := s.GetAgent(ctx, getAgentRequest)
 	if err != nil {
 		if status.HasCode(err, codes.NotFound) {
-			return &agentpb.Agent{Name: request.GetName()}, nil
+			return &agentpb.Agent{Name: agentName}, nil
 		}
 		return nil, err
 	}
@@ -160,15 +160,11 @@ func (s *Service) wakeOperation(ctx context.Context, request *agentservicepb.Wak
 		label = fmt.Sprintf("%s (%s)", watch.GetOperation(), watch.GetTitle())
 	}
 	wakeWithText := func(text string) (*agentpb.Agent, error) {
-		agentRn, err := agentpb.ParseAgentRn(request.GetName())
-		if err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
-		}
 		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
 			return nil, err
 		}
 		message := ai.NewUserMessage(ai.NewTextBlock(text))
-		return s.messageAgent(ctx, request.GetName(), message, requester{principal: request.GetName()}, requestID("operation"))
+		return s.messageAgent(ctx, agentName, message, requester{principal: agentName}, requestID("operation"))
 	}
 
 	serviceDescriptor, schema, err := s.toolRouter.service(ctx, watch.GetService())
@@ -186,7 +182,7 @@ func (s *Service) wakeOperation(ctx context.Context, request *agentservicepb.Wak
 	if err != nil {
 		return nil, err
 	}
-	ownerCtx, err := (&ownerToken{}).asOwner(ctx, s, request.GetName())
+	ownerCtx, err := (&ownerToken{}).asOwner(ctx, s, agentName)
 	if err != nil {
 		return nil, err
 	}

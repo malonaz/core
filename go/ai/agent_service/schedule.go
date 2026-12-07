@@ -68,7 +68,7 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 		}
 		return s.launchSubAgent(ctx, agent, subAgent, wake.SubAgent.GetTask(), requestID("agent"), requestID("task"))
 	case *agentservicepb.WakeAgentRequest_Operation:
-		return s.wakeOperation(ctx, request, wake.Operation, requestID)
+		return s.wakeOperation(ctx, agentRn, request.GetName(), wake.Operation, requestID)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "wake is required").Err()
 	}

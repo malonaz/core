@@ -1,8 +1,7 @@
--- Job dependencies: a job with depends_on starts WAITING (6) with
--- unmet_dependencies > 0 and moves to PENDING (1) once every dependency reaches
--- a terminal state (3, 4, 5).
+-- Job dependencies: a job with depends_on starts WAITING (6) with an edge per
+-- non-terminal dependency in scheduler.job_dependency and moves to PENDING (1)
+-- once every edge is removed on terminal transitions (3, 4, 5).
 ALTER TABLE scheduler.job ADD COLUMN IF NOT EXISTS depends_on TEXT[] NOT NULL DEFAULT '{}';
-ALTER TABLE scheduler.job ADD COLUMN IF NOT EXISTS unmet_dependencies INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS scheduler.job_dependency (
     depends_on_job_id TEXT NOT NULL,
