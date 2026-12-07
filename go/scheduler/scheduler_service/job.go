@@ -63,6 +63,7 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		Payload:      job.GetPayload(),
 		Queue:        queue.GetName(),
 		Method:       scheduler.MethodPath(queue.GetService(), queue.GetMethod()),
+		Pool:         queue.GetPool(),
 		Priority:     job.GetPriority(),
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),

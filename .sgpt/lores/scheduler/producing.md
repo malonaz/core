@@ -161,7 +161,8 @@ Dispatchers of the **same** methods on the same endpoint string (two clusters of
 one binary) need **pools**: `--scheduler-dispatcher.pool` and
 `--scheduler-service.pool` (both default `''`, the default pool). A method gets
 one queue per pool (`UNIQUE (pool, service, method)`, `(pool, request_type)`);
-only queues carry `pool` (filter `ListQueues` on it, jobs by their `queue`). A
+queues and the jobs routed to them carry `pool` (filter `ListQueues` and
+`ListJobs` on it; schedules carry none, read their queue's). A
 dispatcher converges and claims only its pool's queues; a scheduler service
 routes the jobs and schedules it creates, and `RunSchedule`, within its pool, and
 ticks only schedules whose queue is not another pool's. Give a cluster's
