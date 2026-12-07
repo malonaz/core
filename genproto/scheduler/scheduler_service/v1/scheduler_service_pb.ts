@@ -65,8 +65,8 @@ export const file_malonaz_scheduler_scheduler_service_v1_scheduler_service: GenF
  * # Delivery
  *
  * At creation, a job's payload type URL selects its queue among those of the
- * scheduler service's pool. Pools let several dispatchers share a database
- * while serving the same methods: each converges and claims only its pool's
+ * scheduler service's namespace. Namespaces let several dispatchers share a database
+ * while serving the same methods: each converges and claims only its namespace's
  * queues. The dispatcher claims due PENDING jobs, invokes the queue's method
  * on its endpoint with the payload as request body under the queue's attempt
  * timeout, and records the outcome: SUCCEEDED with the response, or PENDING
@@ -238,7 +238,7 @@ export const SchedulerService: GenService<{
   },
   /**
    * Create a job in the queue its payload type selects within the service's
-   * pool (`--scheduler-service.pool`, the default pool unset). Fails with
+   * namespace (`--scheduler-service.namespace`, the default namespace unset). Fails with
    * FAILED_PRECONDITION when no queue accepts the payload type. A job on a
    * PAUSED queue is accepted and waits. When the job carries a `unique_key`
    * that already has a PENDING job, no job is created and that job is returned
@@ -423,7 +423,7 @@ export const SchedulerService: GenService<{
   },
   /**
    * Create a schedule in the queue its payload type selects within the
-   * service's pool, whose instances alone tick it. Fails with INVALID_ARGUMENT when no queue accepts the
+   * service's namespace, whose instances alone tick it. Fails with INVALID_ARGUMENT when no queue accepts the
    * payload type, when `cron` is not a five-field cron expression, or when
    * `time_zone` is not an IANA zone. The schedule starts ENABLED with
    * `next_schedule_time` at the first occurrence after now.
@@ -529,7 +529,7 @@ export const SchedulerService: GenService<{
   /**
    * Run a schedule now, outside its cron: create the job a tick would, under
    * the schedule's parent with its payload, priority and labels and
-   * `schedule` naming it, in the service's pool, due at once and expiring
+   * `schedule` naming it, in the service's namespace, due at once and expiring
    * after the schedule's `run_window` (never when unset). The recurrence is
    * untouched: neither the next tick nor `last_schedule_time`, `last_job` or
    * `missed_tick_count` move. A PAUSED schedule runs too. Nothing keeps the

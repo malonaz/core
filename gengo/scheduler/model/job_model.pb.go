@@ -33,7 +33,7 @@ type Job struct {
 	Payload        []byte     `db:"payload" schema:"scheduler" table:"job"`
 	Queue          string     `db:"queue" schema:"scheduler" table:"job"`
 	Method         string     `db:"method" schema:"scheduler" table:"job"`
-	Pool           string     `db:"pool" schema:"scheduler" table:"job"`
+	Namespace      string     `db:"namespace" schema:"scheduler" table:"job"`
 	Schedule       *string    `db:"schedule" schema:"scheduler" table:"job"`
 	State          int16      `db:"state" schema:"scheduler" table:"job"`
 	Priority       int32      `db:"priority" schema:"scheduler" table:"job"`
@@ -189,7 +189,7 @@ func JobFromPb(m *v1.Job) (*Job, error) {
 		Payload:        PayloadBytes,
 		Queue:          m.Queue,
 		Method:         m.Method,
-		Pool:           m.Pool,
+		Namespace:      m.Namespace,
 		Schedule:       Schedule,
 		State:          int16(m.State),
 		Priority:       m.Priority,
@@ -329,7 +329,7 @@ func (m *Job) ToPb() (*v1.Job, error) {
 		Payload:      Payload,
 		Queue:        m.Queue,
 		Method:       m.Method,
-		Pool:         m.Pool,
+		Namespace:    m.Namespace,
 		Schedule:     Schedule,
 		State:        v1.JobState(m.State),
 		Priority:     m.Priority,

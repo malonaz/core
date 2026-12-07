@@ -21,14 +21,14 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/scheduler/v1/queue.proto.
  */
 export const file_malonaz_scheduler_v1_queue: GenFile = /*@__PURE__*/
-  fileDesc("CiBtYWxvbmF6L3NjaGVkdWxlci92MS9xdWV1ZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEi7wYKBVF1ZXVlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEjwKBXN0YXRlGAUgASgOMiAubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVTdGF0ZUIL4EEDukgFggECEAESTgoHc2VydmljZRgGIAEoCUI9ukg6cjUyM15bYS16QS1aX11bYS16QS1aMC05X10qKFwuW2EtekEtWl9dW2EtekEtWjAtOV9dKikrJMgBARIyCgZtZXRob2QYByABKAlCIrpIH3IaMhheW2EtekEtWl9dW2EtekEtWjAtOV9dKiTIAQESGAoIZW5kcG9pbnQYCCABKAlCBrpIA8gBARI9CgxyZXF1ZXN0X3R5cGUYCSABKAlCJ7pIJHIfMh1edHlwZVwuZ29vZ2xlYXBpc1wuY29tL1teL10rJMgBARI+Cg1yZXNwb25zZV90eXBlGAogASgJQie6SCRyHzIdXnR5cGVcLmdvb2dsZWFwaXNcLmNvbS9bXi9dKyTIAQESRgoGcG9saWN5GAsgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qgy6SAPIAQG66g8CEAESOgoFc3RhdHMYDCABKAsyIC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzQgngQQO66g8CKAESTAoPcG9saWN5X292ZXJyaWRlGA0gASgLMikubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVQb2xpY3lPdmVycmlkZUIIuuoPBBABIAESNAoEcG9vbBgOIAEoCUIm4EEFukggch4YPzIaXihbYS16MC05XSgtP1thLXowLTldKSopPyQ6dupBPAobc2NoZWR1bGVyLm1hbG9uYXouY29tL1F1ZXVlEg5xdWV1ZXMve3F1ZXVlfSoGcXVldWVzMgVxdWV1ZdKmBAsKCXNjaGVkdWxlcoL2LCQwYjBiZjliNi1kOGVlLTQwYzAtODQ4My03YjI0NWMxOWFmZWMixwEKE1F1ZXVlUG9saWN5T3ZlcnJpZGUSQAoGcG9saWN5GAEgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qga6SAPIAQESMQoLZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASLQoDdHRsGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgPgQQRIAEIMCgpleHBpcmF0aW9uIusBCgpRdWV1ZVN0YXRzEhUKDXJ1bm5pbmdfY291bnQYAiABKAUSEQoJZHVlX2NvdW50GAQgASgFEhcKD3NjaGVkdWxlZF9jb3VudBgFIAEoBRIWCg5yZXRyeWluZ19jb3VudBgGIAEoBRIUCgxmYWlsZWRfY291bnQYByABKAUSMwoPb2xkZXN0X2R1ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEoECAEQAkoECAMQBFINcGVuZGluZ19jb3VudFIcb2xkZXN0X3BlbmRpbmdfc2NoZWR1bGVfdGltZSL4AQoSUXVldWVTdGF0c1NuYXBzaG90EhcKD3N1Y2NlZWRlZF9jb3VudBgBIAEoAxIUCgxmYWlsZWRfY291bnQYAiABKAMSFwoPY2FuY2VsbGVkX2NvdW50GAMgASgDEhUKDWF0dGVtcHRfY291bnQYBCABKAMSQQoNd2FpdF9kdXJhdGlvbhgFIAEoCzIqLm1hbG9uYXouc2NoZWR1bGVyLnYxLkR1cmF0aW9uRGlzdHJpYnV0aW9uEkAKDHJ1bl9kdXJhdGlvbhgGIAEoCzIqLm1hbG9uYXouc2NoZWR1bGVyLnYxLkR1cmF0aW9uRGlzdHJpYnV0aW9uIo4BChREdXJhdGlvbkRpc3RyaWJ1dGlvbhImCgNwNTAYASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJgoDcDk1GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEiYKA21heBgDIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJ3ChBRdWV1ZVN0YXRzQnVja2V0EicKCGludGVydmFsGAEgASgLMhUuZ29vZ2xlLnR5cGUuSW50ZXJ2YWwSOgoIc25hcHNob3QYAiABKAsyKC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzU25hcHNob3QqWgoKUXVldWVTdGF0ZRIbChdRVUVVRV9TVEFURV9VTlNQRUNJRklFRBAAEhcKE1FVRVVFX1NUQVRFX1JVTk5JTkcQARIWChJRVUVVRV9TVEFURV9QQVVTRUQQAkIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9zY2hlZHVsZXIvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_policy_v1_policy]);
+  fileDesc("CiBtYWxvbmF6L3NjaGVkdWxlci92MS9xdWV1ZS5wcm90bxIUbWFsb25hei5zY2hlZHVsZXIudjEi9AYKBVF1ZXVlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEjwKBXN0YXRlGAUgASgOMiAubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVTdGF0ZUIL4EEDukgFggECEAESTgoHc2VydmljZRgGIAEoCUI9ukg6cjUyM15bYS16QS1aX11bYS16QS1aMC05X10qKFwuW2EtekEtWl9dW2EtekEtWjAtOV9dKikrJMgBARIyCgZtZXRob2QYByABKAlCIrpIH3IaMhheW2EtekEtWl9dW2EtekEtWjAtOV9dKiTIAQESGAoIZW5kcG9pbnQYCCABKAlCBrpIA8gBARI9CgxyZXF1ZXN0X3R5cGUYCSABKAlCJ7pIJHIfMh1edHlwZVwuZ29vZ2xlYXBpc1wuY29tL1teL10rJMgBARI+Cg1yZXNwb25zZV90eXBlGAogASgJQie6SCRyHzIdXnR5cGVcLmdvb2dsZWFwaXNcLmNvbS9bXi9dKyTIAQESRgoGcG9saWN5GAsgASgLMigubWFsb25hei5zY2hlZHVsZXIucG9saWN5LnYxLlF1ZXVlUG9saWN5Qgy6SAPIAQG66g8CEAESOgoFc3RhdHMYDCABKAsyIC5tYWxvbmF6LnNjaGVkdWxlci52MS5RdWV1ZVN0YXRzQgngQQO66g8CKAESTAoPcG9saWN5X292ZXJyaWRlGA0gASgLMikubWFsb25hei5zY2hlZHVsZXIudjEuUXVldWVQb2xpY3lPdmVycmlkZUIIuuoPBBABIAESOQoJbmFtZXNwYWNlGA4gASgJQibgQQW6SCByHhg/MhpeKFthLXowLTldKC0/W2EtejAtOV0pKik/JDp26kE8ChtzY2hlZHVsZXIubWFsb25hei5jb20vUXVldWUSDnF1ZXVlcy97cXVldWV9KgZxdWV1ZXMyBXF1ZXVl0qYECwoJc2NoZWR1bGVygvYsJDBiMGJmOWI2LWQ4ZWUtNDBjMC04NDgzLTdiMjQ1YzE5YWZlYyLHAQoTUXVldWVQb2xpY3lPdmVycmlkZRJACgZwb2xpY3kYASABKAsyKC5tYWxvbmF6LnNjaGVkdWxlci5wb2xpY3kudjEuUXVldWVQb2xpY3lCBrpIA8gBARIxCgtleHBpcmVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIABItCgN0dGwYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CA+BBBEgAQgwKCmV4cGlyYXRpb24i6wEKClF1ZXVlU3RhdHMSFQoNcnVubmluZ19jb3VudBgCIAEoBRIRCglkdWVfY291bnQYBCABKAUSFwoPc2NoZWR1bGVkX2NvdW50GAUgASgFEhYKDnJldHJ5aW5nX2NvdW50GAYgASgFEhQKDGZhaWxlZF9jb3VudBgHIAEoBRIzCg9vbGRlc3RfZHVlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSgQIARACSgQIAxAEUg1wZW5kaW5nX2NvdW50UhxvbGRlc3RfcGVuZGluZ19zY2hlZHVsZV90aW1lIvgBChJRdWV1ZVN0YXRzU25hcHNob3QSFwoPc3VjY2VlZGVkX2NvdW50GAEgASgDEhQKDGZhaWxlZF9jb3VudBgCIAEoAxIXCg9jYW5jZWxsZWRfY291bnQYAyABKAMSFQoNYXR0ZW1wdF9jb3VudBgEIAEoAxJBCg13YWl0X2R1cmF0aW9uGAUgASgLMioubWFsb25hei5zY2hlZHVsZXIudjEuRHVyYXRpb25EaXN0cmlidXRpb24SQAoMcnVuX2R1cmF0aW9uGAYgASgLMioubWFsb25hei5zY2hlZHVsZXIudjEuRHVyYXRpb25EaXN0cmlidXRpb24ijgEKFER1cmF0aW9uRGlzdHJpYnV0aW9uEiYKA3A1MBgBIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhImCgNwOTUYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJgoDbWF4GAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIncKEFF1ZXVlU3RhdHNCdWNrZXQSJwoIaW50ZXJ2YWwYASABKAsyFS5nb29nbGUudHlwZS5JbnRlcnZhbBI6CghzbmFwc2hvdBgCIAEoCzIoLm1hbG9uYXouc2NoZWR1bGVyLnYxLlF1ZXVlU3RhdHNTbmFwc2hvdCpaCgpRdWV1ZVN0YXRlEhsKF1FVRVVFX1NUQVRFX1VOU1BFQ0lGSUVEEAASFwoTUVVFVUVfU1RBVEVfUlVOTklORxABEhYKElFVRVVFX1NUQVRFX1BBVVNFRBACQi9aLWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3NjaGVkdWxlci92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_type_interval, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_scheduler_policy_v1_policy]);
 
 /**
  * A Queue is one gRPC method the scheduler delivers jobs to, with the policy
  * its jobs run under. Queues are not declared by hand: the dispatcher reflects
  * every endpoint it is given and creates or updates a queue for each method
  * carrying a `malonaz.codegen.scheduler.v1.method` annotation, so the policy
- * lives next to the method. A job is routed to the queue of its pool whose
+ * lives next to the method. A job is routed to the queue of its namespace whose
  * `request_type` is its payload's type.
  *
  * Pausing a queue stops new claims: running jobs finish, pending jobs wait.
@@ -86,7 +86,7 @@ export type Queue = Message<"malonaz.scheduler.v1.Queue"> & {
 
   /**
    * The name of the method within the service, e.g. `AnalyzeBook`. One queue
-   * per (pool, service, method).
+   * per (namespace, service, method).
    *
    * @generated from field: string method = 7;
    */
@@ -103,7 +103,7 @@ export type Queue = Message<"malonaz.scheduler.v1.Queue"> & {
   /**
    * The type URL of the method's request, e.g.
    * `type.googleapis.com/engine.engine_service.v1.AnalyzeBookRequest`. Jobs
-   * whose payload has this type URL are routed here; no two queues of a pool
+   * whose payload has this type URL are routed here; no two queues of a namespace
    * share one.
    *
    * @generated from field: string request_type = 9;
@@ -142,14 +142,14 @@ export type Queue = Message<"malonaz.scheduler.v1.Queue"> & {
   policyOverride?: QueuePolicyOverride;
 
   /**
-   * The pool the queue belongs to: a set of queues with dispatchers and
-   * producers of its own, so one method has a queue per pool. A dispatcher
-   * claims only its pool's queues, and a scheduler service routes the jobs it
-   * creates within its pool. Empty is the default pool.
+   * The namespace the queue belongs to: a set of queues with dispatchers and
+   * producers of its own, so one method has a queue per namespace. A dispatcher
+   * claims only its namespace's queues, and a scheduler service routes the jobs it
+   * creates within its namespace. Empty is the default namespace.
    *
-   * @generated from field: string pool = 14;
+   * @generated from field: string namespace = 14;
    */
-  pool: string;
+  namespace: string;
 };
 
 /**
@@ -157,7 +157,7 @@ export type Queue = Message<"malonaz.scheduler.v1.Queue"> & {
  * its jobs run under. Queues are not declared by hand: the dispatcher reflects
  * every endpoint it is given and creates or updates a queue for each method
  * carrying a `malonaz.codegen.scheduler.v1.method` annotation, so the policy
- * lives next to the method. A job is routed to the queue of its pool whose
+ * lives next to the method. A job is routed to the queue of its namespace whose
  * `request_type` is its payload's type.
  *
  * Pausing a queue stops new claims: running jobs finish, pending jobs wait.
@@ -215,7 +215,7 @@ export type QueueValid = Message<"malonaz.scheduler.v1.Queue"> & {
 
   /**
    * The name of the method within the service, e.g. `AnalyzeBook`. One queue
-   * per (pool, service, method).
+   * per (namespace, service, method).
    *
    * @generated from field: string method = 7;
    */
@@ -232,7 +232,7 @@ export type QueueValid = Message<"malonaz.scheduler.v1.Queue"> & {
   /**
    * The type URL of the method's request, e.g.
    * `type.googleapis.com/engine.engine_service.v1.AnalyzeBookRequest`. Jobs
-   * whose payload has this type URL are routed here; no two queues of a pool
+   * whose payload has this type URL are routed here; no two queues of a namespace
    * share one.
    *
    * @generated from field: string request_type = 9;
@@ -271,14 +271,14 @@ export type QueueValid = Message<"malonaz.scheduler.v1.Queue"> & {
   policyOverride?: QueuePolicyOverrideValid;
 
   /**
-   * The pool the queue belongs to: a set of queues with dispatchers and
-   * producers of its own, so one method has a queue per pool. A dispatcher
-   * claims only its pool's queues, and a scheduler service routes the jobs it
-   * creates within its pool. Empty is the default pool.
+   * The namespace the queue belongs to: a set of queues with dispatchers and
+   * producers of its own, so one method has a queue per namespace. A dispatcher
+   * claims only its namespace's queues, and a scheduler service routes the jobs it
+   * creates within its namespace. Empty is the default namespace.
    *
-   * @generated from field: string pool = 14;
+   * @generated from field: string namespace = 14;
    */
-  pool: string;
+  namespace: string;
 };
 
 /**

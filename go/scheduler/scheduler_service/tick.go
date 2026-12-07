@@ -23,12 +23,12 @@ const tickBatchSize = 100
 var scheduleTickRequestIDNamespace = uuid.MustParse("928b12d9-af1a-4eb5-b1d2-b3d6742b4772")
 
 // tickWhereClause selects the due ENABLED schedules this instance ticks: all
-// but those whose queue is another pool's, which that pool's instances tick.
+// but those whose queue is another namespace's, which that namespace's instances tick.
 const tickWhereClause = `state = $1 AND next_schedule_time <= $2 AND NOT EXISTS (
-    SELECT 1 FROM scheduler.queue WHERE 'queues/' || queue.queue_id = schedule.queue AND queue.pool <> $3
+    SELECT 1 FROM scheduler.queue WHERE 'queues/' || queue.queue_id = schedule.queue AND queue.namespace <> $3
 )`
 
-// tick materializes the job of every due ENABLED schedule of the pool and
+// tick materializes the job of every due ENABLED schedule of the namespace and
 // advances it to its next occurrence, then refreshes the overdue gauge.
 func (s *Service) tick(ctx context.Context) error {
 	now := transition.Now()
@@ -36,7 +36,7 @@ func (s *Service) tick(ctx context.Context) error {
 		tickWhereClause,
 		"ORDER BY next_schedule_time",
 		tickBatchSize,
-		[]any{int16(schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED), now, s.opts.Pool},
+		[]any{int16(schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED), now, s.opts.Namespace},
 		func(scheduleModel *model.Schedule) (bool, error) {
 			return mutateSchedule(scheduleModel, now, func(schedule *schedulerpb.Schedule) (bool, error) {
 				return s.tickSchedule(ctx, schedule, now)

@@ -26,11 +26,11 @@ import (
 const defaultTimeZone = "UTC"
 
 // CreateSchedule accepts only the producer-owned fields, routes the schedule
-// to the queue its payload type selects in the service's pool and sets its
+// to the queue its payload type selects in the service's namespace and sets its
 // first tick.
 func (s *Service) CreateSchedule(ctx context.Context, request *pb.CreateScheduleRequest) (*schedulerpb.Schedule, error) {
 	declared := request.GetSchedule()
-	queue, err := s.queueByRequestType(ctx, s.opts.Pool, declared.GetPayload().GetTypeUrl())
+	queue, err := s.queueByRequestType(ctx, s.opts.Namespace, declared.GetPayload().GetTypeUrl())
 	if err != nil {
 		if errors.Is(err, model.ErrQueueNotExist) {
 			return nil, status.Errorf(codes.InvalidArgument, "no queue accepts %s", declared.GetPayload().GetTypeUrl()).Err()
@@ -142,7 +142,7 @@ func (s *Service) ResumeSchedule(ctx context.Context, request *pb.ResumeSchedule
 // one id sent to two schedules runs both.
 var scheduleRunRequestIDNamespace = uuid.MustParse("3a1d766a-f665-4b72-a639-56c83ae4bf3e")
 
-// RunSchedule creates the job a tick would, due now, in the service's pool,
+// RunSchedule creates the job a tick would, due now, in the service's namespace,
 // leaving the recurrence alone.
 func (s *Service) RunSchedule(ctx context.Context, request *pb.RunScheduleRequest) (*schedulerpb.Job, error) {
 	getScheduleRequest := &pb.GetScheduleRequest{Name: request.GetName()}

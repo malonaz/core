@@ -17,86 +17,86 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// otherPool is the pool of the replicas TestPool boots: the processor's
+// otherNamespace is the namespace of the replicas TestNamespace boots: the processor's
 // methods again, on the same endpoint and database, in queues of their own.
-const otherPool = "other"
+const otherNamespace = "other"
 
-var otherPoolArgs = []string{"--scheduler-service.pool", otherPool, "--scheduler-dispatcher.pool", otherPool}
+var otherNamespaceArgs = []string{"--scheduler-service.namespace", otherNamespace, "--scheduler-dispatcher.namespace", otherNamespace}
 
 // Sequential, like the discovery tests: its replicas claim jobs like any other.
-func TestPool(t *testing.T) {
+func TestNamespace(t *testing.T) {
 	// Registered before the replicas, so it runs once they stopped.
-	t.Cleanup(func() { deletePoolQueues(t, otherPool) })
-	replica, port, output, err := startReplica(t, otherPoolArgs, processorURL)
+	t.Cleanup(func() { deleteNamespaceQueues(t, otherNamespace) })
+	replica, port, output, err := startReplica(t, otherNamespaceArgs, processorURL)
 	require.NoError(t, err, output.String())
-	poolClient := newSchedulerServiceClient(t, port)
+	namespaceClient := newSchedulerServiceClient(t, port)
 
-	// The replica converged a queue of its own for the method the default pool serves too.
-	poolEchoQueue := queueOfPool(t, otherPool, "Echo")
-	require.NotEqual(t, echoQueue, poolEchoQueue.GetName())
-	require.Equal(t, processorURL, poolEchoQueue.GetEndpoint())
-	require.Empty(t, getQueue(t, echoQueue).GetPool())
+	// The replica converged a queue of its own for the method the default namespace serves too.
+	namespaceEchoQueue := queueOfNamespace(t, otherNamespace, "Echo")
+	require.NotEqual(t, echoQueue, namespaceEchoQueue.GetName())
+	require.Equal(t, processorURL, namespaceEchoQueue.GetEndpoint())
+	require.Empty(t, getQueue(t, echoQueue).GetNamespace())
 
-	// A job is routed within its scheduler service's pool and run by that pool's dispatcher.
-	pooled, err := scheduler.CreateJob(ctx, poolClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
+	// A job is routed within its scheduler service's namespace and run by that namespace's dispatcher.
+	namespaced, err := scheduler.CreateJob(ctx, namespaceClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
 	require.NoError(t, err)
-	require.Equal(t, otherPool, pooled.GetPool())
-	require.Equal(t, poolEchoQueue.GetName(), pooled.GetQueue())
-	ran := waitForState(t, pooled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
+	require.Equal(t, otherNamespace, namespaced.GetNamespace())
+	require.Equal(t, namespaceEchoQueue.GetName(), namespaced.GetQueue())
+	ran := waitForState(t, namespaced.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.Equal(t, replica.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 
-	unpooled := createJob(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
-	require.Empty(t, unpooled.GetPool())
-	require.Equal(t, echoQueue, unpooled.GetQueue())
-	ran = waitForState(t, unpooled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
+	defaulted := createJob(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
+	require.Empty(t, defaulted.GetNamespace())
+	require.Equal(t, echoQueue, defaulted.GetQueue())
+	ran = waitForState(t, defaulted.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.NotEqual(t, replica.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 
-	// A schedule is routed within its scheduler service's pool too.
+	// A schedule is routed within its scheduler service's namespace too.
 	createScheduleRequest := &schedulerservicepb.CreateScheduleRequest{Schedule: newSchedule(t, rareCron)}
-	schedule, err := poolClient.CreateSchedule(ctx, createScheduleRequest)
+	schedule, err := namespaceClient.CreateSchedule(ctx, createScheduleRequest)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		deleteScheduleRequest := &schedulerservicepb.DeleteScheduleRequest{Name: schedule.GetName(), AllowMissing: true}
 		_, err := schedulerServiceClient.DeleteSchedule(ctx, deleteScheduleRequest)
 		require.NoError(t, err)
 	})
-	require.Equal(t, poolEchoQueue.GetName(), schedule.GetQueue())
+	require.Equal(t, namespaceEchoQueue.GetName(), schedule.GetQueue())
 	runScheduleRequest := &schedulerservicepb.RunScheduleRequest{Name: schedule.GetName()}
-	scheduled, err := poolClient.RunSchedule(ctx, runScheduleRequest)
+	scheduled, err := namespaceClient.RunSchedule(ctx, runScheduleRequest)
 	require.NoError(t, err)
-	require.Equal(t, otherPool, scheduled.GetPool())
-	require.Equal(t, poolEchoQueue.GetName(), scheduled.GetQueue())
+	require.Equal(t, otherNamespace, scheduled.GetNamespace())
+	require.Equal(t, namespaceEchoQueue.GetName(), scheduled.GetQueue())
 	waitForState(t, scheduled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 
-	// The default pool's dispatchers never claim the pool's jobs: one due once
+	// The default namespace's dispatchers never claim the namespace's jobs: one due once
 	// its replica stopped waits for the next.
 	due := time.Now().Add(3 * time.Second)
-	waiting, err := scheduler.CreateJob(ctx, poolClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}, scheduler.WithScheduleTime(due))
+	waiting, err := scheduler.CreateJob(ctx, namespaceClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}, scheduler.WithScheduleTime(due))
 	require.NoError(t, err)
 	replica.Stop()
 	time.Sleep(time.Until(due) + 10*pollInterval)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_PENDING, getJob(t, waiting.GetName()).GetState())
 
-	next, _, output, err := startReplica(t, otherPoolArgs, processorURL)
+	next, _, output, err := startReplica(t, otherNamespaceArgs, processorURL)
 	require.NoError(t, err, output.String())
 	ran = waitForState(t, waiting.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.Equal(t, next.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 }
 
-// queueOfPool returns the pool's queue of the processor method.
-func queueOfPool(t *testing.T, pool, method string) *schedulerpb.Queue {
+// queueOfNamespace returns the namespace's queue of the processor method.
+func queueOfNamespace(t *testing.T, namespace, method string) *schedulerpb.Queue {
 	t.Helper()
-	listQueuesRequest := &schedulerservicepb.ListQueuesRequest{Filter: fmt.Sprintf("pool = %q AND service = %q AND method = %q", pool, processorService, method)}
+	listQueuesRequest := &schedulerservicepb.ListQueuesRequest{Filter: fmt.Sprintf("namespace = %q AND service = %q AND method = %q", namespace, processorService, method)}
 	listQueuesResponse, err := schedulerServiceClient.ListQueues(ctx, listQueuesRequest)
 	require.NoError(t, err)
 	require.Len(t, listQueuesResponse.GetQueues(), 1)
 	return listQueuesResponse.GetQueues()[0]
 }
 
-// deletePoolQueues deletes every queue of the pool once idle.
-func deletePoolQueues(t *testing.T, pool string) {
+// deleteNamespaceQueues deletes every queue of the namespace once idle.
+func deleteNamespaceQueues(t *testing.T, namespace string) {
 	t.Helper()
-	listQueuesRequest := &schedulerservicepb.ListQueuesRequest{Filter: fmt.Sprintf("pool = %q", pool)}
+	listQueuesRequest := &schedulerservicepb.ListQueuesRequest{Filter: fmt.Sprintf("namespace = %q", namespace)}
 	queues, err := aip.Paginate[*schedulerpb.Queue](ctx, listQueuesRequest, schedulerServiceClient.ListQueues)
 	require.NoError(t, err)
 	for _, queue := range queues {

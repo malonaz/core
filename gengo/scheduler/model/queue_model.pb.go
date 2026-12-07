@@ -33,7 +33,7 @@ type Queue struct {
 	ResponseType   string    `db:"response_type" schema:"scheduler" table:"queue"`
 	Policy         []byte    `db:"policy" schema:"scheduler" table:"queue"`
 	PolicyOverride []byte    `db:"policy_override" schema:"scheduler" table:"queue"`
-	Pool           string    `db:"pool" schema:"scheduler" table:"queue"`
+	Namespace      string    `db:"namespace" schema:"scheduler" table:"queue"`
 }
 
 func QueueFromPb(m *v1.Queue) (*Queue, error) {
@@ -80,7 +80,7 @@ func QueueFromPb(m *v1.Queue) (*Queue, error) {
 		ResponseType:   m.ResponseType,
 		Policy:         PolicyBytes,
 		PolicyOverride: PolicyOverrideBytes,
-		Pool:           m.Pool,
+		Namespace:      m.Namespace,
 	}, nil
 }
 
@@ -123,7 +123,7 @@ func (m *Queue) ToPb() (*v1.Queue, error) {
 		ResponseType:   m.ResponseType,
 		Policy:         Policy,
 		PolicyOverride: PolicyOverride,
-		Pool:           m.Pool,
+		Namespace:      m.Namespace,
 	}, nil
 }
 

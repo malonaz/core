@@ -46,7 +46,7 @@ func (s *Service) claim(ctx, workerCtx context.Context) error {
 	}
 	now := transition.Now()
 	lockTime := now.Add(s.opts.LeaseDuration)
-	jobs, err := s.schedulerPostgresStore.ClaimJobs(ctx, now, s.opts.Pool, s.opts.Endpoints, free, func(job *store.ClaimedJob) error {
+	jobs, err := s.schedulerPostgresStore.ClaimJobs(ctx, now, s.opts.Namespace, s.opts.Endpoints, free, func(job *store.ClaimedJob) error {
 		return transition.Mutate(&job.Job, now, func(job *schedulerpb.Job) error {
 			job.State = schedulerpb.JobState_JOB_STATE_RUNNING
 			job.StartTime = timestamppb.New(now)

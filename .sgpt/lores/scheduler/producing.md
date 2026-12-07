@@ -1,7 +1,7 @@
 ---
 title: Producing scheduler jobs
 description: >-
-  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in), policy overrides (an operator's expiring whole replacement of the declared policy, concurrency-only for now), and pools (dispatchers of the same methods sharing a database).
+  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in), policy overrides (an operator's expiring whole replacement of the declared policy, concurrency-only for now), and namespaces (dispatchers of the same methods sharing a database).
 labels:
     lang: go
     repo: core
@@ -158,18 +158,18 @@ services) share a database: each converges and runs its own endpoints' queues.
 A queue's endpoint is the exact string the dispatcher was given.
 
 Dispatchers of the **same** methods on the same endpoint string (two clusters of
-one binary) need **pools**: `--scheduler-dispatcher.pool` and
-`--scheduler-service.pool` (both default `''`, the default pool). A method gets
-one queue per pool (`UNIQUE (pool, service, method)`, `(pool, request_type)`);
-queues and the jobs routed to them carry `pool` (filter `ListQueues` and
+one binary) need **namespaces**: `--scheduler-dispatcher.namespace` and
+`--scheduler-service.namespace` (both default `''`, the default namespace). A method gets
+one queue per namespace (`UNIQUE (namespace, service, method)`, `(namespace, request_type)`);
+queues and the jobs routed to them carry `namespace` (filter `ListQueues` and
 `ListJobs` on it; schedules carry none, read their queue's). A
-dispatcher converges and claims only its pool's queues; a scheduler service
-routes the jobs and schedules it creates, and `RunSchedule`, within its pool, and
-ticks only schedules whose queue is not another pool's. Give a cluster's
-dispatcher and service the same pool. Reads (`GetJob`, `WaitJob`, Operations)
-and upkeep (reap, sweep, roll-up) span every pool, so the pools must agree on
-`lease-duration`, `retention` and the default backoff. The default pool's queue
-create request ids predate pools; a pool's derive from `pool + method path`.
+dispatcher converges and claims only its namespace's queues; a scheduler service
+routes the jobs and schedules it creates, and `RunSchedule`, within its namespace, and
+ticks only schedules whose queue is not another namespace's. Give a cluster's
+dispatcher and service the same namespace. Reads (`GetJob`, `WaitJob`, Operations)
+and upkeep (reap, sweep, roll-up) span every namespace, so the namespaces must agree on
+`lease-duration`, `retention` and the default backoff. The default namespace's queue
+create request ids predate namespaces; a namespace's derive from `namespace + method path`.
 
 ## On the processor side
 

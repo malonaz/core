@@ -33,7 +33,7 @@ const (
 // Request message for SchedulerService.CreateQueue.
 type CreateQueueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `pool` are read.
+	// The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `namespace` are read.
 	Queue *v1.Queue `protobuf:"bytes,1,opt,name=queue,proto3" json:"queue,omitempty"`
 	// The ID to use for the resource, which will become the final component of
 	// the resource name.
@@ -132,7 +132,7 @@ func (x *CreateQueueRequest) ClearQueue() {
 type CreateQueueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `pool` are read.
+	// The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `namespace` are read.
 	Queue *v1.Queue
 	// The ID to use for the resource, which will become the final component of
 	// the resource name.
