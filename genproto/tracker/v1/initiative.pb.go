@@ -27,9 +27,10 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// An Initiative is a deliverable, owned by a person: the work towards it is
-// its issues, numbered under its key, and its discussion is its comments. The
-// initiative id is that key, chosen at creation and never changed, so
+// An Initiative is a long-lived area of work owned by a person, never one
+// deliverable: its deliverables are its issues, numbered under its key and
+// split into sub-issues, and its discussion is its comments. The initiative id
+// is that key, chosen at creation and never changed, so
 // `organizations/acme/initiatives/tracker` numbers its issues TRACKER-1,
 // TRACKER-2, ...
 type Initiative struct {
