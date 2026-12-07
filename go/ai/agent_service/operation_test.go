@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"github.com/stretchr/testify/require"
@@ -649,4 +650,39 @@ func TestOperation_ADeletedAgentCancelsBackgroundWake(t *testing.T) {
 	require.NoError(t, err)
 	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
 	require.Equal(t, []operationCall{{method: importBooksMethod, operation: operation, subject: owner}}, target.recordedCalls())
+}
+
+func TestOperation_AFailedWakeScheduleFailsTheToolCall(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.scheduler.createJobErr = status.Errorf(codes.NotFound, "dependency job not found").Err()
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), textGeneration("noted"))
+
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Equal(t, int32(codes.NotFound), toolResult.GetError().GetCode())
+	require.Contains(t, toolResult.GetError().GetMessage(), importOperation(agent, "call-1"))
+	require.Contains(t, toolResult.GetError().GetMessage(), "scheduling its completion wake failed")
+}
+
+func TestFormatOperationOutcome_TruncatesOnUTF8Boundary(t *testing.T) {
+	service, _, _ := newLongRunningTestReplica(t)
+	_, schema, err := service.toolRouter.service(context.Background(), libraryService)
+	require.NoError(t, err)
+
+	// Build a response whose JSON exceeds maxToolResponseBytes with multi-byte runes straddling the cut.
+	packed, err := anypb.New(&librarypb.ImportBooksResponse{
+		Names: []string{strings.Repeat("é", maxToolResponseBytes)},
+	})
+	require.NoError(t, err)
+	operation := &longrunningpb.Operation{
+		Name:   "organizations/o/operations/op-1",
+		Done:   true,
+		Result: &longrunningpb.Operation_Response{Response: packed},
+	}
+
+	outcome := formatOperationOutcome("op-1", operation, schema, nil)
+	require.True(t, utf8.ValidString(outcome))
+	require.True(t, strings.HasSuffix(outcome, "\n...(truncated)"))
 }

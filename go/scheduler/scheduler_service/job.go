@@ -128,6 +128,18 @@ func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.Cre
 	request.Job.CreateTime = timestamppb.New(now)
 	request.Job.UpdateTime = request.Job.CreateTime
 	if request.ValidateOnly {
+		unmet, err := s.schedulerPostgresStore.CountUnmetDependencies(ctx, depNames)
+		if err != nil {
+			if errors.Is(err, model.ErrJobNotExist) {
+				return nil, status.Errorf(codes.NotFound, "dependency %v", err).Err()
+			}
+			return nil, status.FromError(err, "checking dependencies").Err()
+		}
+		if unmet > 0 {
+			request.Job.State = schedulerpb.JobState_JOB_STATE_WAITING
+		} else {
+			request.Job.State = schedulerpb.JobState_JOB_STATE_PENDING
+		}
 		if request.Job.Etag, err = aip.ComputeETag(request.Job); err != nil {
 			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
 		}
@@ -228,34 +240,26 @@ func (s *Service) UpdateJob(ctx context.Context, request *pb.UpdateJobRequest) (
 	return updated, nil
 }
 
-// DeleteJob refuses to delete a RUNNING job; cancel it first.
+// DeleteJob refuses to delete a RUNNING job; cancel it first. Deletion and
+// unblocking any dependents happen in one transaction.
 func (s *Service) DeleteJob(ctx context.Context, request *pb.DeleteJobRequest) (*emptypb.Empty, error) {
-	getJobRequest := &pb.GetJobRequest{Name: request.GetName()}
-	job, err := s.GetJob(ctx, getJobRequest)
-	if err != nil {
-		if request.GetAllowMissing() && status.HasCode(err, codes.NotFound) {
-			return &emptypb.Empty{}, nil
-		}
-		return nil, err
-	}
-	if job.GetState() == schedulerpb.JobState_JOB_STATE_RUNNING {
-		return nil, status.Errorf(codes.FailedPrecondition, "job is running; cancel it before deleting it").Err()
-	}
-	if request.GetEtag() == "" {
-		request.Etag = job.GetEtag()
-	}
-	empty, err := s.SchedulerServiceServer.DeleteJob(ctx, request)
+	names, err := parseBatchJobNames("", []string{request.GetName()})
 	if err != nil {
 		return nil, err
 	}
-	if !transition.IsTerminal(job.GetState()) {
-		if _, _, jobID, parseErr := model.ParseJobName(job.GetName()); parseErr == nil {
-			if err := s.schedulerPostgresStore.UnblockDependents(ctx, jobID); err != nil {
-				return nil, status.FromError(err, "unblocking dependents of deleted job").Err()
-			}
+	err = s.schedulerPostgresStore.DeleteJobsByName(ctx, names, request.GetAllowMissing(), func(jobModel *store.LockedJob) error {
+		if request.GetEtag() != "" && jobModel.Etag != request.GetEtag() {
+			return status.Errorf(codes.Aborted, "etag mismatch: expected %q, got %q", request.GetEtag(), jobModel.Etag).Err()
 		}
+		if schedulerpb.JobState(jobModel.State) == schedulerpb.JobState_JOB_STATE_RUNNING {
+			return status.Errorf(codes.FailedPrecondition, "job is running; cancel it before deleting it").Err()
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, jobTransitionError(err)
 	}
-	return empty, nil
+	return &emptypb.Empty{}, nil
 }
 
 // RetryJob retries a FAILED or CANCELLED job; see retry. A keyed job whose key

@@ -7,11 +7,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	processorpb "github.com/malonaz/core/genproto/test/scheduler/processor/v1"
+	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/uuid"
@@ -210,4 +214,157 @@ func TestDependsOn_ConcurrentCompletionNeverLosesWakeup(t *testing.T) {
 	for _, name := range children {
 		waitForState(t, name, schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	}
+}
+
+func TestDependsOn_DeleteJobUnblocksDependentsAtomically(t *testing.T) {
+	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "delete-parent"},
+		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+	require.NoError(t, err)
+
+	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "after-delete"},
+		scheduler.WithDependsOn(parent.GetName()))
+	require.NoError(t, err)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
+
+	// Wrong etag is rejected with Aborted and leaves the parent intact.
+	_, err = schedulerServiceClient.DeleteJob(ctx, &schedulerservicepb.DeleteJobRequest{
+		Name: parent.GetName(),
+		Etag: "wrong-etag",
+	})
+	require.True(t, status.HasCode(err, codes.Aborted), "got %v", err)
+
+	_, err = schedulerServiceClient.DeleteJob(ctx, &schedulerservicepb.DeleteJobRequest{
+		Name: parent.GetName(),
+		Etag: parent.GetEtag(),
+	})
+	require.NoError(t, err)
+	waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
+}
+
+func TestDependsOn_UnblockingRefreshesETag(t *testing.T) {
+	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "etag-parent"},
+		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+	require.NoError(t, err)
+
+	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "etag-child"},
+		scheduler.WithDependsOn(parent.GetName()),
+		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+	require.NoError(t, err)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
+	waitingEtag := child.GetEtag()
+
+	_, err = schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: parent.GetName()})
+	require.NoError(t, err)
+
+	pending := waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_PENDING)
+	require.NotEqual(t, waitingEtag, pending.GetEtag())
+	expectedEtag, err := aip.ComputeETag(pending)
+	require.NoError(t, err)
+	require.Equal(t, expectedEtag, pending.GetEtag())
+
+	// Stale WAITING etag is rejected once the job moved to PENDING.
+	_, err = schedulerServiceClient.UpdateJob(ctx, &schedulerservicepb.UpdateJobRequest{
+		Job:        &schedulerpb.Job{Name: child.GetName(), Priority: 5, Etag: waitingEtag},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"priority"}},
+	})
+	require.True(t, status.HasCode(err, codes.Aborted), "got %v", err)
+}
+
+func TestDependsOn_ConcurrentCompleteAndCancelNeverDeadlocks(t *testing.T) {
+	const pairs = 15
+	var wg sync.WaitGroup
+	for range pairs {
+		parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "deadlock-parent"},
+			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+		require.NoError(t, err)
+		child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "deadlock-child"},
+			scheduler.WithDependsOn(parent.GetName()),
+			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+		require.NoError(t, err)
+
+		start := make(chan struct{})
+		wg.Add(2)
+		go func(name string) {
+			defer wg.Done()
+			<-start
+			_, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: name})
+			require.NoError(t, err)
+		}(parent.GetName())
+		go func(name string) {
+			defer wg.Done()
+			<-start
+			_, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: name})
+			require.NoError(t, err)
+		}(child.GetName())
+		close(start)
+	}
+	wg.Wait()
+}
+
+func TestDependsOn_WaitingJobExpiresAndUnblocksDownstream(t *testing.T) {
+	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-parent"},
+		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+	require.NoError(t, err)
+
+	middle, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-middle"},
+		scheduler.WithDependsOn(parent.GetName()),
+		scheduler.WithExpireTime(time.Now().Add(300*time.Millisecond)))
+	require.NoError(t, err)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, middle.GetState())
+
+	leaf, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-leaf"},
+		scheduler.WithDependsOn(middle.GetName()))
+	require.NoError(t, err)
+	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, leaf.GetState())
+
+	failed := waitForState(t, middle.GetName(), schedulerpb.JobState_JOB_STATE_FAILED)
+	require.Equal(t, int32(codes.DeadlineExceeded), failed.GetError().GetCode())
+	waitForState(t, leaf.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
+}
+
+func TestDependsOn_ValidateOnlyAndCrossParentCollision(t *testing.T) {
+	t.Run("validate_only checks dependencies and reports initial state", func(t *testing.T) {
+		payload, err := anypb.New(&processorpb.EchoRequest{Value: "validate-only"})
+		require.NoError(t, err)
+
+		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
+			Job:          &schedulerpb.Job{Payload: payload, DependsOn: []string{"jobs/does-not-exist"}},
+			ValidateOnly: true,
+		})
+		require.True(t, status.HasCode(err, codes.NotFound), "got %v", err)
+
+		parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "vo-parent"},
+			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+		require.NoError(t, err)
+
+		validated, err := schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
+			Job:          &schedulerpb.Job{Payload: payload, DependsOn: []string{parent.GetName()}},
+			ValidateOnly: true,
+		})
+		require.NoError(t, err)
+		require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, validated.GetState())
+	})
+
+	t.Run("cross-parent job_id collision returns AlreadyExists", func(t *testing.T) {
+		parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "collision-parent"},
+			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
+		require.NoError(t, err)
+		payload, err := anypb.New(&processorpb.EchoRequest{Value: "collision-child"})
+		require.NoError(t, err)
+
+		sharedID := "dep-collision-" + uuid.MustNewV7().String()[:8]
+		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
+			Parent: "organizations/org-a",
+			JobId:  sharedID,
+			Job:    &schedulerpb.Job{Payload: payload, DependsOn: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
+		})
+		require.NoError(t, err)
+
+		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
+			Parent: "organizations/org-b",
+			JobId:  sharedID,
+			Job:    &schedulerpb.Job{Payload: payload, DependsOn: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
+		})
+		require.True(t, status.HasCode(err, codes.AlreadyExists), "got %v", err)
+	})
 }

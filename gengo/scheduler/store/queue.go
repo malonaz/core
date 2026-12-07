@@ -100,7 +100,9 @@ func (s *Store) ListQueueStats(ctx context.Context, queueIDs []string, now time.
 // queue, which is what refuses its deletion.
 func (s *Store) QueueHasLiveJobs(ctx context.Context, queueName string) (bool, error) {
 	var exists bool
-	if err := s.client.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM scheduler.job WHERE queue = $1 AND state IN ($2, $3, $4))",
+	const query = `SELECT EXISTS (SELECT 1 FROM scheduler.job WHERE queue = $1 AND state IN ($2, $3))
+		OR EXISTS (SELECT 1 FROM scheduler.job WHERE queue = $1 AND state = $4)`
+	if err := s.client.QueryRow(ctx, query,
 		queueName, int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), int16(schedulerpb.JobState_JOB_STATE_WAITING)).Scan(&exists); err != nil {
 		return false, fmt.Errorf("checking queue jobs: %w", err)
 	}

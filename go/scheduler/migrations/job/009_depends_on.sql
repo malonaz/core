@@ -11,3 +11,5 @@ CREATE TABLE IF NOT EXISTS scheduler.job_dependency (
 );
 
 CREATE INDEX IF NOT EXISTS job_dependency_job_id_idx ON scheduler.job_dependency (job_id);
+CREATE INDEX IF NOT EXISTS job_waiting_queue_idx ON scheduler.job (queue) WHERE state = 6;
+CREATE INDEX IF NOT EXISTS job_waiting_expire_idx ON scheduler.job (expire_time) WHERE state = 6 AND expire_time IS NOT NULL;

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
@@ -72,7 +73,9 @@ func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolC
 func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
 	if pbjson.GetRunInBackground(toolCall.GetArguments().AsMap()) {
 		if !operation.GetDone() {
-			b.watchBackgroundOperation(ctx, methodTool, toolCall, operation, readMask)
+			if err := b.watchBackgroundOperation(ctx, methodTool, toolCall, operation, readMask); err != nil {
+				return nil, err
+			}
 		}
 		if readMask == nil {
 			return operation, nil
@@ -90,16 +93,14 @@ func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, 
 }
 
 // watchBackgroundOperation enqueues a WakeAgent job depending on the backgrounded operation's scheduler job so the
-// agent is woken with the outcome as soon as it reaches a terminal state. Best effort: a scheduling failure is logged
-// so the already-running operation still returns.
-func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) {
+// agent is woken with the outcome as soon as it reaches a terminal state.
+func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) error {
 	if b.service.schedulerServiceClient == nil {
-		return
+		return status.Errorf(codes.FailedPrecondition, "operation %s started, but scheduler is not configured to watch it for completion", operation.GetName()).Err()
 	}
 	jobName, ok := longrunning.JobName(operation.GetName())
 	if !ok {
-		b.service.log.WarnContext(ctx, "background operation name is not backed by a scheduler job", "agent", b.agent.GetName(), "operation", operation.GetName())
-		return
+		return status.Errorf(codes.InvalidArgument, "operation %s started, but its name is not backed by a scheduler job and cannot be watched", operation.GetName()).Err()
 	}
 	title := toolCall.GetArguments().GetFields()["tool_call_title"].GetStringValue()
 	if title == "" {
@@ -115,8 +116,9 @@ func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *meth
 		watch.ResponseReadMask = &fieldmaskpb.FieldMask{Paths: readMask.GetPaths()}
 	}
 	if err := b.service.scheduleOperationWake(b.service.asService(ctx), b.agent.GetName(), jobName, watch); err != nil {
-		b.service.log.WarnContext(ctx, "scheduling background operation wake", "agent", b.agent.GetName(), "operation", operation.GetName(), "error", err)
+		return status.FromError(err, "operation %s started, but scheduling its completion wake failed", operation.GetName()).Err()
 	}
+	return nil
 }
 
 // scheduleOperationWake enqueues a WakeAgent job depending on jobName under agentName's user, idempotent per agent and operation.
@@ -226,7 +228,11 @@ func formatOperationOutcome(label string, operation *longrunningpb.Operation, sc
 			return fmt.Sprintf("Background operation %s completed, but marshaling its response failed: %v", label, err)
 		}
 		if len(responseBytes) > maxToolResponseBytes {
-			responseBytes = append(responseBytes[:maxToolResponseBytes], []byte("\n...(truncated)")...)
+			cut := maxToolResponseBytes
+			for cut > 0 && !utf8.RuneStart(responseBytes[cut]) {
+				cut--
+			}
+			responseBytes = append(responseBytes[:cut], []byte("\n...(truncated)")...)
 		}
 		return fmt.Sprintf("Background operation %s completed:\n%s", label, string(responseBytes))
 	default:

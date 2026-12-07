@@ -46,6 +46,8 @@ type fakeSchedulerService struct {
 	etagCounter         int
 	// cancelJobErr, if set, fails every CancelJob.
 	cancelJobErr error
+	// createJobErr, if set, fails every CreateJob.
+	createJobErr error
 }
 
 func newFakeSchedulerService() *fakeSchedulerService {
@@ -177,6 +179,9 @@ func (c *fakeSchedulerService) CreateJob(ctx context.Context, request *scheduler
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if c.createJobErr != nil {
+		return nil, c.createJobErr
+	}
 	if job, ok := c.requestIDToJob[request.RequestId]; ok && request.RequestId != "" {
 		return proto.CloneOf(job), nil
 	}
