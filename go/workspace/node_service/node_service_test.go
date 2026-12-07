@@ -520,6 +520,52 @@ func TestSnapshotWritesFullAfterIncrementalsPileUp(t *testing.T) {
 	require.Equal(t, readTree(t, copyPath), readTree(t, restored))
 }
 
+func TestSnapshotPrunesSupersededChains(t *testing.T) {
+	objects := newFakeObjects()
+	node := newTestNode(t, objects)
+	copyPath := node.publish(t, kindLocal, false)
+	// A big, unchanging file keeps every increment under the ratio: a full every fullSnapshotTurns+1.
+	big := make([]byte, 1<<16)
+	_, err := rand.Read(big)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(copyPath, "big.bin"), big, 0o644))
+	chainLength := int64(fullSnapshotTurns + 1)
+	var sequence int64
+	snapshotUntil := func(last int64) {
+		for sequence < last {
+			sequence++
+			writeTestFile(t, filepath.Join(copyPath, "file.txt"), strings.Repeat("x", int(sequence)))
+			_, err := node.snapshot(t, uuid.MustNewV7().String())
+			require.NoError(t, err)
+		}
+	}
+	chainKeys := func(first, last int64) []string {
+		var keys []string
+		for keySequence := first; keySequence <= last; keySequence++ {
+			keys = append(keys, objectKey(testFilesystem, keySequence, (keySequence-1)%chainLength == 0))
+		}
+		return keys
+	}
+
+	// The second full keeps the first chain: a restore may still be reading it.
+	snapshotUntil(chainLength + 1)
+	require.Equal(t, chainKeys(1, chainLength+1), objects.keys())
+
+	// The third full deletes the first chain; a failed delete leaves it and the snapshot succeeds.
+	objects.deleteError[objectKey(testFilesystem, 1, true)] = errors.New("s3 delete boom")
+	snapshotUntil(2*chainLength + 1)
+	require.Equal(t, chainKeys(1, 2*chainLength+1), objects.keys())
+
+	// The fourth full deletes what the third left, and the chain after it.
+	delete(objects.deleteError, objectKey(testFilesystem, 1, true))
+	snapshotUntil(3*chainLength + 1)
+	require.Equal(t, chainKeys(2*chainLength+1, 3*chainLength+1), objects.keys())
+
+	// A restore replays the latest chain.
+	restored := newTestNode(t, objects).publish(t, kindLocal, false)
+	require.Equal(t, readTree(t, copyPath), readTree(t, restored))
+}
+
 func TestSnapshotFindsEditKeepingSizeAndModTime(t *testing.T) {
 	node := newTestNode(t, newFakeObjects())
 	copyPath := node.publish(t, kindLocal, false)

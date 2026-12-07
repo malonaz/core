@@ -24,6 +24,7 @@ go_library(
         "node.go",
         "nodes.go",
         "runtime.go",
+        "unused_filesystems.go",
         ":service.tmpl.go",
     ],
     visibility = ["//..."],
@@ -31,6 +32,7 @@ go_library(
         "//go/aip",
         "//go/grpc",
         "//go/grpc/status",
+        "//go/routine",
         "//go/scheduler",
         "//go/scheduler/longrunning",
         "//go/uuid",
@@ -58,7 +60,10 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["filesystem_service_test.go"],
+    srcs = [
+        "filesystem_service_test.go",
+        "unused_filesystems_test.go",
+    ],
     data = {
         "migrations": ["//go/workspace/migrations"],
         "postgres": ["//third_party/misc/postgres"],

@@ -186,9 +186,49 @@ func (s *Service) uploadSnapshot(
 	var fullFile *os.File
 	if full {
 		fullFile = file
+		s.pruneSupersededChains(ctx, timer, filesystem, sequence)
 	}
 	s.updateHead(ctx, timer, root, filesystem, snapshotName, sequence, allFiles, fullFile, size, state)
 	return size, nil
+}
+
+// pruneSupersededChains deletes every snapshot before the full one preceding sequence's: restores
+// only replay the latest chain, and the one just superseded stays for those already reading it.
+// Failures are logged and ignored: the next full snapshot deletes what this one left.
+func (s *Service) pruneSupersededChains(ctx context.Context, timer *operationTimer, filesystem string, sequence int64) {
+	snapshotObjects, _, err := s.listSnapshotObjects(ctx, filesystem)
+	timer.phase("prune_list")
+	if err != nil {
+		s.log.WarnContext(ctx, "listing snapshots to prune", "filesystem", filesystem, "error", err)
+		return
+	}
+	var keepSequence int64
+	for _, snapshotObject := range snapshotObjects {
+		if snapshotObject.full && snapshotObject.sequence < sequence {
+			keepSequence = snapshotObject.sequence
+		}
+	}
+	var keys []string
+	var prunedBytes int64
+	for _, snapshotObject := range snapshotObjects {
+		if snapshotObject.sequence >= keepSequence {
+			break
+		}
+		keys = append(keys, snapshotObject.key)
+		prunedBytes += snapshotObject.size
+	}
+	if len(keys) == 0 {
+		return
+	}
+	err = s.objects.Delete(ctx, keys)
+	timer.phase("prune_delete")
+	if err != nil {
+		s.log.WarnContext(ctx, "deleting superseded snapshots", "filesystem", filesystem, "error", err)
+		return
+	}
+	prunedSnapshotsCounter.Add(float64(len(keys)))
+	prunedBytesCounter.Add(float64(prunedBytes))
+	timer.with("pruned_objects", len(keys), "pruned_bytes", prunedBytes)
 }
 
 // updateHead keeps head.tar.zst at sequence for filesystems within --head-max-bytes, and deletes
