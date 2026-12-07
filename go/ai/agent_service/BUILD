@@ -101,6 +101,7 @@ go_test(
         "agent_test.go",
         "authentication_test.go",
         "awaited_test.go",
+        "batch_get_test.go",
         "builtin_tools_test.go",
         "fake_ai_service_test.go",
         "fake_scheduler_service_test.go",

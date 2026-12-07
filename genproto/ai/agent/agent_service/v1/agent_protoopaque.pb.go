@@ -207,6 +207,144 @@ func (b0 GetAgentRequest_builder) Build() *GetAgentRequest {
 	return m0
 }
 
+// Request message for AgentService.BatchGetAgents.
+type BatchGetAgentsRequest struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
+	xxx_hidden_Names  []string               `protobuf:"bytes,2,rep,name=names,proto3"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *BatchGetAgentsRequest) Reset() {
+	*x = BatchGetAgentsRequest{}
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetAgentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetAgentsRequest) ProtoMessage() {}
+
+func (x *BatchGetAgentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BatchGetAgentsRequest) GetParent() string {
+	if x != nil {
+		return x.xxx_hidden_Parent
+	}
+	return ""
+}
+
+func (x *BatchGetAgentsRequest) GetNames() []string {
+	if x != nil {
+		return x.xxx_hidden_Names
+	}
+	return nil
+}
+
+func (x *BatchGetAgentsRequest) SetParent(v string) {
+	x.xxx_hidden_Parent = v
+}
+
+func (x *BatchGetAgentsRequest) SetNames(v []string) {
+	x.xxx_hidden_Names = v
+}
+
+type BatchGetAgentsRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The user owning every requested agent. Optional; empty or
+	// "organizations/{organization}/users/-" accepts agents of any user.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
+	// The resource names of the agents to retrieve, at most 1000.
+	// Format: organizations/{organization}/users/{user}/agents/{agent}
+	Names []string
+}
+
+func (b0 BatchGetAgentsRequest_builder) Build() *BatchGetAgentsRequest {
+	m0 := &BatchGetAgentsRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Parent = b.Parent
+	x.xxx_hidden_Names = b.Names
+	return m0
+}
+
+// Response message for AgentService.BatchGetAgents.
+type BatchGetAgentsResponse struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Agents *[]*v1.Agent           `protobuf:"bytes,1,rep,name=agents,proto3"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *BatchGetAgentsResponse) Reset() {
+	*x = BatchGetAgentsResponse{}
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetAgentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetAgentsResponse) ProtoMessage() {}
+
+func (x *BatchGetAgentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *BatchGetAgentsResponse) GetAgents() []*v1.Agent {
+	if x != nil {
+		if x.xxx_hidden_Agents != nil {
+			return *x.xxx_hidden_Agents
+		}
+	}
+	return nil
+}
+
+func (x *BatchGetAgentsResponse) SetAgents(v []*v1.Agent) {
+	x.xxx_hidden_Agents = &v
+}
+
+type BatchGetAgentsResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The agents requested, in request order.
+	Agents []*v1.Agent
+}
+
+func (b0 BatchGetAgentsResponse_builder) Build() *BatchGetAgentsResponse {
+	m0 := &BatchGetAgentsResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Agents = &b.Agents
+	return m0
+}
+
 // Request message for AgentService.UpdateAgent.
 type UpdateAgentRequest struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
@@ -218,7 +356,7 @@ type UpdateAgentRequest struct {
 
 func (x *UpdateAgentRequest) Reset() {
 	*x = UpdateAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[2]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -230,7 +368,7 @@ func (x *UpdateAgentRequest) String() string {
 func (*UpdateAgentRequest) ProtoMessage() {}
 
 func (x *UpdateAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[2]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -316,7 +454,7 @@ type DeleteAgentRequest struct {
 
 func (x *DeleteAgentRequest) Reset() {
 	*x = DeleteAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[3]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -328,7 +466,7 @@ func (x *DeleteAgentRequest) String() string {
 func (*DeleteAgentRequest) ProtoMessage() {}
 
 func (x *DeleteAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[3]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -420,7 +558,7 @@ type UndeleteAgentRequest struct {
 
 func (x *UndeleteAgentRequest) Reset() {
 	*x = UndeleteAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[4]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +570,7 @@ func (x *UndeleteAgentRequest) String() string {
 func (*UndeleteAgentRequest) ProtoMessage() {}
 
 func (x *UndeleteAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[4]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -499,7 +637,7 @@ type ListAgentsRequest struct {
 
 func (x *ListAgentsRequest) Reset() {
 	*x = ListAgentsRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[5]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -511,7 +649,7 @@ func (x *ListAgentsRequest) String() string {
 func (*ListAgentsRequest) ProtoMessage() {}
 
 func (x *ListAgentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[5]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -631,7 +769,7 @@ type ListAgentsResponse struct {
 
 func (x *ListAgentsResponse) Reset() {
 	*x = ListAgentsResponse{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[6]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -643,7 +781,7 @@ func (x *ListAgentsResponse) String() string {
 func (*ListAgentsResponse) ProtoMessage() {}
 
 func (x *ListAgentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[6]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -712,7 +850,7 @@ type SearchAgentsRequest struct {
 
 func (x *SearchAgentsRequest) Reset() {
 	*x = SearchAgentsRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[7]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -724,7 +862,7 @@ func (x *SearchAgentsRequest) String() string {
 func (*SearchAgentsRequest) ProtoMessage() {}
 
 func (x *SearchAgentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[7]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -861,7 +999,7 @@ type SearchAgentsResponse struct {
 
 func (x *SearchAgentsResponse) Reset() {
 	*x = SearchAgentsResponse{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[8]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -873,7 +1011,7 @@ func (x *SearchAgentsResponse) String() string {
 func (*SearchAgentsResponse) ProtoMessage() {}
 
 func (x *SearchAgentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[8]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -952,7 +1090,7 @@ type CancelAgentRequest struct {
 
 func (x *CancelAgentRequest) Reset() {
 	*x = CancelAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[9]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -964,7 +1102,7 @@ func (x *CancelAgentRequest) String() string {
 func (*CancelAgentRequest) ProtoMessage() {}
 
 func (x *CancelAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[9]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1014,7 +1152,7 @@ type StreamAgentRequest struct {
 
 func (x *StreamAgentRequest) Reset() {
 	*x = StreamAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[10]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1164,7 @@ func (x *StreamAgentRequest) String() string {
 func (*StreamAgentRequest) ProtoMessage() {}
 
 func (x *StreamAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[10]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1106,7 +1244,7 @@ type StreamAgentResponse struct {
 
 func (x *StreamAgentResponse) Reset() {
 	*x = StreamAgentResponse{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1256,7 @@ func (x *StreamAgentResponse) String() string {
 func (*StreamAgentResponse) ProtoMessage() {}
 
 func (x *StreamAgentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1559,7 @@ func (b0 StreamAgentResponse_builder) Build() *StreamAgentResponse {
 type case_StreamAgentResponse_Content protoreflect.FieldNumber
 
 func (x case_StreamAgentResponse_Content) String() string {
-	md := file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11].Descriptor()
+	md := file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -1487,7 +1625,7 @@ type MessageAgentRequest struct {
 
 func (x *MessageAgentRequest) Reset() {
 	*x = MessageAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[12]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +1637,7 @@ func (x *MessageAgentRequest) String() string {
 func (*MessageAgentRequest) ProtoMessage() {}
 
 func (x *MessageAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[12]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1591,7 +1729,7 @@ type ApproveToolCallRequest struct {
 
 func (x *ApproveToolCallRequest) Reset() {
 	*x = ApproveToolCallRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1603,7 +1741,7 @@ func (x *ApproveToolCallRequest) String() string {
 func (*ApproveToolCallRequest) ProtoMessage() {}
 
 func (x *ApproveToolCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1684,7 +1822,7 @@ type ResolveToolCallRequest struct {
 
 func (x *ResolveToolCallRequest) Reset() {
 	*x = ResolveToolCallRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[14]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1696,7 +1834,7 @@ func (x *ResolveToolCallRequest) String() string {
 func (*ResolveToolCallRequest) ProtoMessage() {}
 
 func (x *ResolveToolCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[14]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1786,7 +1924,7 @@ type WakeAgentRequest struct {
 
 func (x *WakeAgentRequest) Reset() {
 	*x = WakeAgentRequest{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1798,7 +1936,7 @@ func (x *WakeAgentRequest) String() string {
 func (*WakeAgentRequest) ProtoMessage() {}
 
 func (x *WakeAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1942,7 +2080,7 @@ func (b0 WakeAgentRequest_builder) Build() *WakeAgentRequest {
 type case_WakeAgentRequest_Wake protoreflect.FieldNumber
 
 func (x case_WakeAgentRequest_Wake) String() string {
-	md := file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15].Descriptor()
+	md := file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -1981,7 +2119,7 @@ type StreamAgentResponse_ToolCall struct {
 
 func (x *StreamAgentResponse_ToolCall) Reset() {
 	*x = StreamAgentResponse_ToolCall{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[16]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1993,7 +2131,7 @@ func (x *StreamAgentResponse_ToolCall) String() string {
 func (*StreamAgentResponse_ToolCall) ProtoMessage() {}
 
 func (x *StreamAgentResponse_ToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[16]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2069,7 +2207,7 @@ type StreamAgentResponse_ToolCallEnded struct {
 
 func (x *StreamAgentResponse_ToolCallEnded) Reset() {
 	*x = StreamAgentResponse_ToolCallEnded{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2081,7 +2219,7 @@ func (x *StreamAgentResponse_ToolCallEnded) String() string {
 func (*StreamAgentResponse_ToolCallEnded) ProtoMessage() {}
 
 func (x *StreamAgentResponse_ToolCallEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2141,7 +2279,7 @@ type StreamAgentResponse_GenerationReset struct {
 
 func (x *StreamAgentResponse_GenerationReset) Reset() {
 	*x = StreamAgentResponse_GenerationReset{}
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[18]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2153,7 +2291,7 @@ func (x *StreamAgentResponse_GenerationReset) String() string {
 func (*StreamAgentResponse_GenerationReset) ProtoMessage() {}
 
 func (x *StreamAgentResponse_GenerationReset) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[18]
+	mi := &file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2190,7 +2328,14 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"O\n" +
 	"\x0fGetAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
-	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\"\x8a\x02\n" +
+	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\"\x9c\x01\n" +
+	"\x15BatchGetAgentsRequest\x126\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\x19agent.ai.malonaz.com/UserR\x06parent\x12K\n" +
+	"\x05names\x18\x02 \x03(\tB5\xe0A\x02\xfaA\x1c\n" +
+	"\x1aagent.ai.malonaz.com/Agent\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"L\n" +
+	"\x16BatchGetAgentsResponse\x122\n" +
+	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\"\x8a\x02\n" +
 	"\x12UpdateAgentRequest\x128\n" +
 	"\x05agent\x18\x01 \x01(\v2\x1a.malonaz.ai.agent.v1.AgentB\x06\xbaH\x03\xd8\x01\x03R\x05agent\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
@@ -2292,56 +2437,59 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\tsub_agent\x18\x03 \x01(\v2E.malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgentH\x00R\bsubAgentB\r\n" +
 	"\x04wake\x12\x05\xbaH\x02\b\x01B<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
 
-var file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_goTypes = []any{
 	(*CreateAgentRequest)(nil),                  // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest
 	(*GetAgentRequest)(nil),                     // 1: malonaz.ai.agent.agent_service.v1.GetAgentRequest
-	(*UpdateAgentRequest)(nil),                  // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest
-	(*DeleteAgentRequest)(nil),                  // 3: malonaz.ai.agent.agent_service.v1.DeleteAgentRequest
-	(*UndeleteAgentRequest)(nil),                // 4: malonaz.ai.agent.agent_service.v1.UndeleteAgentRequest
-	(*ListAgentsRequest)(nil),                   // 5: malonaz.ai.agent.agent_service.v1.ListAgentsRequest
-	(*ListAgentsResponse)(nil),                  // 6: malonaz.ai.agent.agent_service.v1.ListAgentsResponse
-	(*SearchAgentsRequest)(nil),                 // 7: malonaz.ai.agent.agent_service.v1.SearchAgentsRequest
-	(*SearchAgentsResponse)(nil),                // 8: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
-	(*CancelAgentRequest)(nil),                  // 9: malonaz.ai.agent.agent_service.v1.CancelAgentRequest
-	(*StreamAgentRequest)(nil),                  // 10: malonaz.ai.agent.agent_service.v1.StreamAgentRequest
-	(*StreamAgentResponse)(nil),                 // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse
-	(*MessageAgentRequest)(nil),                 // 12: malonaz.ai.agent.agent_service.v1.MessageAgentRequest
-	(*ApproveToolCallRequest)(nil),              // 13: malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
-	(*ResolveToolCallRequest)(nil),              // 14: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
-	(*WakeAgentRequest)(nil),                    // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest
-	(*StreamAgentResponse_ToolCall)(nil),        // 16: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
-	(*StreamAgentResponse_ToolCallEnded)(nil),   // 17: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
-	(*StreamAgentResponse_GenerationReset)(nil), // 18: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
-	(*v1.Agent)(nil),                            // 19: malonaz.ai.agent.v1.Agent
-	(*fieldmaskpb.FieldMask)(nil),               // 20: google.protobuf.FieldMask
-	(*v11.SearchSnippet)(nil),                   // 21: malonaz.aip.v1.SearchSnippet
-	(*v12.Block)(nil),                           // 22: malonaz.ai.v1.Block
-	(*v12.Message)(nil),                         // 23: malonaz.ai.v1.Message
-	(*v12.ToolResult)(nil),                      // 24: malonaz.ai.v1.ToolResult
-	(*CreateAgentsToolArguments_SubAgent)(nil),  // 25: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	(*BatchGetAgentsRequest)(nil),               // 2: malonaz.ai.agent.agent_service.v1.BatchGetAgentsRequest
+	(*BatchGetAgentsResponse)(nil),              // 3: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse
+	(*UpdateAgentRequest)(nil),                  // 4: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest
+	(*DeleteAgentRequest)(nil),                  // 5: malonaz.ai.agent.agent_service.v1.DeleteAgentRequest
+	(*UndeleteAgentRequest)(nil),                // 6: malonaz.ai.agent.agent_service.v1.UndeleteAgentRequest
+	(*ListAgentsRequest)(nil),                   // 7: malonaz.ai.agent.agent_service.v1.ListAgentsRequest
+	(*ListAgentsResponse)(nil),                  // 8: malonaz.ai.agent.agent_service.v1.ListAgentsResponse
+	(*SearchAgentsRequest)(nil),                 // 9: malonaz.ai.agent.agent_service.v1.SearchAgentsRequest
+	(*SearchAgentsResponse)(nil),                // 10: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
+	(*CancelAgentRequest)(nil),                  // 11: malonaz.ai.agent.agent_service.v1.CancelAgentRequest
+	(*StreamAgentRequest)(nil),                  // 12: malonaz.ai.agent.agent_service.v1.StreamAgentRequest
+	(*StreamAgentResponse)(nil),                 // 13: malonaz.ai.agent.agent_service.v1.StreamAgentResponse
+	(*MessageAgentRequest)(nil),                 // 14: malonaz.ai.agent.agent_service.v1.MessageAgentRequest
+	(*ApproveToolCallRequest)(nil),              // 15: malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
+	(*ResolveToolCallRequest)(nil),              // 16: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
+	(*WakeAgentRequest)(nil),                    // 17: malonaz.ai.agent.agent_service.v1.WakeAgentRequest
+	(*StreamAgentResponse_ToolCall)(nil),        // 18: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
+	(*StreamAgentResponse_ToolCallEnded)(nil),   // 19: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
+	(*StreamAgentResponse_GenerationReset)(nil), // 20: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
+	(*v1.Agent)(nil),                            // 21: malonaz.ai.agent.v1.Agent
+	(*fieldmaskpb.FieldMask)(nil),               // 22: google.protobuf.FieldMask
+	(*v11.SearchSnippet)(nil),                   // 23: malonaz.aip.v1.SearchSnippet
+	(*v12.Block)(nil),                           // 24: malonaz.ai.v1.Block
+	(*v12.Message)(nil),                         // 25: malonaz.ai.v1.Message
+	(*v12.ToolResult)(nil),                      // 26: malonaz.ai.v1.ToolResult
+	(*CreateAgentsToolArguments_SubAgent)(nil),  // 27: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
 }
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
-	19, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	19, // 1: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	20, // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
-	19, // 3: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	19, // 4: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	21, // 5: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	19, // 6: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
-	16, // 7: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
-	17, // 8: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call_ended:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
-	22, // 9: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
-	23, // 10: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
-	18, // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.generation_reset:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
-	23, // 12: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
-	24, // 13: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
-	25, // 14: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	21, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	21, // 1: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	21, // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	22, // 3: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	21, // 4: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	21, // 5: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	23, // 6: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	21, // 7: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
+	18, // 8: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
+	19, // 9: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call_ended:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
+	24, // 10: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
+	25, // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
+	20, // 12: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.generation_reset:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
+	25, // 13: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
+	26, // 14: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
+	27, // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_agent_service_v1_agent_proto_init() }
@@ -2350,7 +2498,7 @@ func file_malonaz_ai_agent_agent_service_v1_agent_proto_init() {
 		return
 	}
 	file_malonaz_ai_agent_agent_service_v1_builtin_tool_proto_init()
-	file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[11].OneofWrappers = []any{
+	file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[13].OneofWrappers = []any{
 		(*streamAgentResponse_Snapshot)(nil),
 		(*streamAgentResponse_ToolCall_)(nil),
 		(*streamAgentResponse_ToolCallEnded_)(nil),
@@ -2358,7 +2506,7 @@ func file_malonaz_ai_agent_agent_service_v1_agent_proto_init() {
 		(*streamAgentResponse_Message)(nil),
 		(*streamAgentResponse_GenerationReset_)(nil),
 	}
-	file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[15].OneofWrappers = []any{
+	file_malonaz_ai_agent_agent_service_v1_agent_proto_msgTypes[17].OneofWrappers = []any{
 		(*wakeAgentRequest_Message)(nil),
 		(*wakeAgentRequest_SubAgent)(nil),
 	}
@@ -2368,7 +2516,7 @@ func file_malonaz_ai_agent_agent_service_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc), len(file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

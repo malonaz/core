@@ -32,6 +32,7 @@ const (
 	AgentService_ListTools_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/ListTools"
 	AgentService_CreateAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/CreateAgent"
 	AgentService_GetAgent_FullMethodName              = "/malonaz.ai.agent.agent_service.v1.AgentService/GetAgent"
+	AgentService_BatchGetAgents_FullMethodName        = "/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetAgents"
 	AgentService_UpdateAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateAgent"
 	AgentService_DeleteAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/DeleteAgent"
 	AgentService_UndeleteAgent_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/UndeleteAgent"
@@ -154,6 +155,11 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAgent(ctx context.Context, in *GetAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Get agents by name, all or none, soft-deleted ones included as GetAgent
+	// returns them.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetAgents(ctx context.Context, in *BatchGetAgentsRequest, opts ...grpc.CallOption) (*BatchGetAgentsResponse, error)
 	// Update an agent.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
@@ -355,6 +361,16 @@ func (c *agentServiceClient) GetAgent(ctx context.Context, in *GetAgentRequest, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Agent)
 	err := c.cc.Invoke(ctx, AgentService_GetAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentServiceClient) BatchGetAgents(ctx context.Context, in *BatchGetAgentsRequest, opts ...grpc.CallOption) (*BatchGetAgentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetAgentsResponse)
+	err := c.cc.Invoke(ctx, AgentService_BatchGetAgents_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -625,6 +641,11 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAgent(context.Context, *GetAgentRequest) (*v1.Agent, error)
+	// Get agents by name, all or none, soft-deleted ones included as GetAgent
+	// returns them.
+	//
+	// See: https://google.aip.dev/231 (Batch methods: Get).
+	BatchGetAgents(context.Context, *BatchGetAgentsRequest) (*BatchGetAgentsResponse, error)
 	// Update an agent.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
@@ -746,6 +767,9 @@ func (UnimplementedAgentServiceServer) CreateAgent(context.Context, *CreateAgent
 }
 func (UnimplementedAgentServiceServer) GetAgent(context.Context, *GetAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) BatchGetAgents(context.Context, *BatchGetAgentsRequest) (*BatchGetAgentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetAgents not implemented")
 }
 func (UnimplementedAgentServiceServer) UpdateAgent(context.Context, *UpdateAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateAgent not implemented")
@@ -1024,6 +1048,24 @@ func _AgentService_GetAgent_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AgentServiceServer).GetAgent(ctx, req.(*GetAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentService_BatchGetAgents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetAgentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).BatchGetAgents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_BatchGetAgents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).BatchGetAgents(ctx, req.(*BatchGetAgentsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1345,6 +1387,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAgent",
 			Handler:    _AgentService_GetAgent_Handler,
+		},
+		{
+			MethodName: "BatchGetAgents",
+			Handler:    _AgentService_BatchGetAgents_Handler,
 		},
 		{
 			MethodName: "UpdateAgent",

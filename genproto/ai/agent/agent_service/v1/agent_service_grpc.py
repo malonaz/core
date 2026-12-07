@@ -75,6 +75,10 @@ class AgentServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def BatchGetAgents(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsRequest, malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def UpdateAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.UpdateAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
         pass
 
@@ -207,6 +211,12 @@ class AgentServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.agent_pb2.GetAgentRequest,
                 malonaz.ai.agent.v1.agent_pb2.Agent,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetAgents': grpclib.const.Handler(
+                self.BatchGetAgents,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsRequest,
+                malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsResponse,
             ),
             '/malonaz.ai.agent.agent_service.v1.AgentService/UpdateAgent': grpclib.const.Handler(
                 self.UpdateAgent,
@@ -375,6 +385,12 @@ class AgentServiceStub:
             '/malonaz.ai.agent.agent_service.v1.AgentService/GetAgent',
             malonaz.ai.agent.agent_service.v1.agent_pb2.GetAgentRequest,
             malonaz.ai.agent.v1.agent_pb2.Agent,
+        )
+        self.BatchGetAgents = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetAgents',
+            malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsRequest,
+            malonaz.ai.agent.agent_service.v1.agent_pb2.BatchGetAgentsResponse,
         )
         self.UpdateAgent = grpclib.client.UnaryUnaryMethod(
             channel,
