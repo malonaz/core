@@ -114,7 +114,7 @@ func TestDiff_DeleteGuardsAndCascades(t *testing.T) {
 
 	// Diff with revisions and checks refuses DeleteDiff unless force = true.
 	withRevisions := createDiff(t, organization, &diffpb.Diff{Title: "With revisions"})
-	rev := createRevision(t, withRevisions.GetName(), &diffpb.Revision{Message: "initial"}, samplePatchRev1, "")
+	rev := createRevision(t, withRevisions.GetName(), &diffpb.Revision{Message: "initial"})
 	reportCheckRequest := &diffservicepb.ReportCheckRequest{
 		Parent:  rev.GetName(),
 		CheckId: "lint",

@@ -191,37 +191,32 @@ func (x DiffFileChangeType) Number() protoreflect.EnumNumber {
 // Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
 // so metadata reads stay compact.
 type Revision struct {
-	state                                protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name                      string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_CreateTime                *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
-	xxx_hidden_Number                    int32                  `protobuf:"varint,3,opt,name=number,proto3"`
-	xxx_hidden_Author                    string                 `protobuf:"bytes,4,opt,name=author,proto3"`
-	xxx_hidden_Message                   string                 `protobuf:"bytes,5,opt,name=message,proto3"`
-	xxx_hidden_BaseRef                   string                 `protobuf:"bytes,6,opt,name=base_ref,json=baseRef,proto3"`
-	xxx_hidden_BaseSha                   string                 `protobuf:"bytes,7,opt,name=base_sha,json=baseSha,proto3"`
-	xxx_hidden_HeadRef                   string                 `protobuf:"bytes,8,opt,name=head_ref,json=headRef,proto3"`
-	xxx_hidden_HeadSha                   string                 `protobuf:"bytes,9,opt,name=head_sha,json=headSha,proto3"`
-	xxx_hidden_TreeSha                   string                 `protobuf:"bytes,10,opt,name=tree_sha,json=treeSha,proto3"`
-	xxx_hidden_WorkingTreeDirty          bool                   `protobuf:"varint,11,opt,name=working_tree_dirty,json=workingTreeDirty,proto3"`
-	xxx_hidden_BaseRevision              string                 `protobuf:"bytes,12,opt,name=base_revision,json=baseRevision,proto3"`
-	xxx_hidden_IncrementalBasis          IncrementalBasis       `protobuf:"varint,13,opt,name=incremental_basis,json=incrementalBasis,proto3,enum=malonaz.diff.v1.IncrementalBasis"`
-	xxx_hidden_FileCount                 int32                  `protobuf:"varint,14,opt,name=file_count,json=fileCount,proto3"`
-	xxx_hidden_Additions                 int32                  `protobuf:"varint,15,opt,name=additions,proto3"`
-	xxx_hidden_Deletions                 int32                  `protobuf:"varint,16,opt,name=deletions,proto3"`
-	xxx_hidden_PatchSizeBytes            int64                  `protobuf:"varint,17,opt,name=patch_size_bytes,json=patchSizeBytes,proto3"`
-	xxx_hidden_IncrementalFileCount      int32                  `protobuf:"varint,18,opt,name=incremental_file_count,json=incrementalFileCount,proto3"`
-	xxx_hidden_IncrementalAdditions      int32                  `protobuf:"varint,19,opt,name=incremental_additions,json=incrementalAdditions,proto3"`
-	xxx_hidden_IncrementalDeletions      int32                  `protobuf:"varint,20,opt,name=incremental_deletions,json=incrementalDeletions,proto3"`
-	xxx_hidden_IncrementalPatchSizeBytes int64                  `protobuf:"varint,21,opt,name=incremental_patch_size_bytes,json=incrementalPatchSizeBytes,proto3"`
-	xxx_hidden_Files                     *[]*DiffFile           `protobuf:"bytes,22,rep,name=files,proto3"`
-	xxx_hidden_IncrementalFiles          *[]*DiffFile           `protobuf:"bytes,23,rep,name=incremental_files,json=incrementalFiles,proto3"`
-	xxx_hidden_OmittedPaths              []string               `protobuf:"bytes,24,rep,name=omitted_paths,json=omittedPaths,proto3"`
-	xxx_hidden_CheckCount                int64                  `protobuf:"varint,25,opt,name=check_count,json=checkCount,proto3"`
-	xxx_hidden_PassedCheckCount          int64                  `protobuf:"varint,26,opt,name=passed_check_count,json=passedCheckCount,proto3"`
-	xxx_hidden_FailedCheckCount          int64                  `protobuf:"varint,27,opt,name=failed_check_count,json=failedCheckCount,proto3"`
-	xxx_hidden_RunningCheckCount         int64                  `protobuf:"varint,28,opt,name=running_check_count,json=runningCheckCount,proto3"`
-	unknownFields                        protoimpl.UnknownFields
-	sizeCache                            protoimpl.SizeCache
+	state                           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name                 string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_CreateTime           *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
+	xxx_hidden_Number               int32                  `protobuf:"varint,3,opt,name=number,proto3"`
+	xxx_hidden_Author               string                 `protobuf:"bytes,4,opt,name=author,proto3"`
+	xxx_hidden_Message              string                 `protobuf:"bytes,5,opt,name=message,proto3"`
+	xxx_hidden_BaseRef              string                 `protobuf:"bytes,6,opt,name=base_ref,json=baseRef,proto3"`
+	xxx_hidden_BaseSha              string                 `protobuf:"bytes,7,opt,name=base_sha,json=baseSha,proto3"`
+	xxx_hidden_HeadRef              string                 `protobuf:"bytes,8,opt,name=head_ref,json=headRef,proto3"`
+	xxx_hidden_HeadSha              string                 `protobuf:"bytes,9,opt,name=head_sha,json=headSha,proto3"`
+	xxx_hidden_BaseRevision         string                 `protobuf:"bytes,10,opt,name=base_revision,json=baseRevision,proto3"`
+	xxx_hidden_IncrementalBasis     IncrementalBasis       `protobuf:"varint,11,opt,name=incremental_basis,json=incrementalBasis,proto3,enum=malonaz.diff.v1.IncrementalBasis"`
+	xxx_hidden_FileCount            int32                  `protobuf:"varint,12,opt,name=file_count,json=fileCount,proto3"`
+	xxx_hidden_Additions            int32                  `protobuf:"varint,13,opt,name=additions,proto3"`
+	xxx_hidden_Deletions            int32                  `protobuf:"varint,14,opt,name=deletions,proto3"`
+	xxx_hidden_IncrementalFileCount int32                  `protobuf:"varint,15,opt,name=incremental_file_count,json=incrementalFileCount,proto3"`
+	xxx_hidden_IncrementalAdditions int32                  `protobuf:"varint,16,opt,name=incremental_additions,json=incrementalAdditions,proto3"`
+	xxx_hidden_IncrementalDeletions int32                  `protobuf:"varint,17,opt,name=incremental_deletions,json=incrementalDeletions,proto3"`
+	xxx_hidden_Files                *[]*DiffFile           `protobuf:"bytes,18,rep,name=files,proto3"`
+	xxx_hidden_IncrementalFiles     *[]*DiffFile           `protobuf:"bytes,19,rep,name=incremental_files,json=incrementalFiles,proto3"`
+	xxx_hidden_CheckCount           int64                  `protobuf:"varint,20,opt,name=check_count,json=checkCount,proto3"`
+	xxx_hidden_PassedCheckCount     int64                  `protobuf:"varint,21,opt,name=passed_check_count,json=passedCheckCount,proto3"`
+	xxx_hidden_FailedCheckCount     int64                  `protobuf:"varint,22,opt,name=failed_check_count,json=failedCheckCount,proto3"`
+	xxx_hidden_RunningCheckCount    int64                  `protobuf:"varint,23,opt,name=running_check_count,json=runningCheckCount,proto3"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *Revision) Reset() {
@@ -312,20 +307,6 @@ func (x *Revision) GetHeadSha() string {
 	return ""
 }
 
-func (x *Revision) GetTreeSha() string {
-	if x != nil {
-		return x.xxx_hidden_TreeSha
-	}
-	return ""
-}
-
-func (x *Revision) GetWorkingTreeDirty() bool {
-	if x != nil {
-		return x.xxx_hidden_WorkingTreeDirty
-	}
-	return false
-}
-
 func (x *Revision) GetBaseRevision() string {
 	if x != nil {
 		return x.xxx_hidden_BaseRevision
@@ -361,13 +342,6 @@ func (x *Revision) GetDeletions() int32 {
 	return 0
 }
 
-func (x *Revision) GetPatchSizeBytes() int64 {
-	if x != nil {
-		return x.xxx_hidden_PatchSizeBytes
-	}
-	return 0
-}
-
 func (x *Revision) GetIncrementalFileCount() int32 {
 	if x != nil {
 		return x.xxx_hidden_IncrementalFileCount
@@ -389,13 +363,6 @@ func (x *Revision) GetIncrementalDeletions() int32 {
 	return 0
 }
 
-func (x *Revision) GetIncrementalPatchSizeBytes() int64 {
-	if x != nil {
-		return x.xxx_hidden_IncrementalPatchSizeBytes
-	}
-	return 0
-}
-
 func (x *Revision) GetFiles() []*DiffFile {
 	if x != nil {
 		if x.xxx_hidden_Files != nil {
@@ -410,13 +377,6 @@ func (x *Revision) GetIncrementalFiles() []*DiffFile {
 		if x.xxx_hidden_IncrementalFiles != nil {
 			return *x.xxx_hidden_IncrementalFiles
 		}
-	}
-	return nil
-}
-
-func (x *Revision) GetOmittedPaths() []string {
-	if x != nil {
-		return x.xxx_hidden_OmittedPaths
 	}
 	return nil
 }
@@ -485,14 +445,6 @@ func (x *Revision) SetHeadSha(v string) {
 	x.xxx_hidden_HeadSha = v
 }
 
-func (x *Revision) SetTreeSha(v string) {
-	x.xxx_hidden_TreeSha = v
-}
-
-func (x *Revision) SetWorkingTreeDirty(v bool) {
-	x.xxx_hidden_WorkingTreeDirty = v
-}
-
 func (x *Revision) SetBaseRevision(v string) {
 	x.xxx_hidden_BaseRevision = v
 }
@@ -513,10 +465,6 @@ func (x *Revision) SetDeletions(v int32) {
 	x.xxx_hidden_Deletions = v
 }
 
-func (x *Revision) SetPatchSizeBytes(v int64) {
-	x.xxx_hidden_PatchSizeBytes = v
-}
-
 func (x *Revision) SetIncrementalFileCount(v int32) {
 	x.xxx_hidden_IncrementalFileCount = v
 }
@@ -529,20 +477,12 @@ func (x *Revision) SetIncrementalDeletions(v int32) {
 	x.xxx_hidden_IncrementalDeletions = v
 }
 
-func (x *Revision) SetIncrementalPatchSizeBytes(v int64) {
-	x.xxx_hidden_IncrementalPatchSizeBytes = v
-}
-
 func (x *Revision) SetFiles(v []*DiffFile) {
 	x.xxx_hidden_Files = &v
 }
 
 func (x *Revision) SetIncrementalFiles(v []*DiffFile) {
 	x.xxx_hidden_IncrementalFiles = &v
-}
-
-func (x *Revision) SetOmittedPaths(v []string) {
-	x.xxx_hidden_OmittedPaths = v
 }
 
 func (x *Revision) SetCheckCount(v int64) {
@@ -597,10 +537,6 @@ type Revision_builder struct {
 	HeadRef string
 	// Head commit SHA at push time.
 	HeadSha string
-	// Git tree SHA of the pushed snapshot (enables exact incremental diffs even for dirty working trees).
-	TreeSha string
-	// True when pushed with uncommitted or untracked changes.
-	WorkingTreeDirty bool
 	// The revision the incremental patch diffs from (normally number - 1; empty on revision 1).
 	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
 	BaseRevision string
@@ -612,22 +548,16 @@ type Revision_builder struct {
 	Additions int32
 	// Number of deleted lines in the full patch (`base..head`).
 	Deletions int32
-	// Raw UTF-8 byte length of the full patch.
-	PatchSizeBytes int64
 	// Number of changed files in the incremental patch (`base_revision..head`).
 	IncrementalFileCount int32
 	// Number of added lines in the incremental patch (`base_revision..head`).
 	IncrementalAdditions int32
 	// Number of deleted lines in the incremental patch (`base_revision..head`).
 	IncrementalDeletions int32
-	// Raw UTF-8 byte length of the incremental patch.
-	IncrementalPatchSizeBytes int64
 	// Per-file summaries parsed server-side from the full patch.
 	Files []*DiffFile
 	// Per-file summaries parsed server-side from the incremental patch.
 	IncrementalFiles []*DiffFile
-	// Paths intentionally excluded by the pusher (e.g. generated files trimmed to stay under size cap).
-	OmittedPaths []string
 	// Total number of CI checks reported on this revision.
 	CheckCount int64
 	// Number of CI checks that passed on this revision.
@@ -651,21 +581,16 @@ func (b0 Revision_builder) Build() *Revision {
 	x.xxx_hidden_BaseSha = b.BaseSha
 	x.xxx_hidden_HeadRef = b.HeadRef
 	x.xxx_hidden_HeadSha = b.HeadSha
-	x.xxx_hidden_TreeSha = b.TreeSha
-	x.xxx_hidden_WorkingTreeDirty = b.WorkingTreeDirty
 	x.xxx_hidden_BaseRevision = b.BaseRevision
 	x.xxx_hidden_IncrementalBasis = b.IncrementalBasis
 	x.xxx_hidden_FileCount = b.FileCount
 	x.xxx_hidden_Additions = b.Additions
 	x.xxx_hidden_Deletions = b.Deletions
-	x.xxx_hidden_PatchSizeBytes = b.PatchSizeBytes
 	x.xxx_hidden_IncrementalFileCount = b.IncrementalFileCount
 	x.xxx_hidden_IncrementalAdditions = b.IncrementalAdditions
 	x.xxx_hidden_IncrementalDeletions = b.IncrementalDeletions
-	x.xxx_hidden_IncrementalPatchSizeBytes = b.IncrementalPatchSizeBytes
 	x.xxx_hidden_Files = &b.Files
 	x.xxx_hidden_IncrementalFiles = &b.IncrementalFiles
-	x.xxx_hidden_OmittedPaths = b.OmittedPaths
 	x.xxx_hidden_CheckCount = b.CheckCount
 	x.xxx_hidden_PassedCheckCount = b.PassedCheckCount
 	x.xxx_hidden_FailedCheckCount = b.FailedCheckCount
@@ -811,7 +736,7 @@ var File_malonaz_diff_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x80\x0f\n" +
+	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf7\f\n" +
 	"\bRevision\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -825,35 +750,28 @@ const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\xe0A\x05\xbaH\x04r\x02\x18@R\abaseSha\x12&\n" +
 	"\bhead_ref\x18\b \x01(\tB\v\xe0A\x05\xbaH\x05r\x03\x18\x80\x02R\aheadRef\x12%\n" +
 	"\bhead_sha\x18\t \x01(\tB\n" +
-	"\xe0A\x05\xbaH\x04r\x02\x18@R\aheadSha\x12%\n" +
-	"\btree_sha\x18\n" +
-	" \x01(\tB\n" +
-	"\xe0A\x05\xbaH\x04r\x02\x18@R\atreeSha\x121\n" +
-	"\x12working_tree_dirty\x18\v \x01(\bB\x03\xe0A\x05R\x10workingTreeDirty\x12F\n" +
-	"\rbase_revision\x18\f \x01(\tB!\xe0A\x03\xfaA\x1b\n" +
+	"\xe0A\x05\xbaH\x04r\x02\x18@R\aheadSha\x12F\n" +
+	"\rbase_revision\x18\n" +
+	" \x01(\tB!\xe0A\x03\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/RevisionR\fbaseRevision\x12[\n" +
-	"\x11incremental_basis\x18\r \x01(\x0e2!.malonaz.diff.v1.IncrementalBasisB\v\xe0A\x05\xbaH\x05\x82\x01\x02\x10\x01R\x10incrementalBasis\x12\"\n" +
+	"\x11incremental_basis\x18\v \x01(\x0e2!.malonaz.diff.v1.IncrementalBasisB\v\xe0A\x05\xbaH\x05\x82\x01\x02\x10\x01R\x10incrementalBasis\x12\"\n" +
 	"\n" +
-	"file_count\x18\x0e \x01(\x05B\x03\xe0A\x03R\tfileCount\x12!\n" +
-	"\tadditions\x18\x0f \x01(\x05B\x03\xe0A\x03R\tadditions\x12!\n" +
-	"\tdeletions\x18\x10 \x01(\x05B\x03\xe0A\x03R\tdeletions\x12-\n" +
-	"\x10patch_size_bytes\x18\x11 \x01(\x03B\x03\xe0A\x03R\x0epatchSizeBytes\x129\n" +
-	"\x16incremental_file_count\x18\x12 \x01(\x05B\x03\xe0A\x03R\x14incrementalFileCount\x128\n" +
-	"\x15incremental_additions\x18\x13 \x01(\x05B\x03\xe0A\x03R\x14incrementalAdditions\x128\n" +
-	"\x15incremental_deletions\x18\x14 \x01(\x05B\x03\xe0A\x03R\x14incrementalDeletions\x12D\n" +
-	"\x1cincremental_patch_size_bytes\x18\x15 \x01(\x03B\x03\xe0A\x03R\x19incrementalPatchSizeBytes\x12:\n" +
-	"\x05files\x18\x16 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x05files\x12Q\n" +
-	"\x11incremental_files\x18\x17 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x10incrementalFiles\x128\n" +
-	"\romitted_paths\x18\x18 \x03(\tB\x13\xe0A\x05\xbaH\r\x92\x01\n" +
-	"\x10\xf4\x03\"\x05r\x03\x18\x80\x04R\fomittedPaths\x12N\n" +
-	"\vcheck_count\x18\x19 \x01(\x03B-\xe0A\x03\xba\xea\x0f& \x01B\"\n" +
+	"file_count\x18\f \x01(\x05B\x03\xe0A\x03R\tfileCount\x12!\n" +
+	"\tadditions\x18\r \x01(\x05B\x03\xe0A\x03R\tadditions\x12!\n" +
+	"\tdeletions\x18\x0e \x01(\x05B\x03\xe0A\x03R\tdeletions\x129\n" +
+	"\x16incremental_file_count\x18\x0f \x01(\x05B\x03\xe0A\x03R\x14incrementalFileCount\x128\n" +
+	"\x15incremental_additions\x18\x10 \x01(\x05B\x03\xe0A\x03R\x14incrementalAdditions\x128\n" +
+	"\x15incremental_deletions\x18\x11 \x01(\x05B\x03\xe0A\x03R\x14incrementalDeletions\x12:\n" +
+	"\x05files\x18\x12 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x05files\x12Q\n" +
+	"\x11incremental_files\x18\x13 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x10incrementalFiles\x12N\n" +
+	"\vcheck_count\x18\x14 \x01(\x03B-\xe0A\x03\xba\xea\x0f& \x01B\"\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x02\b\x02R\n" +
 	"checkCount\x12w\n" +
-	"\x12passed_check_count\x18\x1a \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
+	"\x12passed_check_count\x18\x15 \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x1e\b\x02\x12\x1astate = CHECK_STATE_PASSEDR\x10passedCheckCount\x12w\n" +
-	"\x12failed_check_count\x18\x1b \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
+	"\x12failed_check_count\x18\x16 \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x1e\b\x02\x12\x1astate = CHECK_STATE_FAILEDR\x10failedCheckCount\x12\x98\x01\n" +
-	"\x13running_check_count\x18\x1c \x01(\x03Bh\xe0A\x03\xba\xea\x0fa \x01B]\n" +
+	"\x13running_check_count\x18\x17 \x01(\x03Bh\xe0A\x03\xba\xea\x0fa \x01B]\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*=\b\x02\x129state = CHECK_STATE_QUEUED OR state = CHECK_STATE_RUNNINGR\x11runningCheckCount:\xa5\x01\xeaAp\n" +
 	"\x19diff.malonaz.com/Revision\x12>organizations/{organization}/diffs/{diff}/revisions/{revision}*\trevisions2\brevisionҦ\x04\x06\n" +
 	"\x04diff\x82\xf6,$e70c63ac-d9fd-4e19-ab69-fec6371f6860\"\xd3\x01\n" +

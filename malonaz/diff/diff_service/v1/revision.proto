@@ -20,35 +20,26 @@ message PushRevisionRequest {
     (google.api.resource_reference).type = "diff.malonaz.com/Diff"
   ];
 
-  // Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
-  // Server assigns name, number, base_revision, file stats, and file summaries.
+  // Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
+  // Server assigns name, number, base_revision, file stats, and file summaries from git.
   malonaz.diff.v1.Revision revision = 2 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED
   ];
 
-  // Full unified git diff (`base..head`). Optional when the service is backed by a git
-  // cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
-  string patch = 3 [(buf.validate.field).string.max_bytes = 10485760];
-
-  // Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
-  // Rejected on revision 1.
-  string incremental_patch = 4 [(buf.validate.field).string.max_bytes = 10485760];
-
-  // Optional explicit base_revision when incremental_patch diffs against a revision
-  // other than number - 1. Must belong to the same diff; defaults to revision number - 1
-  // when incremental_patch is non-empty.
+  // Optional explicit base_revision when incremental stats should diff against a revision
+  // other than number - 1. Must belong to the same diff.
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-  string base_revision = 5 [(google.api.resource_reference).type = "diff.malonaz.com/Revision"];
+  string base_revision = 3 [(google.api.resource_reference).type = "diff.malonaz.com/Revision"];
 
   // UUID for idempotent retry (AIP-155). Generated server-side if empty.
-  string request_id = 6 [
+  string request_id = 4 [
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.uuid = true
   ];
 
   // If set, validate the request and preview the response, but do not actually create the revision.
-  bool validate_only = 7;
+  bool validate_only = 5;
 }
 
 // Request message for DiffService.GetRevision.

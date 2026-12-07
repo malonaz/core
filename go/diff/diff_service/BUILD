@@ -48,7 +48,6 @@ go_test(
     ],
     deps = [
         ":diff_service",
-        "//go/diff/store",
         "//malonaz/diff/v1",
         "//third_party/go:github.com__stretchr__testify__require",
     ],

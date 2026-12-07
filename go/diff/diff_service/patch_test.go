@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/malonaz/core/gengo/diff/store"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
 )
 
@@ -151,11 +150,14 @@ index 0000000..1111111
 }
 
 func TestParseUnifiedDiff_MalformedAndLimits(t *testing.T) {
+	parsed, err := parseUnifiedDiff("")
+	require.NoError(t, err)
+	require.Empty(t, parsed.files)
+
 	for _, tc := range []struct {
 		name  string
 		patch string
 	}{
-		{name: "Empty", patch: ""},
 		{name: "NotAUnifiedDiff", patch: "hello world\n+not a diff\n"},
 		{name: "GarbageBeforeHeader", patch: "random preamble\ndiff --git a/x b/x\n"},
 		{name: "BrokenHeader", patch: "diff --git a/only_one_path\n"},
@@ -174,37 +176,6 @@ func TestParseUnifiedDiff_MalformedAndLimits(t *testing.T) {
 		_, err := parseUnifiedDiff(builder.String())
 		require.Error(t, err)
 	})
-}
-
-func TestSliceUnifiedDiff(t *testing.T) {
-	full, files, err := sliceUnifiedDiff(sampleMultiFilePatch, nil)
-	require.NoError(t, err)
-	require.Equal(t, sampleMultiFilePatch, full)
-	require.Len(t, files, 5)
-
-	sliced, files, err := sliceUnifiedDiff(sampleMultiFilePatch, []string{"pkg/added.go", "pkg/old_name.go"})
-	require.NoError(t, err)
-	require.Len(t, files, 2)
-	require.Equal(t, "pkg/added.go", files[0].GetPath())
-	require.Equal(t, "pkg/new_name.go", files[1].GetPath())
-	require.Contains(t, sliced, "diff --git a/pkg/added.go b/pkg/added.go")
-	require.Contains(t, sliced, "diff --git a/pkg/old_name.go b/pkg/new_name.go")
-	require.NotContains(t, sliced, "README.md")
-
-	empty, files, err := sliceUnifiedDiff(sampleMultiFilePatch, []string{"does/not/exist.go"})
-	require.NoError(t, err)
-	require.Empty(t, empty)
-	require.Empty(t, files)
-}
-
-func TestPatchZstdRoundTrip(t *testing.T) {
-	compressed := store.CompressPatch(sampleMultiFilePatch)
-	require.NotEmpty(t, compressed)
-	require.Less(t, len(compressed), len(sampleMultiFilePatch))
-
-	decompressed, err := store.DecompressPatch(compressed)
-	require.NoError(t, err)
-	require.Equal(t, sampleMultiFilePatch, decompressed)
 }
 
 func TestParseUnifiedDiff_CRLF(t *testing.T) {

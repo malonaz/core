@@ -75,77 +75,51 @@ message Revision {
     (buf.validate.field).string.max_len = 64
   ];
 
-  // Git tree SHA of the pushed snapshot (enables exact incremental diffs even for dirty working trees).
-  string tree_sha = 10 [
-    (google.api.field_behavior) = IMMUTABLE,
-    (buf.validate.field).string.max_len = 64
-  ];
-
-  // True when pushed with uncommitted or untracked changes.
-  bool working_tree_dirty = 11 [(google.api.field_behavior) = IMMUTABLE];
-
   // The revision the incremental patch diffs from (normally number - 1; empty on revision 1).
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-  string base_revision = 12 [
+  string base_revision = 10 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "diff.malonaz.com/Revision"
   ];
 
   // How the incremental patch was produced.
-  IncrementalBasis incremental_basis = 13 [
+  IncrementalBasis incremental_basis = 11 [
     (google.api.field_behavior) = IMMUTABLE,
     (buf.validate.field).enum.defined_only = true
   ];
 
   // Number of changed files in the full patch (`base..head`).
-  int32 file_count = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 file_count = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Number of added lines in the full patch (`base..head`).
-  int32 additions = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 additions = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Number of deleted lines in the full patch (`base..head`).
-  int32 deletions = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // Raw UTF-8 byte length of the full patch.
-  int64 patch_size_bytes = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 deletions = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Number of changed files in the incremental patch (`base_revision..head`).
-  int32 incremental_file_count = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 incremental_file_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Number of added lines in the incremental patch (`base_revision..head`).
-  int32 incremental_additions = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 incremental_additions = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Number of deleted lines in the incremental patch (`base_revision..head`).
-  int32 incremental_deletions = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // Raw UTF-8 byte length of the incremental patch.
-  int64 incremental_patch_size_bytes = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 incremental_deletions = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Per-file summaries parsed server-side from the full patch.
-  repeated DiffFile files = 22 [
+  repeated DiffFile files = 18 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
   ];
 
   // Per-file summaries parsed server-side from the incremental patch.
-  repeated DiffFile incremental_files = 23 [
+  repeated DiffFile incremental_files = 19 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
   ];
 
-  // Paths intentionally excluded by the pusher (e.g. generated files trimmed to stay under size cap).
-  repeated string omitted_paths = 24 [
-    (google.api.field_behavior) = IMMUTABLE,
-    (buf.validate.field).repeated = {
-      max_items: 500
-      items: {
-        string: {max_len: 512}
-      }
-    }
-  ];
-
   // Total number of CI checks reported on this revision.
-  int64 check_count = 25 [
+  int64 check_count = 20 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -158,7 +132,7 @@ message Revision {
   ];
 
   // Number of CI checks that passed on this revision.
-  int64 passed_check_count = 26 [
+  int64 passed_check_count = 21 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -174,7 +148,7 @@ message Revision {
   ];
 
   // Number of CI checks that failed on this revision.
-  int64 failed_check_count = 27 [
+  int64 failed_check_count = 22 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true
@@ -190,7 +164,7 @@ message Revision {
   ];
 
   // Number of CI checks currently queued or running on this revision.
-  int64 running_check_count = 28 [
+  int64 running_check_count = 23 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
       nullable: true

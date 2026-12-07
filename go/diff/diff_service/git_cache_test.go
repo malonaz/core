@@ -66,14 +66,14 @@ func TestGitCacheFetchDiffAndReadFile(t *testing.T) {
 	// Full diff fetches commits on cache miss.
 	patch, err := cache.Diff(ctx, "acme/demo", baseSHA, headSHA, nil)
 	require.NoError(t, err)
-	parsed, err := parseGitUnifiedDiff(patch)
+	parsed, err := parseUnifiedDiff(patch)
 	require.NoError(t, err)
 	require.Equal(t, 2, len(parsed.files))
 
 	// Filtered diff returns only requested path.
 	filtered, err := cache.Diff(ctx, "acme/demo", baseSHA, headSHA, []string{"added.go"})
 	require.NoError(t, err)
-	filteredParsed, err := parseGitUnifiedDiff(filtered)
+	filteredParsed, err := parseUnifiedDiff(filtered)
 	require.NoError(t, err)
 	require.Equal(t, 1, len(filteredParsed.files))
 	require.Equal(t, "added.go", filteredParsed.files[0].GetPath())

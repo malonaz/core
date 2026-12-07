@@ -29,7 +29,7 @@ from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1
 from malonaz.diff.v1 import revision_pb2 as malonaz_dot_diff_dot_v1_dot_revision__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\xb3\x02\n\x13PushRevisionRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xe0\x41\x02\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01\x12\x36\n\x08revision\x18\x02 \x01(\x0b\x32\x19.malonaz.diff.v1.RevisionB\t\xe0\x41\x02\xbaH\x03\xc8\x01\x01\x12\x19\n\x05patch\x18\x03 \x01(\tB\n\xbaH\x07r\x05(\x80\x80\x80\x05\x12%\n\x11incremental_patch\x18\x04 \x01(\tB\n\xbaH\x07r\x05(\x80\x80\x80\x05\x12\x35\n\rbase_revision\x18\x05 \x01(\tB\x1e\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\x12\x1f\n\nrequest_id\x18\x06 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x07 \x01(\x08\"K\n\x12GetRevisionRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\"\x88\x01\n\x18\x42\x61tchGetRevisionsRequest\x12*\n\x06parent\x18\x01 \x01(\tB\x1a\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\x12@\n\x05names\x18\x02 \x03(\tB1\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"I\n\x19\x42\x61tchGetRevisionsResponse\x12,\n\trevisions\x18\x01 \x03(\x0b\x32\x19.malonaz.diff.v1.Revision\"\xd5\x01\n\x14ListRevisionsRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xe0\x41\x02\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:3\x82\xf3-\x02\x08\x64\x8a\xf3-\"\n\x06number\n\x0b\x63reate_time\x12\x0bnumber desc\x92\xf3-\x03\n\x01*\"^\n\x15ListRevisionsResponse\x12,\n\trevisions\x18\x01 \x03(\x0b\x32\x19.malonaz.diff.v1.Revision\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\xab\x01\n\x19\x46\x65tchRevisionPatchRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\x12\x32\n\x04kind\x18\x02 \x01(\x0e\x32\x1a.malonaz.diff.v1.PatchKindB\x08\xbaH\x05\x82\x01\x02\x10\x01\x12#\n\x05paths\x18\x03 \x03(\tB\x14\xbaH\x11\x92\x01\x0e\x10\xc8\x01\x18\x01\"\x07r\x05\x10\x01\x18\x80\x04\"U\n\x1a\x46\x65tchRevisionPatchResponse\x12\r\n\x05patch\x18\x01 \x01(\t\x12(\n\x05\x66iles\x18\x02 \x03(\x0b\x32\x19.malonaz.diff.v1.DiffFile\"\xb9\x01\n\x18\x46\x65tchRevisionFileRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\x12\x1e\n\x04path\x18\x02 \x01(\tB\x10\xe0\x41\x02\xbaH\nr\x05\x10\x01\x18\x80\x04\xc8\x01\x01\x12\x46\n\x04side\x18\x03 \x01(\x0e\x32..malonaz.diff.diff_service.v1.RevisionFileSideB\x08\xbaH\x05\x82\x01\x02\x10\x01\"<\n\x19\x46\x65tchRevisionFileResponse\x12\x0f\n\x07\x63ontent\x18\x01 \x01(\x0c\x12\x0e\n\x06\x62inary\x18\x02 \x01(\x08*p\n\x10RevisionFileSide\x12\"\n\x1eREVISION_FILE_SIDE_UNSPECIFIED\x10\x00\x12\x1b\n\x17REVISION_FILE_SIDE_BASE\x10\x01\x12\x1b\n\x17REVISION_FILE_SIDE_HEAD\x10\x02\x42\x37Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\xf1\x01\n\x13PushRevisionRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xe0\x41\x02\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01\x12\x36\n\x08revision\x18\x02 \x01(\x0b\x32\x19.malonaz.diff.v1.RevisionB\t\xe0\x41\x02\xbaH\x03\xc8\x01\x01\x12\x35\n\rbase_revision\x18\x03 \x01(\tB\x1e\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"K\n\x12GetRevisionRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\"\x88\x01\n\x18\x42\x61tchGetRevisionsRequest\x12*\n\x06parent\x18\x01 \x01(\tB\x1a\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\x12@\n\x05names\x18\x02 \x03(\tB1\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"I\n\x19\x42\x61tchGetRevisionsResponse\x12,\n\trevisions\x18\x01 \x03(\x0b\x32\x19.malonaz.diff.v1.Revision\"\xd5\x01\n\x14ListRevisionsRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xe0\x41\x02\xfa\x41\x17\n\x15\x64iff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:3\x82\xf3-\x02\x08\x64\x8a\xf3-\"\n\x06number\n\x0b\x63reate_time\x12\x0bnumber desc\x92\xf3-\x03\n\x01*\"^\n\x15ListRevisionsResponse\x12,\n\trevisions\x18\x01 \x03(\x0b\x32\x19.malonaz.diff.v1.Revision\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\xab\x01\n\x19\x46\x65tchRevisionPatchRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\x12\x32\n\x04kind\x18\x02 \x01(\x0e\x32\x1a.malonaz.diff.v1.PatchKindB\x08\xbaH\x05\x82\x01\x02\x10\x01\x12#\n\x05paths\x18\x03 \x03(\tB\x14\xbaH\x11\x92\x01\x0e\x10\xc8\x01\x18\x01\"\x07r\x05\x10\x01\x18\x80\x04\"U\n\x1a\x46\x65tchRevisionPatchResponse\x12\r\n\x05patch\x18\x01 \x01(\t\x12(\n\x05\x66iles\x18\x02 \x03(\x0b\x32\x19.malonaz.diff.v1.DiffFile\"\xb9\x01\n\x18\x46\x65tchRevisionFileRequest\x12\x35\n\x04name\x18\x01 \x01(\tB\'\xe0\x41\x02\xfa\x41\x1b\n\x19\x64iff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01\x12\x1e\n\x04path\x18\x02 \x01(\tB\x10\xe0\x41\x02\xbaH\nr\x05\x10\x01\x18\x80\x04\xc8\x01\x01\x12\x46\n\x04side\x18\x03 \x01(\x0e\x32..malonaz.diff.diff_service.v1.RevisionFileSideB\x08\xbaH\x05\x82\x01\x02\x10\x01\"<\n\x19\x46\x65tchRevisionFileResponse\x12\x0f\n\x07\x63ontent\x18\x01 \x01(\x0c\x12\x0e\n\x06\x62inary\x18\x02 \x01(\x08*p\n\x10RevisionFileSide\x12\"\n\x1eREVISION_FILE_SIDE_UNSPECIFIED\x10\x00\x12\x1b\n\x17REVISION_FILE_SIDE_BASE\x10\x01\x12\x1b\n\x17REVISION_FILE_SIDE_HEAD\x10\x02\x42\x37Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -41,10 +41,6 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\027\n\025diff.malonaz.com/Diff\272H\003\310\001\001'
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['revision']._loaded_options = None
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['revision']._serialized_options = b'\340A\002\272H\003\310\001\001'
-  _globals['_PUSHREVISIONREQUEST'].fields_by_name['patch']._loaded_options = None
-  _globals['_PUSHREVISIONREQUEST'].fields_by_name['patch']._serialized_options = b'\272H\007r\005(\200\200\200\005'
-  _globals['_PUSHREVISIONREQUEST'].fields_by_name['incremental_patch']._loaded_options = None
-  _globals['_PUSHREVISIONREQUEST'].fields_by_name['incremental_patch']._serialized_options = b'\272H\007r\005(\200\200\200\005'
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['base_revision']._loaded_options = None
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['base_revision']._serialized_options = b'\372A\033\n\031diff.malonaz.com/Revision'
   _globals['_PUSHREVISIONREQUEST'].fields_by_name['request_id']._loaded_options = None
@@ -73,26 +69,26 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_FETCHREVISIONFILEREQUEST'].fields_by_name['path']._serialized_options = b'\340A\002\272H\nr\005\020\001\030\200\004\310\001\001'
   _globals['_FETCHREVISIONFILEREQUEST'].fields_by_name['side']._loaded_options = None
   _globals['_FETCHREVISIONFILEREQUEST'].fields_by_name['side']._serialized_options = b'\272H\005\202\001\002\020\001'
-  _globals['_REVISIONFILESIDE']._serialized_start=1656
-  _globals['_REVISIONFILESIDE']._serialized_end=1768
+  _globals['_REVISIONFILESIDE']._serialized_start=1590
+  _globals['_REVISIONFILESIDE']._serialized_end=1702
   _globals['_PUSHREVISIONREQUEST']._serialized_start=233
-  _globals['_PUSHREVISIONREQUEST']._serialized_end=540
-  _globals['_GETREVISIONREQUEST']._serialized_start=542
-  _globals['_GETREVISIONREQUEST']._serialized_end=617
-  _globals['_BATCHGETREVISIONSREQUEST']._serialized_start=620
-  _globals['_BATCHGETREVISIONSREQUEST']._serialized_end=756
-  _globals['_BATCHGETREVISIONSRESPONSE']._serialized_start=758
-  _globals['_BATCHGETREVISIONSRESPONSE']._serialized_end=831
-  _globals['_LISTREVISIONSREQUEST']._serialized_start=834
-  _globals['_LISTREVISIONSREQUEST']._serialized_end=1047
-  _globals['_LISTREVISIONSRESPONSE']._serialized_start=1049
-  _globals['_LISTREVISIONSRESPONSE']._serialized_end=1143
-  _globals['_FETCHREVISIONPATCHREQUEST']._serialized_start=1146
-  _globals['_FETCHREVISIONPATCHREQUEST']._serialized_end=1317
-  _globals['_FETCHREVISIONPATCHRESPONSE']._serialized_start=1319
-  _globals['_FETCHREVISIONPATCHRESPONSE']._serialized_end=1404
-  _globals['_FETCHREVISIONFILEREQUEST']._serialized_start=1407
-  _globals['_FETCHREVISIONFILEREQUEST']._serialized_end=1592
-  _globals['_FETCHREVISIONFILERESPONSE']._serialized_start=1594
-  _globals['_FETCHREVISIONFILERESPONSE']._serialized_end=1654
+  _globals['_PUSHREVISIONREQUEST']._serialized_end=474
+  _globals['_GETREVISIONREQUEST']._serialized_start=476
+  _globals['_GETREVISIONREQUEST']._serialized_end=551
+  _globals['_BATCHGETREVISIONSREQUEST']._serialized_start=554
+  _globals['_BATCHGETREVISIONSREQUEST']._serialized_end=690
+  _globals['_BATCHGETREVISIONSRESPONSE']._serialized_start=692
+  _globals['_BATCHGETREVISIONSRESPONSE']._serialized_end=765
+  _globals['_LISTREVISIONSREQUEST']._serialized_start=768
+  _globals['_LISTREVISIONSREQUEST']._serialized_end=981
+  _globals['_LISTREVISIONSRESPONSE']._serialized_start=983
+  _globals['_LISTREVISIONSRESPONSE']._serialized_end=1077
+  _globals['_FETCHREVISIONPATCHREQUEST']._serialized_start=1080
+  _globals['_FETCHREVISIONPATCHREQUEST']._serialized_end=1251
+  _globals['_FETCHREVISIONPATCHRESPONSE']._serialized_start=1253
+  _globals['_FETCHREVISIONPATCHRESPONSE']._serialized_end=1338
+  _globals['_FETCHREVISIONFILEREQUEST']._serialized_start=1341
+  _globals['_FETCHREVISIONFILEREQUEST']._serialized_end=1526
+  _globals['_FETCHREVISIONFILERESPONSE']._serialized_start=1528
+  _globals['_FETCHREVISIONFILERESPONSE']._serialized_end=1588
 # @@protoc_insertion_point(module_scope)

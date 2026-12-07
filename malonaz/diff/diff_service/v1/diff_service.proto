@@ -115,8 +115,8 @@ service DiffService {
 
   // ===== Revision Management =====
 
-  // Pushes the next numbered revision (1, 2, 3...) of a diff with its unified
-  // full patch and optional incremental patch.
+  // Pushes the next numbered revision (1, 2, 3...) of a diff, computing file stats
+  // from the cached git repository for `revision.base_sha`..`revision.head_sha`.
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc PushRevision(PushRevisionRequest) returns (malonaz.diff.v1.Revision) {
@@ -124,7 +124,7 @@ service DiffService {
       post: "/v1/{parent=organizations/*/diffs/*}/revisions:push"
       body: "*"
     };
-    option (google.api.method_signature) = "parent,revision,patch";
+    option (google.api.method_signature) = "parent,revision";
   }
 
   // Gets a revision's metadata and per-file summaries (no raw patch bytes).

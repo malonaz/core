@@ -76,16 +76,14 @@ func (x RevisionFileSide) Number() protoreflect.EnumNumber {
 
 // Request message for DiffService.PushRevision.
 type PushRevisionRequest struct {
-	state                       protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Parent           string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
-	xxx_hidden_Revision         *v1.Revision           `protobuf:"bytes,2,opt,name=revision,proto3"`
-	xxx_hidden_Patch            string                 `protobuf:"bytes,3,opt,name=patch,proto3"`
-	xxx_hidden_IncrementalPatch string                 `protobuf:"bytes,4,opt,name=incremental_patch,json=incrementalPatch,proto3"`
-	xxx_hidden_BaseRevision     string                 `protobuf:"bytes,5,opt,name=base_revision,json=baseRevision,proto3"`
-	xxx_hidden_RequestId        string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3"`
-	xxx_hidden_ValidateOnly     bool                   `protobuf:"varint,7,opt,name=validate_only,json=validateOnly,proto3"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Parent       string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
+	xxx_hidden_Revision     *v1.Revision           `protobuf:"bytes,2,opt,name=revision,proto3"`
+	xxx_hidden_BaseRevision string                 `protobuf:"bytes,3,opt,name=base_revision,json=baseRevision,proto3"`
+	xxx_hidden_RequestId    string                 `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3"`
+	xxx_hidden_ValidateOnly bool                   `protobuf:"varint,5,opt,name=validate_only,json=validateOnly,proto3"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *PushRevisionRequest) Reset() {
@@ -127,20 +125,6 @@ func (x *PushRevisionRequest) GetRevision() *v1.Revision {
 	return nil
 }
 
-func (x *PushRevisionRequest) GetPatch() string {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return ""
-}
-
-func (x *PushRevisionRequest) GetIncrementalPatch() string {
-	if x != nil {
-		return x.xxx_hidden_IncrementalPatch
-	}
-	return ""
-}
-
 func (x *PushRevisionRequest) GetBaseRevision() string {
 	if x != nil {
 		return x.xxx_hidden_BaseRevision
@@ -168,14 +152,6 @@ func (x *PushRevisionRequest) SetParent(v string) {
 
 func (x *PushRevisionRequest) SetRevision(v *v1.Revision) {
 	x.xxx_hidden_Revision = v
-}
-
-func (x *PushRevisionRequest) SetPatch(v string) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *PushRevisionRequest) SetIncrementalPatch(v string) {
-	x.xxx_hidden_IncrementalPatch = v
 }
 
 func (x *PushRevisionRequest) SetBaseRevision(v string) {
@@ -207,18 +183,11 @@ type PushRevisionRequest_builder struct {
 	// The diff to push the next revision under.
 	// Format: organizations/{organization}/diffs/{diff}
 	Parent string
-	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
-	// Server assigns name, number, base_revision, file stats, and file summaries.
+	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
+	// Server assigns name, number, base_revision, file stats, and file summaries from git.
 	Revision *v1.Revision
-	// Full unified git diff (`base..head`). Optional when the service is backed by a git
-	// cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
-	Patch string
-	// Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
-	// Rejected on revision 1.
-	IncrementalPatch string
-	// Optional explicit base_revision when incremental_patch diffs against a revision
-	// other than number - 1. Must belong to the same diff; defaults to revision number - 1
-	// when incremental_patch is non-empty.
+	// Optional explicit base_revision when incremental stats should diff against a revision
+	// other than number - 1. Must belong to the same diff.
 	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
 	BaseRevision string
 	// UUID for idempotent retry (AIP-155). Generated server-side if empty.
@@ -233,8 +202,6 @@ func (b0 PushRevisionRequest_builder) Build() *PushRevisionRequest {
 	_, _ = b, x
 	x.xxx_hidden_Parent = b.Parent
 	x.xxx_hidden_Revision = b.Revision
-	x.xxx_hidden_Patch = b.Patch
-	x.xxx_hidden_IncrementalPatch = b.IncrementalPatch
 	x.xxx_hidden_BaseRevision = b.BaseRevision
 	x.xxx_hidden_RequestId = b.RequestId
 	x.xxx_hidden_ValidateOnly = b.ValidateOnly
@@ -971,20 +938,16 @@ var File_malonaz_diff_diff_service_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\x85\x03\n" +
+	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\xaa\x02\n" +
 	"\x13PushRevisionRequest\x12;\n" +
 	"\x06parent\x18\x01 \x01(\tB#\xe0A\x02\xfaA\x17\n" +
 	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x06parent\x12@\n" +
-	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12 \n" +
-	"\x05patch\x18\x03 \x01(\tB\n" +
-	"\xbaH\ar\x05(\x80\x80\x80\x05R\x05patch\x127\n" +
-	"\x11incremental_patch\x18\x04 \x01(\tB\n" +
-	"\xbaH\ar\x05(\x80\x80\x80\x05R\x10incrementalPatch\x12C\n" +
-	"\rbase_revision\x18\x05 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12C\n" +
+	"\rbase_revision\x18\x03 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/RevisionR\fbaseRevision\x12*\n" +
 	"\n" +
-	"request_id\x18\x06 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
-	"\rvalidate_only\x18\a \x01(\bR\fvalidateOnly\"Q\n" +
+	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
+	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"Q\n" +
 	"\x12GetRevisionRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01R\x04name\"\x97\x01\n" +

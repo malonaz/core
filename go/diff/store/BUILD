@@ -16,7 +16,6 @@ go_protoc_gen_core(
 filegroup(
     name = "handwritten",
     srcs = [
-        "revision_patch.go",
         "sequence.go",
     ],
     labels = [
@@ -28,7 +27,6 @@ filegroup(
 go_library(
     name = "store",
     srcs = [
-        "revision_patch.go",
         "sequence.go",
         ":codegen",
     ],
@@ -38,6 +36,5 @@ go_library(
         "//go/diff/model",
         "//go/postgres",
         "//third_party/go:github.com__jackc__pgx__v5",
-        "//third_party/go:github.com__klauspost__compress__zstd",
     ],
 )
