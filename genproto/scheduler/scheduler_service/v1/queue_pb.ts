@@ -29,7 +29,7 @@ export const file_malonaz_scheduler_scheduler_service_v1_queue: GenFile = /*@__P
  */
 export type CreateQueueRequest = Message<"malonaz.scheduler.scheduler_service.v1.CreateQueueRequest"> & {
   /**
-   * The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type` and `policy` are read.
+   * The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `namespace` are read.
    *
    * @generated from field: malonaz.scheduler.v1.Queue queue = 1;
    */
@@ -68,7 +68,7 @@ export type CreateQueueRequest = Message<"malonaz.scheduler.scheduler_service.v1
  */
 export type CreateQueueRequestValid = Message<"malonaz.scheduler.scheduler_service.v1.CreateQueueRequest"> & {
   /**
-   * The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type` and `policy` are read.
+   * The queue to create. Only `service`, `method`, `endpoint`, `request_type`, `response_type`, `policy` and `namespace` are read.
    *
    * @generated from field: malonaz.scheduler.v1.Queue queue = 1;
    */

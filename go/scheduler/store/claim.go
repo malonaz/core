@@ -26,8 +26,8 @@ type ClaimedJob struct {
 }
 
 // jobClaimCandidatesQuery picks the due PENDING jobs fitting under their queue's
-// remaining concurrency, in claim order. Only queues on the dispatcher's
-// endpoints are claimed from, PAUSED ones skipped; jobs whose queue is gone are
+// remaining concurrency, in claim order. Only the dispatcher's namespace's queues on
+// its endpoints are claimed from, PAUSED ones skipped; jobs whose queue is gone are
 // claimed so the worker can fail them. A keyed job waits while another job of
 // its key has started: claiming it would violate job_unique_key_live_idx. Each
 // queue yields its first jobs off job_claim_idx, the queues listed by a loose
@@ -47,7 +47,7 @@ WITH RECURSIVE pending_queue AS (
     LEFT JOIN scheduler.queue ON 'queues/' || queue.queue_id = pending_queue.queue
     LEFT JOIN running ON running.queue = pending_queue.queue
     WHERE pending_queue.queue IS NOT NULL
-        AND (queue.queue_id IS NULL OR (queue.state = $4 AND queue.endpoint = ANY($6)))
+        AND (queue.queue_id IS NULL OR (queue.state = $4 AND queue.namespace = $7 AND queue.endpoint = ANY($6)))
 )
 SELECT candidate.job_id FROM claimable
 CROSS JOIN LATERAL (
@@ -73,12 +73,12 @@ WHERE job.job_id = ANY($1) AND job.state = $2
 ORDER BY array_position($1, job.job_id)
 FOR UPDATE OF job SKIP LOCKED`
 
-// ClaimJobs moves up to limit due PENDING jobs of queues on the endpoints to
-// RUNNING through transition, honouring each queue's state and
+// ClaimJobs moves up to limit due PENDING jobs of the namespace's queues on the
+// endpoints to RUNNING through transition, honouring each queue's state and
 // max_concurrency, and returns them with their queue's endpoint, response type
 // and policy. Instances claim one at a time under an advisory lock so the
 // concurrency limits hold exactly across replicas.
-func (s *Store) ClaimJobs(ctx context.Context, now time.Time, endpoints []string, limit int, transition func(*ClaimedJob) error) ([]*ClaimedJob, error) {
+func (s *Store) ClaimJobs(ctx context.Context, now time.Time, namespace string, endpoints []string, limit int, transition func(*ClaimedJob) error) ([]*ClaimedJob, error) {
 	var jobs []*ClaimedJob
 	transactionFN := func(tx postgres.Tx) error {
 		jobs = nil
@@ -86,7 +86,7 @@ func (s *Store) ClaimJobs(ctx context.Context, now time.Time, endpoints []string
 			return fmt.Errorf("taking claim lock: %w", err)
 		}
 		rows, err := tx.Query(ctx, jobClaimCandidatesQuery,
-			int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), now, int16(schedulerpb.QueueState_QUEUE_STATE_RUNNING), limit, endpoints)
+			int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), now, int16(schedulerpb.QueueState_QUEUE_STATE_RUNNING), limit, endpoints, namespace)
 		if err != nil {
 			return fmt.Errorf("selecting claim candidates: %w", err)
 		}

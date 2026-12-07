@@ -19,7 +19,7 @@ import (
 // discovery tests: the parallel tests would compete for the slots.
 func fillReplica(t *testing.T, sleep time.Duration, args ...string) (*binary.Binary, *replicaOutput, []*schedulerpb.Job) {
 	t.Helper()
-	replica, output, err := startReplica(t, args, processorURL)
+	replica, _, output, err := startReplica(t, args, processorURL)
 	require.NoError(t, err, output.String())
 	key := uuid.MustNewV7().String()
 	names := make([]string, 0, (replicaCount+1)*maxParallelJobs)

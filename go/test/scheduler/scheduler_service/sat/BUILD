@@ -4,6 +4,7 @@ go_test(
         "discover_test.go",
         "job_test.go",
         "longrunning_test.go",
+        "namespace_test.go",
         "policy_test.go",
         "processor_test.go",
         "queue_test.go",

@@ -19,8 +19,8 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// queueRequestIDNamespace derives a queue's create request id from its method,
-// so replaying it (a restart, a concurrent replica) returns the existing queue
+// queueRequestIDNamespace derives a queue's create request id from its namespace and
+// method, so replaying it (a restart, a concurrent replica) returns the existing queue
 // instead of colliding on it.
 var queueRequestIDNamespace = uuid.MustParse("6b1f3f0e-2f9c-4c1e-9b0a-8e2b5b0f3c71")
 
@@ -85,6 +85,7 @@ func (s *Service) convergeQueue(ctx context.Context, url string, method *endpoin
 	desired := &schedulerpb.Queue{
 		Service:      method.Service,
 		Method:       method.Method,
+		Namespace:    s.opts.Namespace,
 		Endpoint:     url,
 		RequestType:  method.RequestType,
 		ResponseType: method.ResponseType,
@@ -93,7 +94,7 @@ func (s *Service) convergeQueue(ctx context.Context, url string, method *endpoin
 	for range convergeAttempts {
 		createQueueRequest := &pb.CreateQueueRequest{
 			Queue:     proto.CloneOf(desired),
-			RequestId: uuid.NewV5(queueRequestIDNamespace, scheduler.MethodPath(method.Service, method.Method)).String(),
+			RequestId: queueRequestID(s.opts.Namespace, method),
 		}
 		existing, err := s.schedulerServiceClient.CreateQueue(ctx, createQueueRequest)
 		if err != nil {
@@ -121,9 +122,20 @@ func (s *Service) convergeQueue(ctx context.Context, url string, method *endpoin
 	return nil, fmt.Errorf("lost %d etag races", convergeAttempts)
 }
 
-// logUndeclared names every queue no endpoint declares; they are left alone.
+// queueRequestID returns the request id creating the namespace's queue of the
+// method. The default namespace's ids predate namespaces and are kept.
+func queueRequestID(namespace string, method *endpoints.Method) string {
+	name := scheduler.MethodPath(method.Service, method.Method)
+	if namespace != "" {
+		name = namespace + name
+	}
+	return uuid.NewV5(queueRequestIDNamespace, name).String()
+}
+
+// logUndeclared names every queue of the namespace no endpoint declares; they are left alone.
 func (s *Service) logUndeclared(ctx context.Context, declared map[string]struct{}) error {
-	for queues, err := range aip.PageIterator[*schedulerpb.Queue](ctx, &pb.ListQueuesRequest{}, s.schedulerServiceClient.ListQueues) {
+	listQueuesRequest := &pb.ListQueuesRequest{Filter: fmt.Sprintf("namespace = %q", s.opts.Namespace)}
+	for queues, err := range aip.PageIterator[*schedulerpb.Queue](ctx, listQueuesRequest, s.schedulerServiceClient.ListQueues) {
 		if err != nil {
 			return fmt.Errorf("listing queues: %w", err)
 		}

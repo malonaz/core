@@ -18,7 +18,7 @@ option go_package = "github.com/malonaz/core/genproto/scheduler/v1";
 // its jobs run under. Queues are not declared by hand: the dispatcher reflects
 // every endpoint it is given and creates or updates a queue for each method
 // carrying a `malonaz.codegen.scheduler.v1.method` annotation, so the policy
-// lives next to the method. A job is routed to the queue whose
+// lives next to the method. A job is routed to the queue of its namespace whose
 // `request_type` is its payload's type.
 //
 // Pausing a queue stops new claims: running jobs finish, pending jobs wait.
@@ -63,7 +63,7 @@ message Queue {
   ];
 
   // The name of the method within the service, e.g. `AnalyzeBook`. One queue
-  // per (service, method).
+  // per (namespace, service, method).
   string method = 7 [
     (buf.validate.field).required = true,
     (buf.validate.field).string.pattern = "^[a-zA-Z_][a-zA-Z0-9_]*$"
@@ -75,7 +75,8 @@ message Queue {
 
   // The type URL of the method's request, e.g.
   // `type.googleapis.com/engine.engine_service.v1.AnalyzeBookRequest`. Jobs
-  // whose payload has this type URL are routed here; no two queues share one.
+  // whose payload has this type URL are routed here; no two queues of a namespace
+  // share one.
   string request_type = 9 [
     (buf.validate.field).required = true,
     (buf.validate.field).string.pattern = "^type\\.googleapis\\.com/[^/]+$"
@@ -107,6 +108,18 @@ message Queue {
     as_json_bytes: true
     nullable: true
   }];
+
+  // The namespace the queue belongs to: a set of queues with dispatchers and
+  // producers of its own, so one method has a queue per namespace. A dispatcher
+  // claims only its namespace's queues, and a scheduler service routes the jobs it
+  // creates within its namespace. Empty is the default namespace.
+  string namespace = 14 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string = {
+      max_len: 63
+      pattern: "^([a-z0-9](-?[a-z0-9])*)?$"
+    }
+  ];
 }
 
 // A replacement for a queue's declared policy, whole rather than merged.

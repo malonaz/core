@@ -41,8 +41,8 @@ func (e *statePreconditionError) Error() string {
 const uniqueKeyCreateAttempts = 3
 
 // CreateJob accepts only the producer-owned fields and routes the job to the
-// queue its payload type selects. A keyed job coalesces onto the key's job not
-// yet started when there is one.
+// queue its payload type selects in the service's namespace. A keyed job
+// coalesces onto the key's job not yet started when there is one.
 func (s *Service) CreateJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
 	return s.createJob(ctx, request, "")
 }
@@ -51,7 +51,7 @@ func (s *Service) CreateJob(ctx context.Context, request *pb.CreateJobRequest) (
 // tick names one, so a producer can never claim a job was scheduled.
 func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, schedule string) (*schedulerpb.Job, error) {
 	job := request.GetJob()
-	queue, err := s.queueByRequestType(ctx, job.GetPayload().GetTypeUrl())
+	queue, err := s.queueByRequestType(ctx, s.opts.Namespace, job.GetPayload().GetTypeUrl())
 	if err != nil {
 		if errors.Is(err, model.ErrQueueNotExist) {
 			return nil, status.Errorf(codes.FailedPrecondition, "no queue accepts %s", job.GetPayload().GetTypeUrl()).Err()
@@ -63,6 +63,7 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		Payload:      job.GetPayload(),
 		Queue:        queue.GetName(),
 		Method:       scheduler.MethodPath(queue.GetService(), queue.GetMethod()),
+		Namespace:    queue.GetNamespace(),
 		Priority:     job.GetPriority(),
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),
@@ -92,13 +93,13 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 	}
 }
 
-// queueByRequestType returns the queue routing payloads of the type URL, or
-// model.ErrQueueNotExist when none does; every other failure is a gRPC status.
-func (s *Service) queueByRequestType(ctx context.Context, requestType string) (*schedulerpb.Queue, error) {
+// queueByRequestType returns the namespace's queue routing payloads of the type URL,
+// or model.ErrQueueNotExist when none does; every other failure is a gRPC status.
+func (s *Service) queueByRequestType(ctx context.Context, namespace, requestType string) (*schedulerpb.Queue, error) {
 	if requestType == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "payload.type_url must be set").Err()
 	}
-	queueModel, err := s.schedulerPostgresStore.GetQueueByRequestType(ctx, requestType)
+	queueModel, err := s.schedulerPostgresStore.GetQueueByRequestType(ctx, namespace, requestType)
 	if err != nil {
 		if errors.Is(err, model.ErrQueueNotExist) {
 			return nil, err

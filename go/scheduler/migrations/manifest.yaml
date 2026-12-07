@@ -23,3 +23,7 @@ migrations:
     hash: 20f4dae451fda6d7a09e460d416592e3
   - path: job/007_notify.sql
     hash: 16e07508df8f70c1e0f383051c54d261
+  - path: queue/003_namespace.sql
+    hash: d5c039b04054c5d9c7a649407920407a
+  - path: job/008_namespace.sql
+    hash: 74267b37ea416bbc0735ac410c88b9d7

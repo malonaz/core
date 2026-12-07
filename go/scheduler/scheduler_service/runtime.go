@@ -15,6 +15,7 @@ import (
 )
 
 type Opts struct {
+	Namespace     string        `long:"namespace" env:"NAMESPACE" description:"The scheduler namespace (not the Kubernetes one) whose queues the jobs and schedules this instance creates are routed to; empty is the default namespace. Must match the scheduler-dispatcher's serving them"`
 	LeaseDuration time.Duration `long:"lease-duration" env:"LEASE_DURATION" default:"60s" description:"Lease a dispatcher holds on a running job; a lapsed lease returns the job to PENDING. Must match the dispatchers'"`
 	Retention     time.Duration `long:"retention" env:"RETENTION" default:"720h" description:"How long terminal jobs of queues declaring no retention are kept; 0 keeps them forever"`
 	SweepInterval time.Duration `long:"sweep-interval" env:"SWEEP_INTERVAL" default:"1h" description:"Interval between retention sweeps"`

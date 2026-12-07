@@ -107,12 +107,12 @@ func (s *Store) QueueHasLiveJobs(ctx context.Context, queueName string) (bool, e
 	return exists, nil
 }
 
-var queueGetByRequestTypeQuery = postgres.SelectQuery("SELECT %s FROM scheduler.queue WHERE request_type = $1", QueuePostgresColumns)
+var queueGetByRequestTypeQuery = postgres.SelectQuery("SELECT %s FROM scheduler.queue WHERE namespace = $1 AND request_type = $2", QueuePostgresColumns)
 
-// GetQueueByRequestType returns the queue routing payloads of the given type
-// URL, or model.ErrQueueNotExist.
-func (s *Store) GetQueueByRequestType(ctx context.Context, requestType string) (*model.Queue, error) {
-	rows, err := s.client.Query(ctx, queueGetByRequestTypeQuery, requestType)
+// GetQueueByRequestType returns the namespace's queue routing payloads of the given
+// type URL, or model.ErrQueueNotExist.
+func (s *Store) GetQueueByRequestType(ctx context.Context, namespace, requestType string) (*model.Queue, error) {
+	rows, err := s.client.Query(ctx, queueGetByRequestTypeQuery, namespace, requestType)
 	if err != nil {
 		return nil, fmt.Errorf("getting queue by request type: %w", err)
 	}
@@ -127,14 +127,14 @@ func (s *Store) GetQueueByRequestType(ctx context.Context, requestType string) (
 }
 
 const (
-	queueMethodConstraint      = "queue_method_unique"
-	queueRequestTypeConstraint = "queue_request_type_unique"
+	queueMethodConstraint      = "queue_namespace_method_unique"
+	queueRequestTypeConstraint = "queue_namespace_request_type_unique"
 )
 
-// IsQueueMethodConflict reports whether err is another queue already serving the method.
+// IsQueueMethodConflict reports whether err is another queue of the namespace already serving the method.
 func IsQueueMethodConflict(err error) bool { return isConstraintViolation(err, queueMethodConstraint) }
 
-// IsQueueRequestTypeConflict reports whether err is another queue already routing the request type.
+// IsQueueRequestTypeConflict reports whether err is another queue of the namespace already routing the request type.
 func IsQueueRequestTypeConflict(err error) bool {
 	return isConstraintViolation(err, queueRequestTypeConstraint)
 }

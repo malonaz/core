@@ -55,7 +55,7 @@ func (o *replicaOutput) String() string {
 // serves, returning its output and the error it exited with, if any.
 func runReplica(t *testing.T, endpoints ...string) (string, error) {
 	t.Helper()
-	replica, output, err := startReplica(t, nil, endpoints...)
+	replica, _, output, err := startReplica(t, nil, endpoints...)
 	if err != nil {
 		return output.String(), err
 	}
@@ -64,8 +64,8 @@ func runReplica(t *testing.T, endpoints ...string) (string, error) {
 }
 
 // startReplica boots a replica dispatching to the endpoints, with extra flags,
-// and returns once it serves. Its worker id is its name.
-func startReplica(t *testing.T, args []string, endpoints ...string) (*binary.Binary, *replicaOutput, error) {
+// and returns once it serves, with its grpc port. Its worker id is its name.
+func startReplica(t *testing.T, args []string, endpoints ...string) (*binary.Binary, int, *replicaOutput, error) {
 	t.Helper()
 	port := int(replicaPorts.Add(3))
 	sut := schedulerSUT(fmt.Sprintf("%s-replica-%d", schedulerServiceName, port), port, port+1, port+2, endpoints...)
@@ -75,7 +75,7 @@ func startReplica(t *testing.T, args []string, endpoints ...string) (*binary.Bin
 	require.NoError(t, err)
 	replica = replica.WithName(sut.Name).WithPort(sut.Port).WithLogger(slog.New(logging.NewRawHandler(output, nil)))
 	t.Cleanup(replica.Stop)
-	return replica, output, replica.RunAsync()
+	return replica, port, output, replica.RunAsync()
 }
 
 func TestDiscover_Idempotent(t *testing.T) {
@@ -138,7 +138,7 @@ func TestDiscover_Rediscovers(t *testing.T) {
 	// A running replica converges again without a restart: a policy drifted
 	// after its startup is put back by its next pass.
 	queue := getQueue(t, tunableQueue)
-	_, output, err := startReplica(t, []string{"--scheduler-dispatcher.rediscover-interval", "200ms"}, processorURL)
+	_, _, output, err := startReplica(t, []string{"--scheduler-dispatcher.rediscover-interval", "200ms"}, processorURL)
 	require.NoError(t, err, output.String())
 
 	updateQueueRequest := &schedulerservicepb.UpdateQueueRequest{

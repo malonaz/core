@@ -82,7 +82,7 @@ func (x QueueState) Number() protoreflect.EnumNumber {
 // its jobs run under. Queues are not declared by hand: the dispatcher reflects
 // every endpoint it is given and creates or updates a queue for each method
 // carrying a `malonaz.codegen.scheduler.v1.method` annotation, so the policy
-// lives next to the method. A job is routed to the queue whose
+// lives next to the method. A job is routed to the queue of its namespace whose
 // `request_type` is its payload's type.
 //
 // Pausing a queue stops new claims: running jobs finish, pending jobs wait.
@@ -102,6 +102,7 @@ type Queue struct {
 	xxx_hidden_Policy         *v1.QueuePolicy        `protobuf:"bytes,11,opt,name=policy,proto3"`
 	xxx_hidden_Stats          *QueueStats            `protobuf:"bytes,12,opt,name=stats,proto3"`
 	xxx_hidden_PolicyOverride *QueuePolicyOverride   `protobuf:"bytes,13,opt,name=policy_override,json=policyOverride,proto3"`
+	xxx_hidden_Namespace      string                 `protobuf:"bytes,14,opt,name=namespace,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -222,6 +223,13 @@ func (x *Queue) GetPolicyOverride() *QueuePolicyOverride {
 	return nil
 }
 
+func (x *Queue) GetNamespace() string {
+	if x != nil {
+		return x.xxx_hidden_Namespace
+	}
+	return ""
+}
+
 func (x *Queue) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -272,6 +280,10 @@ func (x *Queue) SetStats(v *QueueStats) {
 
 func (x *Queue) SetPolicyOverride(v *QueuePolicyOverride) {
 	x.xxx_hidden_PolicyOverride = v
+}
+
+func (x *Queue) SetNamespace(v string) {
+	x.xxx_hidden_Namespace = v
 }
 
 func (x *Queue) HasCreateTime() bool {
@@ -350,14 +362,15 @@ type Queue_builder struct {
 	// `engine.engine_service.v1.EngineService`.
 	Service string
 	// The name of the method within the service, e.g. `AnalyzeBook`. One queue
-	// per (service, method).
+	// per (namespace, service, method).
 	Method string
 	// The gRPC endpoint serving the method: `unix:` path, `http(s)://` or
 	// `host:port`, as the dispatcher dials it.
 	Endpoint string
 	// The type URL of the method's request, e.g.
 	// `type.googleapis.com/engine.engine_service.v1.AnalyzeBookRequest`. Jobs
-	// whose payload has this type URL are routed here; no two queues share one.
+	// whose payload has this type URL are routed here; no two queues of a namespace
+	// share one.
 	RequestType string
 	// The type URL of the method's response, which job responses are stored under.
 	ResponseType string
@@ -370,6 +383,11 @@ type Queue_builder struct {
 	// holds across releases until it expires or is cleared. Omitted once expired.
 	// For now it must expire and may only change `policy.max_concurrency`.
 	PolicyOverride *QueuePolicyOverride
+	// The namespace the queue belongs to: a set of queues with dispatchers and
+	// producers of its own, so one method has a queue per namespace. A dispatcher
+	// claims only its namespace's queues, and a scheduler service routes the jobs it
+	// creates within its namespace. Empty is the default namespace.
+	Namespace string
 }
 
 func (b0 Queue_builder) Build() *Queue {
@@ -389,6 +407,7 @@ func (b0 Queue_builder) Build() *Queue {
 	x.xxx_hidden_Policy = b.Policy
 	x.xxx_hidden_Stats = b.Stats
 	x.xxx_hidden_PolicyOverride = b.PolicyOverride
+	x.xxx_hidden_Namespace = b.Namespace
 	return m0
 }
 
@@ -1131,7 +1150,7 @@ var File_malonaz_scheduler_v1_queue_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_queue_proto_rawDesc = "" +
 	"\n" +
-	" malonaz/scheduler/v1/queue.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a(malonaz/scheduler/policy/v1/policy.proto\"\xb9\a\n" +
+	" malonaz/scheduler/v1/queue.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1agoogle/type/interval.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a(malonaz/scheduler/policy/v1/policy.proto\"\xff\a\n" +
 	"\x05Queue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1148,7 +1167,8 @@ const file_malonaz_scheduler_v1_queue_proto_rawDesc = "" +
 	" \x01(\tB'\xbaH$\xc8\x01\x01r\x1f2\x1d^type\\.googleapis\\.com/[^/]+$R\fresponseType\x12N\n" +
 	"\x06policy\x18\v \x01(\v2(.malonaz.scheduler.policy.v1.QueuePolicyB\f\xbaH\x03\xc8\x01\x01\xba\xea\x0f\x02\x10\x01R\x06policy\x12A\n" +
 	"\x05stats\x18\f \x01(\v2 .malonaz.scheduler.v1.QueueStatsB\t\xe0A\x03\xba\xea\x0f\x02(\x01R\x05stats\x12\\\n" +
-	"\x0fpolicy_override\x18\r \x01(\v2).malonaz.scheduler.v1.QueuePolicyOverrideB\b\xba\xea\x0f\x04\x10\x01 \x01R\x0epolicyOverride:v\xeaA<\n" +
+	"\x0fpolicy_override\x18\r \x01(\v2).malonaz.scheduler.v1.QueuePolicyOverrideB\b\xba\xea\x0f\x04\x10\x01 \x01R\x0epolicyOverride\x12D\n" +
+	"\tnamespace\x18\x0e \x01(\tB&\xe0A\x05\xbaH r\x1e\x18?2\x1a^([a-z0-9](-?[a-z0-9])*)?$R\tnamespace:v\xeaA<\n" +
 	"\x1bscheduler.malonaz.com/Queue\x12\x0equeues/{queue}*\x06queues2\x05queueҦ\x04\v\n" +
 	"\tscheduler\x82\xf6,$0b0bf9b6-d8ee-40c0-8483-7b245c19afec\"\xe0\x01\n" +
 	"\x13QueuePolicyOverride\x12H\n" +

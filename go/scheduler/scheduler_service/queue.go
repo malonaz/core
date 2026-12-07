@@ -25,14 +25,15 @@ import (
 )
 
 // CreateQueue accepts only the dispatcher-owned fields; the queue starts
-// RUNNING. A queue already serving the method, or already routing the request
-// type, is an ALREADY_EXISTS.
+// RUNNING. A queue of the namespace already serving the method, or already routing
+// the request type, is an ALREADY_EXISTS.
 func (s *Service) CreateQueue(ctx context.Context, request *pb.CreateQueueRequest) (*schedulerpb.Queue, error) {
 	declared := request.GetQueue()
 	request.Queue = &schedulerpb.Queue{
 		State:        schedulerpb.QueueState_QUEUE_STATE_RUNNING,
 		Service:      declared.GetService(),
 		Method:       declared.GetMethod(),
+		Namespace:    declared.GetNamespace(),
 		Endpoint:     declared.GetEndpoint(),
 		RequestType:  declared.GetRequestType(),
 		ResponseType: declared.GetResponseType(),
@@ -49,9 +50,9 @@ func (s *Service) CreateQueue(ctx context.Context, request *pb.CreateQueueReques
 func queueConflictError(err error, queue *schedulerpb.Queue) error {
 	switch {
 	case store.IsQueueMethodConflict(err):
-		return status.Errorf(codes.AlreadyExists, "a queue already serves %s.%s", queue.GetService(), queue.GetMethod()).Err()
+		return status.Errorf(codes.AlreadyExists, "a queue of namespace %q already serves %s.%s", queue.GetNamespace(), queue.GetService(), queue.GetMethod()).Err()
 	case store.IsQueueRequestTypeConflict(err):
-		return status.Errorf(codes.AlreadyExists, "a queue already routes %s", queue.GetRequestType()).Err()
+		return status.Errorf(codes.AlreadyExists, "a queue of namespace %q already routes %s", queue.GetNamespace(), queue.GetRequestType()).Err()
 	}
 	return err
 }
