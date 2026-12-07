@@ -201,6 +201,17 @@ service AgentService {
     option (malonaz.codegen.aip.v1.standard_method).resource = "agent.ai.malonaz.com/Agent";
   }
 
+  // Get agents by name, all or none, soft-deleted ones included as GetAgent
+  // returns them.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetAgents(BatchGetAgentsRequest) returns (BatchGetAgentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/users/*}/agents:batchGet"};
+    option (google.api.method_signature) = "parent,names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "agent.ai.malonaz.com/Agent";
+  }
+
   // Update an agent.
   //
   // See: https://google.aip.dev/134 (Standard methods: Update).

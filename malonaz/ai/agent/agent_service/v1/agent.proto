@@ -58,6 +58,35 @@ message GetAgentRequest {
   ];
 }
 
+// Request message for AgentService.BatchGetAgents.
+message BatchGetAgentsRequest {
+  // The user owning every requested agent. Optional; empty or
+  // "organizations/{organization}/users/-" accepts agents of any user.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 1 [(google.api.resource_reference).type = "agent.ai.malonaz.com/User"];
+
+  // The resource names of the agents to retrieve, at most 1000.
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  repeated string names = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 1000
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    },
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
+  ];
+}
+
+// Response message for AgentService.BatchGetAgents.
+message BatchGetAgentsResponse {
+  // The agents requested, in request order.
+  repeated malonaz.ai.agent.v1.Agent agents = 1;
+}
+
 // Request message for AgentService.UpdateAgent.
 message UpdateAgentRequest {
   option (malonaz.codegen.aip.v1.update) = {

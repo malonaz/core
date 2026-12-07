@@ -541,6 +541,65 @@ func (s *agentService_AgentServer) GetAgent(ctx context.Context, request *v1.Get
 	return agent, nil
 }
 
+func (s *agentService_AgentServer) BatchGetAgents(ctx context.Context, request *v1.BatchGetAgentsRequest) (*v1.BatchGetAgentsResponse, error) {
+	var organizationId, userId string
+	if request.Parent != "" {
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/users/{user}", &organizationId, &userId); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+		}
+	}
+
+	organizationIds := make([]string, len(request.GetNames()))
+	userIds := make([]string, len(request.GetNames()))
+	agentIds := make([]string, len(request.GetNames()))
+
+	for i, name := range request.Names {
+		if resourcename.ContainsWildcard(name) {
+			return nil, status.Errorf(codes.InvalidArgument, "name cannot contain wildcard").Err()
+		}
+		if request.Parent != "" && !resourcename.HasParent(name, request.Parent) {
+			return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
+		}
+		organizationId, userId, agentId, err := model.ParseAgentName(name)
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
+		}
+		organizationIds[i] = organizationId
+		userIds[i] = userId
+		agentIds[i] = agentId
+	}
+
+	dbAgents, err := s.store.BatchGetAgents(ctx, organizationIds, userIds, agentIds)
+	if err != nil {
+		return nil, status.FromError(err, "batch getting agent").Err()
+	}
+	if len(dbAgents) != len(request.Names) {
+		return nil, status.Errorf(codes.NotFound, "expected %d agents, found %d", len(request.Names), len(dbAgents)).Err()
+	}
+
+	agentNameToAgent := make(map[string]*v11.Agent, len(request.Names))
+	for _, dbAgentModel := range dbAgents {
+		agent, err := dbAgentModel.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting agent from model to pb: %v", err).Err()
+		}
+		agentNameToAgent[agent.Name] = agent
+	}
+
+	agents := make([]*v11.Agent, 0, len(dbAgents))
+	for _, name := range request.Names {
+		agent, ok := agentNameToAgent[name]
+		if !ok {
+			return nil, status.Errorf(codes.NotFound, "could not find %q", name).Err()
+		}
+		agents = append(agents, agent)
+	}
+
+	return &v1.BatchGetAgentsResponse{
+		Agents: agents,
+	}, nil
+}
+
 var updateAgentRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateAgentRequest, *v11.Agent]()
 
 func (s *agentService_AgentServer) UpdateAgent(ctx context.Context, request *v1.UpdateAgentRequest) (*v11.Agent, error) {
