@@ -390,10 +390,10 @@ func TestOperation_ABackgroundedCallReturnsThePendingOperation(t *testing.T) {
 	require.Equal(t, expectedCalls, target.recordedCalls())
 }
 
-func TestOperation_ABackgroundedOperationDoneOnReturnIsReturnedAsIs(t *testing.T) {
+func TestOperation_ABackgroundedOperationDoneOnReturnHasItsResponseMasked(t *testing.T) {
 	service, target, agent := newLongRunningTestReplica(t)
 	toolCall := backgroundImportCall("call-1", "now")
-	// Checked, but the operation is returned whole.
+	// It prunes the response, never the operation's own fields.
 	toolCall.GetArguments().GetFields()["response_read_mask"] = structpb.NewStringValue("names")
 	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("imported"))
 

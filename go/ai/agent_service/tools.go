@@ -33,8 +33,8 @@ const toolCallTitleDescription = "A short user-facing title for this call, shown
 // runInBackgroundDescription documents the run_in_background argument of long-running method tools.
 const runInBackgroundDescription = "If true, return the operation as soon as it starts instead of waiting for it: its name, " +
 	"done and metadata. Check it with Operations_WaitOperation (a timeout of your choice) or Operations_GetOperation, stop " +
-	"it with Operations_CancelOperation. To keep working while a long call runs. The operation is returned whole: " +
-	"response_read_mask is checked but prunes nothing."
+	"it with Operations_CancelOperation. To keep working while a long call runs. response_read_mask prunes the " +
+	"operation's response, present once it is done."
 
 // toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.
 var toolRequestIDNamespace = uuid.MustParse("6d1f2b84-93a7-4c5e-b0d8-71e4a9c3f652")
@@ -482,9 +482,16 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
-	// A backgrounded call returns the operation whole, done or not: nothing awaits it, so a cancelled turn leaves it.
+	// A backgrounded call returns the operation, done or not: nothing awaits it, so a cancelled turn leaves it.
 	runInBackground := pbjson.GetRunInBackground(toolCall.GetArguments().AsMap())
-	if longRunning(methodTool.method) && !runInBackground {
+	switch {
+	case longRunning(methodTool.method) && runInBackground:
+		if operationReadMask != nil {
+			if response, err = maskOperationResponse(methodTool, response, operationReadMask); err != nil {
+				return nil, err
+			}
+		}
+	case longRunning(methodTool.method):
 		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
 			return nil, err
 		}
