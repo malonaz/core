@@ -365,7 +365,7 @@ func TestTools_ExcludedFieldsAreNoToolFields(t *testing.T) {
 	tool := findTool(toolbox.tools, "WorkspaceGatewayService_Exec")
 	require.NotNil(t, tool)
 	properties := slices.Sorted(maps.Keys(tool.GetJsonSchema().GetProperties()))
-	require.Equal(t, []string{"command", "response_read_mask", "timeout_seconds", "tool_call_title", "working_directory"}, properties)
+	require.Equal(t, []string{"command", "response_read_mask", "run_in_background", "timeout_seconds", "tool_call_title", "working_directory"}, properties)
 
 	// A workspace the model makes up anyway is dropped.
 	methodTool := toolbox.toolNameToMethodTool["WorkspaceGatewayService_Exec"]

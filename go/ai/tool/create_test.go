@@ -45,12 +45,14 @@ func TestMethodToolRequest(t *testing.T) {
 			WithMaxDepth(8),
 			WithResponseReadMask(),
 			WithResponseSchema(5),
+			WithRunInBackground("return the operation"),
 		)
 		schemaConfiguration := createToolRequest.GetSchemaConfiguration()
 		require.Equal(t, []string{"contact.metadata"}, schemaConfiguration.GetFieldMask().GetPaths())
 		require.EqualValues(t, 8, schemaConfiguration.GetWithMaxDepth())
 		require.True(t, schemaConfiguration.GetWithResponseReadMask())
 		require.EqualValues(t, 5, schemaConfiguration.GetWithResponseSchemaMaxDepth())
+		require.Equal(t, "return the operation", schemaConfiguration.GetWithRunInBackground())
 	})
 }
 

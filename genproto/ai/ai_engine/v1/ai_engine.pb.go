@@ -927,9 +927,13 @@ type SchemaConfiguration struct {
 	// this string. Unlike `with_title` (a short headline), this is a human-readable account of what
 	// the call will do — intended for approval surfaces that must never show raw arguments or
 	// resource names (e.g. "Send John Smith (860-597-9800) the $4,200 deck quote").
-	WithSummary   string `protobuf:"bytes,6,opt,name=with_summary,json=withSummary,proto3" json:"with_summary,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	WithSummary string `protobuf:"bytes,6,opt,name=with_summary,json=withSummary,proto3" json:"with_summary,omitempty"`
+	// (ONLY WORKS FOR LONG-RUNNING RPCS). If set, we inject an optional boolean `run_in_background` field in the tool
+	// schema of a method returning a google.longrunning.Operation, documented with this string: the caller returns the
+	// operation as soon as it starts instead of waiting for it to be done. Other methods' schemas are left as they are.
+	WithRunInBackground string `protobuf:"bytes,7,opt,name=with_run_in_background,json=withRunInBackground,proto3" json:"with_run_in_background,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *SchemaConfiguration) Reset() {
@@ -999,6 +1003,13 @@ func (x *SchemaConfiguration) GetWithSummary() string {
 	return ""
 }
 
+func (x *SchemaConfiguration) GetWithRunInBackground() string {
+	if x != nil {
+		return x.WithRunInBackground
+	}
+	return ""
+}
+
 func (x *SchemaConfiguration) SetFieldMask(v *fieldmaskpb.FieldMask) {
 	x.FieldMask = v
 }
@@ -1021,6 +1032,10 @@ func (x *SchemaConfiguration) SetWithTitle(v string) {
 
 func (x *SchemaConfiguration) SetWithSummary(v string) {
 	x.WithSummary = v
+}
+
+func (x *SchemaConfiguration) SetWithRunInBackground(v string) {
+	x.WithRunInBackground = v
 }
 
 func (x *SchemaConfiguration) HasFieldMask() bool {
@@ -1057,6 +1072,10 @@ type SchemaConfiguration_builder struct {
 	// the call will do — intended for approval surfaces that must never show raw arguments or
 	// resource names (e.g. "Send John Smith (860-597-9800) the $4,200 deck quote").
 	WithSummary string
+	// (ONLY WORKS FOR LONG-RUNNING RPCS). If set, we inject an optional boolean `run_in_background` field in the tool
+	// schema of a method returning a google.longrunning.Operation, documented with this string: the caller returns the
+	// operation as soon as it starts instead of waiting for it to be done. Other methods' schemas are left as they are.
+	WithRunInBackground string
 }
 
 func (b0 SchemaConfiguration_builder) Build() *SchemaConfiguration {
@@ -1069,6 +1088,7 @@ func (b0 SchemaConfiguration_builder) Build() *SchemaConfiguration {
 	x.WithResponseSchemaMaxDepth = b.WithResponseSchemaMaxDepth
 	x.WithTitle = b.WithTitle
 	x.WithSummary = b.WithSummary
+	x.WithRunInBackground = b.WithRunInBackground
 	return m0
 }
 
@@ -1259,11 +1279,11 @@ var File_malonaz_ai_ai_engine_v1_ai_engine_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\n" +
-	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\xc6\x04\n" +
+	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\x98\x05\n" +
 	"\x11CreateToolRequest\x12g\n" +
 	"\x14descriptor_reference\x18\x01 \x01(\v2,.malonaz.ai.ai_engine.v1.DescriptorReferenceB\x06\xbaH\x03\xc8\x01\x01R\x13descriptorReference\x12_\n" +
-	"\x14schema_configuration\x18\x02 \x01(\v2,.malonaz.ai.ai_engine.v1.SchemaConfigurationR\x13schemaConfiguration:\xe6\x02\xbaH\xe2\x02\x1a\xdf\x02\n" +
-	"\x1dschema_config_requires_method\x12Twith_response_read_mask and with_response_schema_max_depth require method descriptor\x1a\xe7\x01(!has(this.schema_configuration) || (!this.schema_configuration.with_response_read_mask && this.schema_configuration.with_response_schema_max_depth == 0)) || (has(this.descriptor_reference) && has(this.descriptor_reference.method))\"k\n" +
+	"\x14schema_configuration\x18\x02 \x01(\v2,.malonaz.ai.ai_engine.v1.SchemaConfigurationR\x13schemaConfiguration:\xb8\x03\xbaH\xb4\x03\x1a\xb1\x03\n" +
+	"\x1dschema_config_requires_method\x12lwith_response_read_mask, with_response_schema_max_depth and with_run_in_background require method descriptor\x1a\xa1\x02(!has(this.schema_configuration) || (!this.schema_configuration.with_response_read_mask && this.schema_configuration.with_response_schema_max_depth == 0 && this.schema_configuration.with_run_in_background == '')) || (has(this.descriptor_reference) && has(this.descriptor_reference.method))\"k\n" +
 	"\x17BatchCreateToolsRequest\x12P\n" +
 	"\brequests\x18\x01 \x03(\v2*.malonaz.ai.ai_engine.v1.CreateToolRequestB\b\xbaH\x05\x92\x01\x02\b\x01R\brequests\"E\n" +
 	"\x18BatchCreateToolsResponse\x12)\n" +
@@ -1292,7 +1312,7 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2,.malonaz.ai.ai_engine.v1.SchemaConfigurationR\x05value:\x028\x01\"c\n" +
 	"\x1dParseToolCallRecoverableError\x12B\n" +
 	"\vtool_result\x18\x01 \x01(\v2\x19.malonaz.ai.v1.ToolResultB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"toolResult\"\xc9\x02\n" +
+	"toolResult\"\xfe\x02\n" +
 	"\x13SchemaConfiguration\x129\n" +
 	"\n" +
 	"field_mask\x18\x01 \x01(\v2\x1a.google.protobuf.FieldMaskR\tfieldMask\x12/\n" +
@@ -1303,7 +1323,8 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"(\x00R\x1awithResponseSchemaMaxDepth\x12\x1d\n" +
 	"\n" +
 	"with_title\x18\x05 \x01(\tR\twithTitle\x12!\n" +
-	"\fwith_summary\x18\x06 \x01(\tR\vwithSummary\"_\n" +
+	"\fwith_summary\x18\x06 \x01(\tR\vwithSummary\x123\n" +
+	"\x16with_run_in_background\x18\a \x01(\tR\x13withRunInBackground\"_\n" +
 	"\x13DescriptorReference\x12\x1a\n" +
 	"\amessage\x18\x01 \x01(\tH\x00R\amessage\x12\x18\n" +
 	"\x06method\x18\x02 \x01(\tH\x00R\x06methodB\x12\n" +

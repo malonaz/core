@@ -67,13 +67,9 @@ func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolC
 // stopped one (lease lost, replica shutting down) leaves it to the replica taking the turn over, which gets it back
 // by the call's request id.
 func (b *toolbox) awaitOperation(ctx context.Context, methodTool *methodTool, response proto.Message) (proto.Message, error) {
-	operation := &longrunningpb.Operation{}
-	responseBytes, err := pbutil.Marshal(response)
+	operation, err := toOperation(response)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "marshaling operation: %v", err).Err()
-	}
-	if err := pbutil.Unmarshal(responseBytes, operation); err != nil {
-		return nil, status.Errorf(codes.Internal, "unmarshaling operation: %v", err).Err()
+		return nil, err
 	}
 	if !operation.GetDone() {
 		operationsClient, err := b.service.toolRouter.operationsClient(ctx, methodTool.method)
@@ -130,4 +126,40 @@ func (b *toolbox) cancelOperation(ctx context.Context, operationsClient longrunn
 	if _, err := operationsClient.CancelOperation(ctx, cancelOperationRequest); err != nil {
 		b.service.log.WarnContext(ctx, "cancelling the operation of a cancelled turn", "agent", b.agent.GetName(), "operation", name, "error", err)
 	}
+}
+
+// maskOperationResponse prunes the response of a backgrounded operation done on return to the call's read mask, whose
+// paths name the response's fields, leaving the operation's own name, done and metadata.
+func maskOperationResponse(methodTool *methodTool, response proto.Message, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
+	operation, err := toOperation(response)
+	if err != nil {
+		return nil, err
+	}
+	if operation.GetResponse() == nil {
+		return operation, nil
+	}
+	operationResponse, err := anypb.UnmarshalNew(operation.GetResponse(), proto.UnmarshalOptions{Resolver: methodTool.schema.Types()})
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "unpacking the response of operation %s: %v", operation.GetName(), err).Err()
+	}
+	middleware.ApplyReadMask(operationResponse, readMask)
+	packed, err := anypb.New(operationResponse)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "packing the response of operation %s: %v", operation.GetName(), err).Err()
+	}
+	operation.Result = &longrunningpb.Operation_Response{Response: packed}
+	return operation, nil
+}
+
+// toOperation reads a long-running method's response, a dynamic message, as an operation.
+func toOperation(response proto.Message) (*longrunningpb.Operation, error) {
+	operation := &longrunningpb.Operation{}
+	responseBytes, err := pbutil.Marshal(response)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "marshaling operation: %v", err).Err()
+	}
+	if err := pbutil.Unmarshal(responseBytes, operation); err != nil {
+		return nil, status.Errorf(codes.Internal, "unmarshaling operation: %v", err).Err()
+	}
+	return operation, nil
 }

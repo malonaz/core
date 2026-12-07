@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
 	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -326,4 +327,114 @@ func TestOperation_AReadMaskTheResponseDoesNotHaveIsRefusedBeforeTheCall(t *test
 	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 	require.Equal(t, int32(codes.InvalidArgument), toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError().GetCode())
 	require.Empty(t, target.recordedCalls())
+}
+
+// backgroundImportCall is a call of ImportBooks importing books of titles in the background.
+func backgroundImportCall(id string, titles ...string) *aipb.ToolCall {
+	toolCall := importCall(id, titles...)
+	toolCall.GetArguments().GetFields()["run_in_background"] = structpb.NewBoolValue(true)
+	return toolCall
+}
+
+func TestOperation_OnlyLongRunningMethodsRunInBackground(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	setAgent := createTestAgent(t, service, "toolSets/"+libraryService)
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	setToolbox, err := service.newToolbox(context.Background(), setAgent)
+	require.NoError(t, err)
+
+	// A lone tool's schema, and a set's: whether a method's own configuration or the set's built it.
+	tools := slices.Concat(toolbox.tools, setToolbox.toolSets[0].GetTools())
+	var backgroundable []string
+	for _, tool := range tools {
+		if runInBackground, ok := tool.GetJsonSchema().GetProperties()["run_in_background"]; ok {
+			require.Equal(t, "boolean", runInBackground.GetType())
+			require.Equal(t, runInBackgroundDescription, runInBackground.GetDescription())
+			require.NotContains(t, tool.GetJsonSchema().GetRequired(), "run_in_background")
+			backgroundable = append(backgroundable, tool.GetName())
+		}
+	}
+	expectedBackgroundable := []string{importBooksTool, "LibraryService_ExportShelves", importBooksTool, "LibraryService_ExportBooks"}
+	require.ElementsMatch(t, expectedBackgroundable, backgroundable)
+}
+
+func TestOperation_RunInBackgroundIsStrippedFromTheRequest(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	methodTool := toolbox.toolNameToMethodTool[importBooksTool]
+	require.NotNil(t, methodTool)
+
+	request, err := buildToolCallMessage(methodTool.schemaBuilder, methodTool.method.Input(), backgroundImportCall("call-1", "dune"))
+	require.NoError(t, err)
+	expectedRequest, err := buildToolCallMessage(methodTool.schemaBuilder, methodTool.method.Input(), importCall("call-1", "dune"))
+	require.NoError(t, err)
+	require.True(t, proto.Equal(expectedRequest, request), "expected %v, got %v", expectedRequest, request)
+	require.Empty(t, request.ProtoReflect().GetUnknown())
+}
+
+func TestOperation_ABackgroundedCallReturnsThePendingOperation(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune", "emma")), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	require.Equal(t, map[string]any{"name": operation}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	// Never waited on.
+	expectedCalls := []operationCall{{method: importBooksMethod, operation: operation, subject: owner}}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_ABackgroundedOperationDoneOnReturnHasItsResponseMasked(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	toolCall := backgroundImportCall("call-1", "now")
+	// It prunes the response, never the operation's own fields.
+	toolCall.GetArguments().GetFields()["response_read_mask"] = structpb.NewStringValue("names")
+	service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	operation, owner := importOperation(agent, "call-1"), userOf(t, agent)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	expectedOperation := map[string]any{
+		"name": operation,
+		"done": true,
+		"response": map[string]any{
+			"@type": "type.googleapis.com/" + string((&librarypb.ImportBooksResponse{}).ProtoReflect().Descriptor().FullName()),
+			"names": []any{"organizations/o/shelves/s/books/now"},
+		},
+	}
+	require.Equal(t, expectedOperation, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	expectedCalls := []operationCall{{method: importBooksMethod, operation: operation, subject: owner}}
+	require.Equal(t, expectedCalls, target.recordedCalls())
+}
+
+func TestOperation_ACancelledTurnLeavesABackgroundedOperation(t *testing.T) {
+	service, target, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), toolCallGeneration(importCall("call-2", "block")))
+	sendText(t, service, agent.Name, "import")
+	<-target.blocked
+
+	cancelAgentRequest := &agentservicepb.CancelAgentRequest{Name: agent.Name}
+	cancelledAgent, err := service.CancelAgent(ownerContext(t, cancelAgentRequest.Name), cancelAgentRequest)
+
+	require.NoError(t, err)
+	require.Equal(t, agentpb.Turn_OUTCOME_CANCELLED, cancelledAgent.GetLatestTurn().GetOutcome())
+	require.Eventually(t, func() bool { return len(target.recordedCalls()) == 4 }, waitTimeout, waitTick)
+	// Only the awaited operation is cancelled: the backgrounded one outlives the turn.
+	backgroundOperation, awaitedOperation, owner := importOperation(agent, "call-1"), importOperation(agent, "call-2"), userOf(t, agent)
+	expectedCalls := []operationCall{
+		{method: importBooksMethod, operation: backgroundOperation, subject: owner},
+		{method: importBooksMethod, operation: awaitedOperation, subject: owner},
+		{method: waitOperationMethod, operation: awaitedOperation, subject: owner, timeout: operationWaitTimeout},
+		{method: cancelOperationMethod, operation: awaitedOperation, subject: owner},
+	}
+	require.Equal(t, expectedCalls, target.recordedCalls())
 }
