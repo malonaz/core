@@ -9,38 +9,18 @@ import (
 )
 
 const (
-	maxPatchBytes         = 10 << 20
-	maxCombinedPatchBytes = 16 << 20
-	maxDiffFiles          = 5000
+	maxDiffFiles = 5000
 )
-
-type patchSection struct {
-	file *diffpb.DiffFile
-	raw  string
-}
 
 type parsedPatch struct {
 	files     []*diffpb.DiffFile
 	additions int32
 	deletions int32
-	sections  []patchSection
 }
 
-// parseUnifiedDiff parses a unified git diff (`diff --git ...`), computing authoritative
-// per-file summaries and totals while preserving each file's raw section for path slicing.
+// parseUnifiedDiff parses a git-generated unified diff (`diff --git ...`), computing
+// authoritative per-file summaries and totals. An empty diff returns zero files.
 func parseUnifiedDiff(patch string) (*parsedPatch, error) {
-	if len(patch) == 0 {
-		return nil, fmt.Errorf("patch is empty")
-	}
-	if len(patch) > maxPatchBytes {
-		return nil, fmt.Errorf("patch exceeds maximum size of %d bytes", maxPatchBytes)
-	}
-	return parseGitUnifiedDiff(patch)
-}
-
-// parseGitUnifiedDiff parses a git-generated unified diff without the pushed-patch byte cap.
-// An empty diff is valid and returns zero files.
-func parseGitUnifiedDiff(patch string) (*parsedPatch, error) {
 	if len(strings.TrimSpace(patch)) == 0 {
 		return &parsedPatch{}, nil
 	}
@@ -54,8 +34,7 @@ func parseGitUnifiedDiff(patch string) (*parsedPatch, error) {
 	}
 
 	result := &parsedPatch{
-		files:    make([]*diffpb.DiffFile, 0, len(rawSections)),
-		sections: make([]patchSection, 0, len(rawSections)),
+		files: make([]*diffpb.DiffFile, 0, len(rawSections)),
 	}
 	for _, raw := range rawSections {
 		file, err := parseDiffSection(raw)
@@ -65,39 +44,8 @@ func parseGitUnifiedDiff(patch string) (*parsedPatch, error) {
 		result.files = append(result.files, file)
 		result.additions += file.GetAdditions()
 		result.deletions += file.GetDeletions()
-		result.sections = append(result.sections, patchSection{file: file, raw: raw})
 	}
 	return result, nil
-}
-
-// sliceUnifiedDiff parses a stored unified diff and, if paths is non-empty, returns only
-// the file sections whose path or old_path appears in paths.
-func sliceUnifiedDiff(patch string, paths []string) (string, []*diffpb.DiffFile, error) {
-	parsed, err := parseUnifiedDiff(patch)
-	if err != nil {
-		return "", nil, err
-	}
-	if len(paths) == 0 {
-		return patch, parsed.files, nil
-	}
-
-	pathSet := make(map[string]struct{}, len(paths))
-	for _, path := range paths {
-		pathSet[path] = struct{}{}
-	}
-
-	var builder strings.Builder
-	matched := make([]*diffpb.DiffFile, 0, len(paths))
-	for _, section := range parsed.sections {
-		_, matchPath := pathSet[section.file.GetPath()]
-		_, matchOld := pathSet[section.file.GetOldPath()]
-		if !matchPath && !(section.file.GetOldPath() != "" && matchOld) {
-			continue
-		}
-		builder.WriteString(section.raw)
-		matched = append(matched, section.file)
-	}
-	return builder.String(), matched, nil
 }
 
 func splitDiffSections(patch string) ([]string, error) {

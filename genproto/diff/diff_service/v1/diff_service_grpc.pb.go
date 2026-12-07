@@ -96,8 +96,8 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(ctx context.Context, in *DeleteDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Pushes the next numbered revision (1, 2, 3...) of a diff with its unified
-	// full patch and optional incremental patch.
+	// Pushes the next numbered revision (1, 2, 3...) of a diff, computing file stats
+	// from the cached git repository for `revision.base_sha`..`revision.head_sha`.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	PushRevision(ctx context.Context, in *PushRevisionRequest, opts ...grpc.CallOption) (*v1.Revision, error)
@@ -414,8 +414,8 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(context.Context, *DeleteDiffRequest) (*emptypb.Empty, error)
-	// Pushes the next numbered revision (1, 2, 3...) of a diff with its unified
-	// full patch and optional incremental patch.
+	// Pushes the next numbered revision (1, 2, 3...) of a diff, computing file stats
+	// from the cached git repository for `revision.base_sha`..`revision.head_sha`.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	PushRevision(context.Context, *PushRevisionRequest) (*v1.Revision, error)

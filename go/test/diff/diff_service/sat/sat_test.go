@@ -2,8 +2,12 @@ package sat
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -21,6 +25,11 @@ var (
 	diffServiceClient diffservicepb.DiffServiceClient
 	satEnvironment    *sat.SAT
 	gitUpstreamRoot   string
+
+	sampleRepoSlug = "hearth/sat-shared"
+	sampleBaseSHA  string
+	sampleRev1SHA  string
+	sampleRev2SHA  string
 )
 
 const (
@@ -31,59 +40,6 @@ const (
 
 	postgresHost = "localhost"
 	postgresPort = 5432
-
-	samplePatchRev1 = `diff --git a/main.go b/main.go
-new file mode 100644
-index 0000000..1111111
---- /dev/null
-+++ b/main.go
-@@ -0,0 +1,4 @@
-+package main
-+
-+func main() {
-+}
-diff --git a/README.md b/README.md
-index 2222222..3333333 100644
---- a/README.md
-+++ b/README.md
-@@ -1,2 +1,2 @@
- # Project
--old doc
-+new doc
-`
-
-	samplePatchRev2Full = `diff --git a/main.go b/main.go
-new file mode 100644
-index 0000000..4444444
---- /dev/null
-+++ b/main.go
-@@ -0,0 +1,5 @@
-+package main
-+
-+func main() {
-+	println("hello")
-+}
-diff --git a/README.md b/README.md
-index 2222222..3333333 100644
---- a/README.md
-+++ b/README.md
-@@ -1,2 +1,2 @@
- # Project
--old doc
-+new doc
-`
-
-	samplePatchRev2Incremental = `diff --git a/main.go b/main.go
-index 1111111..4444444 100644
---- a/main.go
-+++ b/main.go
-@@ -1,4 +1,5 @@
- package main
- 
- func main() {
-+	println("hello")
- }
-`
 )
 
 var environmentVariables = map[string]string{
@@ -131,6 +87,10 @@ func run(ctx context.Context) (func(), error) {
 		return cleanup, err
 	}
 	cleanupFns = append(cleanupFns, func() { _ = os.RemoveAll(gitUpstreamRoot) })
+
+	if err := seedSharedRepo(gitUpstreamRoot); err != nil {
+		return cleanup, err
+	}
 
 	gitCacheDir, err := os.MkdirTemp("", "diff-sat-cache-*")
 	if err != nil {
@@ -181,6 +141,99 @@ func run(ctx context.Context) (func(), error) {
 	return cleanup, nil
 }
 
+func seedSharedRepo(upstreamRoot string) error {
+	upstreamRepo := filepath.Join(upstreamRoot, filepath.FromSlash(sampleRepoSlug)+".git")
+	if err := os.MkdirAll(filepath.Dir(upstreamRepo), 0o755); err != nil {
+		return err
+	}
+	if _, err := execGit("", "init", "--bare", upstreamRepo); err != nil {
+		return err
+	}
+	workDir, err := os.MkdirTemp("", "diff-sat-seed-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(workDir)
+
+	if _, err := execGit(workDir, "init"); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "config", "user.email", "sat@example.com"); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "config", "user.name", "SAT"); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "checkout", "-b", "master"); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(workDir, "README.md"), []byte("# Project\nold doc\n"), 0o644); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "add", "."); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "commit", "-m", "base"); err != nil {
+		return err
+	}
+	sampleBaseSHA, err = execGit(workDir, "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+
+	if _, err := execGit(workDir, "checkout", "-b", "feature"); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(workDir, "main.go"), []byte("package main\n\nfunc main() {\n}\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(workDir, "README.md"), []byte("# Project\nnew doc\n"), 0o644); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "add", "."); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "commit", "-m", "rev 1"); err != nil {
+		return err
+	}
+	sampleRev1SHA, err = execGit(workDir, "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(filepath.Join(workDir, "main.go"), []byte("package main\n\nfunc main() {\n\tprintln(\"hello\")\n}\n"), 0o644); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "add", "."); err != nil {
+		return err
+	}
+	if _, err := execGit(workDir, "commit", "-m", "rev 2"); err != nil {
+		return err
+	}
+	sampleRev2SHA, err = execGit(workDir, "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+
+	if _, err := execGit(workDir, "remote", "add", "origin", upstreamRepo); err != nil {
+		return err
+	}
+	_, err = execGit(workDir, "push", "origin", "master", "feature")
+	return err
+}
+
+func execGit(dir string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("git %v: %w (%s)", args, err, string(out))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 func newOrganization() string {
 	return "organizations/" + uuid.MustNewV7().String()
 }
@@ -199,6 +252,9 @@ func userOf(t *testing.T, diffName, user string) string {
 
 func createDiff(t *testing.T, organization string, diff *diffpb.Diff) *diffpb.Diff {
 	t.Helper()
+	if diff.GetRepository() == "" {
+		diff.Repository = sampleRepoSlug
+	}
 	createDiffRequest := &diffservicepb.CreateDiffRequest{
 		Parent: organization,
 		Diff:   diff,
@@ -208,13 +264,17 @@ func createDiff(t *testing.T, organization string, diff *diffpb.Diff) *diffpb.Di
 	return created
 }
 
-func createRevision(t *testing.T, diffName string, revision *diffpb.Revision, patch, incrementalPatch string) *diffpb.Revision {
+func createRevision(t *testing.T, diffName string, revision *diffpb.Revision) *diffpb.Revision {
 	t.Helper()
+	if revision.GetBaseSha() == "" {
+		revision.BaseSha = sampleBaseSHA
+	}
+	if revision.GetHeadSha() == "" {
+		revision.HeadSha = sampleRev1SHA
+	}
 	pushRevisionRequest := &diffservicepb.PushRevisionRequest{
-		Parent:           diffName,
-		Revision:         revision,
-		Patch:            patch,
-		IncrementalPatch: incrementalPatch,
+		Parent:   diffName,
+		Revision: revision,
 	}
 	created, err := diffServiceClient.PushRevision(ctx, pushRevisionRequest)
 	require.NoError(t, err)

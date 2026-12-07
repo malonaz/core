@@ -18,7 +18,7 @@ func TestCheck_ReportUpsertAndRollups(t *testing.T) {
 	t.Parallel()
 	organization := newOrganization()
 	diff := createDiff(t, organization, &diffpb.Diff{Title: "Check rollups"})
-	rev := createRevision(t, diff.GetName(), &diffpb.Revision{}, samplePatchRev1, "")
+	rev := createRevision(t, diff.GetName(), &diffpb.Revision{})
 
 	startTime := timestamppb.New(time.Now().UTC().Truncate(time.Millisecond))
 

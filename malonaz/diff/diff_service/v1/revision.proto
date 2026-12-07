@@ -12,6 +12,9 @@ option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 
 // Request message for DiffService.PushRevision.
 message PushRevisionRequest {
+  reserved 3, 4;
+  reserved "patch", "incremental_patch";
+
   // The diff to push the next revision under.
   // Format: organizations/{organization}/diffs/{diff}
   string parent = 1 [
@@ -21,23 +24,14 @@ message PushRevisionRequest {
   ];
 
   // Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
-  // Server assigns name, number, base_revision, file stats, and file summaries.
+  // Server assigns name, number, base_revision, file stats, and file summaries from git.
   malonaz.diff.v1.Revision revision = 2 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED
   ];
 
-  // Full unified git diff (`base..head`). Optional when the service is backed by a git
-  // cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
-  string patch = 3 [(buf.validate.field).string.max_bytes = 10485760];
-
-  // Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
-  // Rejected on revision 1.
-  string incremental_patch = 4 [(buf.validate.field).string.max_bytes = 10485760];
-
-  // Optional explicit base_revision when incremental_patch diffs against a revision
-  // other than number - 1. Must belong to the same diff; defaults to revision number - 1
-  // when incremental_patch is non-empty.
+  // Optional explicit base_revision when incremental stats should diff against a revision
+  // other than number - 1. Must belong to the same diff.
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
   string base_revision = 5 [(google.api.resource_reference).type = "diff.malonaz.com/Revision"];
 

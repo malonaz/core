@@ -30,7 +30,7 @@ var File_malonaz_diff_diff_service_v1_diff_service_proto protoreflect.FileDescri
 
 const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\n" +
-	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xa1 \n" +
+	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\x9b \n" +
 	"\vDiffService\x12\xaf\x01\n" +
 	"\n" +
 	"CreateDiff\x12/.malonaz.diff.diff_service.v1.CreateDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"Y\xdaA\vparent,diff´-\x17\n" +
@@ -48,8 +48,8 @@ const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02/:\x04diff2'/v1/{diff.name=organizations/*/diffs/*}\x12\xa3\x01\n" +
 	"\n" +
 	"DeleteDiff\x12/.malonaz.diff.diff_service.v1.DeleteDiffRequest\x1a\x16.google.protobuf.Empty\"L\xdaA\x04name´-\x17\n" +
-	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$*\"/v1/{name=organizations/*/diffs/*}\x12\xb4\x01\n" +
-	"\fPushRevision\x121.malonaz.diff.diff_service.v1.PushRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"V\xdaA\x15parent,revision,patch\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{parent=organizations/*/diffs/*}/revisions:push\x12\xbb\x01\n" +
+	"\x15diff.malonaz.com/Diff\x82\xd3\xe4\x93\x02$*\"/v1/{name=organizations/*/diffs/*}\x12\xae\x01\n" +
+	"\fPushRevision\x121.malonaz.diff.diff_service.v1.PushRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"P\xdaA\x0fparent,revision\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{parent=organizations/*/diffs/*}/revisions:push\x12\xbb\x01\n" +
 	"\vGetRevision\x120.malonaz.diff.diff_service.v1.GetRevisionRequest\x1a\x19.malonaz.diff.v1.Revision\"_\xdaA\x04name´-\x1b\n" +
 	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{name=organizations/*/diffs/*/revisions/*}\x90\x02\x01\x12\xf6\x01\n" +
 	"\x11BatchGetRevisions\x126.malonaz.diff.diff_service.v1.BatchGetRevisionsRequest\x1a7.malonaz.diff.diff_service.v1.BatchGetRevisionsResponse\"p\xdaA\fparent,names´-\x1b\n" +

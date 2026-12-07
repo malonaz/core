@@ -37,31 +37,24 @@ serves it; core's `cmd/diff-service` is the sat's binary.
   (`organizations/{organization}/users/{user}[/agents/{agent}]`) and may be left empty for the host
   to stamp from the caller's session.
 
-## Patch storage & parser
+## Git-backed patches & parser
 
-- Unified patches are stored zstd-compressed (`github.com/klauspost/compress/zstd`) in the internal
-  Postgres table `diff.revision_patch (organization_id, diff_id, revision_id, kind, patch_zstd)`,
-  written atomically in the same transaction as `diff.revision` and cascaded on `DeleteDiff`.
-- Limits: 10 MiB raw UTF-8 per patch (`patch`, `incremental_patch`), 16 MiB combined, and at most
-  5,000 changed files per patch.
-- `go/diff/diff_service/patch.go` parses `git diff` unified headers in pure Go to compute
-  authoritative `DiffFile` summaries and totals on `PushRevision`, reject malformed payloads, and
-  slice patches by `paths` on `FetchRevisionPatch` (reusing stored `Revision.files` without
-  re-parsing when `paths` is empty).
-- **Git-backed mode** (`--diff-service.git-cache-dir`, `--diff-service.git-upstream-base-url`,
-  `--diff-service.git-upstream-token`): optional stateless per-pod bare repository cache
+- No patch bytes are stored in Postgres (`002_drop_revision_patch.sql` drops `diff.revision_patch`).
+- **Git cache** (`--diff-service.git-cache-dir`, `--diff-service.git-upstream-base-url`,
+  `--diff-service.git-upstream-token`): stateless per-pod bare repository cache
   (`go/diff/diff_service/git_cache.go`) that fetches missing commits on demand from the
-  authoritative upstream remote. When configured, `PushRevision` accepts empty `patch` (computing
-  full and incremental stats via `git diff` with no 10 MiB cap and storing zero rows in
-  `diff.revision_patch`), `FetchRevisionPatch` falls back to live `git diff` when no stored patch
-  exists, and `FetchRevisionFile` serves raw file bytes (`git cat-file blob`) at `base_sha` or
-  `head_sha` for context expansion.
+  authoritative upstream remote.
+- `PushRevision` requires `diff.repository`, `revision.base_sha`, and `revision.head_sha`,
+  computing authoritative `DiffFile` summaries and totals from live `git diff` (both full and
+  incremental against `base_revision`, parsed by `go/diff/diff_service/patch.go` with no 10 MiB cap).
+- `FetchRevisionPatch` runs `git diff` on demand (natively filtered by `paths`), and
+  `FetchRevisionFile` serves raw file bytes (`git cat-file blob`) at `base_sha` or `head_sha`.
 
 ## Hand-written parts (everything else is generated)
 
-- **Numbering**: hidden `diff.diff.revision_sequence` column. `InsertRevisionWithPatches` checks
+- **Numbering**: hidden `diff.diff.revision_sequence` column. `InsertRevision` checks
   `request_id` for replay before bumping `revision_sequence` inside the same transaction as the
-  revision row and patches.
+  revision row.
 - **ReportCheck**: idempotent create-or-update by `check_id` (`GetCheck` first, then `UpdateCheck`
   honoring optional `update_mask` — or replacing all mutable fields when empty — falling back to
   validated `CreateCheck` on `NotFound`) with an etag retry loop so validation stays consistent.

@@ -1,7 +1,6 @@
 package sat
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,21 +18,15 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	diff := createDiff(t, organization, &diffpb.Diff{Title: "Revision test"})
 	author := userOf(t, diff.GetName(), "jack")
 
-	// Revision 1 rejects incremental_patch.
-	badRev1Request := &diffservicepb.PushRevisionRequest{
-		Parent:           diff.GetName(),
-		Revision:         &diffpb.Revision{Author: author},
-		Patch:            samplePatchRev1,
-		IncrementalPatch: samplePatchRev2Incremental,
-	}
-	_, err := diffServiceClient.PushRevision(ctx, badRev1Request)
-	grpcrequire.Error(t, codes.InvalidArgument, err)
-
 	// ValidateOnly previews revision 1 without bumping revision_sequence.
 	previewRequest := &diffservicepb.PushRevisionRequest{
-		Parent:       diff.GetName(),
-		Revision:     &diffpb.Revision{Author: author, Message: "dry run"},
-		Patch:        samplePatchRev1,
+		Parent: diff.GetName(),
+		Revision: &diffpb.Revision{
+			Author:  author,
+			Message: "dry run",
+			BaseSha: sampleBaseSHA,
+			HeadSha: sampleRev1SHA,
+		},
 		ValidateOnly: true,
 	}
 	preview, err := diffServiceClient.PushRevision(ctx, previewRequest)
@@ -49,17 +42,13 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 		Parent:    diff.GetName(),
 		RequestId: rev1RequestID,
 		Revision: &diffpb.Revision{
-			Author:           author,
-			Message:          "initial push",
-			BaseRef:          "origin/master",
-			BaseSha:          "aaaa1111",
-			HeadRef:          "feature",
-			HeadSha:          "bbbb2222",
-			TreeSha:          "cccc3333",
-			WorkingTreeDirty: false,
-			OmittedPaths:     []string{"pnpm-lock.yaml"},
+			Author:  author,
+			Message: "initial push",
+			BaseRef: "origin/master",
+			BaseSha: sampleBaseSHA,
+			HeadRef: "feature",
+			HeadSha: sampleRev1SHA,
 		},
-		Patch: samplePatchRev1,
 	}
 	rev1, err := diffServiceClient.PushRevision(ctx, pushRev1Request)
 	require.NoError(t, err)
@@ -68,9 +57,7 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	require.EqualValues(t, 2, rev1.GetFileCount())
 	require.EqualValues(t, 5, rev1.GetAdditions())
 	require.EqualValues(t, 1, rev1.GetDeletions())
-	require.EqualValues(t, len(samplePatchRev1), rev1.GetPatchSizeBytes())
 	require.Len(t, rev1.GetFiles(), 2)
-	require.Equal(t, []string{"pnpm-lock.yaml"}, rev1.GetOmittedPaths())
 
 	// Replay with same request_id returns rev 1 and does not bump sequence.
 	rev1Replay, err := diffServiceClient.PushRevision(ctx, pushRev1Request)
@@ -83,7 +70,8 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 		Name: rev1.GetName(),
 	})
 	require.NoError(t, err)
-	require.Equal(t, samplePatchRev1, rev1FullPatch.GetPatch())
+	require.Contains(t, rev1FullPatch.GetPatch(), "diff --git a/main.go b/main.go")
+	require.Contains(t, rev1FullPatch.GetPatch(), "diff --git a/README.md b/README.md")
 	require.Len(t, rev1FullPatch.GetFiles(), 2)
 
 	_, err = diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
@@ -92,18 +80,17 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	})
 	grpcrequire.Error(t, codes.NotFound, err)
 
-	// Push revision 2 with full + incremental patch (base_revision defaults to rev 1).
+	// Push revision 2: incremental stats computed automatically from rev1..rev2.
 	rev2 := createRevision(t, diff.GetName(), &diffpb.Revision{
-		Author:           author,
-		Message:          "add println",
-		BaseSha:          "aaaa1111",
-		HeadSha:          "dddd4444",
-		TreeSha:          "eeee5555",
-		IncrementalBasis: diffpb.IncrementalBasis_INCREMENTAL_BASIS_CLEAN,
-	}, samplePatchRev2Full, samplePatchRev2Incremental)
+		Author:  author,
+		Message: "add println",
+		BaseSha: sampleBaseSHA,
+		HeadSha: sampleRev2SHA,
+	})
 	require.Equal(t, diff.GetName()+"/revisions/2", rev2.GetName())
 	require.EqualValues(t, 2, rev2.GetNumber())
 	require.Equal(t, rev1.GetName(), rev2.GetBaseRevision())
+	require.Equal(t, diffpb.IncrementalBasis_INCREMENTAL_BASIS_CLEAN, rev2.GetIncrementalBasis())
 	require.EqualValues(t, 2, rev2.GetFileCount())
 	require.EqualValues(t, 6, rev2.GetAdditions())
 	require.EqualValues(t, 1, rev2.GetDeletions())
@@ -128,7 +115,8 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 		Kind: diffpb.PatchKind_PATCH_KIND_INCREMENTAL,
 	})
 	require.NoError(t, err)
-	require.Equal(t, samplePatchRev2Incremental, incPatchResponse.GetPatch())
+	require.Contains(t, incPatchResponse.GetPatch(), `println("hello")`)
+	require.NotContains(t, incPatchResponse.GetPatch(), "README.md")
 	require.Len(t, incPatchResponse.GetFiles(), 1)
 
 	filteredPatchResponse, err := diffServiceClient.FetchRevisionPatch(ctx, &diffservicepb.FetchRevisionPatchRequest{
@@ -153,7 +141,7 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 
 	wildcardListResponse, err := diffServiceClient.ListRevisions(ctx, &diffservicepb.ListRevisionsRequest{
 		Parent: organization + "/diffs/-",
-		Filter: `head_sha = "dddd4444" AND NOT working_tree_dirty`,
+		Filter: `head_sha = "` + sampleRev2SHA + `" AND NOT working_tree_dirty`,
 	})
 	require.NoError(t, err)
 	require.Len(t, wildcardListResponse.GetRevisions(), 1)
@@ -167,43 +155,30 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	require.Len(t, batchGetResponse.GetRevisions(), 2)
 }
 
-func TestRevision_ValidationAndSizeLimits(t *testing.T) {
+func TestRevision_Validation(t *testing.T) {
 	t.Parallel()
 	organization := newOrganization()
 	diffA := createDiff(t, organization, &diffpb.Diff{Title: "Diff A"})
 	diffB := createDiff(t, organization, &diffpb.Diff{Title: "Diff B"})
-	revA1 := createRevision(t, diffA.GetName(), &diffpb.Revision{}, samplePatchRev1, "")
-	createRevision(t, diffB.GetName(), &diffpb.Revision{}, samplePatchRev1, "")
+	revA1 := createRevision(t, diffA.GetName(), &diffpb.Revision{})
+	createRevision(t, diffB.GetName(), &diffpb.Revision{})
 
-	t.Run("MalformedPatchRejected", func(t *testing.T) {
+	t.Run("MissingSHAsRejected", func(t *testing.T) {
 		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
 			Parent:   diffA.GetName(),
 			Revision: &diffpb.Revision{},
-			Patch:    "not a unified diff at all",
 		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 
 	t.Run("CrossDiffBaseRevisionRejected", func(t *testing.T) {
 		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
-			Parent:           diffB.GetName(),
-			Revision:         &diffpb.Revision{},
-			Patch:            samplePatchRev2Full,
-			IncrementalPatch: samplePatchRev2Incremental,
-			BaseRevision:     revA1.GetName(),
-		})
-		grpcrequire.Error(t, codes.InvalidArgument, err)
-	})
-
-	t.Run("CombinedPatchExceeds16MiBRejected", func(t *testing.T) {
-		// Two valid ~9 MiB patches each within 10 MiB individually, but > 16 MiB combined.
-		bigLine := "+" + strings.Repeat("a", 9*1024*1024) + "\n"
-		bigPatch := "diff --git a/big.txt b/big.txt\nnew file mode 100644\n--- /dev/null\n+++ b/big.txt\n@@ -0,0 +1 @@\n" + bigLine
-		_, err := diffServiceClient.PushRevision(ctx, &diffservicepb.PushRevisionRequest{
-			Parent:           diffA.GetName(),
-			Revision:         &diffpb.Revision{},
-			Patch:            bigPatch,
-			IncrementalPatch: bigPatch,
+			Parent: diffB.GetName(),
+			Revision: &diffpb.Revision{
+				BaseSha: sampleBaseSHA,
+				HeadSha: sampleRev2SHA,
+			},
+			BaseRevision: revA1.GetName(),
 		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})

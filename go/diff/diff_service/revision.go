@@ -10,18 +10,18 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/malonaz/core/gengo/diff/model"
-	"github.com/malonaz/core/gengo/diff/store"
 	pb "github.com/malonaz/core/genproto/diff/diff_service/v1"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
 )
 
-// PushRevision pushes the next numbered revision of a diff.
-// When `patch` is provided, it stores zstd-compressed patches atomically alongside the revision metadata.
-// When `patch` is empty and a git cache is configured, diff stats are computed from the cached git
-// repository using `revision.base_sha` and `revision.head_sha` with no patch bytes stored in Postgres.
+// PushRevision records the next numbered revision of a diff, computing authoritative file stats
+// from the bare git repository cache for `revision.base_sha`..`revision.head_sha`.
 func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequest) (*diffpb.Revision, error) {
+	if s.gitCache == nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "git cache is not configured").Err()
+	}
 	if resourcename.ContainsWildcard(request.GetParent()) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
@@ -29,65 +29,30 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
-	if len(request.GetPatch())+len(request.GetIncrementalPatch()) > maxCombinedPatchBytes {
-		return nil, status.Errorf(codes.InvalidArgument, "combined patch and incremental_patch exceed maximum size of %d bytes", maxCombinedPatchBytes).Err()
+
+	input := request.GetRevision()
+	if input.GetBaseSha() == "" || input.GetHeadSha() == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "revision.base_sha and revision.head_sha are required").Err()
 	}
 
-	gitBacked := request.GetPatch() == ""
-	var (
-		fullParsed        *parsedPatch
-		fullPatchSize     int64
-		incrementalParsed *parsedPatch
-		incPatchSize      int64
-		diffRepository    string
-	)
+	diffRow, err := s.diffPostgresStore.GetDiff(ctx, diffRn.Organization, diffRn.Diff)
+	if err != nil {
+		if errors.Is(err, model.ErrDiffNotExist) {
+			return nil, status.Errorf(codes.NotFound, "diff %q does not exist", request.GetParent()).Err()
+		}
+		return nil, status.FromError(err, "getting diff").Err()
+	}
+	if diffRow.Repository == "" {
+		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no repository configured", request.GetParent()).Err()
+	}
 
-	if gitBacked {
-		if s.gitCache == nil {
-			return nil, status.Errorf(codes.InvalidArgument, "patch is required when git cache is not configured").Err()
-		}
-		if request.GetIncrementalPatch() != "" {
-			return nil, status.Errorf(codes.InvalidArgument, "incremental_patch cannot be provided without patch").Err()
-		}
-		input := request.GetRevision()
-		if input.GetBaseSha() == "" || input.GetHeadSha() == "" {
-			return nil, status.Errorf(codes.InvalidArgument, "revision.base_sha and revision.head_sha are required when patch is omitted").Err()
-		}
-		diffRow, err := s.diffPostgresStore.GetDiff(ctx, diffRn.Organization, diffRn.Diff)
-		if err != nil {
-			if errors.Is(err, model.ErrDiffNotExist) {
-				return nil, status.Errorf(codes.NotFound, "diff %q does not exist", request.GetParent()).Err()
-			}
-			return nil, status.FromError(err, "getting diff").Err()
-		}
-		diffRepository = diffRow.Repository
-		if diffRepository == "" {
-			return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no repository configured", request.GetParent()).Err()
-		}
-
-		fullPatch, err := s.gitCache.Diff(ctx, diffRepository, input.GetBaseSha(), input.GetHeadSha(), nil)
-		if err != nil {
-			return nil, mapGitError(err, "computing full git diff")
-		}
-		fullParsed, err = parseGitUnifiedDiff(fullPatch)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "parsing git diff: %v", err).Err()
-		}
-		fullPatchSize = int64(len(fullPatch))
-	} else {
-		fullParsed, err = parseUnifiedDiff(request.GetPatch())
-		if err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "parsing patch: %v", err).Err()
-		}
-		fullPatchSize = int64(len(request.GetPatch()))
-
-		if request.GetIncrementalPatch() != "" {
-			incrementalParsed, err = parseUnifiedDiff(request.GetIncrementalPatch())
-			if err != nil {
-				return nil, status.Errorf(codes.InvalidArgument, "parsing incremental_patch: %v", err).Err()
-			}
-			incPatchSize = int64(len(request.GetIncrementalPatch()))
-		}
+	fullPatch, err := s.gitCache.Diff(ctx, diffRow.Repository, input.GetBaseSha(), input.GetHeadSha(), nil)
+	if err != nil {
+		return nil, mapGitError(err, "computing full git diff")
+	}
+	fullParsed, err := parseUnifiedDiff(fullPatch)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "parsing git diff: %v", err).Err()
 	}
 
 	var explicitBaseRow *model.Revision
@@ -110,21 +75,18 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 
 	now := timestamppb.Now()
 	buildRevision := func(number int32) (*diffpb.Revision, error) {
-		if number == 1 && (request.GetIncrementalPatch() != "" || request.GetBaseRevision() != "") {
-			return nil, status.Errorf(codes.InvalidArgument, "revision 1 cannot include incremental_patch or base_revision").Err()
+		if number == 1 && request.GetBaseRevision() != "" {
+			return nil, status.Errorf(codes.InvalidArgument, "revision 1 cannot include base_revision").Err()
 		}
 
-		input := request.GetRevision()
 		baseRevision := request.GetBaseRevision()
 		incrementalBasis := input.GetIncrementalBasis()
-		incParsed := incrementalParsed
-		incSize := incPatchSize
+		var (
+			incParsed *parsedPatch
+			incSize   int64
+		)
 
-		if !gitBacked {
-			if baseRevision == "" && request.GetIncrementalPatch() != "" {
-				baseRevision = diffRn.RevisionRn(strconv.Itoa(int(number - 1))).String()
-			}
-		} else if number > 1 {
+		if number > 1 {
 			prevRow := explicitBaseRow
 			if prevRow == nil {
 				prevID := strconv.Itoa(int(number - 1))
@@ -138,11 +100,11 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 				if baseRevision == "" {
 					baseRevision = diffRn.RevisionRn(prevRow.RevisionID).String()
 				}
-				incPatch, err := s.gitCache.Diff(ctx, diffRepository, prevRow.HeadSha, input.GetHeadSha(), nil)
+				incPatch, err := s.gitCache.Diff(ctx, diffRow.Repository, prevRow.HeadSha, input.GetHeadSha(), nil)
 				if err != nil {
 					return nil, mapGitError(err, "computing incremental git diff")
 				}
-				incParsed, err = parseGitUnifiedDiff(incPatch)
+				incParsed, err = parseUnifiedDiff(incPatch)
 				if err != nil {
 					return nil, status.Errorf(codes.Internal, "parsing incremental git diff: %v", err).Err()
 				}
@@ -174,7 +136,7 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 			FileCount:        int32(len(fullParsed.files)),
 			Additions:        fullParsed.additions,
 			Deletions:        fullParsed.deletions,
-			PatchSizeBytes:   fullPatchSize,
+			PatchSizeBytes:   int64(len(fullPatch)),
 			Files:            fullParsed.files,
 			OmittedPaths:     input.GetOmittedPaths(),
 		}
@@ -204,14 +166,6 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 		requestID = uuid.MustNewV7().String()
 	}
 
-	var fullPatchZstd, incrementalPatchZstd []byte
-	if !gitBacked {
-		fullPatchZstd = store.CompressPatch(request.GetPatch())
-		if request.GetIncrementalPatch() != "" {
-			incrementalPatchZstd = store.CompressPatch(request.GetIncrementalPatch())
-		}
-	}
-
 	prepareModel := func(number int32) (*model.Revision, error) {
 		revision, err := buildRevision(number)
 		if err != nil {
@@ -224,14 +178,12 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 		return revisionModel, nil
 	}
 
-	inserted, err := s.diffPostgresStore.InsertRevisionWithPatches(
+	inserted, err := s.diffPostgresStore.InsertRevision(
 		ctx,
 		diffRn.Organization,
 		diffRn.Diff,
 		requestID,
 		prepareModel,
-		fullPatchZstd,
-		incrementalPatchZstd,
 	)
 	if err != nil {
 		if errors.Is(err, model.ErrDiffNotExist) {
@@ -250,10 +202,12 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 	return revision, nil
 }
 
-// FetchRevisionPatch returns a revision's unified diff, optionally filtered to paths.
-// Serves stored patches from Postgres when present, falling back to on-demand `git diff`
-// against the bare repository cache for git-backed revisions.
+// FetchRevisionPatch computes a revision's unified diff on demand from the bare git cache,
+// optionally filtered to `paths`.
 func (s *Service) FetchRevisionPatch(ctx context.Context, request *pb.FetchRevisionPatchRequest) (*pb.FetchRevisionPatchResponse, error) {
+	if s.gitCache == nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "git cache is not configured").Err()
+	}
 	if resourcename.ContainsWildcard(request.GetName()) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -268,68 +222,20 @@ func (s *Service) FetchRevisionPatch(ctx context.Context, request *pb.FetchRevis
 		}
 		return nil, status.FromError(err, "getting revision").Err()
 	}
-
-	kind := store.PatchKindFull
-	if request.GetKind() == diffpb.PatchKind_PATCH_KIND_INCREMENTAL {
-		kind = store.PatchKindIncremental
-	}
-
-	patch, err := s.diffPostgresStore.GetRevisionPatch(ctx, organizationID, diffID, revisionID, kind)
-	if err == nil {
-		if len(request.GetPaths()) == 0 {
-			revision, err := revisionRow.ToPb()
-			if err != nil {
-				return nil, status.Errorf(codes.Internal, "converting revision from model to pb: %v", err).Err()
-			}
-			files := revision.GetFiles()
-			if kind == store.PatchKindIncremental {
-				files = revision.GetIncrementalFiles()
-			}
-			return &pb.FetchRevisionPatchResponse{
-				Patch: patch,
-				Files: files,
-			}, nil
-		}
-
-		slicedPatch, files, err := sliceUnifiedDiff(patch, request.GetPaths())
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "slicing stored patch: %v", err).Err()
-		}
-		return &pb.FetchRevisionPatchResponse{
-			Patch: slicedPatch,
-			Files: files,
-		}, nil
-	}
-	if !errors.Is(err, store.ErrRevisionPatchNotExist) {
-		return nil, status.FromError(err, "getting revision patch").Err()
-	}
-
-	if s.gitCache == nil {
-		return nil, status.Errorf(codes.NotFound, "revision %q has no %s patch", request.GetName(), request.GetKind()).Err()
-	}
-	return s.fetchRevisionPatchFromGit(ctx, organizationID, diffID, revisionRow, kind, request.GetPaths())
-}
-
-func (s *Service) fetchRevisionPatchFromGit(
-	ctx context.Context,
-	organizationID, diffID string,
-	revisionRow *model.Revision,
-	kind int32,
-	paths []string,
-) (*pb.FetchRevisionPatchResponse, error) {
 	diffRow, err := s.diffPostgresStore.GetDiff(ctx, organizationID, diffID)
 	if err != nil {
 		return nil, status.FromError(err, "getting diff").Err()
 	}
 	if diffRow.Repository == "" {
-		return nil, status.Errorf(codes.NotFound, "diff has no repository configured").Err()
+		return nil, status.Errorf(codes.FailedPrecondition, "diff has no repository configured").Err()
 	}
 
+	incremental := request.GetKind() == diffpb.PatchKind_PATCH_KIND_INCREMENTAL
 	baseSHA := revisionRow.BaseSha
 	headSHA := revisionRow.HeadSha
-	if kind == store.PatchKindIncremental {
+	if incremental {
 		if revisionRow.BaseRevision == "" {
-			return nil, status.Errorf(codes.NotFound, "revision has no incremental base_revision").Err()
+			return nil, status.Errorf(codes.NotFound, "revision %q has no incremental base_revision", request.GetName()).Err()
 		}
 		baseOrgID, baseDiffID, baseRevID, err := model.ParseRevisionName(revisionRow.BaseRevision)
 		if err != nil {
@@ -342,21 +248,21 @@ func (s *Service) fetchRevisionPatchFromGit(
 		baseSHA = baseRow.HeadSha
 	}
 	if baseSHA == "" || headSHA == "" {
-		return nil, status.Errorf(codes.NotFound, "revision is missing git SHAs for diff computation").Err()
+		return nil, status.Errorf(codes.FailedPrecondition, "revision is missing git SHAs for diff computation").Err()
 	}
 
-	patch, err := s.gitCache.Diff(ctx, diffRow.Repository, baseSHA, headSHA, paths)
+	patch, err := s.gitCache.Diff(ctx, diffRow.Repository, baseSHA, headSHA, request.GetPaths())
 	if err != nil {
 		return nil, mapGitError(err, "computing git diff")
 	}
 
-	if len(paths) == 0 {
+	if len(request.GetPaths()) == 0 {
 		revision, err := revisionRow.ToPb()
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "converting revision from model to pb: %v", err).Err()
 		}
 		files := revision.GetFiles()
-		if kind == store.PatchKindIncremental {
+		if incremental {
 			files = revision.GetIncrementalFiles()
 		}
 		return &pb.FetchRevisionPatchResponse{
@@ -365,7 +271,7 @@ func (s *Service) fetchRevisionPatchFromGit(
 		}, nil
 	}
 
-	parsed, err := parseGitUnifiedDiff(patch)
+	parsed, err := parseUnifiedDiff(patch)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "parsing filtered git diff: %v", err).Err()
 	}
