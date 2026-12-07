@@ -157,6 +157,11 @@ snapshots do not carry the chat.
   stopping replica leaves it: the replica taking the turn over runs the unanswered call again (`reattachable`: a
   long-running method with a request_id) and gets the same operation back by its request id, where any other call
   started before is answered as interrupted.
+  A long-running method's tool (only those) also takes an optional `run_in_background` (`aitool.WithRunInBackground`,
+  `SchemaConfiguration.with_run_in_background`, stripped from the request): true returns the operation as soon as
+  it starts, done or not, unpacked with the reflected schema, never waited on and never cancelled with the turn: the
+  model checks it with the target's Operations tools. Its `response_read_mask` is still checked against the
+  operation's response but prunes nothing. A takeover runs it again and returns the same operation.
 - Which models an owner's agents use is the host's rule on `AiService.StreamGenerateMessage` (a condition on
   `request.model`), decided per generation: a refused model fails the turn with the AiService's PERMISSION_DENIED
   ("generating message with {model} as the agent's owner: ..."). Nothing checks the model earlier: CreateAgent,

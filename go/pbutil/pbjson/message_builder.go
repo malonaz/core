@@ -26,6 +26,8 @@ const (
 	responseReadMaskKey = "response_read_mask"
 	// Namespaced to avoid clashing with genuine request fields named "title".
 	titleKey = "tool_call_title"
+	// Injected into long-running methods' schemas only.
+	runInBackgroundKey = "run_in_background"
 )
 
 func (b *SchemaBuilder) BuildMessage(messageFullName protoreflect.FullName, args map[string]any) (*dynamicpb.Message, error) {
@@ -171,6 +173,13 @@ func GetResponseReadMask(args map[string]any) (*fieldmaskpb.FieldMask, bool) {
 // GetTitle extracts the injected `tool_call_title` argument, when the tool was built with WithTitle.
 func GetTitle(args map[string]any) (string, bool) {
 	return getStringArgument(args, titleKey)
+}
+
+// GetRunInBackground reports whether the injected `run_in_background` argument is true, when the tool was built with
+// WithRunInBackground.
+func GetRunInBackground(args map[string]any) bool {
+	runInBackground, _ := args[runInBackgroundKey].(bool)
+	return runInBackground
 }
 
 func getStringArgument(args map[string]any, key string) (string, bool) {
@@ -645,12 +654,21 @@ func splitPaths(s string) []string {
 
 // StripTitle returns args without the injected `tool_call_title` argument, which no request carries.
 func StripTitle(args map[string]any) map[string]any {
-	if _, ok := args[titleKey]; !ok {
+	return stripArgument(args, titleKey)
+}
+
+// StripRunInBackground returns args without the injected `run_in_background` argument, which no request carries.
+func StripRunInBackground(args map[string]any) map[string]any {
+	return stripArgument(args, runInBackgroundKey)
+}
+
+func stripArgument(args map[string]any, strippedKey string) map[string]any {
+	if _, ok := args[strippedKey]; !ok {
 		return args
 	}
 	stripped := make(map[string]any, len(args)-1)
 	for key, value := range args {
-		if key != titleKey {
+		if key != strippedKey {
 			stripped[key] = value
 		}
 	}

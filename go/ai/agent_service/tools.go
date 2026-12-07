@@ -30,6 +30,12 @@ import (
 const toolCallTitleDescription = "A short user-facing title for this call, shown in place of its arguments: " +
 	"what it does and why, at most 8 words, sentence case, no trailing period (e.g. 'Find where pendingReview is used')."
 
+// runInBackgroundDescription documents the run_in_background argument of long-running method tools.
+const runInBackgroundDescription = "If true, return the operation as soon as it starts instead of waiting for it: its name, " +
+	"done and metadata. Check it with Operations_WaitOperation (a timeout of your choice) or Operations_GetOperation, stop " +
+	"it with Operations_CancelOperation. For calls that would hold your turn for minutes. The operation is returned whole: " +
+	"response_read_mask is checked but prunes nothing."
+
 // toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.
 var toolRequestIDNamespace = uuid.MustParse("6d1f2b84-93a7-4c5e-b0d8-71e4a9c3f652")
 
@@ -203,7 +209,7 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 	}
 
 	grants := newToolGrants(agent.GetSpec().GetTools())
-	schemaConfiguration := aitool.NewSchemaConfiguration(aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask())
+	schemaConfiguration := aitool.NewSchemaConfiguration(aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask(), aitool.WithRunInBackground(runInBackgroundDescription))
 	for _, grant := range agent.GetSpec().GetTools() {
 		toolSet, toolID := grant.GetToolSet(), ""
 		if toolSet == "" {
@@ -364,10 +370,10 @@ func messageRequestIDField(message protoreflect.MessageDescriptor) protoreflect.
 	return field
 }
 
-// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, read-masked, with only the
-// fields the model generates.
+// methodSchemaConfiguration returns the schema configuration of a method's tool: titled, read-masked, backgroundable
+// when long-running, with only the fields the model generates.
 func methodSchemaConfiguration(method protoreflect.MethodDescriptor) *aienginepb.SchemaConfiguration {
-	options := []aitool.Option{aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask()}
+	options := []aitool.Option{aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask(), aitool.WithRunInBackground(runInBackgroundDescription)}
 	if paths := generatedFieldPaths(method); paths != nil {
 		options = append(options, aitool.WithFieldMask(pbfieldmask.FromPaths(paths...)))
 	}
@@ -476,7 +482,9 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
-	if longRunning(methodTool.method) {
+	// A backgrounded call returns the operation whole, done or not: nothing awaits it, so a cancelled turn leaves it.
+	runInBackground := pbjson.GetRunInBackground(toolCall.GetArguments().AsMap())
+	if longRunning(methodTool.method) && !runInBackground {
 		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
 			return nil, err
 		}
@@ -484,7 +492,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 			middleware.ApplyReadMask(response, operationReadMask)
 		}
 	}
-	content, err := responseContent(response)
+	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))
 	if err != nil {
 		return nil, err
 	}
@@ -495,8 +503,8 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 const maxToolResponseBytes = 128 << 10
 
 // responseContent is a method's response as a tool result's content, refused over maxToolResponseBytes.
-func responseContent(response proto.Message) (*structpb.Value, error) {
-	responseBytes, err := pbutil.JSONMarshal(response)
+func responseContent(response proto.Message, opts ...pbutil.JSONOption) (*structpb.Value, error) {
+	responseBytes, err := pbutil.JSONMarshal(response, opts...)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
 	}
@@ -523,10 +531,10 @@ func uniformMessage(messageDescriptor protoreflect.MessageDescriptor, message pr
 	return dynamicMessage, nil
 }
 
-// buildToolCallMessage builds the message a tool call's arguments describe, its title stripped, and any request id
-// the model made up.
+// buildToolCallMessage builds the message a tool call's arguments describe, its title and run_in_background stripped,
+// and any request id the model made up.
 func buildToolCallMessage(schemaBuilder *pbjson.SchemaBuilder, messageDescriptor protoreflect.MessageDescriptor, toolCall *aipb.ToolCall) (protoreflect.ProtoMessage, error) {
-	argumentMap := pbjson.StripTitle(toolCall.GetArguments().AsMap())
+	argumentMap := pbjson.StripRunInBackground(pbjson.StripTitle(toolCall.GetArguments().AsMap()))
 	if messageRequestIDField(messageDescriptor) != nil {
 		delete(argumentMap, "request_id")
 	}

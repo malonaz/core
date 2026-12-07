@@ -73,6 +73,9 @@ func (b *Builder) CreateTool(request *pb.CreateToolRequest) (*aipb.Tool, error) 
 		if request.GetSchemaConfiguration().GetWithResponseReadMask() {
 			schemaOptions = append(schemaOptions, pbjson.WithResponseReadMask())
 		}
+		if runInBackgroundDescription := request.GetSchemaConfiguration().GetWithRunInBackground(); runInBackgroundDescription != "" {
+			schemaOptions = append(schemaOptions, pbjson.WithRunInBackground(runInBackgroundDescription))
+		}
 		if responseSchemaMaxDepth := request.GetSchemaConfiguration().GetWithResponseSchemaMaxDepth(); responseSchemaMaxDepth > 0 {
 			schemaOptions = append(schemaOptions, pbjson.WithResponseSchemaMaxDepth(int(responseSchemaMaxDepth)))
 		}

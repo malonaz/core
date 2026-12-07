@@ -101,8 +101,8 @@ service AiEngine {
 message CreateToolRequest {
   option (buf.validate.message).cel = {
     id: "schema_config_requires_method"
-    message: "with_response_read_mask and with_response_schema_max_depth require method descriptor"
-    expression: "(!has(this.schema_configuration) || (!this.schema_configuration.with_response_read_mask && this.schema_configuration.with_response_schema_max_depth == 0)) || (has(this.descriptor_reference) && has(this.descriptor_reference.method))"
+    message: "with_response_read_mask, with_response_schema_max_depth and with_run_in_background require method descriptor"
+    expression: "(!has(this.schema_configuration) || (!this.schema_configuration.with_response_read_mask && this.schema_configuration.with_response_schema_max_depth == 0 && this.schema_configuration.with_run_in_background == '')) || (has(this.descriptor_reference) && has(this.descriptor_reference.method))"
   };
 
   // The descriptor reference for which to create a tool.
@@ -229,6 +229,11 @@ message SchemaConfiguration {
   // the call will do — intended for approval surfaces that must never show raw arguments or
   // resource names (e.g. "Send John Smith (860-597-9800) the $4,200 deck quote").
   string with_summary = 6;
+
+  // (ONLY WORKS FOR LONG-RUNNING RPCS). If set, we inject an optional boolean `run_in_background` field in the tool
+  // schema of a method returning a google.longrunning.Operation, documented with this string: the caller returns the
+  // operation as soon as it starts instead of waiting for it to be done. Other methods' schemas are left as they are.
+  string with_run_in_background = 7;
 }
 
 // A reference to a protobuf descriptor.

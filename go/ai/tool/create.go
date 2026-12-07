@@ -75,6 +75,15 @@ func WithResponseReadMask() Option {
 	}
 }
 
+// WithRunInBackground injects an optional boolean `run_in_background` field,
+// documented with the given string, into long-running method tools only: the
+// caller returns the operation as soon as it starts instead of waiting for it.
+func WithRunInBackground(description string) Option {
+	return func(schemaConfiguration *pb.SchemaConfiguration) {
+		schemaConfiguration.WithRunInBackground = description
+	}
+}
+
 // WithResponseSchema includes the response schema in the tool description,
 // bounded by maxDepth. Verbose, so use with care. Method tools only.
 func WithResponseSchema(maxDepth int32) Option {

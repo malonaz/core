@@ -27,6 +27,8 @@ import (
 
 const (
 	defaultMaxDepth = 5
+	// operationFullName is the response type of a long-running method (AIP-151).
+	operationFullName = protoreflect.FullName("google.longrunning.Operation")
 )
 
 var (
@@ -62,6 +64,8 @@ type schemaOptions struct {
 	titleDescription           string
 	withResponseSchemaMaxDepth int
 	responseDescriptor         protoreflect.MessageDescriptor
+	runInBackgroundDescription string
+	longRunning                bool
 }
 
 type SchemaOption func(*schemaOptions)
@@ -83,6 +87,14 @@ func WithResponseReadMask() SchemaOption {
 func WithTitle(description string) SchemaOption {
 	return func(o *schemaOptions) {
 		o.titleDescription = description
+	}
+}
+
+// WithRunInBackground injects an optional boolean `run_in_background` field documented with the given description
+// into the schema of a long-running method (one returning a google.longrunning.Operation), and of no other.
+func WithRunInBackground(description string) SchemaOption {
+	return func(o *schemaOptions) {
+		o.runInBackgroundDescription = description
 	}
 }
 
@@ -122,6 +134,7 @@ func (b *SchemaBuilder) BuildSchema(descriptorFullName protoreflect.FullName, op
 	case protoreflect.MethodDescriptor:
 		msg = d.Input()
 		so.responseDescriptor = d.Output()
+		so.longRunning = d.Output().FullName() == operationFullName
 		// A long-running method's read mask prunes its operation's response, not the operation.
 		if operationResponse, ok := b.schema.OperationResponse(d); ok {
 			so.responseDescriptor = operationResponse
@@ -182,6 +195,15 @@ func (b *SchemaBuilder) BuildSchema(descriptorFullName protoreflect.FullName, op
 			Description: appendDescription("Generate this field first, before any other field.", so.titleDescription),
 		}
 		schema.Required = append(schema.Required, titleKey)
+	}
+	if so.runInBackgroundDescription != "" && so.longRunning {
+		if _, ok := schema.Properties[runInBackgroundKey]; ok {
+			return nil, fmt.Errorf("cannot inject %q: message %s already has a field with that name", runInBackgroundKey, msg.FullName())
+		}
+		schema.Properties[runInBackgroundKey] = &jsonpb.Schema{
+			Type:        "boolean",
+			Description: so.runInBackgroundDescription,
+		}
 	}
 
 	if responseDesc != "" {
