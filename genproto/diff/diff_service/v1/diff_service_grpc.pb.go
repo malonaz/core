@@ -33,6 +33,7 @@ const (
 	DiffService_BatchGetRevisions_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/BatchGetRevisions"
 	DiffService_ListRevisions_FullMethodName      = "/malonaz.diff.diff_service.v1.DiffService/ListRevisions"
 	DiffService_FetchRevisionPatch_FullMethodName = "/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch"
+	DiffService_FetchRevisionFile_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/FetchRevisionFile"
 	DiffService_CreateCheck_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/CreateCheck"
 	DiffService_GetCheck_FullMethodName           = "/malonaz.diff.diff_service.v1.DiffService/GetCheck"
 	DiffService_BatchGetChecks_FullMethodName     = "/malonaz.diff.diff_service.v1.DiffService/BatchGetChecks"
@@ -116,6 +117,10 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchRevisionPatch(ctx context.Context, in *FetchRevisionPatchRequest, opts ...grpc.CallOption) (*FetchRevisionPatchResponse, error)
+	// Fetches raw file bytes at a revision's base or head commit for context expansion.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchRevisionFile(ctx context.Context, in *FetchRevisionFileRequest, opts ...grpc.CallOption) (*FetchRevisionFileResponse, error)
 	// Creates a CI check status on a revision.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -276,6 +281,16 @@ func (c *diffServiceClient) FetchRevisionPatch(ctx context.Context, in *FetchRev
 	return out, nil
 }
 
+func (c *diffServiceClient) FetchRevisionFile(ctx context.Context, in *FetchRevisionFileRequest, opts ...grpc.CallOption) (*FetchRevisionFileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FetchRevisionFileResponse)
+	err := c.cc.Invoke(ctx, DiffService_FetchRevisionFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *diffServiceClient) CreateCheck(ctx context.Context, in *CreateCheckRequest, opts ...grpc.CallOption) (*v1.Check, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Check)
@@ -420,6 +435,10 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error)
+	// Fetches raw file bytes at a revision's base or head commit for context expansion.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchRevisionFile(context.Context, *FetchRevisionFileRequest) (*FetchRevisionFileResponse, error)
 	// Creates a CI check status on a revision.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -494,6 +513,9 @@ func (UnimplementedDiffServiceServer) ListRevisions(context.Context, *ListRevisi
 }
 func (UnimplementedDiffServiceServer) FetchRevisionPatch(context.Context, *FetchRevisionPatchRequest) (*FetchRevisionPatchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FetchRevisionPatch not implemented")
+}
+func (UnimplementedDiffServiceServer) FetchRevisionFile(context.Context, *FetchRevisionFileRequest) (*FetchRevisionFileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FetchRevisionFile not implemented")
 }
 func (UnimplementedDiffServiceServer) CreateCheck(context.Context, *CreateCheckRequest) (*v1.Check, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateCheck not implemented")
@@ -752,6 +774,24 @@ func _DiffService_FetchRevisionPatch_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DiffService_FetchRevisionFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FetchRevisionFileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DiffServiceServer).FetchRevisionFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DiffService_FetchRevisionFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DiffServiceServer).FetchRevisionFile(ctx, req.(*FetchRevisionFileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _DiffService_CreateCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateCheckRequest)
 	if err := dec(in); err != nil {
@@ -932,6 +972,10 @@ var DiffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FetchRevisionPatch",
 			Handler:    _DiffService_FetchRevisionPatch_Handler,
+		},
+		{
+			MethodName: "FetchRevisionFile",
+			Handler:    _DiffService_FetchRevisionFile_Handler,
 		},
 		{
 			MethodName: "CreateCheck",

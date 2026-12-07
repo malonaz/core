@@ -16,8 +16,10 @@ go_library(
     srcs = [
         "check.go",
         "diff.go",
+        "git_cache.go",
         "patch.go",
         "revision.go",
+        "runtime.go",
         ":service.tmpl.go",
     ],
     visibility = ["//..."],
@@ -40,7 +42,10 @@ go_library(
 
 go_test(
     name = "patch_test",
-    srcs = ["patch_test.go"],
+    srcs = [
+        "git_cache_test.go",
+        "patch_test.go",
+    ],
     deps = [
         ":diff_service",
         "//go/diff/store",

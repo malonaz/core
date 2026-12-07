@@ -1,6 +1,5 @@
 name: diff-service
 target: //go/diff/diff_service
-include_runtime: true
 codegens:
   - rpc:
       name: diff-service

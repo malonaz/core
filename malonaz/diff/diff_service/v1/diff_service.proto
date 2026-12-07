@@ -166,6 +166,15 @@ service DiffService {
     option (google.api.method_signature) = "name";
   }
 
+  // Fetches raw file bytes at a revision's base or head commit for context expansion.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc FetchRevisionFile(FetchRevisionFileRequest) returns (FetchRevisionFileResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}:fetchFile"};
+    option (google.api.method_signature) = "name,path";
+  }
+
   // ===== Check Management =====
 
   // Creates a CI check status on a revision.

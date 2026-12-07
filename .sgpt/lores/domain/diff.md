@@ -48,6 +48,14 @@ serves it; core's `cmd/diff-service` is the sat's binary.
   authoritative `DiffFile` summaries and totals on `PushRevision`, reject malformed payloads, and
   slice patches by `paths` on `FetchRevisionPatch` (reusing stored `Revision.files` without
   re-parsing when `paths` is empty).
+- **Git-backed mode** (`--diff-service.git-cache-dir`, `--diff-service.git-upstream-base-url`,
+  `--diff-service.git-upstream-token`): optional stateless per-pod bare repository cache
+  (`go/diff/diff_service/git_cache.go`) that fetches missing commits on demand from the
+  authoritative upstream remote. When configured, `PushRevision` accepts empty `patch` (computing
+  full and incremental stats via `git diff` with no 10 MiB cap and storing zero rows in
+  `diff.revision_patch`), `FetchRevisionPatch` falls back to live `git diff` when no stored patch
+  exists, and `FetchRevisionFile` serves raw file bytes (`git cat-file blob`) at `base_sha` or
+  `head_sha` for context expansion.
 
 ## Hand-written parts (everything else is generated)
 

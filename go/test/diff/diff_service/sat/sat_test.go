@@ -20,6 +20,7 @@ var (
 	ctx               = context.Background()
 	diffServiceClient diffservicepb.DiffServiceClient
 	satEnvironment    *sat.SAT
+	gitUpstreamRoot   string
 )
 
 const (
@@ -124,6 +125,19 @@ func run(ctx context.Context) (func(), error) {
 		}
 	}
 
+	var err error
+	gitUpstreamRoot, err = os.MkdirTemp("", "diff-sat-upstream-*")
+	if err != nil {
+		return cleanup, err
+	}
+	cleanupFns = append(cleanupFns, func() { _ = os.RemoveAll(gitUpstreamRoot) })
+
+	gitCacheDir, err := os.MkdirTemp("", "diff-sat-cache-*")
+	if err != nil {
+		return cleanup, err
+	}
+	cleanupFns = append(cleanupFns, func() { _ = os.RemoveAll(gitCacheDir) })
+
 	config := &sat.Config{
 		SUTS: []sat.SUT{
 			{
@@ -133,6 +147,8 @@ func run(ctx context.Context) (func(), error) {
 				Args: []string{
 					"--diff-service-grpc.port", strconv.Itoa(diffServicePort),
 					"--diff-service-grpc.disable-tls",
+					"--diff-service.git-cache-dir", gitCacheDir,
+					"--diff-service.git-upstream-base-url", "file://" + gitUpstreamRoot,
 				},
 			},
 		},

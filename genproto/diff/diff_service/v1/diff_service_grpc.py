@@ -73,6 +73,10 @@ class DiffServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def FetchRevisionFile(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileRequest, malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def CreateCheck(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.check_pb2.CreateCheckRequest, malonaz.diff.v1.check_pb2.Check]') -> None:
         pass
 
@@ -173,6 +177,12 @@ class DiffServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
                 malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
+            ),
+            '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionFile': grpclib.const.Handler(
+                self.FetchRevisionFile,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileRequest,
+                malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileResponse,
             ),
             '/malonaz.diff.diff_service.v1.DiffService/CreateCheck': grpclib.const.Handler(
                 self.CreateCheck,
@@ -293,6 +303,12 @@ class DiffServiceStub:
             '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionPatch',
             malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchRequest,
             malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionPatchResponse,
+        )
+        self.FetchRevisionFile = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.diff.diff_service.v1.DiffService/FetchRevisionFile',
+            malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileRequest,
+            malonaz.diff.diff_service.v1.revision_pb2.FetchRevisionFileResponse,
         )
         self.CreateCheck = grpclib.client.UnaryUnaryMethod(
             channel,

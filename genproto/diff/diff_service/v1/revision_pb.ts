@@ -2,8 +2,8 @@
 // @generated from file malonaz/diff/diff_service/v1/revision.proto (package malonaz.diff.diff_service.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/diff/diff_service/v1/revision.proto.
  */
 export const file_malonaz_diff_diff_service_v1_revision: GenFile = /*@__PURE__*/
-  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIrgCChNQdXNoUmV2aXNpb25SZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESNgoIcmV2aXNpb24YAiABKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb25CCeBBArpIA8gBARIeCgVwYXRjaBgDIAEoCUIP4EECukgJcgcQASiAgIAFEiUKEWluY3JlbWVudGFsX3BhdGNoGAQgASgJQgq6SAdyBSiAgIAFEjUKDWJhc2VfcmV2aXNpb24YBSABKAlCHvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbhIfCgpyZXF1ZXN0X2lkGAYgASgJQgu6SAhyA7ABAdgBARIVCg12YWxpZGF0ZV9vbmx5GAcgASgIIksKEkdldFJldmlzaW9uUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SAPIAQEiiAEKGEJhdGNoR2V0UmV2aXNpb25zUmVxdWVzdBIqCgZwYXJlbnQYASABKAlCGvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmEkAKBW5hbWVzGAIgAygJQjH6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SBCSAQ0IARDoBxgBIgRyAhABIkkKGUJhdGNoR2V0UmV2aXNpb25zUmVzcG9uc2USLAoJcmV2aXNpb25zGAEgAygLMhkubWFsb25hei5kaWZmLnYxLlJldmlzaW9uItUBChRMaXN0UmV2aXNpb25zUmVxdWVzdBIzCgZwYXJlbnQYASABKAlCI+BBAvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIdCglwYWdlX3NpemUYBCABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgFIAEoCTozgvMtAghkivMtIgoGbnVtYmVyCgtjcmVhdGVfdGltZRILbnVtYmVyIGRlc2OS8y0DCgEqIl4KFUxpc3RSZXZpc2lvbnNSZXNwb25zZRIsCglyZXZpc2lvbnMYASADKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIqsBChlGZXRjaFJldmlzaW9uUGF0Y2hSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIyCgRraW5kGAIgASgOMhoubWFsb25hei5kaWZmLnYxLlBhdGNoS2luZEIIukgFggECEAESIwoFcGF0aHMYAyADKAlCFLpIEZIBDhDIARgBIgdyBRABGIAEIlUKGkZldGNoUmV2aXNpb25QYXRjaFJlc3BvbnNlEg0KBXBhdGNoGAEgASgJEigKBWZpbGVzGAIgAygLMhkubWFsb25hei5kaWZmLnYxLkRpZmZGaWxlQjdaNWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2RpZmYvZGlmZl9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
+  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIrMCChNQdXNoUmV2aXNpb25SZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESNgoIcmV2aXNpb24YAiABKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb25CCeBBArpIA8gBARIZCgVwYXRjaBgDIAEoCUIKukgHcgUogICABRIlChFpbmNyZW1lbnRhbF9wYXRjaBgEIAEoCUIKukgHcgUogICABRI1Cg1iYXNlX3JldmlzaW9uGAUgASgJQh76QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb24SHwoKcmVxdWVzdF9pZBgGIAEoCUILukgIcgOwAQHYAQESFQoNdmFsaWRhdGVfb25seRgHIAEoCCJLChJHZXRSZXZpc2lvblJlcXVlc3QSNQoEbmFtZRgBIAEoCUIn4EEC+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uukgDyAEBIogBChhCYXRjaEdldFJldmlzaW9uc1JlcXVlc3QSKgoGcGFyZW50GAEgASgJQhr6QRcKFWRpZmYubWFsb25hei5jb20vRGlmZhJACgVuYW1lcxgCIAMoCUIx+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uukgQkgENCAEQ6AcYASIEcgIQASJJChlCYXRjaEdldFJldmlzaW9uc1Jlc3BvbnNlEiwKCXJldmlzaW9ucxgBIAMoCzIZLm1hbG9uYXouZGlmZi52MS5SZXZpc2lvbiLVAQoUTGlzdFJldmlzaW9uc1JlcXVlc3QSMwoGcGFyZW50GAEgASgJQiPgQQL6QRcKFWRpZmYubWFsb25hei5jb20vRGlmZrpIA8gBARIOCgZmaWx0ZXIYAiABKAkSEAoIb3JkZXJfYnkYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAk6M4LzLQIIZIrzLSIKBm51bWJlcgoLY3JlYXRlX3RpbWUSC251bWJlciBkZXNjkvMtAwoBKiJeChVMaXN0UmV2aXNpb25zUmVzcG9uc2USLAoJcmV2aXNpb25zGAEgAygLMhkubWFsb25hei5kaWZmLnYxLlJldmlzaW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSKrAQoZRmV0Y2hSZXZpc2lvblBhdGNoUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SAPIAQESMgoEa2luZBgCIAEoDjIaLm1hbG9uYXouZGlmZi52MS5QYXRjaEtpbmRCCLpIBYIBAhABEiMKBXBhdGhzGAMgAygJQhS6SBGSAQ4QyAEYASIHcgUQARiABCJVChpGZXRjaFJldmlzaW9uUGF0Y2hSZXNwb25zZRINCgVwYXRjaBgBIAEoCRIoCgVmaWxlcxgCIAMoCzIZLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZSK5AQoYRmV0Y2hSZXZpc2lvbkZpbGVSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIeCgRwYXRoGAIgASgJQhDgQQK6SApyBRABGIAEyAEBEkYKBHNpZGUYAyABKA4yLi5tYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxLlJldmlzaW9uRmlsZVNpZGVCCLpIBYIBAhABIjwKGUZldGNoUmV2aXNpb25GaWxlUmVzcG9uc2USDwoHY29udGVudBgBIAEoDBIOCgZiaW5hcnkYAiABKAgqcAoQUmV2aXNpb25GaWxlU2lkZRIiCh5SRVZJU0lPTl9GSUxFX1NJREVfVU5TUEVDSUZJRUQQABIbChdSRVZJU0lPTl9GSUxFX1NJREVfQkFTRRABEhsKF1JFVklTSU9OX0ZJTEVfU0lERV9IRUFEEAJCN1o1Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vZGlmZi9kaWZmX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
 
 /**
  * Request message for DiffService.PushRevision.
@@ -41,7 +41,8 @@ export type PushRevisionRequest = Message<"malonaz.diff.diff_service.v1.PushRevi
   revision?: Revision;
 
   /**
-   * Full unified git diff (`base..head`). Required; at most 10 MiB.
+   * Full unified git diff (`base..head`). Optional when the service is backed by a git
+   * cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
    *
    * @generated from field: string patch = 3;
    */
@@ -103,7 +104,8 @@ export type PushRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.Pus
   revision: RevisionValid;
 
   /**
-   * Full unified git diff (`base..head`). Required; at most 10 MiB.
+   * Full unified git diff (`base..head`). Optional when the service is backed by a git
+   * cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
    *
    * @generated from field: string patch = 3;
    */
@@ -458,4 +460,133 @@ export type FetchRevisionPatchResponseValid = FetchRevisionPatchResponse;
  */
 export const FetchRevisionPatchResponseSchema: GenMessage<FetchRevisionPatchResponse, {validType: FetchRevisionPatchResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_diff_diff_service_v1_revision, 7);
+
+/**
+ * Request message for DiffService.FetchRevisionFile.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionFileRequest
+ */
+export type FetchRevisionFileRequest = Message<"malonaz.diff.diff_service.v1.FetchRevisionFileRequest"> & {
+  /**
+   * The resource name of the revision whose file to retrieve.
+   * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Repo-relative file path.
+   *
+   * @generated from field: string path = 2;
+   */
+  path: string;
+
+  /**
+   * Which side of the revision to read. Defaults to REVISION_FILE_SIDE_HEAD.
+   *
+   * @generated from field: malonaz.diff.diff_service.v1.RevisionFileSide side = 3;
+   */
+  side: RevisionFileSide;
+};
+
+/**
+ * Request message for DiffService.FetchRevisionFile.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionFileRequest
+ */
+export type FetchRevisionFileRequestValid = Message<"malonaz.diff.diff_service.v1.FetchRevisionFileRequest"> & {
+  /**
+   * The resource name of the revision whose file to retrieve.
+   * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Repo-relative file path.
+   *
+   * @generated from field: string path = 2;
+   */
+  path: string;
+
+  /**
+   * Which side of the revision to read. Defaults to REVISION_FILE_SIDE_HEAD.
+   *
+   * @generated from field: malonaz.diff.diff_service.v1.RevisionFileSide side = 3;
+   */
+  side: RevisionFileSide;
+};
+
+/**
+ * Describes the message malonaz.diff.diff_service.v1.FetchRevisionFileRequest.
+ * Use `create(FetchRevisionFileRequestSchema)` to create a new message.
+ */
+export const FetchRevisionFileRequestSchema: GenMessage<FetchRevisionFileRequest, {validType: FetchRevisionFileRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_diff_diff_service_v1_revision, 8);
+
+/**
+ * Response message for DiffService.FetchRevisionFile.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.FetchRevisionFileResponse
+ */
+export type FetchRevisionFileResponse = Message<"malonaz.diff.diff_service.v1.FetchRevisionFileResponse"> & {
+  /**
+   * Raw file bytes at the requested commit.
+   *
+   * @generated from field: bytes content = 1;
+   */
+  content: Uint8Array;
+
+  /**
+   * True when the file contains NUL bytes in its leading 8 KiB.
+   *
+   * @generated from field: bool binary = 2;
+   */
+  binary: boolean;
+};
+
+export type FetchRevisionFileResponseValid = FetchRevisionFileResponse;
+
+/**
+ * Describes the message malonaz.diff.diff_service.v1.FetchRevisionFileResponse.
+ * Use `create(FetchRevisionFileResponseSchema)` to create a new message.
+ */
+export const FetchRevisionFileResponseSchema: GenMessage<FetchRevisionFileResponse, {validType: FetchRevisionFileResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_diff_diff_service_v1_revision, 9);
+
+/**
+ * Which side of a revision to read a file from.
+ *
+ * @generated from enum malonaz.diff.diff_service.v1.RevisionFileSide
+ */
+export enum RevisionFileSide {
+  /**
+   * Used to detect an unset field. Defaults to REVISION_FILE_SIDE_HEAD.
+   *
+   * @generated from enum value: REVISION_FILE_SIDE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Read the file at the revision's `base_sha`.
+   *
+   * @generated from enum value: REVISION_FILE_SIDE_BASE = 1;
+   */
+  BASE = 1,
+
+  /**
+   * Read the file at the revision's `head_sha`.
+   *
+   * @generated from enum value: REVISION_FILE_SIDE_HEAD = 2;
+   */
+  HEAD = 2,
+}
+
+/**
+ * Describes the enum malonaz.diff.diff_service.v1.RevisionFileSide.
+ */
+export const RevisionFileSideSchema: GenEnum<RevisionFileSide> = /*@__PURE__*/
+  enumDesc(file_malonaz_diff_diff_service_v1_revision, 0);
 

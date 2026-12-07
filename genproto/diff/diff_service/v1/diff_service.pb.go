@@ -30,7 +30,7 @@ var File_malonaz_diff_diff_service_v1_diff_service_proto protoreflect.FileDescri
 
 const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\n" +
-	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xc9\x1e\n" +
+	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xa1 \n" +
 	"\vDiffService\x12\xaf\x01\n" +
 	"\n" +
 	"CreateDiff\x12/.malonaz.diff.diff_service.v1.CreateDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"Y\xdaA\vparent,diff´-\x17\n" +
@@ -56,7 +56,8 @@ const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x029\x127/v1/{parent=organizations/*/diffs/*}/revisions:batchGet\x90\x02\x01\x12\xdb\x01\n" +
 	"\rListRevisions\x122.malonaz.diff.diff_service.v1.ListRevisionsRequest\x1a3.malonaz.diff.diff_service.v1.ListRevisionsResponse\"a\xdaA\x06parent´-\x1b\n" +
 	"\x19diff.malonaz.com/Revision\x82\xd3\xe4\x93\x020\x12./v1/{parent=organizations/*/diffs/*}/revisions\x90\x02\x01\x12\xd4\x01\n" +
-	"\x12FetchRevisionPatch\x127.malonaz.diff.diff_service.v1.FetchRevisionPatchRequest\x1a8.malonaz.diff.diff_service.v1.FetchRevisionPatchResponse\"K\xdaA\x04name\x82\xd3\xe4\x93\x02;\x129/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch\x90\x02\x01\x12\xd3\x01\n" +
+	"\x12FetchRevisionPatch\x127.malonaz.diff.diff_service.v1.FetchRevisionPatchRequest\x1a8.malonaz.diff.diff_service.v1.FetchRevisionPatchResponse\"K\xdaA\x04name\x82\xd3\xe4\x93\x02;\x129/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch\x90\x02\x01\x12\xd5\x01\n" +
+	"\x11FetchRevisionFile\x126.malonaz.diff.diff_service.v1.FetchRevisionFileRequest\x1a7.malonaz.diff.diff_service.v1.FetchRevisionFileResponse\"O\xdaA\tname,path\x82\xd3\xe4\x93\x02:\x128/v1/{name=organizations/*/diffs/*/revisions/*}:fetchFile\x90\x02\x01\x12\xd3\x01\n" +
 	"\vCreateCheck\x120.malonaz.diff.diff_service.v1.CreateCheckRequest\x1a\x16.malonaz.diff.v1.Check\"z\xdaA\x15parent,check,check_id´-\x18\n" +
 	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02@:\x05check\"7/v1/{parent=organizations/*/diffs/*/revisions/*}/checks\x12\xb8\x01\n" +
 	"\bGetCheck\x12-.malonaz.diff.diff_service.v1.GetCheckRequest\x1a\x16.malonaz.diff.v1.Check\"e\xdaA\x04name´-\x18\n" +
@@ -85,25 +86,27 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_goTypes = []any{
 	(*BatchGetRevisionsRequest)(nil),   // 9: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
 	(*ListRevisionsRequest)(nil),       // 10: malonaz.diff.diff_service.v1.ListRevisionsRequest
 	(*FetchRevisionPatchRequest)(nil),  // 11: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
-	(*CreateCheckRequest)(nil),         // 12: malonaz.diff.diff_service.v1.CreateCheckRequest
-	(*GetCheckRequest)(nil),            // 13: malonaz.diff.diff_service.v1.GetCheckRequest
-	(*BatchGetChecksRequest)(nil),      // 14: malonaz.diff.diff_service.v1.BatchGetChecksRequest
-	(*ListChecksRequest)(nil),          // 15: malonaz.diff.diff_service.v1.ListChecksRequest
-	(*UpdateCheckRequest)(nil),         // 16: malonaz.diff.diff_service.v1.UpdateCheckRequest
-	(*DeleteCheckRequest)(nil),         // 17: malonaz.diff.diff_service.v1.DeleteCheckRequest
-	(*ReportCheckRequest)(nil),         // 18: malonaz.diff.diff_service.v1.ReportCheckRequest
-	(*v1.Diff)(nil),                    // 19: malonaz.diff.v1.Diff
-	(*BatchGetDiffsResponse)(nil),      // 20: malonaz.diff.diff_service.v1.BatchGetDiffsResponse
-	(*ListDiffsResponse)(nil),          // 21: malonaz.diff.diff_service.v1.ListDiffsResponse
-	(*SearchDiffsResponse)(nil),        // 22: malonaz.diff.diff_service.v1.SearchDiffsResponse
-	(*emptypb.Empty)(nil),              // 23: google.protobuf.Empty
-	(*v1.Revision)(nil),                // 24: malonaz.diff.v1.Revision
-	(*BatchGetRevisionsResponse)(nil),  // 25: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
-	(*ListRevisionsResponse)(nil),      // 26: malonaz.diff.diff_service.v1.ListRevisionsResponse
-	(*FetchRevisionPatchResponse)(nil), // 27: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
-	(*v1.Check)(nil),                   // 28: malonaz.diff.v1.Check
-	(*BatchGetChecksResponse)(nil),     // 29: malonaz.diff.diff_service.v1.BatchGetChecksResponse
-	(*ListChecksResponse)(nil),         // 30: malonaz.diff.diff_service.v1.ListChecksResponse
+	(*FetchRevisionFileRequest)(nil),   // 12: malonaz.diff.diff_service.v1.FetchRevisionFileRequest
+	(*CreateCheckRequest)(nil),         // 13: malonaz.diff.diff_service.v1.CreateCheckRequest
+	(*GetCheckRequest)(nil),            // 14: malonaz.diff.diff_service.v1.GetCheckRequest
+	(*BatchGetChecksRequest)(nil),      // 15: malonaz.diff.diff_service.v1.BatchGetChecksRequest
+	(*ListChecksRequest)(nil),          // 16: malonaz.diff.diff_service.v1.ListChecksRequest
+	(*UpdateCheckRequest)(nil),         // 17: malonaz.diff.diff_service.v1.UpdateCheckRequest
+	(*DeleteCheckRequest)(nil),         // 18: malonaz.diff.diff_service.v1.DeleteCheckRequest
+	(*ReportCheckRequest)(nil),         // 19: malonaz.diff.diff_service.v1.ReportCheckRequest
+	(*v1.Diff)(nil),                    // 20: malonaz.diff.v1.Diff
+	(*BatchGetDiffsResponse)(nil),      // 21: malonaz.diff.diff_service.v1.BatchGetDiffsResponse
+	(*ListDiffsResponse)(nil),          // 22: malonaz.diff.diff_service.v1.ListDiffsResponse
+	(*SearchDiffsResponse)(nil),        // 23: malonaz.diff.diff_service.v1.SearchDiffsResponse
+	(*emptypb.Empty)(nil),              // 24: google.protobuf.Empty
+	(*v1.Revision)(nil),                // 25: malonaz.diff.v1.Revision
+	(*BatchGetRevisionsResponse)(nil),  // 26: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
+	(*ListRevisionsResponse)(nil),      // 27: malonaz.diff.diff_service.v1.ListRevisionsResponse
+	(*FetchRevisionPatchResponse)(nil), // 28: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
+	(*FetchRevisionFileResponse)(nil),  // 29: malonaz.diff.diff_service.v1.FetchRevisionFileResponse
+	(*v1.Check)(nil),                   // 30: malonaz.diff.v1.Check
+	(*BatchGetChecksResponse)(nil),     // 31: malonaz.diff.diff_service.v1.BatchGetChecksResponse
+	(*ListChecksResponse)(nil),         // 32: malonaz.diff.diff_service.v1.ListChecksResponse
 }
 var file_malonaz_diff_diff_service_v1_diff_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.diff.diff_service.v1.DiffService.CreateDiff:input_type -> malonaz.diff.diff_service.v1.CreateDiffRequest
@@ -118,34 +121,36 @@ var file_malonaz_diff_diff_service_v1_diff_service_proto_depIdxs = []int32{
 	9,  // 9: malonaz.diff.diff_service.v1.DiffService.BatchGetRevisions:input_type -> malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
 	10, // 10: malonaz.diff.diff_service.v1.DiffService.ListRevisions:input_type -> malonaz.diff.diff_service.v1.ListRevisionsRequest
 	11, // 11: malonaz.diff.diff_service.v1.DiffService.FetchRevisionPatch:input_type -> malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
-	12, // 12: malonaz.diff.diff_service.v1.DiffService.CreateCheck:input_type -> malonaz.diff.diff_service.v1.CreateCheckRequest
-	13, // 13: malonaz.diff.diff_service.v1.DiffService.GetCheck:input_type -> malonaz.diff.diff_service.v1.GetCheckRequest
-	14, // 14: malonaz.diff.diff_service.v1.DiffService.BatchGetChecks:input_type -> malonaz.diff.diff_service.v1.BatchGetChecksRequest
-	15, // 15: malonaz.diff.diff_service.v1.DiffService.ListChecks:input_type -> malonaz.diff.diff_service.v1.ListChecksRequest
-	16, // 16: malonaz.diff.diff_service.v1.DiffService.UpdateCheck:input_type -> malonaz.diff.diff_service.v1.UpdateCheckRequest
-	17, // 17: malonaz.diff.diff_service.v1.DiffService.DeleteCheck:input_type -> malonaz.diff.diff_service.v1.DeleteCheckRequest
-	18, // 18: malonaz.diff.diff_service.v1.DiffService.ReportCheck:input_type -> malonaz.diff.diff_service.v1.ReportCheckRequest
-	19, // 19: malonaz.diff.diff_service.v1.DiffService.CreateDiff:output_type -> malonaz.diff.v1.Diff
-	19, // 20: malonaz.diff.diff_service.v1.DiffService.GetDiff:output_type -> malonaz.diff.v1.Diff
-	20, // 21: malonaz.diff.diff_service.v1.DiffService.BatchGetDiffs:output_type -> malonaz.diff.diff_service.v1.BatchGetDiffsResponse
-	21, // 22: malonaz.diff.diff_service.v1.DiffService.ListDiffs:output_type -> malonaz.diff.diff_service.v1.ListDiffsResponse
-	22, // 23: malonaz.diff.diff_service.v1.DiffService.SearchDiffs:output_type -> malonaz.diff.diff_service.v1.SearchDiffsResponse
-	19, // 24: malonaz.diff.diff_service.v1.DiffService.UpdateDiff:output_type -> malonaz.diff.v1.Diff
-	23, // 25: malonaz.diff.diff_service.v1.DiffService.DeleteDiff:output_type -> google.protobuf.Empty
-	24, // 26: malonaz.diff.diff_service.v1.DiffService.PushRevision:output_type -> malonaz.diff.v1.Revision
-	24, // 27: malonaz.diff.diff_service.v1.DiffService.GetRevision:output_type -> malonaz.diff.v1.Revision
-	25, // 28: malonaz.diff.diff_service.v1.DiffService.BatchGetRevisions:output_type -> malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
-	26, // 29: malonaz.diff.diff_service.v1.DiffService.ListRevisions:output_type -> malonaz.diff.diff_service.v1.ListRevisionsResponse
-	27, // 30: malonaz.diff.diff_service.v1.DiffService.FetchRevisionPatch:output_type -> malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
-	28, // 31: malonaz.diff.diff_service.v1.DiffService.CreateCheck:output_type -> malonaz.diff.v1.Check
-	28, // 32: malonaz.diff.diff_service.v1.DiffService.GetCheck:output_type -> malonaz.diff.v1.Check
-	29, // 33: malonaz.diff.diff_service.v1.DiffService.BatchGetChecks:output_type -> malonaz.diff.diff_service.v1.BatchGetChecksResponse
-	30, // 34: malonaz.diff.diff_service.v1.DiffService.ListChecks:output_type -> malonaz.diff.diff_service.v1.ListChecksResponse
-	28, // 35: malonaz.diff.diff_service.v1.DiffService.UpdateCheck:output_type -> malonaz.diff.v1.Check
-	23, // 36: malonaz.diff.diff_service.v1.DiffService.DeleteCheck:output_type -> google.protobuf.Empty
-	28, // 37: malonaz.diff.diff_service.v1.DiffService.ReportCheck:output_type -> malonaz.diff.v1.Check
-	19, // [19:38] is the sub-list for method output_type
-	0,  // [0:19] is the sub-list for method input_type
+	12, // 12: malonaz.diff.diff_service.v1.DiffService.FetchRevisionFile:input_type -> malonaz.diff.diff_service.v1.FetchRevisionFileRequest
+	13, // 13: malonaz.diff.diff_service.v1.DiffService.CreateCheck:input_type -> malonaz.diff.diff_service.v1.CreateCheckRequest
+	14, // 14: malonaz.diff.diff_service.v1.DiffService.GetCheck:input_type -> malonaz.diff.diff_service.v1.GetCheckRequest
+	15, // 15: malonaz.diff.diff_service.v1.DiffService.BatchGetChecks:input_type -> malonaz.diff.diff_service.v1.BatchGetChecksRequest
+	16, // 16: malonaz.diff.diff_service.v1.DiffService.ListChecks:input_type -> malonaz.diff.diff_service.v1.ListChecksRequest
+	17, // 17: malonaz.diff.diff_service.v1.DiffService.UpdateCheck:input_type -> malonaz.diff.diff_service.v1.UpdateCheckRequest
+	18, // 18: malonaz.diff.diff_service.v1.DiffService.DeleteCheck:input_type -> malonaz.diff.diff_service.v1.DeleteCheckRequest
+	19, // 19: malonaz.diff.diff_service.v1.DiffService.ReportCheck:input_type -> malonaz.diff.diff_service.v1.ReportCheckRequest
+	20, // 20: malonaz.diff.diff_service.v1.DiffService.CreateDiff:output_type -> malonaz.diff.v1.Diff
+	20, // 21: malonaz.diff.diff_service.v1.DiffService.GetDiff:output_type -> malonaz.diff.v1.Diff
+	21, // 22: malonaz.diff.diff_service.v1.DiffService.BatchGetDiffs:output_type -> malonaz.diff.diff_service.v1.BatchGetDiffsResponse
+	22, // 23: malonaz.diff.diff_service.v1.DiffService.ListDiffs:output_type -> malonaz.diff.diff_service.v1.ListDiffsResponse
+	23, // 24: malonaz.diff.diff_service.v1.DiffService.SearchDiffs:output_type -> malonaz.diff.diff_service.v1.SearchDiffsResponse
+	20, // 25: malonaz.diff.diff_service.v1.DiffService.UpdateDiff:output_type -> malonaz.diff.v1.Diff
+	24, // 26: malonaz.diff.diff_service.v1.DiffService.DeleteDiff:output_type -> google.protobuf.Empty
+	25, // 27: malonaz.diff.diff_service.v1.DiffService.PushRevision:output_type -> malonaz.diff.v1.Revision
+	25, // 28: malonaz.diff.diff_service.v1.DiffService.GetRevision:output_type -> malonaz.diff.v1.Revision
+	26, // 29: malonaz.diff.diff_service.v1.DiffService.BatchGetRevisions:output_type -> malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
+	27, // 30: malonaz.diff.diff_service.v1.DiffService.ListRevisions:output_type -> malonaz.diff.diff_service.v1.ListRevisionsResponse
+	28, // 31: malonaz.diff.diff_service.v1.DiffService.FetchRevisionPatch:output_type -> malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
+	29, // 32: malonaz.diff.diff_service.v1.DiffService.FetchRevisionFile:output_type -> malonaz.diff.diff_service.v1.FetchRevisionFileResponse
+	30, // 33: malonaz.diff.diff_service.v1.DiffService.CreateCheck:output_type -> malonaz.diff.v1.Check
+	30, // 34: malonaz.diff.diff_service.v1.DiffService.GetCheck:output_type -> malonaz.diff.v1.Check
+	31, // 35: malonaz.diff.diff_service.v1.DiffService.BatchGetChecks:output_type -> malonaz.diff.diff_service.v1.BatchGetChecksResponse
+	32, // 36: malonaz.diff.diff_service.v1.DiffService.ListChecks:output_type -> malonaz.diff.diff_service.v1.ListChecksResponse
+	30, // 37: malonaz.diff.diff_service.v1.DiffService.UpdateCheck:output_type -> malonaz.diff.v1.Check
+	24, // 38: malonaz.diff.diff_service.v1.DiffService.DeleteCheck:output_type -> google.protobuf.Empty
+	30, // 39: malonaz.diff.diff_service.v1.DiffService.ReportCheck:output_type -> malonaz.diff.v1.Check
+	20, // [20:40] is the sub-list for method output_type
+	0,  // [0:20] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

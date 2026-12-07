@@ -35,6 +35,15 @@ func parseUnifiedDiff(patch string) (*parsedPatch, error) {
 	if len(patch) > maxPatchBytes {
 		return nil, fmt.Errorf("patch exceeds maximum size of %d bytes", maxPatchBytes)
 	}
+	return parseGitUnifiedDiff(patch)
+}
+
+// parseGitUnifiedDiff parses a git-generated unified diff without the pushed-patch byte cap.
+// An empty diff is valid and returns zero files.
+func parseGitUnifiedDiff(patch string) (*parsedPatch, error) {
+	if len(strings.TrimSpace(patch)) == 0 {
+		return &parsedPatch{}, nil
+	}
 
 	rawSections, err := splitDiffSections(patch)
 	if err != nil {

@@ -1,0 +1,111 @@
+package diff_service
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestGitCacheValidation(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, ValidateRepository("shogun-hearth/onikisu"))
+	require.NoError(t, ValidateRepository("malonaz/core"))
+	require.Error(t, ValidateRepository("../escape/repo"))
+	require.Error(t, ValidateRepository("shogun-hearth/onikisu.git"))
+	require.Error(t, ValidateRepository("onlyone"))
+
+	require.NoError(t, ValidateSHA(strings.Repeat("a", 40)))
+	require.Error(t, ValidateSHA("not-a-sha"))
+	require.Error(t, ValidateSHA("--upload-pack=evil"))
+
+	require.NoError(t, ValidateGitPath("go/diff/diff_service/revision.go"))
+	require.Error(t, ValidateGitPath("/abs/path"))
+	require.Error(t, ValidateGitPath("../escape"))
+	require.Error(t, ValidateGitPath("-flag"))
+}
+
+func TestGitCacheFetchDiffAndReadFile(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	upstreamRoot := t.TempDir()
+	upstreamRepo := filepath.Join(upstreamRoot, "acme", "demo.git")
+	require.NoError(t, os.MkdirAll(filepath.Dir(upstreamRepo), 0o755))
+	mustGit(t, "", "init", "--bare", upstreamRepo)
+
+	workDir := t.TempDir()
+	mustGit(t, workDir, "init")
+	mustGit(t, workDir, "config", "user.email", "test@example.com")
+	mustGit(t, workDir, "config", "user.name", "Test")
+	mustGit(t, workDir, "checkout", "-b", "master")
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "hello.txt"), []byte("line1\nline2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "img.bin"), []byte{0x89, 0x50, 0x4e, 0x47, 0x00, 0x01}, 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "initial")
+	baseSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "hello.txt"), []byte("line1\nline2-edited\nline3\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "added.go"), []byte("package demo\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "feature")
+	headSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	mustGit(t, workDir, "remote", "add", "origin", upstreamRepo)
+	mustGit(t, workDir, "push", "origin", "master")
+
+	cache, err := NewGitCache(t.TempDir(), "file://"+upstreamRoot, nil)
+	require.NoError(t, err)
+
+	// Full diff fetches commits on cache miss.
+	patch, err := cache.Diff(ctx, "acme/demo", baseSHA, headSHA, nil)
+	require.NoError(t, err)
+	parsed, err := parseGitUnifiedDiff(patch)
+	require.NoError(t, err)
+	require.Equal(t, 2, len(parsed.files))
+
+	// Filtered diff returns only requested path.
+	filtered, err := cache.Diff(ctx, "acme/demo", baseSHA, headSHA, []string{"added.go"})
+	require.NoError(t, err)
+	filteredParsed, err := parseGitUnifiedDiff(filtered)
+	require.NoError(t, err)
+	require.Equal(t, 1, len(filteredParsed.files))
+	require.Equal(t, "added.go", filteredParsed.files[0].GetPath())
+
+	// ReadFile returns text and binary content cleanly.
+	textBytes, isBin, err := cache.ReadFile(ctx, "acme/demo", headSHA, "hello.txt")
+	require.NoError(t, err)
+	require.False(t, isBin)
+	require.Equal(t, "line1\nline2-edited\nline3\n", string(textBytes))
+
+	baseBytes, isBin, err := cache.ReadFile(ctx, "acme/demo", baseSHA, "hello.txt")
+	require.NoError(t, err)
+	require.False(t, isBin)
+	require.Equal(t, "line1\nline2\n", string(baseBytes))
+
+	binBytes, isBin, err := cache.ReadFile(ctx, "acme/demo", headSHA, "img.bin")
+	require.NoError(t, err)
+	require.True(t, isBin)
+	require.Equal(t, []byte{0x89, 0x50, 0x4e, 0x47, 0x00, 0x01}, binBytes)
+
+	// Missing file returns ErrGitObjectNotFound.
+	_, _, err = cache.ReadFile(ctx, "acme/demo", headSHA, "does-not-exist.go")
+	require.ErrorIs(t, err, ErrGitObjectNotFound)
+}
+
+func mustGit(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "git %v failed: %s", args, string(out))
+	return string(out)
+}

@@ -10,16 +10,6 @@ import (
 	"github.com/malonaz/core/gengo/diff/store"
 )
 
-type Opts struct{}
-
-type runtime struct{}
-
-func newRuntime(opts *Opts) (*runtime, error) {
-	return &runtime{}, nil
-}
-
-func (s *Service) start(ctx context.Context) (func(), error) { return func() {}, nil }
-
 type Service struct {
 	*runtime
 	*rpc.DiffServiceServer

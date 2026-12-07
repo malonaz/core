@@ -124,11 +124,13 @@ func (s *Store) InsertRevisionWithPatches(
 		}
 		inserted = ordered[0]
 
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO diff.revision_patch (organization_id, diff_id, revision_id, kind, patch_zstd) VALUES ($1, $2, $3, $4, $5)`,
-			organizationID, diffID, inserted.RevisionID, PatchKindFull, fullPatchZstd,
-		); err != nil {
-			return fmt.Errorf("inserting full revision patch: %w", err)
+		if len(fullPatchZstd) > 0 {
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO diff.revision_patch (organization_id, diff_id, revision_id, kind, patch_zstd) VALUES ($1, $2, $3, $4, $5)`,
+				organizationID, diffID, inserted.RevisionID, PatchKindFull, fullPatchZstd,
+			); err != nil {
+				return fmt.Errorf("inserting full revision patch: %w", err)
+			}
 		}
 		if len(incrementalPatchZstd) > 0 {
 			if _, err := tx.Exec(ctx,

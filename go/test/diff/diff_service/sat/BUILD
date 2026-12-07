@@ -3,6 +3,7 @@ go_test(
     srcs = [
         "check_test.go",
         "diff_test.go",
+        "git_test.go",
         "revision_test.go",
         "sat_test.go",
     ],
@@ -25,6 +26,7 @@ go_test(
         "//malonaz/diff/v1",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
     ],
