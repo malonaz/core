@@ -145,7 +145,9 @@ snapshots do not carry the chat.
 - Schemas are read as the service: they are the same for every owner (cached five minutes per endpoint).
 - Generations and tool calls are made as the agent's owner: the turn exchanges a token of `--owner-token-issuer`
   (`TokenService.ExchangeToken`, subject the owner, actor the agent's name), reused until a minute before it
-  expires, and calls with it as the only credential (`asOwner`, `owner_token.go`). The owner's own grants decide
+  expires, and calls with it as the only credential (`asOwner`, `owner_token.go`). Each request reads the token
+  anew (call metadata), so a call outliving it, an awaited operation's `WaitOperation` rounds, renews it rather than
+  failing `Unauthenticated` with its job left running. The owner's own grants decide
   each call; a refused exchange fails a tool call (its result), and a generation's turn. The host serves the
   TokenService and decides who exchanges for whom (core's `lores/authentication/overview`, Exchange). The token goes
   to every tool target.
