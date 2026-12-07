@@ -30,6 +30,7 @@ const (
 	// The volume attributes a workspace pod's CSI volume carries.
 	filesystemAttribute = "filesystem"
 	cacheAttribute      = "cache"
+	seedAttribute       = "seed"
 	kindAttribute       = "kind"
 	// quotaBytesAttribute limits a LOCAL copy; missing or 0 for none.
 	quotaBytesAttribute = "quotaBytes"
@@ -110,7 +111,11 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 				return nil, status.Errorf(codes.InvalidArgument, "invalid quota bytes %q", value).Err()
 			}
 		}
-		if err := n.service.publishLocal(ctx, filesystemRn.String(), targetPath, quotaBytes, request.GetReadonly()); err != nil {
+		seed := request.GetVolumeContext()[seedAttribute]
+		if seed != "" && !validCacheName(seed) {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid seed attribute %q", seed).Err()
+		}
+		if err := n.service.publishLocal(ctx, filesystemRn.String(), targetPath, quotaBytes, seed, request.GetReadonly()); err != nil {
 			return nil, err
 		}
 		return &csi.NodePublishVolumeResponse{}, nil
@@ -149,7 +154,7 @@ func (n *nodeServer) NodePublishVolume(ctx context.Context, request *csi.NodePub
 
 // publishLocal serializes preparing and binding a LOCAL copy under its filesystem lock so the
 // evictor cannot remove the copy between prepareLocal and mounter.Bind.
-func (s *Service) publishLocal(ctx context.Context, filesystem, targetPath string, quotaBytes int64, readOnly bool) error {
+func (s *Service) publishLocal(ctx context.Context, filesystem, targetPath string, quotaBytes int64, seed string, readOnly bool) error {
 	mounted, err := s.mounter.Mounted(targetPath)
 	if err != nil {
 		return status.Errorf(codes.Internal, "%v", err).Err()
@@ -169,7 +174,7 @@ func (s *Service) publishLocal(ctx context.Context, filesystem, targetPath strin
 	if mounted {
 		return nil
 	}
-	sourcePath, err := s.prepareLocal(ctx, timer, filesystem, quotaBytes)
+	sourcePath, err := s.prepareLocal(ctx, timer, filesystem, quotaBytes, seed)
 	if err != nil {
 		return err
 	}

@@ -1359,3 +1359,96 @@ func TestParseOverlayLowerDirs(t *testing.T) {
 		"/var/lib/workspaces/caches/extra dir":              {},
 	}, lowers)
 }
+
+func TestLocalSeed(t *testing.T) {
+	t.Run("seeds empty LOCAL filesystem, snapshots cleanly, and never re-seeds after snapshot", func(t *testing.T) {
+		objects := newFakeObjects()
+		const cacheKey = "caches/repos.tar.zst"
+		objects.keyToBytes[cacheKey] = writePlainTarZst(t, []struct {
+			Header  *tar.Header
+			Content string
+		}{
+			{Header: &tar.Header{Name: "./", Typeflag: tar.TypeDir, Mode: 0o755}},
+			{Header: &tar.Header{Name: "./onikisu/README.md", Typeflag: tar.TypeReg, Mode: 0o644}, Content: "onikisu\n"},
+			{Header: &tar.Header{Name: "./onikisu/run.sh", Typeflag: tar.TypeReg, Mode: 0o755}, Content: "#!/bin/sh\n"},
+			{Header: &tar.Header{Name: "./core/link", Typeflag: tar.TypeSymlink, Linkname: "../onikisu/README.md"}},
+		})
+		nodeA := newTestNode(t, objects, "repos="+cacheKey)
+		require.NoError(t, nodeA.service.syncCaches(context.Background()))
+
+		targetA := filepath.Join(t.TempDir(), "pod-a")
+		_, err := nodeA.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath: targetA,
+			VolumeContext: map[string]string{
+				kindAttribute:       kindLocal,
+				filesystemAttribute: testFilesystem,
+				seedAttribute:       "repos",
+			},
+		})
+		require.NoError(t, err)
+		copyA := nodeA.mounter.targetToBind[targetA].Source
+		expectedSeedTree := map[string]testFile{
+			"core":              {Mode: fs.ModeDir | 0o755},
+			"core/link":         {Mode: fs.ModeSymlink | 0o777, Content: "../onikisu/README.md"},
+			"onikisu":           {Mode: fs.ModeDir | 0o755},
+			"onikisu/README.md": {Mode: 0o644, Content: "onikisu\n"},
+			"onikisu/run.sh":    {Mode: 0o755, Content: "#!/bin/sh\n"},
+		}
+		require.Equal(t, expectedSeedTree, readTree(t, copyA))
+
+		// Turn 1 edits one file: snapshot reports only the edit, while storing the full tree.
+		writeTestFile(t, filepath.Join(copyA, "agent.txt"), "hello")
+		snap1, err := nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+		require.Equal(t, []string{"agent.txt"}, snap1.GetAdded())
+		require.Empty(t, snap1.GetChanged())
+		require.Empty(t, snap1.GetDeleted())
+
+		// Deleting everything and snapshotting must NOT re-seed on a fresh node.
+		require.NoError(t, os.RemoveAll(filepath.Join(copyA, "onikisu")))
+		require.NoError(t, os.RemoveAll(filepath.Join(copyA, "core")))
+		require.NoError(t, os.Remove(filepath.Join(copyA, "agent.txt")))
+		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
+		require.NoError(t, err)
+
+		nodeB := newTestNode(t, objects, "repos="+cacheKey)
+		require.NoError(t, nodeB.service.syncCaches(context.Background()))
+		targetB := filepath.Join(t.TempDir(), "pod-b")
+		_, err = nodeB.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath: targetB,
+			VolumeContext: map[string]string{
+				kindAttribute:       kindLocal,
+				filesystemAttribute: testFilesystem,
+				seedAttribute:       "repos",
+			},
+		})
+		require.NoError(t, err)
+		copyB := nodeB.mounter.targetToBind[targetB].Source
+		require.Empty(t, readTree(t, copyB))
+	})
+
+	t.Run("unsynced seed starts empty and invalid seed is rejected", func(t *testing.T) {
+		node := newTestNode(t, newFakeObjects(), "repos=caches/repos.tar.zst")
+		target := filepath.Join(t.TempDir(), "pod")
+		_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath: target,
+			VolumeContext: map[string]string{
+				kindAttribute:       kindLocal,
+				filesystemAttribute: testFilesystem,
+				seedAttribute:       "repos",
+			},
+		})
+		require.NoError(t, err)
+		require.Empty(t, readTree(t, node.mounter.targetToBind[target].Source))
+
+		_, err = node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			TargetPath: filepath.Join(t.TempDir(), "bad"),
+			VolumeContext: map[string]string{
+				kindAttribute:       kindLocal,
+				filesystemAttribute: testFilesystem,
+				seedAttribute:       "../escape",
+			},
+		})
+		grpcrequire.Error(t, codes.InvalidArgument, err)
+	})
+}

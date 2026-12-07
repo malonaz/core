@@ -57,6 +57,14 @@ type CacheMount struct {
 	Path string
 }
 
+// LocalSeed is a node-local cache seed copied into a brand-new empty LOCAL filesystem on first mount.
+type LocalSeed struct {
+	// Name identifies the cache seed on the node (for example "repos").
+	Name string
+	// Path is the container mount path of the LOCAL filesystem to seed (for example "/workspace").
+	Path string
+}
+
 // Config is how every workspace pod runs, the same for all workspaces.
 type Config struct {
 	// Namespace holds the workspace pods.
@@ -71,7 +79,9 @@ type Config struct {
 	Env []corev1.EnvVar
 	// CacheMounts are node-local cache seeds mounted as per-pod overlays in allowed workspaces.
 	CacheMounts []CacheMount
-	// CacheMountOrganizations restricts CacheMounts to workspaces owned by these organizations
+	// LocalSeeds are node-local cache seeds copied into new empty LOCAL filesystems in allowed workspaces.
+	LocalSeeds []LocalSeed
+	// CacheMountOrganizations restricts CacheMounts and LocalSeeds to workspaces owned by these organizations
 	// (e.g. "organizations/hearth"). Empty allows none.
 	CacheMountOrganizations []string
 }
@@ -98,6 +108,13 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 	volumes := []corev1.Volume{
 		{Name: tmpVolume, VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: &tmpSizeLimit}}},
 	}
+	allowsCache := allowsCacheMounts(config, workspace.GetName())
+	pathToLocalSeed := map[string]string{}
+	if allowsCache {
+		for _, localSeed := range config.LocalSeeds {
+			pathToLocalSeed[localSeed.Path] = localSeed.Name
+		}
+	}
 	mountPathSet := map[string]struct{}{tmpDirectory: {}}
 	for i, mount := range workspace.GetMounts() {
 		filesystem := filesystemNameToFilesystem[mount.GetFilesystem()]
@@ -106,24 +123,30 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 			return nil, fmt.Errorf("no kind for filesystem %s", mount.GetFilesystem())
 		}
 		readOnly := mount.GetMode() == pb.Mount_MODE_READ_ONLY || OverQuota(filesystem)
+		volumeAttributes := map[string]string{
+			"filesystem": mount.GetFilesystem(),
+			"kind":       strings.ToLower(strings.TrimPrefix(kind.String(), "KIND_")),
+			"readOnly":   strconv.FormatBool(readOnly),
+			"quotaBytes": strconv.FormatInt(filesystem.GetQuotaBytes(), 10),
+		}
+		if kind == pb.Filesystem_KIND_LOCAL && !readOnly {
+			if seed, ok := pathToLocalSeed[mount.GetPath()]; ok {
+				volumeAttributes["seed"] = seed
+			}
+		}
 		volume := corev1.Volume{
 			Name: mountVolumePrefix + strconv.Itoa(i),
 			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
-				Driver:   csiDriver,
-				ReadOnly: &readOnly,
-				VolumeAttributes: map[string]string{
-					"filesystem": mount.GetFilesystem(),
-					"kind":       strings.ToLower(strings.TrimPrefix(kind.String(), "KIND_")),
-					"readOnly":   strconv.FormatBool(readOnly),
-					"quotaBytes": strconv.FormatInt(filesystem.GetQuotaBytes(), 10),
-				},
+				Driver:           csiDriver,
+				ReadOnly:         &readOnly,
+				VolumeAttributes: volumeAttributes,
 			}},
 		}
 		volumes = append(volumes, volume)
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volume.Name, MountPath: mount.GetPath(), ReadOnly: readOnly})
 		mountPathSet[mount.GetPath()] = struct{}{}
 	}
-	if allowsCacheMounts(config, workspace.GetName()) {
+	if allowsCache {
 		for i, cacheMount := range config.CacheMounts {
 			if _, exists := mountPathSet[cacheMount.Path]; exists {
 				continue
@@ -219,7 +242,7 @@ func (c *Config) ClientOpts(pod *corev1.Pod) (*grpc.ClientOpts, error) {
 }
 
 func allowsCacheMounts(config *Config, workspaceName string) bool {
-	if len(config.CacheMounts) == 0 || len(config.CacheMountOrganizations) == 0 {
+	if (len(config.CacheMounts) == 0 && len(config.LocalSeeds) == 0) || len(config.CacheMountOrganizations) == 0 {
 		return false
 	}
 	workspaceRn, err := pb.ParseWorkspaceRn(workspaceName)

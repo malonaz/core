@@ -286,8 +286,9 @@ func (s *Service) PurgeFilesystem(ctx context.Context, request *nodeservicepb.Pu
 
 // prepareLocal brings the node's copy of a LOCAL filesystem to its latest snapshot, stamps its
 // last_use_time, limits its project to quotaBytes and returns its path: a copy already there is
-// used as is, any other is replaced by a restore. Caller must hold lockFilesystem(filesystem).
-func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, filesystem string, quotaBytes int64) (_ string, err error) {
+// used as is, any other is replaced by a restore (or populated from seed when brand new).
+// Caller must hold lockFilesystem(filesystem).
+func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, filesystem string, quotaBytes int64, seed string) (_ string, err error) {
 	defer func() {
 		if err != nil {
 			err = s.publishError(codes.Unavailable, fmt.Sprintf("preparing %s", filesystem), err)
@@ -395,7 +396,17 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 	var restoreBytes int64
 	var restoredObjects int
 	restoredFromHead := false
-	if len(snapshotObjects) > 0 && head != nil {
+	seeded := false
+	if len(snapshotObjects) == 0 && seed != "" {
+		seeded, err = s.seedLocal(ctx, root, seed)
+		if err != nil {
+			return "", err
+		}
+		timer.phase("seed")
+		if seeded {
+			timer.with("source", "seed", "seed", seed)
+		}
+	} else if len(snapshotObjects) > 0 && head != nil {
 		matched, err := s.extractHeadObject(ctx, filesystem, root, head.Key, latest)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -416,7 +427,7 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 			restoredObjects = 1
 		}
 	}
-	if !restoredFromHead {
+	if !restoredFromHead && !seeded {
 		for _, snapshotObject := range snapshotObjects[start:] {
 			if err := s.extractObject(ctx, root, snapshotObject.key); err != nil {
 				return "", err
@@ -426,7 +437,9 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 		restoredObjects = len(snapshotObjects) - start
 	}
 	restoreBytesCounter.Add(float64(restoreBytes))
-	timer.phase("download_extract")
+	if !seeded {
+		timer.phase("download_extract")
+	}
 	if len(snapshotObjects) > 0 {
 		source := "chain"
 		if restoredFromHead {
@@ -452,8 +465,12 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 	if err := s.quotas.SetLimit(state.Project, quotaBytes); err != nil {
 		return "", err
 	}
-	prepareCounter.WithLabelValues("restored").Inc()
-	timer.with("outcome", "restored", "project", state.Project)
+	outcome := "restored"
+	if seeded {
+		outcome = "seeded"
+	}
+	prepareCounter.WithLabelValues(outcome).Inc()
+	timer.with("outcome", outcome, "project", state.Project)
 	return path, nil
 }
 

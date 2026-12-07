@@ -72,7 +72,7 @@ var (
 		Namespace: "workspace",
 		Subsystem: "agent",
 		Name:      "prepares_total",
-		Help:      "LOCAL copies prepared for a mount by outcome: kept (already at the latest snapshot) or restored.",
+		Help:      "LOCAL copies prepared for a mount by outcome: kept (already at the latest snapshot), seeded or restored.",
 	}, []string{"outcome"})
 
 	restoreBytesCounter = promauto.NewCounter(prometheus.CounterOpts{

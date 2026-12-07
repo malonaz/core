@@ -6,13 +6,16 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
 	"google.golang.org/grpc/codes"
 
 	"github.com/malonaz/core/go/grpc/status"
@@ -125,6 +128,93 @@ func (s *Service) publishCache(ctx context.Context, cacheName, targetPath string
 		s.log.InfoContext(ctx, "mounted cache overlay", "cache", cacheName, "lower", lowerDir, "target", targetPath)
 	}
 	return nil
+}
+
+// seedLocal populates a brand-new LOCAL copy from the node's unpacked cache seed using XFS
+// reflinks (falling back to regular file copies when FICLONE is unsupported). Returns false
+// without error when the seed has not been synced yet so the workspace still starts empty.
+func (s *Service) seedLocal(ctx context.Context, root *os.Root, seedName string) (bool, error) {
+	s.cacheMutex.RLock()
+	defer s.cacheMutex.RUnlock()
+
+	lowerDir := s.currentCacheLower(seedName)
+	if lowerDir == "" {
+		s.log.WarnContext(ctx, "local seed not ready, starting empty", "seed", seedName)
+		return false, nil
+	}
+	err := filepath.WalkDir(lowerDir, func(sourcePath string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		relativePath, err := filepath.Rel(lowerDir, sourcePath)
+		if err != nil {
+			return err
+		}
+		if relativePath == "." {
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		mode := info.Mode().Perm()
+		switch entry.Type() {
+		case fs.ModeDir:
+			if err := root.Mkdir(relativePath, mode); err != nil {
+				return fmt.Errorf("creating seed dir %s: %w", relativePath, err)
+			}
+			return root.Chmod(relativePath, mode)
+		case fs.ModeSymlink:
+			linkTarget, err := os.Readlink(sourcePath)
+			if err != nil {
+				return fmt.Errorf("reading seed symlink %s: %w", relativePath, err)
+			}
+			return root.Symlink(linkTarget, relativePath)
+		case 0:
+			return copySeedFile(sourcePath, root, relativePath, mode, info.ModTime())
+		default:
+			return fmt.Errorf("unsupported seed entry %s (%s)", relativePath, entry.Type())
+		}
+	})
+	if err != nil {
+		return false, fmt.Errorf("seeding from %s: %w", seedName, err)
+	}
+	return true, nil
+}
+
+func copySeedFile(sourcePath string, root *os.Root, relativePath string, mode fs.FileMode, modTime time.Time) error {
+	source, err := os.Open(sourcePath)
+	if err != nil {
+		return fmt.Errorf("opening seed file %s: %w", relativePath, err)
+	}
+	defer source.Close()
+
+	destination, err := root.OpenFile(relativePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	if err != nil {
+		return fmt.Errorf("creating seed file %s: %w", relativePath, err)
+	}
+	cloneErr := unix.IoctlFileClone(int(destination.Fd()), int(source.Fd()))
+	if cloneErr != nil {
+		if errors.Is(cloneErr, syscall.ENOSPC) {
+			destination.Close()
+			return cloneErr
+		}
+		if _, err := io.Copy(destination, source); err != nil {
+			destination.Close()
+			return fmt.Errorf("copying seed file %s: %w", relativePath, err)
+		}
+	}
+	if err := destination.Chmod(mode); err != nil {
+		destination.Close()
+		return err
+	}
+	if err := destination.Close(); err != nil {
+		return err
+	}
+	return root.Chtimes(relativePath, time.Time{}, modTime)
 }
 
 // syncCaches checks S3 for updates to every configured cache seed.

@@ -39,7 +39,8 @@ type Opts struct {
 	MemoryLimit             string        `long:"memory-limit" env:"MEMORY_LIMIT" default:"2Gi" description:"Memory each workspace may use"`
 	Env                     []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
 	CacheMounts             []string      `long:"cache-mounts" env:"CACHE_MOUNTS" env-delim:"," description:"NAME=PATH node-local cache seeds mounted as per-pod overlays in allowed organizations' pods"`
-	CacheMountOrganizations []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts; required when cache-mounts is set"`
+	LocalSeeds              []string      `long:"local-seeds" env:"LOCAL_SEEDS" env-delim:"," description:"NAME=PATH node-local cache seeds copied into new empty LOCAL filesystems mounted at PATH in allowed organizations' pods"`
+	CacheMountOrganizations []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts and local seeds; required when cache-mounts or local-seeds is set"`
 	IdleTimeout             time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
 	MaxRunDuration          time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
 	SnapshotIdle            time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
@@ -95,7 +96,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		env = append(env, corev1.EnvVar{Name: key, Value: value})
 	}
 	var cacheMounts []pod.CacheMount
-	pathSet := map[string]struct{}{}
+	cachePathSet := map[string]struct{}{}
 	for _, entry := range opts.CacheMounts {
 		if entry == "" {
 			continue
@@ -104,11 +105,27 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		if !ok || name == "" || !filepath.IsAbs(path) || path != filepath.Clean(path) {
 			return nil, fmt.Errorf("cache-mount %q must be NAME=/abs/path", entry)
 		}
-		if _, duplicate := pathSet[path]; duplicate {
+		if _, duplicate := cachePathSet[path]; duplicate {
 			return nil, fmt.Errorf("duplicate cache-mount path %q", path)
 		}
-		pathSet[path] = struct{}{}
+		cachePathSet[path] = struct{}{}
 		cacheMounts = append(cacheMounts, pod.CacheMount{Name: name, Path: path})
+	}
+	var localSeeds []pod.LocalSeed
+	seedPathSet := map[string]struct{}{}
+	for _, entry := range opts.LocalSeeds {
+		if entry == "" {
+			continue
+		}
+		name, path, ok := strings.Cut(entry, "=")
+		if !ok || name == "" || !filepath.IsAbs(path) || path != filepath.Clean(path) {
+			return nil, fmt.Errorf("local-seed %q must be NAME=/abs/path", entry)
+		}
+		if _, duplicate := seedPathSet[path]; duplicate {
+			return nil, fmt.Errorf("duplicate local-seed path %q", path)
+		}
+		seedPathSet[path] = struct{}{}
+		localSeeds = append(localSeeds, pod.LocalSeed{Name: name, Path: path})
 	}
 	var cacheMountOrganizations []string
 	for _, entry := range opts.CacheMountOrganizations {
@@ -121,8 +138,8 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		}
 		cacheMountOrganizations = append(cacheMountOrganizations, organizationRn.String())
 	}
-	if len(cacheMounts) > 0 && len(cacheMountOrganizations) == 0 {
-		return nil, fmt.Errorf("cache-mount-organizations is required when cache-mounts is set")
+	if (len(cacheMounts) > 0 || len(localSeeds) > 0) && len(cacheMountOrganizations) == 0 {
+		return nil, fmt.Errorf("cache-mount-organizations is required when cache-mounts or local-seeds is set")
 	}
 	podConfig := &pod.Config{
 		Namespace:               opts.Namespace,
@@ -131,6 +148,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		Resources:               resources,
 		Env:                     env,
 		CacheMounts:             cacheMounts,
+		LocalSeeds:              localSeeds,
 		CacheMountOrganizations: cacheMountOrganizations,
 	}
 	return &runtime{podConfig: podConfig}, nil

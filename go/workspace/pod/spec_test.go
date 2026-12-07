@@ -192,6 +192,40 @@ func TestSpec(t *testing.T) {
 		require.Len(t, noOrgPod.Spec.Volumes, 3)
 	})
 
+	t.Run("local seeds", func(t *testing.T) {
+		config := testConfig()
+		config.LocalSeeds = []LocalSeed{
+			{Name: "repos", Path: "/workspace"},
+			// Shared mount at /shared/me never receives a seed.
+			{Name: "ignored-shared", Path: "/shared/me"},
+		}
+		config.CacheMountOrganizations = []string{"organizations/o"}
+		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+
+		require.Equal(t, "repos", workspacePod.Spec.Volumes[1].CSI.VolumeAttributes["seed"])
+		require.NotContains(t, workspacePod.Spec.Volumes[2].CSI.VolumeAttributes, "seed")
+
+		// Read-only LOCAL mounts are not seeded.
+		readOnlyWorkspace := testWorkspace()
+		readOnlyWorkspace.Mounts[0].Mode = pb.Mount_MODE_READ_ONLY
+		readOnlyPod, err := Spec(config, readOnlyWorkspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.NotContains(t, readOnlyPod.Spec.Volumes[1].CSI.VolumeAttributes, "seed")
+
+		// Other organizations and empty allowlist receive no seed.
+		otherOrgWorkspace := testWorkspace()
+		otherOrgWorkspace.Name = "organizations/other/users/u/workspaces/w"
+		otherOrgPod, err := Spec(config, otherOrgWorkspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.NotContains(t, otherOrgPod.Spec.Volumes[1].CSI.VolumeAttributes, "seed")
+
+		config.CacheMountOrganizations = nil
+		noOrgPod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		require.NotContains(t, noOrgPod.Spec.Volumes[1].CSI.VolumeAttributes, "seed")
+	})
+
 	t.Run("local node affinity", func(t *testing.T) {
 		secondRepo := "organizations/o/users/u/filesystems/repo-2"
 		thirdRepo := "organizations/o/users/u/filesystems/repo-3"

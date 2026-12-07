@@ -951,12 +951,16 @@ func TestCacheMountOpts(t *testing.T) {
 	t.Run("valid cache mounts", func(t *testing.T) {
 		opts := baseOpts()
 		opts.CacheMounts = []string{"gomodcache=/go/pkg/mod"}
+		opts.LocalSeeds = []string{"repos=/workspace"}
 		opts.CacheMountOrganizations = []string{"organizations/hearth"}
 		r, err := newRuntime(opts)
 		require.NoError(t, err)
 		require.Equal(t, []pod.CacheMount{
 			{Name: "gomodcache", Path: "/go/pkg/mod"},
 		}, r.podConfig.CacheMounts)
+		require.Equal(t, []pod.LocalSeed{
+			{Name: "repos", Path: "/workspace"},
+		}, r.podConfig.LocalSeeds)
 		require.Equal(t, []string{"organizations/hearth"}, r.podConfig.CacheMountOrganizations)
 	})
 
@@ -983,6 +987,19 @@ func TestCacheMountOpts(t *testing.T) {
 			},
 			func(o *Opts) {
 				o.CacheMounts = []string{"a=/go/pkg/mod", "b=/go/pkg/mod"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) { o.LocalSeeds = []string{"repos=/workspace"} },
+			func(o *Opts) {
+				o.LocalSeeds = []string{"missing-equals"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.LocalSeeds = []string{"repos=relative/path"}
+				o.CacheMountOrganizations = []string{"organizations/hearth"}
+			},
+			func(o *Opts) {
+				o.LocalSeeds = []string{"a=/workspace", "b=/workspace"}
 				o.CacheMountOrganizations = []string{"organizations/hearth"}
 			},
 		} {
