@@ -106,7 +106,7 @@ func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *meth
 		Title:     title,
 	}
 	if readMask != nil {
-		watch.ResponseReadMask = readMask.GetPaths()
+		watch.ResponseReadMask = &fieldmaskpb.FieldMask{Paths: readMask.GetPaths()}
 	}
 	if err := b.service.scheduleOperationWatch(b.service.asService(ctx), b.agent.GetName(), watch); err != nil {
 		b.service.log.WarnContext(ctx, "scheduling background operation watch", "agent", b.agent.GetName(), "operation", operation.GetName(), "error", err)
@@ -153,6 +153,13 @@ func (s *Service) wakeOperation(ctx context.Context, request *agentservicepb.Wak
 		label = fmt.Sprintf("%s (%s)", watch.GetOperation(), watch.GetTitle())
 	}
 	wakeWithText := func(text string) (*agentpb.Agent, error) {
+		agentRn, err := agentpb.ParseAgentRn(request.GetName())
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
+		}
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		message := ai.NewUserMessage(ai.NewTextBlock(text))
 		return s.messageAgent(ctx, request.GetName(), message, requester{principal: request.GetName()}, requestID("operation"))
 	}
@@ -201,7 +208,7 @@ func (s *Service) wakeOperation(ctx context.Context, request *agentservicepb.Wak
 }
 
 // formatOperationOutcome formats a completed background operation's error or (optionally masked) response for the agent.
-func formatOperationOutcome(label string, operation *longrunningpb.Operation, schema *pbreflection.Schema, readMaskPaths []string) string {
+func formatOperationOutcome(label string, operation *longrunningpb.Operation, schema *pbreflection.Schema, readMask *fieldmaskpb.FieldMask) string {
 	switch result := operation.GetResult().(type) {
 	case *longrunningpb.Operation_Error:
 		code := codes.Code(result.Error.GetCode())
@@ -214,8 +221,8 @@ func formatOperationOutcome(label string, operation *longrunningpb.Operation, sc
 		if err != nil {
 			return fmt.Sprintf("Background operation %s completed, but unpacking its response failed: %v", label, err)
 		}
-		if len(readMaskPaths) > 0 {
-			middleware.ApplyReadMask(response, pbfieldmask.New(&fieldmaskpb.FieldMask{Paths: readMaskPaths}))
+		if len(readMask.GetPaths()) > 0 {
+			middleware.ApplyReadMask(response, pbfieldmask.New(readMask))
 		}
 		responseBytes, err := pbutil.JSONMarshal(response, pbutil.WithResolver(schema.Types()))
 		if err != nil {

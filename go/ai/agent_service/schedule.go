@@ -43,16 +43,19 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	}
 	// A run acts as the service, as turns do.
 	ctx = s.asService(ctx)
-	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
-		return nil, err
-	}
 
 	switch wake := request.Wake.(type) {
 	case *agentservicepb.WakeAgentRequest_Message:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		// Sent by the agent itself, which scheduled it.
 		message := ai.NewUserMessage(ai.NewTextBlock(wake.Message))
 		return s.messageAgent(ctx, request.Name, message, requester{principal: request.Name}, requestID("message"))
 	case *agentservicepb.WakeAgentRequest_SubAgent:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		getAgentRequest := &agentservicepb.GetAgentRequest{Name: request.Name}
 		agent, err := s.GetAgent(ctx, getAgentRequest)
 		if err != nil {
@@ -292,6 +295,9 @@ func describeWake(payload *anypb.Any) string {
 	}
 	if subAgent := wakeAgentRequest.GetSubAgent(); subAgent != nil {
 		return fmt.Sprintf("launches sub-agent %q with task %q", subAgent.GetTitle(), subAgent.GetTask())
+	}
+	if operation := wakeAgentRequest.GetOperation(); operation != nil {
+		return fmt.Sprintf("watches operation %s", operation.GetOperation())
 	}
 	return fmt.Sprintf("wakes you with %q", wakeAgentRequest.GetMessage())
 }

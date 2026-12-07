@@ -165,9 +165,13 @@ snapshots do not carry the chat.
   started before is answered as interrupted.
   A long-running method's tool (only those) also takes an optional `run_in_background` (`aitool.WithRunInBackground`,
   `SchemaConfiguration.with_run_in_background`, stripped from the request): true returns the operation as soon as
-  it starts, done or not, unpacked with the reflected schema, never waited on and never cancelled with the turn: the
-  model checks it with the target's Operations tools. Its `response_read_mask` prunes the operation's
-  response when it is done on return, never the operation's own fields. A takeover runs it again and returns the same operation.
+  it starts, done or not, unpacked with the reflected schema, never awaited by the turn and never cancelled with the
+  turn. When the returned operation is pending, the service schedules a `WakeAgent` job (`OperationWake`, labelled
+  `wake=operation`, hidden from `list_schedules` and `MaxSchedules`, cancelled on `DeleteAgent`) that waits on the
+  operation as the owner (chaining rounds if it outlasts one 5m wait) and queues the outcome on the agent once done,
+  so the agent can end its turn and stay responsive while waiting. Its `response_read_mask` prunes the operation's
+  response when it is done on return (and in the wake message), never the operation's own fields. A takeover runs it
+  again and returns the same operation (and the watch job's request id dedupes).
   Any call whose target returns a pending operation, awaited or backgrounded, is stamped
   `agent.ai.malonaz.com/operation` on its persisted call (`turnRunner.stampOperation`: an `UpdateMessage` of a copy of
   the assistant message's blocks, one call at a time, republished; best effort) so clients, reloads included, follow

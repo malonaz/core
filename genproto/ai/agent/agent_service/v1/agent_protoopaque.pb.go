@@ -2231,7 +2231,7 @@ type WakeAgentRequest_OperationWake struct {
 	xxx_hidden_Service          string                 `protobuf:"bytes,2,opt,name=service,proto3"`
 	xxx_hidden_Method           string                 `protobuf:"bytes,3,opt,name=method,proto3"`
 	xxx_hidden_Title            string                 `protobuf:"bytes,4,opt,name=title,proto3"`
-	xxx_hidden_ResponseReadMask []string               `protobuf:"bytes,5,rep,name=response_read_mask,json=responseReadMask,proto3"`
+	xxx_hidden_ResponseReadMask *fieldmaskpb.FieldMask `protobuf:"bytes,5,opt,name=response_read_mask,json=responseReadMask,proto3"`
 	xxx_hidden_Round            uint32                 `protobuf:"varint,6,opt,name=round,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
@@ -2290,7 +2290,7 @@ func (x *WakeAgentRequest_OperationWake) GetTitle() string {
 	return ""
 }
 
-func (x *WakeAgentRequest_OperationWake) GetResponseReadMask() []string {
+func (x *WakeAgentRequest_OperationWake) GetResponseReadMask() *fieldmaskpb.FieldMask {
 	if x != nil {
 		return x.xxx_hidden_ResponseReadMask
 	}
@@ -2320,12 +2320,23 @@ func (x *WakeAgentRequest_OperationWake) SetTitle(v string) {
 	x.xxx_hidden_Title = v
 }
 
-func (x *WakeAgentRequest_OperationWake) SetResponseReadMask(v []string) {
+func (x *WakeAgentRequest_OperationWake) SetResponseReadMask(v *fieldmaskpb.FieldMask) {
 	x.xxx_hidden_ResponseReadMask = v
 }
 
 func (x *WakeAgentRequest_OperationWake) SetRound(v uint32) {
 	x.xxx_hidden_Round = v
+}
+
+func (x *WakeAgentRequest_OperationWake) HasResponseReadMask() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ResponseReadMask != nil
+}
+
+func (x *WakeAgentRequest_OperationWake) ClearResponseReadMask() {
+	x.xxx_hidden_ResponseReadMask = nil
 }
 
 type WakeAgentRequest_OperationWake_builder struct {
@@ -2339,9 +2350,9 @@ type WakeAgentRequest_OperationWake_builder struct {
 	Method string
 	// The tool call's title, shown in the wake message.
 	Title string
-	// Response read mask paths from the original tool call, applied to the
-	// unpacked response once the operation is done.
-	ResponseReadMask []string
+	// Response read mask from the original tool call, applied to the unpacked
+	// response once the operation is done.
+	ResponseReadMask *fieldmaskpb.FieldMask
 	// Zero on the first watch job; incremented on each follow-up job when
 	// WaitOperation returns before the operation finishes.
 	Round uint32
@@ -2468,19 +2479,19 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12+\n" +
 	"\ftool_call_id\x18\x02 \x01(\tB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\n" +
 	"toolCallId\x12<\n" +
-	"\x06result\x18\x03 \x01(\v2\x19.malonaz.ai.v1.ToolResultB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x06result\"\xa1\x04\n" +
+	"\x06result\x18\x03 \x01(\v2\x19.malonaz.ai.v1.ToolResultB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\x06result\"\xbd\x04\n" +
 	"\x10WakeAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\amessage\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\amessage\x12d\n" +
 	"\tsub_agent\x18\x03 \x01(\v2E.malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgentH\x00R\bsubAgent\x12a\n" +
-	"\toperation\x18\x04 \x01(\v2A.malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWakeH\x00R\toperation\x1a\xd1\x01\n" +
+	"\toperation\x18\x04 \x01(\v2A.malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWakeH\x00R\toperation\x1a\xed\x01\n" +
 	"\rOperationWake\x12$\n" +
 	"\toperation\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\toperation\x12 \n" +
 	"\aservice\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\aservice\x12\x1e\n" +
 	"\x06method\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06method\x12\x14\n" +
-	"\x05title\x18\x04 \x01(\tR\x05title\x12,\n" +
-	"\x12response_read_mask\x18\x05 \x03(\tR\x10responseReadMask\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12H\n" +
+	"\x12response_read_mask\x18\x05 \x01(\v2\x1a.google.protobuf.FieldMaskR\x10responseReadMask\x12\x14\n" +
 	"\x05round\x18\x06 \x01(\rR\x05roundB\r\n" +
 	"\x04wake\x12\x05\xbaH\x02\b\x01B<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
 
@@ -2531,11 +2542,12 @@ var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
 	25, // 13: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
 	26, // 14: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
 	19, // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.operation:type_name -> malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWake
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	21, // 16: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.OperationWake.response_read_mask:type_name -> google.protobuf.FieldMask
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_agent_service_v1_agent_proto_init() }

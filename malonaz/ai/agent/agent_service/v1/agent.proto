@@ -423,9 +423,9 @@ message WakeAgentRequest {
     // The tool call's title, shown in the wake message.
     string title = 4;
 
-    // Response read mask paths from the original tool call, applied to the
-    // unpacked response once the operation is done.
-    repeated string response_read_mask = 5;
+    // Response read mask from the original tool call, applied to the unpacked
+    // response once the operation is done.
+    google.protobuf.FieldMask response_read_mask = 5;
 
     // Zero on the first watch job; incremented on each follow-up job when
     // WaitOperation returns before the operation finishes.
