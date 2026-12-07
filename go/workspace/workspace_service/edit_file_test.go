@@ -2,11 +2,14 @@ package workspace_service
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
@@ -80,4 +83,49 @@ func TestOccurrenceLines(t *testing.T) {
 	require.Equal(t, []int32{1, 4}, occurrenceLines("x\ny\nz\nx\ny\n", "x\ny\n"))
 	// A mid-line occurrence reports the line it begins on.
 	require.Equal(t, []int32{2}, occurrenceLines("a\nb c\n", "c"))
+}
+
+func TestEditFileConcurrent(t *testing.T) {
+	service, directory := newTestService(t)
+	path := filepath.Join(directory, "file.go")
+
+	const count = 20
+	var initial, expected strings.Builder
+	for index := range count {
+		fmt.Fprintf(&initial, "line-%02d\n", index)
+		fmt.Fprintf(&expected, "edited-%02d\n", index)
+	}
+	writeTestFile(t, path, initial.String())
+
+	eg, ctxEg := errgroup.WithContext(context.Background())
+	for index := range count {
+		eg.Go(func() error {
+			editFileRequest := &pb.EditFileRequest{
+				Path:   "file.go",
+				OldStr: fmt.Sprintf("line-%02d\n", index),
+				NewStr: fmt.Sprintf("edited-%02d\n", index),
+			}
+			_, err := service.EditFile(ctxEg, editFileRequest)
+			return err
+		})
+	}
+	require.NoError(t, eg.Wait())
+	require.Equal(t, expected.String(), readTestFile(t, path))
+}
+
+func TestEditFileSymlink(t *testing.T) {
+	service, directory := newTestService(t)
+	target := filepath.Join(directory, "target.go")
+	link := filepath.Join(directory, "link.go")
+	writeTestFile(t, target, "before\n")
+	require.NoError(t, os.Symlink(target, link))
+
+	editFileRequest := &pb.EditFileRequest{Path: "link.go", OldStr: "before", NewStr: "after"}
+	_, err := service.EditFile(context.Background(), editFileRequest)
+	require.NoError(t, err)
+
+	info, err := os.Lstat(link)
+	require.NoError(t, err)
+	require.NotZero(t, info.Mode()&os.ModeSymlink)
+	require.Equal(t, "after\n", readTestFile(t, target))
 }

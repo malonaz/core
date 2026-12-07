@@ -31,6 +31,8 @@ type runtime struct {
 	// commandRetention once they exited.
 	commandsMutex sync.Mutex
 	nameToCommand map[string]*runningCommand
+	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
+	editMutex sync.Mutex
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {

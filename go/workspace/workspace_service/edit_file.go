@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"google.golang.org/grpc/codes"
@@ -17,6 +18,9 @@ const snippetContextLines = 4
 
 // EditFile implements the interface. It mirrors Anthropic's text editor str_replace: old_str must occur exactly once.
 func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*pb.EditFileResponse, error) {
+	s.editMutex.Lock()
+	defer s.editMutex.Unlock()
+
 	path := s.resolvePath(request.GetPath())
 	info, err := os.Stat(path)
 	if err != nil {
@@ -35,7 +39,7 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 		return nil, status.Errorf(codes.FailedPrecondition, "No replacement was performed. Multiple occurrences of old_str `%s` in lines %v. Please ensure it is unique", oldStr, startLines).Err()
 	}
 	edited := strings.Replace(string(content), oldStr, newStr, 1)
-	if err := os.WriteFile(path, []byte(edited), info.Mode()); err != nil {
+	if err := writeFileAtomically(path, []byte(edited), info.Mode().Perm()); err != nil {
 		return nil, fileError(err)
 	}
 	// The 0-based line the edit starts on.
@@ -44,6 +48,42 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 		StartLine: int32(replacementLine + 1),
 		Snippet:   snippet(edited, replacementLine, strings.Count(newStr, "\n")),
 	}, nil
+}
+
+// writeFileAtomically replaces path via a temporary file in its target directory so concurrent readers never observe a
+// truncated file, resolving symlinks so the link itself is preserved.
+func writeFileAtomically(path string, data []byte, mode os.FileMode) error {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return err
+	}
+	temporaryFile, err := os.CreateTemp(filepath.Dir(target), ".edit-*")
+	if err != nil {
+		return err
+	}
+	temporaryPath := temporaryFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(temporaryPath)
+		}
+	}()
+	if err := temporaryFile.Chmod(mode); err != nil {
+		_ = temporaryFile.Close()
+		return err
+	}
+	if _, err := temporaryFile.Write(data); err != nil {
+		_ = temporaryFile.Close()
+		return err
+	}
+	if err := temporaryFile.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(temporaryPath, target); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 // occurrenceLines returns the 1-based line each non-overlapping occurrence of substr begins on.
