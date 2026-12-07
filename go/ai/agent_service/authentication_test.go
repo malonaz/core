@@ -259,6 +259,25 @@ func TestTools_CalledAsTheOwner(t *testing.T) {
 	require.Equal(t, 1, testSubjects.exchanges(owner))
 }
 
+// A call outliving its token, as an awaited operation's waits do, carries a token exchanged anew on its next request.
+func TestTools_ACallOutlivingTheOwnersTokenRenewsIt(t *testing.T) {
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.MaxConcurrentTurns = 0 })
+	owner := newTestUser(t)
+	agent := createTestAgentWithSpec(t, service, owner, &agentpb.AgentSpec{Instructions: "Be helpful.", Model: testModel})
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+	ownerCtx, err := toolbox.asOwner(context.Background())
+	require.NoError(t, err)
+
+	toolbox.ownerToken.accessToken, toolbox.ownerToken.expireTime = "lapsed", time.Now()
+	callMetadata, err := grpc.CallMetadata(ownerCtx)
+
+	require.NoError(t, err)
+	require.NotEqual(t, "lapsed", toolbox.ownerToken.accessToken)
+	require.Equal(t, map[string]string{"authorization": "Bearer " + toolbox.ownerToken.accessToken}, callMetadata)
+	require.Equal(t, 2, testSubjects.exchanges(owner))
+}
+
 func TestTools_FailWithoutTheOwnersToken(t *testing.T) {
 	healthServer, endpoint := newTestToolTarget(t)
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {

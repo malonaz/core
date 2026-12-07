@@ -25,8 +25,17 @@ type ownerToken struct {
 	expireTime  time.Time
 }
 
-// asOwner returns ctx making calls as the agent's owner, their token its one credential.
+// asOwner returns ctx making calls as the agent's owner, their token its one credential. Each request reads the token
+// anew, so a call outliving one (an awaited operation's waits) goes on with the next.
 func (b *toolbox) asOwner(ctx context.Context) (context.Context, error) {
+	if _, err := b.ownerAuthorization(ctx); err != nil {
+		return nil, err
+	}
+	return grpc.WithCallMetadata(withoutIdentity(ctx), b.ownerAuthorization), nil
+}
+
+// ownerAuthorization returns the metadata carrying the owner's token, exchanged again once it is about to lapse.
+func (b *toolbox) ownerAuthorization(ctx context.Context) (map[string]string, error) {
 	b.ownerToken.mutex.Lock()
 	defer b.ownerToken.mutex.Unlock()
 	if time.Until(b.ownerToken.expireTime) < ownerTokenRenewal {
@@ -46,6 +55,5 @@ func (b *toolbox) asOwner(ctx context.Context) (context.Context, error) {
 		b.ownerToken.accessToken = exchangeTokenResponse.GetAccessToken()
 		b.ownerToken.expireTime = exchangeTokenResponse.GetExpireTime().AsTime()
 	}
-	authorization := map[string]string{"authorization": "Bearer " + b.ownerToken.accessToken}
-	return grpc.WithCallMetadata(withoutIdentity(ctx), func(context.Context) (map[string]string, error) { return authorization, nil }), nil
+	return map[string]string{"authorization": "Bearer " + b.ownerToken.accessToken}, nil
 }
