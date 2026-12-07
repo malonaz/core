@@ -21,7 +21,8 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 - `organizations/{organization}/initiatives/{initiative}/issues/{issue}` with four children: `comments`, `links`,
   `transitions` and `assignments`. Users and agents are referenced, never parents: a resource with two
   parent patterns (org | user) could have no descendants in codegen.
-- **An Initiative is a deliverable** (not a team, and not onikisu's homeowner Project, hence the name), with a
+- **An Initiative is a long-lived area of work**, never one deliverable (deliverables are its issues, epics when split;
+  not a team, and not onikisu's homeowner Project, hence the name), with a
   required `owner`: a user, never an agent, updatable. Its id is its key, the issue id its number: TRACKER-42 is
   `…/initiatives/tracker/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63).
   Search's `id` field plus the Initiative ancestor make `tracker 42` find it. Moving an issue to another

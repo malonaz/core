@@ -20,9 +20,10 @@ export const file_malonaz_tracker_v1_initiative: GenFile = /*@__PURE__*/
   fileDesc("CiNtYWxvbmF6L3RyYWNrZXIvdjEvaW5pdGlhdGl2ZS5wcm90bxISbWFsb25hei50cmFja2VyLnYxIuIICgpJbml0aWF0aXZlEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxIMCgRldGFnGAQgASgJEtABCgZsYWJlbHMYBSADKAsyKi5tYWxvbmF6LnRyYWNrZXIudjEuSW5pdGlhdGl2ZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARLDAQoLYW5ub3RhdGlvbnMYBiADKAsyLy5tYWxvbmF6LnRyYWNrZXIudjEuSW5pdGlhdGl2ZS5Bbm5vdGF0aW9uc0VudHJ5Qn26SHKaAW8QQCJkcmIyYF4oW2EtekEtWjAtOV0oW2EtekEtWjAtOS4tXXswLDI1MX1bYS16QS1aMC05XSk/Lyk/W2EtekEtWjAtOV0oW2EtekEtWjAtOV8uLV17MCw2MX1bYS16QS1aMC05XSk/JCoFcgMYgCC66g8EEAEgARIZCgV0aXRsZRgHIAEoCUIKukgHcgUQARiAARIeCgtkZXNjcmlwdGlvbhgIIAEoCUIJukgGcgQYgIAEEkAKBW93bmVyGAkgASgJQjH6QQMKASq6SChyIzIhXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSskyAEBEkkKDWNvbW1lbnRfY291bnQYCiABKANCMuBBA7rqDysgAUInCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnQSBG5hbWUqAggCEkMKCmxpbmtfY291bnQYCyABKANCL+BBA7rqDyggAUIkChh0cmFja2VyLm1hbG9uYXouY29tL0xpbmsSBG5hbWUqAggCGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaMgoQQW5ub3RhdGlvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBOr0B6kFwCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmUSNW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vaW5pdGlhdGl2ZXMve2luaXRpYXRpdmV9Kgtpbml0aWF0aXZlczIKaW5pdGlhdGl2ZdKmBAkKB3RyYWNrZXKC9iwkZWM4MTg1MGYtMGQzMC00Y2JhLTg4NWMtYmY1ODI5MzA5MzJjmvMtEQoEEAEoAQoJCgV0aXRsZRABQo0BWitnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3Yx6kFdCiB0cmFja2VyLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbhIcb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufSoNb3JnYW5pemF0aW9uczIMb3JnYW5pemF0aW9uYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
 
 /**
- * An Initiative is a deliverable, owned by a person: the work towards it is
- * its issues, numbered under its key, and its discussion is its comments. The
- * initiative id is that key, chosen at creation and never changed, so
+ * An Initiative is a long-lived area of work owned by a person, never one
+ * deliverable: its deliverables are its issues, numbered under its key and
+ * split into sub-issues, and its discussion is its comments. The initiative id
+ * is that key, chosen at creation and never changed, so
  * `organizations/acme/initiatives/tracker` numbers its issues TRACKER-1,
  * TRACKER-2, ...
  *
@@ -114,9 +115,10 @@ export type Initiative = Message<"malonaz.tracker.v1.Initiative"> & {
 };
 
 /**
- * An Initiative is a deliverable, owned by a person: the work towards it is
- * its issues, numbered under its key, and its discussion is its comments. The
- * initiative id is that key, chosen at creation and never changed, so
+ * An Initiative is a long-lived area of work owned by a person, never one
+ * deliverable: its deliverables are its issues, numbered under its key and
+ * split into sub-issues, and its discussion is its comments. The initiative id
+ * is that key, chosen at creation and never changed, so
  * `organizations/acme/initiatives/tracker` numbers its issues TRACKER-1,
  * TRACKER-2, ...
  *

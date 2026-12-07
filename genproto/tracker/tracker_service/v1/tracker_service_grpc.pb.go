@@ -66,8 +66,8 @@ const (
 //
 // # Resource model
 //
-//   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
-//     person, keyed by its id, with its own comments and links.
+//   - [Initiative][malonaz.tracker.v1.Initiative]: a long-lived area of work
+//     owned by a person, keyed by its id, with its own comments and links.
 //     Format: organizations/{organization}/initiatives/{initiative}
 //   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
 //     along `parent_issue`; its state and assignee are its latest transition's
@@ -539,8 +539,8 @@ func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReq
 //
 // # Resource model
 //
-//   - [Initiative][malonaz.tracker.v1.Initiative]: a deliverable owned by a
-//     person, keyed by its id, with its own comments and links.
+//   - [Initiative][malonaz.tracker.v1.Initiative]: a long-lived area of work
+//     owned by a person, keyed by its id, with its own comments and links.
 //     Format: organizations/{organization}/initiatives/{initiative}
 //   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
 //     along `parent_issue`; its state and assignee are its latest transition's
