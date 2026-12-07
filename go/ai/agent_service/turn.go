@@ -289,6 +289,9 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		if err != nil {
 			return nil, err
 		}
+		if generatedMessage, err = r.normalizeGenuiToolCalls(ctx, generatedMessage); err != nil {
+			return nil, err
+		}
 		r.last = generatedMessage
 		r.setAssistantMessage(generatedMessage)
 		calls := toolCalls(generatedMessage)
@@ -935,6 +938,34 @@ func (r *turnRunner) stampOperation(ctx context.Context, toolCallID, operation s
 	}
 	r.assistantMessage = updatedMessage
 	r.publishMessage(updatedMessage)
+}
+
+// normalizeGenuiToolCalls rewrites the arguments of a generated message's genui calls as their components read them,
+// in its persisted message, and publishes it: clients render the calls from their arguments.
+func (r *turnRunner) normalizeGenuiToolCalls(ctx context.Context, message *aipb.Message) (*aipb.Message, error) {
+	normalizedMessage := proto.CloneOf(message)
+	var normalized bool
+	for _, toolCall := range toolCalls(normalizedMessage) {
+		if genuiComponent, ok := r.toolbox.toolNameToGenuiComponent[toolCall.GetName()]; ok && genuiComponent.normalizeArguments(toolCall) {
+			normalized = true
+		}
+	}
+	if !normalized {
+		return message, nil
+	}
+	if err := r.fence(ctx); err != nil {
+		return nil, err
+	}
+	updateMessageRequest := &aiservicepb.UpdateMessageRequest{
+		Message:    normalizedMessage,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"blocks"}},
+	}
+	updatedMessage, err := r.service.aiServiceClient.UpdateMessage(ctx, updateMessageRequest)
+	if err != nil {
+		return nil, status.FromError(err, "normalizing genui tool calls").Err()
+	}
+	r.publishMessage(updatedMessage)
+	return updatedMessage, nil
 }
 
 func (r *turnRunner) publishMessage(message *aipb.Message) {

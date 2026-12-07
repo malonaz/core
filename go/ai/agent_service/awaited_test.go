@@ -294,6 +294,62 @@ func TestAwaited_GenuiDisplayAndInput(t *testing.T) {
 	require.Equal(t, "not now", toolResults(service.aiService.messages(agent.Chat))["call-3"].GetError().GetMessage())
 }
 
+// Genui calls are persisted with their lists and messages decoded, as clients parse them; calls whose arguments do not
+// build their component are refused at call time, never rendered nor awaited.
+func TestAwaited_GenuiArgumentsNormalized(t *testing.T) {
+	type genuiCalls struct {
+		choiceArguments    map[string]any
+		awaitedToolCallIDs []string
+		malformedChoice    codes.Code
+		malformedList      codes.Code
+	}
+	service := newTestService(t)
+	agent := createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{
+		toolGrant("toolSets/genui/tools/KeyValueList"),
+		toolGrant("toolSets/genui/tools/Choice"),
+	}})
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(
+			newToolCall("call-1", "Generate_Choice", map[string]any{
+				"tool_call_title": "Ask which",
+				"question":        "Which?",
+				"options":         `[{"label":"A"},{"label":"B","description":"the second"}]`,
+			}),
+			newToolCall("call-2", "Generate_Choice", map[string]any{"tool_call_title": "Ask again", "question": "And?", "options": `[{"label":`}),
+			newToolCall("call-3", "Generate_KeyValueList", map[string]any{"tool_call_title": "Show the facts", "items": "none"}),
+		),
+	)
+	sendText(t, service, agent.Name, "go")
+
+	agent = waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
+	messages := service.aiService.messages(agent.Chat)
+	actual := genuiCalls{
+		malformedChoice: codes.Code(toolResults(messages)["call-2"].GetError().GetCode()),
+		malformedList:   codes.Code(toolResults(messages)["call-3"].GetError().GetCode()),
+	}
+	for _, message := range messages {
+		for _, toolCall := range toolCalls(message) {
+			if toolCall.GetId() == "call-1" {
+				actual.choiceArguments = toolCall.GetArguments().AsMap()
+			}
+		}
+	}
+	for _, awaitedToolCall := range agent.GetLatestTurn().GetAwaitedToolCalls() {
+		actual.awaitedToolCallIDs = append(actual.awaitedToolCallIDs, awaitedToolCall.GetToolCallId())
+	}
+	expected := genuiCalls{
+		choiceArguments: map[string]any{
+			"tool_call_title": "Ask which",
+			"question":        "Which?",
+			"options":         []any{map[string]any{"label": "A"}, map[string]any{"label": "B", "description": "the second"}},
+		},
+		awaitedToolCallIDs: []string{"call-1"},
+		malformedChoice:    codes.InvalidArgument,
+		malformedList:      codes.InvalidArgument,
+	}
+	require.Equal(t, expected, actual)
+}
+
 func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	healthServer := &fakeHealthServer{}
 	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
