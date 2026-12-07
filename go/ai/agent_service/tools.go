@@ -33,7 +33,7 @@ const toolCallTitleDescription = "A short user-facing title for this call, shown
 // runInBackgroundDescription documents the run_in_background argument of long-running method tools.
 const runInBackgroundDescription = "If true, return the operation as soon as it starts instead of waiting for it: its name, " +
 	"done and metadata. Check it with Operations_WaitOperation (a timeout of your choice) or Operations_GetOperation, stop " +
-	"it with Operations_CancelOperation. For calls that would hold your turn for minutes. The operation is returned whole: " +
+	"it with Operations_CancelOperation. To keep working while a long call runs. The operation is returned whole: " +
 	"response_read_mask is checked but prunes nothing."
 
 // toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.

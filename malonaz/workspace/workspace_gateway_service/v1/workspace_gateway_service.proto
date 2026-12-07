@@ -43,10 +43,10 @@ service WorkspaceGatewayService {
   // file rather than rerunning the command. On timeout, the command and every
   // process it started are killed. Run long commands, such as builds and test
   // suites, in the foreground with a `timeout_seconds` covering them: the call
-  // waits for them. One that would hold your turn for more than a few minutes
-  // runs with `run_in_background`, its output redirected to a file under the
-  // workspace, checked with Operations.WaitOperation and `tail` or `rg` on
-  // that file. Never background a command with `&` nor poll it with `sleep`.
+  // waits for them. To keep working while one runs, call it with
+  // `run_in_background` and its output redirected to a file under the
+  // workspace, then check it with Operations.WaitOperation and `tail` or `rg`
+  // on that file. Never background a command with `&` nor poll it with `sleep`.
   //
   // The operation is a scheduler job run by the workspace gateway, so it
   // outlives any caller: cancelling it kills the command. An attempt lost with
