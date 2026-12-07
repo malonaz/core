@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/diff/v1/revision.proto.
  */
 export const file_malonaz_diff_v1_revision: GenFile = /*@__PURE__*/
-  fileDesc("Ch5tYWxvbmF6L2RpZmYvdjEvcmV2aXNpb24ucHJvdG8SD21hbG9uYXouZGlmZi52MSLECwoIUmV2aXNpb24SEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEhMKBm51bWJlchgDIAEoBUID4EEDElQKBmF1dGhvchgEIAEoCUJE4EEF+kEDCgEqukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESHAoHbWVzc2FnZRgFIAEoCUIL4EEFukgFcgMYgCASHQoIYmFzZV9yZWYYBiABKAlCC+BBBbpIBXIDGIACEhwKCGJhc2Vfc2hhGAcgASgJQgrgQQW6SARyAhhAEh0KCGhlYWRfcmVmGAggASgJQgvgQQW6SAVyAxiAAhIcCghoZWFkX3NoYRgJIAEoCUIK4EEFukgEcgIYQBI4Cg1iYXNlX3JldmlzaW9uGAwgASgJQiHgQQP6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb24SSQoRaW5jcmVtZW50YWxfYmFzaXMYDSABKA4yIS5tYWxvbmF6LmRpZmYudjEuSW5jcmVtZW50YWxCYXNpc0IL4EEFukgFggECEAESFwoKZmlsZV9jb3VudBgOIAEoBUID4EEDEhYKCWFkZGl0aW9ucxgPIAEoBUID4EEDEhYKCWRlbGV0aW9ucxgQIAEoBUID4EEDEiMKFmluY3JlbWVudGFsX2ZpbGVfY291bnQYEiABKAVCA+BBAxIiChVpbmNyZW1lbnRhbF9hZGRpdGlvbnMYEyABKAVCA+BBAxIiChVpbmNyZW1lbnRhbF9kZWxldGlvbnMYFCABKAVCA+BBAxIzCgVmaWxlcxgWIAMoCzIZLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZUIJ4EEDuuoPAhABEj8KEWluY3JlbWVudGFsX2ZpbGVzGBcgAygLMhkubWFsb25hei5kaWZmLnYxLkRpZmZGaWxlQgngQQO66g8CEAESQgoLY2hlY2tfY291bnQYGSABKANCLeBBA7rqDyYgAUIiChZkaWZmLm1hbG9uYXouY29tL0NoZWNrEgRuYW1lKgIIAhJlChJwYXNzZWRfY2hlY2tfY291bnQYGiABKANCSeBBA7rqD0IgAUI+ChZkaWZmLm1hbG9uYXouY29tL0NoZWNrEgRuYW1lKh4IAhIac3RhdGUgPSBDSEVDS19TVEFURV9QQVNTRUQSZQoSZmFpbGVkX2NoZWNrX2NvdW50GBsgASgDQkngQQO66g9CIAFCPgoWZGlmZi5tYWxvbmF6LmNvbS9DaGVjaxIEbmFtZSoeCAISGnN0YXRlID0gQ0hFQ0tfU1RBVEVfRkFJTEVEEoUBChNydW5uaW5nX2NoZWNrX2NvdW50GBwgASgDQmjgQQO66g9hIAFCXQoWZGlmZi5tYWxvbmF6LmNvbS9DaGVjaxIEbmFtZSo9CAISOXN0YXRlID0gQ0hFQ0tfU1RBVEVfUVVFVUVEIE9SIHN0YXRlID0gQ0hFQ0tfU1RBVEVfUlVOTklORzqlAepBcAoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbhI+b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9kaWZmcy97ZGlmZn0vcmV2aXNpb25zL3tyZXZpc2lvbn0qCXJldmlzaW9uczIIcmV2aXNpb27SpgQGCgRkaWZmgvYsJGU3MGM2M2FjLWQ5ZmQtNGUxOS1hYjY5LWZlYzYzNzFmNjg2MEoECAoQC0oECAsQDEoECBEQEkoECBUQFkoECBgQGVIIdHJlZV9zaGFSEndvcmtpbmdfdHJlZV9kaXJ0eVIQcGF0Y2hfc2l6ZV9ieXRlc1IcaW5jcmVtZW50YWxfcGF0Y2hfc2l6ZV9ieXRlc1INb21pdHRlZF9wYXRocyKaAQoIRGlmZkZpbGUSDAoEcGF0aBgBIAEoCRIQCghvbGRfcGF0aBgCIAEoCRI4CgtjaGFuZ2VfdHlwZRgDIAEoDjIjLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZUNoYW5nZVR5cGUSEQoJYWRkaXRpb25zGAQgASgFEhEKCWRlbGV0aW9ucxgFIAEoBRIOCgZiaW5hcnkYBiABKAgqWAoJUGF0Y2hLaW5kEhoKFlBBVENIX0tJTkRfVU5TUEVDSUZJRUQQABITCg9QQVRDSF9LSU5EX0ZVTEwQARIaChZQQVRDSF9LSU5EX0lOQ1JFTUVOVEFMEAIqxQEKEEluY3JlbWVudGFsQmFzaXMSIQodSU5DUkVNRU5UQUxfQkFTSVNfVU5TUEVDSUZJRUQQABIbChdJTkNSRU1FTlRBTF9CQVNJU19DTEVBThABEiMKH0lOQ1JFTUVOVEFMX0JBU0lTX1JFQkFTRURfQ0xFQU4QAhIpCiVJTkNSRU1FTlRBTF9CQVNJU19SRUJBU0VEX0FQUFJPWElNQVRFEAMSIQodSU5DUkVNRU5UQUxfQkFTSVNfVU5BVkFJTEFCTEUQBCrGAQoSRGlmZkZpbGVDaGFuZ2VUeXBlEiUKIURJRkZfRklMRV9DSEFOR0VfVFlQRV9VTlNQRUNJRklFRBAAEh8KG0RJRkZfRklMRV9DSEFOR0VfVFlQRV9BRERFRBABEiIKHkRJRkZfRklMRV9DSEFOR0VfVFlQRV9NT0RJRklFRBACEiEKHURJRkZfRklMRV9DSEFOR0VfVFlQRV9ERUxFVEVEEAMSIQodRElGRl9GSUxFX0NIQU5HRV9UWVBFX1JFTkFNRUQQBEIqWihnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9kaWZmL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
+  fileDesc("Ch5tYWxvbmF6L2RpZmYvdjEvcmV2aXNpb24ucHJvdG8SD21hbG9uYXouZGlmZi52MSLJCgoIUmV2aXNpb24SEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEhMKBm51bWJlchgDIAEoBUID4EEDElQKBmF1dGhvchgEIAEoCUJE4EEF+kEDCgEqukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESHAoHbWVzc2FnZRgFIAEoCUIL4EEFukgFcgMYgCASHQoIYmFzZV9yZWYYBiABKAlCC+BBBbpIBXIDGIACEhwKCGJhc2Vfc2hhGAcgASgJQgrgQQW6SARyAhhAEh0KCGhlYWRfcmVmGAggASgJQgvgQQW6SAVyAxiAAhIcCghoZWFkX3NoYRgJIAEoCUIK4EEFukgEcgIYQBI4Cg1iYXNlX3JldmlzaW9uGAogASgJQiHgQQP6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb24SSQoRaW5jcmVtZW50YWxfYmFzaXMYCyABKA4yIS5tYWxvbmF6LmRpZmYudjEuSW5jcmVtZW50YWxCYXNpc0IL4EEFukgFggECEAESFwoKZmlsZV9jb3VudBgMIAEoBUID4EEDEhYKCWFkZGl0aW9ucxgNIAEoBUID4EEDEhYKCWRlbGV0aW9ucxgOIAEoBUID4EEDEiMKFmluY3JlbWVudGFsX2ZpbGVfY291bnQYDyABKAVCA+BBAxIiChVpbmNyZW1lbnRhbF9hZGRpdGlvbnMYECABKAVCA+BBAxIiChVpbmNyZW1lbnRhbF9kZWxldGlvbnMYESABKAVCA+BBAxIzCgVmaWxlcxgSIAMoCzIZLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZUIJ4EEDuuoPAhABEj8KEWluY3JlbWVudGFsX2ZpbGVzGBMgAygLMhkubWFsb25hei5kaWZmLnYxLkRpZmZGaWxlQgngQQO66g8CEAESQgoLY2hlY2tfY291bnQYFCABKANCLeBBA7rqDyYgAUIiChZkaWZmLm1hbG9uYXouY29tL0NoZWNrEgRuYW1lKgIIAhJlChJwYXNzZWRfY2hlY2tfY291bnQYFSABKANCSeBBA7rqD0IgAUI+ChZkaWZmLm1hbG9uYXouY29tL0NoZWNrEgRuYW1lKh4IAhIac3RhdGUgPSBDSEVDS19TVEFURV9QQVNTRUQSZQoSZmFpbGVkX2NoZWNrX2NvdW50GBYgASgDQkngQQO66g9CIAFCPgoWZGlmZi5tYWxvbmF6LmNvbS9DaGVjaxIEbmFtZSoeCAISGnN0YXRlID0gQ0hFQ0tfU1RBVEVfRkFJTEVEEoUBChNydW5uaW5nX2NoZWNrX2NvdW50GBcgASgDQmjgQQO66g9hIAFCXQoWZGlmZi5tYWxvbmF6LmNvbS9DaGVjaxIEbmFtZSo9CAISOXN0YXRlID0gQ0hFQ0tfU1RBVEVfUVVFVUVEIE9SIHN0YXRlID0gQ0hFQ0tfU1RBVEVfUlVOTklORzqlAepBcAoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbhI+b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9kaWZmcy97ZGlmZn0vcmV2aXNpb25zL3tyZXZpc2lvbn0qCXJldmlzaW9uczIIcmV2aXNpb27SpgQGCgRkaWZmgvYsJGU3MGM2M2FjLWQ5ZmQtNGUxOS1hYjY5LWZlYzYzNzFmNjg2MCKaAQoIRGlmZkZpbGUSDAoEcGF0aBgBIAEoCRIQCghvbGRfcGF0aBgCIAEoCRI4CgtjaGFuZ2VfdHlwZRgDIAEoDjIjLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZUNoYW5nZVR5cGUSEQoJYWRkaXRpb25zGAQgASgFEhEKCWRlbGV0aW9ucxgFIAEoBRIOCgZiaW5hcnkYBiABKAgqWAoJUGF0Y2hLaW5kEhoKFlBBVENIX0tJTkRfVU5TUEVDSUZJRUQQABITCg9QQVRDSF9LSU5EX0ZVTEwQARIaChZQQVRDSF9LSU5EX0lOQ1JFTUVOVEFMEAIqxQEKEEluY3JlbWVudGFsQmFzaXMSIQodSU5DUkVNRU5UQUxfQkFTSVNfVU5TUEVDSUZJRUQQABIbChdJTkNSRU1FTlRBTF9CQVNJU19DTEVBThABEiMKH0lOQ1JFTUVOVEFMX0JBU0lTX1JFQkFTRURfQ0xFQU4QAhIpCiVJTkNSRU1FTlRBTF9CQVNJU19SRUJBU0VEX0FQUFJPWElNQVRFEAMSIQodSU5DUkVNRU5UQUxfQkFTSVNfVU5BVkFJTEFCTEUQBCrGAQoSRGlmZkZpbGVDaGFuZ2VUeXBlEiUKIURJRkZfRklMRV9DSEFOR0VfVFlQRV9VTlNQRUNJRklFRBAAEh8KG0RJRkZfRklMRV9DSEFOR0VfVFlQRV9BRERFRBABEiIKHkRJRkZfRklMRV9DSEFOR0VfVFlQRV9NT0RJRklFRBACEiEKHURJRkZfRklMRV9DSEFOR0VfVFlQRV9ERUxFVEVEEAMSIQodRElGRl9GSUxFX0NIQU5HRV9UWVBFX1JFTkFNRUQQBEIqWihnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9kaWZmL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
 
 /**
  * A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
@@ -98,98 +98,98 @@ export type Revision = Message<"malonaz.diff.v1.Revision"> & {
    * The revision the incremental patch diffs from (normally number - 1; empty on revision 1).
    * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
    *
-   * @generated from field: string base_revision = 12;
+   * @generated from field: string base_revision = 10;
    */
   baseRevision: string;
 
   /**
    * How the incremental patch was produced.
    *
-   * @generated from field: malonaz.diff.v1.IncrementalBasis incremental_basis = 13;
+   * @generated from field: malonaz.diff.v1.IncrementalBasis incremental_basis = 11;
    */
   incrementalBasis: IncrementalBasis;
 
   /**
    * Number of changed files in the full patch (`base..head`).
    *
-   * @generated from field: int32 file_count = 14;
+   * @generated from field: int32 file_count = 12;
    */
   fileCount: number;
 
   /**
    * Number of added lines in the full patch (`base..head`).
    *
-   * @generated from field: int32 additions = 15;
+   * @generated from field: int32 additions = 13;
    */
   additions: number;
 
   /**
    * Number of deleted lines in the full patch (`base..head`).
    *
-   * @generated from field: int32 deletions = 16;
+   * @generated from field: int32 deletions = 14;
    */
   deletions: number;
 
   /**
    * Number of changed files in the incremental patch (`base_revision..head`).
    *
-   * @generated from field: int32 incremental_file_count = 18;
+   * @generated from field: int32 incremental_file_count = 15;
    */
   incrementalFileCount: number;
 
   /**
    * Number of added lines in the incremental patch (`base_revision..head`).
    *
-   * @generated from field: int32 incremental_additions = 19;
+   * @generated from field: int32 incremental_additions = 16;
    */
   incrementalAdditions: number;
 
   /**
    * Number of deleted lines in the incremental patch (`base_revision..head`).
    *
-   * @generated from field: int32 incremental_deletions = 20;
+   * @generated from field: int32 incremental_deletions = 17;
    */
   incrementalDeletions: number;
 
   /**
    * Per-file summaries parsed server-side from the full patch.
    *
-   * @generated from field: repeated malonaz.diff.v1.DiffFile files = 22;
+   * @generated from field: repeated malonaz.diff.v1.DiffFile files = 18;
    */
   files: DiffFile[];
 
   /**
    * Per-file summaries parsed server-side from the incremental patch.
    *
-   * @generated from field: repeated malonaz.diff.v1.DiffFile incremental_files = 23;
+   * @generated from field: repeated malonaz.diff.v1.DiffFile incremental_files = 19;
    */
   incrementalFiles: DiffFile[];
 
   /**
    * Total number of CI checks reported on this revision.
    *
-   * @generated from field: int64 check_count = 25;
+   * @generated from field: int64 check_count = 20;
    */
   checkCount: bigint;
 
   /**
    * Number of CI checks that passed on this revision.
    *
-   * @generated from field: int64 passed_check_count = 26;
+   * @generated from field: int64 passed_check_count = 21;
    */
   passedCheckCount: bigint;
 
   /**
    * Number of CI checks that failed on this revision.
    *
-   * @generated from field: int64 failed_check_count = 27;
+   * @generated from field: int64 failed_check_count = 22;
    */
   failedCheckCount: bigint;
 
   /**
    * Number of CI checks currently queued or running on this revision.
    *
-   * @generated from field: int64 running_check_count = 28;
+   * @generated from field: int64 running_check_count = 23;
    */
   runningCheckCount: bigint;
 };

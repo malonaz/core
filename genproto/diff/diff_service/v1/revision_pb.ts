@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/diff/diff_service/v1/revision.proto.
  */
 export const file_malonaz_diff_diff_service_v1_revision: GenFile = /*@__PURE__*/
-  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIpcCChNQdXNoUmV2aXNpb25SZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESNgoIcmV2aXNpb24YAiABKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb25CCeBBArpIA8gBARI1Cg1iYXNlX3JldmlzaW9uGAUgASgJQh76QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb24SHwoKcmVxdWVzdF9pZBgGIAEoCUILukgIcgOwAQHYAQESFQoNdmFsaWRhdGVfb25seRgHIAEoCEoECAMQBEoECAQQBVIFcGF0Y2hSEWluY3JlbWVudGFsX3BhdGNoIksKEkdldFJldmlzaW9uUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SAPIAQEiiAEKGEJhdGNoR2V0UmV2aXNpb25zUmVxdWVzdBIqCgZwYXJlbnQYASABKAlCGvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmEkAKBW5hbWVzGAIgAygJQjH6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SBCSAQ0IARDoBxgBIgRyAhABIkkKGUJhdGNoR2V0UmV2aXNpb25zUmVzcG9uc2USLAoJcmV2aXNpb25zGAEgAygLMhkubWFsb25hei5kaWZmLnYxLlJldmlzaW9uItUBChRMaXN0UmV2aXNpb25zUmVxdWVzdBIzCgZwYXJlbnQYASABKAlCI+BBAvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIdCglwYWdlX3NpemUYBCABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgFIAEoCTozgvMtAghkivMtIgoGbnVtYmVyCgtjcmVhdGVfdGltZRILbnVtYmVyIGRlc2OS8y0DCgEqIl4KFUxpc3RSZXZpc2lvbnNSZXNwb25zZRIsCglyZXZpc2lvbnMYASADKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIqsBChlGZXRjaFJldmlzaW9uUGF0Y2hSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIyCgRraW5kGAIgASgOMhoubWFsb25hei5kaWZmLnYxLlBhdGNoS2luZEIIukgFggECEAESIwoFcGF0aHMYAyADKAlCFLpIEZIBDhDIARgBIgdyBRABGIAEIlUKGkZldGNoUmV2aXNpb25QYXRjaFJlc3BvbnNlEg0KBXBhdGNoGAEgASgJEigKBWZpbGVzGAIgAygLMhkubWFsb25hei5kaWZmLnYxLkRpZmZGaWxlIrkBChhGZXRjaFJldmlzaW9uRmlsZVJlcXVlc3QSNQoEbmFtZRgBIAEoCUIn4EEC+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uukgDyAEBEh4KBHBhdGgYAiABKAlCEOBBArpICnIFEAEYgATIAQESRgoEc2lkZRgDIAEoDjIuLm1hbG9uYXouZGlmZi5kaWZmX3NlcnZpY2UudjEuUmV2aXNpb25GaWxlU2lkZUIIukgFggECEAEiPAoZRmV0Y2hSZXZpc2lvbkZpbGVSZXNwb25zZRIPCgdjb250ZW50GAEgASgMEg4KBmJpbmFyeRgCIAEoCCpwChBSZXZpc2lvbkZpbGVTaWRlEiIKHlJFVklTSU9OX0ZJTEVfU0lERV9VTlNQRUNJRklFRBAAEhsKF1JFVklTSU9OX0ZJTEVfU0lERV9CQVNFEAESGwoXUkVWSVNJT05fRklMRV9TSURFX0hFQUQQAkI3WjVnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9kaWZmL2RpZmZfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
+  fileDesc("CittYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL3JldmlzaW9uLnByb3RvEhxtYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxIvEBChNQdXNoUmV2aXNpb25SZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESNgoIcmV2aXNpb24YAiABKAsyGS5tYWxvbmF6LmRpZmYudjEuUmV2aXNpb25CCeBBArpIA8gBARI1Cg1iYXNlX3JldmlzaW9uGAMgASgJQh76QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb24SHwoKcmVxdWVzdF9pZBgEIAEoCUILukgIcgOwAQHYAQESFQoNdmFsaWRhdGVfb25seRgFIAEoCCJLChJHZXRSZXZpc2lvblJlcXVlc3QSNQoEbmFtZRgBIAEoCUIn4EEC+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uukgDyAEBIogBChhCYXRjaEdldFJldmlzaW9uc1JlcXVlc3QSKgoGcGFyZW50GAEgASgJQhr6QRcKFWRpZmYubWFsb25hei5jb20vRGlmZhJACgVuYW1lcxgCIAMoCUIx+kEbChlkaWZmLm1hbG9uYXouY29tL1JldmlzaW9uukgQkgENCAEQ6AcYASIEcgIQASJJChlCYXRjaEdldFJldmlzaW9uc1Jlc3BvbnNlEiwKCXJldmlzaW9ucxgBIAMoCzIZLm1hbG9uYXouZGlmZi52MS5SZXZpc2lvbiLVAQoUTGlzdFJldmlzaW9uc1JlcXVlc3QSMwoGcGFyZW50GAEgASgJQiPgQQL6QRcKFWRpZmYubWFsb25hei5jb20vRGlmZrpIA8gBARIOCgZmaWx0ZXIYAiABKAkSEAoIb3JkZXJfYnkYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAk6M4LzLQIIZIrzLSIKBm51bWJlcgoLY3JlYXRlX3RpbWUSC251bWJlciBkZXNjkvMtAwoBKiJeChVMaXN0UmV2aXNpb25zUmVzcG9uc2USLAoJcmV2aXNpb25zGAEgAygLMhkubWFsb25hei5kaWZmLnYxLlJldmlzaW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSKrAQoZRmV0Y2hSZXZpc2lvblBhdGNoUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGWRpZmYubWFsb25hei5jb20vUmV2aXNpb266SAPIAQESMgoEa2luZBgCIAEoDjIaLm1hbG9uYXouZGlmZi52MS5QYXRjaEtpbmRCCLpIBYIBAhABEiMKBXBhdGhzGAMgAygJQhS6SBGSAQ4QyAEYASIHcgUQARiABCJVChpGZXRjaFJldmlzaW9uUGF0Y2hSZXNwb25zZRINCgVwYXRjaBgBIAEoCRIoCgVmaWxlcxgCIAMoCzIZLm1hbG9uYXouZGlmZi52MS5EaWZmRmlsZSK5AQoYRmV0Y2hSZXZpc2lvbkZpbGVSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZZGlmZi5tYWxvbmF6LmNvbS9SZXZpc2lvbrpIA8gBARIeCgRwYXRoGAIgASgJQhDgQQK6SApyBRABGIAEyAEBEkYKBHNpZGUYAyABKA4yLi5tYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxLlJldmlzaW9uRmlsZVNpZGVCCLpIBYIBAhABIjwKGUZldGNoUmV2aXNpb25GaWxlUmVzcG9uc2USDwoHY29udGVudBgBIAEoDBIOCgZiaW5hcnkYAiABKAgqcAoQUmV2aXNpb25GaWxlU2lkZRIiCh5SRVZJU0lPTl9GSUxFX1NJREVfVU5TUEVDSUZJRUQQABIbChdSRVZJU0lPTl9GSUxFX1NJREVfQkFTRRABEhsKF1JFVklTSU9OX0ZJTEVfU0lERV9IRUFEEAJCN1o1Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vZGlmZi9kaWZmX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_revision]);
 
 /**
  * Request message for DiffService.PushRevision.
@@ -33,7 +33,7 @@ export type PushRevisionRequest = Message<"malonaz.diff.diff_service.v1.PushRevi
   parent: string;
 
   /**
-   * Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
+   * Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
    * Server assigns name, number, base_revision, file stats, and file summaries from git.
    *
    * @generated from field: malonaz.diff.v1.Revision revision = 2;
@@ -45,21 +45,21 @@ export type PushRevisionRequest = Message<"malonaz.diff.diff_service.v1.PushRevi
    * other than number - 1. Must belong to the same diff.
    * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
    *
-   * @generated from field: string base_revision = 5;
+   * @generated from field: string base_revision = 3;
    */
   baseRevision: string;
 
   /**
    * UUID for idempotent retry (AIP-155). Generated server-side if empty.
    *
-   * @generated from field: string request_id = 6;
+   * @generated from field: string request_id = 4;
    */
   requestId: string;
 
   /**
    * If set, validate the request and preview the response, but do not actually create the revision.
    *
-   * @generated from field: bool validate_only = 7;
+   * @generated from field: bool validate_only = 5;
    */
   validateOnly: boolean;
 };
@@ -79,7 +79,7 @@ export type PushRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.Pus
   parent: string;
 
   /**
-   * Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
+   * Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
    * Server assigns name, number, base_revision, file stats, and file summaries from git.
    *
    * @generated from field: malonaz.diff.v1.Revision revision = 2;
@@ -91,21 +91,21 @@ export type PushRevisionRequestValid = Message<"malonaz.diff.diff_service.v1.Pus
    * other than number - 1. Must belong to the same diff.
    * Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
    *
-   * @generated from field: string base_revision = 5;
+   * @generated from field: string base_revision = 3;
    */
   baseRevision: string;
 
   /**
    * UUID for idempotent retry (AIP-155). Generated server-side if empty.
    *
-   * @generated from field: string request_id = 6;
+   * @generated from field: string request_id = 4;
    */
   requestId: string;
 
   /**
    * If set, validate the request and preview the response, but do not actually create the revision.
    *
-   * @generated from field: bool validate_only = 7;
+   * @generated from field: bool validate_only = 5;
    */
   validateOnly: boolean;
 };

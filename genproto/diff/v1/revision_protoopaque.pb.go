@@ -201,20 +201,20 @@ type Revision struct {
 	xxx_hidden_BaseSha              string                 `protobuf:"bytes,7,opt,name=base_sha,json=baseSha,proto3"`
 	xxx_hidden_HeadRef              string                 `protobuf:"bytes,8,opt,name=head_ref,json=headRef,proto3"`
 	xxx_hidden_HeadSha              string                 `protobuf:"bytes,9,opt,name=head_sha,json=headSha,proto3"`
-	xxx_hidden_BaseRevision         string                 `protobuf:"bytes,12,opt,name=base_revision,json=baseRevision,proto3"`
-	xxx_hidden_IncrementalBasis     IncrementalBasis       `protobuf:"varint,13,opt,name=incremental_basis,json=incrementalBasis,proto3,enum=malonaz.diff.v1.IncrementalBasis"`
-	xxx_hidden_FileCount            int32                  `protobuf:"varint,14,opt,name=file_count,json=fileCount,proto3"`
-	xxx_hidden_Additions            int32                  `protobuf:"varint,15,opt,name=additions,proto3"`
-	xxx_hidden_Deletions            int32                  `protobuf:"varint,16,opt,name=deletions,proto3"`
-	xxx_hidden_IncrementalFileCount int32                  `protobuf:"varint,18,opt,name=incremental_file_count,json=incrementalFileCount,proto3"`
-	xxx_hidden_IncrementalAdditions int32                  `protobuf:"varint,19,opt,name=incremental_additions,json=incrementalAdditions,proto3"`
-	xxx_hidden_IncrementalDeletions int32                  `protobuf:"varint,20,opt,name=incremental_deletions,json=incrementalDeletions,proto3"`
-	xxx_hidden_Files                *[]*DiffFile           `protobuf:"bytes,22,rep,name=files,proto3"`
-	xxx_hidden_IncrementalFiles     *[]*DiffFile           `protobuf:"bytes,23,rep,name=incremental_files,json=incrementalFiles,proto3"`
-	xxx_hidden_CheckCount           int64                  `protobuf:"varint,25,opt,name=check_count,json=checkCount,proto3"`
-	xxx_hidden_PassedCheckCount     int64                  `protobuf:"varint,26,opt,name=passed_check_count,json=passedCheckCount,proto3"`
-	xxx_hidden_FailedCheckCount     int64                  `protobuf:"varint,27,opt,name=failed_check_count,json=failedCheckCount,proto3"`
-	xxx_hidden_RunningCheckCount    int64                  `protobuf:"varint,28,opt,name=running_check_count,json=runningCheckCount,proto3"`
+	xxx_hidden_BaseRevision         string                 `protobuf:"bytes,10,opt,name=base_revision,json=baseRevision,proto3"`
+	xxx_hidden_IncrementalBasis     IncrementalBasis       `protobuf:"varint,11,opt,name=incremental_basis,json=incrementalBasis,proto3,enum=malonaz.diff.v1.IncrementalBasis"`
+	xxx_hidden_FileCount            int32                  `protobuf:"varint,12,opt,name=file_count,json=fileCount,proto3"`
+	xxx_hidden_Additions            int32                  `protobuf:"varint,13,opt,name=additions,proto3"`
+	xxx_hidden_Deletions            int32                  `protobuf:"varint,14,opt,name=deletions,proto3"`
+	xxx_hidden_IncrementalFileCount int32                  `protobuf:"varint,15,opt,name=incremental_file_count,json=incrementalFileCount,proto3"`
+	xxx_hidden_IncrementalAdditions int32                  `protobuf:"varint,16,opt,name=incremental_additions,json=incrementalAdditions,proto3"`
+	xxx_hidden_IncrementalDeletions int32                  `protobuf:"varint,17,opt,name=incremental_deletions,json=incrementalDeletions,proto3"`
+	xxx_hidden_Files                *[]*DiffFile           `protobuf:"bytes,18,rep,name=files,proto3"`
+	xxx_hidden_IncrementalFiles     *[]*DiffFile           `protobuf:"bytes,19,rep,name=incremental_files,json=incrementalFiles,proto3"`
+	xxx_hidden_CheckCount           int64                  `protobuf:"varint,20,opt,name=check_count,json=checkCount,proto3"`
+	xxx_hidden_PassedCheckCount     int64                  `protobuf:"varint,21,opt,name=passed_check_count,json=passedCheckCount,proto3"`
+	xxx_hidden_FailedCheckCount     int64                  `protobuf:"varint,22,opt,name=failed_check_count,json=failedCheckCount,proto3"`
+	xxx_hidden_RunningCheckCount    int64                  `protobuf:"varint,23,opt,name=running_check_count,json=runningCheckCount,proto3"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -736,7 +736,7 @@ var File_malonaz_diff_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf2\r\n" +
+	"\x1emalonaz/diff/v1/revision.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf7\f\n" +
 	"\bRevision\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -751,30 +751,30 @@ const file_malonaz_diff_v1_revision_proto_rawDesc = "" +
 	"\bhead_ref\x18\b \x01(\tB\v\xe0A\x05\xbaH\x05r\x03\x18\x80\x02R\aheadRef\x12%\n" +
 	"\bhead_sha\x18\t \x01(\tB\n" +
 	"\xe0A\x05\xbaH\x04r\x02\x18@R\aheadSha\x12F\n" +
-	"\rbase_revision\x18\f \x01(\tB!\xe0A\x03\xfaA\x1b\n" +
+	"\rbase_revision\x18\n" +
+	" \x01(\tB!\xe0A\x03\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/RevisionR\fbaseRevision\x12[\n" +
-	"\x11incremental_basis\x18\r \x01(\x0e2!.malonaz.diff.v1.IncrementalBasisB\v\xe0A\x05\xbaH\x05\x82\x01\x02\x10\x01R\x10incrementalBasis\x12\"\n" +
+	"\x11incremental_basis\x18\v \x01(\x0e2!.malonaz.diff.v1.IncrementalBasisB\v\xe0A\x05\xbaH\x05\x82\x01\x02\x10\x01R\x10incrementalBasis\x12\"\n" +
 	"\n" +
-	"file_count\x18\x0e \x01(\x05B\x03\xe0A\x03R\tfileCount\x12!\n" +
-	"\tadditions\x18\x0f \x01(\x05B\x03\xe0A\x03R\tadditions\x12!\n" +
-	"\tdeletions\x18\x10 \x01(\x05B\x03\xe0A\x03R\tdeletions\x129\n" +
-	"\x16incremental_file_count\x18\x12 \x01(\x05B\x03\xe0A\x03R\x14incrementalFileCount\x128\n" +
-	"\x15incremental_additions\x18\x13 \x01(\x05B\x03\xe0A\x03R\x14incrementalAdditions\x128\n" +
-	"\x15incremental_deletions\x18\x14 \x01(\x05B\x03\xe0A\x03R\x14incrementalDeletions\x12:\n" +
-	"\x05files\x18\x16 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x05files\x12Q\n" +
-	"\x11incremental_files\x18\x17 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x10incrementalFiles\x12N\n" +
-	"\vcheck_count\x18\x19 \x01(\x03B-\xe0A\x03\xba\xea\x0f& \x01B\"\n" +
+	"file_count\x18\f \x01(\x05B\x03\xe0A\x03R\tfileCount\x12!\n" +
+	"\tadditions\x18\r \x01(\x05B\x03\xe0A\x03R\tadditions\x12!\n" +
+	"\tdeletions\x18\x0e \x01(\x05B\x03\xe0A\x03R\tdeletions\x129\n" +
+	"\x16incremental_file_count\x18\x0f \x01(\x05B\x03\xe0A\x03R\x14incrementalFileCount\x128\n" +
+	"\x15incremental_additions\x18\x10 \x01(\x05B\x03\xe0A\x03R\x14incrementalAdditions\x128\n" +
+	"\x15incremental_deletions\x18\x11 \x01(\x05B\x03\xe0A\x03R\x14incrementalDeletions\x12:\n" +
+	"\x05files\x18\x12 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x05files\x12Q\n" +
+	"\x11incremental_files\x18\x13 \x03(\v2\x19.malonaz.diff.v1.DiffFileB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x10incrementalFiles\x12N\n" +
+	"\vcheck_count\x18\x14 \x01(\x03B-\xe0A\x03\xba\xea\x0f& \x01B\"\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x02\b\x02R\n" +
 	"checkCount\x12w\n" +
-	"\x12passed_check_count\x18\x1a \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
+	"\x12passed_check_count\x18\x15 \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x1e\b\x02\x12\x1astate = CHECK_STATE_PASSEDR\x10passedCheckCount\x12w\n" +
-	"\x12failed_check_count\x18\x1b \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
+	"\x12failed_check_count\x18\x16 \x01(\x03BI\xe0A\x03\xba\xea\x0fB \x01B>\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*\x1e\b\x02\x12\x1astate = CHECK_STATE_FAILEDR\x10failedCheckCount\x12\x98\x01\n" +
-	"\x13running_check_count\x18\x1c \x01(\x03Bh\xe0A\x03\xba\xea\x0fa \x01B]\n" +
+	"\x13running_check_count\x18\x17 \x01(\x03Bh\xe0A\x03\xba\xea\x0fa \x01B]\n" +
 	"\x16diff.malonaz.com/Check\x12\x04name*=\b\x02\x129state = CHECK_STATE_QUEUED OR state = CHECK_STATE_RUNNINGR\x11runningCheckCount:\xa5\x01\xeaAp\n" +
 	"\x19diff.malonaz.com/Revision\x12>organizations/{organization}/diffs/{diff}/revisions/{revision}*\trevisions2\brevisionҦ\x04\x06\n" +
-	"\x04diff\x82\xf6,$e70c63ac-d9fd-4e19-ab69-fec6371f6860J\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\x11\x10\x12J\x04\b\x15\x10\x16J\x04\b\x18\x10\x19R\btree_shaR\x12working_tree_dirtyR\x10patch_size_bytesR\x1cincremental_patch_size_bytesR\romitted_paths\"\xd3\x01\n" +
+	"\x04diff\x82\xf6,$e70c63ac-d9fd-4e19-ab69-fec6371f6860\"\xd3\x01\n" +
 	"\bDiffFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x19\n" +
 	"\bold_path\x18\x02 \x01(\tR\aoldPath\x12D\n" +

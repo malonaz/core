@@ -12,9 +12,6 @@ option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
 
 // Request message for DiffService.PushRevision.
 message PushRevisionRequest {
-  reserved 3, 4;
-  reserved "patch", "incremental_patch";
-
   // The diff to push the next revision under.
   // Format: organizations/{organization}/diffs/{diff}
   string parent = 1 [
@@ -23,7 +20,7 @@ message PushRevisionRequest {
     (google.api.resource_reference).type = "diff.malonaz.com/Diff"
   ];
 
-  // Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
+  // Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
   // Server assigns name, number, base_revision, file stats, and file summaries from git.
   malonaz.diff.v1.Revision revision = 2 [
     (buf.validate.field).required = true,
@@ -33,16 +30,16 @@ message PushRevisionRequest {
   // Optional explicit base_revision when incremental stats should diff against a revision
   // other than number - 1. Must belong to the same diff.
   // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
-  string base_revision = 5 [(google.api.resource_reference).type = "diff.malonaz.com/Revision"];
+  string base_revision = 3 [(google.api.resource_reference).type = "diff.malonaz.com/Revision"];
 
   // UUID for idempotent retry (AIP-155). Generated server-side if empty.
-  string request_id = 6 [
+  string request_id = 4 [
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.uuid = true
   ];
 
   // If set, validate the request and preview the response, but do not actually create the revision.
-  bool validate_only = 7;
+  bool validate_only = 5;
 }
 
 // Request message for DiffService.GetRevision.

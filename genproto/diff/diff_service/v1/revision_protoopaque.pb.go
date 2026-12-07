@@ -79,9 +79,9 @@ type PushRevisionRequest struct {
 	state                   protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Parent       string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
 	xxx_hidden_Revision     *v1.Revision           `protobuf:"bytes,2,opt,name=revision,proto3"`
-	xxx_hidden_BaseRevision string                 `protobuf:"bytes,5,opt,name=base_revision,json=baseRevision,proto3"`
-	xxx_hidden_RequestId    string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3"`
-	xxx_hidden_ValidateOnly bool                   `protobuf:"varint,7,opt,name=validate_only,json=validateOnly,proto3"`
+	xxx_hidden_BaseRevision string                 `protobuf:"bytes,3,opt,name=base_revision,json=baseRevision,proto3"`
+	xxx_hidden_RequestId    string                 `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3"`
+	xxx_hidden_ValidateOnly bool                   `protobuf:"varint,5,opt,name=validate_only,json=validateOnly,proto3"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -183,7 +183,7 @@ type PushRevisionRequest_builder struct {
 	// The diff to push the next revision under.
 	// Format: organizations/{organization}/diffs/{diff}
 	Parent string
-	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
+	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis).
 	// Server assigns name, number, base_revision, file stats, and file summaries from git.
 	Revision *v1.Revision
 	// Optional explicit base_revision when incremental stats should diff against a revision
@@ -938,16 +938,16 @@ var File_malonaz_diff_diff_service_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\xd0\x02\n" +
+	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\xaa\x02\n" +
 	"\x13PushRevisionRequest\x12;\n" +
 	"\x06parent\x18\x01 \x01(\tB#\xe0A\x02\xfaA\x17\n" +
 	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x06parent\x12@\n" +
 	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12C\n" +
-	"\rbase_revision\x18\x05 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\rbase_revision\x18\x03 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/RevisionR\fbaseRevision\x12*\n" +
 	"\n" +
-	"request_id\x18\x06 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
-	"\rvalidate_only\x18\a \x01(\bR\fvalidateOnlyJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x05patchR\x11incremental_patch\"Q\n" +
+	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
+	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"Q\n" +
 	"\x12GetRevisionRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19diff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01R\x04name\"\x97\x01\n" +
