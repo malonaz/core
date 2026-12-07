@@ -43,7 +43,7 @@ func NewServer(client schedulerservicepb.SchedulerServiceClient, methods []strin
 // job returns the job backing the named operation, NOT_FOUND when there is
 // none or when the job belongs to another service's method.
 func (s *Server) job(ctx context.Context, operationName string) (*schedulerpb.Job, error) {
-	jobName, ok := jobNameOf(operationName)
+	jobName, ok := JobName(operationName)
 	if !ok {
 		return nil, status.Errorf(codes.InvalidArgument, "%q is not an operation name", operationName).Err()
 	}
@@ -116,7 +116,7 @@ func jobsFilter(filter string) (string, error) {
 
 var (
 	terminalStates = []schedulerpb.JobState{schedulerpb.JobState_JOB_STATE_SUCCEEDED, schedulerpb.JobState_JOB_STATE_FAILED, schedulerpb.JobState_JOB_STATE_CANCELLED}
-	liveStates     = []schedulerpb.JobState{schedulerpb.JobState_JOB_STATE_PENDING, schedulerpb.JobState_JOB_STATE_RUNNING}
+	liveStates     = []schedulerpb.JobState{schedulerpb.JobState_JOB_STATE_PENDING, schedulerpb.JobState_JOB_STATE_RUNNING, schedulerpb.JobState_JOB_STATE_WAITING}
 )
 
 // statesFilter returns the filter clause matching any of the states.

@@ -96,12 +96,12 @@ func (s *Store) ListQueueStats(ctx context.Context, queueIDs []string, now time.
 	return stats, nil
 }
 
-// QueueHasLiveJobs reports whether a PENDING or RUNNING job references the
+// QueueHasLiveJobs reports whether a PENDING, RUNNING or WAITING job references the
 // queue, which is what refuses its deletion.
 func (s *Store) QueueHasLiveJobs(ctx context.Context, queueName string) (bool, error) {
 	var exists bool
-	if err := s.client.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM scheduler.job WHERE queue = $1 AND state IN ($2, $3))",
-		queueName, int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING)).Scan(&exists); err != nil {
+	if err := s.client.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM scheduler.job WHERE queue = $1 AND state IN ($2, $3, $4))",
+		queueName, int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_RUNNING), int16(schedulerpb.JobState_JOB_STATE_WAITING)).Scan(&exists); err != nil {
 		return false, fmt.Errorf("checking queue jobs: %w", err)
 	}
 	return exists, nil

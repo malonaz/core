@@ -24,6 +24,7 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/scheduler/transition"
+	"github.com/malonaz/core/go/uuid"
 )
 
 // statePreconditionError refuses a transition from the job's current state.
@@ -68,8 +69,15 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),
 		ExpireTime:   job.GetExpireTime(),
+		DependsOn:    job.GetDependsOn(),
 		Schedule:     schedule,
 		State:        schedulerpb.JobState_JOB_STATE_PENDING,
+	}
+	if len(job.GetDependsOn()) > 0 {
+		if job.GetUniqueKey() != "" {
+			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with depends_on").Err()
+		}
+		return s.createJobWithDependencies(ctx, request)
 	}
 	uniqueKey := job.GetUniqueKey()
 	for attempt := 1; ; attempt++ {
@@ -91,6 +99,68 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 			return nil, err
 		}
 	}
+}
+
+// createJobWithDependencies inserts a job declaring depends_on, locking its
+// dependencies FOR SHARE so its initial state (WAITING or PENDING) never races
+// with a dependency reaching a terminal state.
+func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
+	depNames, err := parseBatchJobNames("", request.Job.GetDependsOn())
+	if err != nil {
+		return nil, err
+	}
+	if resourcename.ContainsWildcard(request.Parent) {
+		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
+	}
+	if request.RequestId == "" {
+		request.RequestId = uuid.MustNewV7().String()
+	}
+	jobID := request.JobId
+	if jobID == "" {
+		jobID = aip.NewSystemGeneratedBase32ResourceID()
+	}
+	jobRn, err := schedulerpb.NewJobRn(request.Parent, jobID)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q: %v", request.Parent, err).Err()
+	}
+	now := transition.Now()
+	request.Job.Name = jobRn.String()
+	request.Job.CreateTime = timestamppb.New(now)
+	request.Job.UpdateTime = request.Job.CreateTime
+	if request.ValidateOnly {
+		if request.Job.Etag, err = aip.ComputeETag(request.Job); err != nil {
+			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
+		}
+		return request.Job, nil
+	}
+	jobModel, err := model.JobFromPb(request.Job)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting job from pb to model: %v", err).Err()
+	}
+	inserted, err := s.schedulerPostgresStore.InsertJobWithDependencies(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unmetDependencies int) error {
+		return transition.Mutate(job, now, func(jobPb *schedulerpb.Job) error {
+			if unmetDependencies > 0 {
+				jobPb.State = schedulerpb.JobState_JOB_STATE_WAITING
+			} else {
+				jobPb.State = schedulerpb.JobState_JOB_STATE_PENDING
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, model.ErrJobNotExist):
+			return nil, status.Errorf(codes.NotFound, "dependency %v", err).Err()
+		case errors.Is(err, model.ErrJobAlreadyExists):
+			return nil, status.Errorf(codes.AlreadyExists, "job already exists").Err()
+		}
+		return nil, status.FromError(err, "inserting job with dependencies").Err()
+	}
+	created, err := inserted.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting job from model to pb: %v", err).Err()
+	}
+	return created, nil
 }
 
 // queueByRequestType returns the namespace's queue routing payloads of the type URL,
@@ -141,8 +211,8 @@ func (s *Service) UpdateJob(ctx context.Context, request *pb.UpdateJobRequest) (
 		if err != nil {
 			return nil, err
 		}
-		if job.GetState() != schedulerpb.JobState_JOB_STATE_PENDING {
-			return nil, status.Errorf(codes.FailedPrecondition, "%s can only be updated on a PENDING job, job is %s", strings.Join(pendingOnlyPaths, " and "), job.GetState()).Err()
+		if job.GetState() != schedulerpb.JobState_JOB_STATE_PENDING && job.GetState() != schedulerpb.JobState_JOB_STATE_WAITING {
+			return nil, status.Errorf(codes.FailedPrecondition, "%s can only be updated on a PENDING or WAITING job, job is %s", strings.Join(pendingOnlyPaths, " and "), job.GetState()).Err()
 		}
 		if slices.Contains(request.GetUpdateMask().GetPaths(), "schedule_time") && job.GetExpireTime() != nil && !request.GetJob().GetScheduleTime().AsTime().Before(job.GetExpireTime().AsTime()) {
 			return nil, status.Errorf(codes.InvalidArgument, "schedule_time must be before expire_time %s", job.GetExpireTime().AsTime().Format(time.RFC3339)).Err()

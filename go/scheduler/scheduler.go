@@ -78,6 +78,14 @@ func WithLabels(labels map[string]string) CreateJobOption {
 	}
 }
 
+// WithDependsOn makes the job wait until every named job has reached a terminal
+// state (SUCCEEDED, FAILED or CANCELLED) before becoming PENDING.
+func WithDependsOn(jobNames ...string) CreateJobOption {
+	return func(request *pb.CreateJobRequest) {
+		request.Job.DependsOn = append(request.Job.DependsOn, jobNames...)
+	}
+}
+
 // CreateJob delivers message to the method whose request type it is, as a job
 // under parent: the user or organization the work belongs to, "" for a system
 // job. The request carries a fresh request_id unless WithRequestID sets one,

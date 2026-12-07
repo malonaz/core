@@ -304,3 +304,115 @@ func (s *Store) ListJobStates(ctx context.Context, jobIDs []string) ([]*JobState
 	}
 	return states, nil
 }
+
+type jobWithDependencies struct {
+	RequestID         string `db:"request_id"`
+	UnmetDependencies int32  `db:"unmet_dependencies"`
+	model.Job
+}
+
+var (
+	jobWithDependenciesColumns = postgres.GetDBColumns(jobWithDependencies{})
+	jobsByNameForShare         = `SELECT job.job_id, job.state FROM scheduler.job
+JOIN unnest($1::text[], $2::text[], $3::text[]) AS dep(organization, usr, job)
+ON job.job_id = dep.job
+	AND job.organization_id IS NOT DISTINCT FROM NULLIF(dep.organization, '')
+	AND job.user_id IS NOT DISTINCT FROM NULLIF(dep.usr, '')
+ORDER BY job.job_id
+FOR SHARE OF job`
+)
+
+// InsertJobWithDependencies locks the dependency rows FOR SHARE in job_id order
+// (serializing with concurrent terminal transitions), counts non-terminal
+// dependencies, calls finalize to stamp the initial state and etag, and inserts
+// the job and its job_dependency edges in one transaction. Replays with the
+// same requestID return the existing job.
+func (s *Store) InsertJobWithDependencies(ctx context.Context, requestID string, job *model.Job, dependsOn JobNames, finalize func(job *model.Job, unmetDependencies int) error) (*model.Job, error) {
+	var inserted *model.Job
+	transactionFN := func(tx postgres.Tx) error {
+		inserted = nil
+		rows, err := tx.Query(ctx, jobsByNameForShare, dependsOn.OrganizationIDs, dependsOn.UserIDs, dependsOn.JobIDs)
+		if err != nil {
+			return fmt.Errorf("locking dependency jobs: %w", err)
+		}
+		deps, err := v5.CollectRows(rows, v5.RowToAddrOfStructByName[JobState])
+		if err != nil {
+			return fmt.Errorf("collecting dependency job states: %w", err)
+		}
+		if len(deps) != len(dependsOn.JobIDs) {
+			found := make(map[string]bool, len(deps))
+			for _, dep := range deps {
+				found[dep.JobID] = true
+			}
+			var missing []string
+			for _, jobID := range dependsOn.JobIDs {
+				if !found[jobID] {
+					missing = append(missing, jobID)
+				}
+			}
+			return fmt.Errorf("%w: %s", model.ErrJobNotExist, strings.Join(missing, ", "))
+		}
+
+		var unmetJobIDs []string
+		for _, dep := range deps {
+			switch schedulerpb.JobState(dep.State) {
+			case schedulerpb.JobState_JOB_STATE_SUCCEEDED, schedulerpb.JobState_JOB_STATE_FAILED, schedulerpb.JobState_JOB_STATE_CANCELLED:
+			default:
+				unmetJobIDs = append(unmetJobIDs, dep.JobID)
+			}
+		}
+
+		if err := finalize(job, len(unmetJobIDs)); err != nil {
+			return err
+		}
+
+		row := &jobWithDependencies{
+			RequestID:         requestID,
+			UnmetDependencies: int32(len(unmetJobIDs)),
+			Job:               *job,
+		}
+		query, params := postgres.BatchInsertQuery(jobInsertPostgresQuery, []*jobWithDependencies{row}, jobWithDependenciesColumns...)
+		query += jobInsertReturningClause
+		insertRows, err := tx.Query(ctx, query, params...)
+		if err != nil {
+			return err
+		}
+		upserted, err := v5.CollectRows(insertRows, v5.RowToAddrOfStructByNameLax[JobWithRequestID])
+		if err != nil {
+			return err
+		}
+		ordered, err := orderJobsByRequestID([]string{requestID}, upserted)
+		if err != nil {
+			return err
+		}
+		inserted = ordered[0]
+
+		if len(unmetJobIDs) > 0 && schedulerpb.JobState(inserted.State) == schedulerpb.JobState_JOB_STATE_WAITING {
+			if _, err := tx.Exec(ctx,
+				"INSERT INTO scheduler.job_dependency (depends_on_job_id, job_id) SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING",
+				unmetJobIDs, inserted.JobID,
+			); err != nil {
+				return fmt.Errorf("inserting job dependencies: %w", err)
+			}
+		}
+		return nil
+	}
+
+	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
+		if postgres.IsUniqueViolation(err) {
+			rows, lookupErr := s.client.Query(ctx, jobGetByRequestIDsQuery, []string{requestID})
+			if lookupErr != nil {
+				return nil, lookupErr
+			}
+			existing, lookupErr := v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[JobWithRequestID])
+			if lookupErr != nil {
+				return nil, lookupErr
+			}
+			if len(existing) == 1 {
+				return &existing[0].Job, nil
+			}
+		}
+		return nil, err
+	}
+	return inserted, nil
+}

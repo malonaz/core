@@ -33,8 +33,8 @@ option (google.api.resource_definition) = {
 //
 // The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
 // `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
-// `payload`, `labels`, `priority`, `unique_key`, `schedule_time` and
-// `expire_time`. The outcome mirrors a long-running operation: a terminal job
+// `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
+// and `depends_on`. The outcome mirrors a long-running operation: a terminal job
 // carries either a `response` or an `error`.
 //
 // A job belongs to the organization or user it runs on behalf of; system-wide
@@ -219,6 +219,23 @@ message Job {
     (malonaz.codegen.model.v1.field_opts).nullable = true,
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
+
+  // Jobs that must reach a terminal state (`SUCCEEDED`, `FAILED` or
+  // `CANCELLED`) before this job becomes `PENDING`. Immutable.
+  // Format: jobs/{job}
+  // Format: organizations/{organization}/jobs/{job}
+  // Format: organizations/{organization}/users/{user}/jobs/{job}
+  repeated string depends_on = 25 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "scheduler.malonaz.com/Job",
+    (buf.validate.field).repeated = {
+      max_items: 64
+      unique: true
+      items: {
+        string: {min_len: 1}
+      }
+    }
+  ];
 }
 
 // The execution history of a job, maintained by the scheduler.
@@ -278,4 +295,7 @@ enum JobState {
 
   // Cancelled by a client. Terminal.
   JOB_STATE_CANCELLED = 5;
+
+  // Waiting for every job in `depends_on` to reach a terminal state.
+  JOB_STATE_WAITING = 6;
 }
