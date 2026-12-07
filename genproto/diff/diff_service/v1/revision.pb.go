@@ -26,6 +26,54 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Which side of a revision to read a file from.
+type RevisionFileSide int32
+
+const (
+	// Used to detect an unset field. Defaults to REVISION_FILE_SIDE_HEAD.
+	RevisionFileSide_REVISION_FILE_SIDE_UNSPECIFIED RevisionFileSide = 0
+	// Read the file at the revision's `base_sha`.
+	RevisionFileSide_REVISION_FILE_SIDE_BASE RevisionFileSide = 1
+	// Read the file at the revision's `head_sha`.
+	RevisionFileSide_REVISION_FILE_SIDE_HEAD RevisionFileSide = 2
+)
+
+// Enum value maps for RevisionFileSide.
+var (
+	RevisionFileSide_name = map[int32]string{
+		0: "REVISION_FILE_SIDE_UNSPECIFIED",
+		1: "REVISION_FILE_SIDE_BASE",
+		2: "REVISION_FILE_SIDE_HEAD",
+	}
+	RevisionFileSide_value = map[string]int32{
+		"REVISION_FILE_SIDE_UNSPECIFIED": 0,
+		"REVISION_FILE_SIDE_BASE":        1,
+		"REVISION_FILE_SIDE_HEAD":        2,
+	}
+)
+
+func (x RevisionFileSide) Enum() *RevisionFileSide {
+	p := new(RevisionFileSide)
+	*p = x
+	return p
+}
+
+func (x RevisionFileSide) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RevisionFileSide) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_diff_diff_service_v1_revision_proto_enumTypes[0].Descriptor()
+}
+
+func (RevisionFileSide) Type() protoreflect.EnumType {
+	return &file_malonaz_diff_diff_service_v1_revision_proto_enumTypes[0]
+}
+
+func (x RevisionFileSide) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // Request message for DiffService.PushRevision.
 type PushRevisionRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -35,7 +83,8 @@ type PushRevisionRequest struct {
 	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
 	// Server assigns name, number, base_revision, file stats, and file summaries.
 	Revision *v1.Revision `protobuf:"bytes,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	// Full unified git diff (`base..head`). Required; at most 10 MiB.
+	// Full unified git diff (`base..head`). Optional when the service is backed by a git
+	// cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
 	Patch string `protobuf:"bytes,3,opt,name=patch,proto3" json:"patch,omitempty"`
 	// Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
 	// Rejected on revision 1.
@@ -175,7 +224,8 @@ type PushRevisionRequest_builder struct {
 	// Metadata for the revision (author, message, git refs/SHAs, incremental_basis, omitted_paths).
 	// Server assigns name, number, base_revision, file stats, and file summaries.
 	Revision *v1.Revision
-	// Full unified git diff (`base..head`). Required; at most 10 MiB.
+	// Full unified git diff (`base..head`). Optional when the service is backed by a git
+	// cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
 	Patch string
 	// Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
 	// Rejected on revision 1.
@@ -779,16 +829,190 @@ func (b0 FetchRevisionPatchResponse_builder) Build() *FetchRevisionPatchResponse
 	return m0
 }
 
+// Request message for DiffService.FetchRevisionFile.
+type FetchRevisionFileRequest struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The resource name of the revision whose file to retrieve.
+	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Repo-relative file path.
+	Path string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	// Which side of the revision to read. Defaults to REVISION_FILE_SIDE_HEAD.
+	Side          RevisionFileSide `protobuf:"varint,3,opt,name=side,proto3,enum=malonaz.diff.diff_service.v1.RevisionFileSide" json:"side,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FetchRevisionFileRequest) Reset() {
+	*x = FetchRevisionFileRequest{}
+	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FetchRevisionFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FetchRevisionFileRequest) ProtoMessage() {}
+
+func (x *FetchRevisionFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *FetchRevisionFileRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FetchRevisionFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FetchRevisionFileRequest) GetSide() RevisionFileSide {
+	if x != nil {
+		return x.Side
+	}
+	return RevisionFileSide_REVISION_FILE_SIDE_UNSPECIFIED
+}
+
+func (x *FetchRevisionFileRequest) SetName(v string) {
+	x.Name = v
+}
+
+func (x *FetchRevisionFileRequest) SetPath(v string) {
+	x.Path = v
+}
+
+func (x *FetchRevisionFileRequest) SetSide(v RevisionFileSide) {
+	x.Side = v
+}
+
+type FetchRevisionFileRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the revision whose file to retrieve.
+	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+	Name string
+	// Repo-relative file path.
+	Path string
+	// Which side of the revision to read. Defaults to REVISION_FILE_SIDE_HEAD.
+	Side RevisionFileSide
+}
+
+func (b0 FetchRevisionFileRequest_builder) Build() *FetchRevisionFileRequest {
+	m0 := &FetchRevisionFileRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Name = b.Name
+	x.Path = b.Path
+	x.Side = b.Side
+	return m0
+}
+
+// Response message for DiffService.FetchRevisionFile.
+type FetchRevisionFileResponse struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// Raw file bytes at the requested commit.
+	Content []byte `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	// True when the file contains NUL bytes in its leading 8 KiB.
+	Binary        bool `protobuf:"varint,2,opt,name=binary,proto3" json:"binary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FetchRevisionFileResponse) Reset() {
+	*x = FetchRevisionFileResponse{}
+	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FetchRevisionFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FetchRevisionFileResponse) ProtoMessage() {}
+
+func (x *FetchRevisionFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_diff_diff_service_v1_revision_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *FetchRevisionFileResponse) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *FetchRevisionFileResponse) GetBinary() bool {
+	if x != nil {
+		return x.Binary
+	}
+	return false
+}
+
+func (x *FetchRevisionFileResponse) SetContent(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.Content = v
+}
+
+func (x *FetchRevisionFileResponse) SetBinary(v bool) {
+	x.Binary = v
+}
+
+type FetchRevisionFileResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Raw file bytes at the requested commit.
+	Content []byte
+	// True when the file contains NUL bytes in its leading 8 KiB.
+	Binary bool
+}
+
+func (b0 FetchRevisionFileResponse_builder) Build() *FetchRevisionFileResponse {
+	m0 := &FetchRevisionFileResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Content = b.Content
+	x.Binary = b.Binary
+	return m0
+}
+
 var File_malonaz_diff_diff_service_v1_revision_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\n" +
-	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\x8a\x03\n" +
+	"+malonaz/diff/diff_service/v1/revision.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/diff/v1/revision.proto\"\x85\x03\n" +
 	"\x13PushRevisionRequest\x12;\n" +
 	"\x06parent\x18\x01 \x01(\tB#\xe0A\x02\xfaA\x17\n" +
 	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x06parent\x12@\n" +
-	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12%\n" +
-	"\x05patch\x18\x03 \x01(\tB\x0f\xe0A\x02\xbaH\tr\a\x10\x01(\x80\x80\x80\x05R\x05patch\x127\n" +
+	"\brevision\x18\x02 \x01(\v2\x19.malonaz.diff.v1.RevisionB\t\xe0A\x02\xbaH\x03\xc8\x01\x01R\brevision\x12 \n" +
+	"\x05patch\x18\x03 \x01(\tB\n" +
+	"\xbaH\ar\x05(\x80\x80\x80\x05R\x05patch\x127\n" +
 	"\x11incremental_patch\x18\x04 \x01(\tB\n" +
 	"\xbaH\ar\x05(\x80\x80\x80\x05R\x10incrementalPatch\x12C\n" +
 	"\rbase_revision\x18\x05 \x01(\tB\x1e\xfaA\x1b\n" +
@@ -828,33 +1052,51 @@ const file_malonaz_diff_diff_service_v1_revision_proto_rawDesc = "" +
 	"\x05paths\x18\x03 \x03(\tB\x14\xbaH\x11\x92\x01\x0e\x10\xc8\x01\x18\x01\"\ar\x05\x10\x01\x18\x80\x04R\x05paths\"c\n" +
 	"\x1aFetchRevisionPatchResponse\x12\x14\n" +
 	"\x05patch\x18\x01 \x01(\tR\x05patch\x12/\n" +
-	"\x05files\x18\x02 \x03(\v2\x19.malonaz.diff.v1.DiffFileR\x05filesB7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
+	"\x05files\x18\x02 \x03(\v2\x19.malonaz.diff.v1.DiffFileR\x05files\"\xcb\x01\n" +
+	"\x18FetchRevisionFileRequest\x12;\n" +
+	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19diff.malonaz.com/Revision\xbaH\x03\xc8\x01\x01R\x04name\x12$\n" +
+	"\x04path\x18\x02 \x01(\tB\x10\xe0A\x02\xbaH\n" +
+	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04R\x04path\x12L\n" +
+	"\x04side\x18\x03 \x01(\x0e2..malonaz.diff.diff_service.v1.RevisionFileSideB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04side\"M\n" +
+	"\x19FetchRevisionFileResponse\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\fR\acontent\x12\x16\n" +
+	"\x06binary\x18\x02 \x01(\bR\x06binary*p\n" +
+	"\x10RevisionFileSide\x12\"\n" +
+	"\x1eREVISION_FILE_SIDE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17REVISION_FILE_SIDE_BASE\x10\x01\x12\x1b\n" +
+	"\x17REVISION_FILE_SIDE_HEAD\x10\x02B7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
 
-var file_malonaz_diff_diff_service_v1_revision_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_malonaz_diff_diff_service_v1_revision_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_malonaz_diff_diff_service_v1_revision_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_malonaz_diff_diff_service_v1_revision_proto_goTypes = []any{
-	(*PushRevisionRequest)(nil),        // 0: malonaz.diff.diff_service.v1.PushRevisionRequest
-	(*GetRevisionRequest)(nil),         // 1: malonaz.diff.diff_service.v1.GetRevisionRequest
-	(*BatchGetRevisionsRequest)(nil),   // 2: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
-	(*BatchGetRevisionsResponse)(nil),  // 3: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
-	(*ListRevisionsRequest)(nil),       // 4: malonaz.diff.diff_service.v1.ListRevisionsRequest
-	(*ListRevisionsResponse)(nil),      // 5: malonaz.diff.diff_service.v1.ListRevisionsResponse
-	(*FetchRevisionPatchRequest)(nil),  // 6: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
-	(*FetchRevisionPatchResponse)(nil), // 7: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
-	(*v1.Revision)(nil),                // 8: malonaz.diff.v1.Revision
-	(v1.PatchKind)(0),                  // 9: malonaz.diff.v1.PatchKind
-	(*v1.DiffFile)(nil),                // 10: malonaz.diff.v1.DiffFile
+	(RevisionFileSide)(0),              // 0: malonaz.diff.diff_service.v1.RevisionFileSide
+	(*PushRevisionRequest)(nil),        // 1: malonaz.diff.diff_service.v1.PushRevisionRequest
+	(*GetRevisionRequest)(nil),         // 2: malonaz.diff.diff_service.v1.GetRevisionRequest
+	(*BatchGetRevisionsRequest)(nil),   // 3: malonaz.diff.diff_service.v1.BatchGetRevisionsRequest
+	(*BatchGetRevisionsResponse)(nil),  // 4: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse
+	(*ListRevisionsRequest)(nil),       // 5: malonaz.diff.diff_service.v1.ListRevisionsRequest
+	(*ListRevisionsResponse)(nil),      // 6: malonaz.diff.diff_service.v1.ListRevisionsResponse
+	(*FetchRevisionPatchRequest)(nil),  // 7: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest
+	(*FetchRevisionPatchResponse)(nil), // 8: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse
+	(*FetchRevisionFileRequest)(nil),   // 9: malonaz.diff.diff_service.v1.FetchRevisionFileRequest
+	(*FetchRevisionFileResponse)(nil),  // 10: malonaz.diff.diff_service.v1.FetchRevisionFileResponse
+	(*v1.Revision)(nil),                // 11: malonaz.diff.v1.Revision
+	(v1.PatchKind)(0),                  // 12: malonaz.diff.v1.PatchKind
+	(*v1.DiffFile)(nil),                // 13: malonaz.diff.v1.DiffFile
 }
 var file_malonaz_diff_diff_service_v1_revision_proto_depIdxs = []int32{
-	8,  // 0: malonaz.diff.diff_service.v1.PushRevisionRequest.revision:type_name -> malonaz.diff.v1.Revision
-	8,  // 1: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
-	8,  // 2: malonaz.diff.diff_service.v1.ListRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
-	9,  // 3: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest.kind:type_name -> malonaz.diff.v1.PatchKind
-	10, // 4: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse.files:type_name -> malonaz.diff.v1.DiffFile
-	5,  // [5:5] is the sub-list for method output_type
-	5,  // [5:5] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	11, // 0: malonaz.diff.diff_service.v1.PushRevisionRequest.revision:type_name -> malonaz.diff.v1.Revision
+	11, // 1: malonaz.diff.diff_service.v1.BatchGetRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
+	11, // 2: malonaz.diff.diff_service.v1.ListRevisionsResponse.revisions:type_name -> malonaz.diff.v1.Revision
+	12, // 3: malonaz.diff.diff_service.v1.FetchRevisionPatchRequest.kind:type_name -> malonaz.diff.v1.PatchKind
+	13, // 4: malonaz.diff.diff_service.v1.FetchRevisionPatchResponse.files:type_name -> malonaz.diff.v1.DiffFile
+	0,  // 5: malonaz.diff.diff_service.v1.FetchRevisionFileRequest.side:type_name -> malonaz.diff.diff_service.v1.RevisionFileSide
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_diff_diff_service_v1_revision_proto_init() }
@@ -867,13 +1109,14 @@ func file_malonaz_diff_diff_service_v1_revision_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_diff_diff_service_v1_revision_proto_rawDesc), len(file_malonaz_diff_diff_service_v1_revision_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   8,
+			NumEnums:      1,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_malonaz_diff_diff_service_v1_revision_proto_goTypes,
 		DependencyIndexes: file_malonaz_diff_diff_service_v1_revision_proto_depIdxs,
+		EnumInfos:         file_malonaz_diff_diff_service_v1_revision_proto_enumTypes,
 		MessageInfos:      file_malonaz_diff_diff_service_v1_revision_proto_msgTypes,
 	}.Build()
 	File_malonaz_diff_diff_service_v1_revision_proto = out.File

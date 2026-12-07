@@ -27,14 +27,9 @@ message PushRevisionRequest {
     (google.api.field_behavior) = REQUIRED
   ];
 
-  // Full unified git diff (`base..head`). Required; at most 10 MiB.
-  string patch = 3 [
-    (google.api.field_behavior) = REQUIRED,
-    (buf.validate.field).string = {
-      min_len: 1
-      max_bytes: 10485760
-    }
-  ];
+  // Full unified git diff (`base..head`). Optional when the service is backed by a git
+  // cache and `revision.base_sha` + `revision.head_sha` are set; at most 10 MiB when provided.
+  string patch = 3 [(buf.validate.field).string.max_bytes = 10485760];
 
   // Optional incremental unified diff (`base_revision..head`). At most 10 MiB.
   // Rejected on revision 1.
@@ -174,4 +169,49 @@ message FetchRevisionPatchResponse {
 
   // File summaries matching the returned patch.
   repeated malonaz.diff.v1.DiffFile files = 2;
+}
+
+// Which side of a revision to read a file from.
+enum RevisionFileSide {
+  // Used to detect an unset field. Defaults to REVISION_FILE_SIDE_HEAD.
+  REVISION_FILE_SIDE_UNSPECIFIED = 0;
+
+  // Read the file at the revision's `base_sha`.
+  REVISION_FILE_SIDE_BASE = 1;
+
+  // Read the file at the revision's `head_sha`.
+  REVISION_FILE_SIDE_HEAD = 2;
+}
+
+// Request message for DiffService.FetchRevisionFile.
+message FetchRevisionFileRequest {
+  // The resource name of the revision whose file to retrieve.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision"
+  ];
+
+  // Repo-relative file path.
+  string path = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 512
+    }
+  ];
+
+  // Which side of the revision to read. Defaults to REVISION_FILE_SIDE_HEAD.
+  RevisionFileSide side = 3 [(buf.validate.field).enum.defined_only = true];
+}
+
+// Response message for DiffService.FetchRevisionFile.
+message FetchRevisionFileResponse {
+  // Raw file bytes at the requested commit.
+  bytes content = 1;
+
+  // True when the file contains NUL bytes in its leading 8 KiB.
+  bool binary = 2;
 }
