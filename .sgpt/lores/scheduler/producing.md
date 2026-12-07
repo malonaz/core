@@ -1,7 +1,7 @@
 ---
 title: Producing scheduler jobs
 description: >-
-  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in), and policy overrides (an operator's expiring whole replacement of the declared policy, concurrency-only for now).
+  How a producer enqueues work on the scheduler — scheduler.CreateJob(ctx, client, parent, message, options…), the parent the caller names, request_id (idempotent create, v7 by default) versus unique_key (coalescing; its two slots, not-started and started, held across retries), schedule/expire/priority/labels, what the payload type decides, retries, and retention (a per-method oneof over the scheduler default: a duration or forever, never filled in), policy overrides (an operator's expiring whole replacement of the declared policy, concurrency-only for now), and pools (dispatchers of the same methods sharing a database).
 labels:
     lang: go
     repo: core
@@ -156,6 +156,20 @@ fails), and its startup warning about undeclared queues skips the others'. So
 dispatchers reaching different endpoints (one binary's sockets, another cluster's
 services) share a database: each converges and runs its own endpoints' queues.
 A queue's endpoint is the exact string the dispatcher was given.
+
+Dispatchers of the **same** methods on the same endpoint string (two clusters of
+one binary) need **pools**: `--scheduler-dispatcher.pool` and
+`--scheduler-service.pool` (both default `''`, the default pool). A method gets
+one queue per pool (`UNIQUE (pool, service, method)`, `(pool, request_type)`);
+a dispatcher converges and claims only its pool's queues; a scheduler service
+routes the jobs and schedules it creates within its pool, stamping `pool` on
+them (filter `ListQueues`/`ListJobs`/`ListSchedules` on it). A schedule's ticks
+and `RunSchedule` go to the schedule's pool, whichever instance runs them. Give
+a cluster's dispatcher and service the same pool. Reads (`GetJob`, `WaitJob`,
+Operations) and upkeep (reap, sweep, roll-up, tick) span every pool, so the
+pools must agree on `lease-duration`, `retention` and the default backoff. The
+default pool's queue create request ids predate pools; a pool's derive from
+`pool + method path`.
 
 ## On the processor side
 
