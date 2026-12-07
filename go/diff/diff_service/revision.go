@@ -81,10 +81,7 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 
 		baseRevision := request.GetBaseRevision()
 		incrementalBasis := input.GetIncrementalBasis()
-		var (
-			incParsed *parsedPatch
-			incSize   int64
-		)
+		var incParsed *parsedPatch
 
 		if number > 1 {
 			prevRow := explicitBaseRow
@@ -108,7 +105,6 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 				if err != nil {
 					return nil, status.Errorf(codes.Internal, "parsing incremental git diff: %v", err).Err()
 				}
-				incSize = int64(len(incPatch))
 				if incrementalBasis == diffpb.IncrementalBasis_INCREMENTAL_BASIS_UNSPECIFIED {
 					if prevRow.BaseSha == input.GetBaseSha() {
 						incrementalBasis = diffpb.IncrementalBasis_INCREMENTAL_BASIS_CLEAN
@@ -129,22 +125,17 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 			BaseSha:          input.GetBaseSha(),
 			HeadRef:          input.GetHeadRef(),
 			HeadSha:          input.GetHeadSha(),
-			TreeSha:          input.GetTreeSha(),
-			WorkingTreeDirty: input.GetWorkingTreeDirty(),
 			BaseRevision:     baseRevision,
 			IncrementalBasis: incrementalBasis,
 			FileCount:        int32(len(fullParsed.files)),
 			Additions:        fullParsed.additions,
 			Deletions:        fullParsed.deletions,
-			PatchSizeBytes:   int64(len(fullPatch)),
 			Files:            fullParsed.files,
-			OmittedPaths:     input.GetOmittedPaths(),
 		}
 		if incParsed != nil {
 			revision.IncrementalFileCount = int32(len(incParsed.files))
 			revision.IncrementalAdditions = incParsed.additions
 			revision.IncrementalDeletions = incParsed.deletions
-			revision.IncrementalPatchSizeBytes = incSize
 			revision.IncrementalFiles = incParsed.files
 		}
 		return revision, nil

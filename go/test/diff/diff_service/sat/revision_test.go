@@ -141,7 +141,7 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 
 	wildcardListResponse, err := diffServiceClient.ListRevisions(ctx, &diffservicepb.ListRevisionsRequest{
 		Parent: organization + "/diffs/-",
-		Filter: `head_sha = "` + sampleRev2SHA + `" AND NOT working_tree_dirty`,
+		Filter: `head_sha = "` + sampleRev2SHA + `"`,
 	})
 	require.NoError(t, err)
 	require.Len(t, wildcardListResponse.GetRevisions(), 1)

@@ -19,36 +19,31 @@ var ErrRevisionNotDeleted = errors.New("revision is not deleted")
 var ErrRevisionHasChildren = errors.New("revision has child resources")
 
 type Revision struct {
-	OrganizationID            string    `db:"organization_id" schema:"diff" table:"revision"`
-	DiffID                    string    `db:"diff_id" schema:"diff" table:"revision"`
-	RevisionID                string    `db:"revision_id" schema:"diff" table:"revision"`
-	CreateTime                time.Time `db:"create_time" schema:"diff" table:"revision"`
-	Number                    int32     `db:"number" schema:"diff" table:"revision"`
-	Author                    string    `db:"author" schema:"diff" table:"revision"`
-	Message                   string    `db:"message" schema:"diff" table:"revision"`
-	BaseRef                   string    `db:"base_ref" schema:"diff" table:"revision"`
-	BaseSha                   string    `db:"base_sha" schema:"diff" table:"revision"`
-	HeadRef                   string    `db:"head_ref" schema:"diff" table:"revision"`
-	HeadSha                   string    `db:"head_sha" schema:"diff" table:"revision"`
-	TreeSha                   string    `db:"tree_sha" schema:"diff" table:"revision"`
-	WorkingTreeDirty          bool      `db:"working_tree_dirty" schema:"diff" table:"revision"`
-	BaseRevision              string    `db:"base_revision" schema:"diff" table:"revision"`
-	IncrementalBasis          int16     `db:"incremental_basis" schema:"diff" table:"revision"`
-	FileCount                 int32     `db:"file_count" schema:"diff" table:"revision"`
-	Additions                 int32     `db:"additions" schema:"diff" table:"revision"`
-	Deletions                 int32     `db:"deletions" schema:"diff" table:"revision"`
-	PatchSizeBytes            int64     `db:"patch_size_bytes" schema:"diff" table:"revision"`
-	IncrementalFileCount      int32     `db:"incremental_file_count" schema:"diff" table:"revision"`
-	IncrementalAdditions      int32     `db:"incremental_additions" schema:"diff" table:"revision"`
-	IncrementalDeletions      int32     `db:"incremental_deletions" schema:"diff" table:"revision"`
-	IncrementalPatchSizeBytes int64     `db:"incremental_patch_size_bytes" schema:"diff" table:"revision"`
-	Files                     []byte    `db:"files" schema:"diff" table:"revision"`
-	IncrementalFiles          []byte    `db:"incremental_files" schema:"diff" table:"revision"`
-	OmittedPaths              []string  `db:"omitted_paths" schema:"diff" table:"revision"`
-	CheckCount                *int64    `db:"check_count" external:"true" join_schema:"diff" join_table:"check_count" join_column:"value"`
-	PassedCheckCount          *int64    `db:"passed_check_count" external:"true" join_schema:"diff" join_table:"passed_check_count" join_column:"value"`
-	FailedCheckCount          *int64    `db:"failed_check_count" external:"true" join_schema:"diff" join_table:"failed_check_count" join_column:"value"`
-	RunningCheckCount         *int64    `db:"running_check_count" external:"true" join_schema:"diff" join_table:"running_check_count" join_column:"value"`
+	OrganizationID       string    `db:"organization_id" schema:"diff" table:"revision"`
+	DiffID               string    `db:"diff_id" schema:"diff" table:"revision"`
+	RevisionID           string    `db:"revision_id" schema:"diff" table:"revision"`
+	CreateTime           time.Time `db:"create_time" schema:"diff" table:"revision"`
+	Number               int32     `db:"number" schema:"diff" table:"revision"`
+	Author               string    `db:"author" schema:"diff" table:"revision"`
+	Message              string    `db:"message" schema:"diff" table:"revision"`
+	BaseRef              string    `db:"base_ref" schema:"diff" table:"revision"`
+	BaseSha              string    `db:"base_sha" schema:"diff" table:"revision"`
+	HeadRef              string    `db:"head_ref" schema:"diff" table:"revision"`
+	HeadSha              string    `db:"head_sha" schema:"diff" table:"revision"`
+	BaseRevision         string    `db:"base_revision" schema:"diff" table:"revision"`
+	IncrementalBasis     int16     `db:"incremental_basis" schema:"diff" table:"revision"`
+	FileCount            int32     `db:"file_count" schema:"diff" table:"revision"`
+	Additions            int32     `db:"additions" schema:"diff" table:"revision"`
+	Deletions            int32     `db:"deletions" schema:"diff" table:"revision"`
+	IncrementalFileCount int32     `db:"incremental_file_count" schema:"diff" table:"revision"`
+	IncrementalAdditions int32     `db:"incremental_additions" schema:"diff" table:"revision"`
+	IncrementalDeletions int32     `db:"incremental_deletions" schema:"diff" table:"revision"`
+	Files                []byte    `db:"files" schema:"diff" table:"revision"`
+	IncrementalFiles     []byte    `db:"incremental_files" schema:"diff" table:"revision"`
+	CheckCount           *int64    `db:"check_count" external:"true" join_schema:"diff" join_table:"check_count" join_column:"value"`
+	PassedCheckCount     *int64    `db:"passed_check_count" external:"true" join_schema:"diff" join_table:"passed_check_count" join_column:"value"`
+	FailedCheckCount     *int64    `db:"failed_check_count" external:"true" join_schema:"diff" join_table:"failed_check_count" join_column:"value"`
+	RunningCheckCount    *int64    `db:"running_check_count" external:"true" join_schema:"diff" join_table:"running_check_count" join_column:"value"`
 }
 
 func RevisionFromPb(m *v1.Revision) (*Revision, error) {
@@ -72,10 +67,6 @@ func RevisionFromPb(m *v1.Revision) (*Revision, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshaling IncrementalFiles: %w", err)
 	}
-	OmittedPaths := m.OmittedPaths
-	if OmittedPaths == nil {
-		OmittedPaths = []string{}
-	}
 	var CheckCount *int64
 	if m.CheckCount != 0 {
 		CheckCount = &m.CheckCount
@@ -93,36 +84,31 @@ func RevisionFromPb(m *v1.Revision) (*Revision, error) {
 		RunningCheckCount = &m.RunningCheckCount
 	}
 	return &Revision{
-		OrganizationID:            OrganizationID,
-		DiffID:                    DiffID,
-		RevisionID:                RevisionID,
-		CreateTime:                m.CreateTime.AsTime(),
-		Number:                    m.Number,
-		Author:                    m.Author,
-		Message:                   m.Message,
-		BaseRef:                   m.BaseRef,
-		BaseSha:                   m.BaseSha,
-		HeadRef:                   m.HeadRef,
-		HeadSha:                   m.HeadSha,
-		TreeSha:                   m.TreeSha,
-		WorkingTreeDirty:          m.WorkingTreeDirty,
-		BaseRevision:              m.BaseRevision,
-		IncrementalBasis:          int16(m.IncrementalBasis),
-		FileCount:                 m.FileCount,
-		Additions:                 m.Additions,
-		Deletions:                 m.Deletions,
-		PatchSizeBytes:            m.PatchSizeBytes,
-		IncrementalFileCount:      m.IncrementalFileCount,
-		IncrementalAdditions:      m.IncrementalAdditions,
-		IncrementalDeletions:      m.IncrementalDeletions,
-		IncrementalPatchSizeBytes: m.IncrementalPatchSizeBytes,
-		Files:                     FilesBytes,
-		IncrementalFiles:          IncrementalFilesBytes,
-		OmittedPaths:              OmittedPaths,
-		CheckCount:                CheckCount,
-		PassedCheckCount:          PassedCheckCount,
-		FailedCheckCount:          FailedCheckCount,
-		RunningCheckCount:         RunningCheckCount,
+		OrganizationID:       OrganizationID,
+		DiffID:               DiffID,
+		RevisionID:           RevisionID,
+		CreateTime:           m.CreateTime.AsTime(),
+		Number:               m.Number,
+		Author:               m.Author,
+		Message:              m.Message,
+		BaseRef:              m.BaseRef,
+		BaseSha:              m.BaseSha,
+		HeadRef:              m.HeadRef,
+		HeadSha:              m.HeadSha,
+		BaseRevision:         m.BaseRevision,
+		IncrementalBasis:     int16(m.IncrementalBasis),
+		FileCount:            m.FileCount,
+		Additions:            m.Additions,
+		Deletions:            m.Deletions,
+		IncrementalFileCount: m.IncrementalFileCount,
+		IncrementalAdditions: m.IncrementalAdditions,
+		IncrementalDeletions: m.IncrementalDeletions,
+		Files:                FilesBytes,
+		IncrementalFiles:     IncrementalFilesBytes,
+		CheckCount:           CheckCount,
+		PassedCheckCount:     PassedCheckCount,
+		FailedCheckCount:     FailedCheckCount,
+		RunningCheckCount:    RunningCheckCount,
 	}, nil
 }
 
@@ -161,34 +147,29 @@ func (m *Revision) ToPb() (*v1.Revision, error) {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Revision{
-		Name:                      name,
-		CreateTime:                CreateTime,
-		Number:                    m.Number,
-		Author:                    m.Author,
-		Message:                   m.Message,
-		BaseRef:                   m.BaseRef,
-		BaseSha:                   m.BaseSha,
-		HeadRef:                   m.HeadRef,
-		HeadSha:                   m.HeadSha,
-		TreeSha:                   m.TreeSha,
-		WorkingTreeDirty:          m.WorkingTreeDirty,
-		BaseRevision:              m.BaseRevision,
-		IncrementalBasis:          v1.IncrementalBasis(m.IncrementalBasis),
-		FileCount:                 m.FileCount,
-		Additions:                 m.Additions,
-		Deletions:                 m.Deletions,
-		PatchSizeBytes:            m.PatchSizeBytes,
-		IncrementalFileCount:      m.IncrementalFileCount,
-		IncrementalAdditions:      m.IncrementalAdditions,
-		IncrementalDeletions:      m.IncrementalDeletions,
-		IncrementalPatchSizeBytes: m.IncrementalPatchSizeBytes,
-		Files:                     Files,
-		IncrementalFiles:          IncrementalFiles,
-		OmittedPaths:              m.OmittedPaths,
-		CheckCount:                CheckCount,
-		PassedCheckCount:          PassedCheckCount,
-		FailedCheckCount:          FailedCheckCount,
-		RunningCheckCount:         RunningCheckCount,
+		Name:                 name,
+		CreateTime:           CreateTime,
+		Number:               m.Number,
+		Author:               m.Author,
+		Message:              m.Message,
+		BaseRef:              m.BaseRef,
+		BaseSha:              m.BaseSha,
+		HeadRef:              m.HeadRef,
+		HeadSha:              m.HeadSha,
+		BaseRevision:         m.BaseRevision,
+		IncrementalBasis:     v1.IncrementalBasis(m.IncrementalBasis),
+		FileCount:            m.FileCount,
+		Additions:            m.Additions,
+		Deletions:            m.Deletions,
+		IncrementalFileCount: m.IncrementalFileCount,
+		IncrementalAdditions: m.IncrementalAdditions,
+		IncrementalDeletions: m.IncrementalDeletions,
+		Files:                Files,
+		IncrementalFiles:     IncrementalFiles,
+		CheckCount:           CheckCount,
+		PassedCheckCount:     PassedCheckCount,
+		FailedCheckCount:     FailedCheckCount,
+		RunningCheckCount:    RunningCheckCount,
 	}, nil
 }
 
