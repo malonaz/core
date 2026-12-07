@@ -44,15 +44,14 @@ const uniqueKeyCreateAttempts = 3
 // queue its payload type selects in the service's pool. A keyed job coalesces onto the key's job not
 // yet started when there is one.
 func (s *Service) CreateJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
-	return s.createJob(ctx, request, s.opts.Pool, "")
+	return s.createJob(ctx, request, "")
 }
 
-// createJob is CreateJob in the given pool, with the scheduler-owned `schedule`
-// stamped: only a schedule names one, so a producer can never claim a job was
-// scheduled.
-func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, pool, schedule string) (*schedulerpb.Job, error) {
+// createJob is CreateJob with the scheduler-owned `schedule` stamped: only the
+// tick names one, so a producer can never claim a job was scheduled.
+func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, schedule string) (*schedulerpb.Job, error) {
 	job := request.GetJob()
-	queue, err := s.queueByRequestType(ctx, pool, job.GetPayload().GetTypeUrl())
+	queue, err := s.queueByRequestType(ctx, s.opts.Pool, job.GetPayload().GetTypeUrl())
 	if err != nil {
 		if errors.Is(err, model.ErrQueueNotExist) {
 			return nil, status.Errorf(codes.FailedPrecondition, "no queue accepts %s", job.GetPayload().GetTypeUrl()).Err()
@@ -64,7 +63,6 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, p
 		Payload:      job.GetPayload(),
 		Queue:        queue.GetName(),
 		Method:       scheduler.MethodPath(queue.GetService(), queue.GetMethod()),
-		Pool:         queue.GetPool(),
 		Priority:     job.GetPriority(),
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),

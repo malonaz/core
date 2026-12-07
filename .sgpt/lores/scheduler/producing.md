@@ -161,15 +161,14 @@ Dispatchers of the **same** methods on the same endpoint string (two clusters of
 one binary) need **pools**: `--scheduler-dispatcher.pool` and
 `--scheduler-service.pool` (both default `''`, the default pool). A method gets
 one queue per pool (`UNIQUE (pool, service, method)`, `(pool, request_type)`);
-a dispatcher converges and claims only its pool's queues; a scheduler service
-routes the jobs and schedules it creates within its pool, stamping `pool` on
-them (filter `ListQueues`/`ListJobs`/`ListSchedules` on it). A schedule's ticks
-and `RunSchedule` go to the schedule's pool, whichever instance runs them. Give
-a cluster's dispatcher and service the same pool. Reads (`GetJob`, `WaitJob`,
-Operations) and upkeep (reap, sweep, roll-up, tick) span every pool, so the
-pools must agree on `lease-duration`, `retention` and the default backoff. The
-default pool's queue create request ids predate pools; a pool's derive from
-`pool + method path`.
+only queues carry `pool` (filter `ListQueues` on it, jobs by their `queue`). A
+dispatcher converges and claims only its pool's queues; a scheduler service
+routes the jobs and schedules it creates, and `RunSchedule`, within its pool, and
+ticks only schedules whose queue is not another pool's. Give a cluster's
+dispatcher and service the same pool. Reads (`GetJob`, `WaitJob`, Operations)
+and upkeep (reap, sweep, roll-up) span every pool, so the pools must agree on
+`lease-duration`, `retention` and the default backoff. The default pool's queue
+create request ids predate pools; a pool's derive from `pool + method path`.
 
 ## On the processor side
 

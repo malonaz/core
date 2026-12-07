@@ -272,7 +272,7 @@ type SchedulerServiceClient interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReportJobProgress(ctx context.Context, in *ReportJobProgressRequest, opts ...grpc.CallOption) (*v1.Job, error)
 	// Create a schedule in the queue its payload type selects within the
-	// service's pool. Fails with INVALID_ARGUMENT when no queue accepts the
+	// service's pool, whose instances alone tick it. Fails with INVALID_ARGUMENT when no queue accepts the
 	// payload type, when `cron` is not a five-field cron expression, or when
 	// `time_zone` is not an IANA zone. The schedule starts ENABLED with
 	// `next_schedule_time` at the first occurrence after now.
@@ -314,11 +314,11 @@ type SchedulerServiceClient interface {
 	ResumeSchedule(ctx context.Context, in *ResumeScheduleRequest, opts ...grpc.CallOption) (*v1.Schedule, error)
 	// Run a schedule now, outside its cron: create the job a tick would, under
 	// the schedule's parent with its payload, priority and labels and
-	// `schedule` naming it, due at once and expiring after the schedule's
-	// `run_window` (never when unset). The recurrence is untouched: neither the
-	// next tick nor `last_schedule_time`, `last_job` or `missed_tick_count`
-	// move. A PAUSED schedule runs too. Nothing keeps the job from overlapping
-	// a tick's: the queue's `max_concurrency` bounds both.
+	// `schedule` naming it, in the service's pool, due at once and expiring
+	// after the schedule's `run_window` (never when unset). The recurrence is
+	// untouched: neither the next tick nor `last_schedule_time`, `last_job` or
+	// `missed_tick_count` move. A PAUSED schedule runs too. Nothing keeps the
+	// job from overlapping a tick's: the queue's `max_concurrency` bounds both.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	RunSchedule(ctx context.Context, in *RunScheduleRequest, opts ...grpc.CallOption) (*v1.Job, error)
@@ -860,7 +860,7 @@ type SchedulerServiceServer interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReportJobProgress(context.Context, *ReportJobProgressRequest) (*v1.Job, error)
 	// Create a schedule in the queue its payload type selects within the
-	// service's pool. Fails with INVALID_ARGUMENT when no queue accepts the
+	// service's pool, whose instances alone tick it. Fails with INVALID_ARGUMENT when no queue accepts the
 	// payload type, when `cron` is not a five-field cron expression, or when
 	// `time_zone` is not an IANA zone. The schedule starts ENABLED with
 	// `next_schedule_time` at the first occurrence after now.
@@ -902,11 +902,11 @@ type SchedulerServiceServer interface {
 	ResumeSchedule(context.Context, *ResumeScheduleRequest) (*v1.Schedule, error)
 	// Run a schedule now, outside its cron: create the job a tick would, under
 	// the schedule's parent with its payload, priority and labels and
-	// `schedule` naming it, due at once and expiring after the schedule's
-	// `run_window` (never when unset). The recurrence is untouched: neither the
-	// next tick nor `last_schedule_time`, `last_job` or `missed_tick_count`
-	// move. A PAUSED schedule runs too. Nothing keeps the job from overlapping
-	// a tick's: the queue's `max_concurrency` bounds both.
+	// `schedule` naming it, in the service's pool, due at once and expiring
+	// after the schedule's `run_window` (never when unset). The recurrence is
+	// untouched: neither the next tick nor `last_schedule_time`, `last_job` or
+	// `missed_tick_count` move. A PAUSED schedule runs too. Nothing keeps the
+	// job from overlapping a tick's: the queue's `max_concurrency` bounds both.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	RunSchedule(context.Context, *RunScheduleRequest) (*v1.Job, error)

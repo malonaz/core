@@ -22,15 +22,21 @@ const tickBatchSize = 100
 // into the same job instead of a twin.
 var scheduleTickRequestIDNamespace = uuid.MustParse("928b12d9-af1a-4eb5-b1d2-b3d6742b4772")
 
-// tick materializes the job of every due ENABLED schedule and advances it to
-// its next occurrence, then refreshes the overdue gauge.
+// tickWhereClause selects the due ENABLED schedules this instance ticks: all
+// but those whose queue is another pool's, which that pool's instances tick.
+const tickWhereClause = `state = $1 AND next_schedule_time <= $2 AND NOT EXISTS (
+    SELECT 1 FROM scheduler.queue WHERE 'queues/' || queue.queue_id = schedule.queue AND queue.pool <> $3
+)`
+
+// tick materializes the job of every due ENABLED schedule of the pool and
+// advances it to its next occurrence, then refreshes the overdue gauge.
 func (s *Service) tick(ctx context.Context) error {
 	now := transition.Now()
 	_, err := s.schedulerPostgresStore.TransitionSchedules(ctx,
-		"state = $1 AND next_schedule_time <= $2",
+		tickWhereClause,
 		"ORDER BY next_schedule_time",
 		tickBatchSize,
-		[]any{int16(schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED), now},
+		[]any{int16(schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED), now, s.opts.Pool},
 		func(scheduleModel *model.Schedule) (bool, error) {
 			return mutateSchedule(scheduleModel, now, func(schedule *schedulerpb.Schedule) (bool, error) {
 				return s.tickSchedule(ctx, schedule, now)
@@ -89,8 +95,7 @@ func runWindowEnd(expression *cron.Expression, schedule *schedulerpb.Schedule, t
 }
 
 // createScheduledJob enqueues the tick's job through CreateJob, so it gets the
-// routing and validation every job gets, under the schedule's parent and in
-// its pool.
+// routing and validation every job gets, under the schedule's parent.
 func (s *Service) createScheduledJob(ctx context.Context, schedule *schedulerpb.Schedule, tick, expireTime time.Time) (*schedulerpb.Job, error) {
 	createJobRequest, err := newScheduleJobRequest(schedule)
 	if err != nil {
@@ -99,7 +104,7 @@ func (s *Service) createScheduledJob(ctx context.Context, schedule *schedulerpb.
 	createJobRequest.Job.ScheduleTime = timestamppb.New(tick)
 	createJobRequest.Job.ExpireTime = timestamppb.New(expireTime)
 	createJobRequest.RequestId = uuid.NewV5(scheduleTickRequestIDNamespace, schedule.GetName()+"/"+tick.UTC().Format(time.RFC3339)).String()
-	return s.createJob(ctx, createJobRequest, schedule.GetPool(), schedule.GetName())
+	return s.createJob(ctx, createJobRequest, schedule.GetName())
 }
 
 // newScheduleJobRequest returns the create of a job the schedule describes:

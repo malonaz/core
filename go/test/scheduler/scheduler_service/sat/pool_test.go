@@ -40,18 +40,16 @@ func TestPool(t *testing.T) {
 	// A job is routed within its scheduler service's pool and run by that pool's dispatcher.
 	pooled, err := scheduler.CreateJob(ctx, poolClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
 	require.NoError(t, err)
-	require.Equal(t, otherPool, pooled.GetPool())
 	require.Equal(t, poolEchoQueue.GetName(), pooled.GetQueue())
 	ran := waitForState(t, pooled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.Equal(t, replica.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 
 	unpooled := createJob(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
-	require.Empty(t, unpooled.GetPool())
 	require.Equal(t, echoQueue, unpooled.GetQueue())
 	ran = waitForState(t, unpooled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.NotEqual(t, replica.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 
-	// A schedule's jobs go to its pool, whichever scheduler service runs it.
+	// A schedule is routed within its scheduler service's pool too.
 	createScheduleRequest := &schedulerservicepb.CreateScheduleRequest{Schedule: newSchedule(t, rareCron)}
 	schedule, err := poolClient.CreateSchedule(ctx, createScheduleRequest)
 	require.NoError(t, err)
@@ -60,12 +58,10 @@ func TestPool(t *testing.T) {
 		_, err := schedulerServiceClient.DeleteSchedule(ctx, deleteScheduleRequest)
 		require.NoError(t, err)
 	})
-	require.Equal(t, otherPool, schedule.GetPool())
 	require.Equal(t, poolEchoQueue.GetName(), schedule.GetQueue())
 	runScheduleRequest := &schedulerservicepb.RunScheduleRequest{Name: schedule.GetName()}
-	scheduled, err := schedulerServiceClient.RunSchedule(ctx, runScheduleRequest)
+	scheduled, err := poolClient.RunSchedule(ctx, runScheduleRequest)
 	require.NoError(t, err)
-	require.Equal(t, otherPool, scheduled.GetPool())
 	require.Equal(t, poolEchoQueue.GetName(), scheduled.GetQueue())
 	waitForState(t, scheduled.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 

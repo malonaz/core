@@ -25,7 +25,3 @@ migrations:
     hash: 16e07508df8f70c1e0f383051c54d261
   - path: queue/003_pool.sql
     hash: 1c8053369ad42ba9196b9b2269ed7d25
-  - path: job/008_pool.sql
-    hash: d733d9050d61d06ba3ca7d3ca16f142e
-  - path: schedule/002_pool.sql
-    hash: 886f319d86241a53e8180273726cb776

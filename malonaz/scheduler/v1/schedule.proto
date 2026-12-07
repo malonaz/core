@@ -21,7 +21,7 @@ option go_package = "github.com/malonaz/core/genproto/scheduler/v1";
 // it is routed, retried, listed and cancelled like any other; its `schedule`
 // field ties it back to its schedule.
 //
-// The scheduler owns `queue`, `method`, `pool`, `state`, `last_schedule_time`,
+// The scheduler owns `queue`, `method`, `state`, `last_schedule_time`,
 // `next_schedule_time`, `last_job` and `missed_tick_count`; producers own
 // `payload`, `cron`, `time_zone`, `priority`, `run_window` and `labels`.
 //
@@ -93,10 +93,6 @@ message Schedule {
   // The gRPC method the payload is delivered to, e.g.
   // `/engine.engine_service.v1.EngineService/AnalyzeBook`: the queue's.
   string method = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // The pool of `queue`: that of the scheduler service that created the
-  // schedule. Every tick's job is created in it, whichever instance ticks.
-  string pool = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The recurrence, as a standard five-field cron expression
   // (`minute hour day-of-month month day-of-week`), evaluated in `time_zone`.

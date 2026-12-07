@@ -109,10 +109,6 @@ message Job {
   // `/engine.engine_service.v1.EngineService/AnalyzeBook`: the queue's.
   string method = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The pool of the job's queue: the pool of the scheduler service that
-  // created it, or of its schedule.
-  string pool = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
-
   // The schedule whose tick created this job, unset for a job created by
   // hand. Shares the job's parent.
   // Format: schedules/{schedule}

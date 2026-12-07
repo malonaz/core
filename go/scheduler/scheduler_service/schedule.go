@@ -50,7 +50,6 @@ func (s *Service) CreateSchedule(ctx context.Context, request *pb.CreateSchedule
 		Payload:          declared.GetPayload(),
 		Queue:            queue.GetName(),
 		Method:           scheduler.MethodPath(queue.GetService(), queue.GetMethod()),
-		Pool:             queue.GetPool(),
 		Cron:             declared.GetCron(),
 		TimeZone:         timeZone,
 		State:            schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED,
@@ -143,7 +142,8 @@ func (s *Service) ResumeSchedule(ctx context.Context, request *pb.ResumeSchedule
 // one id sent to two schedules runs both.
 var scheduleRunRequestIDNamespace = uuid.MustParse("3a1d766a-f665-4b72-a639-56c83ae4bf3e")
 
-// RunSchedule creates the job a tick would, due now, leaving the recurrence alone.
+// RunSchedule creates the job a tick would, due now, in the service's pool,
+// leaving the recurrence alone.
 func (s *Service) RunSchedule(ctx context.Context, request *pb.RunScheduleRequest) (*schedulerpb.Job, error) {
 	getScheduleRequest := &pb.GetScheduleRequest{Name: request.GetName()}
 	schedule, err := s.GetSchedule(ctx, getScheduleRequest)
@@ -160,7 +160,7 @@ func (s *Service) RunSchedule(ctx context.Context, request *pb.RunScheduleReques
 	if request.GetRequestId() != "" {
 		createJobRequest.RequestId = uuid.NewV5(scheduleRunRequestIDNamespace, schedule.GetName()+"/"+request.GetRequestId()).String()
 	}
-	return s.createJob(ctx, createJobRequest, schedule.GetPool(), schedule.GetName())
+	return s.createJob(ctx, createJobRequest, schedule.GetName())
 }
 
 // setScheduleState moves the schedule to state under its row lock; a schedule
