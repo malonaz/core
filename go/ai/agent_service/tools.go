@@ -487,7 +487,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
-	if longRunning(methodTool.method) {
+	if pbreflection.LongRunning(methodTool.method) {
 		operation, err := toOperation(response)
 		if err != nil {
 			return nil, err

@@ -34,6 +34,7 @@ go_test(
     name = "test",
     srcs = [
         "invoker_test.go",
+        "operation_test.go",
         "schema_test.go",
         "source_info_test.go",
     ],
@@ -54,5 +55,6 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__descriptorpb",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
+        "//third_party/proto:google__longrunning__operations",
     ],
 )

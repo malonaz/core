@@ -25,11 +25,7 @@ import (
 	"github.com/malonaz/core/go/pbutil/pbreflection"
 )
 
-const (
-	defaultMaxDepth = 5
-	// operationFullName is the response type of a long-running method (AIP-151).
-	operationFullName = protoreflect.FullName("google.longrunning.Operation")
-)
+const defaultMaxDepth = 5
 
 var (
 	timestampFullName     = (&timestamppb.Timestamp{}).ProtoReflect().Descriptor().FullName()
@@ -134,7 +130,7 @@ func (b *SchemaBuilder) BuildSchema(descriptorFullName protoreflect.FullName, op
 	case protoreflect.MethodDescriptor:
 		msg = d.Input()
 		so.responseDescriptor = d.Output()
-		so.longRunning = d.Output().FullName() == operationFullName
+		so.longRunning = pbreflection.LongRunning(d)
 		// A long-running method's read mask prunes its operation's response, not the operation.
 		if operationResponse, ok := b.schema.OperationResponse(d); ok {
 			so.responseDescriptor = operationResponse
