@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aienginepb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
@@ -16,6 +17,7 @@ import (
 	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
+	"github.com/malonaz/core/go/pbutil/pbjson"
 )
 
 const (
@@ -34,6 +36,8 @@ type genuiComponent struct {
 	resourceName string
 	// The component's message full name.
 	name protoreflect.FullName
+	// The component's message.
+	descriptor protoreflect.MessageDescriptor
 	// Whether the component collects the user's answer: its call awaits the user.
 	input bool
 }
@@ -75,7 +79,7 @@ func newGenuiComponents() (*genuiComponents, error) {
 			tool.Description = fmt.Sprintf("Ask the user with a %s. END YOUR TURN after calling it: the user's answer arrives as this call's result.", message.Name())
 		}
 		resourceName := (&agentpb.ToolSetRn{ToolSet: genuiToolSet}).ToolRn(string(message.Name())).String()
-		genuiComponent := &genuiComponent{tool: tool, resourceName: resourceName, name: message.FullName(), input: input}
+		genuiComponent := &genuiComponent{tool: tool, resourceName: resourceName, name: message.FullName(), descriptor: message, input: input}
 		genuiComponents.components = append(genuiComponents.components, genuiComponent)
 		genuiComponents.idToComponent[string(message.Name())] = genuiComponent
 		genuiComponents.toolNameToComponent[tool.GetName()] = genuiComponent
@@ -94,6 +98,28 @@ func newGenuiComponents() (*genuiComponents, error) {
 	aipb.Annotations.ToolSetName.Set(discoveryTool, genuiToolSet)
 	genuiComponents.toolSet = &aipb.ToolSet{Name: genuiToolSet, DiscoveryTool: discoveryTool, Tools: discoverableTools}
 	return genuiComponents, nil
+}
+
+// normalizeArguments rewrites a call's arguments as the component reads them, as server-run tools' are: models emit
+// lists and messages as JSON-encoded strings, which clients rendering the call cannot parse. It reports whether they
+// changed.
+func (c *genuiComponent) normalizeArguments(toolCall *aipb.ToolCall) bool {
+	arguments, err := structpb.NewStruct(pbjson.NormalizeArguments(c.descriptor, toolCall.GetArguments().AsMap()))
+	if err != nil || proto.Equal(arguments, toolCall.GetArguments()) {
+		return false
+	}
+	toolCall.Arguments = arguments
+	return true
+}
+
+// build checks that a call's arguments build into the component: one that does not is refused, never rendered nor
+// awaited.
+func (c *genuiComponent) build(toolCall *aipb.ToolCall) error {
+	arguments := pbjson.NormalizeArguments(c.descriptor, toolCall.GetArguments().AsMap())
+	if _, err := pbjson.BuildMessage(c.descriptor, arguments); err != nil {
+		return status.Errorf(codes.InvalidArgument, "the arguments do not build a %s: %v", c.name.Name(), err).Err()
+	}
+	return nil
 }
 
 // validateInputResponse checks that a result answering an input component's call carries the component's

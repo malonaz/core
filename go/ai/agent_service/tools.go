@@ -87,9 +87,9 @@ func readOnly(method protoreflect.MethodDescriptor) bool {
 }
 
 // await reports whether a call awaits a user, why, and the resource name of the tool called: the approval of a gated
-// method, or the answer to an input component.
+// method, or the answer to an input component whose arguments build it (execute refuses the others).
 func (b *toolbox) await(toolCall *aipb.ToolCall) (agentpb.AwaitedToolCall_Reason, string, bool) {
-	if genuiComponent, ok := b.toolNameToGenuiComponent[toolCall.GetName()]; ok && genuiComponent.input {
+	if genuiComponent, ok := b.toolNameToGenuiComponent[toolCall.GetName()]; ok && genuiComponent.input && genuiComponent.build(toolCall) == nil {
 		return agentpb.AwaitedToolCall_REASON_RESULT, genuiComponent.resourceName, true
 	}
 	if methodTool, ok := b.toolNameToMethodTool[toolCall.GetName()]; ok && methodTool.approvalRequired {
@@ -447,7 +447,10 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if builtinTool, ok := b.service.builtinTools.nameToBuiltinTool[toolCall.GetName()]; ok {
 		return builtinTool.execute(ctx, b.service, b.agent, toolCall)
 	}
-	if _, ok := b.toolNameToGenuiComponent[toolCall.GetName()]; ok {
+	if genuiComponent, ok := b.toolNameToGenuiComponent[toolCall.GetName()]; ok {
+		if err := genuiComponent.build(toolCall); err != nil {
+			return nil, err
+		}
 		// A display component is rendered by the clients following the agent: acknowledged as such.
 		return ai.NewToolResult(toolCall.GetName(), toolCall.GetId(), "ok"), nil
 	}
