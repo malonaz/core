@@ -178,8 +178,16 @@ func GetTitle(args map[string]any) (string, bool) {
 // GetRunInBackground reports whether the injected `run_in_background` argument is true, when the tool was built with
 // WithRunInBackground.
 func GetRunInBackground(args map[string]any) bool {
-	runInBackground, _ := args[runInBackgroundKey].(bool)
-	return runInBackground
+	switch runInBackground := args[runInBackgroundKey].(type) {
+	case bool:
+		return runInBackground
+	case string:
+		// Some models emit every scalar argument as a string.
+		parsed, _ := strconv.ParseBool(runInBackground)
+		return parsed
+	default:
+		return false
+	}
 }
 
 func getStringArgument(args map[string]any, key string) (string, bool) {
