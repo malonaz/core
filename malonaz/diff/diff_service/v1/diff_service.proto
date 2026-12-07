@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+package malonaz.diff.diff_service.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/protobuf/empty.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+import "malonaz/diff/diff_service/v1/check.proto";
+import "malonaz/diff/diff_service/v1/diff.proto";
+import "malonaz/diff/diff_service/v1/revision.proto";
+import "malonaz/diff/v1/check.proto";
+import "malonaz/diff/v1/diff.proto";
+import "malonaz/diff/v1/revision.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
+
+// DiffService tracks pushed code diffs across numbered revisions with
+// per-revision CI checks.
+//
+// The service authenticates no one. Who did something is a field the caller
+// sets (`creator`, `author`), naming a user or an agent working for one.
+// Deciding who may call what is the host's.
+//
+// # Resource model
+//
+// - [Diff][malonaz.diff.v1.Diff]: a tracked code change with read-time joins
+//   for its latest revision and revision count.
+//   Format: organizations/{organization}/diffs/{diff}
+// - [Revision][malonaz.diff.v1.Revision]: one numbered push (1, 2, 3...) of a
+//   diff. Compact metadata + file stats; raw unified patches live off-resource
+//   and are read via FetchRevisionPatch.
+//   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+// - [Check][malonaz.diff.v1.Check]: a provider-agnostic CI check status on a
+//   revision, keyed by a stable slug so re-runs update in place.
+//   Format: organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}
+service DiffService {
+  option (google.api.default_host) = "diff.malonaz.com";
+  option (malonaz.codegen.nats.v1.stream) = {
+    name: "malonaz.diff.v1.diff"
+    max_age: {seconds: 2592000}
+    retention: RETENTION_POLICY_LIMITS
+    storage: STORAGE_TYPE_FILE
+  };
+  option (malonaz.codegen.nats.v1.stream) = {
+    name: "malonaz.diff.v1.revision"
+    max_age: {seconds: 2592000}
+    retention: RETENTION_POLICY_LIMITS
+    storage: STORAGE_TYPE_FILE
+  };
+  option (malonaz.codegen.nats.v1.stream) = {
+    name: "malonaz.diff.v1.check"
+    max_age: {seconds: 2592000}
+    retention: RETENTION_POLICY_LIMITS
+    storage: STORAGE_TYPE_FILE
+  };
+
+  // ===== Diff Management =====
+
+  // Creates a diff. Defaults `state` to DIFF_STATE_OPEN when unspecified.
+  //
+  // See: https://google.aip.dev/133 (Standard methods: Create).
+  rpc CreateDiff(CreateDiffRequest) returns (malonaz.diff.v1.Diff) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*}/diffs"
+      body: "diff"
+    };
+    option (google.api.method_signature) = "parent,diff";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Gets a diff with its read-time joins.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetDiff(GetDiffRequest) returns (malonaz.diff.v1.Diff) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Gets diffs by name, all or none.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetDiffs(BatchGetDiffsRequest) returns (BatchGetDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs:batchGet"};
+    option (google.api.method_signature) = "parent,names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Lists an organization's diffs.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListDiffs(ListDiffsRequest) returns (ListDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs"};
+    option (google.api.method_signature) = "parent";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Searches diffs by id, title, branch, repository, and description.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc SearchDiffs(SearchDiffsRequest) returns (SearchDiffsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/diffs:search"};
+    option (google.api.method_signature) = "parent,query";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Updates a diff's mutable metadata or state.
+  //
+  // See: https://google.aip.dev/134 (Standard methods: Update).
+  rpc UpdateDiff(UpdateDiffRequest) returns (malonaz.diff.v1.Diff) {
+    option (google.api.http) = {
+      patch: "/v1/{diff.name=organizations/*/diffs/*}"
+      body: "diff"
+    };
+    option (google.api.method_signature) = "diff,update_mask";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Deletes a diff. Refuses when revisions exist unless `force` is set, which
+  // cascades revisions, patches, and checks.
+  //
+  // See: https://google.aip.dev/135 (Standard methods: Delete).
+  rpc DeleteDiff(DeleteDiffRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/diffs/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // ===== Revision Management =====
+
+  // Pushes the next numbered revision (1, 2, 3...) of a diff with its unified
+  // full patch and optional incremental patch.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc PushRevision(PushRevisionRequest) returns (malonaz.diff.v1.Revision) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/diffs/*}/revisions:push"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,revision,patch";
+  }
+
+  // Gets a revision's metadata and per-file summaries (no raw patch bytes).
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetRevision(GetRevisionRequest) returns (malonaz.diff.v1.Revision) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
+  }
+
+  // Gets revisions by name, all or none.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetRevisions(BatchGetRevisionsRequest) returns (BatchGetRevisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/revisions:batchGet"};
+    option (google.api.method_signature) = "parent,names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
+  }
+
+  // Lists a diff's revisions, or every diff's with `organizations/{organization}/diffs/-`.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*}/revisions"};
+    option (google.api.method_signature) = "parent";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Revision";
+  }
+
+  // Fetches a revision's unified patch (full or incremental), optionally filtered to `paths`.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc FetchRevisionPatch(FetchRevisionPatchRequest) returns (FetchRevisionPatchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*}:fetchPatch"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // ===== Check Management =====
+
+  // Creates a CI check status on a revision.
+  //
+  // See: https://google.aip.dev/133 (Standard methods: Create).
+  rpc CreateCheck(CreateCheckRequest) returns (malonaz.diff.v1.Check) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks"
+      body: "check"
+    };
+    option (google.api.method_signature) = "parent,check,check_id";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Gets a check.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetCheck(GetCheckRequest) returns (malonaz.diff.v1.Check) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Gets checks by name, all or none.
+  //
+  // See: https://google.aip.dev/231 (Batch methods: Get).
+  rpc BatchGetChecks(BatchGetChecksRequest) returns (BatchGetChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:batchGet"};
+    option (google.api.method_signature) = "parent,names";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Lists a revision's checks, or across diffs and revisions with `-`.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListChecks(ListChecksRequest) returns (ListChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks"};
+    option (google.api.method_signature) = "parent";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Updates a check's mutable fields.
+  //
+  // See: https://google.aip.dev/134 (Standard methods: Update).
+  rpc UpdateCheck(UpdateCheckRequest) returns (malonaz.diff.v1.Check) {
+    option (google.api.http) = {
+      patch: "/v1/{check.name=organizations/*/diffs/*/revisions/*/checks/*}"
+      body: "check"
+    };
+    option (google.api.method_signature) = "check,update_mask";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Deletes a check.
+  //
+  // See: https://google.aip.dev/135 (Standard methods: Delete).
+  rpc DeleteCheck(DeleteCheckRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Check";
+  }
+
+  // Idempotently creates or updates a revision check by its stable `check_id` slug.
+  // When updating an existing check, `update_mask` restricts which fields are modified
+  // (or replaces all mutable fields when empty).
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReportCheck(ReportCheckRequest) returns (malonaz.diff.v1.Check) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:report"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,check_id,check";
+    option (google.api.method_signature) = "parent,check_id,check,update_mask";
+  }
+}

@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package malonaz.ai.genui.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/resource.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/genui/v1";
+
+// Which slice of a diff revision to show initially.
+enum DiffView {
+  // Used to detect an unset field. Defaults to DIFF_VIEW_FULL.
+  DIFF_VIEW_UNSPECIFIED = 0;
+
+  // The whole change against the base ref (`base..revision`).
+  DIFF_VIEW_FULL = 1;
+
+  // What changed since the previous pushed revision (`base_revision..revision`).
+  // Falls back to DIFF_VIEW_FULL on revision 1 or when no incremental patch exists.
+  DIFF_VIEW_INCREMENTAL = 2;
+}
+
+// A display card for a pushed code diff or revision. Carries only references —
+// never raw patch text. Clients hydrate metadata from DiffService and link to
+// the standalone diff viewer in the requested view mode.
+message DiffCard {
+  // The diff to show. Generate first so the client starts hydrating immediately.
+  // Format: organizations/{organization}/diffs/{diff}
+  string diff = 1 [
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // Optional revision to focus. Defaults to the diff's latest revision when empty.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string revision = 2 [(google.api.resource_reference).type = "*"];
+
+  // Which view to show initially: full diff vs incremental since the last push.
+  DiffView view = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // Optional AI-written headline overriding the diff's title on the card.
+  string title = 4;
+
+  // Optional short summary of what changed (especially useful for incremental pushes).
+  string summary = 5;
+
+  // Optional repo-relative file path to focus when opening the viewer.
+  string focus_path = 6;
+}

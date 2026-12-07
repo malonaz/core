@@ -103,4 +103,7 @@ enum LinkType {
 
   // Anything else: a design doc, a spec, a ticket elsewhere.
   LINK_TYPE_DOCUMENT = 6;
+
+  // A code diff tracked in DiffService.
+  LINK_TYPE_DIFF = 7;
 }

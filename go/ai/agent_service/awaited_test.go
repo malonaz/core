@@ -350,6 +350,28 @@ func TestAwaited_GenuiArgumentsNormalized(t *testing.T) {
 	require.Equal(t, expected, actual)
 }
 
+func TestAwaited_GenuiDiffCard(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{
+		toolGrant("toolSets/genui/tools/DiffCard"),
+	}})
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(
+			newToolCall("call-card", "Generate_DiffCard", map[string]any{
+				"tool_call_title": "Show incremental diff",
+				"diff":            "organizations/hearth/diffs/diffs-2",
+				"revision":        "organizations/hearth/diffs/diffs-2/revisions/2",
+				"view":            "DIFF_VIEW_INCREMENTAL",
+			}),
+		),
+		textGeneration("done"),
+	)
+	sendText(t, service, agent.Name, "show the diff")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, "ok", toolResults(service.aiService.messages(agent.Chat))["call-card"].GetContent())
+}
+
 func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	healthServer := &fakeHealthServer{}
 	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)

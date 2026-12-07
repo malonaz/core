@@ -1,0 +1,286 @@
+syntax = "proto3";
+
+package malonaz.diff.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/codegen/nats/v1/nats.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/v1";
+
+// A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
+// Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
+// so metadata reads and NATS events stay compact.
+message Revision {
+  option (google.api.resource) = {
+    type: "diff.malonaz.com/Revision"
+    pattern: "organizations/{organization}/diffs/{diff}/revisions/{revision}"
+    singular: "revision"
+    plural: "revisions"
+  };
+  option (malonaz.codegen.nats.v1.event) = {
+    stream: "malonaz.diff.v1.revision"
+    outbox: true
+    resource_segments: [
+      "organization",
+      "diff"
+    ]
+    created: {subject: "created"}
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "diff"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "e70c63ac-d9fd-4e19-ab69-fec6371f6860";
+
+  // The resource name of the revision.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // When the revision was pushed.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Sequential revision number (1, 2, 3...) matching the final name segment;
+  // stored as INT for numeric ordering (`order_by: "number desc"`).
+  int32 number = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Who pushed this revision: a user, or an agent working for one.
+  // Format: organizations/{organization}/users/{user}
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string author = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
+  ];
+
+  // Optional note describing what changed in this push.
+  string message = 5 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 4096
+  ];
+
+  // Target base ref at push time, e.g. `origin/master`.
+  string base_ref = 6 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 256
+  ];
+
+  // Merge-base commit SHA at push time.
+  string base_sha = 7 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 64
+  ];
+
+  // Head ref at push time, e.g. the branch name.
+  string head_ref = 8 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 256
+  ];
+
+  // Head commit SHA at push time.
+  string head_sha = 9 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 64
+  ];
+
+  // Git tree SHA of the pushed snapshot (enables exact incremental diffs even for dirty working trees).
+  string tree_sha = 10 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 64
+  ];
+
+  // True when pushed with uncommitted or untracked changes.
+  bool working_tree_dirty = 11 [(google.api.field_behavior) = IMMUTABLE];
+
+  // The revision the incremental patch diffs from (normally number - 1; empty on revision 1).
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string base_revision = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision"
+  ];
+
+  // How the incremental patch was produced.
+  IncrementalBasis incremental_basis = 13 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).enum.defined_only = true
+  ];
+
+  // Number of changed files in the full patch (`base..head`).
+  int32 file_count = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Number of added lines in the full patch (`base..head`).
+  int32 additions = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Number of deleted lines in the full patch (`base..head`).
+  int32 deletions = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Raw UTF-8 byte length of the full patch.
+  int64 patch_size_bytes = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Number of changed files in the incremental patch (`base_revision..head`).
+  int32 incremental_file_count = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Number of added lines in the incremental patch (`base_revision..head`).
+  int32 incremental_additions = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Number of deleted lines in the incremental patch (`base_revision..head`).
+  int32 incremental_deletions = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Raw UTF-8 byte length of the incremental patch.
+  int64 incremental_patch_size_bytes = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Per-file summaries parsed server-side from the full patch.
+  repeated DiffFile files = 22 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
+  ];
+
+  // Per-file summaries parsed server-side from the incremental patch.
+  repeated DiffFile incremental_files = 23 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
+  ];
+
+  // Paths intentionally excluded by the pusher (e.g. generated files trimmed to stay under size cap).
+  repeated string omitted_paths = 24 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).repeated = {
+      max_items: 500
+      items: {
+        string: {max_len: 512}
+      }
+    }
+  ];
+
+  // Total number of CI checks reported on this revision.
+  int64 check_count = 25 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Check"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
+      }
+    }
+  ];
+
+  // Number of CI checks that passed on this revision.
+  int64 passed_check_count = 26 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Check"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = CHECK_STATE_PASSED"
+        }
+      }
+    }
+  ];
+
+  // Number of CI checks that failed on this revision.
+  int64 failed_check_count = 27 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Check"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = CHECK_STATE_FAILED"
+        }
+      }
+    }
+  ];
+
+  // Number of CI checks currently queued or running on this revision.
+  int64 running_check_count = 28 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Check"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = CHECK_STATE_QUEUED OR state = CHECK_STATE_RUNNING"
+        }
+      }
+    }
+  ];
+}
+
+// Which patch slice of a revision is being read or anchored to.
+enum PatchKind {
+  // Used to detect an unset field. Defaults to PATCH_KIND_FULL.
+  PATCH_KIND_UNSPECIFIED = 0;
+
+  // Full unified diff against base_sha (`base..revision`).
+  PATCH_KIND_FULL = 1;
+
+  // Incremental unified diff since base_revision (`base_revision..revision`).
+  PATCH_KIND_INCREMENTAL = 2;
+}
+
+// How a revision's incremental patch was computed relative to base_revision.
+enum IncrementalBasis {
+  // Used to detect an unset field.
+  INCREMENTAL_BASIS_UNSPECIFIED = 0;
+
+  // Same base_sha: exact `prev_tree..head_tree` diff.
+  INCREMENTAL_BASIS_CLEAN = 1;
+
+  // base_sha changed (rebased), cleanly replayed via `git merge-tree --write-tree`.
+  INCREMENTAL_BASIS_REBASED_CLEAN = 2;
+
+  // base_sha changed with merge conflicts; diff scoped to touched files (may include base edits).
+  INCREMENTAL_BASIS_REBASED_APPROXIMATE = 3;
+
+  // No incremental patch could be computed (e.g., prior dirty tree unavailable).
+  INCREMENTAL_BASIS_UNAVAILABLE = 4;
+}
+
+// Per-file summary parsed from a unified git diff.
+message DiffFile {
+  // Repo-relative destination file path (or source path for deleted files).
+  string path = 1;
+
+  // Repo-relative source file path when `change_type` is DIFF_FILE_CHANGE_TYPE_RENAMED.
+  string old_path = 2;
+
+  // Kind of change applied to the file.
+  DiffFileChangeType change_type = 3;
+
+  // Number of added lines in this file.
+  int32 additions = 4;
+
+  // Number of deleted lines in this file.
+  int32 deletions = 5;
+
+  // True when git marked the file as binary.
+  bool binary = 6;
+}
+
+// Kind of change applied to a file in a unified git diff.
+enum DiffFileChangeType {
+  // Used to detect an unset field.
+  DIFF_FILE_CHANGE_TYPE_UNSPECIFIED = 0;
+
+  // Newly added file.
+  DIFF_FILE_CHANGE_TYPE_ADDED = 1;
+
+  // Modified file.
+  DIFF_FILE_CHANGE_TYPE_MODIFIED = 2;
+
+  // Deleted file.
+  DIFF_FILE_CHANGE_TYPE_DELETED = 3;
+
+  // Renamed file (possibly with content edits).
+  DIFF_FILE_CHANGE_TYPE_RENAMED = 4;
+}

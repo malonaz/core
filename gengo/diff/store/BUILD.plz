@@ -1,0 +1,18 @@
+go_library(
+    name = "store",
+    srcs = [
+        "check_postgres.pb.go",
+        "diff_postgres.pb.go",
+        "revision_patch.go",
+        "revision_postgres.pb.go",
+        "sequence.go",
+    ],
+    visibility = ["//..."],
+    deps = [
+        "//go/diff/model",
+        "//go/nats/outbox",
+        "//go/postgres",
+        "//third_party/go:github.com__jackc__pgx__v5",
+        "//third_party/go:github.com__klauspost__compress__zstd",
+    ],
+)
