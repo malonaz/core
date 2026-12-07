@@ -3,5 +3,3 @@
 migrations:
   - path: diff/001_init.sql
     hash: b83394775cd53c41d4392c07c768d535
-  - path: outbox/001_journal.sql
-    hash: 977d037c6b13ae2e607a5c97728ad00a

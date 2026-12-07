@@ -23,7 +23,6 @@ go_binary(
         "//go/grpc",
         "//go/health",
         "//go/logging",
-        "//go/nats",
         "//go/postgres",
         "//go/pprof",
         "//go/prometheus",

@@ -13,7 +13,6 @@ import google.api.annotations_pb2
 import google.api.client_pb2
 import google.protobuf.empty_pb2
 import malonaz.codegen.aip.v1.aip_pb2
-import malonaz.codegen.nats.v1.nats_pb2
 import malonaz.diff.diff_service.v1.check_pb2
 import malonaz.diff.diff_service.v1.diff_pb2
 import malonaz.diff.diff_service.v1.revision_pb2

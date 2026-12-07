@@ -10,7 +10,6 @@ go_library(
     visibility = ["//..."],
     deps = [
         "//go/diff/model",
-        "//go/nats/outbox",
         "//go/postgres",
         "//third_party/go:github.com__jackc__pgx__v5",
         "//third_party/go:github.com__klauspost__compress__zstd",

@@ -9,7 +9,6 @@ import (
 	"github.com/klauspost/compress/zstd"
 
 	"github.com/malonaz/core/gengo/diff/model"
-	"github.com/malonaz/core/go/nats/outbox"
 	"github.com/malonaz/core/go/postgres"
 )
 
@@ -60,15 +59,14 @@ func DecompressPatch(compressed []byte) (string, error) {
 	return string(decoded), nil
 }
 
-// InsertRevisionWithPatches atomically reserves the diff's next revision number,
-// inserts the revision row and its zstd-compressed patches, and journals its outbox event.
+// InsertRevisionWithPatches atomically reserves the diff's next revision number
+// and inserts the revision row and its zstd-compressed patches.
 // Replaying the same requestID returns the previously inserted revision without bumping the sequence.
 func (s *Store) InsertRevisionWithPatches(
 	ctx context.Context,
 	organizationID, diffID, requestID string,
 	prepare func(number int32) (*model.Revision, error),
 	fullPatchZstd, incrementalPatchZstd []byte,
-	journal outbox.JournalFn[*model.Revision],
 ) (*model.Revision, error) {
 	var inserted *model.Revision
 	transactionFN := func(tx postgres.Tx) error {
@@ -138,12 +136,6 @@ func (s *Store) InsertRevisionWithPatches(
 				organizationID, diffID, inserted.RevisionID, PatchKindIncremental, incrementalPatchZstd,
 			); err != nil {
 				return fmt.Errorf("inserting incremental revision patch: %w", err)
-			}
-		}
-
-		if journal != nil {
-			if err := journal(ctx, outbox.NewJournal(tx), []*model.Revision{inserted}); err != nil {
-				return err
 			}
 		}
 		return nil

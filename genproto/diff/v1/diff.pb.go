@@ -12,7 +12,6 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	_ "github.com/malonaz/core/genproto/codegen/model/v1"
-	_ "github.com/malonaz/core/genproto/codegen/nats/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -507,7 +506,7 @@ var File_malonaz_diff_v1_diff_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x83\x11\n" +
+	"\x1amalonaz/diff/v1/diff.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xb8\x10\n" +
 	"\x04Diff\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -552,13 +551,9 @@ const file_malonaz_diff_v1_diff_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x91\x02\xeaAO\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xc6\x01\xeaAO\n" +
 	"\x15diff.malonaz.com/Diff\x12)organizations/{organization}/diffs/{diff}*\x05diffs2\x04diffҦ\x04\x06\n" +
-	"\x04diff\x8a\x91$G\n" +
-	"\x14malonaz.diff.v1.diff\x12\forganization\x1a\t\n" +
-	"\acreated\"\t\n" +
-	"\aupdated*\t\n" +
-	"\adeleted@\x01\x82\xf6,$de162b05-007d-4481-9487-36a017d2aa7c\x9a\xf3->\n" +
+	"\x04diff\x82\xf6,$de162b05-007d-4481-9487-36a017d2aa7c\x9a\xf3->\n" +
 	"\x04\x10\x01(\x01\n" +
 	"\t\x10\x01\n" +
 	"\x05title\n" +

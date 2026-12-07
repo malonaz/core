@@ -17,7 +17,6 @@ go_library(
         "//go/nats",
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/model/v1",
-        "//malonaz/codegen/nats/v1",
         "//malonaz/nats/v1",
         "//third_party/go:go.einride.tech__aip__resourcename",
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",

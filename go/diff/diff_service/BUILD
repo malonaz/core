@@ -26,7 +26,6 @@ go_library(
         "//go/diff/model",
         "//go/diff/store",
         "//go/grpc/status",
-        "//go/nats",
         "//go/uuid",
         "//malonaz/diff/diff_service/v1",
         "//malonaz/diff/v1",

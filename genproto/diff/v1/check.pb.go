@@ -12,7 +12,6 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	_ "github.com/malonaz/core/genproto/codegen/model/v1"
-	_ "github.com/malonaz/core/genproto/codegen/nats/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -432,7 +431,8 @@ var File_malonaz_diff_v1_check_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_v1_check_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmalonaz/diff/v1/check.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x9a\v\n" +
+	"\x1bmalonaz/diff/v1/check.proto\x12\x0fmalonaz.diff.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xb0\n" +
+	"\n" +
 	"\x05Check\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -461,13 +461,9 @@ const file_malonaz_diff_v1_check_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xa5\x02\xeaAv\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xbb\x01\xeaAv\n" +
 	"\x16diff.malonaz.com/Check\x12Morganizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}*\x06checks2\x05checkҦ\x04\x16\n" +
-	"\x04diff\x12\x0erevision_check\x8a\x91$f\n" +
-	"\x15malonaz.diff.v1.check\x12\forganization\x12\x04diff\x12\brevision\x1a\x10\n" +
-	"\acreated\x12\x05state\"\x10\n" +
-	"\aupdated\x12\x05state*\t\n" +
-	"\adeleted@\x01\x82\xf6,$e938a40e-ea0e-4622-932e-ab31532717a1*\xbd\x01\n" +
+	"\x04diff\x12\x0erevision_check\x82\xf6,$e938a40e-ea0e-4622-932e-ab31532717a1*\xbd\x01\n" +
 	"\n" +
 	"CheckState\x12\x1b\n" +
 	"\x17CHECK_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +

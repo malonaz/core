@@ -8,7 +8,6 @@ import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
-import "malonaz/codegen/nats/v1/nats.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/v1";
 option (google.api.resource_definition) = {
@@ -27,14 +26,6 @@ message Diff {
     pattern: "organizations/{organization}/diffs/{diff}"
     singular: "diff"
     plural: "diffs"
-  };
-  option (malonaz.codegen.nats.v1.event) = {
-    stream: "malonaz.diff.v1.diff"
-    outbox: true
-    resource_segments: ["organization"]
-    created: {subject: "created"}
-    updated: {subject: "updated"}
-    deleted: {subject: "deleted"}
   };
   option (malonaz.codegen.model.v1.model_opts) = {schema_name: "diff"};
   option (malonaz.codegen.aip.v1.uuid_namespace) = "de162b05-007d-4481-9487-36a017d2aa7c";

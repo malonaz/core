@@ -11,7 +11,7 @@ labels:
 `malonaz/diff` tracks pushed code diffs across numbered revisions with provider-agnostic
 per-revision CI checks. Protos live in `malonaz/diff/v1` (resources) and
 `malonaz/diff/diff_service/v1` (`DiffService`), service in `go/diff/diff_service`, database `diff`
-(`go/diff/migrations`, outbox included), sat in `go/test/diff/diff_service/sat`. A host (onikisu)
+(`go/diff/migrations`), sat in `go/test/diff/diff_service/sat`. A host (onikisu)
 serves it; core's `cmd/diff-service` is the sat's binary.
 
 ## Model
@@ -29,7 +29,7 @@ serves it; core's `cmd/diff-service` is the sat's binary.
     `incremental_basis`, server-parsed file stats & JSONB `DiffFile` summaries (`files`,
     `incremental_files`), `omitted_paths`, and aggregate joins over `Check` (`check_count`,
     `passed_check_count`, `failed_check_count`, `running_check_count`). Raw unified patches live
-    off the `Revision` resource so metadata reads and NATS outbox events stay small.
+    off the `Revision` resource so metadata reads stay compact.
   - **Check** lives under `Revision` (`…/revisions/{revision}/checks/{check}`), stored in
     `diff.revision_check` (avoiding Postgres's reserved `check` keyword). Keyed by a stable slug so
     re-runs update the same row in place via `ReportCheck`.
@@ -53,8 +53,7 @@ serves it; core's `cmd/diff-service` is the sat's binary.
 
 - **Numbering**: hidden `diff.diff.revision_sequence` column. `InsertRevisionWithPatches` checks
   `request_id` for replay before bumping `revision_sequence` inside the same transaction as the
-  revision row, patches, and outbox event.
+  revision row and patches.
 - **ReportCheck**: idempotent create-or-update by `check_id` (`GetCheck` first, then `UpdateCheck`
   honoring optional `update_mask` — or replacing all mutable fields when empty — falling back to
-  validated `CreateCheck` on `NotFound`) with an etag retry loop so validation and NATS outbox
-  events stay consistent.
+  validated `CreateCheck` on `NotFound`) with an etag retry loop so validation stays consistent.

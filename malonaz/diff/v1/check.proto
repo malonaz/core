@@ -8,7 +8,6 @@ import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
-import "malonaz/codegen/nats/v1/nats.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/v1";
 
@@ -21,24 +20,6 @@ message Check {
     pattern: "organizations/{organization}/diffs/{diff}/revisions/{revision}/checks/{check}"
     singular: "check"
     plural: "checks"
-  };
-  option (malonaz.codegen.nats.v1.event) = {
-    stream: "malonaz.diff.v1.check"
-    outbox: true
-    resource_segments: [
-      "organization",
-      "diff",
-      "revision"
-    ]
-    created: {
-      subject: "created"
-      subject_fields: ["state"]
-    }
-    updated: {
-      subject: "updated"
-      subject_fields: ["state"]
-    }
-    deleted: {subject: "deleted"}
   };
   option (malonaz.codegen.model.v1.model_opts) = {
     schema_name: "diff"

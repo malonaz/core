@@ -8,28 +8,18 @@ import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
-import "malonaz/codegen/nats/v1/nats.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/v1";
 
 // A Revision is one numbered push (1, 2, 3...) of a [Diff][malonaz.diff.v1.Diff].
 // Immutable. Raw unified patch text is fetched via DiffService.FetchRevisionPatch
-// so metadata reads and NATS events stay compact.
+// so metadata reads stay compact.
 message Revision {
   option (google.api.resource) = {
     type: "diff.malonaz.com/Revision"
     pattern: "organizations/{organization}/diffs/{diff}/revisions/{revision}"
     singular: "revision"
     plural: "revisions"
-  };
-  option (malonaz.codegen.nats.v1.event) = {
-    stream: "malonaz.diff.v1.revision"
-    outbox: true
-    resource_segments: [
-      "organization",
-      "diff"
-    ]
-    created: {subject: "created"}
   };
   option (malonaz.codegen.model.v1.model_opts) = {schema_name: "diff"};
   option (malonaz.codegen.aip.v1.uuid_namespace) = "e70c63ac-d9fd-4e19-ab69-fec6371f6860";

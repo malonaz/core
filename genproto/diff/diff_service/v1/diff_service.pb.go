@@ -10,7 +10,6 @@ package v1
 
 import (
 	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
-	_ "github.com/malonaz/core/genproto/codegen/nats/v1"
 	v1 "github.com/malonaz/core/genproto/diff/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -31,7 +30,7 @@ var File_malonaz_diff_diff_service_v1_diff_service_proto protoreflect.FileDescri
 
 const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\n" +
-	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xbe\x1f\n" +
+	"/malonaz/diff/diff_service/v1/diff_service.proto\x12\x1cmalonaz.diff.diff_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a(malonaz/diff/diff_service/v1/check.proto\x1a'malonaz/diff/diff_service/v1/diff.proto\x1a+malonaz/diff/diff_service/v1/revision.proto\x1a\x1bmalonaz/diff/v1/check.proto\x1a\x1amalonaz/diff/v1/diff.proto\x1a\x1emalonaz/diff/v1/revision.proto2\xc9\x1e\n" +
 	"\vDiffService\x12\xaf\x01\n" +
 	"\n" +
 	"CreateDiff\x12/.malonaz.diff.diff_service.v1.CreateDiffRequest\x1a\x15.malonaz.diff.v1.Diff\"Y\xdaA\vparent,diff´-\x17\n" +
@@ -71,10 +70,7 @@ const file_malonaz_diff_diff_service_v1_diff_service_proto_rawDesc = "" +
 	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x02F:\x05check2=/v1/{check.name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xbb\x01\n" +
 	"\vDeleteCheck\x120.malonaz.diff.diff_service.v1.DeleteCheckRequest\x1a\x16.google.protobuf.Empty\"b\xdaA\x04name´-\x18\n" +
 	"\x16diff.malonaz.com/Check\x82\xd3\xe4\x93\x029*7/v1/{name=organizations/*/diffs/*/revisions/*/checks/*}\x12\xdf\x01\n" +
-	"\vReportCheck\x120.malonaz.diff.diff_service.v1.ReportCheckRequest\x1a\x16.malonaz.diff.v1.Check\"\x85\x01\xdaA\x15parent,check_id,check\xdaA!parent,check_id,check,update_mask\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:report\x1a\x87\x01\xcaA\x10diff.malonaz.com\x82\x91$!\n" +
-	"\x14malonaz.diff.v1.diff\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$%\n" +
-	"\x18malonaz.diff.v1.revision\x12\x05\b\x80\x9a\x9e\x018\x01@\x01\x82\x91$\"\n" +
-	"\x15malonaz.diff.v1.check\x12\x05\b\x80\x9a\x9e\x018\x01@\x01B7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
+	"\vReportCheck\x120.malonaz.diff.diff_service.v1.ReportCheckRequest\x1a\x16.malonaz.diff.v1.Check\"\x85\x01\xdaA\x15parent,check_id,check\xdaA!parent,check_id,check,update_mask\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/diffs/*/revisions/*}/checks:report\x1a\x13\xcaA\x10diff.malonaz.comB7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
 
 var file_malonaz_diff_diff_service_v1_diff_service_proto_goTypes = []any{
 	(*CreateDiffRequest)(nil),          // 0: malonaz.diff.diff_service.v1.CreateDiffRequest

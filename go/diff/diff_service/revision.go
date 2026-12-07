@@ -14,7 +14,6 @@ import (
 	pb "github.com/malonaz/core/genproto/diff/diff_service/v1"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
 	"github.com/malonaz/core/go/grpc/status"
-	"github.com/malonaz/core/go/nats"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -145,7 +144,6 @@ func (s *Service) PushRevision(ctx context.Context, request *pb.PushRevisionRequ
 		prepareModel,
 		fullPatchZstd,
 		incrementalPatchZstd,
-		revisionCreatedJournal,
 	)
 	if err != nil {
 		if errors.Is(err, model.ErrDiffNotExist) {
@@ -217,17 +215,4 @@ func (s *Service) FetchRevisionPatch(ctx context.Context, request *pb.FetchRevis
 		Patch: slicedPatch,
 		Files: files,
 	}, nil
-}
-
-func revisionCreatedJournal(ctx context.Context, publisher nats.Publisher, rows []*model.Revision) error {
-	for _, row := range rows {
-		revision, err := row.ToPb()
-		if err != nil {
-			return status.Errorf(codes.Internal, "converting revision from model to pb: %v", err).Err()
-		}
-		if err := diffpb.GetRevisionStream().GetCreatedSubject().Publish(ctx, publisher, revision); err != nil {
-			return status.Errorf(codes.Internal, "journaling revision created event: %v", err).Err()
-		}
-	}
-	return nil
 }

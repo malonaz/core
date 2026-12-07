@@ -146,11 +146,6 @@ func run(ctx context.Context) (func(), error) {
 			{Initializer: migrationJob("init"), Migrator: migrationJob("migrate")},
 		},
 		EnvironmentVariables: environmentVariables,
-		Nats:                 true,
-		NatsSubjects: []string{
-			diffpb.GetRevisionStream().Get().Subject(">").Name(),
-			diffpb.GetCheckStream().Get().Subject(">").Name(),
-		},
 	}
 	satEnvironment = sat.New(config)
 	if err := satEnvironment.Start(ctx); err != nil {

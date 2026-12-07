@@ -9,7 +9,6 @@ import (
 
 	diffservicepb "github.com/malonaz/core/genproto/diff/diff_service/v1"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
-	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -166,19 +165,6 @@ func TestRevision_NumberingPatchesAndJoins(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Len(t, batchGetResponse.GetRevisions(), 2)
-
-	// Verify NATS outbox event published for rev 1.
-	diffRn, err := diffpb.ParseDiffRn(diff.GetName())
-	require.NoError(t, err)
-	subject := diffpb.GetRevisionStream().GetCreatedSubject().
-		WithOrganization(diffRn.Organization).
-		WithDiff(diffRn.Diff).
-		MustGet().
-		Name()
-	event := satEnvironment.NatsStore.Require(t, subject)
-	published, err := aip.ParseEventResource[*diffpb.Revision](event)
-	require.NoError(t, err)
-	require.Contains(t, []string{rev1.GetName(), rev2.GetName()}, published.GetName())
 }
 
 func TestRevision_ValidationAndSizeLimits(t *testing.T) {

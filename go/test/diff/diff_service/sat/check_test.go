@@ -11,7 +11,6 @@ import (
 
 	diffservicepb "github.com/malonaz/core/genproto/diff/diff_service/v1"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
-	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
@@ -161,19 +160,4 @@ func TestCheck_ReportUpsertAndRollups(t *testing.T) {
 		Name: rev.GetName() + "/checks/deploy-preview",
 	})
 	grpcrequire.Error(t, codes.NotFound, err)
-
-	// Verify NATS outbox event on check updated to PASSED.
-	revRn, err := diffpb.ParseRevisionRn(rev.GetName())
-	require.NoError(t, err)
-	subject := diffpb.GetCheckStream().GetUpdatedSubject().
-		WithOrganization(revRn.Organization).
-		WithDiff(revRn.Diff).
-		WithRevision(revRn.Revision).
-		WithState(diffpb.CheckState_CHECK_STATE_PASSED).
-		MustGet().
-		Name()
-	event := satEnvironment.NatsStore.Require(t, subject)
-	published, err := aip.ParseEventResource[*diffpb.Check](event)
-	require.NoError(t, err)
-	require.Equal(t, diffpb.CheckState_CHECK_STATE_PASSED, published.GetState())
 }
