@@ -438,3 +438,57 @@ func TestOperation_ACancelledTurnLeavesABackgroundedOperation(t *testing.T) {
 	}
 	require.Equal(t, expectedCalls, target.recordedCalls())
 }
+
+// stampedOperation returns the operation stamped on a call in the agent's chat, if any.
+func stampedOperation(service *testReplica, agent *agentpb.Agent, toolCallID string) string {
+	for _, message := range service.aiService.messages(agent.Chat) {
+		for _, toolCall := range toolCalls(message) {
+			if toolCall.GetId() == toolCallID {
+				operation, _ := agentpb.Annotations.Operation.Get(toolCall)
+				return operation
+			}
+		}
+	}
+	return ""
+}
+
+func TestOperation_APendingOperationIsStampedOnItsCall(t *testing.T) {
+	for name, toolCall := range map[string]*aipb.ToolCall{
+		"awaited":    importCall("call-1", "dune"),
+		"background": backgroundImportCall("call-1", "dune"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			service, _, agent := newLongRunningTestReplica(t)
+			service.aiService.script(agent.Chat, toolCallGeneration(toolCall), textGeneration("done"))
+
+			sendText(t, service, agent.Name, "import")
+
+			waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+			require.Equal(t, importOperation(agent, "call-1"), stampedOperation(service, agent, "call-1"))
+		})
+	}
+}
+
+func TestOperation_AnOperationDoneOnReturnIsNotStamped(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "now")), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
+}
+
+func TestOperation_AFailedStampLeavesTheCallRunning(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t)
+	service.aiService.setUpdateMessageError(status.Errorf(codes.Unavailable, "the store is down").Err())
+	service.aiService.script(agent.Chat, toolCallGeneration(importCall("call-1", "dune")), textGeneration("imported"))
+
+	sendText(t, service, agent.Name, "import")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
+	require.Nil(t, toolResult.GetError())
+	require.Equal(t, map[string]any{"names": []any{"organizations/o/shelves/s/books/dune"}}, toolResult.GetStructuredContent().GetStructValue().AsMap())
+	require.Empty(t, stampedOperation(service, agent, "call-1"))
+}

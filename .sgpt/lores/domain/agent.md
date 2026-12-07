@@ -164,6 +164,10 @@ snapshots do not carry the chat.
   it starts, done or not, unpacked with the reflected schema, never waited on and never cancelled with the turn: the
   model checks it with the target's Operations tools. Its `response_read_mask` prunes the operation's
   response when it is done on return, never the operation's own fields. A takeover runs it again and returns the same operation.
+  Any call whose target returns a pending operation, awaited or backgrounded, is stamped
+  `agent.ai.malonaz.com/operation` on its persisted call (`turnRunner.stampOperation`: an `UpdateMessage` of a copy of
+  the assistant message's blocks, one call at a time, republished; best effort) so clients, reloads included, follow
+  its metadata and cancel it.
 - Which models an owner's agents use is the host's rule on `AiService.StreamGenerateMessage` (a condition on
   `request.model`), decided per generation: a refused model fails the turn with the AiService's PERMISSION_DENIED
   ("generating message with {model} as the agent's owner: ..."). Nothing checks the model earlier: CreateAgent,

@@ -52,6 +52,8 @@ type toolbox struct {
 	ownerToken               ownerToken
 	// toolSetToReachable holds the names of each granted service's methods its owner could call, asked once a turn.
 	toolSetToReachable map[string][]string
+	// stampOperation, when set, records the operation a long-running call started on the call, as soon as known.
+	stampOperation func(ctx context.Context, toolCallID, operation string)
 }
 
 // methodTool is a tool calling a gRPC method.
@@ -482,21 +484,16 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
-	// A backgrounded call returns the operation, done or not: nothing awaits it, so a cancelled turn leaves it.
-	runInBackground := pbjson.GetRunInBackground(toolCall.GetArguments().AsMap())
-	switch {
-	case longRunning(methodTool.method) && runInBackground:
-		if operationReadMask != nil {
-			if response, err = maskOperationResponse(methodTool, response, operationReadMask); err != nil {
-				return nil, err
-			}
-		}
-	case longRunning(methodTool.method):
-		if response, err = b.awaitOperation(ownerCtx, methodTool, response); err != nil {
+	if longRunning(methodTool.method) {
+		operation, err := toOperation(response)
+		if err != nil {
 			return nil, err
 		}
-		if operationReadMask != nil {
-			middleware.ApplyReadMask(response, operationReadMask)
+		if !operation.GetDone() && b.stampOperation != nil {
+			b.stampOperation(ctx, toolCall.GetId(), operation.GetName())
+		}
+		if response, err = b.operationOutcome(ownerCtx, methodTool, toolCall, operation, operationReadMask); err != nil {
+			return nil, err
 		}
 	}
 	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))

@@ -62,15 +62,30 @@ func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolC
 	return readMask, nil
 }
 
+// operationOutcome is a long-running call's result: its operation for a backgrounded call, which nothing awaits, or its
+// response once done for any other.
+func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
+	if pbjson.GetRunInBackground(toolCall.GetArguments().AsMap()) {
+		if readMask == nil {
+			return operation, nil
+		}
+		return maskOperationResponse(methodTool, operation, readMask)
+	}
+	response, err := b.awaitOperation(ctx, methodTool, operation)
+	if err != nil {
+		return nil, err
+	}
+	if readMask != nil {
+		middleware.ApplyReadMask(response, readMask)
+	}
+	return response, nil
+}
+
 // awaitOperation waits on the operation a long-running tool returned until it is done, on the Operations of the
 // method's target, and returns its response, or its error as the call's. A cancelled turn cancels the operation; a
 // stopped one (lease lost, replica shutting down) leaves it to the replica taking the turn over, which gets it back
 // by the call's request id.
-func (b *toolbox) awaitOperation(ctx context.Context, methodTool *methodTool, response proto.Message) (proto.Message, error) {
-	operation, err := toOperation(response)
-	if err != nil {
-		return nil, err
-	}
+func (b *toolbox) awaitOperation(ctx context.Context, methodTool *methodTool, operation *longrunningpb.Operation) (proto.Message, error) {
 	if !operation.GetDone() {
 		operationsClient, err := b.service.toolRouter.operationsClient(ctx, methodTool.method)
 		if err != nil {
@@ -130,11 +145,7 @@ func (b *toolbox) cancelOperation(ctx context.Context, operationsClient longrunn
 
 // maskOperationResponse prunes the response of a backgrounded operation done on return to the call's read mask, whose
 // paths name the response's fields, leaving the operation's own name, done and metadata.
-func maskOperationResponse(methodTool *methodTool, response proto.Message, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
-	operation, err := toOperation(response)
-	if err != nil {
-		return nil, err
-	}
+func maskOperationResponse(methodTool *methodTool, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
 	if operation.GetResponse() == nil {
 		return operation, nil
 	}
