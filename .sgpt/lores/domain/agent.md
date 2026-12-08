@@ -167,11 +167,14 @@ snapshots do not carry the chat.
   `SchemaConfiguration.with_run_in_background`, stripped from the request): true returns the operation as soon as
   it starts, done or not, unpacked with the reflected schema, never awaited by the turn and never cancelled with the
   turn. When the returned operation is pending, the service enqueues a `WakeAgent` job (`OperationWake`, labelled
-  `wake=operation`, hidden from `list_schedules` and `MaxSchedules`, cancelled on `DeleteAgent`) with
-  `scheduler.WithDependsOn(longrunning.JobName(op.Name))` so the scheduler runs `WakeAgent` once the operation's job
-  reaches a terminal state; `WakeAgent` fetches the operation once as the owner (`GetOperation`) and queues the outcome
-  on the agent, so the agent can end its turn and stay responsive while waiting. Its `response_read_mask` prunes the
-  operation's response when it is done on return (and in the wake message), never the operation's own fields. A
+  `wake=operation`, listed by `list_schedules` and droppable with `cancel_schedule` but never counted against
+  `MaxSchedules`, cancelled on `DeleteAgent`) with `scheduler.WithAwaitedJobs(longrunning.JobName(op.Name))`, so the
+  scheduler runs `WakeAgent` once the operation's job reaches any terminal state; `WakeAgent` fetches the operation
+  once as the owner (`GetOperation`) and queues the outcome on the agent, so the agent can end its turn and stay
+  responsive while waiting. A wake that cannot be scheduled (an operation no scheduler job backs, a failed
+  `CreateJob`) never fails the call, as the operation already runs: the result becomes text saying no wake is coming,
+  followed by the operation. Its `response_read_mask` prunes the operation's response when it is done on return (and
+  in the wake message), never the operation's own fields. A
   takeover runs it again and returns the same operation (and the wake job's request id dedupes).
   Any call whose target returns a pending operation, awaited or backgrounded, is stamped
   `agent.ai.malonaz.com/operation` on its persisted call (`turnRunner.stampOperation`: an `UpdateMessage` of a copy of

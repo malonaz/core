@@ -68,39 +68,39 @@ func (b *toolbox) operationReadMask(methodTool *methodTool, toolCall *aipb.ToolC
 	return readMask, nil
 }
 
-// operationOutcome is a long-running call's result: its operation for a backgrounded call (whose completion wakes the
-// agent when still pending), or its response once done for any other.
-func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (proto.Message, error) {
+// operationOutcome is a long-running call's result: its operation for a backgrounded call, whose completion wakes the
+// agent when still pending, or its response once done for any other. unwatched says why a pending backgrounded
+// operation will not wake the agent: the call still succeeds, as the operation runs.
+func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) (response proto.Message, unwatched string, err error) {
 	if pbjson.GetRunInBackground(toolCall.GetArguments().AsMap()) {
 		if !operation.GetDone() {
 			if err := b.watchBackgroundOperation(ctx, methodTool, toolCall, operation, readMask); err != nil {
-				return nil, err
+				b.service.log.WarnContext(ctx, "watching a backgrounded operation", "agent", b.agent.GetName(), "operation", operation.GetName(), "error", err)
+				unwatched = fmt.Sprintf("Operation %s started, but you will not be woken when it finishes (%s): check it with Operations_GetOperation.", operation.GetName(), grpcstatus.Convert(err).Message())
 			}
 		}
 		if readMask == nil {
-			return operation, nil
+			return operation, unwatched, nil
 		}
-		return maskOperationResponse(methodTool, operation, readMask)
+		response, err := maskOperationResponse(methodTool, operation, readMask)
+		return response, unwatched, err
 	}
-	response, err := b.awaitOperation(ctx, methodTool, operation)
+	response, err = b.awaitOperation(ctx, methodTool, operation)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if readMask != nil {
 		middleware.ApplyReadMask(response, readMask)
 	}
-	return response, nil
+	return response, "", nil
 }
 
-// watchBackgroundOperation enqueues a WakeAgent job depending on the backgrounded operation's scheduler job so the
-// agent is woken with the outcome as soon as it reaches a terminal state.
+// watchBackgroundOperation enqueues a WakeAgent job awaiting the backgrounded operation's scheduler job so the agent
+// is woken with the outcome as soon as it reaches a terminal state.
 func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) error {
-	if b.service.schedulerServiceClient == nil {
-		return status.Errorf(codes.FailedPrecondition, "operation %s started, but scheduler is not configured to watch it for completion", operation.GetName()).Err()
-	}
 	jobName, ok := longrunning.JobName(operation.GetName())
 	if !ok {
-		return status.Errorf(codes.InvalidArgument, "operation %s started, but its name is not backed by a scheduler job and cannot be watched", operation.GetName()).Err()
+		return status.Errorf(codes.InvalidArgument, "operation %s is not backed by a scheduler job", operation.GetName()).Err()
 	}
 	title := toolCall.GetArguments().GetFields()["tool_call_title"].GetStringValue()
 	if title == "" {
@@ -108,20 +108,16 @@ func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *meth
 	}
 	watch := &agentservicepb.WakeAgentRequest_OperationWake{
 		Operation: operation.GetName(),
-		Service:   string(methodTool.method.Parent().FullName()),
-		Method:    string(methodTool.method.Name()),
+		Method:    string(methodTool.method.FullName()),
 		Title:     title,
 	}
 	if readMask != nil {
 		watch.ResponseReadMask = &fieldmaskpb.FieldMask{Paths: readMask.GetPaths()}
 	}
-	if err := b.service.scheduleOperationWake(b.service.asService(ctx), b.agent.GetName(), jobName, watch); err != nil {
-		return status.FromError(err, "operation %s started, but scheduling its completion wake failed", operation.GetName()).Err()
-	}
-	return nil
+	return b.service.scheduleOperationWake(b.service.asService(ctx), b.agent.GetName(), jobName, watch)
 }
 
-// scheduleOperationWake enqueues a WakeAgent job depending on jobName under agentName's user, idempotent per agent and operation.
+// scheduleOperationWake enqueues a WakeAgent job awaiting jobName under agentName's user, idempotent per agent and operation.
 func (s *Service) scheduleOperationWake(ctx context.Context, agentName, jobName string, watch *agentservicepb.WakeAgentRequest_OperationWake) error {
 	agentRn, err := agentpb.ParseAgentRn(agentName)
 	if err != nil {
@@ -137,7 +133,7 @@ func (s *Service) scheduleOperationWake(ctx context.Context, agentName, jobName 
 	}
 	requestID := uuid.NewV5(operationWatchNamespace, agentName+"/"+watch.GetOperation()).String()
 	_, err = scheduler.CreateJob(ctx, s.schedulerServiceClient, agentRn.UserRn().String(), wakeAgentRequest,
-		scheduler.WithDependsOn(jobName), scheduler.WithLabels(labels), scheduler.WithRequestID(requestID))
+		scheduler.WithAwaitedJobs(jobName), scheduler.WithLabels(labels), scheduler.WithRequestID(requestID))
 	return err
 }
 
@@ -167,16 +163,17 @@ func (s *Service) wakeOperation(ctx context.Context, agentRn *agentpb.AgentRn, a
 		return s.messageAgent(ctx, agentName, message, requester{principal: agentName}, requestID("operation"))
 	}
 
-	serviceDescriptor, schema, err := s.toolRouter.service(ctx, watch.GetService())
+	methodName := protoreflect.FullName(watch.GetMethod())
+	serviceDescriptor, schema, err := s.toolRouter.service(ctx, string(methodName.Parent()))
 	if err != nil {
 		if status.HasCode(err, codes.InvalidArgument) {
 			return wakeWithText(fmt.Sprintf("Background operation %s could not be read: %s", label, grpcstatus.Convert(err).Message()))
 		}
 		return nil, err
 	}
-	method := serviceDescriptor.Methods().ByName(protoreflect.Name(watch.GetMethod()))
+	method := serviceDescriptor.Methods().ByName(methodName.Name())
 	if method == nil {
-		return wakeWithText(fmt.Sprintf("Background operation %s could not be read: method %s.%s not found.", label, watch.GetService(), watch.GetMethod()))
+		return wakeWithText(fmt.Sprintf("Background operation %s could not be read: method %s not found.", label, methodName))
 	}
 	operationsClient, err := s.toolRouter.operationsClient(ctx, method)
 	if err != nil {

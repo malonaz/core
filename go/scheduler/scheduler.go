@@ -78,11 +78,12 @@ func WithLabels(labels map[string]string) CreateJobOption {
 	}
 }
 
-// WithDependsOn makes the job wait until every named job has reached a terminal
-// state (SUCCEEDED, FAILED or CANCELLED) before becoming PENDING.
-func WithDependsOn(jobNames ...string) CreateJobOption {
+// WithAwaitedJobs makes the job wait until every named job has reached a
+// terminal state, whichever (SUCCEEDED, FAILED or CANCELLED), before becoming
+// PENDING.
+func WithAwaitedJobs(jobNames ...string) CreateJobOption {
 	return func(request *pb.CreateJobRequest) {
-		request.Job.DependsOn = append(request.Job.DependsOn, jobNames...)
+		request.Job.AwaitedJobs = append(request.Job.AwaitedJobs, jobNames...)
 	}
 }
 

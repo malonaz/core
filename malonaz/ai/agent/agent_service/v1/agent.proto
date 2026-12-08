@@ -445,18 +445,16 @@ message WakeAgentRequest {
     // The operation to fetch once its job is terminal.
     string operation = 1 [(buf.validate.field).required = true];
 
-    // Full protobuf name of the service that started the operation.
-    string service = 2 [(buf.validate.field).required = true];
-
-    // Name of the method on `service` that started the operation.
-    string method = 3 [(buf.validate.field).required = true];
+    // Full name of the method that started the operation, e.g.
+    // `malonaz.library.v1.LibraryService.ImportBooks`.
+    string method = 2 [(buf.validate.field).required = true];
 
     // The tool call's title, shown in the wake message.
-    string title = 4;
+    string title = 3;
 
     // Response read mask from the original tool call, applied to the unpacked
     // response once the operation is done.
-    google.protobuf.FieldMask response_read_mask = 5;
+    google.protobuf.FieldMask response_read_mask = 4;
   }
 }
 

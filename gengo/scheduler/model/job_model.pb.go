@@ -49,7 +49,7 @@ type Job struct {
 	Response       []byte     `db:"response" schema:"scheduler" table:"job"`
 	Progress       []byte     `db:"progress" schema:"scheduler" table:"job"`
 	Metadata       []byte     `db:"metadata" schema:"scheduler" table:"job"`
-	DependsOn      []string   `db:"depends_on" schema:"scheduler" table:"job"`
+	AwaitedJobs    []string   `db:"awaited_jobs" schema:"scheduler" table:"job"`
 }
 
 func JobFromPb(m *v1.Job) (*Job, error) {
@@ -179,9 +179,9 @@ func JobFromPb(m *v1.Job) (*Job, error) {
 			return nil, fmt.Errorf("marshaling Metadata: %w", err)
 		}
 	}
-	DependsOn := m.DependsOn
-	if DependsOn == nil {
-		DependsOn = []string{}
+	AwaitedJobs := m.AwaitedJobs
+	if AwaitedJobs == nil {
+		AwaitedJobs = []string{}
 	}
 	return &Job{
 		OrganizationID: OrganizationIDPtr,
@@ -210,7 +210,7 @@ func JobFromPb(m *v1.Job) (*Job, error) {
 		Response:       ResponseBytes,
 		Progress:       ProgressBytes,
 		Metadata:       MetadataBytes,
-		DependsOn:      DependsOn,
+		AwaitedJobs:    AwaitedJobs,
 	}, nil
 }
 
@@ -351,7 +351,7 @@ func (m *Job) ToPb() (*v1.Job, error) {
 		Response:     Response,
 		Progress:     Progress,
 		Metadata:     Metadata,
-		DependsOn:    m.DependsOn,
+		AwaitedJobs:  m.AwaitedJobs,
 	}, nil
 }
 

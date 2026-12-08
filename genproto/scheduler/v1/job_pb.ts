@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/scheduler/v1/job.proto.
  */
 export const file_malonaz_scheduler_v1_job: GenFile = /*@__PURE__*/
-  fileDesc("Ch5tYWxvbmF6L3NjaGVkdWxlci92MS9qb2IucHJvdG8SFG1hbG9uYXouc2NoZWR1bGVyLnYxIo0OCgNKb2ISEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXouc2NoZWR1bGVyLnYxLkpvYi5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARIzCgdwYXlsb2FkGAYgASgLMhQuZ29vZ2xlLnByb3RvYnVmLkFueUIMukgDyAEBuuoPAhgBEjIKBXF1ZXVlGAcgASgJQiPgQQP6QR0KG3NjaGVkdWxlci5tYWxvbmF6LmNvbS9RdWV1ZRITCgZtZXRob2QYFiABKAlCA+BBAxIWCgluYW1lc3BhY2UYGCABKAlCA+BBAxI+CghzY2hlZHVsZRgXIAEoCUIs4EED+kEgCh5zY2hlZHVsZXIubWFsb25hei5jb20vU2NoZWR1bGW66g8CIAESOgoFc3RhdGUYCCABKA4yHi5tYWxvbmF6LnNjaGVkdWxlci52MS5Kb2JTdGF0ZUIL4EEDukgFggECEAESJAoIcHJpb3JpdHkYCSABKAVCErpIDxoNGGQonP//////////ARIiCgp1bmlxdWVfa2V5GAogASgJQg66SAVyAxiAArrqDwIgARI5Cg1zY2hlZHVsZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGuuoPAiABEjcKC2V4cGlyZV90aW1lGAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGuuoPAiABEjkKCnN0YXJ0X3RpbWUYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESPAoNY29tcGxldGVfdGltZRgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARI4Cglsb2NrX3RpbWUYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESOQoKcHVyZ2VfdGltZRgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARIaCg1hdHRlbXB0X2NvdW50GBEgASgFQgPgQQMSLgoFZXJyb3IYEiABKAsyEi5nb29nbGUucnBjLlN0YXR1c0IL4EEDuuoPBBgBIAESMwoIcmVzcG9uc2UYEyABKAsyFC5nb29nbGUucHJvdG9idWYuQW55QgvgQQO66g8EGAEgARIzCghwcm9ncmVzcxgUIAEoCzIULmdvb2dsZS5wcm90b2J1Zi5BbnlCC+BBA7rqDwQYASABEkAKCG1ldGFkYXRhGBUgASgLMiEubWFsb25hei5zY2hlZHVsZXIudjEuSm9iTWV0YWRhdGFCC+BBA7rqDwQQASABEkUKCmRlcGVuZHNfb24YGSADKAlCMeBBBfpBGwoZc2NoZWR1bGVyLm1hbG9uYXouY29tL0pvYrpIDZIBChBAGAEiBHICEAEaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ATr+AupBkQEKGXNjaGVkdWxlci5tYWxvbmF6LmNvbS9Kb2ISCmpvYnMve2pvYn0SJ29yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vam9icy97am9ifRI0b3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS91c2Vycy97dXNlcn0vam9icy97am9ifSoEam9iczIDam9iukiuARqrAQojam9iLmV4cGlyZV90aW1lX2FmdGVyX3NjaGVkdWxlX3RpbWUSJ2V4cGlyZV90aW1lIG11c3QgYmUgYWZ0ZXIgc2NoZWR1bGVfdGltZRpbIWhhcyh0aGlzLmV4cGlyZV90aW1lKSB8fCAhaGFzKHRoaXMuc2NoZWR1bGVfdGltZSkgfHwgdGhpcy5leHBpcmVfdGltZSA+IHRoaXMuc2NoZWR1bGVfdGltZdKmBAsKCXNjaGVkdWxlcoL2LCQ4ZGJhMTg3Mi05MTkzLTRkZGQtYTk5ZS02OGFiZjMyN2VhZDMiUQoLSm9iTWV0YWRhdGESMgoIYXR0ZW1wdHMYASADKAsyIC5tYWxvbmF6LnNjaGVkdWxlci52MS5Kb2JBdHRlbXB0Eg4KBndvcmtlchgCIAEoCSLuAQoKSm9iQXR0ZW1wdBIPCgdhdHRlbXB0GAEgASgFEi4KCnN0YXJ0X3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCGVuZF90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZ3b3JrZXIYBCABKAkSIQoFZXJyb3IYBSABKAsyEi5nb29nbGUucnBjLlN0YXR1cxIuCgtyZXRyeV9kZWxheRgGIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIOCgZtYW51YWwYByABKAgqsgEKCEpvYlN0YXRlEhkKFUpPQl9TVEFURV9VTlNQRUNJRklFRBAAEhUKEUpPQl9TVEFURV9QRU5ESU5HEAESFQoRSk9CX1NUQVRFX1JVTk5JTkcQAhIXChNKT0JfU1RBVEVfU1VDQ0VFREVEEAMSFAoQSk9CX1NUQVRFX0ZBSUxFRBAEEhcKE0pPQl9TVEFURV9DQU5DRUxMRUQQBRIVChFKT0JfU1RBVEVfV0FJVElORxAGQugBWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9zY2hlZHVsZXIvdjHqQV8KInNjaGVkdWxlci5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb24SHG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0qDW9yZ2FuaXphdGlvbnMyDG9yZ2FuaXphdGlvbupBVAoac2NoZWR1bGVyLm1hbG9uYXouY29tL1VzZXISKW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9KgV1c2VyczIEdXNlcmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_any, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_rpc_status, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
+  fileDesc("Ch5tYWxvbmF6L3NjaGVkdWxlci92MS9qb2IucHJvdG8SFG1hbG9uYXouc2NoZWR1bGVyLnYxIo8OCgNKb2ISEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkSywEKBmxhYmVscxgFIAMoCzIlLm1hbG9uYXouc2NoZWR1bGVyLnYxLkpvYi5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARIzCgdwYXlsb2FkGAYgASgLMhQuZ29vZ2xlLnByb3RvYnVmLkFueUIMukgDyAEBuuoPAhgBEjIKBXF1ZXVlGAcgASgJQiPgQQP6QR0KG3NjaGVkdWxlci5tYWxvbmF6LmNvbS9RdWV1ZRITCgZtZXRob2QYFiABKAlCA+BBAxIWCgluYW1lc3BhY2UYGCABKAlCA+BBAxI+CghzY2hlZHVsZRgXIAEoCUIs4EED+kEgCh5zY2hlZHVsZXIubWFsb25hei5jb20vU2NoZWR1bGW66g8CIAESOgoFc3RhdGUYCCABKA4yHi5tYWxvbmF6LnNjaGVkdWxlci52MS5Kb2JTdGF0ZUIL4EEDukgFggECEAESJAoIcHJpb3JpdHkYCSABKAVCErpIDxoNGGQonP//////////ARIiCgp1bmlxdWVfa2V5GAogASgJQg66SAVyAxiAArrqDwIgARI5Cg1zY2hlZHVsZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGuuoPAiABEjcKC2V4cGlyZV90aW1lGAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGuuoPAiABEjkKCnN0YXJ0X3RpbWUYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESPAoNY29tcGxldGVfdGltZRgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARI4Cglsb2NrX3RpbWUYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESOQoKcHVyZ2VfdGltZRgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeBBA7rqDwIgARIaCg1hdHRlbXB0X2NvdW50GBEgASgFQgPgQQMSLgoFZXJyb3IYEiABKAsyEi5nb29nbGUucnBjLlN0YXR1c0IL4EEDuuoPBBgBIAESMwoIcmVzcG9uc2UYEyABKAsyFC5nb29nbGUucHJvdG9idWYuQW55QgvgQQO66g8EGAEgARIzCghwcm9ncmVzcxgUIAEoCzIULmdvb2dsZS5wcm90b2J1Zi5BbnlCC+BBA7rqDwQYASABEkAKCG1ldGFkYXRhGBUgASgLMiEubWFsb25hei5zY2hlZHVsZXIudjEuSm9iTWV0YWRhdGFCC+BBA7rqDwQQASABEkcKDGF3YWl0ZWRfam9icxgZIAMoCUIx4EEF+kEbChlzY2hlZHVsZXIubWFsb25hei5jb20vSm9iukgNkgEKEEAYASIEcgIQARotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBOv4C6kGRAQoZc2NoZWR1bGVyLm1hbG9uYXouY29tL0pvYhIKam9icy97am9ifRInb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9qb2JzL3tqb2J9EjRvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3VzZXJzL3t1c2VyfS9qb2JzL3tqb2J9KgRqb2JzMgNqb2K6SK4BGqsBCiNqb2IuZXhwaXJlX3RpbWVfYWZ0ZXJfc2NoZWR1bGVfdGltZRInZXhwaXJlX3RpbWUgbXVzdCBiZSBhZnRlciBzY2hlZHVsZV90aW1lGlshaGFzKHRoaXMuZXhwaXJlX3RpbWUpIHx8ICFoYXModGhpcy5zY2hlZHVsZV90aW1lKSB8fCB0aGlzLmV4cGlyZV90aW1lID4gdGhpcy5zY2hlZHVsZV90aW1l0qYECwoJc2NoZWR1bGVygvYsJDhkYmExODcyLTkxOTMtNGRkZC1hOTllLTY4YWJmMzI3ZWFkMyJRCgtKb2JNZXRhZGF0YRIyCghhdHRlbXB0cxgBIAMoCzIgLm1hbG9uYXouc2NoZWR1bGVyLnYxLkpvYkF0dGVtcHQSDgoGd29ya2VyGAIgASgJIu4BCgpKb2JBdHRlbXB0Eg8KB2F0dGVtcHQYASABKAUSLgoKc3RhcnRfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIZW5kX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBndvcmtlchgEIAEoCRIhCgVlcnJvchgFIAEoCzISLmdvb2dsZS5ycGMuU3RhdHVzEi4KC3JldHJ5X2RlbGF5GAYgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEg4KBm1hbnVhbBgHIAEoCCqyAQoISm9iU3RhdGUSGQoVSk9CX1NUQVRFX1VOU1BFQ0lGSUVEEAASFQoRSk9CX1NUQVRFX1BFTkRJTkcQARIVChFKT0JfU1RBVEVfUlVOTklORxACEhcKE0pPQl9TVEFURV9TVUNDRUVERUQQAxIUChBKT0JfU1RBVEVfRkFJTEVEEAQSFwoTSk9CX1NUQVRFX0NBTkNFTExFRBAFEhUKEUpPQl9TVEFURV9XQUlUSU5HEAZC6AFaLWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3NjaGVkdWxlci92MepBXwoic2NoZWR1bGVyLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbhIcb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufSoNb3JnYW5pemF0aW9uczIMb3JnYW5pemF0aW9u6kFUChpzY2hlZHVsZXIubWFsb25hei5jb20vVXNlchIpb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS91c2Vycy97dXNlcn0qBXVzZXJzMgR1c2VyYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_any, file_google_protobuf_duration, file_google_protobuf_timestamp, file_google_rpc_status, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
 
 /**
  * A Job is a unit of deferred work: a request payload the scheduler delivers
@@ -30,7 +30,7 @@ export const file_malonaz_scheduler_v1_job: GenFile = /*@__PURE__*/
  * The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
  * `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
  * `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
- * and `depends_on`. The outcome mirrors a long-running operation: a terminal job
+ * and `awaited_jobs`. The outcome mirrors a long-running operation: a terminal job
  * carries either a `response` or an `error`.
  *
  * A job belongs to the organization or user it runs on behalf of; system-wide
@@ -238,15 +238,17 @@ export type Job = Message<"malonaz.scheduler.v1.Job"> & {
   metadata?: JobMetadata;
 
   /**
-   * Jobs that must reach a terminal state (`SUCCEEDED`, `FAILED` or
-   * `CANCELLED`) before this job becomes `PENDING`. Immutable.
+   * Jobs this job waits for: it stays `WAITING` until each reaches a terminal
+   * state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
+   * `PENDING`. An awaited job's failure never fails this one: its payload reads
+   * the outcome. Immutable.
    * Format: jobs/{job}
    * Format: organizations/{organization}/jobs/{job}
    * Format: organizations/{organization}/users/{user}/jobs/{job}
    *
-   * @generated from field: repeated string depends_on = 25;
+   * @generated from field: repeated string awaited_jobs = 25;
    */
-  dependsOn: string[];
+  awaitedJobs: string[];
 };
 
 /**
@@ -258,7 +260,7 @@ export type Job = Message<"malonaz.scheduler.v1.Job"> & {
  * The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
  * `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
  * `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
- * and `depends_on`. The outcome mirrors a long-running operation: a terminal job
+ * and `awaited_jobs`. The outcome mirrors a long-running operation: a terminal job
  * carries either a `response` or an `error`.
  *
  * A job belongs to the organization or user it runs on behalf of; system-wide
@@ -466,15 +468,17 @@ export type JobValid = Message<"malonaz.scheduler.v1.Job"> & {
   metadata?: JobMetadataValid;
 
   /**
-   * Jobs that must reach a terminal state (`SUCCEEDED`, `FAILED` or
-   * `CANCELLED`) before this job becomes `PENDING`. Immutable.
+   * Jobs this job waits for: it stays `WAITING` until each reaches a terminal
+   * state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
+   * `PENDING`. An awaited job's failure never fails this one: its payload reads
+   * the outcome. Immutable.
    * Format: jobs/{job}
    * Format: organizations/{organization}/jobs/{job}
    * Format: organizations/{organization}/users/{user}/jobs/{job}
    *
-   * @generated from field: repeated string depends_on = 25;
+   * @generated from field: repeated string awaited_jobs = 25;
    */
-  dependsOn: string[];
+  awaitedJobs: string[];
 };
 
 /**
@@ -633,7 +637,7 @@ export enum JobState {
   CANCELLED = 5,
 
   /**
-   * Waiting for every job in `depends_on` to reach a terminal state.
+   * Waiting for every job in `awaited_jobs` to reach a terminal state.
    *
    * @generated from enum value: JOB_STATE_WAITING = 6;
    */

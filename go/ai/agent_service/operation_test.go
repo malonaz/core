@@ -2,6 +2,7 @@ package agent_service
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -199,11 +200,14 @@ func (f *fakeLongRunningTarget) CancelOperation(ctx context.Context, request *lo
 
 // newLongRunningTestReplica returns a replica routing the library service and its operations to a fake long-running
 // target, and an agent granted ImportBooks.
-func newLongRunningTestReplica(t *testing.T) (*testReplica, *fakeLongRunningTarget, *agentpb.Agent) {
+func newLongRunningTestReplica(t *testing.T, configure ...func(*Opts)) (*testReplica, *fakeLongRunningTarget, *agentpb.Agent) {
 	t.Helper()
 	target, endpoint := newTestLongRunningTarget(t)
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
 		opts.ToolTargets = map[string]string{libraryService: endpoint, operationsService: endpoint}
+		for _, configure := range configure {
+			configure(opts)
+		}
 	})
 	return service, target, createTestAgent(t, service, importBooksGrant)
 }
@@ -563,25 +567,20 @@ func TestOperation_ABackgroundedOperationWakesTheAgentWhenDone(t *testing.T) {
 	sendText(t, service, agent.Name, "import")
 	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 
-	// One wake job is queued in WAITING depending on the operation's job, hidden from listAgentSchedules.
-	agentRn, err := agentpb.ParseAgentRn(agent.Name)
-	require.NoError(t, err)
-	_, scheduleJobs, err := service.listAgentSchedules(asTestService(t), agentRn)
-	require.NoError(t, err)
-	require.Empty(t, scheduleJobs)
+	// One wake job is queued in WAITING, awaiting the operation's job.
 	jobs := service.scheduler.jobsOf(t, agent.Name)
 	require.Len(t, jobs, 1)
 	operation := importOperation(agent, "call-1")
 	expectedJobName, ok := longrunning.JobName(operation)
 	require.True(t, ok)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, jobs[0].GetState())
-	require.Equal(t, []string{expectedJobName}, jobs[0].GetDependsOn())
+	require.Equal(t, []string{expectedJobName}, jobs[0].GetAwaitedJobs())
 	require.Equal(t, agentpb.Labels.Wake.Operation, jobs[0].GetLabels()[agentpb.Labels.Wake.GetKey()])
 
 	// Once the operation completes and the scheduler unblocks WakeAgent, it calls GetOperation once as the owner and wakes the agent.
 	target.complete(operation)
 	service.aiService.script(agent.Chat, textGeneration("all imported"))
-	_, err = service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
+	_, err := service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
 	require.NoError(t, err)
 	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 
@@ -652,18 +651,43 @@ func TestOperation_ADeletedAgentCancelsBackgroundWake(t *testing.T) {
 	require.Equal(t, []operationCall{{method: importBooksMethod, operation: operation, subject: owner}}, target.recordedCalls())
 }
 
-func TestOperation_AFailedWakeScheduleFailsTheToolCall(t *testing.T) {
+func TestOperation_AFailedWakeScheduleLeavesTheCallSucceeding(t *testing.T) {
 	service, _, agent := newLongRunningTestReplica(t)
-	service.scheduler.createJobErr = status.Errorf(codes.NotFound, "dependency job not found").Err()
+	service.scheduler.createJobErr = status.Errorf(codes.Unavailable, "the scheduler is down").Err()
 	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), textGeneration("noted"))
 
 	sendText(t, service, agent.Name, "import")
 	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
 
+	operation := importOperation(agent, "call-1")
 	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-1"]
-	require.Equal(t, int32(codes.NotFound), toolResult.GetError().GetCode())
-	require.Contains(t, toolResult.GetError().GetMessage(), importOperation(agent, "call-1"))
-	require.Contains(t, toolResult.GetError().GetMessage(), "scheduling its completion wake failed")
+	require.Nil(t, toolResult.GetError())
+	expectedContent := fmt.Sprintf("Operation %s started, but you will not be woken when it finishes (the scheduler is down): check it with Operations_GetOperation.\n{\"name\":%q}", operation, operation)
+	require.Equal(t, expectedContent, toolResult.GetContent())
+	require.Empty(t, service.scheduler.jobsOf(t, agent.Name))
+}
+
+func TestOperation_ABackgroundedOperationWakeIsListedButNotCounted(t *testing.T) {
+	service, _, agent := newLongRunningTestReplica(t, func(opts *Opts) { opts.MaxSchedules = 1 })
+	service.aiService.script(agent.Chat, toolCallGeneration(backgroundImportCall("call-1", "dune")), textGeneration("started"))
+
+	sendText(t, service, agent.Name, "import")
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	// The wake leaves the agent's one schedule free.
+	mustSchedule(t, service, agent, "call-2", map[string]any{"delay": "3600s", "message": "later"})
+	listCall := newToolCall("call-list", listSchedulesToolName, map[string]any{"tool_call_title": "List"})
+	content := callBuiltinTool(t, service, agent, listCall).GetContent()
+
+	var wakeJob *schedulerpb.Job
+	for _, job := range service.scheduler.jobsOf(t, agent.Name) {
+		if isOperationWake(job) {
+			wakeJob = job
+		}
+	}
+	require.NotNil(t, wakeJob)
+	require.Contains(t, content, fmt.Sprintf("- %s: once, when its operation finishes; wakes you with the outcome of operation %s", wakeJob.Name, importOperation(agent, "call-1")))
+	require.Contains(t, content, `wakes you with "later"`)
 }
 
 func TestFormatOperationOutcome_TruncatesOnUTF8Boundary(t *testing.T) {

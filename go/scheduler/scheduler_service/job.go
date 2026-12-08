@@ -69,15 +69,15 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),
 		ExpireTime:   job.GetExpireTime(),
-		DependsOn:    job.GetDependsOn(),
+		AwaitedJobs:  job.GetAwaitedJobs(),
 		Schedule:     schedule,
 		State:        schedulerpb.JobState_JOB_STATE_PENDING,
 	}
-	if len(job.GetDependsOn()) > 0 {
+	if len(job.GetAwaitedJobs()) > 0 {
 		if job.GetUniqueKey() != "" {
-			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with depends_on").Err()
+			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with awaited_jobs").Err()
 		}
-		return s.createJobWithDependencies(ctx, request)
+		return s.createAwaitingJob(ctx, request)
 	}
 	uniqueKey := job.GetUniqueKey()
 	for attempt := 1; ; attempt++ {
@@ -101,11 +101,11 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 	}
 }
 
-// createJobWithDependencies inserts a job declaring depends_on, locking its
+// createAwaitingJob inserts a job declaring awaited_jobs, locking its
 // dependencies FOR SHARE so its initial state (WAITING or PENDING) never races
 // with a dependency reaching a terminal state.
-func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
-	depNames, err := parseBatchJobNames("", request.Job.GetDependsOn())
+func (s *Service) createAwaitingJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
+	depNames, err := parseBatchJobNames("", request.Job.GetAwaitedJobs())
 	if err != nil {
 		return nil, err
 	}
@@ -128,12 +128,12 @@ func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.Cre
 	request.Job.CreateTime = timestamppb.New(now)
 	request.Job.UpdateTime = request.Job.CreateTime
 	if request.ValidateOnly {
-		unmet, err := s.schedulerPostgresStore.CountUnmetDependencies(ctx, depNames)
+		unmet, err := s.schedulerPostgresStore.CountUnfinishedAwaitedJobs(ctx, depNames)
 		if err != nil {
 			if errors.Is(err, model.ErrJobNotExist) {
-				return nil, status.Errorf(codes.NotFound, "dependency %v", err).Err()
+				return nil, status.Errorf(codes.NotFound, "awaited job %v", err).Err()
 			}
-			return nil, status.FromError(err, "checking dependencies").Err()
+			return nil, status.FromError(err, "checking awaited jobs").Err()
 		}
 		if unmet > 0 {
 			request.Job.State = schedulerpb.JobState_JOB_STATE_WAITING
@@ -149,9 +149,9 @@ func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.Cre
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "converting job from pb to model: %v", err).Err()
 	}
-	inserted, err := s.schedulerPostgresStore.InsertJobWithDependencies(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unmetDependencies int) error {
+	inserted, err := s.schedulerPostgresStore.InsertAwaitingJob(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unfinishedAwaitedJobs int) error {
 		return transition.Mutate(job, now, func(jobPb *schedulerpb.Job) error {
-			if unmetDependencies > 0 {
+			if unfinishedAwaitedJobs > 0 {
 				jobPb.State = schedulerpb.JobState_JOB_STATE_WAITING
 			} else {
 				jobPb.State = schedulerpb.JobState_JOB_STATE_PENDING
@@ -162,11 +162,11 @@ func (s *Service) createJobWithDependencies(ctx context.Context, request *pb.Cre
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrJobNotExist):
-			return nil, status.Errorf(codes.NotFound, "dependency %v", err).Err()
+			return nil, status.Errorf(codes.NotFound, "awaited job %v", err).Err()
 		case errors.Is(err, model.ErrJobAlreadyExists):
 			return nil, status.Errorf(codes.AlreadyExists, "job already exists").Err()
 		}
-		return nil, status.FromError(err, "inserting job with dependencies").Err()
+		return nil, status.FromError(err, "inserting awaiting job").Err()
 	}
 	created, err := inserted.ToPb()
 	if err != nil {

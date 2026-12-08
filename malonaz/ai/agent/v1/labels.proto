@@ -16,7 +16,7 @@ option (malonaz.codegen.aip.v1.label) = {
     "sub-agent",
     "operation"
   ]
-  description: "On a scheduler Schedule or Job waking an agent: how each run wakes it. `self` queues the run's message on the agent; `sub-agent` launches a sub-agent of it with the run's task, whose report wakes it; `operation` depends on a backgrounded long-running tool call's job and queues the operation's outcome on the agent once it finishes. Set by the AgentService beside agent.ai.malonaz.com/agent."
+  description: "On a scheduler Schedule or Job waking an agent: how each run wakes it. `self` queues the run's message on the agent; `sub-agent` launches a sub-agent of it with the run's task, whose report wakes it; `operation` awaits a backgrounded long-running tool call's job and queues the operation's outcome on the agent once it finishes. Set by the AgentService beside agent.ai.malonaz.com/agent."
 };
 option (malonaz.codegen.aip.v1.label) = {
   key: "agent.ai.malonaz.com/purpose"

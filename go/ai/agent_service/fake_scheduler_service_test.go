@@ -202,7 +202,7 @@ func (c *fakeSchedulerService) addJob(parent string, job *schedulerpb.Job) error
 		return status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
 	job.Name = jobRn.String()
-	if len(job.DependsOn) > 0 {
+	if len(job.AwaitedJobs) > 0 {
 		job.State = schedulerpb.JobState_JOB_STATE_WAITING
 	} else {
 		job.State = schedulerpb.JobState_JOB_STATE_PENDING
@@ -337,7 +337,7 @@ func matchesJobFilter(parent string, job *schedulerpb.Job, filter string) bool {
 	case pendingRunFilter(agentRn):
 		return pending || waiting
 	case pendingOneOffFilter(agentRn):
-		return pending && job.Schedule == "" && job.Labels[agentpb.Labels.Wake.GetKey()] != agentpb.Labels.Wake.Operation
+		return (pending || waiting) && job.Schedule == ""
 	}
 	return false
 }

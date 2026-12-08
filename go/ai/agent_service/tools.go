@@ -33,8 +33,9 @@ const toolCallTitleDescription = "A short user-facing title for this call, shown
 // runInBackgroundDescription documents the run_in_background argument of long-running method tools.
 const runInBackgroundDescription = "If true, return the operation as soon as it starts instead of waiting for it: its name, " +
 	"done and metadata. When it finishes, you are woken automatically with its outcome: end your turn if you have nothing else " +
-	"to do meanwhile so the user can still message you. Check progress with Operations_GetOperation or stop it with " +
-	"Operations_CancelOperation. response_read_mask prunes the operation's response, present once it is done."
+	"to do meanwhile so the user can still message you. The wake is listed by list_schedules: cancel_schedule drops it. " +
+	"Check progress with Operations_GetOperation or stop it with Operations_CancelOperation. response_read_mask prunes " +
+	"the operation's response, present once it is done."
 
 // toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.
 var toolRequestIDNamespace = uuid.MustParse("6d1f2b84-93a7-4c5e-b0d8-71e4a9c3f652")
@@ -487,6 +488,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if err != nil {
 		return nil, err
 	}
+	var unwatched string
 	if pbreflection.LongRunning(methodTool.method) {
 		operation, err := toOperation(response)
 		if err != nil {
@@ -495,13 +497,20 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 		if !operation.GetDone() && b.stampOperation != nil {
 			b.stampOperation(ctx, toolCall.GetId(), operation.GetName())
 		}
-		if response, err = b.operationOutcome(ownerCtx, methodTool, toolCall, operation, operationReadMask); err != nil {
+		if response, unwatched, err = b.operationOutcome(ownerCtx, methodTool, toolCall, operation, operationReadMask); err != nil {
 			return nil, err
 		}
 	}
 	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))
 	if err != nil {
 		return nil, err
+	}
+	if unwatched != "" {
+		contentBytes, err := pbutil.JSONMarshal(content)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
+		}
+		return ai.NewToolResult(toolCall.GetName(), toolCall.GetId(), unwatched+"\n"+string(contentBytes)), nil
 	}
 	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
 }
