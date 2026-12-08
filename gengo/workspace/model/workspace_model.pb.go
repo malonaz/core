@@ -21,18 +21,19 @@ var ErrWorkspaceHasChildren = errors.New("workspace has child resources")
 var ErrWorkspaceETagChanged = errors.New("workspace etag changed")
 
 type Workspace struct {
-	OrganizationID string     `db:"organization_id" schema:"workspace" table:"workspace"`
-	UserID         string     `db:"user_id" schema:"workspace" table:"workspace"`
-	WorkspaceID    string     `db:"workspace_id" schema:"workspace" table:"workspace"`
-	CreateTime     time.Time  `db:"create_time" schema:"workspace" table:"workspace"`
-	UpdateTime     time.Time  `db:"update_time" schema:"workspace" table:"workspace"`
-	Etag           string     `db:"etag" schema:"workspace" table:"workspace"`
-	Labels         []byte     `db:"labels" schema:"workspace" table:"workspace"`
-	Mounts         []byte     `db:"mounts" schema:"workspace" table:"workspace"`
-	State          int16      `db:"state" schema:"workspace" table:"workspace"`
-	Node           string     `db:"node" schema:"workspace" table:"workspace"`
-	LastActiveTime *time.Time `db:"last_active_time" schema:"workspace" table:"workspace"`
-	StartTime      *time.Time `db:"start_time" schema:"workspace" table:"workspace"`
+	OrganizationID   string     `db:"organization_id" schema:"workspace" table:"workspace"`
+	UserID           string     `db:"user_id" schema:"workspace" table:"workspace"`
+	WorkspaceID      string     `db:"workspace_id" schema:"workspace" table:"workspace"`
+	CreateTime       time.Time  `db:"create_time" schema:"workspace" table:"workspace"`
+	UpdateTime       time.Time  `db:"update_time" schema:"workspace" table:"workspace"`
+	Etag             string     `db:"etag" schema:"workspace" table:"workspace"`
+	Labels           []byte     `db:"labels" schema:"workspace" table:"workspace"`
+	Mounts           []byte     `db:"mounts" schema:"workspace" table:"workspace"`
+	State            int16      `db:"state" schema:"workspace" table:"workspace"`
+	Node             string     `db:"node" schema:"workspace" table:"workspace"`
+	LastActiveTime   *time.Time `db:"last_active_time" schema:"workspace" table:"workspace"`
+	StartTime        *time.Time `db:"start_time" schema:"workspace" table:"workspace"`
+	MemoryLimitBytes int64      `db:"memory_limit_bytes" schema:"workspace" table:"workspace"`
 }
 
 func WorkspaceFromPb(m *v1.Workspace) (*Workspace, error) {
@@ -80,18 +81,19 @@ func WorkspaceFromPb(m *v1.Workspace) (*Workspace, error) {
 		StartTime = &t
 	}
 	return &Workspace{
-		OrganizationID: OrganizationID,
-		UserID:         UserID,
-		WorkspaceID:    WorkspaceID,
-		CreateTime:     m.CreateTime.AsTime(),
-		UpdateTime:     m.UpdateTime.AsTime(),
-		Etag:           m.Etag,
-		Labels:         LabelsBytes,
-		Mounts:         MountsBytes,
-		State:          int16(m.State),
-		Node:           m.Node,
-		LastActiveTime: LastActiveTime,
-		StartTime:      StartTime,
+		OrganizationID:   OrganizationID,
+		UserID:           UserID,
+		WorkspaceID:      WorkspaceID,
+		CreateTime:       m.CreateTime.AsTime(),
+		UpdateTime:       m.UpdateTime.AsTime(),
+		Etag:             m.Etag,
+		Labels:           LabelsBytes,
+		Mounts:           MountsBytes,
+		State:            int16(m.State),
+		Node:             m.Node,
+		LastActiveTime:   LastActiveTime,
+		StartTime:        StartTime,
+		MemoryLimitBytes: m.MemoryLimitBytes,
 	}, nil
 }
 
@@ -136,16 +138,17 @@ func (m *Workspace) ToPb() (*v1.Workspace, error) {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Workspace{
-		Name:           name,
-		CreateTime:     CreateTime,
-		UpdateTime:     UpdateTime,
-		Etag:           m.Etag,
-		Labels:         Labels,
-		Mounts:         Mounts,
-		State:          v1.Workspace_State(m.State),
-		Node:           m.Node,
-		LastActiveTime: LastActiveTime,
-		StartTime:      StartTime,
+		Name:             name,
+		CreateTime:       CreateTime,
+		UpdateTime:       UpdateTime,
+		Etag:             m.Etag,
+		Labels:           Labels,
+		Mounts:           Mounts,
+		State:            v1.Workspace_State(m.State),
+		Node:             m.Node,
+		LastActiveTime:   LastActiveTime,
+		StartTime:        StartTime,
+		MemoryLimitBytes: m.MemoryLimitBytes,
 	}, nil
 }
 

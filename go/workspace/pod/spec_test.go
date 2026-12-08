@@ -71,6 +71,7 @@ func TestSpec(t *testing.T) {
 				Annotations: map[string]string{AnnotationWorkspace: testWorkspaceName, AnnotationMounts: MountsHash(testWorkspace().GetMounts())},
 			},
 			Spec: corev1.PodSpec{
+				RestartPolicy:                corev1.RestartPolicyNever,
 				RuntimeClassName:             &runtimeClassName,
 				AutomountServiceAccountToken: &disabled,
 				EnableServiceLinks:           &disabled,
@@ -343,4 +344,31 @@ func TestHasMounts(t *testing.T) {
 	require.False(t, HasMounts(pod, workspace.GetMounts()[:1]))
 	require.False(t, HasMounts(pod, []*pb.Mount{workspace.GetMounts()[1], workspace.GetMounts()[0]}))
 	require.False(t, HasMounts(&corev1.Pod{}, workspace.GetMounts()))
+}
+
+func TestSpecMemoryLimit(t *testing.T) {
+	config := testConfig()
+	config.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("2Gi")}
+
+	// Default limit when workspace.MemoryLimitBytes is unset or smaller than default.
+	workspace := testWorkspace()
+	workspacePod, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+	require.NoError(t, err)
+	require.Equal(t, int64(2<<30), MemoryLimitBytes(workspacePod))
+	require.Equal(t, "2Gi", MemoryLimit(workspacePod))
+
+	workspace.MemoryLimitBytes = 1 << 30
+	workspacePod, err = Spec(config, workspace, testFilesystemNameToFilesystem)
+	require.NoError(t, err)
+	require.Equal(t, "2Gi", MemoryLimit(workspacePod))
+
+	// Raised limit when workspace.MemoryLimitBytes exceeds default.
+	workspace.MemoryLimitBytes = 4 << 30
+	workspacePod, err = Spec(config, workspace, testFilesystemNameToFilesystem)
+	require.NoError(t, err)
+	require.Equal(t, int64(4<<30), MemoryLimitBytes(workspacePod))
+	require.Equal(t, "4Gi", MemoryLimit(workspacePod))
+
+	require.Equal(t, int64(0), MemoryLimitBytes(nil))
+	require.Equal(t, "", MemoryLimit(nil))
 }

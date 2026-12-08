@@ -156,11 +156,21 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		{Name: "WORKSPACE_SERVICE_GRPC_PORT", Value: strconv.Itoa(port)},
 		{Name: "WORKSPACE_SERVICE_GRPC_DISABLE_TLS", Value: strconv.FormatBool(config.DisableTLS)},
 	}
+	resources := *config.Resources.DeepCopy()
+	if workspace.GetMemoryLimitBytes() > 0 {
+		limit := resource.NewQuantity(workspace.GetMemoryLimitBytes(), resource.BinarySI)
+		if resources.Limits == nil {
+			resources.Limits = corev1.ResourceList{}
+		}
+		if current, ok := resources.Limits[corev1.ResourceMemory]; !ok || limit.Cmp(current) > 0 {
+			resources.Limits[corev1.ResourceMemory] = *limit
+		}
+	}
 	containers := []corev1.Container{{
 		Name:         containerName,
 		Image:        config.Image,
 		Env:          append(env, config.Env...),
-		Resources:    *config.Resources.DeepCopy(),
+		Resources:    resources,
 		Ports:        []corev1.ContainerPort{{Name: portName, ContainerPort: port}},
 		VolumeMounts: volumeMounts,
 		ReadinessProbe: &corev1.Probe{
@@ -179,6 +189,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 			Annotations: map[string]string{AnnotationWorkspace: workspace.GetName(), AnnotationMounts: MountsHash(workspace.GetMounts())},
 		},
 		Spec: corev1.PodSpec{
+			RestartPolicy:                corev1.RestartPolicyNever,
 			RuntimeClassName:             &runtimeClassName,
 			AutomountServiceAccountToken: &automountServiceAccountToken,
 			EnableServiceLinks:           &enableServiceLinks,
@@ -188,6 +199,30 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		},
 	}
 	return pod, nil
+}
+
+// MemoryLimitBytes returns the workspace-server container's memory limit in bytes, or 0 when unset.
+func MemoryLimitBytes(pod *corev1.Pod) int64 {
+	if pod == nil {
+		return 0
+	}
+	for _, container := range pod.Spec.Containers {
+		if container.Name == containerName {
+			if limit, ok := container.Resources.Limits[corev1.ResourceMemory]; ok {
+				return limit.Value()
+			}
+		}
+	}
+	return 0
+}
+
+// MemoryLimit formats the workspace-server container's memory limit (e.g. "2Gi"), or "" when unset.
+func MemoryLimit(pod *corev1.Pod) string {
+	limitBytes := MemoryLimitBytes(pod)
+	if limitBytes <= 0 {
+		return ""
+	}
+	return resource.NewQuantity(limitBytes, resource.BinarySI).String()
 }
 
 // MountsHash identifies a list of mounts: equal for the same mounts in the same order.

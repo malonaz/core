@@ -72,6 +72,10 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 		// Left over from a stop that failed after its snapshots.
 		return s.pods.Delete(ctx, workspacePod.Name)
 	case pb.Workspace_STATE_RUNNING:
+		if pod.IsEnded(workspacePod) {
+			s.recordOOM(ctx, workspace, workspacePod)
+			return s.pods.Delete(ctx, workspacePod.Name)
+		}
 		if s.expired(workspacePod, now) {
 			// Derived from the pod: the passes until it stops start one operation.
 			return s.stopWorkspace(ctx, name, string(workspacePod.UID))
@@ -100,7 +104,7 @@ func (s *Service) reconcileWorkspace(ctx context.Context, workspace *pb.Workspac
 	switch workspace.GetState() {
 	case pb.Workspace_STATE_RUNNING:
 		// A terminating pod is waited out: a mounts change or a stop is replacing it.
-		if workspacePod != nil {
+		if workspacePod != nil && !pod.IsEnded(workspacePod) {
 			if isTerminating(workspacePod) || pod.HasMounts(workspacePod, workspace.GetMounts()) {
 				return nil
 			}

@@ -11,3 +11,5 @@ migrations:
     hash: b289af4fb741579224230f262182a1a7
   - path: filesystem/002_add_node.sql
     hash: 1ea70f33ab643174b848e78e245072e3
+  - path: workspace/002_add_memory_limit_bytes.sql
+    hash: 6ec938a71ef2047768ead0aed7f2c87d
