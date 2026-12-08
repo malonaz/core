@@ -164,7 +164,7 @@ environment specific:
   `CERTS_*` set through `envFrom` (the binary's Secret). External binaries get
   neither the mount nor the env vars. The shared namespace wildcard cert
   covers `localhost`, `*.{namespace}.svc`, and
-  `*.{namespace}.svc.cluster.local`; once #343 lands, `go/certs` live-reloads
+  `*.{namespace}.svc.cluster.local`, and `go/certs` live-reloads
   rotated files without restarting the pod. Clients verify the server
   against the system roots and `CA_FILE`; caller identity is the
   authentication interceptor's (the server token), not mTLS.
