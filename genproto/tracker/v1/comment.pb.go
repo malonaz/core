@@ -29,7 +29,7 @@ const (
 )
 
 // A Comment is an entry in an issue's log (an agent reporting progress, asking
-// a question or recording a decision, or a person answering) or in an
+// a question or recording a decision, or a person answering) or in a
 // space's discussion (its status and decisions). Comments are listed
 // oldest first by default, and across issues
 // (`organizations/{organization}/spaces/-/issues/-`) they are the team's feed.

@@ -79,7 +79,7 @@ const (
 //   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
 //     its assignment history.
 //     Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
-//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
+//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or a
 //     space's discussion.
 //     Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/spaces/{space}/comments/{comment}
@@ -552,7 +552,7 @@ func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReq
 //   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
 //     its assignment history.
 //     Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
-//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
+//   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or a
 //     space's discussion.
 //     Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
 //     organizations/{organization}/spaces/{space}/comments/{comment}

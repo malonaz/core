@@ -44,7 +44,7 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 // - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
 //   its assignment history.
 //   Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
-// - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
+// - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or a
 //   space's discussion.
 //   Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
 //   organizations/{organization}/spaces/{space}/comments/{comment}
