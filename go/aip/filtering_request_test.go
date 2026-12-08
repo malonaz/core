@@ -640,6 +640,12 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 			expectedParams: []any{"United%"},
 		},
 		{
+			name:           "nested string starts with, by has",
+			filter:         `metadata.country:"United*"`,
+			expectedClause: "WHERE (author.metadata->>'country' LIKE $1 ESCAPE '\\')",
+			expectedParams: []any{"United%"},
+		},
+		{
 			name:           "nested string ends with",
 			filter:         `metadata.country = "*Kingdom"`,
 			expectedClause: "WHERE (author.metadata->>'country' LIKE $1 ESCAPE '\\')",
