@@ -1,0 +1,39 @@
+name: git-bundle
+run-name: git-bundle — ${{ github.event.head_commit.message || 'manual dispatch' }}
+
+# Publishes a fresh git bundle of master to S3 on every push so git.gethearth.com can advertise it
+# via protocol v2 bundle-uri for fast in-region clones.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: git-bundle
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-west-2
+  S3_URI: s3://tooling-git-bundles/malonaz/core.bundle
+
+jobs:
+  publish:
+    runs-on: core-k8s
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create and upload git bundle
+        run: |
+          set -euo pipefail
+          BUNDLE="$(mktemp "${RUNNER_TEMP}/core.XXXXXX.bundle")"
+          trap 'rm -f "$BUNDLE"' EXIT
+          git bundle create "$BUNDLE" HEAD refs/heads/master
+          ls -lh "$BUNDLE"
+          aws s3 cp --no-progress \
+            --content-type application/octet-stream \
+            --metadata "head-sha=${GITHUB_SHA}" \
+            "$BUNDLE" "$S3_URI"
