@@ -2156,16 +2156,40 @@ func TestFilteringRequestParser_EscapedWildcards(t *testing.T) {
 		expectedParams []any
 	}{
 		{
-			name:           "escaped star is a literal",
-			filter:         `display_name = "a\\*b"`,
+			name:           "an escaped star alone is a literal, not a presence check",
+			filter:         `display_name = "\\*"`,
 			expectedClause: "WHERE (author.display_name = $1)",
-			expectedParams: []any{"a*b"},
+			expectedParams: []any{"*"},
 		},
 		{
 			name:           "escaped backslash is a literal",
 			filter:         `display_name = "a\\\\b"`,
 			expectedClause: "WHERE (author.display_name = $1)",
 			expectedParams: []any{`a\b`},
+		},
+		{
+			name:           "trailing escaped backslash is a literal",
+			filter:         `display_name = "a\\\\"`,
+			expectedClause: "WHERE (author.display_name = $1)",
+			expectedParams: []any{`a\`},
+		},
+		{
+			name:           "a wildcard after an escaped star",
+			filter:         `display_name = "*\\*"`,
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
+			expectedParams: []any{"%*"},
+		},
+		{
+			name:           "escaped star in a phone number is a literal",
+			filter:         `phone_number = "\\*67"`,
+			expectedClause: "WHERE (author.phone_number = $1)",
+			expectedParams: []any{"*67"},
+		},
+		{
+			name:           "not equals canonicalizes an email holding a star",
+			filter:         `email_address != "B*@GMAIL.com"`,
+			expectedClause: "WHERE (author.email_address IS NULL OR author.email_address != $1)",
+			expectedParams: []any{"b*@gmail.com"},
 		},
 		{
 			name:           "a star after an escaped star is a wildcard",
@@ -2213,7 +2237,7 @@ func TestFilteringRequestParser_EscapedWildcards(t *testing.T) {
 func TestEscapeWildcards(t *testing.T) {
 	parser := MustNewFilteringRequestParser[*libraryservicepb.ListAuthorsRequest, *librarypb.Author](WithFQN())
 
-	for _, value := range []string{"plain", "b***@gmail.com", `a\b`, `a\*b`, `x\`, "50%_off", "*"} {
+	for _, value := range []string{"plain", "b***@gmail.com", `a\b`, `a\*b`, `x\`, "50%_off", "*", "héllo*", "tab\t"} {
 		t.Run(value, func(t *testing.T) {
 			request := &libraryservicepb.ListAuthorsRequest{Filter: "display_name = " + strconv.Quote(EscapeWildcards(value))}
 			parsedRequest, err := parser.Parse(request)
