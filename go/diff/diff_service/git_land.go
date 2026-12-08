@@ -136,20 +136,23 @@ func (c *GitCache) RebaseOrSquash(
 		_, _, _ = runGit(context.Background(), repoDir, nil, "worktree", "remove", "--force", worktreeDir)
 	}()
 
-	// Read author identity from headSHA so squashed/rebased commits preserve attribution.
-	authorName, authorEmail := readCommitAuthor(ctx, repoDir, headSHA)
-	commitEnv := append(os.Environ(),
+	committerEnv := append(os.Environ(),
 		"GIT_TERMINAL_PROMPT=0",
-		"GIT_AUTHOR_NAME="+authorName,
-		"GIT_AUTHOR_EMAIL="+authorEmail,
 		"GIT_COMMITTER_NAME="+mergeQueueCommitterName,
 		"GIT_COMMITTER_EMAIL="+mergeQueueCommitterEmail,
 	)
 
 	if mergeMethod == pb.MergeMethod_MERGE_METHOD_REBASE {
-		return rebaseInWorktree(ctx, worktreeDir, commitEnv, targetTipSHA, headSHA)
+		// Omit GIT_AUTHOR_* so git rebase preserves each commit's original author and date.
+		return rebaseInWorktree(ctx, worktreeDir, committerEnv, targetTipSHA, headSHA)
 	}
-	return squashInWorktree(ctx, worktreeDir, commitEnv, headSHA, commitMessage)
+	// Read author identity from headSHA so the squashed commit preserves attribution.
+	authorName, authorEmail := readCommitAuthor(ctx, repoDir, headSHA)
+	squashEnv := append(committerEnv,
+		"GIT_AUTHOR_NAME="+authorName,
+		"GIT_AUTHOR_EMAIL="+authorEmail,
+	)
+	return squashInWorktree(ctx, worktreeDir, squashEnv, headSHA, commitMessage)
 }
 
 func squashInWorktree(ctx context.Context, worktreeDir string, commitEnv []string, headSHA, commitMessage string) (string, []string, error) {

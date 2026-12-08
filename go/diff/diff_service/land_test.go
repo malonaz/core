@@ -616,6 +616,55 @@ func TestRunLandDiff_PostMergeHookFailureResilience(t *testing.T) {
 	require.Equal(t, diffpb.DiffState_DIFF_STATE_CLOSED, response.GetDiff().GetState())
 }
 
+func TestRebaseOrSquash_PreservesCommitAuthors(t *testing.T) {
+	env := newLandTestEnv(t)
+
+	// Create a two-commit branch with distinct authors.
+	mustGit(t, env.workDir, "checkout", "-b", "feat-authors")
+	require.NoError(t, os.WriteFile(filepath.Join(env.workDir, "alice.txt"), []byte("alice\n"), 0o644))
+	mustGit(t, env.workDir, "add", ".")
+	mustGit(t, env.workDir, "-c", "user.name=Alice", "-c", "user.email=alice@example.com", "commit", "-m", "alice commit")
+
+	require.NoError(t, os.WriteFile(filepath.Join(env.workDir, "bob.txt"), []byte("bob\n"), 0o644))
+	mustGit(t, env.workDir, "add", ".")
+	mustGit(t, env.workDir, "-c", "user.name=Bob", "-c", "user.email=bob@example.com", "commit", "-m", "bob commit")
+	headSHA := mustGit(t, env.workDir, "rev-parse", "HEAD")
+	mustGit(t, env.workDir, "push", "origin", "feat-authors")
+
+	// Advance master so rebase/squash actually replays commits.
+	mustGit(t, env.workDir, "checkout", "master")
+	require.NoError(t, os.WriteFile(filepath.Join(env.workDir, "other.txt"), []byte("other\n"), 0o644))
+	mustGit(t, env.workDir, "add", ".")
+	mustGit(t, env.workDir, "commit", "-m", "advance master")
+	mustGit(t, env.workDir, "push", "origin", "master")
+
+	repoDir, targetTipSHA, err := env.gitCache.FetchForLand(context.Background(), env.repository, "master", headSHA)
+	require.NoError(t, err)
+
+	// REBASE must preserve each individual commit's author.
+	rebasedSHA, conflicts, err := env.gitCache.RebaseOrSquash(
+		context.Background(), env.repository, repoDir, targetTipSHA, headSHA,
+		pb.MergeMethod_MERGE_METHOD_REBASE, "",
+	)
+	require.NoError(t, err)
+	require.Empty(t, conflicts)
+	gotRebaseAuthors := strings.Split(mustGit(t, repoDir, "log", "--format=%an <%ae> | %cn <%ce>", targetTipSHA+".."+rebasedSHA), "\n")
+	require.Equal(t, []string{
+		"Bob <bob@example.com> | Merge Queue <merge-queue@malonaz.com>",
+		"Alice <alice@example.com> | Merge Queue <merge-queue@malonaz.com>",
+	}, gotRebaseAuthors)
+
+	// SQUASH preserves headSHA's author and sets Merge Queue as committer.
+	squashedSHA, conflicts, err := env.gitCache.RebaseOrSquash(
+		context.Background(), env.repository, repoDir, targetTipSHA, headSHA,
+		pb.MergeMethod_MERGE_METHOD_SQUASH, "squash both commits",
+	)
+	require.NoError(t, err)
+	require.Empty(t, conflicts)
+	gotSquashAuthor := mustGit(t, repoDir, "log", "-1", "--format=%an <%ae> | %cn <%ce>", squashedSHA)
+	require.Equal(t, "Bob <bob@example.com> | Merge Queue <merge-queue@malonaz.com>", gotSquashAuthor)
+}
+
 func TestGitHubCITester(t *testing.T) {
 	env := newLandTestEnv(t)
 	headSHA := env.upstreamTip("master")
