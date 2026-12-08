@@ -18,7 +18,7 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
   - **Presence check**: use `:*` to check if a field is set (e.g. `metadata.status:*`)
   - **Map access**: use dot notation for map keys (e.g. `labels.mykey = "value"`). Use `:*` to check presence of a map key (e.g. `labels.mykey:*`).
   - **Non-standard map keys**: quote keys containing special characters (e.g. `labels."non-standard-key" = "hello"` or `labels."non-standard-key":*`).
-  - **Wildcards**: string fields support leading and/or trailing `*` wildcards — `"*hello"`, `"hello*"`, `"*hello*"`. Wildcards are only supported as the first or last character (or both).
+  - **Wildcards**: `*` in a string value of `=` or `:` is a wildcard, anywhere in the value (`"*hello"`, `"hello*"`, `"a*b"`). A literal `*` is escaped. See "String values and wildcards".
   - String literals are double-quoted: `metadata.status = "active"`
   - Enum values are **unquoted**: `type = CONTACT_CLASSIFICATION_SPAM`
   - Timestamps use RFC-3339: `create_time > "2025-01-01T00:00:00Z"` (UTC) or with a timezone offset like `"2025-01-01T00:00:00-05:00"` (UTC-5). The offset shifts the effective UTC comparison point — e.g. `00:00:00+05:00` equals `19:00:00Z` the previous day. A bare string and `timestamp("…")` are equivalent: the transpiler parses either and binds the instant in UTC, because a `TIMESTAMP` column would silently drop an offset (Postgres ignores it in text, pgx strips it from a `time.Time`).
@@ -32,6 +32,25 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
     ```
 - Prefer a precise `filter` over fetching all results and filtering client-side.
 - Use `order_by` when available (e.g. `create_time desc`).
+
+### String values and wildcards
+
+- In `=` and `:`, an unescaped `*` in a string value is a wildcard. The value becomes a `LIKE` with `*` as `%`;
+  `%`, `_` and `\` in it match themselves (`ESCAPE '\'`). `!=` and the ordering operators read `*` literally.
+- A wildcard needs a non-wildcard character (`= "*"` is rejected), never matches an unset string, and `:"*"` is
+  the presence check.
+- In every string value, `\*` is a literal `*` and `\\` a literal `\`; any other `\` stands for itself. The
+  parser turns `\\` into `\` before the transpiler reads the value, so write them doubled in filter text:
+  `email_address = "b\\*@example.com"`. A value with no unescaped `*` stays a plain, indexable `=`.
+- AIP-160 only says services should support `*` wildcards in string equality, with no escape. The escape is
+  ours.
+- Never put a user-supplied or replicated string in a filter with a bare `%q`: a `*` in it (a masked email,
+  `b***@gmail.com`) matches every value that fits and is paged through in full. Use
+  `fmt.Sprintf("email_address = %q", aip.EscapeWildcards(value))`.
+- Email and phone fields canonicalize a literal after its escapes are resolved. A wildcard value is only
+  lowercased and trimmed for email, and left as is for phone.
+- Do not emulate equality with `>= x AND <= x`: `<` and `<=` are null-aware (`IS NULL OR ...`), so the planner
+  cannot bound the scan with them.
 
 ### Unset fields (NULL semantics)
 
