@@ -52,6 +52,9 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
+            - mountPath: /etc/certs
+              name: cluster-tls
+              readOnly: true
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -66,3 +69,7 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
+        - name: cluster-tls
+          secret:
+            optional: true
+            secretName: cluster-tls

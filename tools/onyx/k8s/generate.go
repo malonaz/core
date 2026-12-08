@@ -41,6 +41,10 @@ const (
 	// Kubernetes' default startup budget for the binary to become live.
 	defaultStartupSeconds = 300
 	probePeriodSeconds    = 5
+	// The namespace TLS Secret synced by External Secrets Operator (tls.crt, tls.key, ca.crt),
+	// mounted read-only on every pod.
+	tlsSecretName = "cluster-tls"
+	tlsMountPath  = "/etc/certs"
 )
 
 // binary is what the base is generated from: an onyx binary's MainManifest, or an external
@@ -207,14 +211,22 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 		}
 	}
 
-	// The root filesystem is read-only: /tmp holds sockets and temp files, and each writable dir gets
-	// an emptyDir of its own.
+	// The root filesystem is read-only: /tmp holds sockets and temp files, /etc/certs holds the
+	// optional namespace TLS Secret (tls.crt, tls.key, ca.crt), and each writable dir gets an
+	// emptyDir of its own.
 	emptyDir := corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}
-	volumes := []corev1.Volume{{Name: "tmp", VolumeSource: emptyDir}}
-	volumeMounts := []corev1.VolumeMount{{Name: "tmp", MountPath: "/tmp"}}
+	tlsSecret := corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: tlsSecretName, Optional: ptr.To(true)}}
+	volumes := []corev1.Volume{
+		{Name: "tmp", VolumeSource: emptyDir},
+		{Name: tlsSecretName, VolumeSource: tlsSecret},
+	}
+	volumeMounts := []corev1.VolumeMount{
+		{Name: "tmp", MountPath: "/tmp"},
+		{Name: tlsSecretName, MountPath: tlsMountPath, ReadOnly: true},
+	}
 	for _, dir := range b.writableDirs {
-		if dir == "/tmp" {
-			return nil, fmt.Errorf("writable dir /tmp: always mounted")
+		if dir == "/tmp" || dir == tlsMountPath {
+			return nil, fmt.Errorf("writable dir %s: always mounted", dir)
 		}
 		volumeName := strings.ReplaceAll(strings.Trim(strings.ReplaceAll(dir, ".", "-"), "/"), "/", "-")
 		if len(volumeName) > 63 {
@@ -245,6 +257,15 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 	if b.secrets == nil {
 		secretEnv.Optional = ptr.To(true)
 	}
+	// Onyx binaries read the mounted namespace TLS cert and CA bundle through go/certs.
+	var env []corev1.EnvVar
+	if onyxBinary {
+		env = []corev1.EnvVar{
+			{Name: "CERTS_CA_FILE", Value: tlsMountPath + "/ca.crt"},
+			{Name: "CERTS_SERVER_CERT_FILE", Value: tlsMountPath + "/tls.crt"},
+			{Name: "CERTS_SERVER_KEY_FILE", Value: tlsMountPath + "/tls.key"},
+		}
+	}
 	var terminationGracePeriodSeconds *int64
 	if b.shutdownSeconds != 0 {
 		terminationGracePeriodSeconds = ptr.To(int64(b.shutdownSeconds))
@@ -263,6 +284,7 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 				Name:         name,
 				Image:        image,
 				Command:      b.command,
+				Env:          env,
 				EnvFrom:      []corev1.EnvFromSource{{SecretRef: secretEnv}},
 				Ports:        ports,
 				VolumeMounts: volumeMounts,

@@ -132,7 +132,9 @@ are `k8s.io/api` types (Kubernetes 1.37), written through their JSON form with t
 (`creationTimestamp: null`, `{}`) dropped, keys sorted. Nothing in it is
 environment specific:
 
-- The Deployment sets no env but `envFrom` its Secret (below): the ports come from the binary's defaults.
+- The Deployment sets `envFrom` its Secret (below) and, for onyx binaries,
+  the `CERTS_*` env vars pointing at `/etc/certs`; the ports come from the
+  binary's defaults.
   Probes hit the `health` container port (`:4040/liveness`, `/readiness`);
   Prometheus (`:13434`) is announced by `prometheus.io/*` annotations and a
   `metrics` port.
@@ -151,9 +153,17 @@ environment specific:
   metrics and exposed listener ports. An overlay narrows `from` (the
   namespace and ingress controller for listeners, monitoring for metrics),
   adds a namespace default deny and restricts egress (DNS, databases, AWS).
-- TLS between pods is `go/certs`: clients verify the server against the
-  system roots and `CA_FILE` (if set), so a server cert names `localhost` (in-binary dials) and
-  `{name}.{namespace}.svc`. Caller identity is the authentication
+- TLS between pods is `go/certs`: every pod mounts the namespace's
+  `external-secrets`-synced `cluster-tls` Secret (`tls.crt`, `tls.key`,
+  `ca.crt`) read-only at `/etc/certs` with `optional: true` (so pods still
+  start in environments without the Secret while TLS is disabled). Each
+  onyx binary sets `CERTS_CA_FILE=/etc/certs/ca.crt`,
+  `CERTS_SERVER_CERT_FILE=/etc/certs/tls.crt`, and
+  `CERTS_SERVER_KEY_FILE=/etc/certs/tls.key`. The shared namespace wildcard
+  cert covers `localhost`, `*.{namespace}.svc`, and
+  `*.{namespace}.svc.cluster.local`, and `go/certs` live-reloads rotated
+  files without restarting the pod. Clients verify the server against the
+  system roots and `CA_FILE`; caller identity is the authentication
   interceptor's (the server token), not mTLS.
 - The Service has a port per non-internal listener, named by its flag
   namespace (`{server}-grpc`, `{server}-grpc-gateway`, ...); a grpc server's

@@ -97,3 +97,10 @@ func TestLoadRejectsBadQuantity(t *testing.T) {
 	err := manifest.Load(testdata+"bad_quantity.yaml", &onyxpb.MainManifest{})
 	require.ErrorContains(t, err, "resources.requests.memory")
 }
+
+func TestGenerateRejectsReservedWritableDir(t *testing.T) {
+	mainManifest := load(t, "main.yaml")
+	mainManifest.WritableDirs = []string{"/etc/certs"}
+	_, err := Generate(mainManifest, "test")
+	require.ErrorContains(t, err, "writable dir /etc/certs: always mounted")
+}

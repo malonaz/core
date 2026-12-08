@@ -20,7 +20,14 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-        - envFrom:
+        - env:
+            - name: CERTS_CA_FILE
+              value: /etc/certs/ca.crt
+            - name: CERTS_SERVER_CERT_FILE
+              value: /etc/certs/tls.crt
+            - name: CERTS_SERVER_KEY_FILE
+              value: /etc/certs/tls.key
+          envFrom:
             - secretRef:
                 name: test
           image: test
@@ -63,6 +70,9 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
+            - mountPath: /etc/certs
+              name: cluster-tls
+              readOnly: true
             - mountPath: /app/output
               name: app-output
       enableServiceLinks: false
@@ -79,5 +89,9 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
+        - name: cluster-tls
+          secret:
+            optional: true
+            secretName: cluster-tls
         - emptyDir: {}
           name: app-output
