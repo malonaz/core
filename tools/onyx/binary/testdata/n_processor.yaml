@@ -1,0 +1,4 @@
+name: n-processor
+target: //n/n_processor
+dependencies:
+  - nats: {}
