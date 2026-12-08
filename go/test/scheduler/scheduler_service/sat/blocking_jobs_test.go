@@ -21,7 +21,7 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-func TestAwaitedJobs_UnblocksOnTerminalStates(t *testing.T) {
+func TestBlockingJobs_UnblocksOnTerminalStates(t *testing.T) {
 	t.Run("succeeded", func(t *testing.T) {
 		parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.SleepRequest{
 			Key:      "dep-succeeded",
@@ -31,14 +31,14 @@ func TestAwaitedJobs_UnblocksOnTerminalStates(t *testing.T) {
 		waitForState(t, parent.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
 		child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "after-success"},
-			scheduler.WithAwaitedJobs(parent.GetName()))
+			scheduler.WithBlockingJobs(parent.GetName()))
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
-		require.Equal(t, []string{parent.GetName()}, child.GetAwaitedJobs())
+		require.Equal(t, []string{parent.GetName()}, child.GetBlockingJobs())
 
 		waitForState(t, parent.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 		done := waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
-		require.Equal(t, []string{parent.GetName()}, done.GetAwaitedJobs())
+		require.Equal(t, []string{parent.GetName()}, done.GetBlockingJobs())
 	})
 
 	t.Run("failed", func(t *testing.T) {
@@ -50,7 +50,7 @@ func TestAwaitedJobs_UnblocksOnTerminalStates(t *testing.T) {
 		require.NoError(t, err)
 
 		child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "after-fail"},
-			scheduler.WithAwaitedJobs(parent.GetName()))
+			scheduler.WithBlockingJobs(parent.GetName()))
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
 
@@ -67,7 +67,7 @@ func TestAwaitedJobs_UnblocksOnTerminalStates(t *testing.T) {
 		waitForState(t, parent.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
 		child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "after-cancel"},
-			scheduler.WithAwaitedJobs(parent.GetName()))
+			scheduler.WithBlockingJobs(parent.GetName()))
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
 
@@ -79,19 +79,19 @@ func TestAwaitedJobs_UnblocksOnTerminalStates(t *testing.T) {
 	})
 }
 
-func TestAwaitedJobs_AlreadyTerminalStartsPending(t *testing.T) {
+func TestBlockingJobs_AlreadyTerminalStartsPending(t *testing.T) {
 	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "already-done"})
 	require.NoError(t, err)
 	waitForState(t, parent.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 
 	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "runs-now"},
-		scheduler.WithAwaitedJobs(parent.GetName()))
+		scheduler.WithBlockingJobs(parent.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_PENDING, child.GetState())
 	waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 }
 
-func TestAwaitedJobs_MultipleDependenciesFanIn(t *testing.T) {
+func TestBlockingJobs_MultipleDependenciesFanIn(t *testing.T) {
 	parent1, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.SleepRequest{
 		Key:      "dep-fanin-1",
 		Duration: durationpb.New(5 * time.Second),
@@ -106,7 +106,7 @@ func TestAwaitedJobs_MultipleDependenciesFanIn(t *testing.T) {
 	waitForState(t, parent2.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
 	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "fan-in"},
-		scheduler.WithAwaitedJobs(parent1.GetName(), parent2.GetName()))
+		scheduler.WithBlockingJobs(parent1.GetName(), parent2.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
 
@@ -122,7 +122,7 @@ func TestAwaitedJobs_MultipleDependenciesFanIn(t *testing.T) {
 	waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 }
 
-func TestAwaitedJobs_CancelWaitingJobUnblocksDownstream(t *testing.T) {
+func TestBlockingJobs_CancelWaitingJobUnblocksDownstream(t *testing.T) {
 	a, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.SleepRequest{
 		Key:      "dep-chain",
 		Duration: durationpb.New(5 * time.Second),
@@ -131,12 +131,12 @@ func TestAwaitedJobs_CancelWaitingJobUnblocksDownstream(t *testing.T) {
 	waitForState(t, a.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
 	b, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "middle"},
-		scheduler.WithAwaitedJobs(a.GetName()))
+		scheduler.WithBlockingJobs(a.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, b.GetState())
 
 	c, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "leaf"},
-		scheduler.WithAwaitedJobs(b.GetName()))
+		scheduler.WithBlockingJobs(b.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, c.GetState())
 
@@ -153,18 +153,18 @@ func TestAwaitedJobs_CancelWaitingJobUnblocksDownstream(t *testing.T) {
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_CANCELLED, getJob(t, b.GetName()).GetState())
 }
 
-func TestAwaitedJobs_ValidationAndIdempotency(t *testing.T) {
+func TestBlockingJobs_ValidationAndIdempotency(t *testing.T) {
 	t.Run("missing dependency returns NotFound", func(t *testing.T) {
 		_, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "missing"},
-			scheduler.WithAwaitedJobs("jobs/does-not-exist"))
+			scheduler.WithBlockingJobs("jobs/does-not-exist"))
 		require.True(t, status.HasCode(err, codes.NotFound), "got %v", err)
 	})
 
-	t.Run("unique_key with awaited_jobs returns InvalidArgument", func(t *testing.T) {
+	t.Run("unique_key with blocking_jobs returns InvalidArgument", func(t *testing.T) {
 		parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "uk-parent"})
 		require.NoError(t, err)
 		_, err = scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "uk-child"},
-			scheduler.WithAwaitedJobs(parent.GetName()),
+			scheduler.WithBlockingJobs(parent.GetName()),
 			scheduler.WithUniqueKey("dep-uk-test"))
 		require.True(t, status.HasCode(err, codes.InvalidArgument), "got %v", err)
 	})
@@ -179,11 +179,11 @@ func TestAwaitedJobs_ValidationAndIdempotency(t *testing.T) {
 
 		requestID := uuid.MustNewV7().String()
 		first, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "replay"},
-			scheduler.WithAwaitedJobs(parent.GetName()),
+			scheduler.WithBlockingJobs(parent.GetName()),
 			scheduler.WithRequestID(requestID))
 		require.NoError(t, err)
 		second, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "replay"},
-			scheduler.WithAwaitedJobs(parent.GetName()),
+			scheduler.WithBlockingJobs(parent.GetName()),
 			scheduler.WithRequestID(requestID))
 		require.NoError(t, err)
 		require.Equal(t, first.GetName(), second.GetName())
@@ -194,7 +194,7 @@ func TestAwaitedJobs_ValidationAndIdempotency(t *testing.T) {
 	})
 }
 
-func TestAwaitedJobs_ConcurrentCompletionNeverLosesWakeup(t *testing.T) {
+func TestBlockingJobs_ConcurrentCompletionNeverLosesWakeup(t *testing.T) {
 	const pairs = 10
 	children := make([]string, pairs)
 	var wg sync.WaitGroup
@@ -205,7 +205,7 @@ func TestAwaitedJobs_ConcurrentCompletionNeverLosesWakeup(t *testing.T) {
 		go func(idx int, parentName string) {
 			defer wg.Done()
 			child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "race-child"},
-				scheduler.WithAwaitedJobs(parentName))
+				scheduler.WithBlockingJobs(parentName))
 			require.NoError(t, err)
 			children[idx] = child.GetName()
 		}(i, parent.GetName())
@@ -216,13 +216,13 @@ func TestAwaitedJobs_ConcurrentCompletionNeverLosesWakeup(t *testing.T) {
 	}
 }
 
-func TestAwaitedJobs_DeleteJobUnblocksDependentsAtomically(t *testing.T) {
+func TestBlockingJobs_DeleteJobUnblocksDependentsAtomically(t *testing.T) {
 	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "delete-parent"},
 		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 	require.NoError(t, err)
 
 	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "after-delete"},
-		scheduler.WithAwaitedJobs(parent.GetName()))
+		scheduler.WithBlockingJobs(parent.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
 
@@ -241,13 +241,13 @@ func TestAwaitedJobs_DeleteJobUnblocksDependentsAtomically(t *testing.T) {
 	waitForState(t, child.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 }
 
-func TestAwaitedJobs_UnblockingRefreshesETag(t *testing.T) {
+func TestBlockingJobs_UnblockingRefreshesETag(t *testing.T) {
 	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "etag-parent"},
 		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 	require.NoError(t, err)
 
 	child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "etag-child"},
-		scheduler.WithAwaitedJobs(parent.GetName()),
+		scheduler.WithBlockingJobs(parent.GetName()),
 		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, child.GetState())
@@ -270,7 +270,7 @@ func TestAwaitedJobs_UnblockingRefreshesETag(t *testing.T) {
 	require.True(t, status.HasCode(err, codes.Aborted), "got %v", err)
 }
 
-func TestAwaitedJobs_ConcurrentCompleteAndCancelNeverDeadlocks(t *testing.T) {
+func TestBlockingJobs_ConcurrentCompleteAndCancelNeverDeadlocks(t *testing.T) {
 	const pairs = 15
 	var wg sync.WaitGroup
 	for range pairs {
@@ -278,7 +278,7 @@ func TestAwaitedJobs_ConcurrentCompleteAndCancelNeverDeadlocks(t *testing.T) {
 			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 		require.NoError(t, err)
 		child, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "deadlock-child"},
-			scheduler.WithAwaitedJobs(parent.GetName()),
+			scheduler.WithBlockingJobs(parent.GetName()),
 			scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 		require.NoError(t, err)
 
@@ -301,19 +301,19 @@ func TestAwaitedJobs_ConcurrentCompleteAndCancelNeverDeadlocks(t *testing.T) {
 	wg.Wait()
 }
 
-func TestAwaitedJobs_WaitingJobExpiresAndUnblocksDownstream(t *testing.T) {
+func TestBlockingJobs_WaitingJobExpiresAndUnblocksDownstream(t *testing.T) {
 	parent, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-parent"},
 		scheduler.WithScheduleTime(time.Now().Add(time.Hour)))
 	require.NoError(t, err)
 
 	middle, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-middle"},
-		scheduler.WithAwaitedJobs(parent.GetName()),
+		scheduler.WithBlockingJobs(parent.GetName()),
 		scheduler.WithExpireTime(time.Now().Add(300*time.Millisecond)))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, middle.GetState())
 
 	leaf, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "expire-leaf"},
-		scheduler.WithAwaitedJobs(middle.GetName()))
+		scheduler.WithBlockingJobs(middle.GetName()))
 	require.NoError(t, err)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, leaf.GetState())
 
@@ -322,13 +322,13 @@ func TestAwaitedJobs_WaitingJobExpiresAndUnblocksDownstream(t *testing.T) {
 	waitForState(t, leaf.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 }
 
-func TestAwaitedJobs_ValidateOnlyAndCrossParentCollision(t *testing.T) {
+func TestBlockingJobs_ValidateOnlyAndCrossParentCollision(t *testing.T) {
 	t.Run("validate_only checks dependencies and reports initial state", func(t *testing.T) {
 		payload, err := anypb.New(&processorpb.EchoRequest{Value: "validate-only"})
 		require.NoError(t, err)
 
 		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
-			Job:          &schedulerpb.Job{Payload: payload, AwaitedJobs: []string{"jobs/does-not-exist"}},
+			Job:          &schedulerpb.Job{Payload: payload, BlockingJobs: []string{"jobs/does-not-exist"}},
 			ValidateOnly: true,
 		})
 		require.True(t, status.HasCode(err, codes.NotFound), "got %v", err)
@@ -338,7 +338,7 @@ func TestAwaitedJobs_ValidateOnlyAndCrossParentCollision(t *testing.T) {
 		require.NoError(t, err)
 
 		validated, err := schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
-			Job:          &schedulerpb.Job{Payload: payload, AwaitedJobs: []string{parent.GetName()}},
+			Job:          &schedulerpb.Job{Payload: payload, BlockingJobs: []string{parent.GetName()}},
 			ValidateOnly: true,
 		})
 		require.NoError(t, err)
@@ -356,14 +356,14 @@ func TestAwaitedJobs_ValidateOnlyAndCrossParentCollision(t *testing.T) {
 		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
 			Parent: "organizations/org-a",
 			JobId:  sharedID,
-			Job:    &schedulerpb.Job{Payload: payload, AwaitedJobs: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
+			Job:    &schedulerpb.Job{Payload: payload, BlockingJobs: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
 		})
 		require.NoError(t, err)
 
 		_, err = schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{
 			Parent: "organizations/org-b",
 			JobId:  sharedID,
-			Job:    &schedulerpb.Job{Payload: payload, AwaitedJobs: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
+			Job:    &schedulerpb.Job{Payload: payload, BlockingJobs: []string{parent.GetName()}, ScheduleTime: timestamppb.New(time.Now().Add(time.Hour))},
 		})
 		require.True(t, status.HasCode(err, codes.AlreadyExists), "got %v", err)
 	})

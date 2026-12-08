@@ -69,15 +69,15 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),
 		ExpireTime:   job.GetExpireTime(),
-		AwaitedJobs:  job.GetAwaitedJobs(),
+		BlockingJobs: job.GetBlockingJobs(),
 		Schedule:     schedule,
 		State:        schedulerpb.JobState_JOB_STATE_PENDING,
 	}
-	if len(job.GetAwaitedJobs()) > 0 {
+	if len(job.GetBlockingJobs()) > 0 {
 		if job.GetUniqueKey() != "" {
-			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with awaited_jobs").Err()
+			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with blocking_jobs").Err()
 		}
-		return s.createAwaitingJob(ctx, request)
+		return s.createBlockedJob(ctx, request)
 	}
 	uniqueKey := job.GetUniqueKey()
 	for attempt := 1; ; attempt++ {
@@ -101,11 +101,11 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 	}
 }
 
-// createAwaitingJob inserts a job declaring awaited_jobs, locking its
+// createBlockedJob inserts a job declaring blocking_jobs, locking its
 // dependencies FOR SHARE so its initial state (WAITING or PENDING) never races
 // with a dependency reaching a terminal state.
-func (s *Service) createAwaitingJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
-	depNames, err := parseBatchJobNames("", request.Job.GetAwaitedJobs())
+func (s *Service) createBlockedJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
+	depNames, err := parseBatchJobNames("", request.Job.GetBlockingJobs())
 	if err != nil {
 		return nil, err
 	}
@@ -128,12 +128,12 @@ func (s *Service) createAwaitingJob(ctx context.Context, request *pb.CreateJobRe
 	request.Job.CreateTime = timestamppb.New(now)
 	request.Job.UpdateTime = request.Job.CreateTime
 	if request.ValidateOnly {
-		unmet, err := s.schedulerPostgresStore.CountUnfinishedAwaitedJobs(ctx, depNames)
+		unmet, err := s.schedulerPostgresStore.CountUnfinishedBlockingJobs(ctx, depNames)
 		if err != nil {
 			if errors.Is(err, model.ErrJobNotExist) {
-				return nil, status.Errorf(codes.NotFound, "awaited job %v", err).Err()
+				return nil, status.Errorf(codes.NotFound, "blocking job %v", err).Err()
 			}
-			return nil, status.FromError(err, "checking awaited jobs").Err()
+			return nil, status.FromError(err, "checking blocking jobs").Err()
 		}
 		if unmet > 0 {
 			request.Job.State = schedulerpb.JobState_JOB_STATE_WAITING
@@ -149,9 +149,9 @@ func (s *Service) createAwaitingJob(ctx context.Context, request *pb.CreateJobRe
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "converting job from pb to model: %v", err).Err()
 	}
-	inserted, err := s.schedulerPostgresStore.InsertAwaitingJob(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unfinishedAwaitedJobs int) error {
+	inserted, err := s.schedulerPostgresStore.InsertBlockedJob(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unfinishedBlockingJobs int) error {
 		return transition.Mutate(job, now, func(jobPb *schedulerpb.Job) error {
-			if unfinishedAwaitedJobs > 0 {
+			if unfinishedBlockingJobs > 0 {
 				jobPb.State = schedulerpb.JobState_JOB_STATE_WAITING
 			} else {
 				jobPb.State = schedulerpb.JobState_JOB_STATE_PENDING
@@ -162,11 +162,11 @@ func (s *Service) createAwaitingJob(ctx context.Context, request *pb.CreateJobRe
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrJobNotExist):
-			return nil, status.Errorf(codes.NotFound, "awaited job %v", err).Err()
+			return nil, status.Errorf(codes.NotFound, "blocking job %v", err).Err()
 		case errors.Is(err, model.ErrJobAlreadyExists):
 			return nil, status.Errorf(codes.AlreadyExists, "job already exists").Err()
 		}
-		return nil, status.FromError(err, "inserting awaiting job").Err()
+		return nil, status.FromError(err, "inserting blocked job").Err()
 	}
 	created, err := inserted.ToPb()
 	if err != nil {

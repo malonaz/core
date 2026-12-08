@@ -574,7 +574,7 @@ func TestOperation_ABackgroundedOperationWakesTheAgentWhenDone(t *testing.T) {
 	expectedJobName, ok := longrunning.JobName(operation)
 	require.True(t, ok)
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_WAITING, jobs[0].GetState())
-	require.Equal(t, []string{expectedJobName}, jobs[0].GetAwaitedJobs())
+	require.Equal(t, []string{expectedJobName}, jobs[0].GetBlockingJobs())
 	require.Equal(t, agentpb.Labels.Wake.Operation, jobs[0].GetLabels()[agentpb.Labels.Wake.GetKey()])
 
 	// Once the operation completes and the scheduler unblocks WakeAgent, it calls GetOperation once as the owner and wakes the agent.

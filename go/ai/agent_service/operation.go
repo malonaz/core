@@ -95,7 +95,7 @@ func (b *toolbox) operationOutcome(ctx context.Context, methodTool *methodTool, 
 	return response, "", nil
 }
 
-// watchBackgroundOperation enqueues a WakeAgent job awaiting the backgrounded operation's scheduler job so the agent
+// watchBackgroundOperation enqueues a WakeAgent job blocked by the backgrounded operation's scheduler job so the agent
 // is woken with the outcome as soon as it reaches a terminal state.
 func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *methodTool, toolCall *aipb.ToolCall, operation *longrunningpb.Operation, readMask *pbfieldmask.FieldMask) error {
 	jobName, ok := longrunning.JobName(operation.GetName())
@@ -117,7 +117,7 @@ func (b *toolbox) watchBackgroundOperation(ctx context.Context, methodTool *meth
 	return b.service.scheduleOperationWake(b.service.asService(ctx), b.agent.GetName(), jobName, watch)
 }
 
-// scheduleOperationWake enqueues a WakeAgent job awaiting jobName under agentName's user, idempotent per agent and operation.
+// scheduleOperationWake enqueues a WakeAgent job blocked by jobName under agentName's user, idempotent per agent and operation.
 func (s *Service) scheduleOperationWake(ctx context.Context, agentName, jobName string, watch *agentservicepb.WakeAgentRequest_OperationWake) error {
 	agentRn, err := agentpb.ParseAgentRn(agentName)
 	if err != nil {
@@ -133,7 +133,7 @@ func (s *Service) scheduleOperationWake(ctx context.Context, agentName, jobName 
 	}
 	requestID := uuid.NewV5(operationWatchNamespace, agentName+"/"+watch.GetOperation()).String()
 	_, err = scheduler.CreateJob(ctx, s.schedulerServiceClient, agentRn.UserRn().String(), wakeAgentRequest,
-		scheduler.WithAwaitedJobs(jobName), scheduler.WithLabels(labels), scheduler.WithRequestID(requestID))
+		scheduler.WithBlockingJobs(jobName), scheduler.WithLabels(labels), scheduler.WithRequestID(requestID))
 	return err
 }
 

@@ -202,7 +202,7 @@ func (c *fakeSchedulerService) addJob(parent string, job *schedulerpb.Job) error
 		return status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
 	job.Name = jobRn.String()
-	if len(job.AwaitedJobs) > 0 {
+	if len(job.BlockingJobs) > 0 {
 		job.State = schedulerpb.JobState_JOB_STATE_WAITING
 	} else {
 		job.State = schedulerpb.JobState_JOB_STATE_PENDING

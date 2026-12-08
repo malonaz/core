@@ -34,7 +34,7 @@ option (google.api.resource_definition) = {
 // The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
 // `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
 // `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
-// and `awaited_jobs`. The outcome mirrors a long-running operation: a terminal job
+// and `blocking_jobs`. The outcome mirrors a long-running operation: a terminal job
 // carries either a `response` or an `error`.
 //
 // A job belongs to the organization or user it runs on behalf of; system-wide
@@ -220,14 +220,14 @@ message Job {
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 
-  // Jobs this job waits for: it stays `WAITING` until each reaches a terminal
+  // Jobs blocking this job: it stays `WAITING` until each reaches a terminal
   // state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
-  // `PENDING`. An awaited job's failure never fails this one: its payload reads
+  // `PENDING`. A blocking job's failure never fails this one: its payload reads
   // the outcome. Immutable.
   // Format: jobs/{job}
   // Format: organizations/{organization}/jobs/{job}
   // Format: organizations/{organization}/users/{user}/jobs/{job}
-  repeated string awaited_jobs = 25 [
+  repeated string blocking_jobs = 25 [
     (google.api.field_behavior) = IMMUTABLE,
     (google.api.resource_reference).type = "scheduler.malonaz.com/Job",
     (buf.validate.field).repeated = {
@@ -298,6 +298,6 @@ enum JobState {
   // Cancelled by a client. Terminal.
   JOB_STATE_CANCELLED = 5;
 
-  // Waiting for every job in `awaited_jobs` to reach a terminal state.
+  // Waiting for every job in `blocking_jobs` to reach a terminal state.
   JOB_STATE_WAITING = 6;
 }

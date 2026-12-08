@@ -1,7 +1,7 @@
 go_test(
     name = "sat",
     srcs = [
-        "awaited_jobs_test.go",
+        "blocking_jobs_test.go",
         "discover_test.go",
         "job_test.go",
         "longrunning_test.go",

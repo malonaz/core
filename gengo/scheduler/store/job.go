@@ -151,7 +151,7 @@ func writeJobs(ctx context.Context, tx postgres.Tx, jobs []*LockedJob, transitio
 		return err
 	}
 	if len(cancelledWaitingJobIDs) > 0 {
-		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_await WHERE job_id = ANY($1)", cancelledWaitingJobIDs); err != nil {
+		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_block WHERE job_id = ANY($1)", cancelledWaitingJobIDs); err != nil {
 			return fmt.Errorf("cleaning up cancelled job dependencies: %w", err)
 		}
 	}
@@ -376,10 +376,10 @@ func missingDependencyError(requestedJobIDs []string, foundDeps []*JobState) err
 	return fmt.Errorf("%w: %s", model.ErrJobNotExist, strings.Join(missing, ", "))
 }
 
-// CountUnfinishedAwaitedJobs checks that every job in awaitedJobs exists and returns
+// CountUnfinishedBlockingJobs checks that every job in blockingJobs exists and returns
 // how many have not yet reached a terminal state.
-func (s *Store) CountUnfinishedAwaitedJobs(ctx context.Context, awaitedJobs JobNames) (int, error) {
-	rows, err := s.client.Query(ctx, jobsByNameStates, awaitedJobs.OrganizationIDs, awaitedJobs.UserIDs, awaitedJobs.JobIDs)
+func (s *Store) CountUnfinishedBlockingJobs(ctx context.Context, blockingJobs JobNames) (int, error) {
+	rows, err := s.client.Query(ctx, jobsByNameStates, blockingJobs.OrganizationIDs, blockingJobs.UserIDs, blockingJobs.JobIDs)
 	if err != nil {
 		return 0, fmt.Errorf("checking dependency jobs: %w", err)
 	}
@@ -387,8 +387,8 @@ func (s *Store) CountUnfinishedAwaitedJobs(ctx context.Context, awaitedJobs JobN
 	if err != nil {
 		return 0, fmt.Errorf("collecting dependency job states: %w", err)
 	}
-	if len(deps) != len(awaitedJobs.JobIDs) {
-		return 0, missingDependencyError(awaitedJobs.JobIDs, deps)
+	if len(deps) != len(blockingJobs.JobIDs) {
+		return 0, missingDependencyError(blockingJobs.JobIDs, deps)
 	}
 	unmet := 0
 	for _, dep := range deps {
@@ -399,16 +399,16 @@ func (s *Store) CountUnfinishedAwaitedJobs(ctx context.Context, awaitedJobs JobN
 	return unmet, nil
 }
 
-// InsertAwaitingJob locks the dependency rows FOR SHARE in job_id order
+// InsertBlockedJob locks the dependency rows FOR SHARE in job_id order
 // (serializing with concurrent terminal transitions), counts non-terminal
 // dependencies, calls finalize to stamp the initial state and etag, and inserts
-// the job and its job_await edges in one transaction. Replays with the
+// the job and its job_block edges in one transaction. Replays with the
 // same requestID return the existing job.
-func (s *Store) InsertAwaitingJob(ctx context.Context, requestID string, job *model.Job, awaitedJobs JobNames, finalize func(job *model.Job, unfinishedAwaitedJobs int) error) (*model.Job, error) {
+func (s *Store) InsertBlockedJob(ctx context.Context, requestID string, job *model.Job, blockingJobs JobNames, finalize func(job *model.Job, unfinishedBlockingJobs int) error) (*model.Job, error) {
 	var inserted *model.Job
 	transactionFN := func(tx postgres.Tx) error {
 		inserted = nil
-		rows, err := tx.Query(ctx, jobsByNameForShare, awaitedJobs.OrganizationIDs, awaitedJobs.UserIDs, awaitedJobs.JobIDs)
+		rows, err := tx.Query(ctx, jobsByNameForShare, blockingJobs.OrganizationIDs, blockingJobs.UserIDs, blockingJobs.JobIDs)
 		if err != nil {
 			return fmt.Errorf("locking dependency jobs: %w", err)
 		}
@@ -416,8 +416,8 @@ func (s *Store) InsertAwaitingJob(ctx context.Context, requestID string, job *mo
 		if err != nil {
 			return fmt.Errorf("collecting dependency job states: %w", err)
 		}
-		if len(deps) != len(awaitedJobs.JobIDs) {
-			return missingDependencyError(awaitedJobs.JobIDs, deps)
+		if len(deps) != len(blockingJobs.JobIDs) {
+			return missingDependencyError(blockingJobs.JobIDs, deps)
 		}
 
 		var unmetJobIDs []string
@@ -453,7 +453,7 @@ func (s *Store) InsertAwaitingJob(ctx context.Context, requestID string, job *mo
 
 		if len(unmetJobIDs) > 0 && schedulerpb.JobState(inserted.State) == schedulerpb.JobState_JOB_STATE_WAITING {
 			if _, err := tx.Exec(ctx,
-				"INSERT INTO scheduler.job_await (awaited_job_id, job_id) SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING",
+				"INSERT INTO scheduler.job_block (blocking_job_id, job_id) SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING",
 				unmetJobIDs, inserted.JobID,
 			); err != nil {
 				return fmt.Errorf("inserting job dependencies: %w", err)
@@ -491,7 +491,7 @@ func unblockDependents(ctx context.Context, tx postgres.Tx, completedJobIDs []st
 		return nil
 	}
 	idRows, err := tx.Query(ctx,
-		"SELECT DISTINCT job_id FROM scheduler.job_await WHERE awaited_job_id = ANY($1) ORDER BY job_id",
+		"SELECT DISTINCT job_id FROM scheduler.job_block WHERE blocking_job_id = ANY($1) ORDER BY job_id",
 		completedJobIDs,
 	)
 	if err != nil {
@@ -514,7 +514,7 @@ func unblockDependents(ctx context.Context, tx postgres.Tx, completedJobIDs []st
 		return fmt.Errorf("collecting dependent jobs: %w", err)
 	}
 
-	if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_await WHERE awaited_job_id = ANY($1)", completedJobIDs); err != nil {
+	if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_block WHERE blocking_job_id = ANY($1)", completedJobIDs); err != nil {
 		return fmt.Errorf("deleting resolved job dependencies: %w", err)
 	}
 	if len(dependents) == 0 {
@@ -526,7 +526,7 @@ func unblockDependents(ctx context.Context, tx postgres.Tx, completedJobIDs []st
 		lockedJobIDs[i] = dep.JobID
 	}
 	stillWaitingRows, err := tx.Query(ctx,
-		"SELECT DISTINCT job_id FROM scheduler.job_await WHERE job_id = ANY($1)",
+		"SELECT DISTINCT job_id FROM scheduler.job_block WHERE job_id = ANY($1)",
 		lockedJobIDs,
 	)
 	if err != nil {

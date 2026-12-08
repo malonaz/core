@@ -46,7 +46,7 @@ const (
 	JobState_JOB_STATE_FAILED JobState = 4
 	// Cancelled by a client. Terminal.
 	JobState_JOB_STATE_CANCELLED JobState = 5
-	// Waiting for every job in `awaited_jobs` to reach a terminal state.
+	// Waiting for every job in `blocking_jobs` to reach a terminal state.
 	JobState_JOB_STATE_WAITING JobState = 6
 )
 
@@ -102,7 +102,7 @@ func (x JobState) Number() protoreflect.EnumNumber {
 // The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
 // `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
 // `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
-// and `awaited_jobs`. The outcome mirrors a long-running operation: a terminal job
+// and `blocking_jobs`. The outcome mirrors a long-running operation: a terminal job
 // carries either a `response` or an `error`.
 //
 // A job belongs to the organization or user it runs on behalf of; system-wide
@@ -187,14 +187,14 @@ type Job struct {
 	Progress *anypb.Any `protobuf:"bytes,20,opt,name=progress,proto3" json:"progress,omitempty"`
 	// The execution history of the job.
 	Metadata *JobMetadata `protobuf:"bytes,21,opt,name=metadata,proto3" json:"metadata,omitempty"`
-	// Jobs this job waits for: it stays `WAITING` until each reaches a terminal
+	// Jobs blocking this job: it stays `WAITING` until each reaches a terminal
 	// state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
-	// `PENDING`. An awaited job's failure never fails this one: its payload reads
+	// `PENDING`. A blocking job's failure never fails this one: its payload reads
 	// the outcome. Immutable.
 	// Format: jobs/{job}
 	// Format: organizations/{organization}/jobs/{job}
 	// Format: organizations/{organization}/users/{user}/jobs/{job}
-	AwaitedJobs   []string `protobuf:"bytes,25,rep,name=awaited_jobs,json=awaitedJobs,proto3" json:"awaited_jobs,omitempty"`
+	BlockingJobs  []string `protobuf:"bytes,25,rep,name=blocking_jobs,json=blockingJobs,proto3" json:"blocking_jobs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -392,9 +392,9 @@ func (x *Job) GetMetadata() *JobMetadata {
 	return nil
 }
 
-func (x *Job) GetAwaitedJobs() []string {
+func (x *Job) GetBlockingJobs() []string {
 	if x != nil {
-		return x.AwaitedJobs
+		return x.BlockingJobs
 	}
 	return nil
 }
@@ -495,8 +495,8 @@ func (x *Job) SetMetadata(v *JobMetadata) {
 	x.Metadata = v
 }
 
-func (x *Job) SetAwaitedJobs(v []string) {
-	x.AwaitedJobs = v
+func (x *Job) SetBlockingJobs(v []string) {
+	x.BlockingJobs = v
 }
 
 func (x *Job) HasCreateTime() bool {
@@ -723,14 +723,14 @@ type Job_builder struct {
 	Progress *anypb.Any
 	// The execution history of the job.
 	Metadata *JobMetadata
-	// Jobs this job waits for: it stays `WAITING` until each reaches a terminal
+	// Jobs blocking this job: it stays `WAITING` until each reaches a terminal
 	// state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
-	// `PENDING`. An awaited job's failure never fails this one: its payload reads
+	// `PENDING`. A blocking job's failure never fails this one: its payload reads
 	// the outcome. Immutable.
 	// Format: jobs/{job}
 	// Format: organizations/{organization}/jobs/{job}
 	// Format: organizations/{organization}/users/{user}/jobs/{job}
-	AwaitedJobs []string
+	BlockingJobs []string
 }
 
 func (b0 Job_builder) Build() *Job {
@@ -761,7 +761,7 @@ func (b0 Job_builder) Build() *Job {
 	x.Response = b.Response
 	x.Progress = b.Progress
 	x.Metadata = b.Metadata
-	x.AwaitedJobs = b.AwaitedJobs
+	x.BlockingJobs = b.BlockingJobs
 	return m0
 }
 
@@ -1055,7 +1055,7 @@ var File_malonaz_scheduler_v1_job_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_job_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/scheduler/v1/job.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x98\x10\n" +
+	"\x1emalonaz/scheduler/v1/job.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x9a\x10\n" +
 	"\x03Job\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1089,10 +1089,10 @@ const file_malonaz_scheduler_v1_job_proto_rawDesc = "" +
 	"\x05error\x18\x12 \x01(\v2\x12.google.rpc.StatusB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\x05error\x12=\n" +
 	"\bresponse\x18\x13 \x01(\v2\x14.google.protobuf.AnyB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\bresponse\x12=\n" +
 	"\bprogress\x18\x14 \x01(\v2\x14.google.protobuf.AnyB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\bprogress\x12J\n" +
-	"\bmetadata\x18\x15 \x01(\v2!.malonaz.scheduler.v1.JobMetadataB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\bmetadata\x12T\n" +
-	"\fawaited_jobs\x18\x19 \x03(\tB1\xe0A\x05\xfaA\x1b\n" +
+	"\bmetadata\x18\x15 \x01(\v2!.malonaz.scheduler.v1.JobMetadataB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\bmetadata\x12V\n" +
+	"\rblocking_jobs\x18\x19 \x03(\tB1\xe0A\x05\xfaA\x1b\n" +
 	"\x19scheduler.malonaz.com/Job\xbaH\r\x92\x01\n" +
-	"\x10@\x18\x01\"\x04r\x02\x10\x01R\vawaitedJobs\x1a9\n" +
+	"\x10@\x18\x01\"\x04r\x02\x10\x01R\fblockingJobs\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xfe\x02\xeaA\x91\x01\n" +

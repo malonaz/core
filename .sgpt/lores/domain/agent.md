@@ -168,7 +168,7 @@ snapshots do not carry the chat.
   it starts, done or not, unpacked with the reflected schema, never awaited by the turn and never cancelled with the
   turn. When the returned operation is pending, the service enqueues a `WakeAgent` job (`OperationWake`, labelled
   `wake=operation`, listed by `list_schedules` and droppable with `cancel_schedule` but never counted against
-  `MaxSchedules`, cancelled on `DeleteAgent`) with `scheduler.WithAwaitedJobs(longrunning.JobName(op.Name))`, so the
+  `MaxSchedules`, cancelled on `DeleteAgent`) with `scheduler.WithBlockingJobs(longrunning.JobName(op.Name))`, so the
   scheduler runs `WakeAgent` once the operation's job reaches any terminal state; `WakeAgent` fetches the operation
   once as the owner (`GetOperation`) and queues the outcome on the agent, so the agent can end its turn and stay
   responsive while waiting. A wake that cannot be scheduled (an operation no scheduler job backs, a failed

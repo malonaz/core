@@ -78,12 +78,12 @@ func WithLabels(labels map[string]string) CreateJobOption {
 	}
 }
 
-// WithAwaitedJobs makes the job wait until every named job has reached a
+// WithBlockingJobs makes the job wait until every named job has reached a
 // terminal state, whichever (SUCCEEDED, FAILED or CANCELLED), before becoming
 // PENDING.
-func WithAwaitedJobs(jobNames ...string) CreateJobOption {
+func WithBlockingJobs(jobNames ...string) CreateJobOption {
 	return func(request *pb.CreateJobRequest) {
-		request.Job.AwaitedJobs = append(request.Job.AwaitedJobs, jobNames...)
+		request.Job.BlockingJobs = append(request.Job.BlockingJobs, jobNames...)
 	}
 }
 
