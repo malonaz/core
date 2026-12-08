@@ -48,7 +48,10 @@ func SetModelUsagePrices(usage *aipb.ModelUsage, pricing *aipb.TttModelPricing) 
 	setPrice(usage.GetOutputReasoningToken(), reasoningPrice)
 
 	setPrice(usage.GetInputTokenCacheRead(), pricing.GetInputTokenCacheReadPricePerMillion())
-	setPrice(usage.GetInputTokenCacheWrite(), pricing.GetInputTokenCacheWritePricePerMillion())
+	// Preserve provider-computed cache-write price (e.g. Anthropic 1h/5m blended tiers).
+	if cacheWrite := usage.GetInputTokenCacheWrite(); cacheWrite != nil && cacheWrite.Price == 0 {
+		setPrice(cacheWrite, pricing.GetInputTokenCacheWritePricePerMillion())
+	}
 	setPrice(usage.GetInputImageToken(), pricing.GetInputImageTokenPricePerMillion())
 	setPrice(usage.GetOutputImageToken(), pricing.GetOutputImageTokenPricePerMillion())
 	setPrice(usage.GetInputImageTokenCacheRead(), pricing.GetInputImageTokenCacheReadPricePerMillion())

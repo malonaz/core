@@ -5,6 +5,7 @@ package malonaz.ai.ai_service.v1;
 import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "malonaz/ai/v1/message.proto";
@@ -235,6 +236,11 @@ message MessageGenerationConfiguration {
 
   // Image generation configuration.
   ImageGenerationConfiguration image_configuration = 6;
+
+  // Prompt cache time-to-live requested for providers that support configurable
+  // cache lifetimes (e.g. Anthropic's 5m vs 1h ephemeral cache). Ignored by
+  // providers with fixed or automatic caching.
+  google.protobuf.Duration prompt_cache_ttl = 7 [(buf.validate.field).duration.gte = {seconds: 0}];
 }
 
 // Configuration for image generation during message generation.

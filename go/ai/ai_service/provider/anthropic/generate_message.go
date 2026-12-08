@@ -132,7 +132,7 @@ func (c *Client) StreamGenerateMessage(
 		// Top-level cache_control enables automatic prompt caching: the API
 		// places the breakpoint on the last cacheable block and moves it
 		// forward as the conversation grows.
-		CacheControl: anthropic.NewCacheControlEphemeralParam(),
+		CacheControl: cacheControlForTTL(request.GetConfiguration().GetPromptCacheTtl()),
 	}
 	if request.Configuration.GetTemperature() > 0 {
 		// Newer models (opus-4.7+, opus-5/5.5, sonnet-5, fable-5+) reject non-default sampling parameters on every request.
@@ -220,7 +220,7 @@ func (c *Client) StreamGenerateMessage(
 				modelUsage.InputTokenCacheRead = &aipb.ResourceConsumption{Quantity: int64(variant.Message.Usage.CacheReadInputTokens)}
 			}
 			if variant.Message.Usage.CacheCreationInputTokens > 0 {
-				modelUsage.InputTokenCacheWrite = &aipb.ResourceConsumption{Quantity: int64(variant.Message.Usage.CacheCreationInputTokens)}
+				modelUsage.InputTokenCacheWrite = cacheWriteConsumption(variant.Message.Usage, model.GetTtt().GetPricing())
 			}
 			sender.SendModelUsage(ctx, modelUsage)
 
@@ -439,4 +439,28 @@ var imageSourceMediaTypeSet = map[anthropic.Base64ImageSourceMediaType]struct{}{
 	anthropic.Base64ImageSourceMediaTypeImagePNG:  {},
 	anthropic.Base64ImageSourceMediaTypeImageGIF:  {},
 	anthropic.Base64ImageSourceMediaTypeImageWebP: {},
+}
+
+func cacheControlForTTL(ttl *durationpb.Duration) anthropic.CacheControlEphemeralParam {
+	cacheControl := anthropic.NewCacheControlEphemeralParam()
+	if ttl == nil || ttl.AsDuration() <= 0 {
+		return cacheControl
+	}
+	if ttl.AsDuration() <= 5*time.Minute {
+		cacheControl.TTL = anthropic.CacheControlEphemeralTTLTTL5m
+		return cacheControl
+	}
+	cacheControl.TTL = anthropic.CacheControlEphemeralTTLTTL1h
+	return cacheControl
+}
+
+func cacheWriteConsumption(usage anthropic.Usage, pricing *aipb.TttModelPricing) *aipb.ResourceConsumption {
+	consumption := &aipb.ResourceConsumption{Quantity: usage.CacheCreationInputTokens}
+	if usage.CacheCreation.Ephemeral1hInputTokens > 0 {
+		// Anthropic bills 1h cache writes at 2x base input price (vs 1.25x for 5m).
+		price5m := float64(usage.CacheCreation.Ephemeral5mInputTokens) * pricing.GetInputTokenCacheWritePricePerMillion() / 1_000_000
+		price1h := float64(usage.CacheCreation.Ephemeral1hInputTokens) * (2 * pricing.GetInputTokenPricePerMillion()) / 1_000_000
+		consumption.Price = price5m + price1h
+	}
+	return consumption
 }
