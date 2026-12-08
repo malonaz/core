@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"fmt"
 	"strings"
 
 	expr "google.golang.org/genproto/googleapis/api/expr/v1alpha1"
@@ -9,63 +10,39 @@ import (
 // likeEscape is appended to every LIKE, so `\` escapes `%`, `_` and itself in its pattern.
 const likeEscape = ` ESCAPE '\'`
 
-var wildcardEscaper = strings.NewReplacer(`\`, `\\`, `*`, `\*`)
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// EscapeWildcards escapes s so a filter reads it as itself, with no wildcard.
-func EscapeWildcards(s string) string {
-	return wildcardEscaper.Replace(s)
-}
-
-// DecodeWildcards resolves the escapes of a string filter value and reports whether it holds an
-// unescaped `*`.
-func DecodeWildcards(s string) (literal string, wildcard bool) {
-	p := parsePattern(s)
-	return p.literal, p.wildcard
-}
-
-// pattern is a string filter value read for wildcards. `\*` is a literal `*` and `\\` a literal `\`;
-// any other `\` stands for itself.
+// pattern is a string filter value read for wildcards. A `*` is a wildcard only as the first or last
+// character of the value.
 type pattern struct {
-	// literal is the value with its escapes resolved.
-	literal string
-	// like is the LIKE pattern: an unescaped `*` is `%`, and `%`, `_` and `\` are escaped.
+	// like is the LIKE pattern: a wildcard is `%`, and `%`, `_` and `\` are escaped.
 	like string
-	// wildcard is whether the value holds an unescaped `*`.
+	// wildcard is whether the value starts or ends with `*`.
 	wildcard bool
 }
 
-func parsePattern(s string) pattern {
-	var literal, like strings.Builder
-	var wildcard bool
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c == '\\' && i+1 < len(s) && (s[i+1] == '*' || s[i+1] == '\\'):
-			i++
-			c = s[i]
-		case c == '*':
-			wildcard = true
-			literal.WriteByte(c)
-			like.WriteByte('%')
-			continue
-		}
-		literal.WriteByte(c)
-		if c == '%' || c == '_' || c == '\\' {
-			like.WriteByte('\\')
-		}
-		like.WriteByte(c)
-	}
-	return pattern{literal: literal.String(), like: like.String(), wildcard: wildcard}
-}
-
-// wildcardValue is the string constant e, when it holds an unescaped `*`.
-func wildcardValue(e *expr.Expr) (pattern, bool) {
+// wildcardValue is the string constant e, when it starts or ends with `*`. A `*` anywhere else is an
+// error.
+func wildcardValue(e *expr.Expr) (pattern, bool, error) {
 	value, ok := getStringConstValue(e)
-	if !ok {
-		return pattern{}, false
+	if !ok || !strings.Contains(value, "*") {
+		return pattern{}, false, nil
 	}
-	p := parsePattern(value)
-	return p, p.wildcard
+	body := strings.TrimSuffix(strings.TrimPrefix(value, "*"), "*")
+	if len(value) == 1 {
+		body = ""
+	}
+	if strings.Contains(body, "*") {
+		return pattern{}, false, fmt.Errorf("a wildcard may only be the first or last character of %q", value)
+	}
+	like := likeEscaper.Replace(body)
+	if strings.HasPrefix(value, "*") {
+		like = "%" + like
+	}
+	if len(value) > 1 && strings.HasSuffix(value, "*") {
+		like += "%"
+	}
+	return pattern{like: like, wildcard: true}, true, nil
 }
 
 func getStringConstValue(e *expr.Expr) (string, bool) {

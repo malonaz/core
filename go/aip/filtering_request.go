@@ -16,12 +16,6 @@ import (
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
-// EscapeWildcards escapes value so `field = %q` matches it exactly, as `=` reads a `*` as a wildcard.
-// In filter text a literal `*` is written `\\*`.
-func EscapeWildcards(value string) string {
-	return postgres.EscapeWildcards(value)
-}
-
 type filteringRequest interface {
 	proto.Message
 	filtering.Request
@@ -257,24 +251,22 @@ func NewFilterDeclarations(tree *Tree, withFQN bool, correlated *Tree) (declarat
 		// Full canonicalization needs the whole value, so wildcard patterns are
 		// only best-effort: emails get lowercased/trimmed (matching the stored
 		// casing), phones are left untouched (users must query in E.164 form).
-		// A literal is canonicalized once its escapes are resolved, then escaped again. Only `=` and `:`
-		// read a `*` as a wildcard.
-		literal, wildcard := postgres.DecodeWildcards(value)
-		wildcard = wildcard && callExpr.GetFunction() != filtering.FunctionNotEquals
+		// Only `=` and `:` read a `*` as a wildcard.
+		wildcard := strings.Contains(value, "*") && callExpr.GetFunction() != filtering.FunctionNotEquals
 		switch rule.GetRule().(type) {
 		case *canonicalizepb.Field_EmailAddress:
 			if wildcard {
 				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: strings.ToLower(strings.TrimSpace(value))}
 				return
 			}
-			constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: postgres.EscapeWildcards(canonicalize.EmailAddress(literal))}
+			constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalize.EmailAddress(value)}
 		case *canonicalizepb.Field_PhoneNumber:
 			if wildcard {
 				return
 			}
 			// On parse failure keep the raw value; the filter simply won't match.
-			if canonicalized, err := canonicalize.PhoneNumber(literal, canonicalize.RegionCodeUS); err == nil {
-				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: postgres.EscapeWildcards(canonicalized)}
+			if canonicalized, err := canonicalize.PhoneNumber(value, canonicalize.RegionCodeUS); err == nil {
+				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalized}
 			}
 		}
 	})

@@ -180,8 +180,7 @@ func (t *Transpiler) constLiteral(e *expr.Expr) (literal, error) {
 	case *expr.Constant_Int64Value:
 		return literal{expr: t.addParam(kind.Int64Value), value: kind.Int64Value}, nil
 	case *expr.Constant_StringValue:
-		value := parsePattern(kind.StringValue).literal
-		return literal{expr: t.addParam(value), value: value}, nil
+		return literal{expr: t.addParam(kind.StringValue), value: kind.StringValue}, nil
 	case *expr.Constant_Uint64Value:
 		return literal{expr: t.addParam(int64(kind.Uint64Value)), value: int64(kind.Uint64Value)}, nil
 	default:
@@ -319,8 +318,9 @@ func (t *Transpiler) isSubstringMatchExpr(e *expr.Expr) bool {
 	if isDate(t.filter.CheckedExpr.GetTypeMap()[lhs.GetId()]) {
 		return false
 	}
-	_, ok := wildcardValue(e.GetCallExpr().GetArgs()[1])
-	return ok
+	_, ok, err := wildcardValue(e.GetCallExpr().GetArgs()[1])
+	// An invalid wildcard routes to transpileWildcardMatch, which reports it.
+	return ok || err != nil
 }
 
 func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error) {
@@ -330,13 +330,15 @@ func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error)
 
 // transpileWildcardMatch renders `lhs = "<pattern>"` (or `lhs:"<pattern>"`) as a LIKE.
 func (t *Transpiler) transpileWildcardMatch(lhs, rhs *expr.Expr) (boolExpr, error) {
-	p, _ := wildcardValue(rhs)
+	p, _, err := wildcardValue(rhs)
+	if err != nil {
+		return nil, err
+	}
 	if strings.Trim(p.like, "%") == "" {
 		return nil, fmt.Errorf("wildcard pattern must contain non-wildcard characters")
 	}
 
 	var lhsExpr sqlExpr
-	var err error
 	switch {
 	case lhs.GetSelectExpr() != nil:
 		lhsExpr, err = t.transpileSelectExpr(lhs)
