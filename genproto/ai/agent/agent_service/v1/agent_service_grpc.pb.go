@@ -39,6 +39,7 @@ const (
 	AgentService_ListAgents_FullMethodName            = "/malonaz.ai.agent.agent_service.v1.AgentService/ListAgents"
 	AgentService_SearchAgents_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/SearchAgents"
 	AgentService_CancelAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/CancelAgent"
+	AgentService_ViewAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/ViewAgent"
 	AgentService_StreamAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/StreamAgent"
 	AgentService_ApproveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ApproveToolCall"
 	AgentService_ResolveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ResolveToolCall"
@@ -184,6 +185,11 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelAgent(ctx context.Context, in *CancelAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Record that the agent's owner viewed it, stamping `last_view_time` without
+	// advancing `update_time`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ViewAgent(ctx context.Context, in *ViewAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
 	// Stream an agent's live activity, optionally for its whole tree. There is
 	// no replay: the agent's chat is its history, so clients open the stream,
 	// then list the chat's messages, deduping by message name.
@@ -437,6 +443,16 @@ func (c *agentServiceClient) CancelAgent(ctx context.Context, in *CancelAgentReq
 	return out, nil
 }
 
+func (c *agentServiceClient) ViewAgent(ctx context.Context, in *ViewAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Agent)
+	err := c.cc.Invoke(ctx, AgentService_ViewAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentServiceClient) StreamAgent(ctx context.Context, in *StreamAgentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StreamAgentResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &AgentService_ServiceDesc.Streams[0], AgentService_StreamAgent_FullMethodName, cOpts...)
@@ -670,6 +686,11 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelAgent(context.Context, *CancelAgentRequest) (*v1.Agent, error)
+	// Record that the agent's owner viewed it, stamping `last_view_time` without
+	// advancing `update_time`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ViewAgent(context.Context, *ViewAgentRequest) (*v1.Agent, error)
 	// Stream an agent's live activity, optionally for its whole tree. There is
 	// no replay: the agent's chat is its history, so clients open the stream,
 	// then list the chat's messages, deduping by message name.
@@ -788,6 +809,9 @@ func (UnimplementedAgentServiceServer) SearchAgents(context.Context, *SearchAgen
 }
 func (UnimplementedAgentServiceServer) CancelAgent(context.Context, *CancelAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) ViewAgent(context.Context, *ViewAgentRequest) (*v1.Agent, error) {
+	return nil, status.Error(codes.Unimplemented, "method ViewAgent not implemented")
 }
 func (UnimplementedAgentServiceServer) StreamAgent(*StreamAgentRequest, grpc.ServerStreamingServer[StreamAgentResponse]) error {
 	return status.Error(codes.Unimplemented, "method StreamAgent not implemented")
@@ -1178,6 +1202,24 @@ func _AgentService_CancelAgent_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_ViewAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ViewAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).ViewAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_ViewAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).ViewAgent(ctx, req.(*ViewAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentService_StreamAgent_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(StreamAgentRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -1415,6 +1457,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelAgent",
 			Handler:    _AgentService_CancelAgent_Handler,
+		},
+		{
+			MethodName: "ViewAgent",
+			Handler:    _AgentService_ViewAgent_Handler,
 		},
 		{
 			MethodName: "ApproveToolCall",

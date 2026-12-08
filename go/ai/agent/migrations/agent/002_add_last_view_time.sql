@@ -1,0 +1,1 @@
+ALTER TABLE agent ADD COLUMN last_view_time TIMESTAMP;

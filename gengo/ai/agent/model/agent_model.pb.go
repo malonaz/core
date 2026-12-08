@@ -40,6 +40,7 @@ type Agent struct {
 	State          int16      `db:"state" schema:"public" table:"agent"`
 	LatestTurn     []byte     `db:"latest_turn" schema:"public" table:"agent"`
 	QueuedMessages []byte     `db:"queued_messages" schema:"public" table:"agent"`
+	LastViewTime   *time.Time `db:"last_view_time" schema:"public" table:"agent"`
 }
 
 func AgentFromPb(m *v1.Agent) (*Agent, error) {
@@ -102,6 +103,14 @@ func AgentFromPb(m *v1.Agent) (*Agent, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshaling QueuedMessages: %w", err)
 	}
+	var LastViewTime *time.Time
+	if m.LastViewTime != nil {
+		if err := m.LastViewTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating last_view_time: %w", err)
+		}
+		t := m.LastViewTime.AsTime()
+		LastViewTime = &t
+	}
 	return &Agent{
 		OrganizationID: OrganizationID,
 		UserID:         UserID,
@@ -121,6 +130,7 @@ func AgentFromPb(m *v1.Agent) (*Agent, error) {
 		State:          int16(m.State),
 		LatestTurn:     LatestTurnBytes,
 		QueuedMessages: QueuedMessagesBytes,
+		LastViewTime:   LastViewTime,
 	}, nil
 }
 
@@ -174,6 +184,13 @@ func (m *Agent) ToPb() (*v1.Agent, error) {
 	if err != nil {
 		return nil, fmt.Errorf("unmarshaling QueuedMessages: %w", err)
 	}
+	var LastViewTime *timestamppb.Timestamp
+	if m.LastViewTime != nil {
+		LastViewTime = timestamppb.New(*m.LastViewTime)
+		if err := LastViewTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating last_view_time: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/users/{user}/agents/{agent}", m.OrganizationID, m.UserID, m.AgentID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -195,6 +212,7 @@ func (m *Agent) ToPb() (*v1.Agent, error) {
 		State:          v1.Agent_State(m.State),
 		LatestTurn:     LatestTurn,
 		QueuedMessages: QueuedMessages,
+		LastViewTime:   LastViewTime,
 	}, nil
 }
 

@@ -88,6 +88,11 @@ func (t *txn) getLiveAgent(ctx context.Context, name string) (*agentpb.Agent, er
 // saveAgent persists an agent locked by getAgent, stamping its update time and etag.
 func (t *txn) saveAgent(ctx context.Context, agent *agentpb.Agent) error {
 	agent.UpdateTime = timestamppb.New(t.now)
+	return t.persistAgent(ctx, agent)
+}
+
+// persistAgent writes an agent locked by getAgent with a recomputed etag, leaving update_time as is.
+func (t *txn) persistAgent(ctx context.Context, agent *agentpb.Agent) error {
 	var err error
 	if agent.Etag, err = aip.ComputeETag(agent); err != nil {
 		return status.Errorf(codes.Internal, "computing etag: %v", err).Err()

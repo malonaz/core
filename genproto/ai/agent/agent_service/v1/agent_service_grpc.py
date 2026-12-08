@@ -103,6 +103,10 @@ class AgentServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def ViewAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.ViewAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def StreamAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.StreamAgentRequest, malonaz.ai.agent.agent_service.v1.agent_pb2.StreamAgentResponse]') -> None:
         pass
 
@@ -252,6 +256,12 @@ class AgentServiceBase(abc.ABC):
                 self.CancelAgent,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.agent_pb2.CancelAgentRequest,
+                malonaz.ai.agent.v1.agent_pb2.Agent,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/ViewAgent': grpclib.const.Handler(
+                self.ViewAgent,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.agent_pb2.ViewAgentRequest,
                 malonaz.ai.agent.v1.agent_pb2.Agent,
             ),
             '/malonaz.ai.agent.agent_service.v1.AgentService/StreamAgent': grpclib.const.Handler(
@@ -426,6 +436,12 @@ class AgentServiceStub:
             channel,
             '/malonaz.ai.agent.agent_service.v1.AgentService/CancelAgent',
             malonaz.ai.agent.agent_service.v1.agent_pb2.CancelAgentRequest,
+            malonaz.ai.agent.v1.agent_pb2.Agent,
+        )
+        self.ViewAgent = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/ViewAgent',
+            malonaz.ai.agent.agent_service.v1.agent_pb2.ViewAgentRequest,
             malonaz.ai.agent.v1.agent_pb2.Agent,
         )
         self.StreamAgent = grpclib.client.UnaryStreamMethod(

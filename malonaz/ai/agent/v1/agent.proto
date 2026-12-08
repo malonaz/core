@@ -184,6 +184,13 @@ message Agent {
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true
   ];
+
+  // When the agent's owner last viewed it, stamped by ViewAgent without
+  // advancing `update_time`. Unset until the agent has been viewed.
+  google.protobuf.Timestamp last_view_time = 17 [
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
 }
 
 // A Turn is one run of an agent: it delivers the agent's queued messages and

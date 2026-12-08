@@ -280,6 +280,22 @@ func (s *Service) UpdateAgent(ctx context.Context, request *agentservicepb.Updat
 	return agent, nil
 }
 
+// ViewAgent records that the agent's owner viewed it, stamping last_view_time without advancing update_time.
+func (s *Service) ViewAgent(ctx context.Context, request *agentservicepb.ViewAgentRequest) (*agentpb.Agent, error) {
+	var agent *agentpb.Agent
+	if err := s.transact(ctx, func(ctx context.Context, t *txn) error {
+		var err error
+		if agent, err = t.getLiveAgent(ctx, request.Name); err != nil {
+			return err
+		}
+		agent.LastViewTime = timestamppb.New(t.now)
+		return t.persistAgent(ctx, agent)
+	}); err != nil {
+		return nil, err
+	}
+	return agent, nil
+}
+
 // DeleteAgent soft-deletes an agent, cancelling its schedules and its running turn. With force, its live descendants
 // go with it, in one transaction at one delete time, which UndeleteAgent restores as a unit. Its chat is kept.
 func (s *Service) DeleteAgent(ctx context.Context, request *agentservicepb.DeleteAgentRequest) (*agentpb.Agent, error) {
