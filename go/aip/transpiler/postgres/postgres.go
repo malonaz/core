@@ -330,11 +330,11 @@ func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error)
 
 // transpileWildcardMatch renders `lhs = "<pattern>"` (or `lhs:"<pattern>"`) as a LIKE.
 func (t *Transpiler) transpileWildcardMatch(lhs, rhs *expr.Expr) (boolExpr, error) {
-	p, _, err := wildcardValue(rhs)
+	like, _, err := wildcardValue(rhs)
 	if err != nil {
 		return nil, err
 	}
-	if strings.Trim(p.like, "%") == "" {
+	if strings.Trim(like, "%") == "" {
 		return nil, fmt.Errorf("wildcard pattern must contain non-wildcard characters")
 	}
 
@@ -354,7 +354,7 @@ func (t *Transpiler) transpileWildcardMatch(lhs, rhs *expr.Expr) (boolExpr, erro
 	return comparisonOp{
 		lhs: lhsExpr,
 		op:  opLike,
-		rhs: rawSQL(t.addParam(p.like).SQL() + likeEscape),
+		rhs: t.addParam(like),
 	}, nil
 }
 

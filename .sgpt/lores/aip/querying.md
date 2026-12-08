@@ -37,8 +37,8 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
 
 - In `=` and `:`, a `*` at the start and/or end of a string value is a wildcard (`LIKE`, `*` as `%`):
   `"*x"`, `"x*"`, `"*x*"`. A `*` anywhere else, such as `"a*b"` or `"b***@gmail.com"`, is an error. `!=` and
-  the ordering operators read `*` literally. A wildcard needs a non-wildcard character and never matches an
-  unset string.
+  the ordering operators read `*` literally. `=` and a singular `:` need a non-wildcard character, and a wildcard
+  never matches an unset string. `:` on a whole map is an exact key check, with no wildcard.
 - There is no escape: a value that starts or ends with `*` cannot be matched exactly. Do not put a replicated
   or user-supplied string in a filter without checking for a leading or trailing `*`.
 - Do not emulate equality with `>= x AND <= x`: `<` and `<=` are null-aware, so the scan is unbounded.
