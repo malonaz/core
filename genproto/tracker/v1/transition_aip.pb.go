@@ -13,12 +13,12 @@ import (
 // TransitionRnType is the resource type of TransitionRn.
 const TransitionRnType = "tracker.malonaz.com/Transition"
 
-// NewTransitionRn is the resource named transition under parent, which must follow one of: "organizations/{organization}/initiatives/{initiative}/issues/{issue}".
+// NewTransitionRn is the resource named transition under parent, which must follow one of: "organizations/{organization}/spaces/{space}/issues/{issue}".
 func NewTransitionRn(parent string, transition string) (*TransitionRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", parent):
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", parent):
 		n := &TransitionRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &n.Organization, &n.Initiative, &n.Issue); err != nil {
+		if err := resourcename.Sscan(parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &n.Organization, &n.Space, &n.Issue); err != nil {
 			return nil, err
 		}
 		n.Transition = transition
@@ -28,12 +28,12 @@ func NewTransitionRn(parent string, transition string) (*TransitionRn, error) {
 }
 
 // TransitionRnPattern is the pattern TransitionRn follows.
-const TransitionRnPattern = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}"
+const TransitionRnPattern = "organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}"
 
-// TransitionRn is the resource name "organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}".
+// TransitionRn is the resource name "organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}".
 type TransitionRn struct {
 	Organization string
-	Initiative   string
+	Space        string
 	Issue        string
 	Transition   string
 }
@@ -53,20 +53,20 @@ func MatchTransitionRn(name string) bool {
 }
 
 // TransitionRn returns the tracker.malonaz.com/Transition under n.
-func (n *OrganizationRn) TransitionRn(initiative string, issue string, transition string) *TransitionRn {
+func (n *OrganizationRn) TransitionRn(space string, issue string, transition string) *TransitionRn {
 	return &TransitionRn{
 		Organization: n.Organization,
-		Initiative:   initiative,
+		Space:        space,
 		Issue:        issue,
 		Transition:   transition,
 	}
 }
 
 // TransitionRn returns the tracker.malonaz.com/Transition under n.
-func (n *InitiativeRn) TransitionRn(issue string, transition string) *TransitionRn {
+func (n *SpaceRn) TransitionRn(issue string, transition string) *TransitionRn {
 	return &TransitionRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        issue,
 		Transition:   transition,
 	}
@@ -76,7 +76,7 @@ func (n *InitiativeRn) TransitionRn(issue string, transition string) *Transition
 func (n *IssueRn) TransitionRn(transition string) *TransitionRn {
 	return &TransitionRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 		Transition:   transition,
 	}
@@ -89,11 +89,11 @@ func (n *TransitionRn) Validate() error {
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Initiative == "" {
-		return fmt.Errorf("initiative: empty")
+	if n.Space == "" {
+		return fmt.Errorf("space: empty")
 	}
-	if strings.IndexByte(n.Initiative, '/') != -1 {
-		return fmt.Errorf("initiative: contains illegal character '/'")
+	if strings.IndexByte(n.Space, '/') != -1 {
+		return fmt.Errorf("space: contains illegal character '/'")
 	}
 	if n.Issue == "" {
 		return fmt.Errorf("issue: empty")
@@ -111,11 +111,11 @@ func (n *TransitionRn) Validate() error {
 }
 
 func (n *TransitionRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Issue == aip.Wildcard || n.Transition == aip.Wildcard
+	return n.Organization == aip.Wildcard || n.Space == aip.Wildcard || n.Issue == aip.Wildcard || n.Transition == aip.Wildcard
 }
 
 func (n *TransitionRn) String() string {
-	return resourcename.Sprint(TransitionRnPattern, n.Organization, n.Initiative, n.Issue, n.Transition)
+	return resourcename.Sprint(TransitionRnPattern, n.Organization, n.Space, n.Issue, n.Transition)
 }
 
 // MarshalText implements encoding.TextMarshaler.
@@ -128,7 +128,7 @@ func (n *TransitionRn) MarshalText() ([]byte, error) {
 
 // UnmarshalString parses and validates name against TransitionRnPattern.
 func (n *TransitionRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, TransitionRnPattern, &n.Organization, &n.Initiative, &n.Issue, &n.Transition); err != nil {
+	if err := resourcename.Sscan(name, TransitionRnPattern, &n.Organization, &n.Space, &n.Issue, &n.Transition); err != nil {
 		return err
 	}
 	return n.Validate()
@@ -146,23 +146,23 @@ func (n *TransitionRn) Pattern() string { return TransitionRnPattern }
 func (n *TransitionRn) ID() string { return n.Transition }
 
 func (n *TransitionRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", n.Organization, n.Initiative, n.Issue)
+	return resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", n.Organization, n.Space, n.Issue)
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue n is under.
 func (n *TransitionRn) IssueRn() *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 	}
 }
 
-// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
-func (n *TransitionRn) InitiativeRn() *InitiativeRn {
-	return &InitiativeRn{
+// SpaceRn returns the tracker.malonaz.com/Space n is under.
+func (n *TransitionRn) SpaceRn() *SpaceRn {
+	return &SpaceRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 	}
 }
 

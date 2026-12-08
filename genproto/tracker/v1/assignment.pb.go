@@ -35,7 +35,7 @@ const (
 type Assignment struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the assignment.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// When the issue was assigned.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -137,7 +137,7 @@ type Assignment_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the assignment.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	Name string
 	// When the issue was assigned.
 	CreateTime *timestamppb.Timestamp
@@ -168,7 +168,7 @@ var File_malonaz_tracker_v1_assignment_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_assignment_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/tracker/v1/assignment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xca\x04\n" +
+	"#malonaz/tracker/v1/assignment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xbb\x04\n" +
 	"\n" +
 	"Assignment\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
@@ -177,12 +177,11 @@ const file_malonaz_tracker_v1_assignment_proto_rawDesc = "" +
 	"\bassignee\x18\x03 \x01(\tBD\xe0A\x05\xfaA\x03\n" +
 	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\bassignee\x12Z\n" +
 	"\x05actor\x18\x04 \x01(\tBD\xe0A\x05\xfaA\x03\n" +
-	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\xa2\x02\xeaA\x98\x01\n" +
-	"\x1etracker.malonaz.com/Assignment\x12]organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}*\vassignments2\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\x93\x02\xeaA\x8e\x01\n" +
+	"\x1etracker.malonaz.com/Assignment\x12Sorganizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}*\vassignments2\n" +
 	"assignmentҦ\x04\t\n" +
-	"\atracker\x8a\x91$M\n" +
-	"\x1dmalonaz.tracker.v1.assignment\x12\forganization\x12\n" +
-	"initiative\x12\x05issue\x1a\t\n" +
+	"\atracker\x8a\x91$H\n" +
+	"\x1dmalonaz.tracker.v1.assignment\x12\forganization\x12\x05space\x12\x05issue\x1a\t\n" +
 	"\acreated@\x01\x82\xf6,$20ba6520-4ff3-4955-89cf-0d27a201c60aB-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
 var file_malonaz_tracker_v1_assignment_proto_msgTypes = make([]protoimpl.MessageInfo, 1)

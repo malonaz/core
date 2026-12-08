@@ -17,21 +17,20 @@ option (google.api.resource_definition) = {
   plural: "organizations"
 };
 
-// An Initiative is a long-lived area of work owned by a person, never one
-// deliverable: its deliverables are its issues, numbered under its key and
-// split into sub-issues, and its discussion is its comments. The initiative id
-// is that key, chosen at creation and never changed, so
-// `organizations/acme/initiatives/tracker` numbers its issues TRACKER-1,
-// TRACKER-2, ...
-message Initiative {
+// A Space is where issues live: a stream of work owned by a person, numbered
+// under its key. The space id is that key, chosen at creation and never
+// changed, so `organizations/acme/spaces/eng` numbers its issues ENG-1,
+// ENG-2, ... A goal is not a space: it is an issue whose sub-issues are the
+// work.
+message Space {
   option (google.api.resource) = {
-    type: "tracker.malonaz.com/Initiative"
-    pattern: "organizations/{organization}/initiatives/{initiative}"
-    singular: "initiative"
-    plural: "initiatives"
+    type: "tracker.malonaz.com/Space"
+    pattern: "organizations/{organization}/spaces/{space}"
+    singular: "space"
+    plural: "spaces"
   };
   option (malonaz.codegen.model.v1.model_opts) = {schema_name: "tracker"};
-  option (malonaz.codegen.aip.v1.uuid_namespace) = "ec81850f-0d30-4cba-885c-bf582930932c";
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "b66de159-3a68-44d7-b9b2-086ba53482b7";
   option (malonaz.codegen.aip.v1.search) = {
     fields: [
       {
@@ -45,14 +44,14 @@ message Initiative {
     ]
   };
 
-  // The resource name of the initiative.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The resource name of the space.
+  // Format: organizations/{organization}/spaces/{space}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
-  // The creation timestamp of the initiative.
+  // The creation timestamp of the space.
   google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The last update timestamp of the initiative.
+  // The last update timestamp of the space.
   google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // A checksum computed by the server based on the current value of the resource.
@@ -60,7 +59,7 @@ message Initiative {
   // up-to-date value before proceeding.
   string etag = 4;
 
-  // The labels on this initiative: short values to filter by.
+  // The labels on this space: short values to filter by.
   map<string, string> labels = 5 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true,
@@ -78,7 +77,7 @@ message Initiative {
     }
   ];
 
-  // The annotations on this initiative: data carried for tools, never filtered on.
+  // The annotations on this space: data carried for tools, never filtered on.
   map<string, string> annotations = 6 [
     (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
     (malonaz.codegen.model.v1.field_opts).nullable = true,
@@ -93,17 +92,17 @@ message Initiative {
     }
   ];
 
-  // The human-readable name of the initiative, e.g. `Agents on the tracker`.
+  // The human-readable name of the space, e.g. `Engineering`.
   string title = 7 [(buf.validate.field).string = {
     min_len: 1
     max_len: 128
   }];
 
-  // What the initiative is for, in Markdown: the context every agent working on
-  // its issues starts from.
+  // What the space is for and how its work is done, in Markdown: the context
+  // every agent working on its issues starts from.
   string description = 8 [(buf.validate.field).string.max_len = 65536];
 
-  // The person accountable for the initiative: a user, never an agent.
+  // The person accountable for the space: a user, never an agent.
   // Ownership moves with an update.
   // Format: organizations/{organization}/users/{user}
   string owner = 9 [
@@ -112,7 +111,7 @@ message Initiative {
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+$"
   ];
 
-  // The initiative's own comments: its discussion, not its issues' logs.
+  // The space's own comments: its discussion, not its issues' logs.
   int64 comment_count = 10 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {
@@ -125,7 +124,7 @@ message Initiative {
     }
   ];
 
-  // The initiative's own links, not its issues'.
+  // The space's own links, not its issues'.
   int64 link_count = 11 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (malonaz.codegen.model.v1.field_opts) = {

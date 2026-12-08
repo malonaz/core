@@ -13,7 +13,7 @@ import (
 // LinkRnType is the resource type of LinkRn.
 const LinkRnType = "tracker.malonaz.com/Link"
 
-// LinkRn is any of the resource's patterns: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", "organizations/{organization}/initiatives/{initiative}/links/{link}".
+// LinkRn is any of the resource's patterns: "organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", "organizations/{organization}/spaces/{space}/links/{link}".
 type LinkRn interface {
 	aip.Rn
 	isLinkRn()
@@ -22,32 +22,32 @@ type LinkRn interface {
 // ParseLinkRn parses name under whichever pattern it matches.
 func ParseLinkRn(name string) (LinkRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", name):
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", name):
 		return ParseIssueLinkRn(name)
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/links/{link}", name):
-		return ParseInitiativeLinkRn(name)
+	case resourcename.Match("organizations/{organization}/spaces/{space}/links/{link}", name):
+		return ParseSpaceLinkRn(name)
 	}
 	return nil, fmt.Errorf("resource name %q matches no pattern of tracker.malonaz.com/Link", name)
 }
 
 // MatchLinkRn reports whether name follows any pattern of tracker.malonaz.com/Link.
 func MatchLinkRn(name string) bool {
-	return resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", name) || resourcename.Match("organizations/{organization}/initiatives/{initiative}/links/{link}", name)
+	return resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", name) || resourcename.Match("organizations/{organization}/spaces/{space}/links/{link}", name)
 }
 
-// NewLinkRn is the resource named link under parent, which must follow one of: "organizations/{organization}/initiatives/{initiative}/issues/{issue}", "organizations/{organization}/initiatives/{initiative}".
+// NewLinkRn is the resource named link under parent, which must follow one of: "organizations/{organization}/spaces/{space}/issues/{issue}", "organizations/{organization}/spaces/{space}".
 func NewLinkRn(parent string, link string) (LinkRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", parent):
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", parent):
 		n := &IssueLinkRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &n.Organization, &n.Initiative, &n.Issue); err != nil {
+		if err := resourcename.Sscan(parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &n.Organization, &n.Space, &n.Issue); err != nil {
 			return nil, err
 		}
 		n.Link = link
 		return n, nil
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", parent):
-		n := &InitiativeLinkRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}", &n.Organization, &n.Initiative); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}", parent):
+		n := &SpaceLinkRn{}
+		if err := resourcename.Sscan(parent, "organizations/{organization}/spaces/{space}", &n.Organization, &n.Space); err != nil {
 			return nil, err
 		}
 		n.Link = link
@@ -57,12 +57,12 @@ func NewLinkRn(parent string, link string) (LinkRn, error) {
 }
 
 // IssueLinkRnPattern is the pattern IssueLinkRn follows.
-const IssueLinkRnPattern = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}"
+const IssueLinkRnPattern = "organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}"
 
-// IssueLinkRn is the resource name "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}".
+// IssueLinkRn is the resource name "organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}".
 type IssueLinkRn struct {
 	Organization string
-	Initiative   string
+	Space        string
 	Issue        string
 	Link         string
 }
@@ -84,20 +84,20 @@ func MatchIssueLinkRn(name string) bool {
 }
 
 // IssueLinkRn returns the tracker.malonaz.com/Link under n.
-func (n *OrganizationRn) IssueLinkRn(initiative string, issue string, link string) *IssueLinkRn {
+func (n *OrganizationRn) IssueLinkRn(space string, issue string, link string) *IssueLinkRn {
 	return &IssueLinkRn{
 		Organization: n.Organization,
-		Initiative:   initiative,
+		Space:        space,
 		Issue:        issue,
 		Link:         link,
 	}
 }
 
 // IssueLinkRn returns the tracker.malonaz.com/Link under n.
-func (n *InitiativeRn) IssueLinkRn(issue string, link string) *IssueLinkRn {
+func (n *SpaceRn) IssueLinkRn(issue string, link string) *IssueLinkRn {
 	return &IssueLinkRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        issue,
 		Link:         link,
 	}
@@ -107,7 +107,7 @@ func (n *InitiativeRn) IssueLinkRn(issue string, link string) *IssueLinkRn {
 func (n *IssueRn) IssueLinkRn(link string) *IssueLinkRn {
 	return &IssueLinkRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 		Link:         link,
 	}
@@ -120,11 +120,11 @@ func (n *IssueLinkRn) Validate() error {
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Initiative == "" {
-		return fmt.Errorf("initiative: empty")
+	if n.Space == "" {
+		return fmt.Errorf("space: empty")
 	}
-	if strings.IndexByte(n.Initiative, '/') != -1 {
-		return fmt.Errorf("initiative: contains illegal character '/'")
+	if strings.IndexByte(n.Space, '/') != -1 {
+		return fmt.Errorf("space: contains illegal character '/'")
 	}
 	if n.Issue == "" {
 		return fmt.Errorf("issue: empty")
@@ -142,11 +142,11 @@ func (n *IssueLinkRn) Validate() error {
 }
 
 func (n *IssueLinkRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Issue == aip.Wildcard || n.Link == aip.Wildcard
+	return n.Organization == aip.Wildcard || n.Space == aip.Wildcard || n.Issue == aip.Wildcard || n.Link == aip.Wildcard
 }
 
 func (n *IssueLinkRn) String() string {
-	return resourcename.Sprint(IssueLinkRnPattern, n.Organization, n.Initiative, n.Issue, n.Link)
+	return resourcename.Sprint(IssueLinkRnPattern, n.Organization, n.Space, n.Issue, n.Link)
 }
 
 // MarshalText implements encoding.TextMarshaler.
@@ -159,7 +159,7 @@ func (n *IssueLinkRn) MarshalText() ([]byte, error) {
 
 // UnmarshalString parses and validates name against IssueLinkRnPattern.
 func (n *IssueLinkRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, IssueLinkRnPattern, &n.Organization, &n.Initiative, &n.Issue, &n.Link); err != nil {
+	if err := resourcename.Sscan(name, IssueLinkRnPattern, &n.Organization, &n.Space, &n.Issue, &n.Link); err != nil {
 		return err
 	}
 	return n.Validate()
@@ -177,23 +177,23 @@ func (n *IssueLinkRn) Pattern() string { return IssueLinkRnPattern }
 func (n *IssueLinkRn) ID() string { return n.Link }
 
 func (n *IssueLinkRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", n.Organization, n.Initiative, n.Issue)
+	return resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", n.Organization, n.Space, n.Issue)
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue n is under.
 func (n *IssueLinkRn) IssueRn() *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 	}
 }
 
-// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
-func (n *IssueLinkRn) InitiativeRn() *InitiativeRn {
-	return &InitiativeRn{
+// SpaceRn returns the tracker.malonaz.com/Space n is under.
+func (n *IssueLinkRn) SpaceRn() *SpaceRn {
+	return &SpaceRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 	}
 }
 
@@ -204,62 +204,62 @@ func (n *IssueLinkRn) OrganizationRn() *OrganizationRn {
 	}
 }
 
-// InitiativeLinkRnPattern is the pattern InitiativeLinkRn follows.
-const InitiativeLinkRnPattern = "organizations/{organization}/initiatives/{initiative}/links/{link}"
+// SpaceLinkRnPattern is the pattern SpaceLinkRn follows.
+const SpaceLinkRnPattern = "organizations/{organization}/spaces/{space}/links/{link}"
 
-// InitiativeLinkRn is the resource name "organizations/{organization}/initiatives/{initiative}/links/{link}".
-type InitiativeLinkRn struct {
+// SpaceLinkRn is the resource name "organizations/{organization}/spaces/{space}/links/{link}".
+type SpaceLinkRn struct {
 	Organization string
-	Initiative   string
+	Space        string
 	Link         string
 }
 
-func (*InitiativeLinkRn) isLinkRn() {}
+func (*SpaceLinkRn) isLinkRn() {}
 
-// ParseInitiativeLinkRn parses and validates name against InitiativeLinkRnPattern.
-func ParseInitiativeLinkRn(name string) (*InitiativeLinkRn, error) {
-	n := &InitiativeLinkRn{}
+// ParseSpaceLinkRn parses and validates name against SpaceLinkRnPattern.
+func ParseSpaceLinkRn(name string) (*SpaceLinkRn, error) {
+	n := &SpaceLinkRn{}
 	if err := n.UnmarshalString(name); err != nil {
 		return nil, err
 	}
 	return n, nil
 }
 
-// MatchInitiativeLinkRn reports whether name follows InitiativeLinkRnPattern.
-func MatchInitiativeLinkRn(name string) bool {
-	return resourcename.Match(InitiativeLinkRnPattern, name)
+// MatchSpaceLinkRn reports whether name follows SpaceLinkRnPattern.
+func MatchSpaceLinkRn(name string) bool {
+	return resourcename.Match(SpaceLinkRnPattern, name)
 }
 
-// InitiativeLinkRn returns the tracker.malonaz.com/Link under n.
-func (n *OrganizationRn) InitiativeLinkRn(initiative string, link string) *InitiativeLinkRn {
-	return &InitiativeLinkRn{
+// SpaceLinkRn returns the tracker.malonaz.com/Link under n.
+func (n *OrganizationRn) SpaceLinkRn(space string, link string) *SpaceLinkRn {
+	return &SpaceLinkRn{
 		Organization: n.Organization,
-		Initiative:   initiative,
+		Space:        space,
 		Link:         link,
 	}
 }
 
-// InitiativeLinkRn returns the tracker.malonaz.com/Link under n.
-func (n *InitiativeRn) InitiativeLinkRn(link string) *InitiativeLinkRn {
-	return &InitiativeLinkRn{
+// SpaceLinkRn returns the tracker.malonaz.com/Link under n.
+func (n *SpaceRn) SpaceLinkRn(link string) *SpaceLinkRn {
+	return &SpaceLinkRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Link:         link,
 	}
 }
 
-func (n *InitiativeLinkRn) Validate() error {
+func (n *SpaceLinkRn) Validate() error {
 	if n.Organization == "" {
 		return fmt.Errorf("organization: empty")
 	}
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Initiative == "" {
-		return fmt.Errorf("initiative: empty")
+	if n.Space == "" {
+		return fmt.Errorf("space: empty")
 	}
-	if strings.IndexByte(n.Initiative, '/') != -1 {
-		return fmt.Errorf("initiative: contains illegal character '/'")
+	if strings.IndexByte(n.Space, '/') != -1 {
+		return fmt.Errorf("space: contains illegal character '/'")
 	}
 	if n.Link == "" {
 		return fmt.Errorf("link: empty")
@@ -270,55 +270,55 @@ func (n *InitiativeLinkRn) Validate() error {
 	return nil
 }
 
-func (n *InitiativeLinkRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Link == aip.Wildcard
+func (n *SpaceLinkRn) ContainsWildcard() bool {
+	return n.Organization == aip.Wildcard || n.Space == aip.Wildcard || n.Link == aip.Wildcard
 }
 
-func (n *InitiativeLinkRn) String() string {
-	return resourcename.Sprint(InitiativeLinkRnPattern, n.Organization, n.Initiative, n.Link)
+func (n *SpaceLinkRn) String() string {
+	return resourcename.Sprint(SpaceLinkRnPattern, n.Organization, n.Space, n.Link)
 }
 
 // MarshalText implements encoding.TextMarshaler.
-func (n *InitiativeLinkRn) MarshalText() ([]byte, error) {
+func (n *SpaceLinkRn) MarshalText() ([]byte, error) {
 	if err := n.Validate(); err != nil {
 		return nil, err
 	}
 	return []byte(n.String()), nil
 }
 
-// UnmarshalString parses and validates name against InitiativeLinkRnPattern.
-func (n *InitiativeLinkRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, InitiativeLinkRnPattern, &n.Organization, &n.Initiative, &n.Link); err != nil {
+// UnmarshalString parses and validates name against SpaceLinkRnPattern.
+func (n *SpaceLinkRn) UnmarshalString(name string) error {
+	if err := resourcename.Sscan(name, SpaceLinkRnPattern, &n.Organization, &n.Space, &n.Link); err != nil {
 		return err
 	}
 	return n.Validate()
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
-func (n *InitiativeLinkRn) UnmarshalText(text []byte) error {
+func (n *SpaceLinkRn) UnmarshalText(text []byte) error {
 	return n.UnmarshalString(string(text))
 }
 
-func (n *InitiativeLinkRn) Type() string { return LinkRnType }
+func (n *SpaceLinkRn) Type() string { return LinkRnType }
 
-func (n *InitiativeLinkRn) Pattern() string { return InitiativeLinkRnPattern }
+func (n *SpaceLinkRn) Pattern() string { return SpaceLinkRnPattern }
 
-func (n *InitiativeLinkRn) ID() string { return n.Link }
+func (n *SpaceLinkRn) ID() string { return n.Link }
 
-func (n *InitiativeLinkRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", n.Organization, n.Initiative)
+func (n *SpaceLinkRn) Parent() string {
+	return resourcename.Sprint("organizations/{organization}/spaces/{space}", n.Organization, n.Space)
 }
 
-// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
-func (n *InitiativeLinkRn) InitiativeRn() *InitiativeRn {
-	return &InitiativeRn{
+// SpaceRn returns the tracker.malonaz.com/Space n is under.
+func (n *SpaceLinkRn) SpaceRn() *SpaceRn {
+	return &SpaceRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 	}
 }
 
 // OrganizationRn returns the tracker.malonaz.com/Organization n is under.
-func (n *InitiativeLinkRn) OrganizationRn() *OrganizationRn {
+func (n *SpaceLinkRn) OrganizationRn() *OrganizationRn {
 	return &OrganizationRn{
 		Organization: n.Organization,
 	}

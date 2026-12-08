@@ -16,14 +16,14 @@ import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.codegen.nats.v1.nats_pb2
 import malonaz.tracker.tracker_service.v1.assignment_pb2
 import malonaz.tracker.tracker_service.v1.comment_pb2
-import malonaz.tracker.tracker_service.v1.initiative_pb2
 import malonaz.tracker.tracker_service.v1.issue_pb2
 import malonaz.tracker.tracker_service.v1.link_pb2
+import malonaz.tracker.tracker_service.v1.space_pb2
 import malonaz.tracker.tracker_service.v1.transition_pb2
 import malonaz.tracker.v1.assignment_pb2
 import malonaz.tracker.v1.comment_pb2
-import malonaz.tracker.v1.initiative_pb2
 import malonaz.tracker.v1.issue_pb2
+import malonaz.tracker.v1.space_pb2
 import malonaz.tracker.v1.transition_pb2
 import malonaz.tracker.tracker_service.v1.tracker_service_pb2
 
@@ -31,27 +31,27 @@ import malonaz.tracker.tracker_service.v1.tracker_service_pb2
 class TrackerServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def CreateInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
+    async def CreateSpace(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.CreateSpaceRequest, malonaz.tracker.v1.space_pb2.Space]') -> None:
         pass
 
     @abc.abstractmethod
-    async def GetInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
+    async def GetSpace(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.GetSpaceRequest, malonaz.tracker.v1.space_pb2.Space]') -> None:
         pass
 
     @abc.abstractmethod
-    async def BatchGetInitiatives(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest, malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse]') -> None:
+    async def BatchGetSpaces(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesRequest, malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def ListInitiatives(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest, malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse]') -> None:
+    async def ListSpaces(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesRequest, malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def UpdateInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest, malonaz.tracker.v1.initiative_pb2.Initiative]') -> None:
+    async def UpdateSpace(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.UpdateSpaceRequest, malonaz.tracker.v1.space_pb2.Space]') -> None:
         pass
 
     @abc.abstractmethod
-    async def DeleteInitiative(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest, google.protobuf.empty_pb2.Empty]') -> None:
+    async def DeleteSpace(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.space_pb2.DeleteSpaceRequest, google.protobuf.empty_pb2.Empty]') -> None:
         pass
 
     @abc.abstractmethod
@@ -148,40 +148,40 @@ class TrackerServiceBase(abc.ABC):
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
-            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative': grpclib.const.Handler(
-                self.CreateInitiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateSpace': grpclib.const.Handler(
+                self.CreateSpace,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest,
-                malonaz.tracker.v1.initiative_pb2.Initiative,
+                malonaz.tracker.tracker_service.v1.space_pb2.CreateSpaceRequest,
+                malonaz.tracker.v1.space_pb2.Space,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative': grpclib.const.Handler(
-                self.GetInitiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetSpace': grpclib.const.Handler(
+                self.GetSpace,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest,
-                malonaz.tracker.v1.initiative_pb2.Initiative,
+                malonaz.tracker.tracker_service.v1.space_pb2.GetSpaceRequest,
+                malonaz.tracker.v1.space_pb2.Space,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives': grpclib.const.Handler(
-                self.BatchGetInitiatives,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetSpaces': grpclib.const.Handler(
+                self.BatchGetSpaces,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse,
+                malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesRequest,
+                malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesResponse,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives': grpclib.const.Handler(
-                self.ListInitiatives,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListSpaces': grpclib.const.Handler(
+                self.ListSpaces,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse,
+                malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesRequest,
+                malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesResponse,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative': grpclib.const.Handler(
-                self.UpdateInitiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateSpace': grpclib.const.Handler(
+                self.UpdateSpace,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest,
-                malonaz.tracker.v1.initiative_pb2.Initiative,
+                malonaz.tracker.tracker_service.v1.space_pb2.UpdateSpaceRequest,
+                malonaz.tracker.v1.space_pb2.Space,
             ),
-            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative': grpclib.const.Handler(
-                self.DeleteInitiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteSpace': grpclib.const.Handler(
+                self.DeleteSpace,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest,
+                malonaz.tracker.tracker_service.v1.space_pb2.DeleteSpaceRequest,
                 google.protobuf.empty_pb2.Empty,
             ),
             '/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue': grpclib.const.Handler(
@@ -328,40 +328,40 @@ class TrackerServiceBase(abc.ABC):
 class TrackerServiceStub:
 
     def __init__(self, channel: grpclib.client.Channel) -> None:
-        self.CreateInitiative = grpclib.client.UnaryUnaryMethod(
+        self.CreateSpace = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.CreateInitiativeRequest,
-            malonaz.tracker.v1.initiative_pb2.Initiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/CreateSpace',
+            malonaz.tracker.tracker_service.v1.space_pb2.CreateSpaceRequest,
+            malonaz.tracker.v1.space_pb2.Space,
         )
-        self.GetInitiative = grpclib.client.UnaryUnaryMethod(
+        self.GetSpace = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.GetInitiativeRequest,
-            malonaz.tracker.v1.initiative_pb2.Initiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/GetSpace',
+            malonaz.tracker.tracker_service.v1.space_pb2.GetSpaceRequest,
+            malonaz.tracker.v1.space_pb2.Space,
         )
-        self.BatchGetInitiatives = grpclib.client.UnaryUnaryMethod(
+        self.BatchGetSpaces = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesRequest,
-            malonaz.tracker.tracker_service.v1.initiative_pb2.BatchGetInitiativesResponse,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetSpaces',
+            malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesRequest,
+            malonaz.tracker.tracker_service.v1.space_pb2.BatchGetSpacesResponse,
         )
-        self.ListInitiatives = grpclib.client.UnaryUnaryMethod(
+        self.ListSpaces = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesRequest,
-            malonaz.tracker.tracker_service.v1.initiative_pb2.ListInitiativesResponse,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ListSpaces',
+            malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesRequest,
+            malonaz.tracker.tracker_service.v1.space_pb2.ListSpacesResponse,
         )
-        self.UpdateInitiative = grpclib.client.UnaryUnaryMethod(
+        self.UpdateSpace = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.UpdateInitiativeRequest,
-            malonaz.tracker.v1.initiative_pb2.Initiative,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/UpdateSpace',
+            malonaz.tracker.tracker_service.v1.space_pb2.UpdateSpaceRequest,
+            malonaz.tracker.v1.space_pb2.Space,
         )
-        self.DeleteInitiative = grpclib.client.UnaryUnaryMethod(
+        self.DeleteSpace = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative',
-            malonaz.tracker.tracker_service.v1.initiative_pb2.DeleteInitiativeRequest,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteSpace',
+            malonaz.tracker.tracker_service.v1.space_pb2.DeleteSpaceRequest,
             google.protobuf.empty_pb2.Empty,
         )
         self.CreateIssue = grpclib.client.UnaryUnaryMethod(

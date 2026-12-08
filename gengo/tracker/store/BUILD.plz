@@ -3,10 +3,10 @@ go_library(
     srcs = [
         "assignment_postgres.pb.go",
         "comment_postgres.pb.go",
-        "initiative_postgres.pb.go",
         "issue_number.go",
         "issue_postgres.pb.go",
         "link_postgres.pb.go",
+        "space_postgres.pb.go",
         "transition_postgres.pb.go",
     ],
     visibility = ["//..."],

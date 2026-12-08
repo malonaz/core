@@ -7,13 +7,13 @@ import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/field_mask.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
-import "malonaz/tracker/v1/initiative.proto";
+import "malonaz/tracker/v1/space.proto";
 
 option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1";
 
-// Request message for TrackerService.CreateInitiative.
-message CreateInitiativeRequest {
-  // The organization the initiative belongs to.
+// Request message for TrackerService.CreateSpace.
+message CreateSpaceRequest {
+  // The organization the space belongs to.
   // Format: organizations/{organization}
   string parent = 1 [
     (buf.validate.field).required = true,
@@ -21,10 +21,10 @@ message CreateInitiativeRequest {
     (google.api.resource_reference).type = "tracker.malonaz.com/Organization"
   ];
 
-  // The initiative's key, which prefixes its issues: `tracker` numbers them
-  // TRACKER-1, TRACKER-2, ... Lowercase letters, digits and single hyphens,
+  // The space's key, which prefixes its issues: `eng` numbers them ENG-1,
+  // ENG-2, ... Lowercase letters, digits and single hyphens,
   // at most 63 characters. Never changes.
-  string initiative_id = 2 [
+  string space_id = 2 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
     (buf.validate.field).string = {
@@ -34,40 +34,40 @@ message CreateInitiativeRequest {
     }
   ];
 
-  // The initiative to create.
-  malonaz.tracker.v1.Initiative initiative = 3 [(buf.validate.field).required = true];
+  // The space to create.
+  malonaz.tracker.v1.Space space = 3 [(buf.validate.field).required = true];
 
   // A unique identifier for this request. Must be a UUID. Repeating a request
-  // with the same ID returns the initiative it created instead of failing.
+  // with the same ID returns the space it created instead of failing.
   string request_id = 4 [
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.uuid = true
   ];
 
-  // If set, validate the request and preview the response, but do not actually create the initiative.
+  // If set, validate the request and preview the response, but do not actually create the space.
   bool validate_only = 5;
 }
 
-// Request message for TrackerService.GetInitiative.
-message GetInitiativeRequest {
-  // The resource name of the initiative to retrieve.
-  // Format: organizations/{organization}/initiatives/{initiative}
+// Request message for TrackerService.GetSpace.
+message GetSpaceRequest {
+  // The resource name of the space to retrieve.
+  // Format: organizations/{organization}/spaces/{space}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 }
 
-// Request message for TrackerService.BatchGetInitiatives.
-message BatchGetInitiativesRequest {
-  // The organization owning every requested initiative. Optional; when set,
+// Request message for TrackerService.BatchGetSpaces.
+message BatchGetSpacesRequest {
+  // The organization owning every requested space. Optional; when set,
   // every name must be a direct child of it.
   // Format: organizations/{organization}
   string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Organization"];
 
-  // The resource names of the initiatives to retrieve, at most 1000.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The resource names of the spaces to retrieve, at most 1000.
+  // Format: organizations/{organization}/spaces/{space}
   repeated string names = 2 [
     (buf.validate.field).repeated = {
       min_items: 1
@@ -77,18 +77,18 @@ message BatchGetInitiativesRequest {
         string: {min_len: 1}
       }
     },
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 }
 
-// Response message for TrackerService.BatchGetInitiatives.
-message BatchGetInitiativesResponse {
-  // The initiatives requested, in request order.
-  repeated malonaz.tracker.v1.Initiative initiatives = 1;
+// Response message for TrackerService.BatchGetSpaces.
+message BatchGetSpacesResponse {
+  // The spaces requested, in request order.
+  repeated malonaz.tracker.v1.Space spaces = 1;
 }
 
-// Request message for TrackerService.ListInitiatives.
-message ListInitiativesRequest {
+// Request message for TrackerService.ListSpaces.
+message ListSpacesRequest {
   option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
   option (malonaz.codegen.aip.v1.ordering) = {
     paths: [
@@ -102,7 +102,7 @@ message ListInitiativesRequest {
     paths: ["*"]
   };
 
-  // The organization to list initiatives of.
+  // The organization to list spaces of.
   // Format: organizations/{organization}
   string parent = 1 [
     (buf.validate.field).required = true,
@@ -116,27 +116,27 @@ message ListInitiativesRequest {
   // @autogen.
   string order_by = 3;
 
-  // The maximum number of initiatives to return (at most 1000).
+  // The maximum number of spaces to return (at most 1000).
   int32 page_size = 4 [(buf.validate.field).int32 = {
     gte: 0
     lte: 1000
   }];
 
-  // A page token, received from a previous `ListInitiatives` call.
+  // A page token, received from a previous `ListSpaces` call.
   string page_token = 5;
 }
 
-// Response message for TrackerService.ListInitiatives.
-message ListInitiativesResponse {
-  // The initiatives.
-  repeated malonaz.tracker.v1.Initiative initiatives = 1;
+// Response message for TrackerService.ListSpaces.
+message ListSpacesResponse {
+  // The spaces.
+  repeated malonaz.tracker.v1.Space spaces = 1;
 
   // A token to retrieve the next page. Empty when there are no more pages.
   string next_page_token = 2;
 }
 
-// Request message for TrackerService.UpdateInitiative.
-message UpdateInitiativeRequest {
+// Request message for TrackerService.UpdateSpace.
+message UpdateSpaceRequest {
   option (malonaz.codegen.aip.v1.update) = {
     paths: [
       "title",
@@ -147,35 +147,35 @@ message UpdateInitiativeRequest {
     ]
   };
   option (buf.validate.message).cel = {
-    id: "initiative.name_required"
-    message: "initiative.name must be set"
-    expression: "has(this.initiative.name)"
+    id: "space.name_required"
+    message: "space.name must be set"
+    expression: "has(this.space.name)"
   };
 
-  // The initiative to update. Its `etag`, when set, must match the current one.
-  malonaz.tracker.v1.Initiative initiative = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+  // The space to update. Its `etag`, when set, must match the current one.
+  malonaz.tracker.v1.Space space = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
 
   // The fields to update.
   google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
 }
 
-// Request message for TrackerService.DeleteInitiative.
-message DeleteInitiativeRequest {
-  // The resource name of the initiative to delete.
-  // Format: organizations/{organization}/initiatives/{initiative}
+// Request message for TrackerService.DeleteSpace.
+message DeleteSpaceRequest {
+  // The resource name of the space to delete.
+  // Format: organizations/{organization}/spaces/{space}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 
-  // If true, and the initiative is not found, the request succeeds and does nothing.
+  // If true, and the space is not found, the request succeeds and does nothing.
   bool allow_missing = 2;
 
   // If set, the request only succeeds if the current etag matches this value.
   string etag = 3;
 
-  // If true, the initiative's comments and links, its issues and theirs are
-  // deleted with it. Otherwise the request fails while the initiative has any.
+  // If true, the space's comments and links, its issues and theirs are
+  // deleted with it. Otherwise the request fails while the space has any.
   bool force = 4;
 }

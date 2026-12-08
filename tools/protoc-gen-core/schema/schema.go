@@ -665,8 +665,8 @@ func ancestorJoinKey(ancestorType string) string {
 // with the descendant's corresponding foreign key column, correlating the
 // lateral subquery with the outer row. A multi-pattern descendant is joined
 // through its narrowest pattern extending this resource's: the identifier
-// columns of its other patterns must be NULL, so a comment under an initiative
-// is counted by the initiative and not by an issue, nor the other way around.
+// columns of its other patterns must be NULL, so a comment under a space
+// is counted by the space and not by an issue, nor the other way around.
 func descendantJoinConditions(message *protogen.Message, descendantType string) ([]JoinCondition, error) {
 	descendant, err := resolveJoinSource(descendantType)
 	if err != nil {

@@ -40,7 +40,7 @@ func (s *TransitionStream) Get() *nats.Stream {
 type TransitionCreatedSubject struct {
 	stream        *TransitionStream
 	_organization *string
-	_initiative   *string
+	_space        *string
 	_issue        *string
 	_state        *IssueState
 }
@@ -50,8 +50,8 @@ func (s *TransitionCreatedSubject) WithOrganization(v string) *TransitionCreated
 	return s
 }
 
-func (s *TransitionCreatedSubject) WithInitiative(v string) *TransitionCreatedSubject {
-	s._initiative = &v
+func (s *TransitionCreatedSubject) WithSpace(v string) *TransitionCreatedSubject {
+	s._space = &v
 	return s
 }
 
@@ -92,12 +92,12 @@ func (s *TransitionCreatedSubject) Publish(ctx context.Context, publisher nats.P
 }
 
 func (s *TransitionCreatedSubject) set(resource *Transition) error {
-	var organizationID, initiativeID, issueID, transitionID string
-	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}", &organizationID, &initiativeID, &issueID, &transitionID); err != nil {
+	var organizationID, spaceID, issueID, transitionID string
+	if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}", &organizationID, &spaceID, &issueID, &transitionID); err != nil {
 		return fmt.Errorf("parsing resource name: %v", err)
 	}
 	s.WithOrganization(organizationID)
-	s.WithInitiative(initiativeID)
+	s.WithSpace(spaceID)
 	s.WithIssue(issueID)
 	s.WithState(resource.State)
 	return nil
@@ -107,8 +107,8 @@ func (s *TransitionCreatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._initiative != nil && *s._initiative == "" {
-		return nil, fmt.Errorf("initiative must not be empty")
+	if s._space != nil && *s._space == "" {
+		return nil, fmt.Errorf("space must not be empty")
 	}
 	if s._issue != nil && *s._issue == "" {
 		return nil, fmt.Errorf("issue must not be empty")
@@ -124,8 +124,8 @@ func (s *TransitionCreatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._initiative != nil {
-				return *s._initiative
+			if s._space != nil {
+				return *s._space
 			}
 			return "*"
 		}(),

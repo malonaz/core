@@ -30,7 +30,7 @@ const (
 type GetTransitionRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the transition to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -76,7 +76,7 @@ type GetTransitionRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the transition to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	Name string
 }
 
@@ -91,9 +91,9 @@ func (b0 GetTransitionRequest_builder) Build() *GetTransitionRequest {
 // Request message for TrackerService.ListTransitions.
 type ListTransitionsRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The issue to list transitions of. `-` lists across issues and initiatives:
-	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue to list transitions of. `-` lists across issues and spaces:
+	// `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// @autogen.
 	Filter string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
@@ -190,9 +190,9 @@ func (x *ListTransitionsRequest) SetPageToken(v string) {
 type ListTransitionsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to list transitions of. `-` lists across issues and initiatives:
-	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue to list transitions of. `-` lists across issues and spaces:
+	// `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Parent string
 	// @autogen.
 	Filter string

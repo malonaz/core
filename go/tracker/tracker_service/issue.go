@@ -15,7 +15,7 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// CreateIssue files the issue under the initiative's next number, with its first transition.
+// CreateIssue files the issue under the space's next number, with its first transition.
 func (s *Service) CreateIssue(ctx context.Context, request *pb.CreateIssueRequest) (*trackerpb.Issue, error) {
 	if err := s.checkNewIssue(ctx, request.GetParent(), request.GetIssue()); err != nil {
 		return nil, err
@@ -39,7 +39,7 @@ func (s *Service) CreateIssue(ctx context.Context, request *pb.CreateIssueReques
 	return s.GetIssue(ctx, getIssueRequest)
 }
 
-// BatchCreateIssues files the issues under the initiative's next numbers, in request order.
+// BatchCreateIssues files the issues under the space's next numbers, in request order.
 func (s *Service) BatchCreateIssues(ctx context.Context, request *pb.BatchCreateIssuesRequest) (*pb.BatchCreateIssuesResponse, error) {
 	for i, createRequest := range request.GetRequests() {
 		if createRequest.GetParent() != "" && createRequest.GetParent() != request.GetParent() {
@@ -124,9 +124,9 @@ func (s *Service) DeleteIssue(ctx context.Context, request *pb.DeleteIssueReques
 	return s.TrackerServiceServer.DeleteIssue(ctx, request)
 }
 
-// checkNewIssue checks the references of an issue about to be filed in the initiative.
-func (s *Service) checkNewIssue(ctx context.Context, initiative string, issue *trackerpb.Issue) error {
-	organizationID, _, err := model.ParseInitiativeName(initiative)
+// checkNewIssue checks the references of an issue about to be filed in the space.
+func (s *Service) checkNewIssue(ctx context.Context, space string, issue *trackerpb.Issue) error {
+	organizationID, _, err := model.ParseSpaceName(space)
 	if err != nil {
 		return status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
@@ -140,22 +140,22 @@ func previewNewIssue(issue *trackerpb.Issue) *trackerpb.Issue {
 	return issue
 }
 
-// issueNumbers reserves the initiative's next n issue numbers and returns the
+// issueNumbers reserves the space's next n issue numbers and returns the
 // first; a dry run only reads what the next one would be.
-func (s *Service) issueNumbers(ctx context.Context, initiative string, n int, validateOnly bool) (int64, error) {
-	organizationID, initiativeID, err := model.ParseInitiativeName(initiative)
+func (s *Service) issueNumbers(ctx context.Context, space string, n int, validateOnly bool) (int64, error) {
+	organizationID, spaceID, err := model.ParseSpaceName(space)
 	if err != nil {
 		return 0, status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
 	var first int64
 	if validateOnly {
-		first, err = s.trackerPostgresStore.PeekIssueNumber(ctx, organizationID, initiativeID)
+		first, err = s.trackerPostgresStore.PeekIssueNumber(ctx, organizationID, spaceID)
 	} else {
-		first, err = s.trackerPostgresStore.ReserveIssueNumbers(ctx, organizationID, initiativeID, n)
+		first, err = s.trackerPostgresStore.ReserveIssueNumbers(ctx, organizationID, spaceID, n)
 	}
 	if err != nil {
-		if errors.Is(err, model.ErrInitiativeNotExist) {
-			return 0, status.Errorf(codes.NotFound, "initiative %q does not exist", initiative).Err()
+		if errors.Is(err, model.ErrSpaceNotExist) {
+			return 0, status.Errorf(codes.NotFound, "space %q does not exist", space).Err()
 		}
 		return 0, status.FromError(err, "reserving issue numbers").Err()
 	}

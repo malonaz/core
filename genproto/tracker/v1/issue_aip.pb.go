@@ -13,12 +13,12 @@ import (
 // IssueRnType is the resource type of IssueRn.
 const IssueRnType = "tracker.malonaz.com/Issue"
 
-// NewIssueRn is the resource named issue under parent, which must follow one of: "organizations/{organization}/initiatives/{initiative}".
+// NewIssueRn is the resource named issue under parent, which must follow one of: "organizations/{organization}/spaces/{space}".
 func NewIssueRn(parent string, issue string) (*IssueRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", parent):
+	case resourcename.Match("organizations/{organization}/spaces/{space}", parent):
 		n := &IssueRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}", &n.Organization, &n.Initiative); err != nil {
+		if err := resourcename.Sscan(parent, "organizations/{organization}/spaces/{space}", &n.Organization, &n.Space); err != nil {
 			return nil, err
 		}
 		n.Issue = issue
@@ -28,12 +28,12 @@ func NewIssueRn(parent string, issue string) (*IssueRn, error) {
 }
 
 // IssueRnPattern is the pattern IssueRn follows.
-const IssueRnPattern = "organizations/{organization}/initiatives/{initiative}/issues/{issue}"
+const IssueRnPattern = "organizations/{organization}/spaces/{space}/issues/{issue}"
 
-// IssueRn is the resource name "organizations/{organization}/initiatives/{initiative}/issues/{issue}".
+// IssueRn is the resource name "organizations/{organization}/spaces/{space}/issues/{issue}".
 type IssueRn struct {
 	Organization string
-	Initiative   string
+	Space        string
 	Issue        string
 }
 
@@ -52,19 +52,19 @@ func MatchIssueRn(name string) bool {
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue under n.
-func (n *OrganizationRn) IssueRn(initiative string, issue string) *IssueRn {
+func (n *OrganizationRn) IssueRn(space string, issue string) *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Initiative:   initiative,
+		Space:        space,
 		Issue:        issue,
 	}
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue under n.
-func (n *InitiativeRn) IssueRn(issue string) *IssueRn {
+func (n *SpaceRn) IssueRn(issue string) *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        issue,
 	}
 }
@@ -76,11 +76,11 @@ func (n *IssueRn) Validate() error {
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Initiative == "" {
-		return fmt.Errorf("initiative: empty")
+	if n.Space == "" {
+		return fmt.Errorf("space: empty")
 	}
-	if strings.IndexByte(n.Initiative, '/') != -1 {
-		return fmt.Errorf("initiative: contains illegal character '/'")
+	if strings.IndexByte(n.Space, '/') != -1 {
+		return fmt.Errorf("space: contains illegal character '/'")
 	}
 	if n.Issue == "" {
 		return fmt.Errorf("issue: empty")
@@ -92,11 +92,11 @@ func (n *IssueRn) Validate() error {
 }
 
 func (n *IssueRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Issue == aip.Wildcard
+	return n.Organization == aip.Wildcard || n.Space == aip.Wildcard || n.Issue == aip.Wildcard
 }
 
 func (n *IssueRn) String() string {
-	return resourcename.Sprint(IssueRnPattern, n.Organization, n.Initiative, n.Issue)
+	return resourcename.Sprint(IssueRnPattern, n.Organization, n.Space, n.Issue)
 }
 
 // MarshalText implements encoding.TextMarshaler.
@@ -109,7 +109,7 @@ func (n *IssueRn) MarshalText() ([]byte, error) {
 
 // UnmarshalString parses and validates name against IssueRnPattern.
 func (n *IssueRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, IssueRnPattern, &n.Organization, &n.Initiative, &n.Issue); err != nil {
+	if err := resourcename.Sscan(name, IssueRnPattern, &n.Organization, &n.Space, &n.Issue); err != nil {
 		return err
 	}
 	return n.Validate()
@@ -127,14 +127,14 @@ func (n *IssueRn) Pattern() string { return IssueRnPattern }
 func (n *IssueRn) ID() string { return n.Issue }
 
 func (n *IssueRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", n.Organization, n.Initiative)
+	return resourcename.Sprint("organizations/{organization}/spaces/{space}", n.Organization, n.Space)
 }
 
-// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
-func (n *IssueRn) InitiativeRn() *InitiativeRn {
-	return &InitiativeRn{
+// SpaceRn returns the tracker.malonaz.com/Space n is under.
+func (n *IssueRn) SpaceRn() *SpaceRn {
+	return &SpaceRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 	}
 }
 

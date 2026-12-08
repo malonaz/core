@@ -19,7 +19,7 @@ option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 message Assignment {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Assignment"
-    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}"
+    pattern: "organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}"
     singular: "assignment"
     plural: "assignments"
   };
@@ -28,7 +28,7 @@ message Assignment {
     outbox: true
     resource_segments: [
       "organization",
-      "initiative",
+      "space",
       "issue"
     ]
     created: {subject: "created"}
@@ -37,7 +37,7 @@ message Assignment {
   option (malonaz.codegen.aip.v1.uuid_namespace) = "20ba6520-4ff3-4955-89cf-0d27a201c60a";
 
   // The resource name of the assignment.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // When the issue was assigned.

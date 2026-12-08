@@ -29,15 +29,15 @@ const (
 )
 
 // A Comment is an entry in an issue's log (an agent reporting progress, asking
-// a question or recording a decision, or a person answering) or in an
-// initiative's discussion (its status and decisions). Comments are listed
+// a question or recording a decision, or a person answering) or in a
+// space's discussion (its status and decisions). Comments are listed
 // oldest first by default, and across issues
-// (`organizations/{organization}/initiatives/-/issues/-`) they are the team's feed.
+// (`organizations/{organization}/spaces/-/issues/-`) they are the team's feed.
 type Comment struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the comment.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The creation timestamp of the comment.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -200,8 +200,8 @@ type Comment_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name string
 	// The creation timestamp of the comment.
 	CreateTime *timestamppb.Timestamp
@@ -242,7 +242,7 @@ var File_malonaz_tracker_v1_comment_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_comment_proto_rawDesc = "" +
 	"\n" +
-	" malonaz/tracker/v1/comment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xc8\t\n" +
+	" malonaz/tracker/v1/comment.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xaf\t\n" +
 	"\aComment\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -260,11 +260,10 @@ const file_malonaz_tracker_v1_comment_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xe9\x02\xeaA\xd3\x01\n" +
-	"\x1btracker.malonaz.com/Comment\x12Worganizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}\x12Horganizations/{organization}/initiatives/{initiative}/comments/{comment}*\bcomments2\acommentҦ\x04\t\n" +
-	"\atracker\x8a\x91$Y\n" +
-	"\x1amalonaz.tracker.v1.comment\x12\forganization\x12\n" +
-	"initiative\x1a\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xd0\x02\xeaA\xbf\x01\n" +
+	"\x1btracker.malonaz.com/Comment\x12Morganizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}\x12>organizations/{organization}/spaces/{space}/comments/{comment}*\bcomments2\acommentҦ\x04\t\n" +
+	"\atracker\x8a\x91$T\n" +
+	"\x1amalonaz.tracker.v1.comment\x12\forganization\x12\x05space\x1a\t\n" +
 	"\acreated\"\t\n" +
 	"\aupdated*\t\n" +
 	"\adeleted@\x01\x82\xf6,$59086951-7a15-4857-87a4-7e47e056e55dB-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"

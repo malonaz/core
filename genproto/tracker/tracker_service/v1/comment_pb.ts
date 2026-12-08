@@ -27,9 +27,9 @@ export const file_malonaz_tracker_tracker_service_v1_comment: GenFile = /*@__PUR
  */
 export type CreateCommentRequest = Message<"malonaz.tracker.tracker_service.v1.CreateCommentRequest"> & {
   /**
-   * The issue or the initiative to comment on.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The issue or the space to comment on.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -73,9 +73,9 @@ export type CreateCommentRequest = Message<"malonaz.tracker.tracker_service.v1.C
  */
 export type CreateCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.CreateCommentRequest"> & {
   /**
-   * The issue or the initiative to comment on.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The issue or the space to comment on.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -127,8 +127,8 @@ export const CreateCommentRequestSchema: GenMessage<CreateCommentRequest, {valid
 export type GetCommentRequest = Message<"malonaz.tracker.tracker_service.v1.GetCommentRequest"> & {
   /**
    * The resource name of the comment to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -143,8 +143,8 @@ export type GetCommentRequest = Message<"malonaz.tracker.tracker_service.v1.GetC
 export type GetCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.GetCommentRequest"> & {
   /**
    * The resource name of the comment to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -165,11 +165,11 @@ export const GetCommentRequestSchema: GenMessage<GetCommentRequest, {validType: 
  */
 export type ListCommentsRequest = Message<"malonaz.tracker.tracker_service.v1.ListCommentsRequest"> & {
   /**
-   * The issue or the initiative to list comments of: an initiative's are its
+   * The issue or the space to list comments of: a space's are its
    * own, not its issues'. `-` lists across them:
-   * `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * `organizations/{organization}/spaces/-/issues/-` is the team's feed.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -211,11 +211,11 @@ export type ListCommentsRequest = Message<"malonaz.tracker.tracker_service.v1.Li
  */
 export type ListCommentsRequestValid = Message<"malonaz.tracker.tracker_service.v1.ListCommentsRequest"> & {
   /**
-   * The issue or the initiative to list comments of: an initiative's are its
+   * The issue or the space to list comments of: a space's are its
    * own, not its issues'. `-` lists across them:
-   * `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * `organizations/{organization}/spaces/-/issues/-` is the team's feed.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -344,8 +344,8 @@ export const UpdateCommentRequestSchema: GenMessage<UpdateCommentRequest, {valid
 export type DeleteCommentRequest = Message<"malonaz.tracker.tracker_service.v1.DeleteCommentRequest"> & {
   /**
    * The resource name of the comment to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */
@@ -374,8 +374,8 @@ export type DeleteCommentRequest = Message<"malonaz.tracker.tracker_service.v1.D
 export type DeleteCommentRequestValid = Message<"malonaz.tracker.tracker_service.v1.DeleteCommentRequest"> & {
   /**
    * The resource name of the comment to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-   * Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+   * Format: organizations/{organization}/spaces/{space}/comments/{comment}
    *
    * @generated from field: string name = 1;
    */

@@ -13,9 +13,9 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 
 // Request message for TrackerService.CreateComment.
 message CreateCommentRequest {
-  // The issue or the initiative to comment on.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The issue or the space to comment on.
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -50,8 +50,8 @@ message CreateCommentRequest {
 // Request message for TrackerService.GetComment.
 message GetCommentRequest {
   // The resource name of the comment to retrieve.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/comments/{comment}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -73,11 +73,11 @@ message ListCommentsRequest {
     paths: ["*"]
   };
 
-  // The issue or the initiative to list comments of: an initiative's are its
+  // The issue or the space to list comments of: a space's are its
   // own, not its issues'. `-` lists across them:
-  // `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // `organizations/{organization}/spaces/-/issues/-` is the team's feed.
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -134,8 +134,8 @@ message UpdateCommentRequest {
 // Request message for TrackerService.DeleteComment.
 message DeleteCommentRequest {
   // The resource name of the comment to delete.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/comments/{comment}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,

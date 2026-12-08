@@ -16,13 +16,13 @@ var (
 	CommentPostgresColumns = postgres.GetDBColumns(model.Comment{})
 )
 
-func (s *Store) probeComment(ctx context.Context, q querier, organizationId, initiativeId, issueId, commentId string) (bool, string, error) {
+func (s *Store) probeComment(ctx context.Context, q querier, organizationId, spaceId, issueId, commentId string) (bool, string, error) {
 	conditions := make([]string, 0, 4)
 	params := make([]any, 0, 4)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -50,7 +50,7 @@ type CommentWithRequestID struct {
 
 var (
 	CommentWithRequestIDPostgresColumns = postgres.GetDBColumns(CommentWithRequestID{})
-	commentInsertPostgresQuery          = `INSERT INTO tracker.comment %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id, comment_id) DO UPDATE SET comment_id = EXCLUDED.comment_id`
+	commentInsertPostgresQuery          = `INSERT INTO tracker.comment %s VALUES %s ON CONFLICT(organization_id, space_id, issue_id, comment_id) DO UPDATE SET comment_id = EXCLUDED.comment_id`
 	commentInsertReturningClause        = ` RETURNING ` + strings.Join(CommentWithRequestIDPostgresColumns, ",")
 	commentGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(CommentWithRequestIDPostgresColumns, "comment") + " FROM tracker.comment" + ` WHERE comment.request_id = ANY($1)`
 )
@@ -154,7 +154,7 @@ var updateCommentPostgresQuery = `UPDATE tracker.comment SET #update_clause# WHE
 
 func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, updateClause string, updateColumns []string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
 	organizationId := _comment.OrganizationID
-	initiativeId := _comment.InitiativeID
+	spaceId := _comment.SpaceID
 	issueId := ""
 	if _comment.IssueID != nil {
 		issueId = *_comment.IssueID
@@ -165,8 +165,8 @@ func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, upda
 	conditions := make([]string, 0, 4)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -194,7 +194,7 @@ func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, upda
 		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, initiativeId, issueId, commentId)
+				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, spaceId, issueId, commentId)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -219,13 +219,13 @@ func (s *Store) UpdateComment(ctx context.Context, _comment *model.Comment, upda
 	return result, nil
 }
 
-func (s *Store) DeleteComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
+func (s *Store) DeleteComment(ctx context.Context, organizationId, spaceId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error) {
 	conditions := make([]string, 0, 4)
 	params := make([]any, 0, 5)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -250,7 +250,7 @@ func (s *Store) DeleteComment(ctx context.Context, organizationId, initiativeId,
 		deleted, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, initiativeId, issueId, commentId)
+				_, currentEtag, probeErr := s.probeComment(ctx, tx, organizationId, spaceId, issueId, commentId)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -275,13 +275,13 @@ func (s *Store) DeleteComment(ctx context.Context, organizationId, initiativeId,
 	return deleted, nil
 }
 
-func (s *Store) GetComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string) (*model.Comment, error) {
+func (s *Store) GetComment(ctx context.Context, organizationId, spaceId, issueId, commentId string) (*model.Comment, error) {
 	conditions := make([]string, 0, 4)
 	params := make([]any, 0, 4)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -305,9 +305,9 @@ func (s *Store) GetComment(ctx context.Context, organizationId, initiativeId, is
 	return row, nil
 }
 
-func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error) {
+func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error) {
 	n := len(organizationIds)
-	if len(initiativeIds) != n {
+	if len(spaceIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -326,8 +326,8 @@ func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, 
 		conditions := make([]string, 0, 4)
 		params = append(params, organizationIds[i])
 		conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-		params = append(params, initiativeIds[i])
-		conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+		params = append(params, spaceIds[i])
+		conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 		if issueIds[i] != "" {
 			params = append(params, issueIds[i])
 			conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -349,7 +349,7 @@ func (s *Store) BatchGetComments(ctx context.Context, organizationIds []string, 
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Comment])
 }
 
-func (s *Store) ListComments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Comment, error) {
+func (s *Store) ListComments(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Comment, error) {
 	if columns == nil {
 		columns = CommentPostgresColumns
 	}
@@ -358,9 +358,9 @@ func (s *Store) ListComments(ctx context.Context, organizationId, initiativeId, 
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if initiativeId != "-" && initiativeId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.initiative_id = $%d", len(params)+1))
-		params = append(params, initiativeId)
+	if spaceId != "-" && spaceId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("comment.space_id = $%d", len(params)+1))
+		params = append(params, spaceId)
 	}
 	if issueId == "-" {
 		whereClause = postgres.AddToWhereClause(whereClause, "comment.issue_id IS NOT NULL")

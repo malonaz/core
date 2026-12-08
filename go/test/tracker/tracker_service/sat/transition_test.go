@@ -17,9 +17,9 @@ import (
 // Each transition is a row of the issue's history; its state and times read off them.
 func TestTransition_History(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Lifecycle"})
-	agent := userOf(t, initiative.GetName(), "malon") + "/agents/7f3k"
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Lifecycle"})
+	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
 	move := func(state trackerpb.IssueState) *trackerpb.Issue {
 		moved, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state, Actor: agent})
 		require.NoError(t, err)
@@ -57,8 +57,8 @@ func TestTransition_History(t *testing.T) {
 
 func TestTransition_Refusals(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Refusals"})
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Refusals"})
 
 	t.Run("SameState", func(t *testing.T) {
 		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_TODO})
@@ -94,8 +94,8 @@ func TestTransition_Refusals(t *testing.T) {
 // Concurrent transitions each land as their own numbered row.
 func TestTransition_Concurrent(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Contended"})
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Contended"})
 	states := []trackerpb.IssueState{
 		trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS,
 		trackerpb.IssueState_ISSUE_STATE_BLOCKED,
@@ -125,15 +125,15 @@ func TestTransition_Concurrent(t *testing.T) {
 // A transition is its own created event, its subject naming the state entered.
 func TestTransition_Event(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Watched"})
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Watched"})
 	transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_BLOCKED)
 
 	issueRn := &trackerpb.IssueRn{}
 	require.NoError(t, issueRn.UnmarshalString(issue.GetName()))
 	subject := trackerpb.GetTransitionStream().GetCreatedSubject().
 		WithOrganization(issueRn.Organization).
-		WithInitiative(issueRn.Initiative).
+		WithSpace(issueRn.Space).
 		WithIssue(issueRn.Issue).
 		WithState(trackerpb.IssueState_ISSUE_STATE_BLOCKED).
 		MustGet().

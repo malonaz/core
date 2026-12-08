@@ -26,9 +26,9 @@ export const file_malonaz_tracker_tracker_service_v1_link: GenFile = /*@__PURE__
  */
 export type CreateLinkRequest = Message<"malonaz.tracker.tracker_service.v1.CreateLinkRequest"> & {
   /**
-   * The issue or the initiative to link from. Empty inherits the batch's parent.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The issue or the space to link from. Empty inherits the batch's parent.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -66,9 +66,9 @@ export type CreateLinkRequest = Message<"malonaz.tracker.tracker_service.v1.Crea
  */
 export type CreateLinkRequestValid = Message<"malonaz.tracker.tracker_service.v1.CreateLinkRequest"> & {
   /**
-   * The issue or the initiative to link from. Empty inherits the batch's parent.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The issue or the space to link from. Empty inherits the batch's parent.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -112,10 +112,10 @@ export const CreateLinkRequestSchema: GenMessage<CreateLinkRequest, {validType: 
  */
 export type BatchCreateLinksRequest = Message<"malonaz.tracker.tracker_service.v1.BatchCreateLinksRequest"> & {
   /**
-   * The issue or the initiative to link from, inherited by every request with
+   * The issue or the space to link from, inherited by every request with
    * an empty parent. Empty lets each request name its own.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -143,10 +143,10 @@ export type BatchCreateLinksRequest = Message<"malonaz.tracker.tracker_service.v
  */
 export type BatchCreateLinksRequestValid = Message<"malonaz.tracker.tracker_service.v1.BatchCreateLinksRequest"> & {
   /**
-   * The issue or the initiative to link from, inherited by every request with
+   * The issue or the space to link from, inherited by every request with
    * an empty parent. Empty lets each request name its own.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -204,10 +204,10 @@ export const BatchCreateLinksResponseSchema: GenMessage<BatchCreateLinksResponse
  */
 export type BatchGetLinksRequest = Message<"malonaz.tracker.tracker_service.v1.BatchGetLinksRequest"> & {
   /**
-   * The issue or the initiative owning every requested link. Optional; `-` or
+   * The issue or the space owning every requested link. Optional; `-` or
    * empty accepts links of any.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -215,8 +215,8 @@ export type BatchGetLinksRequest = Message<"malonaz.tracker.tracker_service.v1.B
 
   /**
    * The resource names of the links to retrieve, at most 1000.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-   * Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/links/{link}
    *
    * @generated from field: repeated string names = 2;
    */
@@ -262,12 +262,12 @@ export const BatchGetLinksResponseSchema: GenMessage<BatchGetLinksResponse, {val
  */
 export type ListLinksRequest = Message<"malonaz.tracker.tracker_service.v1.ListLinksRequest"> & {
   /**
-   * The issue or the initiative to list links of: an initiative's are its
+   * The issue or the space to list links of: a space's are its
    * own, not its issues'. `-` lists across them:
-   * `organizations/{organization}/initiatives/-/issues/-` with
+   * `organizations/{organization}/spaces/-/issues/-` with
    * `uri = "..."` finds every issue a pull request serves.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -309,12 +309,12 @@ export type ListLinksRequest = Message<"malonaz.tracker.tracker_service.v1.ListL
  */
 export type ListLinksRequestValid = Message<"malonaz.tracker.tracker_service.v1.ListLinksRequest"> & {
   /**
-   * The issue or the initiative to list links of: an initiative's are its
+   * The issue or the space to list links of: a space's are its
    * own, not its issues'. `-` lists across them:
-   * `organizations/{organization}/initiatives/-/issues/-` with
+   * `organizations/{organization}/spaces/-/issues/-` with
    * `uri = "..."` finds every issue a pull request serves.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -394,8 +394,8 @@ export const ListLinksResponseSchema: GenMessage<ListLinksResponse, {validType: 
 export type DeleteLinkRequest = Message<"malonaz.tracker.tracker_service.v1.DeleteLinkRequest"> & {
   /**
    * The resource name of the link to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-   * Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/links/{link}
    *
    * @generated from field: string name = 1;
    */
@@ -417,8 +417,8 @@ export type DeleteLinkRequest = Message<"malonaz.tracker.tracker_service.v1.Dele
 export type DeleteLinkRequestValid = Message<"malonaz.tracker.tracker_service.v1.DeleteLinkRequest"> & {
   /**
    * The resource name of the link to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-   * Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/links/{link}
    *
    * @generated from field: string name = 1;
    */

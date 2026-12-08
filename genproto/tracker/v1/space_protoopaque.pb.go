@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v6.32.1
-// source: malonaz/tracker/v1/initiative.proto
+// source: malonaz/tracker/v1/space.proto
 
 //go:build protoopaque
 
@@ -27,13 +27,12 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// An Initiative is a long-lived area of work owned by a person, never one
-// deliverable: its deliverables are its issues, numbered under its key and
-// split into sub-issues, and its discussion is its comments. The initiative id
-// is that key, chosen at creation and never changed, so
-// `organizations/acme/initiatives/tracker` numbers its issues TRACKER-1,
-// TRACKER-2, ...
-type Initiative struct {
+// A Space is where issues live: a stream of work owned by a person, numbered
+// under its key. The space id is that key, chosen at creation and never
+// changed, so `organizations/acme/spaces/eng` numbers its issues ENG-1,
+// ENG-2, ... A goal is not a space: it is an issue whose sub-issues are the
+// work.
+type Space struct {
 	state                   protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name         string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_CreateTime   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3"`
@@ -50,21 +49,21 @@ type Initiative struct {
 	sizeCache               protoimpl.SizeCache
 }
 
-func (x *Initiative) Reset() {
-	*x = Initiative{}
-	mi := &file_malonaz_tracker_v1_initiative_proto_msgTypes[0]
+func (x *Space) Reset() {
+	*x = Space{}
+	mi := &file_malonaz_tracker_v1_space_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Initiative) String() string {
+func (x *Space) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Initiative) ProtoMessage() {}
+func (*Space) ProtoMessage() {}
 
-func (x *Initiative) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_tracker_v1_initiative_proto_msgTypes[0]
+func (x *Space) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_tracker_v1_space_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -75,184 +74,184 @@ func (x *Initiative) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *Initiative) GetName() string {
+func (x *Space) GetName() string {
 	if x != nil {
 		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
-func (x *Initiative) GetCreateTime() *timestamppb.Timestamp {
+func (x *Space) GetCreateTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_CreateTime
 	}
 	return nil
 }
 
-func (x *Initiative) GetUpdateTime() *timestamppb.Timestamp {
+func (x *Space) GetUpdateTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_UpdateTime
 	}
 	return nil
 }
 
-func (x *Initiative) GetEtag() string {
+func (x *Space) GetEtag() string {
 	if x != nil {
 		return x.xxx_hidden_Etag
 	}
 	return ""
 }
 
-func (x *Initiative) GetLabels() map[string]string {
+func (x *Space) GetLabels() map[string]string {
 	if x != nil {
 		return x.xxx_hidden_Labels
 	}
 	return nil
 }
 
-func (x *Initiative) GetAnnotations() map[string]string {
+func (x *Space) GetAnnotations() map[string]string {
 	if x != nil {
 		return x.xxx_hidden_Annotations
 	}
 	return nil
 }
 
-func (x *Initiative) GetTitle() string {
+func (x *Space) GetTitle() string {
 	if x != nil {
 		return x.xxx_hidden_Title
 	}
 	return ""
 }
 
-func (x *Initiative) GetDescription() string {
+func (x *Space) GetDescription() string {
 	if x != nil {
 		return x.xxx_hidden_Description
 	}
 	return ""
 }
 
-func (x *Initiative) GetOwner() string {
+func (x *Space) GetOwner() string {
 	if x != nil {
 		return x.xxx_hidden_Owner
 	}
 	return ""
 }
 
-func (x *Initiative) GetCommentCount() int64 {
+func (x *Space) GetCommentCount() int64 {
 	if x != nil {
 		return x.xxx_hidden_CommentCount
 	}
 	return 0
 }
 
-func (x *Initiative) GetLinkCount() int64 {
+func (x *Space) GetLinkCount() int64 {
 	if x != nil {
 		return x.xxx_hidden_LinkCount
 	}
 	return 0
 }
 
-func (x *Initiative) SetName(v string) {
+func (x *Space) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *Initiative) SetCreateTime(v *timestamppb.Timestamp) {
+func (x *Space) SetCreateTime(v *timestamppb.Timestamp) {
 	x.xxx_hidden_CreateTime = v
 }
 
-func (x *Initiative) SetUpdateTime(v *timestamppb.Timestamp) {
+func (x *Space) SetUpdateTime(v *timestamppb.Timestamp) {
 	x.xxx_hidden_UpdateTime = v
 }
 
-func (x *Initiative) SetEtag(v string) {
+func (x *Space) SetEtag(v string) {
 	x.xxx_hidden_Etag = v
 }
 
-func (x *Initiative) SetLabels(v map[string]string) {
+func (x *Space) SetLabels(v map[string]string) {
 	x.xxx_hidden_Labels = v
 }
 
-func (x *Initiative) SetAnnotations(v map[string]string) {
+func (x *Space) SetAnnotations(v map[string]string) {
 	x.xxx_hidden_Annotations = v
 }
 
-func (x *Initiative) SetTitle(v string) {
+func (x *Space) SetTitle(v string) {
 	x.xxx_hidden_Title = v
 }
 
-func (x *Initiative) SetDescription(v string) {
+func (x *Space) SetDescription(v string) {
 	x.xxx_hidden_Description = v
 }
 
-func (x *Initiative) SetOwner(v string) {
+func (x *Space) SetOwner(v string) {
 	x.xxx_hidden_Owner = v
 }
 
-func (x *Initiative) SetCommentCount(v int64) {
+func (x *Space) SetCommentCount(v int64) {
 	x.xxx_hidden_CommentCount = v
 }
 
-func (x *Initiative) SetLinkCount(v int64) {
+func (x *Space) SetLinkCount(v int64) {
 	x.xxx_hidden_LinkCount = v
 }
 
-func (x *Initiative) HasCreateTime() bool {
+func (x *Space) HasCreateTime() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_CreateTime != nil
 }
 
-func (x *Initiative) HasUpdateTime() bool {
+func (x *Space) HasUpdateTime() bool {
 	if x == nil {
 		return false
 	}
 	return x.xxx_hidden_UpdateTime != nil
 }
 
-func (x *Initiative) ClearCreateTime() {
+func (x *Space) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
 
-func (x *Initiative) ClearUpdateTime() {
+func (x *Space) ClearUpdateTime() {
 	x.xxx_hidden_UpdateTime = nil
 }
 
-type Initiative_builder struct {
+type Space_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The resource name of the initiative.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The resource name of the space.
+	// Format: organizations/{organization}/spaces/{space}
 	Name string
-	// The creation timestamp of the initiative.
+	// The creation timestamp of the space.
 	CreateTime *timestamppb.Timestamp
-	// The last update timestamp of the initiative.
+	// The last update timestamp of the space.
 	UpdateTime *timestamppb.Timestamp
 	// A checksum computed by the server based on the current value of the resource.
 	// Can be sent in update and delete requests to ensure the client has an
 	// up-to-date value before proceeding.
 	Etag string
-	// The labels on this initiative: short values to filter by.
+	// The labels on this space: short values to filter by.
 	Labels map[string]string
-	// The annotations on this initiative: data carried for tools, never filtered on.
+	// The annotations on this space: data carried for tools, never filtered on.
 	Annotations map[string]string
-	// The human-readable name of the initiative, e.g. `Agents on the tracker`.
+	// The human-readable name of the space, e.g. `Engineering`.
 	Title string
-	// What the initiative is for, in Markdown: the context every agent working on
-	// its issues starts from.
+	// What the space is for and how its work is done, in Markdown: the context
+	// every agent working on its issues starts from.
 	Description string
-	// The person accountable for the initiative: a user, never an agent.
+	// The person accountable for the space: a user, never an agent.
 	// Ownership moves with an update.
 	// Format: organizations/{organization}/users/{user}
 	Owner string
-	// The initiative's own comments: its discussion, not its issues' logs.
+	// The space's own comments: its discussion, not its issues' logs.
 	CommentCount int64
-	// The initiative's own links, not its issues'.
+	// The space's own links, not its issues'.
 	LinkCount int64
 }
 
-func (b0 Initiative_builder) Build() *Initiative {
-	m0 := &Initiative{}
+func (b0 Space_builder) Build() *Space {
+	m0 := &Space{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
@@ -269,21 +268,20 @@ func (b0 Initiative_builder) Build() *Initiative {
 	return m0
 }
 
-var File_malonaz_tracker_v1_initiative_proto protoreflect.FileDescriptor
+var File_malonaz_tracker_v1_space_proto protoreflect.FileDescriptor
 
-const file_malonaz_tracker_v1_initiative_proto_rawDesc = "" +
+const file_malonaz_tracker_v1_space_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/tracker/v1/initiative.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xe7\t\n" +
-	"\n" +
-	"Initiative\x12\x17\n" +
+	"\x1emalonaz/tracker/v1/space.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xbf\t\n" +
+	"\x05Space\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"createTime\x12@\n" +
 	"\vupdate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"updateTime\x12\x12\n" +
-	"\x04etag\x18\x04 \x01(\tR\x04etag\x12\xd8\x01\n" +
-	"\x06labels\x18\x05 \x03(\v2*.malonaz.tracker.v1.Initiative.LabelsEntryB\x93\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\xba\xea\x0f\x04\x10\x01 \x01R\x06labels\x12\xd0\x01\n" +
-	"\vannotations\x18\x06 \x03(\v2/.malonaz.tracker.v1.Initiative.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12 \n" +
+	"\x04etag\x18\x04 \x01(\tR\x04etag\x12\xd3\x01\n" +
+	"\x06labels\x18\x05 \x03(\v2%.malonaz.tracker.v1.Space.LabelsEntryB\x93\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\xba\xea\x0f\x04\x10\x01 \x01R\x06labels\x12\xcb\x01\n" +
+	"\vannotations\x18\x06 \x03(\v2*.malonaz.tracker.v1.Space.AnnotationsEntryB}\xbaHr\x9a\x01o\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x05r\x03\x18\x80 \xba\xea\x0f\x04\x10\x01 \x01R\vannotations\x12 \n" +
 	"\x05title\x18\a \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x05title\x12+\n" +
 	"\vdescription\x18\b \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\vdescription\x12G\n" +
@@ -300,27 +298,26 @@ const file_malonaz_tracker_v1_initiative_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xbd\x01\xeaAp\n" +
-	"\x1etracker.malonaz.com/Initiative\x125organizations/{organization}/initiatives/{initiative}*\vinitiatives2\n" +
-	"initiativeҦ\x04\t\n" +
-	"\atracker\x82\xf6,$ec81850f-0d30-4cba-885c-bf582930932c\x9a\xf3-\x11\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xa4\x01\xeaAW\n" +
+	"\x19tracker.malonaz.com/Space\x12+organizations/{organization}/spaces/{space}*\x06spaces2\x05spaceҦ\x04\t\n" +
+	"\atracker\x82\xf6,$b66de159-3a68-44d7-b9b2-086ba53482b7\x9a\xf3-\x11\n" +
 	"\x04\x10\x01(\x01\n" +
 	"\t\x10\x01\n" +
 	"\x05titleB\x8d\x01\xeaA]\n" +
 	" tracker.malonaz.com/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganizationZ+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
-var file_malonaz_tracker_v1_initiative_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
-var file_malonaz_tracker_v1_initiative_proto_goTypes = []any{
-	(*Initiative)(nil),            // 0: malonaz.tracker.v1.Initiative
-	nil,                           // 1: malonaz.tracker.v1.Initiative.LabelsEntry
-	nil,                           // 2: malonaz.tracker.v1.Initiative.AnnotationsEntry
+var file_malonaz_tracker_v1_space_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_malonaz_tracker_v1_space_proto_goTypes = []any{
+	(*Space)(nil),                 // 0: malonaz.tracker.v1.Space
+	nil,                           // 1: malonaz.tracker.v1.Space.LabelsEntry
+	nil,                           // 2: malonaz.tracker.v1.Space.AnnotationsEntry
 	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
 }
-var file_malonaz_tracker_v1_initiative_proto_depIdxs = []int32{
-	3, // 0: malonaz.tracker.v1.Initiative.create_time:type_name -> google.protobuf.Timestamp
-	3, // 1: malonaz.tracker.v1.Initiative.update_time:type_name -> google.protobuf.Timestamp
-	1, // 2: malonaz.tracker.v1.Initiative.labels:type_name -> malonaz.tracker.v1.Initiative.LabelsEntry
-	2, // 3: malonaz.tracker.v1.Initiative.annotations:type_name -> malonaz.tracker.v1.Initiative.AnnotationsEntry
+var file_malonaz_tracker_v1_space_proto_depIdxs = []int32{
+	3, // 0: malonaz.tracker.v1.Space.create_time:type_name -> google.protobuf.Timestamp
+	3, // 1: malonaz.tracker.v1.Space.update_time:type_name -> google.protobuf.Timestamp
+	1, // 2: malonaz.tracker.v1.Space.labels:type_name -> malonaz.tracker.v1.Space.LabelsEntry
+	2, // 3: malonaz.tracker.v1.Space.annotations:type_name -> malonaz.tracker.v1.Space.AnnotationsEntry
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
@@ -328,26 +325,26 @@ var file_malonaz_tracker_v1_initiative_proto_depIdxs = []int32{
 	0, // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_malonaz_tracker_v1_initiative_proto_init() }
-func file_malonaz_tracker_v1_initiative_proto_init() {
-	if File_malonaz_tracker_v1_initiative_proto != nil {
+func init() { file_malonaz_tracker_v1_space_proto_init() }
+func file_malonaz_tracker_v1_space_proto_init() {
+	if File_malonaz_tracker_v1_space_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_v1_initiative_proto_rawDesc), len(file_malonaz_tracker_v1_initiative_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_v1_space_proto_rawDesc), len(file_malonaz_tracker_v1_space_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_malonaz_tracker_v1_initiative_proto_goTypes,
-		DependencyIndexes: file_malonaz_tracker_v1_initiative_proto_depIdxs,
-		MessageInfos:      file_malonaz_tracker_v1_initiative_proto_msgTypes,
+		GoTypes:           file_malonaz_tracker_v1_space_proto_goTypes,
+		DependencyIndexes: file_malonaz_tracker_v1_space_proto_depIdxs,
+		MessageInfos:      file_malonaz_tracker_v1_space_proto_msgTypes,
 	}.Build()
-	File_malonaz_tracker_v1_initiative_proto = out.File
-	file_malonaz_tracker_v1_initiative_proto_goTypes = nil
-	file_malonaz_tracker_v1_initiative_proto_depIdxs = nil
+	File_malonaz_tracker_v1_space_proto = out.File
+	file_malonaz_tracker_v1_space_proto_goTypes = nil
+	file_malonaz_tracker_v1_space_proto_depIdxs = nil
 }

@@ -21,7 +21,7 @@ var ErrIssueETagChanged = errors.New("issue etag changed")
 
 type Issue struct {
 	OrganizationID   string     `db:"organization_id" schema:"tracker" table:"issue"`
-	InitiativeID     string     `db:"initiative_id" schema:"tracker" table:"issue"`
+	SpaceID          string     `db:"space_id" schema:"tracker" table:"issue"`
 	IssueID          string     `db:"issue_id" schema:"tracker" table:"issue"`
 	CreateTime       time.Time  `db:"create_time" schema:"tracker" table:"issue"`
 	UpdateTime       time.Time  `db:"update_time" schema:"tracker" table:"issue"`
@@ -53,7 +53,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, InitiativeID, IssueID, err := ParseIssueName(m.Name)
+	OrganizationID, SpaceID, IssueID, err := ParseIssueName(m.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 	}
 	return &Issue{
 		OrganizationID:   OrganizationID,
-		InitiativeID:     InitiativeID,
+		SpaceID:          SpaceID,
 		IssueID:          IssueID,
 		CreateTime:       m.CreateTime.AsTime(),
 		UpdateTime:       m.UpdateTime.AsTime(),
@@ -242,7 +242,7 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 	if m.LinkCount != nil {
 		LinkCount = *m.LinkCount
 	}
-	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", m.OrganizationID, m.InitiativeID, m.IssueID)
+	name := resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", m.OrganizationID, m.SpaceID, m.IssueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
@@ -275,9 +275,9 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 }
 
 func ParseIssueName(name string) (string, string, string, error) {
-	var OrganizationID, InitiativeID, IssueID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &OrganizationID, &InitiativeID, &IssueID); err != nil {
+	var OrganizationID, SpaceID, IssueID string
+	if err := resourcename.Sscan(name, "organizations/{organization}/spaces/{space}/issues/{issue}", &OrganizationID, &SpaceID, &IssueID); err != nil {
 		return "", "", "", fmt.Errorf("parsing resource name: %v", err)
 	}
-	return OrganizationID, InitiativeID, IssueID, nil
+	return OrganizationID, SpaceID, IssueID, nil
 }

@@ -26,7 +26,7 @@ export const file_malonaz_tracker_tracker_service_v1_transition: GenFile = /*@__
 export type GetTransitionRequest = Message<"malonaz.tracker.tracker_service.v1.GetTransitionRequest"> & {
   /**
    * The resource name of the transition to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
    *
    * @generated from field: string name = 1;
    */
@@ -41,7 +41,7 @@ export type GetTransitionRequest = Message<"malonaz.tracker.tracker_service.v1.G
 export type GetTransitionRequestValid = Message<"malonaz.tracker.tracker_service.v1.GetTransitionRequest"> & {
   /**
    * The resource name of the transition to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
    *
    * @generated from field: string name = 1;
    */
@@ -62,9 +62,9 @@ export const GetTransitionRequestSchema: GenMessage<GetTransitionRequest, {valid
  */
 export type ListTransitionsRequest = Message<"malonaz.tracker.tracker_service.v1.ListTransitionsRequest"> & {
   /**
-   * The issue to list transitions of. `-` lists across issues and initiatives:
-   * `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * The issue to list transitions of. `-` lists across issues and spaces:
+   * `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string parent = 1;
    */
@@ -106,9 +106,9 @@ export type ListTransitionsRequest = Message<"malonaz.tracker.tracker_service.v1
  */
 export type ListTransitionsRequestValid = Message<"malonaz.tracker.tracker_service.v1.ListTransitionsRequest"> & {
   /**
-   * The issue to list transitions of. `-` lists across issues and initiatives:
-   * `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * The issue to list transitions of. `-` lists across issues and spaces:
+   * `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string parent = 1;
    */

@@ -23,7 +23,7 @@ type TransitionWithRequestID struct {
 
 var (
 	TransitionWithRequestIDPostgresColumns = postgres.GetDBColumns(TransitionWithRequestID{})
-	transitionInsertPostgresQuery          = `INSERT INTO tracker.transition %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id, transition_id) DO UPDATE SET transition_id = EXCLUDED.transition_id`
+	transitionInsertPostgresQuery          = `INSERT INTO tracker.transition %s VALUES %s ON CONFLICT(organization_id, space_id, issue_id, transition_id) DO UPDATE SET transition_id = EXCLUDED.transition_id`
 	transitionInsertReturningClause        = ` RETURNING ` + strings.Join(TransitionWithRequestIDPostgresColumns, ",")
 	transitionGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(TransitionWithRequestIDPostgresColumns, "transition") + " FROM tracker.transition" + ` WHERE transition.request_id = ANY($1)`
 )
@@ -130,12 +130,12 @@ func (s *Store) UpdateTransition(ctx context.Context, _transition *model.Transit
 
 	query := strings.Replace(updateTransitionPostgresQuery, "#update_clause#", updateClause, 1)
 	numUpdateParams := len(updateParams)
-	whereClause := fmt.Sprintf("organization_id = $%d AND initiative_id = $%d AND issue_id = $%d AND transition_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3, numUpdateParams+4)
+	whereClause := fmt.Sprintf("organization_id = $%d AND space_id = $%d AND issue_id = $%d AND transition_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3, numUpdateParams+4)
 	query = strings.Replace(query, "#where_clause#", whereClause, 1)
 
 	params := append(updateParams,
 		_transition.OrganizationID,
-		_transition.InitiativeID,
+		_transition.SpaceID,
 		_transition.IssueID,
 		_transition.TransitionID,
 	)
@@ -168,12 +168,12 @@ func (s *Store) UpdateTransition(ctx context.Context, _transition *model.Transit
 	return result, nil
 }
 
-var deleteTransitionPostgresQuery = `DELETE FROM tracker.transition WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3 AND transition_id = $4 RETURNING ` +
+var deleteTransitionPostgresQuery = `DELETE FROM tracker.transition WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3 AND transition_id = $4 RETURNING ` +
 	strings.Join(TransitionPostgresColumns, ",")
 
-func (s *Store) DeleteTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error) {
+func (s *Store) DeleteTransition(ctx context.Context, organizationId, spaceId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error) {
 	query := deleteTransitionPostgresQuery
-	params := []any{organizationId, initiativeId, issueId, transitionId}
+	params := []any{organizationId, spaceId, issueId, transitionId}
 	var deleted *model.Transition
 	transactionFN := func(tx postgres.Tx) error {
 		deleted = nil
@@ -203,9 +203,9 @@ func (s *Store) DeleteTransition(ctx context.Context, organizationId, initiative
 	return deleted, nil
 }
 
-func (s *Store) GetTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string) (*model.Transition, error) {
-	query := "SELECT " + postgres.QualifyColumns(TransitionPostgresColumns, "transition") + " FROM tracker.transition" + ` WHERE transition.organization_id = $1 AND transition.initiative_id = $2 AND transition.issue_id = $3 AND transition.transition_id = $4`
-	rows, err := s.client.Query(ctx, query, organizationId, initiativeId, issueId, transitionId)
+func (s *Store) GetTransition(ctx context.Context, organizationId, spaceId, issueId, transitionId string) (*model.Transition, error) {
+	query := "SELECT " + postgres.QualifyColumns(TransitionPostgresColumns, "transition") + " FROM tracker.transition" + ` WHERE transition.organization_id = $1 AND transition.space_id = $2 AND transition.issue_id = $3 AND transition.transition_id = $4`
+	rows, err := s.client.Query(ctx, query, organizationId, spaceId, issueId, transitionId)
 	if err != nil {
 		return nil, fmt.Errorf("getting transition: %w", err)
 	}
@@ -219,9 +219,9 @@ func (s *Store) GetTransition(ctx context.Context, organizationId, initiativeId,
 	return row, nil
 }
 
-func (s *Store) BatchGetTransitions(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error) {
+func (s *Store) BatchGetTransitions(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error) {
 	n := len(organizationIds)
-	if len(initiativeIds) != n {
+	if len(spaceIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -240,11 +240,11 @@ func (s *Store) BatchGetTransitions(ctx context.Context, organizationIds []strin
 		base := i * 4
 		conditions := make([]string, 4)
 		conditions[0] = fmt.Sprintf("transition.organization_id = $%d", base+1)
-		conditions[1] = fmt.Sprintf("transition.initiative_id = $%d", base+2)
+		conditions[1] = fmt.Sprintf("transition.space_id = $%d", base+2)
 		conditions[2] = fmt.Sprintf("transition.issue_id = $%d", base+3)
 		conditions[3] = fmt.Sprintf("transition.transition_id = $%d", base+4)
 		params = append(params, organizationIds[i])
-		params = append(params, initiativeIds[i])
+		params = append(params, spaceIds[i])
 		params = append(params, issueIds[i])
 		params = append(params, transitionIds[i])
 		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
@@ -260,7 +260,7 @@ func (s *Store) BatchGetTransitions(ctx context.Context, organizationIds []strin
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Transition])
 }
 
-func (s *Store) ListTransitions(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Transition, error) {
+func (s *Store) ListTransitions(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Transition, error) {
 	if columns == nil {
 		columns = TransitionPostgresColumns
 	}
@@ -269,9 +269,9 @@ func (s *Store) ListTransitions(ctx context.Context, organizationId, initiativeI
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("transition.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if initiativeId != "-" && initiativeId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("transition.initiative_id = $%d", len(params)+1))
-		params = append(params, initiativeId)
+	if spaceId != "-" && spaceId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("transition.space_id = $%d", len(params)+1))
+		params = append(params, spaceId)
 	}
 	if issueId != "-" && issueId != "" {
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("transition.issue_id = $%d", len(params)+1))

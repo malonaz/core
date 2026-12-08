@@ -31,11 +31,11 @@ const (
 // Request message for TrackerService.CreateIssue.
 type CreateIssueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The initiative to file the issue in. Within BatchCreateIssues, empty
+	// The space to file the issue in. Within BatchCreateIssues, empty
 	// inherits the batch's.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// Set by the server to the initiative's next issue number; must be left empty.
+	// Set by the server to the space's next issue number; must be left empty.
 	IssueId string `protobuf:"bytes,2,opt,name=issue_id,json=issueId,proto3" json:"issue_id,omitempty"`
 	// The issue to create. Its `state` is TODO.
 	Issue *v1.Issue `protobuf:"bytes,3,opt,name=issue,proto3" json:"issue,omitempty"`
@@ -142,11 +142,11 @@ func (x *CreateIssueRequest) ClearIssue() {
 type CreateIssueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The initiative to file the issue in. Within BatchCreateIssues, empty
+	// The space to file the issue in. Within BatchCreateIssues, empty
 	// inherits the batch's.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
-	// Set by the server to the initiative's next issue number; must be left empty.
+	// Set by the server to the space's next issue number; must be left empty.
 	IssueId string
 	// The issue to create. Its `state` is TODO.
 	Issue *v1.Issue
@@ -172,9 +172,9 @@ func (b0 CreateIssueRequest_builder) Build() *CreateIssueRequest {
 // Request message for TrackerService.BatchCreateIssues.
 type BatchCreateIssuesRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The initiative to file the issues in. Each request's parent must be empty or
+	// The space to file the issues in. Each request's parent must be empty or
 	// match it.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The issues to create, numbered in request order. At most 100.
 	Requests []*CreateIssueRequest `protobuf:"bytes,2,rep,name=requests,proto3" json:"requests,omitempty"`
@@ -245,9 +245,9 @@ func (x *BatchCreateIssuesRequest) SetValidateOnly(v bool) {
 type BatchCreateIssuesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The initiative to file the issues in. Each request's parent must be empty or
+	// The space to file the issues in. Each request's parent must be empty or
 	// match it.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The issues to create, numbered in request order. At most 100.
 	Requests []*CreateIssueRequest
@@ -329,7 +329,7 @@ func (b0 BatchCreateIssuesResponse_builder) Build() *BatchCreateIssuesResponse {
 type GetIssueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -375,7 +375,7 @@ type GetIssueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string
 }
 
@@ -390,12 +390,12 @@ func (b0 GetIssueRequest_builder) Build() *GetIssueRequest {
 // Request message for TrackerService.BatchGetIssues.
 type BatchGetIssuesRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The initiative owning every requested issue. Optional; `-` or empty accepts
-	// issues of any initiative, e.g. an issue's `depends_on`.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space owning every requested issue. Optional; `-` or empty accepts
+	// issues of any space, e.g. an issue's `depends_on`.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The resource names of the issues to retrieve, at most 1000.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Names         []string `protobuf:"bytes,2,rep,name=names,proto3" json:"names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -451,12 +451,12 @@ func (x *BatchGetIssuesRequest) SetNames(v []string) {
 type BatchGetIssuesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The initiative owning every requested issue. Optional; `-` or empty accepts
-	// issues of any initiative, e.g. an issue's `depends_on`.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space owning every requested issue. Optional; `-` or empty accepts
+	// issues of any space, e.g. an issue's `depends_on`.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The resource names of the issues to retrieve, at most 1000.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Names []string
 }
 
@@ -532,9 +532,9 @@ func (b0 BatchGetIssuesResponse_builder) Build() *BatchGetIssuesResponse {
 // Request message for TrackerService.ListIssues.
 type ListIssuesRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The initiative to list issues of. `-` lists across the organization's
-	// initiatives: `organizations/{organization}/initiatives/-`.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space to list issues of. `-` lists across the organization's
+	// spaces: `organizations/{organization}/spaces/-`.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// @autogen.
 	Filter string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
@@ -631,9 +631,9 @@ func (x *ListIssuesRequest) SetPageToken(v string) {
 type ListIssuesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The initiative to list issues of. `-` lists across the organization's
-	// initiatives: `organizations/{organization}/initiatives/-`.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space to list issues of. `-` lists across the organization's
+	// spaces: `organizations/{organization}/spaces/-`.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// @autogen.
 	Filter string
@@ -736,11 +736,11 @@ func (b0 ListIssuesResponse_builder) Build() *ListIssuesResponse {
 // Request message for TrackerService.SearchIssues.
 type SearchIssuesRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The initiative to search. `-` searches across the organization's initiatives.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space to search. `-` searches across the organization's spaces.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// Free text matched against the issue's number, title and description and
-	// its initiative's key and name: `edp 42` finds EDP-42. Results are ranked by
+	// its space's key and name: `eng 42` finds ENG-42. Results are ranked by
 	// relevance.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// An optional filter, ANDed with the query.
@@ -849,11 +849,11 @@ func (x *SearchIssuesRequest) SetIncludeSnippets(v bool) {
 type SearchIssuesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The initiative to search. `-` searches across the organization's initiatives.
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The space to search. `-` searches across the organization's spaces.
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// Free text matched against the issue's number, title and description and
-	// its initiative's key and name: `edp 42` finds EDP-42. Results are ranked by
+	// its space's key and name: `eng 42` finds ENG-42. Results are ranked by
 	// relevance.
 	Query string
 	// An optional filter, ANDed with the query.
@@ -1075,7 +1075,7 @@ func (b0 UpdateIssueRequest_builder) Build() *UpdateIssueRequest {
 type TransitionIssueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue to transition.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The state to move the issue to: any state but its current one.
 	State v1.IssueState `protobuf:"varint,2,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState" json:"state,omitempty"`
@@ -1175,7 +1175,7 @@ type TransitionIssueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue to transition.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string
 	// The state to move the issue to: any state but its current one.
 	State v1.IssueState
@@ -1204,7 +1204,7 @@ func (b0 TransitionIssueRequest_builder) Build() *TransitionIssueRequest {
 type AssignIssueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue to assign.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Who to hand the issue to: a user, or an agent working for one. Empty
 	// unassigns it.
@@ -1308,7 +1308,7 @@ type AssignIssueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue to assign.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string
 	// Who to hand the issue to: a user, or an agent working for one. Empty
 	// unassigns it.
@@ -1341,7 +1341,7 @@ func (b0 AssignIssueRequest_builder) Build() *AssignIssueRequest {
 type DeleteIssueRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue to delete.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// If true, and the issue is not found, the request succeeds and does nothing.
 	AllowMissing bool `protobuf:"varint,2,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
@@ -1428,7 +1428,7 @@ type DeleteIssueRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue to delete.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string
 	// If true, and the issue is not found, the request succeeds and does nothing.
 	AllowMissing bool
@@ -1455,19 +1455,19 @@ var File_malonaz_tracker_tracker_service_v1_issue_proto protoreflect.FileDescrip
 
 const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	".malonaz/tracker/tracker_service/v1/issue.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x18malonaz/aip/v1/aip.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/tracker/v1/issue.proto\"\xf2\x02\n" +
-	"\x12CreateIssueRequest\x12>\n" +
-	"\x06parent\x18\x01 \x01(\tB&\xe0A\x02\xfaA \n" +
-	"\x1etracker.malonaz.com/InitiativeR\x06parent\x12\x1e\n" +
+	".malonaz/tracker/tracker_service/v1/issue.proto\x12\"malonaz.tracker.tracker_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x18malonaz/aip/v1/aip.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a\x1emalonaz/tracker/v1/issue.proto\"\xed\x02\n" +
+	"\x12CreateIssueRequest\x129\n" +
+	"\x06parent\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/SpaceR\x06parent\x12\x1e\n" +
 	"\bissue_id\x18\x02 \x01(\tB\x03\xe0A\x03R\aissueId\x127\n" +
 	"\x05issue\x18\x03 \x01(\v2\x19.malonaz.tracker.v1.IssueB\x06\xbaH\x03\xc8\x01\x01R\x05issue\x12*\n" +
 	"\n" +
 	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
 	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly:r\xbaHo\x1am\n" +
-	"\x19issue_id_server_allocated\x12;issue_id must not be set: issues are numbered by the server\x1a\x13!has(this.issue_id)\"\xeb\x01\n" +
-	"\x18BatchCreateIssuesRequest\x12D\n" +
-	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1etracker.malonaz.com/Initiative\xbaH\x03\xc8\x01\x01R\x06parent\x12d\n" +
+	"\x19issue_id_server_allocated\x12;issue_id must not be set: issues are numbered by the server\x1a\x13!has(this.issue_id)\"\xe6\x01\n" +
+	"\x18BatchCreateIssuesRequest\x12?\n" +
+	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Space\xbaH\x03\xc8\x01\x01R\x06parent\x12d\n" +
 	"\brequests\x18\x02 \x03(\v26.malonaz.tracker.tracker_service.v1.CreateIssueRequestB\x10\xe0A\x02\xbaH\n" +
 	"\xc8\x01\x01\x92\x01\x04\b\x01\x10dR\brequests\x12#\n" +
 	"\rvalidate_only\x18\x03 \x01(\bR\fvalidateOnly\"N\n" +
@@ -1475,17 +1475,17 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\"N\n" +
 	"\x0fGetIssueRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
-	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\"\x9d\x01\n" +
-	"\x15BatchGetIssuesRequest\x12;\n" +
-	"\x06parent\x18\x01 \x01(\tB#\xfaA \n" +
-	"\x1etracker.malonaz.com/InitiativeR\x06parent\x12G\n" +
+	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\"\x98\x01\n" +
+	"\x15BatchGetIssuesRequest\x126\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/SpaceR\x06parent\x12G\n" +
 	"\x05names\x18\x02 \x03(\tB1\xfaA\x1b\n" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"K\n" +
 	"\x16BatchGetIssuesResponse\x121\n" +
-	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\"\xb5\x02\n" +
-	"\x11ListIssuesRequest\x12D\n" +
-	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1etracker.malonaz.com/Initiative\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
+	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\"\xb0\x02\n" +
+	"\x11ListIssuesRequest\x12?\n" +
+	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Space\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
 	"\x06filter\x18\x02 \x01(\tR\x06filter\x12\x19\n" +
 	"\border_by\x18\x03 \x01(\tR\aorderBy\x12'\n" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +
@@ -1500,10 +1500,10 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x01*\"o\n" +
 	"\x12ListIssuesResponse\x121\n" +
 	"\x06issues\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.IssueR\x06issues\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x98\x02\n" +
-	"\x13SearchIssuesRequest\x12D\n" +
-	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1etracker.malonaz.com/Initiative\xbaH\x03\xc8\x01\x01R\x06parent\x12!\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x93\x02\n" +
+	"\x13SearchIssuesRequest\x12?\n" +
+	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Space\xbaH\x03\xc8\x01\x01R\x06parent\x12!\n" +
 	"\x05query\x18\x02 \x01(\tB\v\xbaH\b\xc8\x01\x01r\x03\x18\x80\x02R\x05query\x12\x16\n" +
 	"\x06filter\x18\x03 \x01(\tR\x06filter\x12'\n" +
 	"\tpage_size\x18\x04 \x01(\x05B\n" +

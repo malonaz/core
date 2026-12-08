@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Initiative (owned by a person), Issue (with a kind), Comment and Link (on an issue or an initiative), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-initiative sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
+description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an issue with sub-issues), Comment and Link (on an issue or a space), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -13,31 +13,39 @@ transition and comment on issues; people follow the same board. Protos in `malon
 (resources) and `malonaz/tracker/tracker_service/v1` (`TrackerService`), service in
 `go/tracker/tracker_service`, database `tracker` (`go/tracker/migrations`, outbox included), sat in
 `go/test/tracker/tracker_service/sat`. A host (onikisu) serves it; core's `cmd/tracker-service` is the
-sat's binary. Resource names are written with the pattern's variables (`{organization}`, `{initiative}`, `{issue}`,
+sat's binary. Resource names are written with the pattern's variables (`{organization}`, `{space}`, `{issue}`,
 `{comment}`, `{link}`, `{user}`, `{agent}`), never abbreviations.
 
 ## Model
 
-- `organizations/{organization}/initiatives/{initiative}/issues/{issue}` with four children: `comments`, `links`,
+- `organizations/{organization}/spaces/{space}/issues/{issue}` with four children: `comments`, `links`,
   `transitions` and `assignments`. Users and agents are referenced, never parents: a resource with two
   parent patterns (org | user) could have no descendants in codegen.
-- **An Initiative is a long-lived area of work**, never one deliverable (deliverables are its issues, epics when split;
-  not a team, and not onikisu's homeowner Project, hence the name), with a
-  required `owner`: a user, never an agent, updatable. Its id is its key, the issue id its number: TRACKER-42 is
-  `…/initiatives/tracker/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63).
-  Search's `id` field plus the Initiative ancestor make `tracker 42` find it. Moving an issue to another
-  initiative would renumber it: there is no move.
-- **Comment has two patterns**: `organizations/{organization}/initiatives/{initiative}/comments/{comment}` (the
-  initiative's discussion) and `organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}`
+- **A Space is where issues live**: a stream of work (`eng`, `cases` synced from a CRM), with a required `owner`
+  (a user, never an agent, updatable). Its id is its key, the issue id its number: ENG-42 is
+  `…/spaces/eng/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63). Search's `id`
+  field plus the Space ancestor make `eng 42` find it. Moving an issue to another space would renumber it: there is
+  no move.
+- **A goal is an issue, not a space**: an issue with sub-issues (`parent_issue`) has an owner (its assignee), a
+  discussion (its comments), progress (`sub_issue_count`) and links, Linear's Project without another resource. A
+  space is named for where work lives, not what it is for. It replaced Initiative (a goal that also numbered its
+  issues, so goals sat at the top and a stream of work had no home) in `005_space.sql`, which rebuilt the tables
+  with nothing kept.
+- **Streams map onto the model, not new fields**: an external record synced in (a CRM case) is an issue created
+  with a request id derived from the record's id (a replay returns it) and a label to find it again; something an
+  agent notices is an `IDEA` in the space that owns the area (its `creator` says an agent raised it), triaged by
+  `kind = ISSUE_KIND_IDEA AND state = ISSUE_STATE_TODO`.
+- **Comment has two patterns**: `organizations/{organization}/spaces/{space}/comments/{comment}` (the
+  space's discussion) and `organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}`
   (an issue's log), one table with a nullable `issue_id`.
-  `Initiative.comment_count` counts its own alone (`lores/aip/codegen/overview`, multi-pattern); ListComments on
-  an initiative lists its own, on `organizations/{organization}/initiatives/-/issues/-` every issue's. Events are subjected on organization and
-  initiative only, the segments every pattern shares.
-- **Link has Comment's two patterns** (`…/issues/{issue}/links/{link}` and `…/initiatives/{initiative}/links/{link}`,
+  `Space.comment_count` counts its own alone (`lores/aip/codegen/overview`, multi-pattern); ListComments on
+  a space lists its own, on `organizations/{organization}/spaces/-/issues/-` every issue's. Events are subjected on organization and
+  space only, the segments every pattern shares.
+- **Link has Comment's two patterns** (`…/issues/{issue}/links/{link}` and `…/spaces/{space}/links/{link}`,
   one table, nullable `issue_id`): a `type` (`PULL_REQUEST`, `BRANCH`, `COMMIT`, `ARTIFACT`, `CHAT`, `DOCUMENT`), an
-  absolute `uri` unique per issue or initiative (a duplicate is ALREADY_EXISTS, the whole batch rolled back), a
+  absolute `uri` unique per issue or space (a duplicate is ALREADY_EXISTS, the whole batch rolled back), a
   `title` and an `actor`. Immutable, hard-deleted, not history: a deleted link disappears. `link_count` on Issue and
-  Initiative (its own). ListLinks on `organizations/{organization}/initiatives/-/issues/-` with `uri = "…"` finds every issue a PR serves.
+  Space (its own). ListLinks on `organizations/{organization}/spaces/-/issues/-` with `uri = "…"` finds every issue a PR serves.
   **AIP deviation**: only `BatchCreateLinks`, `BatchGetLinks`, `ListLinks`, `DeleteLink`. No `GetLink` (AIP-131) nor
   `CreateLink` (AIP-133): links are read beside their siblings and made by tools in batches; a batch of one does
   either. Codegen allows it: `CreateLinkRequest` is the batch's sub-request alone and carries `request_id`
@@ -51,7 +59,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   `Transition` / `Assignment` (`latest_transition` → `state`, `transition_time`; `latest_assignment` →
   `assignee`), plus `transition_count`, `assignment_count` and `start_time` (MIN of the IN_PROGRESS
   transitions). The children are numbered 1, 2, 3… per issue, immutable, never deleted alone: they are
-  the issue's history, and across `organizations/{organization}/initiatives/-/issues/-` the organization's. Each carries an `actor`.
+  the issue's history, and across `organizations/{organization}/spaces/-/issues/-` the organization's. Each carries an `actor`.
 - `assignee`, `creator`, `author`, `actor` take a user or an agent name
   (`organizations/{organization}/users/{user}[/agents/{agent}]`, pattern-validated, with the any-type
   `resource_reference.type = "*"` (AIP-122) since two types; codegen ignores it outside joins). `creator`, `actor` (Link's too) and `author` may be left empty for the host to fill from the session (onikisu
@@ -62,7 +70,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 
 ## The hand-written parts (everything else is generated)
 
-- **Numbering**: `tracker.initiative.issue_sequence`, a column outside the proto, bumped by
+- **Numbering**: `tracker.space.issue_sequence`, a column outside the proto, bumped by
   `store.ReserveIssueNumbers` (`UPDATE … RETURNING`). Never decremented, so a deleted issue's number is not
   reused; a replayed or failed create burns one (gaps, never reuse). `validate_only` peeks.
   `CreateIssueRequest.issue_id` is rejected by CEL and set by the service before delegating.

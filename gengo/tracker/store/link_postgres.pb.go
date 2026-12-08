@@ -23,7 +23,7 @@ type LinkWithRequestID struct {
 
 var (
 	LinkWithRequestIDPostgresColumns = postgres.GetDBColumns(LinkWithRequestID{})
-	linkInsertPostgresQuery          = `INSERT INTO tracker.link %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id, link_id) DO UPDATE SET link_id = EXCLUDED.link_id`
+	linkInsertPostgresQuery          = `INSERT INTO tracker.link %s VALUES %s ON CONFLICT(organization_id, space_id, issue_id, link_id) DO UPDATE SET link_id = EXCLUDED.link_id`
 	linkInsertReturningClause        = ` RETURNING ` + strings.Join(LinkWithRequestIDPostgresColumns, ",")
 	linkGetByRequestIDsQuery         = "SELECT " + postgres.QualifyColumns(LinkWithRequestIDPostgresColumns, "link") + " FROM tracker.link" + ` WHERE link.request_id = ANY($1)`
 )
@@ -127,7 +127,7 @@ var updateLinkPostgresQuery = `UPDATE tracker.link SET #update_clause# WHERE #wh
 
 func (s *Store) UpdateLink(ctx context.Context, _link *model.Link, updateClause string, updateColumns []string, journal outbox.JournalFn[*model.Link]) (*model.Link, error) {
 	organizationId := _link.OrganizationID
-	initiativeId := _link.InitiativeID
+	spaceId := _link.SpaceID
 	issueId := ""
 	if _link.IssueID != nil {
 		issueId = *_link.IssueID
@@ -138,8 +138,8 @@ func (s *Store) UpdateLink(ctx context.Context, _link *model.Link, updateClause 
 	conditions := make([]string, 0, 4)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -180,13 +180,13 @@ func (s *Store) UpdateLink(ctx context.Context, _link *model.Link, updateClause 
 	return result, nil
 }
 
-func (s *Store) DeleteLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string, journal outbox.JournalFn[*model.Link]) (*model.Link, error) {
+func (s *Store) DeleteLink(ctx context.Context, organizationId, spaceId, issueId, linkId string, journal outbox.JournalFn[*model.Link]) (*model.Link, error) {
 	conditions := make([]string, 0, 4)
 	params := make([]any, 0, 5)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -225,13 +225,13 @@ func (s *Store) DeleteLink(ctx context.Context, organizationId, initiativeId, is
 	return deleted, nil
 }
 
-func (s *Store) GetLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string) (*model.Link, error) {
+func (s *Store) GetLink(ctx context.Context, organizationId, spaceId, issueId, linkId string) (*model.Link, error) {
 	conditions := make([]string, 0, 4)
 	params := make([]any, 0, 4)
 	params = append(params, organizationId)
 	conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-	params = append(params, initiativeId)
-	conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+	params = append(params, spaceId)
+	conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 	if issueId != "" {
 		params = append(params, issueId)
 		conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -255,9 +255,9 @@ func (s *Store) GetLink(ctx context.Context, organizationId, initiativeId, issue
 	return row, nil
 }
 
-func (s *Store) BatchGetLinks(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, linkIds []string) ([]*model.Link, error) {
+func (s *Store) BatchGetLinks(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, linkIds []string) ([]*model.Link, error) {
 	n := len(organizationIds)
-	if len(initiativeIds) != n {
+	if len(spaceIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -276,8 +276,8 @@ func (s *Store) BatchGetLinks(ctx context.Context, organizationIds []string, ini
 		conditions := make([]string, 0, 4)
 		params = append(params, organizationIds[i])
 		conditions = append(conditions, fmt.Sprintf("organization_id = $%d", len(params)))
-		params = append(params, initiativeIds[i])
-		conditions = append(conditions, fmt.Sprintf("initiative_id = $%d", len(params)))
+		params = append(params, spaceIds[i])
+		conditions = append(conditions, fmt.Sprintf("space_id = $%d", len(params)))
 		if issueIds[i] != "" {
 			params = append(params, issueIds[i])
 			conditions = append(conditions, fmt.Sprintf("issue_id = $%d", len(params)))
@@ -299,7 +299,7 @@ func (s *Store) BatchGetLinks(ctx context.Context, organizationIds []string, ini
 	return v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[model.Link])
 }
 
-func (s *Store) ListLinks(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Link, error) {
+func (s *Store) ListLinks(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, columns []string, params ...any) ([]*model.Link, error) {
 	if columns == nil {
 		columns = LinkPostgresColumns
 	}
@@ -308,9 +308,9 @@ func (s *Store) ListLinks(ctx context.Context, organizationId, initiativeId, iss
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("link.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if initiativeId != "-" && initiativeId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("link.initiative_id = $%d", len(params)+1))
-		params = append(params, initiativeId)
+	if spaceId != "-" && spaceId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("link.space_id = $%d", len(params)+1))
+		params = append(params, spaceId)
 	}
 	if issueId == "-" {
 		whereClause = postgres.AddToWhereClause(whereClause, "link.issue_id IS NOT NULL")

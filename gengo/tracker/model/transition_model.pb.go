@@ -19,7 +19,7 @@ var ErrTransitionHasChildren = errors.New("transition has child resources")
 
 type Transition struct {
 	OrganizationID string    `db:"organization_id" schema:"tracker" table:"transition"`
-	InitiativeID   string    `db:"initiative_id" schema:"tracker" table:"transition"`
+	SpaceID        string    `db:"space_id" schema:"tracker" table:"transition"`
 	IssueID        string    `db:"issue_id" schema:"tracker" table:"transition"`
 	TransitionID   string    `db:"transition_id" schema:"tracker" table:"transition"`
 	CreateTime     time.Time `db:"create_time" schema:"tracker" table:"transition"`
@@ -32,7 +32,7 @@ func TransitionFromPb(m *v1.Transition) (*Transition, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, InitiativeID, IssueID, TransitionID, err := ParseTransitionName(m.Name)
+	OrganizationID, SpaceID, IssueID, TransitionID, err := ParseTransitionName(m.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func TransitionFromPb(m *v1.Transition) (*Transition, error) {
 	}
 	return &Transition{
 		OrganizationID: OrganizationID,
-		InitiativeID:   InitiativeID,
+		SpaceID:        SpaceID,
 		IssueID:        IssueID,
 		TransitionID:   TransitionID,
 		CreateTime:     m.CreateTime.AsTime(),
@@ -57,7 +57,7 @@ func (m *Transition) ToPb() (*v1.Transition, error) {
 	if err := CreateTime.CheckValid(); err != nil {
 		return nil, fmt.Errorf("validating create_time: %w", err)
 	}
-	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}", m.OrganizationID, m.InitiativeID, m.IssueID, m.TransitionID)
+	name := resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}", m.OrganizationID, m.SpaceID, m.IssueID, m.TransitionID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
@@ -70,9 +70,9 @@ func (m *Transition) ToPb() (*v1.Transition, error) {
 }
 
 func ParseTransitionName(name string) (string, string, string, string, error) {
-	var OrganizationID, InitiativeID, IssueID, TransitionID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}", &OrganizationID, &InitiativeID, &IssueID, &TransitionID); err != nil {
+	var OrganizationID, SpaceID, IssueID, TransitionID string
+	if err := resourcename.Sscan(name, "organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}", &OrganizationID, &SpaceID, &IssueID, &TransitionID); err != nil {
 		return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
 	}
-	return OrganizationID, InitiativeID, IssueID, TransitionID, nil
+	return OrganizationID, SpaceID, IssueID, TransitionID, nil
 }

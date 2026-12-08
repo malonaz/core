@@ -20,15 +20,15 @@ message CreateIssueRequest {
     expression: "!has(this.issue_id)"
   };
 
-  // The initiative to file the issue in. Within BatchCreateIssues, empty
+  // The space to file the issue in. Within BatchCreateIssues, empty
   // inherits the batch's.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 
-  // Set by the server to the initiative's next issue number; must be left empty.
+  // Set by the server to the space's next issue number; must be left empty.
   string issue_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The issue to create. Its `state` is TODO.
@@ -47,13 +47,13 @@ message CreateIssueRequest {
 
 // Request message for TrackerService.BatchCreateIssues.
 message BatchCreateIssuesRequest {
-  // The initiative to file the issues in. Each request's parent must be empty or
+  // The space to file the issues in. Each request's parent must be empty or
   // match it.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 
   // The issues to create, numbered in request order. At most 100.
@@ -79,7 +79,7 @@ message BatchCreateIssuesResponse {
 // Request message for TrackerService.GetIssue.
 message GetIssueRequest {
   // The resource name of the issue to retrieve.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -89,13 +89,13 @@ message GetIssueRequest {
 
 // Request message for TrackerService.BatchGetIssues.
 message BatchGetIssuesRequest {
-  // The initiative owning every requested issue. Optional; `-` or empty accepts
-  // issues of any initiative, e.g. an issue's `depends_on`.
-  // Format: organizations/{organization}/initiatives/{initiative}
-  string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Initiative"];
+  // The space owning every requested issue. Optional; `-` or empty accepts
+  // issues of any space, e.g. an issue's `depends_on`.
+  // Format: organizations/{organization}/spaces/{space}
+  string parent = 1 [(google.api.resource_reference).type = "tracker.malonaz.com/Space"];
 
   // The resource names of the issues to retrieve, at most 1000.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   repeated string names = 2 [
     (buf.validate.field).repeated = {
       min_items: 1
@@ -132,13 +132,13 @@ message ListIssuesRequest {
     paths: ["*"]
   };
 
-  // The initiative to list issues of. `-` lists across the organization's
-  // initiatives: `organizations/{organization}/initiatives/-`.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The space to list issues of. `-` lists across the organization's
+  // spaces: `organizations/{organization}/spaces/-`.
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 
   // @autogen.
@@ -173,16 +173,16 @@ message SearchIssuesRequest {
     paths: ["*"]
   };
 
-  // The initiative to search. `-` searches across the organization's initiatives.
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The space to search. `-` searches across the organization's spaces.
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "tracker.malonaz.com/Initiative"
+    (google.api.resource_reference).type = "tracker.malonaz.com/Space"
   ];
 
   // Free text matched against the issue's number, title and description and
-  // its initiative's key and name: `edp 42` finds EDP-42. Results are ranked by
+  // its space's key and name: `eng 42` finds ENG-42. Results are ranked by
   // relevance.
   string query = 2 [
     (buf.validate.field).required = true,
@@ -248,7 +248,7 @@ message UpdateIssueRequest {
 // Request message for TrackerService.TransitionIssue.
 message TransitionIssueRequest {
   // The resource name of the issue to transition.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -282,7 +282,7 @@ message TransitionIssueRequest {
 // Request message for TrackerService.AssignIssue.
 message AssignIssueRequest {
   // The resource name of the issue to assign.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -318,7 +318,7 @@ message AssignIssueRequest {
 // Request message for TrackerService.DeleteIssue.
 message DeleteIssueRequest {
   // The resource name of the issue to delete.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,

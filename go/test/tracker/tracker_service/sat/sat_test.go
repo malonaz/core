@@ -124,24 +124,24 @@ func newOrganization() string {
 	return "organizations/" + uuid.MustNewV7().String()
 }
 
-// createInitiative creates the initiative `edp`, owned by malon, in a fresh organization.
-func createInitiative(t *testing.T) *trackerpb.Initiative {
+// createSpace creates the space `eng`, owned by malon, in a fresh organization.
+func createSpace(t *testing.T) *trackerpb.Space {
 	t.Helper()
 	organization := newOrganization()
-	createInitiativeRequest := &trackerservicepb.CreateInitiativeRequest{
-		Parent:       organization,
-		InitiativeId: "edp",
-		Initiative:   &trackerpb.Initiative{Title: "Engine Delivery", Owner: organization + "/users/malon"},
+	createSpaceRequest := &trackerservicepb.CreateSpaceRequest{
+		Parent:  organization,
+		SpaceId: "eng",
+		Space:   &trackerpb.Space{Title: "Engine Delivery", Owner: organization + "/users/malon"},
 	}
-	initiative, err := trackerServiceClient.CreateInitiative(ctx, createInitiativeRequest)
+	space, err := trackerServiceClient.CreateSpace(ctx, createSpaceRequest)
 	require.NoError(t, err)
-	return initiative
+	return space
 }
 
-// createIssue files an issue in the initiative.
-func createIssue(t *testing.T, initiative string, issue *trackerpb.Issue) *trackerpb.Issue {
+// createIssue files an issue in the space.
+func createIssue(t *testing.T, space string, issue *trackerpb.Issue) *trackerpb.Issue {
 	t.Helper()
-	created, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{Parent: initiative, Issue: issue})
+	created, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{Parent: space, Issue: issue})
 	require.NoError(t, err)
 	return created
 }
@@ -170,10 +170,10 @@ func getIssue(t *testing.T, name string) *trackerpb.Issue {
 	return issue
 }
 
-// userOf returns the name of a user of the initiative's organization.
-func userOf(t *testing.T, initiative, user string) string {
+// userOf returns the name of a user of the space's organization.
+func userOf(t *testing.T, space, user string) string {
 	t.Helper()
-	initiativeRn := &trackerpb.InitiativeRn{}
-	require.NoError(t, initiativeRn.UnmarshalString(initiative))
-	return "organizations/" + initiativeRn.Organization + "/users/" + user
+	spaceRn := &trackerpb.SpaceRn{}
+	require.NoError(t, spaceRn.UnmarshalString(space))
+	return "organizations/" + spaceRn.Organization + "/users/" + user
 }

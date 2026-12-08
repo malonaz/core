@@ -13,15 +13,15 @@ import "malonaz/codegen/nats/v1/nats.proto";
 option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 
 // A Comment is an entry in an issue's log (an agent reporting progress, asking
-// a question or recording a decision, or a person answering) or in an
-// initiative's discussion (its status and decisions). Comments are listed
+// a question or recording a decision, or a person answering) or in a
+// space's discussion (its status and decisions). Comments are listed
 // oldest first by default, and across issues
-// (`organizations/{organization}/initiatives/-/issues/-`) they are the team's feed.
+// (`organizations/{organization}/spaces/-/issues/-`) they are the team's feed.
 message Comment {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Comment"
-    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}"
-    pattern: "organizations/{organization}/initiatives/{initiative}/comments/{comment}"
+    pattern: "organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}"
+    pattern: "organizations/{organization}/spaces/{space}/comments/{comment}"
     singular: "comment"
     plural: "comments"
   };
@@ -30,7 +30,7 @@ message Comment {
     outbox: true
     resource_segments: [
       "organization",
-      "initiative"
+      "space"
     ]
     created: {subject: "created"}
     updated: {subject: "updated"}
@@ -40,8 +40,8 @@ message Comment {
   option (malonaz.codegen.aip.v1.uuid_namespace) = "59086951-7a15-4857-87a4-7e47e056e55d";
 
   // The resource name of the comment.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-  // Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+  // Format: organizations/{organization}/spaces/{space}/comments/{comment}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // The creation timestamp of the comment.
