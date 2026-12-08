@@ -35,22 +35,13 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
 
 ### String values and wildcards
 
-- In `=` and `:`, an unescaped `*` in a string value is a wildcard. The value becomes a `LIKE` with `*` as `%`;
-  `%`, `_` and `\` in it match themselves (`ESCAPE '\'`). `!=` and the ordering operators read `*` literally.
-- A wildcard needs a non-wildcard character (`= "*"` is rejected), never matches an unset string, and `:"*"` is
-  the presence check.
-- In every string value, `\*` is a literal `*` and `\\` a literal `\`; any other `\` stands for itself. The
-  parser turns `\\` into `\` before the transpiler reads the value, so write them doubled in filter text:
-  `email_address = "b\\*@example.com"`. A value with no unescaped `*` stays a plain, indexable `=`.
-- AIP-160 only says services should support `*` wildcards in string equality, with no escape. The escape is
-  ours.
-- Never put a user-supplied or replicated string in a filter with a bare `%q`: a `*` in it (a masked email,
-  `b***@gmail.com`) matches every value that fits and is paged through in full. Use
-  `fmt.Sprintf("email_address = %q", aip.EscapeWildcards(value))`.
-- Email and phone fields canonicalize a literal after its escapes are resolved. A wildcard value is only
-  lowercased and trimmed for email, and left as is for phone.
-- Do not emulate equality with `>= x AND <= x`: `<` and `<=` are null-aware (`IS NULL OR ...`), so the planner
-  cannot bound the scan with them.
+- In `=` and `:`, an unescaped `*` in a string value is a wildcard (`LIKE`, `*` as `%`). `!=` and the ordering
+  operators read `*` literally. A wildcard needs a non-wildcard character and never matches an unset string.
+- `\*` is a literal `*` and `\\` a literal `\`, in any string value. Write them doubled in filter text, as the
+  parser unescapes first: `email_address = "b\\*@example.com"`. AIP-160 has no escape; this one is ours.
+- Never put a user-supplied or replicated string in a filter with a bare `%q`: a masked email (`b***@gmail.com`)
+  would match every address that fits. Use `fmt.Sprintf("email_address = %q", aip.EscapeWildcards(value))`.
+- Do not emulate equality with `>= x AND <= x`: `<` and `<=` are null-aware, so the scan is unbounded.
 
 ### Unset fields (NULL semantics)
 
