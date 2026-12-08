@@ -116,9 +116,7 @@ func (t *Transpiler) transpileHasOnMap(lhsExpr, rhsExpr *expr.Expr) (boolExpr, e
 // transpileHasOnSelect renders `path:value` on a singular JSONB field, which
 // is `=`, wildcards and NULL semantics included.
 func (t *Transpiler) transpileHasOnSelect(lhsExpr, rhsExpr *expr.Expr) (boolExpr, error) {
-	if _, ok, err := wildcardValue(rhsExpr); err != nil {
-		return nil, err
-	} else if ok {
+	if _, ok := wildcardValue(rhsExpr); ok {
 		return t.transpileWildcardMatch(lhsExpr, rhsExpr)
 	}
 	if containment, ok := t.mapEntryContainment(lhsExpr, rhsExpr); ok {
@@ -153,11 +151,7 @@ func (t *Transpiler) transpileHasOnRepeated(lhsExpr, rhsExpr *expr.Expr, listTyp
 }
 
 func (t *Transpiler) transpileHasOnNativeArray(lhsExpr, rhsExpr *expr.Expr) (boolExpr, error) {
-	like, isWildcard, err := wildcardValue(rhsExpr)
-	if err != nil {
-		return nil, err
-	}
-	if isWildcard {
+	if like, ok := wildcardValue(rhsExpr); ok {
 		lhs, err := t.transpileExpr(lhsExpr)
 		if err != nil {
 			return nil, err
@@ -184,11 +178,7 @@ func (t *Transpiler) transpileHasOnRepeatedNested(lhsExpr, rhsExpr *expr.Expr) (
 		return t.transpileHasOnJSONBArray(lhsExpr, rhsExpr)
 	}
 
-	like, isWildcard, err := wildcardValue(rhsExpr)
-	if err != nil {
-		return nil, err
-	}
-	if isWildcard {
+	if like, ok := wildcardValue(rhsExpr); ok {
 		paramExpr := t.addParam(like)
 		if len(fieldPath) == 0 {
 			return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
@@ -219,11 +209,7 @@ func (t *Transpiler) transpileHasOnJSONBArray(lhsExpr, rhsExpr *expr.Expr) (bool
 	}
 	arrayExpr := buildJSONBObjectPath(root, path)
 
-	like, isWildcard, err := wildcardValue(rhsExpr)
-	if err != nil {
-		return nil, err
-	}
-	if isWildcard {
+	if like, ok := wildcardValue(rhsExpr); ok {
 		paramExpr := t.addParam(like)
 		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
 			arrayExpr, paramExpr.SQL())), nil

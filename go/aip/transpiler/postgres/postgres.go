@@ -318,9 +318,8 @@ func (t *Transpiler) isSubstringMatchExpr(e *expr.Expr) bool {
 	if isDate(t.filter.CheckedExpr.GetTypeMap()[lhs.GetId()]) {
 		return false
 	}
-	_, ok, err := wildcardValue(e.GetCallExpr().GetArgs()[1])
-	// An invalid wildcard routes to transpileWildcardMatch, which reports it.
-	return ok || err != nil
+	_, ok := wildcardValue(e.GetCallExpr().GetArgs()[1])
+	return ok
 }
 
 func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error) {
@@ -330,15 +329,13 @@ func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error)
 
 // transpileWildcardMatch renders `lhs = "<pattern>"` (or `lhs:"<pattern>"`) as a LIKE.
 func (t *Transpiler) transpileWildcardMatch(lhs, rhs *expr.Expr) (boolExpr, error) {
-	like, _, err := wildcardValue(rhs)
-	if err != nil {
-		return nil, err
-	}
+	like, _ := wildcardValue(rhs)
 	if strings.Trim(like, "%") == "" {
 		return nil, fmt.Errorf("wildcard pattern must contain non-wildcard characters")
 	}
 
 	var lhsExpr sqlExpr
+	var err error
 	switch {
 	case lhs.GetSelectExpr() != nil:
 		lhsExpr, err = t.transpileSelectExpr(lhs)
