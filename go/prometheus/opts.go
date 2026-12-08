@@ -39,6 +39,9 @@ func NewServer(opts *Opts, certsOpts *certs.Opts) (*Server, error) {
 	// Built up front so a Stop that lands before Start is honored: net/http refuses to serve once closed.
 	s.server = &http.Server{Addr: fmt.Sprintf(":%d", opts.Port), Handler: mux}
 	if opts.TLS {
+		if certsOpts == nil {
+			return nil, errors.New("TLS enabled without certs options")
+		}
 		tlsConfig, err := certsOpts.ServerTLSConfig()
 		if err != nil {
 			return nil, fmt.Errorf("loading TLS config: %w", err)
