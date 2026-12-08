@@ -46,6 +46,8 @@ const (
 	deadPort = 9093
 	// A gRPC server without reflection.
 	barePort = 9094
+	// Served only once a replica dispatching to it is already starting.
+	latePort = 9095
 
 	postgresHost = "localhost"
 	postgresPort = 5432
@@ -61,6 +63,7 @@ const (
 	processorURL     = "http://localhost:9091"
 	deadURL          = "http://localhost:9093"
 	bareURL          = "http://localhost:9094"
+	lateURL          = "http://localhost:9095"
 	processorService = "malonaz.test.scheduler.processor.v1.Processor"
 	processorPath    = "/" + processorService + "/"
 
@@ -153,6 +156,8 @@ func schedulerSUT(name string, port, healthPort, prometheusPort int, endpoints .
 			"--scheduler-dispatcher.worker-id", name,
 			// Off, so a pass does not revert what a test drifts on purpose; TestDiscover_Rediscovers turns it on.
 			"--scheduler-dispatcher.rediscover-interval", "0",
+			// Short, so an unreachable endpoint fails startup fast; TestDiscover_RetriesLateEndpoint lengthens it.
+			"--scheduler-dispatcher.startup-discovery-timeout", "1s",
 		),
 	}
 }

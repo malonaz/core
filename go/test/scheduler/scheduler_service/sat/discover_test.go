@@ -173,6 +173,26 @@ func TestDiscover_BadEndpointFailsStartup(t *testing.T) {
 	}
 }
 
+func TestDiscover_RetriesLateEndpoint(t *testing.T) {
+	// An endpoint that starts serving after the replica, as one rolling out
+	// alongside it, is retried rather than failing startup.
+	stopLate := make(chan func(), 1)
+	time.AfterFunc(time.Second, func() {
+		stop, err := serveReflectionOnly(fmt.Sprintf("%s:%d", schedulerServiceHost, latePort))
+		if err != nil {
+			// The replica then exhausts its retries and the test fails on its error.
+			stop = func() {}
+		}
+		stopLate <- stop
+	})
+	t.Cleanup(func() { (<-stopLate)() })
+
+	replica, _, output, err := startReplica(t, []string{"--scheduler-dispatcher.startup-discovery-timeout", "30s"}, lateURL)
+	require.NoError(t, err, output.String())
+	replica.Stop()
+	require.Contains(t, output.String(), "endpoint unavailable, retrying")
+}
+
 func TestDiscover_EndpointMoves(t *testing.T) {
 	// The redial queue is this test's alone. Pointed at a dead port, attempts
 	// fail UNAVAILABLE and are retried; back on the live one, the next attempt

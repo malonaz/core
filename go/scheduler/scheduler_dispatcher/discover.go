@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
+
+	cenkaltibackoff "github.com/cenkalti/backoff/v4"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -37,7 +40,7 @@ var queueConvergeMask = pbfieldmask.FromPaths("endpoint", "response_type", "poli
 func (s *Service) discover(ctx context.Context) error {
 	declared := map[string]struct{}{}
 	for _, url := range s.opts.Endpoints {
-		names, err := s.convergeEndpoint(ctx, url)
+		names, err := s.convergeEndpointOnStartup(ctx, url)
 		if err != nil {
 			return err
 		}
@@ -46,6 +49,30 @@ func (s *Service) discover(ctx context.Context) error {
 		}
 	}
 	return s.logUndeclared(ctx, declared)
+}
+
+// convergeEndpointOnStartup converges the endpoint, retrying while it is
+// unavailable for StartupDiscoveryTimeout.
+func (s *Service) convergeEndpointOnStartup(ctx context.Context, url string) ([]string, error) {
+	var startupBackOff cenkaltibackoff.BackOff = &cenkaltibackoff.StopBackOff{}
+	if s.opts.StartupDiscoveryTimeout > 0 {
+		exponentialBackOff := cenkaltibackoff.NewExponentialBackOff()
+		exponentialBackOff.InitialInterval = 500 * time.Millisecond
+		exponentialBackOff.MaxInterval = 5 * time.Second
+		exponentialBackOff.MaxElapsedTime = s.opts.StartupDiscoveryTimeout
+		startupBackOff = exponentialBackOff
+	}
+	operation := func() ([]string, error) {
+		names, err := s.convergeEndpoint(ctx, url)
+		if err != nil && !status.HasCode(err, codes.Unavailable) {
+			return nil, cenkaltibackoff.Permanent(err)
+		}
+		return names, err
+	}
+	notify := func(err error, wait time.Duration) {
+		s.log.WarnContext(ctx, "endpoint unavailable, retrying", "endpoint", url, "wait", wait.Round(time.Millisecond), "error", err)
+	}
+	return cenkaltibackoff.RetryNotifyWithData(operation, cenkaltibackoff.WithContext(startupBackOff, ctx), notify)
 }
 
 // rediscover converges every endpoint's queues again while running. An

@@ -17,15 +17,16 @@ import (
 )
 
 type Opts struct {
-	MaxParallelJobs    int           `long:"max-parallel-jobs" env:"MAX_PARALLEL_JOBS" default:"50" description:"Jobs this instance processes concurrently"`
-	PollInterval       time.Duration `long:"poll-interval" env:"POLL_INTERVAL" default:"1s" description:"Interval between claim scans while idle; a backstop, as job writes wake the claim loop over Postgres LISTEN/NOTIFY"`
-	LeaseDuration      time.Duration `long:"lease-duration" env:"LEASE_DURATION" default:"60s" description:"Lease held on a running job, renewed while its handler call is in flight. Must match the scheduler-service's"`
-	DrainTimeout       time.Duration `long:"drain-timeout" env:"DRAIN_TIMEOUT" default:"20s" description:"How long a stopping instance lets in-flight jobs finish before releasing them; keep it under the orchestrator's stop timeout"`
-	Retention          time.Duration `long:"retention" env:"RETENTION" default:"720h" description:"How long terminal jobs of queues declaring no retention are kept; 0 keeps them forever. Must match the scheduler-service's"`
-	WorkerID           string        `long:"worker-id" env:"WORKER_ID" description:"Identifies this instance on the jobs it runs; defaults to hostname:pid"`
-	Endpoints          []string      `long:"endpoint" env:"ENDPOINT" env-delim:"," description:"A gRPC endpoint to deliver to (unix: path, http(s):// or host:port); its scheduler-run methods are discovered over reflection at startup and every rediscover-interval, and only its queues' jobs are claimed. Repeatable"`
-	Namespace          string        `long:"namespace" env:"NAMESPACE" description:"The scheduler namespace (not the Kubernetes one) whose queues this instance converges and claims, letting dispatchers of the same methods share a database; empty is the default namespace. Must match the scheduler-service's of its producers"`
-	RediscoverInterval time.Duration `long:"rediscover-interval" env:"REDISCOVER_INTERVAL" default:"10s" description:"Interval between rediscoveries of the endpoints' methods while running, so a method an endpoint starts serving gets its queue without a restart; 0 disables"`
+	MaxParallelJobs         int           `long:"max-parallel-jobs" env:"MAX_PARALLEL_JOBS" default:"50" description:"Jobs this instance processes concurrently"`
+	PollInterval            time.Duration `long:"poll-interval" env:"POLL_INTERVAL" default:"1s" description:"Interval between claim scans while idle; a backstop, as job writes wake the claim loop over Postgres LISTEN/NOTIFY"`
+	LeaseDuration           time.Duration `long:"lease-duration" env:"LEASE_DURATION" default:"60s" description:"Lease held on a running job, renewed while its handler call is in flight. Must match the scheduler-service's"`
+	DrainTimeout            time.Duration `long:"drain-timeout" env:"DRAIN_TIMEOUT" default:"20s" description:"How long a stopping instance lets in-flight jobs finish before releasing them; keep it under the orchestrator's stop timeout"`
+	Retention               time.Duration `long:"retention" env:"RETENTION" default:"720h" description:"How long terminal jobs of queues declaring no retention are kept; 0 keeps them forever. Must match the scheduler-service's"`
+	WorkerID                string        `long:"worker-id" env:"WORKER_ID" description:"Identifies this instance on the jobs it runs; defaults to hostname:pid"`
+	Endpoints               []string      `long:"endpoint" env:"ENDPOINT" env-delim:"," description:"A gRPC endpoint to deliver to (unix: path, http(s):// or host:port); its scheduler-run methods are discovered over reflection at startup and every rediscover-interval, and only its queues' jobs are claimed. Repeatable"`
+	Namespace               string        `long:"namespace" env:"NAMESPACE" description:"The scheduler namespace (not the Kubernetes one) whose queues this instance converges and claims, letting dispatchers of the same methods share a database; empty is the default namespace. Must match the scheduler-service's of its producers"`
+	StartupDiscoveryTimeout time.Duration `long:"startup-discovery-timeout" env:"STARTUP_DISCOVERY_TIMEOUT" default:"2m" description:"How long startup retries an endpoint that is unavailable, as one deployed alongside the dispatcher may not serve yet; 0 fails on the first attempt"`
+	RediscoverInterval      time.Duration `long:"rediscover-interval" env:"REDISCOVER_INTERVAL" default:"10s" description:"Interval between rediscoveries of the endpoints' methods while running, so a method an endpoint starts serving gets its queue without a restart; 0 disables"`
 	// What a declared queue whose policy has no backoff gets. Must match the scheduler-service's.
 	DefaultRetryBackoff *scheduler.RetryBackoffOpts `group:"Default retry backoff" namespace:"default-retry-backoff" env-namespace:"DEFAULT_RETRY_BACKOFF"`
 }
@@ -67,8 +68,8 @@ func newRuntime(opts *Opts) (*runtime, error) {
 }
 
 // start discovers the endpoints' methods and converges their queues, then
-// claims and runs jobs until stopped. Every endpoint must be serving: the
-// dispatcher is started after the services it dispatches to. It then
+// claims and runs jobs until stopped. An unavailable endpoint is retried for
+// StartupDiscoveryTimeout, as it may be rolling out alongside. It then
 // rediscovers every RediscoverInterval, as an endpoint redeployed without the
 // dispatcher may serve new methods.
 //
