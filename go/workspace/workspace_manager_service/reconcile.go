@@ -98,7 +98,7 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 // reconcileWorkspace starts a RUNNING workspace whose pod is gone, restarts one whose pod has other
 // mounts, stops one stuck STARTING, and
 // retries the stop of one stuck STOPPING. Request ids derive from the etag, which a start or stop
-// changes: the passes until then start one operation.
+// changes: the passes until then join one operation, or start another once it failed.
 func (s *Service) reconcileWorkspace(ctx context.Context, workspace *pb.Workspace, workspacePod *corev1.Pod, now time.Time) error {
 	stuckFor := now.Sub(workspace.GetUpdateTime().AsTime())
 	switch workspace.GetState() {

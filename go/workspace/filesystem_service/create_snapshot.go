@@ -22,7 +22,8 @@ var snapshotNamespace = aip.MustGetUUIDNamespace(&pb.Snapshot{})
 
 // RunCreateSnapshot implements the interface. The agent on the node of the workspace writing the
 // filesystem uploads what changed; with no running writer nothing can have changed since the
-// last snapshot, so an empty one is recorded without the agent.
+// last snapshot, so an empty one is recorded without the agent. So is one when the writer's node
+// is gone: its copy went with it, and the filesystem no longer names that node.
 func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemservicepb.CreateSnapshotRequest) (*pb.Snapshot, error) {
 	job, ok := scheduler.JobFromIncomingContext(ctx)
 	if !ok {
@@ -49,19 +50,21 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 	if err != nil {
 		return nil, err
 	}
+	var goneNode string
 	if node != "" {
-		client, closeClient, err := s.nodes.Client(ctx, node)
-		if err != nil {
-			return nil, status.Errorf(codes.Unavailable, "reaching the agent on node %s: %v", node, err).Err()
+		taken, err := s.snapshotOnNode(ctx, node, snapshot, requestID)
+		switch {
+		case errors.Is(err, errNodeGone):
+			s.log.WarnContext(ctx, "filesystem's node is gone: snapshotting it as of its latest snapshot", "filesystem", filesystem.GetName(), "node", node, "latest_snapshot", filesystem.GetLatestSnapshot())
+			goneNode, node = node, ""
+		case err != nil:
+			return nil, err
+		default:
+			snapshot = taken
 		}
-		defer closeClient()
-		snapshotFilesystemRequest := &nodeservicepb.SnapshotFilesystemRequest{Snapshot: snapshot, RequestId: requestID}
-		snapshot, err = client.SnapshotFilesystem(ctx, snapshotFilesystemRequest)
-		if err != nil {
-			return nil, status.FromError(err, "snapshotting filesystem").Err()
-		}
-	} else {
-		// Nothing wrote it since: it holds what it last did.
+	}
+	if node == "" {
+		// Nothing wrote it since, or what did went with its node: it holds what it last did.
 		snapshot.UsedBytes = filesystem.GetUsedBytes()
 	}
 	snapshot.CreateTime = timestamppb.Now()
@@ -90,6 +93,10 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 			filesystem.Node = node
 			changed = true
 		}
+		if goneNode != "" && filesystem.GetNode() == goneNode {
+			filesystem.Node = ""
+			changed = true
+		}
 		// Rows from before the ceiling get it.
 		if s.opts.LocalQuotaBytes > 0 && (filesystem.GetQuotaBytes() == 0 || filesystem.GetQuotaBytes() > s.opts.LocalQuotaBytes) {
 			filesystem.QuotaBytes = s.opts.LocalQuotaBytes
@@ -99,6 +106,25 @@ func (s *Service) RunCreateSnapshot(ctx context.Context, request *filesystemserv
 	}
 	if _, err := s.updateFilesystem(ctx, request.GetParent(), setLatestSnapshot, "latest_snapshot", "used_bytes", "quota_bytes", "node"); err != nil {
 		return nil, err
+	}
+	return snapshot, nil
+}
+
+// snapshotOnNode has the agent on a node snapshot a filesystem. It fails with errNodeGone when the
+// node is gone.
+func (s *Service) snapshotOnNode(ctx context.Context, node string, snapshot *pb.Snapshot, requestID string) (*pb.Snapshot, error) {
+	client, closeClient, err := s.nodes.Client(ctx, node)
+	if errors.Is(err, errNodeGone) {
+		return nil, err
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Unavailable, "reaching the agent on node %s: %v", node, err).Err()
+	}
+	defer closeClient()
+	snapshotFilesystemRequest := &nodeservicepb.SnapshotFilesystemRequest{Snapshot: snapshot, RequestId: requestID}
+	snapshot, err = client.SnapshotFilesystem(ctx, snapshotFilesystemRequest)
+	if err != nil {
+		return nil, status.FromError(err, "snapshotting filesystem").Err()
 	}
 	return snapshot, nil
 }
