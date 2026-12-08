@@ -60,7 +60,6 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		return nil, err
 	}
 	return &runtime{
-		endpoints:           endpoints.NewPool(),
 		defaultRetryBackoff: defaultRetryBackoff,
 		slots:               make(chan struct{}, opts.MaxParallelJobs),
 		claimSignal:         make(chan struct{}, 1),
@@ -77,6 +76,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 // DrainTimeout to finish, and those still running are then released untouched
 // for another instance to claim.
 func (s *Service) start(ctx context.Context) (func(), error) {
+	s.endpoints = endpoints.NewPool(s.certsOpts)
 	if err := s.discover(ctx); err != nil {
 		return nil, err
 	}

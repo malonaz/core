@@ -304,7 +304,7 @@ func TestCarrier(t *testing.T) {
 	})
 	t.Run("the scheduler dispatcher discovers and delivers as its account", func(t *testing.T) {
 		// Its endpoints are dialed by go/scheduler/endpoints, and its calls made on the context its Start was given.
-		pool := endpoints.NewPool()
+		pool := endpoints.NewPool(nil)
 		t.Cleanup(pool.Close)
 		ctx := p.as(t, "worker")
 		endpoint := "unix:" + p.librarySocket

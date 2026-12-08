@@ -7,3 +7,5 @@ dependencies:
   - grpc_client:
       service: scheduler-service
       proto: //malonaz/scheduler/scheduler_service/v1
+  # The CA it trusts dialing its endpoints over TLS.
+  - certs: {}
