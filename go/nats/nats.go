@@ -3,10 +3,9 @@ package nats
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
+	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"time"
 
 	"buf.build/go/protovalidate"
@@ -14,6 +13,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/pbutil"
 )
 
@@ -23,17 +23,14 @@ type Opts struct {
 	User     string `long:"user" env:"USER" description:"NATS username"`
 	Password string `long:"password" env:"PASSWORD" description:"NATS password"`
 	Token    string `long:"token" env:"TOKEN" description:"NATS auth token"`
-	// TLS enables TLS for the NATS connection using system roots (plus CAFile if set).
+	// TLS enables TLS for the NATS connection, verifying the server as gRPC clients do.
 	TLS bool `long:"tls" env:"TLS" description:"Enable TLS for the NATS connection"`
 	// TLSHandshakeFirst performs the TLS handshake before waiting for the server's INFO line,
 	// required when connecting through a TLS-terminating load balancer such as an ACM NLB.
 	// Implies TLS.
-	TLSHandshakeFirst bool `long:"tls-handshake-first" env:"TLS_HANDSHAKE_FIRST" description:"Perform TLS handshake before server INFO"`
-	// CAFile is an optional path to a PEM-encoded CA certificate file appended to the system root
-	// pool when TLS is enabled.
-	CAFile         string        `long:"ca-file" env:"CA_FILE" description:"Path to a PEM-encoded CA certificate file for TLS"`
-	TotalWait      time.Duration `long:"total-wait" env:"TOTAL_WAIT" default:"10m"`
-	ReconnectDelay time.Duration `long:"reconnect-delay" env:"RECONNECT_DELAY" default:"1s"`
+	TLSHandshakeFirst bool          `long:"tls-handshake-first" env:"TLS_HANDSHAKE_FIRST" description:"Perform TLS handshake before server INFO"`
+	TotalWait         time.Duration `long:"total-wait" env:"TOTAL_WAIT" default:"10m"`
+	ReconnectDelay    time.Duration `long:"reconnect-delay" env:"RECONNECT_DELAY" default:"1s"`
 	// OutboxPaused stops outbox pollers publishing, so journals buffer events while a cluster is drained.
 	OutboxPaused bool `long:"outbox-paused" env:"OUTBOX_PAUSED"`
 	// StreamReplicas is the replica count of a stream whose options set none. 0 leaves the server's
@@ -53,28 +50,6 @@ func (o *Opts) url() string {
 	return fmt.Sprintf("%s://%s:%d", scheme, o.Host, o.Port)
 }
 
-func (o *Opts) tlsConfig() (*tls.Config, error) {
-	config := &tls.Config{
-		MinVersion: tls.VersionTLS12,
-	}
-	if o.CAFile == "" {
-		return config, nil
-	}
-	caBytes, err := os.ReadFile(o.CAFile)
-	if err != nil {
-		return nil, fmt.Errorf("reading CA file %q: %w", o.CAFile, err)
-	}
-	certificatePool, err := x509.SystemCertPool()
-	if err != nil || certificatePool == nil {
-		certificatePool = x509.NewCertPool()
-	}
-	if !certificatePool.AppendCertsFromPEM(caBytes) {
-		return nil, fmt.Errorf("parsing CA file %q: no valid PEM certificates found", o.CAFile)
-	}
-	config.RootCAs = certificatePool
-	return config, nil
-}
-
 // Publisher publishes a message on a subject: a [Client] publishes it now, an outbox journal
 // once the transaction writing it commits.
 type Publisher interface {
@@ -85,14 +60,36 @@ type Client struct {
 	*nats.Conn
 	log       *slog.Logger
 	opts      *Opts
+	tlsConfig *tls.Config
 	JetStream jetstream.JetStream
 }
 
-func NewClient(opts *Opts) (*Client, error) {
-	return &Client{
+// NewClient verifies TLS servers against certsOpts' CA file and the system roots, or the system
+// roots only if certsOpts is nil.
+func NewClient(opts *Opts, certsOpts *certs.Opts) (*Client, error) {
+	if opts.Token != "" && (opts.User != "" || opts.Password != "") {
+		return nil, errors.New("configuring nats auth: token and user/password cannot both be set")
+	}
+	if opts.Password != "" && opts.User == "" {
+		return nil, errors.New("configuring nats auth: password set without user")
+	}
+	client := &Client{
 		log:  slog.Default(),
 		opts: opts,
-	}, nil
+	}
+	if !opts.useTLS() {
+		return client, nil
+	}
+	client.tlsConfig = &tls.Config{}
+	if certsOpts != nil {
+		tlsConfig, err := certsOpts.ClientTLSConfig()
+		if err != nil {
+			return nil, fmt.Errorf("loading client TLS config: %w", err)
+		}
+		client.tlsConfig = tlsConfig
+	}
+	client.tlsConfig.MinVersion = tls.VersionTLS12
+	return client, nil
 }
 
 func (c *Client) WithLogger(logger *slog.Logger) *Client {
@@ -123,21 +120,14 @@ func (c *Client) Start(ctx context.Context) error {
 		}),
 	}
 
-	if c.opts.Token != "" && (c.opts.User != "" || c.opts.Password != "") {
-		return fmt.Errorf("configuring nats auth: token and user/password cannot both be set")
-	}
-	if c.opts.User != "" || c.opts.Password != "" {
+	if c.opts.User != "" {
 		options = append(options, nats.UserInfo(c.opts.User, c.opts.Password))
 	}
 	if c.opts.Token != "" {
 		options = append(options, nats.Token(c.opts.Token))
 	}
-	if c.opts.useTLS() {
-		tlsConfig, err := c.opts.tlsConfig()
-		if err != nil {
-			return fmt.Errorf("configuring nats tls: %w", err)
-		}
-		options = append(options, nats.Secure(tlsConfig))
+	if c.tlsConfig != nil {
+		options = append(options, nats.Secure(c.tlsConfig))
 		if c.opts.TLSHandshakeFirst {
 			options = append(options, nats.TLSHandshakeFirst())
 		}

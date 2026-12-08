@@ -33,7 +33,7 @@ func newNatsClient(t *testing.T) *corenats.Client {
 		Port:           server.Addr().(*net.TCPAddr).Port,
 		TotalWait:      5 * time.Second,
 		ReconnectDelay: time.Second,
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.NoError(t, client.Start(context.Background()))
 	t.Cleanup(client.Close)

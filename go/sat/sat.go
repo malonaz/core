@@ -124,7 +124,7 @@ func (s *SAT) GetNatsClient(ctx context.Context) (*nats.Client, error) {
 			TotalWait:      30 * time.Second,
 			ReconnectDelay: time.Second,
 		}
-		s.natsClient, err = nats.NewClient(natsOpts)
+		s.natsClient, err = nats.NewClient(natsOpts, nil)
 		if err != nil {
 			err = fmt.Errorf("creating nats client: %w", err)
 			return

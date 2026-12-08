@@ -403,7 +403,7 @@ func (g *generator) nats() {
 	}
 	fmt_ := g.Import("fmt")
 	g.P()
-	g.P("natsClient, err := ", g.Qual(core+"/nats", "NewClient"), "(opts.Nats)")
+	g.P("natsClient, err := ", g.Qual(core+"/nats", "NewClient"), "(opts.Nats, opts.Certs)")
 	g.P("if err != nil {")
 	g.P("return ", fmt_, `.Errorf("instantiating nats client: %w", err)`)
 	g.P("}")

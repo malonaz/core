@@ -28,7 +28,7 @@ func newNatsClient(t *testing.T, opts nats.Opts) *nats.Client {
 	opts.Port = server.Addr().(*net.TCPAddr).Port
 	opts.TotalWait = 5 * time.Second
 	opts.ReconnectDelay = time.Second
-	client, err := nats.NewClient(&opts)
+	client, err := nats.NewClient(&opts, nil)
 	require.NoError(t, err)
 	require.NoError(t, client.Start(context.Background()))
 	t.Cleanup(client.Close)

@@ -19,6 +19,8 @@ import (
 	natsserver "github.com/nats-io/nats-server/v2/server"
 	natstestserver "github.com/nats-io/nats-server/v2/test"
 	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/certs"
 )
 
 func startTestServer(t *testing.T, configure func(*natsserver.Options)) (string, int) {
@@ -97,7 +99,7 @@ func TestClientAuthUserPassword(t *testing.T) {
 			Password:       "super-secret",
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -112,7 +114,7 @@ func TestClientAuthUserPassword(t *testing.T) {
 			Password:       "wrong-password",
 			TotalWait:      200 * time.Millisecond,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -127,7 +129,7 @@ func TestClientAuthUserPassword(t *testing.T) {
 			Port:           port,
 			TotalWait:      200 * time.Millisecond,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -149,7 +151,7 @@ func TestClientAuthToken(t *testing.T) {
 			Token:          "secret-token",
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -163,7 +165,7 @@ func TestClientAuthToken(t *testing.T) {
 			Token:          "wrong-token",
 			TotalWait:      200 * time.Millisecond,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -178,7 +180,7 @@ func TestClientAuthToken(t *testing.T) {
 			Port:           port,
 			TotalWait:      200 * time.Millisecond,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, nil)
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -196,10 +198,19 @@ func TestClientAuthToken(t *testing.T) {
 			Token:          "secret-token",
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
-		require.NoError(t, err)
-		err = client.Start(context.Background())
+		}, nil)
 		require.ErrorContains(t, err, "cannot both be set")
+		require.Nil(t, client)
+	})
+
+	t.Run("password without user rejected", func(t *testing.T) {
+		client, err := NewClient(&Opts{
+			Host:     host,
+			Port:     port,
+			Password: "super-secret",
+		}, nil)
+		require.ErrorContains(t, err, "password set without user")
+		require.Nil(t, client)
 	})
 }
 
@@ -217,10 +228,9 @@ func TestClientTLS(t *testing.T) {
 			Host:           host,
 			Port:           port,
 			TLS:            true,
-			CAFile:         caFile,
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, &certs.Opts{CAFile: caFile})
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -232,10 +242,9 @@ func TestClientTLS(t *testing.T) {
 			Host:           host,
 			Port:           port,
 			TLS:            true,
-			CAFile:         untrustedCAFile,
 			TotalWait:      200 * time.Millisecond,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
+		}, &certs.Opts{CAFile: untrustedCAFile})
 		require.NoError(t, err)
 		require.NoError(t, client.Start(context.Background()))
 		t.Cleanup(client.Close)
@@ -249,13 +258,11 @@ func TestClientTLS(t *testing.T) {
 			Host:           host,
 			Port:           port,
 			TLS:            true,
-			CAFile:         filepath.Join(t.TempDir(), "does-not-exist.crt"),
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
-		require.NoError(t, err)
-		err = client.Start(context.Background())
+		}, &certs.Opts{CAFile: filepath.Join(t.TempDir(), "does-not-exist.crt")})
 		require.ErrorContains(t, err, "reading CA file")
+		require.Nil(t, client)
 	})
 
 	t.Run("invalid PEM CA file fails", func(t *testing.T) {
@@ -265,13 +272,11 @@ func TestClientTLS(t *testing.T) {
 			Host:           host,
 			Port:           port,
 			TLS:            true,
-			CAFile:         badCAFile,
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
-		})
-		require.NoError(t, err)
-		err = client.Start(context.Background())
-		require.ErrorContains(t, err, "no valid PEM certificates found")
+		}, &certs.Opts{CAFile: badCAFile})
+		require.ErrorContains(t, err, "no CA certificates in CA file")
+		require.Nil(t, client)
 	})
 }
 
@@ -292,10 +297,9 @@ func TestClientTLSHandshakeFirstWithAuth(t *testing.T) {
 		User:              "onikisu",
 		Password:          "super-secret",
 		TLSHandshakeFirst: true,
-		CAFile:            caFile,
 		TotalWait:         2 * time.Second,
 		ReconnectDelay:    100 * time.Millisecond,
-	})
+	}, &certs.Opts{CAFile: caFile})
 	require.NoError(t, err)
 	require.NoError(t, client.Start(context.Background()))
 	t.Cleanup(client.Close)

@@ -9,6 +9,7 @@ go_library(
     ],
     visibility = ["//..."],
     deps = [
+        "//go/certs",
         "//go/pbutil",
         "//go/routine",
         "//malonaz/nats/v1",
@@ -30,6 +31,7 @@ go_test(
     ],
     deps = [
         ":nats",
+        "//go/certs",
         "//malonaz/nats/v1",
         "//third_party/go:github.com__cenkalti__backoff__v4",
         "//third_party/go:github.com__nats-io__nats.go",
