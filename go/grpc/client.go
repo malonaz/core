@@ -2,7 +2,6 @@ package grpc
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"time"
@@ -13,7 +12,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/balancer/roundrobin"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/keepalive"
@@ -62,18 +60,11 @@ func getClientTransportCredentialsOptions(opts *ClientOpts, certsOpts *certs.Opt
 		return grpc.WithTransportCredentials(insecure.NewCredentials()), nil
 	}
 
-	var tlsConfig *tls.Config
-	if certsOpts == nil {
-		// Verified against the system roots.
-		tlsConfig = &tls.Config{}
-	} else {
-		var err error
-		tlsConfig, err = certsOpts.ClientTLSConfig()
-		if err != nil {
-			return nil, fmt.Errorf("loading client TLS config: %w", err)
-		}
+	transportCredentials, err := NewClientTransportCredentials(certsOpts)
+	if err != nil {
+		return nil, err
 	}
-	return grpc.WithTransportCredentials(credentials.NewTLS(tlsConfig)), nil
+	return grpc.WithTransportCredentials(transportCredentials), nil
 }
 
 // NewConnection creates and returns a new gRPC client.

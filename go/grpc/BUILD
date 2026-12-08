@@ -5,6 +5,7 @@ go_library(
         "codec.go",
         "codes.go",
         "cookie.go",
+        "credentials.go",
         "form_urlencoded_marshaler.go",
         "gateway.go",
         "headers.go",
@@ -59,10 +60,12 @@ go_test(
     srcs = [
         "client_test.go",
         "cookie_test.go",
+        "credentials_test.go",
         "gateway_test.go",
     ],
     deps = [
         ":grpc",
+        "//go/certs",
         "//go/prometheus",
         "//malonaz/grpc/v1",
         "//third_party/go:github.com__grpc-ecosystem__grpc-gateway__v2__runtime",
