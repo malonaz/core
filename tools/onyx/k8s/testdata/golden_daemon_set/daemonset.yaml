@@ -67,6 +67,7 @@ spec:
               readOnly: true
       enableServiceLinks: false
       securityContext:
+        fsGroup: 10001
         runAsNonRoot: true
         runAsUser: 10001
         seccompProfile:
@@ -77,5 +78,6 @@ spec:
           name: tmp
         - name: cluster-tls
           secret:
+            defaultMode: 288
             optional: true
             secretName: cluster-tls

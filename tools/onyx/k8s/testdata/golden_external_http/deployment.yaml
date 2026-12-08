@@ -47,9 +47,6 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
-            - mountPath: /etc/certs
-              name: cluster-tls
-              readOnly: true
             - mountPath: /run/web
               name: run-web
       enableServiceLinks: false
@@ -62,9 +59,5 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
-        - name: cluster-tls
-          secret:
-            optional: true
-            secretName: cluster-tls
         - emptyDir: {}
           name: run-web

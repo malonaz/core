@@ -153,18 +153,21 @@ environment specific:
   metrics and exposed listener ports. An overlay narrows `from` (the
   namespace and ingress controller for listeners, monitoring for metrics),
   adds a namespace default deny and restricts egress (DNS, databases, AWS).
-- TLS between pods is `go/certs`: every pod mounts the namespace's
-  `external-secrets`-synced `cluster-tls` Secret (`tls.crt`, `tls.key`,
-  `ca.crt`) read-only at `/etc/certs` with `optional: true` (so pods still
-  start in environments without the Secret while TLS is disabled). Each
-  onyx binary sets `CERTS_CA_FILE=/etc/certs/ca.crt`,
+- TLS between pods is `go/certs`: each onyx binary's pod mounts the
+  namespace's `external-secrets`-synced `cluster-tls` Secret (`tls.crt`,
+  `tls.key`, `ca.crt`) read-only at `/etc/certs` with `optional: true` (so
+  pods still start in environments without the Secret while TLS is
+  disabled), mode `0440` with `fsGroup: 10001` so only the appuser reads the
+  key, and sets `CERTS_CA_FILE=/etc/certs/ca.crt`,
   `CERTS_SERVER_CERT_FILE=/etc/certs/tls.crt`, and
-  `CERTS_SERVER_KEY_FILE=/etc/certs/tls.key`. The shared namespace wildcard
-  cert covers `localhost`, `*.{namespace}.svc`, and
-  `*.{namespace}.svc.cluster.local`, and `go/certs` live-reloads rotated
-  files without restarting the pod. Clients verify the server against the
-  system roots and `CA_FILE`; caller identity is the authentication
-  interceptor's (the server token), not mTLS.
+  `CERTS_SERVER_KEY_FILE=/etc/certs/tls.key`. These `env` values override any
+  `CERTS_*` set through `envFrom` (the binary's Secret). External binaries get
+  neither the mount nor the env vars. The shared namespace wildcard cert
+  covers `localhost`, `*.{namespace}.svc`, and
+  `*.{namespace}.svc.cluster.local`; once #343 lands, `go/certs` live-reloads
+  rotated files without restarting the pod. Clients verify the server
+  against the system roots and `CA_FILE`; caller identity is the
+  authentication interceptor's (the server token), not mTLS.
 - The Service has a port per non-internal listener, named by its flag
   namespace (`{server}-grpc`, `{server}-grpc-gateway`, ...); a grpc server's
   own port sets `appProtocol: grpc`.

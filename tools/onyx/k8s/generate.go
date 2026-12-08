@@ -41,8 +41,7 @@ const (
 	// Kubernetes' default startup budget for the binary to become live.
 	defaultStartupSeconds = 300
 	probePeriodSeconds    = 5
-	// The namespace TLS Secret synced by External Secrets Operator (tls.crt, tls.key, ca.crt),
-	// mounted read-only on every pod.
+	// The namespace TLS Secret synced by External Secrets Operator (tls.crt, tls.key, ca.crt).
 	tlsSecretName = "cluster-tls"
 	tlsMountPath  = "/etc/certs"
 )
@@ -211,21 +210,32 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 		}
 	}
 
-	// The root filesystem is read-only: /tmp holds sockets and temp files, /etc/certs holds the
-	// optional namespace TLS Secret (tls.crt, tls.key, ca.crt), and each writable dir gets an
-	// emptyDir of its own.
+	// The root filesystem is read-only: /tmp holds sockets and temp files, and each writable dir gets
+	// an emptyDir of its own.
 	emptyDir := corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}
-	tlsSecret := corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: tlsSecretName, Optional: ptr.To(true)}}
-	volumes := []corev1.Volume{
-		{Name: "tmp", VolumeSource: emptyDir},
-		{Name: tlsSecretName, VolumeSource: tlsSecret},
+	volumes := []corev1.Volume{{Name: "tmp", VolumeSource: emptyDir}}
+	volumeMounts := []corev1.VolumeMount{{Name: "tmp", MountPath: "/tmp"}}
+	securityContext := &corev1.PodSecurityContext{
+		RunAsNonRoot:   ptr.To(true),
+		RunAsUser:      ptr.To[int64](runAsUser),
+		SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
 	}
-	volumeMounts := []corev1.VolumeMount{
-		{Name: "tmp", MountPath: "/tmp"},
-		{Name: tlsSecretName, MountPath: tlsMountPath, ReadOnly: true},
+	// Onyx binaries read the optional namespace TLS Secret through go/certs; external ones never get it.
+	var env []corev1.EnvVar
+	if onyxBinary {
+		// Files are root-owned: fsGroup gives the appuser group read, and 0440 keeps others out.
+		tlsSecret := &corev1.SecretVolumeSource{SecretName: tlsSecretName, DefaultMode: ptr.To[int32](0o440), Optional: ptr.To(true)}
+		volumes = append(volumes, corev1.Volume{Name: tlsSecretName, VolumeSource: corev1.VolumeSource{Secret: tlsSecret}})
+		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: tlsSecretName, MountPath: tlsMountPath, ReadOnly: true})
+		securityContext.FSGroup = ptr.To[int64](runAsUser)
+		env = []corev1.EnvVar{
+			{Name: "CERTS_CA_FILE", Value: tlsMountPath + "/ca.crt"},
+			{Name: "CERTS_SERVER_CERT_FILE", Value: tlsMountPath + "/tls.crt"},
+			{Name: "CERTS_SERVER_KEY_FILE", Value: tlsMountPath + "/tls.key"},
+		}
 	}
 	for _, dir := range b.writableDirs {
-		if dir == "/tmp" || dir == tlsMountPath {
+		if dir == "/tmp" || (onyxBinary && dir == tlsMountPath) {
 			return nil, fmt.Errorf("writable dir %s: always mounted", dir)
 		}
 		volumeName := strings.ReplaceAll(strings.Trim(strings.ReplaceAll(dir, ".", "-"), "/"), "/", "-")
@@ -236,11 +246,6 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volumeName, MountPath: dir})
 	}
 
-	securityContext := &corev1.PodSecurityContext{
-		RunAsNonRoot:   ptr.To(true),
-		RunAsUser:      ptr.To[int64](runAsUser),
-		SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
-	}
 	// A listener in the ephemeral range can lose its port to an outbound connection made before it
 	// binds; reserving it keeps the kernel from handing it out.
 	if reserved := reservedPorts(b.listeners); reserved != "" {
@@ -256,15 +261,6 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 	secretEnv := &corev1.SecretEnvSource{LocalObjectReference: corev1.LocalObjectReference{Name: name}}
 	if b.secrets == nil {
 		secretEnv.Optional = ptr.To(true)
-	}
-	// Onyx binaries read the mounted namespace TLS cert and CA bundle through go/certs.
-	var env []corev1.EnvVar
-	if onyxBinary {
-		env = []corev1.EnvVar{
-			{Name: "CERTS_CA_FILE", Value: tlsMountPath + "/ca.crt"},
-			{Name: "CERTS_SERVER_CERT_FILE", Value: tlsMountPath + "/tls.crt"},
-			{Name: "CERTS_SERVER_KEY_FILE", Value: tlsMountPath + "/tls.key"},
-		}
 	}
 	var terminationGracePeriodSeconds *int64
 	if b.shutdownSeconds != 0 {
