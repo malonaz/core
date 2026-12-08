@@ -110,7 +110,10 @@ func (g *generator) generate() {
 		g.P("}")
 	}
 	g.P()
-	g.P("prometheusServer := ", g.Qual(core+"/prometheus", "NewServer"), "(opts.Prometheus)")
+	g.P("prometheusServer, err := ", g.Qual(core+"/prometheus", "NewServer"), "(opts.Prometheus, opts.Certs)")
+	g.P("if err != nil {")
+	g.P("return ", fmt_, `.Errorf("instantiating prometheus server: %w", err)`)
+	g.P("}")
 	g.P("go prometheusServer.Start(ctx)")
 	g.P("defer prometheusServer.Stop(ctx)")
 	g.P()

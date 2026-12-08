@@ -100,7 +100,10 @@ func run(ctx context.Context) error {
 	}
 	sentry.Init(opts.Sentry, "example.com/repo/")
 
-	prometheusServer := prometheus.NewServer(opts.Prometheus)
+	prometheusServer, err := prometheus.NewServer(opts.Prometheus, opts.Certs)
+	if err != nil {
+		return fmt.Errorf("instantiating prometheus server: %w", err)
+	}
 	go prometheusServer.Start(ctx)
 	defer prometheusServer.Stop(ctx)
 

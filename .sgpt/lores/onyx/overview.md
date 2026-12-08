@@ -138,7 +138,10 @@ environment specific:
   binary's defaults.
   Probes hit the `health` container port (`:4040/liveness`, `/readiness`);
   Prometheus (`:13434`) is announced by `prometheus.io/*` annotations and a
-  `metrics` port.
+  `metrics` port. It serves plain HTTP unless `PROMETHEUS_TLS=true`, then HTTPS with the
+  `CERTS_*` key pair (a binary fails to start without it): opt-in, as every scraper must switch
+  scheme with the pods, so an environment sets it beside a `prometheus.io/scheme: https` pod
+  annotation its scraper reads.
 - The pod is hardened: it runs as the images' `appuser` (uid 10001,
   `runAsNonRoot`), with `RuntimeDefault` seccomp, no privilege escalation, all
   capabilities dropped, a read-only root filesystem with an `emptyDir` on
