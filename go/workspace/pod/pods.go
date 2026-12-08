@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -65,12 +66,39 @@ func (p *Pods) GetOrCreate(ctx context.Context, pod *corev1.Pod) (*corev1.Pod, e
 	return existing, nil
 }
 
-// Delete deletes a pod; one already gone is not an error.
+// Delete deletes a pod, released first: its deleter snapshots it as it sees fit. One already gone
+// is not an error.
 func (p *Pods) Delete(ctx context.Context, name string) error {
+	if err := p.Release(ctx, name); err != nil {
+		return err
+	}
 	if err := p.pods.Delete(ctx, name, metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("deleting pod %s: %w", name, err)
 	}
 	return nil
+}
+
+// Release removes a pod's snapshot finalizer, letting it go once deleted. One already gone is not
+// an error.
+func (p *Pods) Release(ctx context.Context, name string) error {
+	patch := map[string]any{
+		"metadata": map[string]any{
+			"$deleteFromPrimitiveList/finalizers": []string{FinalizerSnapshot},
+		},
+	}
+	patchBytes, err := json.Marshal(patch)
+	if err != nil {
+		return fmt.Errorf("marshaling patch: %w", err)
+	}
+	if _, err := p.pods.Patch(ctx, name, types.StrategicMergePatchType, patchBytes, metav1.PatchOptions{}); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("releasing pod %s: %w", name, err)
+	}
+	return nil
+}
+
+// IsHeld reports whether a pod still holds the snapshot finalizer.
+func IsHeld(pod *corev1.Pod) bool {
+	return slices.Contains(pod.Finalizers, FinalizerSnapshot)
 }
 
 // WaitRunning waits until a pod is ready to serve, within ctx's deadline.

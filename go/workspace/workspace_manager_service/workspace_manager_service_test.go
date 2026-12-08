@@ -193,18 +193,22 @@ func (f *fakeFilesystems) CreateSnapshot(ctx context.Context, request *filesyste
 }
 
 // fakeScheduler records the jobs operations start, and returns the job of a request id in
-// requestIDToJob as the one it already has.
+// requestIDToJob as the one it already has. createErr fails every create.
 type fakeScheduler struct {
 	schedulerservicepb.SchedulerServiceClient
 	mutex          sync.Mutex
 	created        []*schedulerservicepb.CreateJobRequest
 	requestIDToJob map[string]*schedulerpb.Job
+	createErr      error
 }
 
 func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservicepb.CreateJobRequest, _ ...grpc.CallOption) (*schedulerpb.Job, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.created = append(f.created, request)
+	if f.createErr != nil {
+		return nil, f.createErr
+	}
 	if job, ok := f.requestIDToJob[request.GetRequestId()]; ok {
 		return job, nil
 	}
@@ -887,6 +891,139 @@ func TestReconcileWorkspaces(t *testing.T) {
 		stuckStarting.GetName(): {stopStarting, stopStarting},
 		stuckStopping.GetName(): {stopStopping, stopStopping},
 	}, environment.workspaceToJobs(t))
+}
+
+func TestReconcileDeletedPods(t *testing.T) {
+	t.Run("snapshots a RUNNING workspace before releasing its pod", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		now := time.Now()
+		pending := environment.deletedPod(t, "pending", pb.Workspace_STATE_RUNNING, now.Add(-time.Minute))
+		succeeded := environment.deletedPod(t, "succeeded", pb.Workspace_STATE_RUNNING, now.Add(-time.Minute))
+		failed := environment.deletedPod(t, "failed", pb.Workspace_STATE_RUNNING, now.Add(-time.Minute))
+		// Its snapshot still running past stuckTimeout: its node is likely lost.
+		stuck := environment.deletedPod(t, "stuck", pb.Workspace_STATE_RUNNING, now.Add(-11*time.Minute))
+		// The stop snapshots and releases it.
+		stopping := environment.deletedPod(t, "stopping", pb.Workspace_STATE_STOPPING, now.Add(-time.Minute))
+		stuckStopping := environment.deletedPod(t, "stuck-stopping", pb.Workspace_STATE_STOPPING, now.Add(-11*time.Minute))
+		orphan := environment.deletedPod(t, "orphan", pb.Workspace_STATE_RUNNING, now.Add(-time.Minute))
+		deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: orphan.Annotations[pod.AnnotationWorkspace]}
+		_, err := environment.service.WorkspaceManagerServiceServer.DeleteWorkspace(context.Background(), deleteWorkspaceRequest)
+		require.NoError(t, err)
+		// Succeeded covers a lost node too: its snapshot is recorded empty, without the agent.
+		environment.scheduler.requestIDToJob = map[string]*schedulerpb.Job{
+			deletedSnapshotRequest(succeeded).GetRequestId(): {Name: environment.user + "/jobs/succeeded", State: schedulerpb.JobState_JOB_STATE_SUCCEEDED},
+			deletedSnapshotRequest(failed).GetRequestId(): {
+				Name:  environment.user + "/jobs/failed",
+				State: schedulerpb.JobState_JOB_STATE_FAILED,
+				Error: status.Errorf(codes.Unavailable, "no running agent").Proto(),
+			},
+		}
+
+		require.NoError(t, environment.service.reconcile(context.Background()))
+		require.NoError(t, environment.service.reconcile(context.Background()))
+
+		// Each pass reads the same operation: its request id derives from the pod.
+		requireProtosEqual(t, map[string][]proto.Message{
+			pending.Annotations[pod.AnnotationWorkspace]:   {deletedSnapshotRequest(pending), deletedSnapshotRequest(pending)},
+			succeeded.Annotations[pod.AnnotationWorkspace]: {deletedSnapshotRequest(succeeded)},
+			failed.Annotations[pod.AnnotationWorkspace]:    {deletedSnapshotRequest(failed)},
+			stuck.Annotations[pod.AnnotationWorkspace]:     {deletedSnapshotRequest(stuck)},
+		}, environment.workspaceToJobs(t))
+		require.Equal(t, map[string]bool{
+			pending.Name:       true,
+			succeeded.Name:     false,
+			failed.Name:        false,
+			stuck.Name:         false,
+			stopping.Name:      true,
+			stuckStopping.Name: false,
+			orphan.Name:        false,
+		}, environment.podNameToHeld(t))
+	})
+
+	t.Run("a snapshot failing to start holds the pod until stuck", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		now := time.Now()
+		held := environment.deletedPod(t, "held", pb.Workspace_STATE_RUNNING, now.Add(-time.Minute))
+		stuck := environment.deletedPod(t, "stuck", pb.Workspace_STATE_RUNNING, now.Add(-11*time.Minute))
+		environment.scheduler.createErr = status.Errorf(codes.Unavailable, "scheduler down").Err()
+
+		require.NoError(t, environment.service.reconcile(context.Background()))
+
+		requireProtosEqual(t, map[string][]proto.Message{
+			held.Annotations[pod.AnnotationWorkspace]:  {deletedSnapshotRequest(held)},
+			stuck.Annotations[pod.AnnotationWorkspace]: {deletedSnapshotRequest(stuck)},
+		}, environment.workspaceToJobs(t))
+		require.Equal(t, map[string]bool{held.Name: true, stuck.Name: false}, environment.podNameToHeld(t))
+	})
+
+	t.Run("a pod already released is left alone", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		released := environment.deletedPod(t, "released", pb.Workspace_STATE_RUNNING, time.Now().Add(-time.Minute))
+		require.NoError(t, environment.service.pods.Release(context.Background(), released.Name))
+
+		require.NoError(t, environment.service.reconcile(context.Background()))
+
+		require.Empty(t, environment.workspaceToJobs(t))
+		require.Equal(t, map[string]bool{released.Name: false}, environment.podNameToHeld(t))
+	})
+}
+
+func TestRunStartWorkspaceWaitsOutDeletedPod(t *testing.T) {
+	environment := newTestEnvironment(t)
+	held := environment.deletedPod(t, "w1", pb.Workspace_STATE_RUNNING, time.Now())
+	name := held.Annotations[pod.AnnotationWorkspace]
+	running, err := environment.getWorkspace(t, name)
+	require.NoError(t, err)
+
+	// Still RUNNING while it waits: the snapshot releasing the pod reaches its node.
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{Name: name}
+	_, err = environment.service.RunStartWorkspace(ctx, startWorkspaceRequest)
+	grpcrequire.Error(t, codes.DeadlineExceeded, err)
+	waited, err := environment.getWorkspace(t, name)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, running, waited)
+
+	require.NoError(t, environment.service.pods.Delete(context.Background(), held.Name))
+	restarted := environment.startWorkspace(t, name)
+	require.Equal(t, pb.Workspace_STATE_RUNNING, restarted.GetState())
+}
+
+// deletedPod creates a workspace in state whose pod someone else deleted at deleteTime.
+func (e *testEnvironment) deletedPod(t *testing.T, id string, state pb.Workspace_State, deleteTime time.Time) *corev1.Pod {
+	t.Helper()
+	workspacePod := e.reapablePod(t, id, deleteTime, deleteTime)
+	if state != pb.Workspace_STATE_RUNNING {
+		_, err := e.service.updateWorkspace(context.Background(), workspacePod.Annotations[pod.AnnotationWorkspace], nil, &pb.Workspace{State: state}, "state")
+		require.NoError(t, err)
+	}
+	require.True(t, pod.IsHeld(workspacePod))
+	workspacePod.DeletionTimestamp = &metav1.Time{Time: deleteTime}
+	workspacePod, err := e.clientset.CoreV1().Pods(testNamespace).Update(context.Background(), workspacePod, metav1.UpdateOptions{})
+	require.NoError(t, err)
+	return workspacePod
+}
+
+// podNameToHeld reports whether each pod still holds the snapshot finalizer.
+func (e *testEnvironment) podNameToHeld(t *testing.T) map[string]bool {
+	t.Helper()
+	podList, err := e.clientset.CoreV1().Pods(testNamespace).List(context.Background(), metav1.ListOptions{})
+	require.NoError(t, err)
+	podNameToHeld := map[string]bool{}
+	for _, listed := range podList.Items {
+		podNameToHeld[listed.Name] = pod.IsHeld(&listed)
+	}
+	return podNameToHeld
+}
+
+// deletedSnapshotRequest is the snapshot the reconciler starts for a pod someone else deleted.
+func deletedSnapshotRequest(workspacePod *corev1.Pod) *workspacemanagerservicepb.SnapshotWorkspaceRequest {
+	name := workspacePod.Annotations[pod.AnnotationWorkspace]
+	return &workspacemanagerservicepb.SnapshotWorkspaceRequest{
+		Name:      name,
+		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/deleted").String(),
+	}
 }
 
 // workspaceToJobs returns the operations started on the environment's workspaces, by workspace: a
