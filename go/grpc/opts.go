@@ -25,6 +25,8 @@ type ClientOpts struct {
 	Port       int    `long:"port" env:"PORT" description:"Port to connect to." default:"9090"`
 	DisableTLS bool   `long:"disable-tls" env:"DISABLE_TLS" description:"Set to true in order to disable TLS for this connection."`
 	SocketPath string `long:"socket-path" env:"SOCKET_PATH" description:"Unix socket path to use instead of TCP port"`
+	// TLSServerName verifies the server certificate against this name instead of Host.
+	TLSServerName string `long:"tls-server-name" env:"TLS_SERVER_NAME" description:"Verify the server certificate against this name instead of Host."`
 }
 
 // GatewayOpts holds a gRPC gateway server opts.

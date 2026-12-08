@@ -185,7 +185,7 @@ func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 	if s.opts.Backend.DisableTLS {
 		opts = append(opts, grpc.WithInsecure())
 	} else {
-		transportCredentials, err := commongrpc.NewClientTransportCredentials(s.certsOpts)
+		transportCredentials, err := commongrpc.NewClientTransportCredentials(s.certsOpts, "")
 		if err != nil {
 			return nil, err
 		}

@@ -107,7 +107,7 @@ func TestClientTransportCredentials(t *testing.T) {
 	otherServiceAddress := startTLSHealthServer(t, authority1, newServerTemplate([]string{"some-other-service.evil"}, nil))
 	server2Address := startTLSHealthServer(t, authority2, newServerTemplate(nil, loopback))
 
-	transportCredentials, err := NewClientTransportCredentials(&certs.Opts{CAFile: caFile})
+	transportCredentials, err := NewClientTransportCredentials(&certs.Opts{CAFile: caFile}, "")
 	require.NoError(t, err)
 
 	require.NoError(t, checkHealth(t, server1Address, transportCredentials))
