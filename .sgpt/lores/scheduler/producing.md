@@ -115,6 +115,7 @@ whole through `UpdateQueue` with the mask `policy_override`.
 | `WithExpireTime(t)` | `expire_time` | must have started by then, else `DEADLINE_EXCEEDED` |
 | `WithPriority(p)` | `priority` | higher runs first among due jobs |
 | `WithLabels(m)` | `labels` | free-form, filterable |
+| `WithBlockingJobs(names...)` | `blocking_jobs` | **Ordering, not success**: the job is `WAITING` until every named job is terminal, whichever the outcome (a failed or cancelled one releases it too: read the outcome in the payload's handler), then `PENDING`. Immutable; not combinable with `unique_key`; a missing job is `NOT_FOUND`. |
 
 `request_id` answers "did *this request* already happen"; `unique_key` answers
 "is *this work* already queued". A retrying webhook wants the former; a

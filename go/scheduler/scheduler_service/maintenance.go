@@ -57,14 +57,14 @@ func (s *Service) reapLapsedLeases(ctx context.Context) error {
 	return nil
 }
 
-// reapExpiredJobs fails PENDING jobs that were not started by their expiry.
+// reapExpiredJobs fails PENDING or WAITING jobs that were not started by their expiry.
 func (s *Service) reapExpiredJobs(ctx context.Context) error {
 	now := transition.Now()
 	expired, err := s.schedulerPostgresStore.TransitionJobs(ctx,
-		"state = $1 AND expire_time <= $2",
+		"state IN ($1, $2) AND expire_time <= $3",
 		"ORDER BY expire_time",
 		reapBatchSize,
-		[]any{int16(schedulerpb.JobState_JOB_STATE_PENDING), now},
+		[]any{int16(schedulerpb.JobState_JOB_STATE_PENDING), int16(schedulerpb.JobState_JOB_STATE_WAITING), now},
 		jobTransition(func(job *schedulerpb.Job, policy *policypb.QueuePolicy) error {
 			job.State = schedulerpb.JobState_JOB_STATE_FAILED
 			job.CompleteTime = timestamppb.New(now)

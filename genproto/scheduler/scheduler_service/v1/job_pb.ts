@@ -38,7 +38,7 @@ export type CreateJobRequest = Message<"malonaz.scheduler.scheduler_service.v1.C
   /**
    * The job to create. Only the producer-owned fields are read: `payload`,
    * `queue`, `labels`, `priority`, `unique_key`, `schedule_time`,
-   * `expire_time`.
+   * `expire_time`, `blocking_jobs`.
    *
    * @generated from field: malonaz.scheduler.v1.Job job = 2;
    */
@@ -88,7 +88,7 @@ export type CreateJobRequestValid = Message<"malonaz.scheduler.scheduler_service
   /**
    * The job to create. Only the producer-owned fields are read: `payload`,
    * `queue`, `labels`, `priority`, `unique_key`, `schedule_time`,
-   * `expire_time`.
+   * `expire_time`, `blocking_jobs`.
    *
    * @generated from field: malonaz.scheduler.v1.Job job = 2;
    */
@@ -176,7 +176,7 @@ export const GetJobRequestSchema: GenMessage<GetJobRequest, {validType: GetJobRe
 export type UpdateJobRequest = Message<"malonaz.scheduler.scheduler_service.v1.UpdateJobRequest"> & {
   /**
    * The job to update. `schedule_time` and `priority` may only be updated on
-   * a PENDING job.
+   * a PENDING or WAITING job.
    *
    * @generated from field: malonaz.scheduler.v1.Job job = 1;
    */
@@ -198,7 +198,7 @@ export type UpdateJobRequest = Message<"malonaz.scheduler.scheduler_service.v1.U
 export type UpdateJobRequestValid = Message<"malonaz.scheduler.scheduler_service.v1.UpdateJobRequest"> & {
   /**
    * The job to update. `schedule_time` and `priority` may only be updated on
-   * a PENDING job.
+   * a PENDING or WAITING job.
    *
    * @generated from field: malonaz.scheduler.v1.Job job = 1;
    */

@@ -141,7 +141,7 @@ type CreateJobRequest_builder struct {
 	Parent string
 	// The job to create. Only the producer-owned fields are read: `payload`,
 	// `queue`, `labels`, `priority`, `unique_key`, `schedule_time`,
-	// `expire_time`.
+	// `expire_time`, `blocking_jobs`.
 	Job *v1.Job
 	// The ID to use for the resource, which will become the final component of
 	// the resource name.
@@ -311,7 +311,7 @@ type UpdateJobRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The job to update. `schedule_time` and `priority` may only be updated on
-	// a PENDING job.
+	// a PENDING or WAITING job.
 	Job *v1.Job
 	// The list of fields to update.
 	UpdateMask *fieldmaskpb.FieldMask

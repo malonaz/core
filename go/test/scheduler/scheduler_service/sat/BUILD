@@ -1,6 +1,7 @@
 go_test(
     name = "sat",
     srcs = [
+        "blocking_jobs_test.go",
         "discover_test.go",
         "job_test.go",
         "longrunning_test.go",
@@ -28,6 +29,7 @@ go_test(
         "//go/binary",
         "//go/grpc",
         "//go/grpc/require",
+        "//go/grpc/status",
         "//go/logging",
         "//go/prometheus",
         "//go/sat",

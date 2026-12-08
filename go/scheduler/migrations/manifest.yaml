@@ -27,3 +27,5 @@ migrations:
     hash: d5c039b04054c5d9c7a649407920407a
   - path: job/008_namespace.sql
     hash: 74267b37ea416bbc0735ac410c88b9d7
+  - path: job/009_blocking_jobs.sql
+    hash: cf0107c94a07908f1a52e06ac1143b73

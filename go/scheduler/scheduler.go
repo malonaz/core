@@ -78,6 +78,15 @@ func WithLabels(labels map[string]string) CreateJobOption {
 	}
 }
 
+// WithBlockingJobs makes the job wait until every named job has reached a
+// terminal state, whichever (SUCCEEDED, FAILED or CANCELLED), before becoming
+// PENDING.
+func WithBlockingJobs(jobNames ...string) CreateJobOption {
+	return func(request *pb.CreateJobRequest) {
+		request.Job.BlockingJobs = append(request.Job.BlockingJobs, jobNames...)
+	}
+}
+
 // CreateJob delivers message to the method whose request type it is, as a job
 // under parent: the user or organization the work belongs to, "" for a system
 // job. The request carries a fresh request_id unless WithRequestID sets one,
