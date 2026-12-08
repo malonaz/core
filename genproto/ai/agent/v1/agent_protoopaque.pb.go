@@ -209,6 +209,7 @@ type Agent struct {
 	xxx_hidden_State          Agent_State            `protobuf:"varint,14,opt,name=state,proto3,enum=malonaz.ai.agent.v1.Agent_State"`
 	xxx_hidden_LatestTurn     *Turn                  `protobuf:"bytes,15,opt,name=latest_turn,json=latestTurn,proto3"`
 	xxx_hidden_QueuedMessages *[]*v1.Message         `protobuf:"bytes,16,rep,name=queued_messages,json=queuedMessages,proto3"`
+	xxx_hidden_LastViewTime   *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=last_view_time,json=lastViewTime,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -352,6 +353,13 @@ func (x *Agent) GetQueuedMessages() []*v1.Message {
 	return nil
 }
 
+func (x *Agent) GetLastViewTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_LastViewTime
+	}
+	return nil
+}
+
 func (x *Agent) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -416,6 +424,10 @@ func (x *Agent) SetQueuedMessages(v []*v1.Message) {
 	x.xxx_hidden_QueuedMessages = &v
 }
 
+func (x *Agent) SetLastViewTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_LastViewTime = v
+}
+
 func (x *Agent) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -451,6 +463,13 @@ func (x *Agent) HasLatestTurn() bool {
 	return x.xxx_hidden_LatestTurn != nil
 }
 
+func (x *Agent) HasLastViewTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_LastViewTime != nil
+}
+
 func (x *Agent) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -469,6 +488,10 @@ func (x *Agent) ClearSpec() {
 
 func (x *Agent) ClearLatestTurn() {
 	x.xxx_hidden_LatestTurn = nil
+}
+
+func (x *Agent) ClearLastViewTime() {
+	x.xxx_hidden_LastViewTime = nil
 }
 
 type Agent_builder struct {
@@ -520,6 +543,9 @@ type Agent_builder struct {
 	// The messages sent to the agent and not yet delivered, oldest first. A turn
 	// delivers them to its chat, at its start and between its tool rounds.
 	QueuedMessages []*v1.Message
+	// When the agent's owner last viewed it, stamped by ViewAgent without
+	// advancing `update_time`. Unset until the agent has been viewed.
+	LastViewTime *timestamppb.Timestamp
 }
 
 func (b0 Agent_builder) Build() *Agent {
@@ -542,6 +568,7 @@ func (b0 Agent_builder) Build() *Agent {
 	x.xxx_hidden_State = b.State
 	x.xxx_hidden_LatestTurn = b.LatestTurn
 	x.xxx_hidden_QueuedMessages = &b.QueuedMessages
+	x.xxx_hidden_LastViewTime = b.LastViewTime
 	return m0
 }
 
@@ -1151,7 +1178,7 @@ var File_malonaz_ai_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfd\r\n" +
+	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xca\x0e\n" +
 	"\x05Agent\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1180,7 +1207,8 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x05state\x18\x0e \x01(\x0e2 .malonaz.ai.agent.v1.Agent.StateB\v\xe0A\x03\xbaH\x05\x82\x01\x02\x10\x01R\x05state\x12G\n" +
 	"\vlatest_turn\x18\x0f \x01(\v2\x19.malonaz.ai.agent.v1.TurnB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\n" +
 	"latestTurn\x12J\n" +
-	"\x0fqueued_messages\x18\x10 \x03(\v2\x16.malonaz.ai.v1.MessageB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x0equeuedMessages\x1a9\n" +
+	"\x0fqueued_messages\x18\x10 \x03(\v2\x16.malonaz.ai.v1.MessageB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x0equeuedMessages\x12K\n" +
+	"\x0elast_view_time\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\flastViewTime\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -1273,21 +1301,22 @@ var file_malonaz_ai_agent_v1_agent_proto_depIdxs = []int32{
 	0,  // 6: malonaz.ai.agent.v1.Agent.state:type_name -> malonaz.ai.agent.v1.Agent.State
 	4,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
 	12, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
-	10, // 9: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
-	10, // 10: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
-	1,  // 11: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
-	13, // 12: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
-	5,  // 13: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
-	2,  // 14: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	8,  // 15: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	9,  // 16: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	14, // 17: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
-	10, // 18: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	10, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
+	10, // 10: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
+	10, // 11: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
+	1,  // 12: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
+	13, // 13: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
+	5,  // 14: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
+	2,  // 15: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	8,  // 16: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	9,  // 17: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	14, // 18: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
+	10, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_agent_proto_init() }

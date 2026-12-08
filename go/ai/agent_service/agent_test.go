@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/require"
@@ -346,4 +347,34 @@ func TestAgent_CreateAgentReplaysItsRequestIDWhateverThePayload(t *testing.T) {
 		require.Equal(t, agent.Name, replayedAgent.Name)
 		require.Equal(t, otherModel, replayedAgent.Spec.Model)
 	}
+}
+
+func TestAgent_ViewAgentStampsLastViewTimeWithoutAdvancingUpdateTime(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgent(t, service)
+	require.Nil(t, agent.LastViewTime)
+
+	viewRequest := &agentservicepb.ViewAgentRequest{Name: agent.Name}
+	viewed, err := service.ViewAgent(context.Background(), viewRequest)
+	require.NoError(t, err)
+	require.NotNil(t, viewed.LastViewTime)
+	require.Equal(t, agent.UpdateTime.AsTime(), viewed.UpdateTime.AsTime())
+	require.Equal(t, viewed.LastViewTime.AsTime(), getAgent(t, service, agent.Name).LastViewTime.AsTime())
+
+	// Viewing again advances last_view_time and still leaves update_time alone.
+	time.Sleep(time.Millisecond)
+	viewedAgain, err := service.ViewAgent(context.Background(), viewRequest)
+	require.NoError(t, err)
+	require.True(t, viewedAgain.LastViewTime.AsTime().After(viewed.LastViewTime.AsTime()))
+	require.Equal(t, agent.UpdateTime.AsTime(), viewedAgain.UpdateTime.AsTime())
+
+	// Deleted and missing agents return NotFound.
+	deleteAgentRequest := &agentservicepb.DeleteAgentRequest{Name: agent.Name}
+	_, err = service.DeleteAgent(ownerContext(t, agent.Name), deleteAgentRequest)
+	require.NoError(t, err)
+	_, err = service.ViewAgent(context.Background(), viewRequest)
+	require.True(t, status.HasCode(err, codes.NotFound), err)
+
+	_, err = service.ViewAgent(context.Background(), &agentservicepb.ViewAgentRequest{Name: newTestUser(t) + "/agents/missing"})
+	require.True(t, status.HasCode(err, codes.NotFound), err)
 }

@@ -434,3 +434,14 @@ message WakeAgentRequest {
     CreateAgentsToolArguments.SubAgent sub_agent = 3;
   }
 }
+
+// Request message for AgentService.ViewAgent.
+message ViewAgentRequest {
+  // The agent being viewed.
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
+  ];
+}

@@ -276,6 +276,18 @@ service AgentService {
     option (google.api.method_signature) = "name";
   }
 
+  // Record that the agent's owner viewed it, stamping `last_view_time` without
+  // advancing `update_time`.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ViewAgent(ViewAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/agents/*}:view"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
   // Stream an agent's live activity, optionally for its whole tree. There is
   // no replay: the agent's chat is its history, so clients open the stream,
   // then list the chat's messages, deduping by message name.
