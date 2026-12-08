@@ -73,24 +73,30 @@ func (f *fakeManager) WaitOperation(ctx context.Context, request *longrunningpb.
 	return &longrunningpb.Operation{Name: request.GetName(), Done: true}, nil
 }
 
-// fakeScheduler is the scheduler running the Exec: the job is at attempt, and progress fails FAILED_PRECONDITION
-// once cancelled.
+// fakeScheduler is the scheduler running the Exec: the job is at attempt and state, and progress fails
+// FAILED_PRECONDITION whenever state is not RUNNING.
 type fakeScheduler struct {
 	schedulerservicepb.SchedulerServiceClient
-	mutex     sync.Mutex
-	attempt   int32
-	cancelled bool
-	progress  []*workspacegatewayservicepb.ExecMetadata
+	mutex       sync.Mutex
+	attempt     int32
+	state       schedulerpb.JobState
+	getJobError error
+	progress    []*workspacegatewayservicepb.ExecMetadata
 }
 
 func (f *fakeScheduler) GetJob(ctx context.Context, request *schedulerservicepb.GetJobRequest, _ ...grpc.CallOption) (*schedulerpb.Job, error) {
-	return &schedulerpb.Job{Name: request.GetName(), AttemptCount: f.attempt}, nil
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	if f.getJobError != nil {
+		return nil, f.getJobError
+	}
+	return &schedulerpb.Job{Name: request.GetName(), AttemptCount: f.attempt, State: f.state}, nil
 }
 
 func (f *fakeScheduler) ReportJobProgress(ctx context.Context, request *schedulerservicepb.ReportJobProgressRequest, _ ...grpc.CallOption) (*schedulerpb.Job, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	if f.cancelled {
+	if f.state != schedulerpb.JobState_JOB_STATE_RUNNING {
 		return nil, grpcstatus.Error(codes.FailedPrecondition, "job is not running")
 	}
 	execMetadata := &workspacegatewayservicepb.ExecMetadata{}
@@ -205,7 +211,7 @@ func newTestEnvironment(t *testing.T, state pb.Workspace_State) *testEnvironment
 		clientset: clientset,
 		workspace: &pb.Workspace{Name: testWorkspace, State: state, Etag: "etag-1"},
 	}
-	scheduler := &fakeScheduler{attempt: 1}
+	scheduler := &fakeScheduler{attempt: 1, state: schedulerpb.JobState_JOB_STATE_RUNNING}
 	service, err := New(&Opts{Namespace: testNamespace}, scheduler, manager, manager, nil)
 	require.NoError(t, err)
 	server := &fakeCommandServer{}
@@ -303,7 +309,7 @@ func TestRunExecCancelled(t *testing.T) {
 	go func() {
 		time.Sleep(50 * time.Millisecond)
 		environment.scheduler.mutex.Lock()
-		environment.scheduler.cancelled = true
+		environment.scheduler.state = schedulerpb.JobState_JOB_STATE_CANCELLED
 		environment.scheduler.mutex.Unlock()
 	}()
 	_, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
@@ -320,23 +326,57 @@ func TestRunExecCancelled(t *testing.T) {
 }
 
 func TestRunExecCancelledByDispatcher(t *testing.T) {
-	// The dispatcher cancels the call of a job that left RUNNING before the progress report notices.
-	progressInterval = time.Hour
-	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	environment.server.block = true
-	ctx, cancel := context.WithCancel(asJob())
-	go func() {
-		time.Sleep(50 * time.Millisecond)
-		environment.scheduler.mutex.Lock()
-		environment.scheduler.cancelled = true
-		environment.scheduler.mutex.Unlock()
-		cancel()
-	}()
-	_, err := environment.service.RunExec(ctx, &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
-	grpcrequire.Error(t, codes.Canceled, err)
-	environment.server.mutex.Lock()
-	defer environment.server.mutex.Unlock()
-	require.Equal(t, []string{"commands/job-1"}, environment.server.cancelled)
+	for _, tc := range []struct {
+		name            string
+		state           schedulerpb.JobState
+		getJobError     error
+		expectCancelled []string
+	}{
+		// Cancelled job: the gateway kills the pod's command.
+		{
+			name:            "cancelled",
+			state:           schedulerpb.JobState_JOB_STATE_CANCELLED,
+			expectCancelled: []string{"commands/job-1"},
+		},
+		// Dispatcher shutdown released the job back to PENDING: leave the command running so the next attempt reattaches.
+		{
+			name:  "released to pending",
+			state: schedulerpb.JobState_JOB_STATE_PENDING,
+		},
+		// Deleted/purged job: kill the orphaned command.
+		{
+			name:            "job not found",
+			state:           schedulerpb.JobState_JOB_STATE_CANCELLED,
+			getJobError:     grpcstatus.Error(codes.NotFound, "job does not exist"),
+			expectCancelled: []string{"commands/job-1"},
+		},
+		// Transient GetJob error: do not kill the command when the job state is unknown.
+		{
+			name:        "get job unavailable",
+			state:       schedulerpb.JobState_JOB_STATE_PENDING,
+			getJobError: grpcstatus.Error(codes.Unavailable, "scheduler unavailable"),
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			progressInterval = time.Hour
+			environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
+			environment.server.block = true
+			ctx, cancel := context.WithCancel(asJob())
+			go func() {
+				time.Sleep(50 * time.Millisecond)
+				environment.scheduler.mutex.Lock()
+				environment.scheduler.state = tc.state
+				environment.scheduler.getJobError = tc.getJobError
+				environment.scheduler.mutex.Unlock()
+				cancel()
+			}()
+			_, err := environment.service.RunExec(ctx, &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
+			grpcrequire.Error(t, codes.Canceled, err)
+			environment.server.mutex.Lock()
+			defer environment.server.mutex.Unlock()
+			require.Equal(t, tc.expectCancelled, environment.server.cancelled)
+		})
+	}
 }
 
 func TestRunExecLostCall(t *testing.T) {

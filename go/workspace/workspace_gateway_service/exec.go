@@ -15,6 +15,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
+	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
@@ -183,8 +184,9 @@ func (s *Service) watchCancellation(ctx context.Context, cancel context.CancelFu
 	}
 }
 
-// cancelStoppedCommand reports progress with the command's output so far and, once the job left RUNNING, kills
-// the pod's command. It reports whether the job left RUNNING.
+// cancelStoppedCommand reports progress with the command's output so far and, once the job reached a terminal
+// state, kills the pod's command. A job returned to PENDING (e.g. a dispatcher shutting down or a lapsed lease)
+// keeps its command running so the next attempt can reattach. It reports whether the command was cancelled.
 func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceservicepb.WorkspaceServiceClient, jobName, workspace string, attempt int32) bool {
 	getCommandRequest := &workspaceservicepb.GetCommandRequest{Name: commandName(jobName)}
 	command, err := client.GetCommand(ctx, getCommandRequest)
@@ -198,6 +200,20 @@ func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceserv
 	if !status.HasCode(err, codes.FailedPrecondition) {
 		s.log.WarnContext(ctx, "reporting exec progress", "job", jobName, "error", err)
 		return false
+	}
+	getJobRequest := &schedulerservicepb.GetJobRequest{Name: jobName}
+	job, err := s.schedulerServiceClient.GetJob(ctx, getJobRequest)
+	if err != nil {
+		if !status.HasCode(err, codes.NotFound) {
+			s.log.WarnContext(ctx, "getting job to check cancellation", "job", jobName, "error", err)
+			return false
+		}
+	} else {
+		switch job.GetState() {
+		case schedulerpb.JobState_JOB_STATE_SUCCEEDED, schedulerpb.JobState_JOB_STATE_FAILED, schedulerpb.JobState_JOB_STATE_CANCELLED:
+		default:
+			return false
+		}
 	}
 	cancelCommandRequest := &workspaceservicepb.CancelCommandRequest{Name: commandName(jobName)}
 	if _, err := client.CancelCommand(ctx, cancelCommandRequest); err != nil && !status.HasCode(err, codes.NotFound) {

@@ -35,6 +35,7 @@ go_library(
         "//go/workspace/pod",
         "//go/workspace/workspace_gateway_service/rpc",
         "//malonaz/scheduler/scheduler_service/v1",
+        "//malonaz/scheduler/v1",
         "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_gateway_service/v1",
         "//malonaz/workspace/workspace_manager_service/v1",
