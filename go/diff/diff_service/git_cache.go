@@ -266,6 +266,7 @@ func (c *GitCache) EnsureCommits(ctx context.Context, repository string, shas ..
 }
 
 // Diff returns the unified git diff between baseSHA and headSHA, optionally filtered to paths.
+// When paths is empty, files marked `linguist-generated` in `.gitattributes` at headSHA are excluded.
 func (c *GitCache) Diff(ctx context.Context, repository, baseSHA, headSHA string, paths []string) (string, error) {
 	for _, p := range paths {
 		if err := ValidateGitPath(p); err != nil {
@@ -277,9 +278,20 @@ func (c *GitCache) Diff(ctx context.Context, repository, baseSHA, headSHA string
 		return "", err
 	}
 
-	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--find-renames", baseSHA, headSHA}
-	if len(paths) > 0 {
-		args = append(args, "--")
+	var args []string
+	if len(paths) == 0 {
+		// Bare repos have no worktree, so read .gitattributes from headSHA's tree.
+		// Git treats bare `linguist-generated` (set) separately from `linguist-generated=true` (string).
+		args = []string{
+			"--attr-source=" + headSHA,
+			"diff", "--no-ext-diff", "--no-textconv", "--find-renames",
+			baseSHA, headSHA,
+			"--", ".",
+			":(exclude,attr:linguist-generated)",
+			":(exclude,attr:linguist-generated=true)",
+		}
+	} else {
+		args = []string{"diff", "--no-ext-diff", "--no-textconv", "--find-renames", baseSHA, headSHA, "--"}
 		args = append(args, paths...)
 	}
 	stdout, stderr, err := runGit(ctx, repoDir, nil, args...)
