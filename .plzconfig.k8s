@@ -1,5 +1,6 @@
-; Runner pods, after remote: the scheduler in-cluster, plaintext, rather than through its NLB and TLS.
+; Runner pods (infra/tooling/k8s/github-runner), after remote: the scheduler in-cluster over TLS with
+; the tooling cluster's root (SSL_CERT_DIR, runners-values.yaml), rather than through its NLB.
 
 [remote]
-url = nativelink-scheduler.remote-build.svc.cluster.local:50051
-secure = false
+url = nativelink-scheduler.remote-build.svc:50052
+secure = true
