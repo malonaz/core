@@ -16,7 +16,6 @@ import (
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/postgres"
-	jobtransition "github.com/malonaz/core/go/scheduler/transition"
 )
 
 // ErrJobNotRunning is returned by UpdateRunningJob when the job left RUNNING
@@ -129,33 +128,15 @@ func writeJobs(ctx context.Context, tx postgres.Tx, jobs []*LockedJob, transitio
 	if len(jobs) == 0 {
 		return nil
 	}
-	var completedJobIDs, cancelledWaitingJobIDs []string
 	batch := &v5.Batch{}
 	for _, job := range jobs {
-		previousState := job.State
 		if err := transition(job); err != nil {
 			return err
 		}
 		params := append(postgres.GetParams(&job.Job, jobTransitionColumns...), job.JobID)
 		batch.Queue(jobTransitionQuery, params...)
-		if jobtransition.IsTerminal(schedulerpb.JobState(job.State)) {
-			if !jobtransition.IsTerminal(schedulerpb.JobState(previousState)) {
-				completedJobIDs = append(completedJobIDs, job.JobID)
-			}
-			if schedulerpb.JobState(previousState) == schedulerpb.JobState_JOB_STATE_WAITING {
-				cancelledWaitingJobIDs = append(cancelledWaitingJobIDs, job.JobID)
-			}
-		}
 	}
-	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
-		return err
-	}
-	if len(cancelledWaitingJobIDs) > 0 {
-		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_block WHERE job_id = ANY($1)", cancelledWaitingJobIDs); err != nil {
-			return fmt.Errorf("cleaning up cancelled job dependencies: %w", err)
-		}
-	}
-	return unblockDependents(ctx, tx, completedJobIDs)
+	return tx.SendBatch(ctx, batch).Close()
 }
 
 // TransitionJob locks one job and applies transition to it. The transition
@@ -240,20 +221,16 @@ func (s *Store) DeleteJobsByName(ctx context.Context, names JobNames, allowMissi
 			return names.missing(jobs)
 		}
 		jobIDs := make([]string, len(jobs))
-		var nonTerminalJobIDs []string
 		for i, job := range jobs {
 			if err := check(job); err != nil {
 				return err
 			}
 			jobIDs[i] = job.JobID
-			if !jobtransition.IsTerminal(schedulerpb.JobState(job.State)) {
-				nonTerminalJobIDs = append(nonTerminalJobIDs, job.JobID)
-			}
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job WHERE job_id = ANY($1)", jobIDs); err != nil {
 			return fmt.Errorf("deleting jobs: %w", err)
 		}
-		return unblockDependents(ctx, tx, nonTerminalJobIDs)
+		return nil
 	}
 	return s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN)
 }
@@ -261,44 +238,21 @@ func (s *Store) DeleteJobsByName(ctx context.Context, names JobNames, allowMissi
 // UpdateRunningJob writes the given columns of a job the caller believes to be
 // RUNNING and returns the fresh row. It is the worker's write path: the state
 // predicate makes a cancelled or reaped job's late writes no-ops, surfaced as
-// ErrJobNotRunning. Terminal transitions also unblock dependent jobs in the
-// same transaction.
+// ErrJobNotRunning.
 func (s *Store) UpdateRunningJob(ctx context.Context, job *model.Job, columns ...string) (*model.Job, error) {
 	params := append(postgres.GetParams(job, columns...), job.JobID, int16(schedulerpb.JobState_JOB_STATE_RUNNING))
 	query := updateQuery("scheduler.job", columns) + fmt.Sprintf(" WHERE job_id = $%d AND state = $%d RETURNING ", len(columns)+1, len(columns)+2) +
 		postgres.SelectQuery("%s", JobPostgresColumns)
-	if !jobtransition.IsTerminal(schedulerpb.JobState(job.State)) {
-		rows, err := s.client.Query(ctx, query, params...)
-		if err != nil {
-			return nil, fmt.Errorf("updating running job: %w", err)
-		}
-		row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
-		if err != nil {
-			if errors.Is(err, v5.ErrNoRows) {
-				return nil, ErrJobNotRunning
-			}
-			return nil, fmt.Errorf("collecting row: %w", err)
-		}
-		return row, nil
+	rows, err := s.client.Query(ctx, query, params...)
+	if err != nil {
+		return nil, fmt.Errorf("updating running job: %w", err)
 	}
-
-	var row *model.Job
-	transactionFN := func(tx postgres.Tx) error {
-		rows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return fmt.Errorf("updating running job: %w", err)
+	row, err := v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
+	if err != nil {
+		if errors.Is(err, v5.ErrNoRows) {
+			return nil, ErrJobNotRunning
 		}
-		row, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Job])
-		if err != nil {
-			if errors.Is(err, v5.ErrNoRows) {
-				return ErrJobNotRunning
-			}
-			return fmt.Errorf("collecting row: %w", err)
-		}
-		return unblockDependents(ctx, tx, []string{row.JobID})
-	}
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("collecting row: %w", err)
 	}
 	return row, nil
 }
@@ -349,220 +303,4 @@ func (s *Store) ListJobStates(ctx context.Context, jobIDs []string) ([]*JobState
 		return nil, fmt.Errorf("collecting rows: %w", err)
 	}
 	return states, nil
-}
-
-var (
-	jobsByNameStates = `SELECT job.job_id, job.state FROM scheduler.job
-JOIN unnest($1::text[], $2::text[], $3::text[]) AS dep(organization, usr, job)
-ON job.job_id = dep.job
-	AND job.organization_id IS NOT DISTINCT FROM NULLIF(dep.organization, '')
-	AND job.user_id IS NOT DISTINCT FROM NULLIF(dep.usr, '')
-ORDER BY job.job_id`
-	jobsByNameForShare         = jobsByNameStates + "\nFOR SHARE OF job"
-	waitingDependentsLockQuery = postgres.SelectQuery("SELECT %s FROM scheduler.job WHERE job_id = ANY($1) AND state = $2 ORDER BY job_id FOR UPDATE", JobPostgresColumns)
-)
-
-func missingDependencyError(requestedJobIDs []string, foundDeps []*JobState) error {
-	found := make(map[string]bool, len(foundDeps))
-	for _, dep := range foundDeps {
-		found[dep.JobID] = true
-	}
-	var missing []string
-	for _, jobID := range requestedJobIDs {
-		if !found[jobID] {
-			missing = append(missing, jobID)
-		}
-	}
-	return fmt.Errorf("%w: %s", model.ErrJobNotExist, strings.Join(missing, ", "))
-}
-
-// CountUnfinishedBlockingJobs checks that every job in blockingJobs exists and returns
-// how many have not yet reached a terminal state.
-func (s *Store) CountUnfinishedBlockingJobs(ctx context.Context, blockingJobs JobNames) (int, error) {
-	rows, err := s.client.Query(ctx, jobsByNameStates, blockingJobs.OrganizationIDs, blockingJobs.UserIDs, blockingJobs.JobIDs)
-	if err != nil {
-		return 0, fmt.Errorf("checking dependency jobs: %w", err)
-	}
-	deps, err := v5.CollectRows(rows, v5.RowToAddrOfStructByName[JobState])
-	if err != nil {
-		return 0, fmt.Errorf("collecting dependency job states: %w", err)
-	}
-	if len(deps) != len(blockingJobs.JobIDs) {
-		return 0, missingDependencyError(blockingJobs.JobIDs, deps)
-	}
-	unmet := 0
-	for _, dep := range deps {
-		if !jobtransition.IsTerminal(schedulerpb.JobState(dep.State)) {
-			unmet++
-		}
-	}
-	return unmet, nil
-}
-
-// InsertBlockedJob locks the dependency rows FOR SHARE in job_id order
-// (serializing with concurrent terminal transitions), counts non-terminal
-// dependencies, calls finalize to stamp the initial state and etag, and inserts
-// the job and its job_block edges in one transaction. Replays with the
-// same requestID return the existing job.
-func (s *Store) InsertBlockedJob(ctx context.Context, requestID string, job *model.Job, blockingJobs JobNames, finalize func(job *model.Job, unfinishedBlockingJobs int) error) (*model.Job, error) {
-	var inserted *model.Job
-	transactionFN := func(tx postgres.Tx) error {
-		inserted = nil
-		rows, err := tx.Query(ctx, jobsByNameForShare, blockingJobs.OrganizationIDs, blockingJobs.UserIDs, blockingJobs.JobIDs)
-		if err != nil {
-			return fmt.Errorf("locking dependency jobs: %w", err)
-		}
-		deps, err := v5.CollectRows(rows, v5.RowToAddrOfStructByName[JobState])
-		if err != nil {
-			return fmt.Errorf("collecting dependency job states: %w", err)
-		}
-		if len(deps) != len(blockingJobs.JobIDs) {
-			return missingDependencyError(blockingJobs.JobIDs, deps)
-		}
-
-		var unmetJobIDs []string
-		for _, dep := range deps {
-			if !jobtransition.IsTerminal(schedulerpb.JobState(dep.State)) {
-				unmetJobIDs = append(unmetJobIDs, dep.JobID)
-			}
-		}
-
-		if err := finalize(job, len(unmetJobIDs)); err != nil {
-			return err
-		}
-
-		row := &JobWithRequestID{
-			RequestID: requestID,
-			Job:       *job,
-		}
-		query, params := postgres.BatchInsertQuery(jobInsertPostgresQuery, []*JobWithRequestID{row}, JobWithRequestIDPostgresColumns...)
-		query += jobInsertReturningClause
-		insertRows, err := tx.Query(ctx, query, params...)
-		if err != nil {
-			return err
-		}
-		upserted, err := v5.CollectRows(insertRows, v5.RowToAddrOfStructByNameLax[JobWithRequestID])
-		if err != nil {
-			return err
-		}
-		ordered, err := orderJobsByRequestID([]string{requestID}, upserted)
-		if err != nil {
-			return err
-		}
-		inserted = ordered[0]
-
-		if len(unmetJobIDs) > 0 && schedulerpb.JobState(inserted.State) == schedulerpb.JobState_JOB_STATE_WAITING {
-			if _, err := tx.Exec(ctx,
-				"INSERT INTO scheduler.job_block (blocking_job_id, job_id) SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING",
-				unmetJobIDs, inserted.JobID,
-			); err != nil {
-				return fmt.Errorf("inserting job dependencies: %w", err)
-			}
-		}
-		return nil
-	}
-
-	if err := s.client.ExecuteTransaction(ctx, postgres.ReadCommitted, transactionFN); err != nil {
-		if postgres.IsUniqueViolation(err) {
-			rows, lookupErr := s.client.Query(ctx, jobGetByRequestIDsQuery, []string{requestID})
-			if lookupErr != nil {
-				return nil, lookupErr
-			}
-			existing, lookupErr := v5.CollectRows(rows, v5.RowToAddrOfStructByNameLax[JobWithRequestID])
-			if lookupErr != nil {
-				return nil, lookupErr
-			}
-			if len(existing) == 1 {
-				return &existing[0].Job, nil
-			}
-			return nil, model.ErrJobAlreadyExists
-		}
-		return nil, err
-	}
-	return inserted, nil
-}
-
-// unblockDependents locks WAITING dependent jobs in job_id order before
-// deleting their resolved dependency edges (matching cancel/delete lock order
-// to avoid deadlocks), and moves any with no remaining edges to PENDING with a
-// refreshed update_time and etag (firing job_notify).
-func unblockDependents(ctx context.Context, tx postgres.Tx, completedJobIDs []string) error {
-	if len(completedJobIDs) == 0 {
-		return nil
-	}
-	idRows, err := tx.Query(ctx,
-		"SELECT DISTINCT job_id FROM scheduler.job_block WHERE blocking_job_id = ANY($1) ORDER BY job_id",
-		completedJobIDs,
-	)
-	if err != nil {
-		return fmt.Errorf("finding dependent jobs: %w", err)
-	}
-	dependentJobIDs, err := v5.CollectRows(idRows, v5.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("collecting dependent job ids: %w", err)
-	}
-	if len(dependentJobIDs) == 0 {
-		return nil
-	}
-
-	depRows, err := tx.Query(ctx, waitingDependentsLockQuery, dependentJobIDs, int16(schedulerpb.JobState_JOB_STATE_WAITING))
-	if err != nil {
-		return fmt.Errorf("locking dependent jobs: %w", err)
-	}
-	dependents, err := v5.CollectRows(depRows, v5.RowToAddrOfStructByNameLax[model.Job])
-	if err != nil {
-		return fmt.Errorf("collecting dependent jobs: %w", err)
-	}
-
-	if _, err := tx.Exec(ctx, "DELETE FROM scheduler.job_block WHERE blocking_job_id = ANY($1)", completedJobIDs); err != nil {
-		return fmt.Errorf("deleting resolved job dependencies: %w", err)
-	}
-	if len(dependents) == 0 {
-		return nil
-	}
-
-	lockedJobIDs := make([]string, len(dependents))
-	for i, dep := range dependents {
-		lockedJobIDs[i] = dep.JobID
-	}
-	stillWaitingRows, err := tx.Query(ctx,
-		"SELECT DISTINCT job_id FROM scheduler.job_block WHERE job_id = ANY($1)",
-		lockedJobIDs,
-	)
-	if err != nil {
-		return fmt.Errorf("checking remaining job dependencies: %w", err)
-	}
-	stillWaitingIDs, err := v5.CollectRows(stillWaitingRows, v5.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("collecting remaining job dependencies: %w", err)
-	}
-	stillWaiting := make(map[string]bool, len(stillWaitingIDs))
-	for _, jobID := range stillWaitingIDs {
-		stillWaiting[jobID] = true
-	}
-
-	now := jobtransition.Now()
-	batch := &v5.Batch{}
-	for _, dep := range dependents {
-		if stillWaiting[dep.JobID] {
-			continue
-		}
-		if err := jobtransition.Mutate(dep, now, func(jobPb *schedulerpb.Job) error {
-			jobPb.State = schedulerpb.JobState_JOB_STATE_PENDING
-			return nil
-		}); err != nil {
-			return fmt.Errorf("mutating unblocked job %s: %w", dep.JobID, err)
-		}
-		batch.Queue(
-			"UPDATE scheduler.job SET state = $1, update_time = $2, etag = $3 WHERE job_id = $4",
-			dep.State, dep.UpdateTime, dep.Etag, dep.JobID,
-		)
-	}
-	if batch.Len() == 0 {
-		return nil
-	}
-	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
-		return fmt.Errorf("unblocking dependent jobs: %w", err)
-	}
-	return nil
 }

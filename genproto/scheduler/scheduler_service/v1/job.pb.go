@@ -38,7 +38,7 @@ type CreateJobRequest struct {
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The job to create. Only the producer-owned fields are read: `payload`,
 	// `queue`, `labels`, `priority`, `unique_key`, `schedule_time`,
-	// `expire_time`, `blocking_jobs`.
+	// `expire_time`.
 	Job *v1.Job `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
 	// The ID to use for the resource, which will become the final component of
 	// the resource name.
@@ -154,7 +154,7 @@ type CreateJobRequest_builder struct {
 	Parent string
 	// The job to create. Only the producer-owned fields are read: `payload`,
 	// `queue`, `labels`, `priority`, `unique_key`, `schedule_time`,
-	// `expire_time`, `blocking_jobs`.
+	// `expire_time`.
 	Job *v1.Job
 	// The ID to use for the resource, which will become the final component of
 	// the resource name.
@@ -250,7 +250,7 @@ func (b0 GetJobRequest_builder) Build() *GetJobRequest {
 type UpdateJobRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The job to update. `schedule_time` and `priority` may only be updated on
-	// a PENDING or WAITING job.
+	// a PENDING job.
 	Job *v1.Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
 	// The list of fields to update.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
@@ -331,7 +331,7 @@ type UpdateJobRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The job to update. `schedule_time` and `priority` may only be updated on
-	// a PENDING or WAITING job.
+	// a PENDING job.
 	Job *v1.Job
 	// The list of fields to update.
 	UpdateMask *fieldmaskpb.FieldMask

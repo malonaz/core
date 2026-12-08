@@ -49,7 +49,6 @@ type Job struct {
 	Response       []byte     `db:"response" schema:"scheduler" table:"job"`
 	Progress       []byte     `db:"progress" schema:"scheduler" table:"job"`
 	Metadata       []byte     `db:"metadata" schema:"scheduler" table:"job"`
-	BlockingJobs   []string   `db:"blocking_jobs" schema:"scheduler" table:"job"`
 }
 
 func JobFromPb(m *v1.Job) (*Job, error) {
@@ -179,10 +178,6 @@ func JobFromPb(m *v1.Job) (*Job, error) {
 			return nil, fmt.Errorf("marshaling Metadata: %w", err)
 		}
 	}
-	BlockingJobs := m.BlockingJobs
-	if BlockingJobs == nil {
-		BlockingJobs = []string{}
-	}
 	return &Job{
 		OrganizationID: OrganizationIDPtr,
 		UserID:         UserIDPtr,
@@ -210,7 +205,6 @@ func JobFromPb(m *v1.Job) (*Job, error) {
 		Response:       ResponseBytes,
 		Progress:       ProgressBytes,
 		Metadata:       MetadataBytes,
-		BlockingJobs:   BlockingJobs,
 	}, nil
 }
 
@@ -351,7 +345,6 @@ func (m *Job) ToPb() (*v1.Job, error) {
 		Response:     Response,
 		Progress:     Progress,
 		Metadata:     Metadata,
-		BlockingJobs: m.BlockingJobs,
 	}, nil
 }
 
