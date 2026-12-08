@@ -2,7 +2,7 @@ package nats
 
 import (
 	"context"
-	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -60,12 +60,12 @@ type Client struct {
 	*nats.Conn
 	log       *slog.Logger
 	opts      *Opts
-	tlsConfig *tls.Config
+	rootCAs   func() *x509.CertPool
 	JetStream jetstream.JetStream
 }
 
 // NewClient verifies TLS servers against certsOpts' CA file and the system roots, or the system
-// roots only if certsOpts is nil.
+// roots only if certsOpts is nil. CA file updates are picked up on each (re)connect.
 func NewClient(opts *Opts, certsOpts *certs.Opts) (*Client, error) {
 	if opts.Token != "" && (opts.User != "" || opts.Password != "") {
 		return nil, errors.New("configuring nats auth: token and user/password cannot both be set")
@@ -80,15 +80,14 @@ func NewClient(opts *Opts, certsOpts *certs.Opts) (*Client, error) {
 	if !opts.useTLS() {
 		return client, nil
 	}
-	client.tlsConfig = &tls.Config{}
-	if certsOpts != nil {
-		tlsConfig, err := certsOpts.ClientTLSConfig()
-		if err != nil {
-			return nil, fmt.Errorf("loading client TLS config: %w", err)
-		}
-		client.tlsConfig = tlsConfig
+	if certsOpts == nil {
+		certsOpts = &certs.Opts{}
 	}
-	client.tlsConfig.MinVersion = tls.VersionTLS12
+	rootCAs, err := certsOpts.RootCAs()
+	if err != nil {
+		return nil, fmt.Errorf("loading root CAs: %w", err)
+	}
+	client.rootCAs = rootCAs
 	return client, nil
 }
 
@@ -126,8 +125,10 @@ func (c *Client) Start(ctx context.Context) error {
 	if c.opts.Token != "" {
 		options = append(options, nats.Token(c.opts.Token))
 	}
-	if c.tlsConfig != nil {
-		options = append(options, nats.Secure(c.tlsConfig))
+	if c.rootCAs != nil {
+		// Enables TLS 1.2+ and fetches the root CAs on each (re)connect.
+		rootCAs := func() (*x509.CertPool, error) { return c.rootCAs(), nil }
+		options = append(options, nats.ClientTLSConfig(nil, rootCAs))
 		if c.opts.TLSHandshakeFirst {
 			options = append(options, nats.TLSHandshakeFirst())
 		}

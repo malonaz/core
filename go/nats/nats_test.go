@@ -261,7 +261,7 @@ func TestClientTLS(t *testing.T) {
 			TotalWait:      2 * time.Second,
 			ReconnectDelay: 100 * time.Millisecond,
 		}, &certs.Opts{CAFile: filepath.Join(t.TempDir(), "does-not-exist.crt")})
-		require.ErrorContains(t, err, "reading CA file")
+		require.ErrorContains(t, err, "no such file or directory")
 		require.Nil(t, client)
 	})
 
@@ -278,6 +278,42 @@ func TestClientTLS(t *testing.T) {
 		require.ErrorContains(t, err, "no CA certificates in CA file")
 		require.Nil(t, client)
 	})
+}
+
+func TestClientTLSReloadsCAFile(t *testing.T) {
+	trustedCAFile, serverTLSConfig := generateTestTLS(t)
+	untrustedCAFile, _ := generateTestTLS(t)
+	host, port := startTestServer(t, func(options *natsserver.Options) {
+		options.TLSConfig = serverTLSConfig
+		options.TLS = true
+	})
+
+	caFile := filepath.Join(t.TempDir(), "ca.crt")
+	writeFile := func(sourceFile string) {
+		bytes, err := os.ReadFile(sourceFile)
+		require.NoError(t, err)
+		temporaryFile := caFile + ".tmp"
+		require.NoError(t, os.WriteFile(temporaryFile, bytes, 0o600))
+		require.NoError(t, os.Rename(temporaryFile, caFile))
+	}
+	writeFile(untrustedCAFile)
+
+	client, err := NewClient(&Opts{
+		Host:           host,
+		Port:           port,
+		TLS:            true,
+		TotalWait:      10 * time.Second,
+		ReconnectDelay: 100 * time.Millisecond,
+	}, &certs.Opts{CAFile: caFile})
+	require.NoError(t, err)
+	require.NoError(t, client.Start(context.Background()))
+	t.Cleanup(client.Close)
+	require.Error(t, client.FlushTimeout(300*time.Millisecond))
+
+	// The client keeps retrying and trusts the rotated CA file without being recreated.
+	writeFile(trustedCAFile)
+	require.Eventually(t, client.IsConnected, 5*time.Second, 50*time.Millisecond)
+	require.NoError(t, client.Flush())
 }
 
 func TestClientTLSHandshakeFirstWithAuth(t *testing.T) {
