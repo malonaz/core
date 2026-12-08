@@ -17,13 +17,13 @@ var (
 	IssueWritePostgresColumns = postgres.GetDBColumns(model.Issue{}, postgres.ExceptColumns("latest_transition", "state", "transition_time", "transition_count", "start_time", "latest_assignment", "assignee", "assignment_count", "comment_count", "sub_issue_count", "link_count"))
 )
 
-var issueJoinSubqueryExpr = `,(SELECT 'organizations/' || transition.organization_id || '/initiatives/' || transition.initiative_id || '/issues/' || transition.issue_id || '/transitions/' || transition.transition_id FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS latest_transition,(SELECT transition.state FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS state,(SELECT transition.create_time FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS transition_time,(SELECT COUNT(*) FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id) AS transition_count,(SELECT MIN(transition.create_time) FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id AND (transition.state = 2)) AS start_time,(SELECT 'organizations/' || assignment.organization_id || '/initiatives/' || assignment.initiative_id || '/issues/' || assignment.issue_id || '/assignments/' || assignment.assignment_id FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.initiative_id = issue.initiative_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS latest_assignment,(SELECT assignment.assignee FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.initiative_id = issue.initiative_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS assignee,(SELECT COUNT(*) FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.initiative_id = issue.initiative_id AND assignment.issue_id = issue.issue_id) AS assignment_count,(SELECT COUNT(*) FROM tracker.comment AS comment WHERE comment.organization_id = issue.organization_id AND comment.initiative_id = issue.initiative_id AND comment.issue_id = issue.issue_id) AS comment_count,(SELECT COUNT(*) FROM tracker.issue AS joined_issue WHERE joined_issue.parent_issue = 'organizations/' || issue.organization_id || '/initiatives/' || issue.initiative_id || '/issues/' || issue.issue_id) AS sub_issue_count,(SELECT COUNT(*) FROM tracker.link AS link WHERE link.organization_id = issue.organization_id AND link.initiative_id = issue.initiative_id AND link.issue_id = issue.issue_id) AS link_count`
+var issueJoinSubqueryExpr = `,(SELECT 'organizations/' || transition.organization_id || '/spaces/' || transition.space_id || '/issues/' || transition.issue_id || '/transitions/' || transition.transition_id FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS latest_transition,(SELECT transition.state FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS state,(SELECT transition.create_time FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS transition_time,(SELECT COUNT(*) FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id) AS transition_count,(SELECT MIN(transition.create_time) FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id AND (transition.state = 2)) AS start_time,(SELECT 'organizations/' || assignment.organization_id || '/spaces/' || assignment.space_id || '/issues/' || assignment.issue_id || '/assignments/' || assignment.assignment_id FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.space_id = issue.space_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS latest_assignment,(SELECT assignment.assignee FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.space_id = issue.space_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS assignee,(SELECT COUNT(*) FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.space_id = issue.space_id AND assignment.issue_id = issue.issue_id) AS assignment_count,(SELECT COUNT(*) FROM tracker.comment AS comment WHERE comment.organization_id = issue.organization_id AND comment.space_id = issue.space_id AND comment.issue_id = issue.issue_id) AS comment_count,(SELECT COUNT(*) FROM tracker.issue AS joined_issue WHERE joined_issue.parent_issue = 'organizations/' || issue.organization_id || '/spaces/' || issue.space_id || '/issues/' || issue.issue_id) AS sub_issue_count,(SELECT COUNT(*) FROM tracker.link AS link WHERE link.organization_id = issue.organization_id AND link.space_id = issue.space_id AND link.issue_id = issue.issue_id) AS link_count`
 var issueJoinSelectExprs = `,latest_transition.name AS latest_transition,latest_transition.state AS state,latest_transition.create_time AS transition_time,transition_count.value AS transition_count,start_time.value AS start_time,latest_assignment.name AS latest_assignment,latest_assignment.assignee AS assignee,assignment_count.value AS assignment_count,comment_count.value AS comment_count,sub_issue_count.value AS sub_issue_count,link_count.value AS link_count`
-var issueJoinClause = `LEFT JOIN LATERAL (SELECT transition.*, 'organizations/' || transition.organization_id || '/initiatives/' || transition.initiative_id || '/issues/' || transition.issue_id || '/transitions/' || transition.transition_id AS name FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS latest_transition ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id) AS transition_count ON TRUE LEFT JOIN LATERAL (SELECT MIN(transition.create_time) AS value FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.initiative_id = issue.initiative_id AND transition.issue_id = issue.issue_id AND (transition.state = 2)) AS start_time ON TRUE LEFT JOIN LATERAL (SELECT assignment.*, 'organizations/' || assignment.organization_id || '/initiatives/' || assignment.initiative_id || '/issues/' || assignment.issue_id || '/assignments/' || assignment.assignment_id AS name FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.initiative_id = issue.initiative_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS latest_assignment ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.initiative_id = issue.initiative_id AND assignment.issue_id = issue.issue_id) AS assignment_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.comment AS comment WHERE comment.organization_id = issue.organization_id AND comment.initiative_id = issue.initiative_id AND comment.issue_id = issue.issue_id) AS comment_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.issue AS joined_issue WHERE joined_issue.parent_issue = 'organizations/' || issue.organization_id || '/initiatives/' || issue.initiative_id || '/issues/' || issue.issue_id) AS sub_issue_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.link AS link WHERE link.organization_id = issue.organization_id AND link.initiative_id = issue.initiative_id AND link.issue_id = issue.issue_id) AS link_count ON TRUE`
+var issueJoinClause = `LEFT JOIN LATERAL (SELECT transition.*, 'organizations/' || transition.organization_id || '/spaces/' || transition.space_id || '/issues/' || transition.issue_id || '/transitions/' || transition.transition_id AS name FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id ORDER BY transition.create_time DESC NULLS LAST, transition.transition_id LIMIT 1) AS latest_transition ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id) AS transition_count ON TRUE LEFT JOIN LATERAL (SELECT MIN(transition.create_time) AS value FROM tracker.transition AS transition WHERE transition.organization_id = issue.organization_id AND transition.space_id = issue.space_id AND transition.issue_id = issue.issue_id AND (transition.state = 2)) AS start_time ON TRUE LEFT JOIN LATERAL (SELECT assignment.*, 'organizations/' || assignment.organization_id || '/spaces/' || assignment.space_id || '/issues/' || assignment.issue_id || '/assignments/' || assignment.assignment_id AS name FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.space_id = issue.space_id AND assignment.issue_id = issue.issue_id ORDER BY assignment.create_time DESC NULLS LAST, assignment.assignment_id LIMIT 1) AS latest_assignment ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.assignment AS assignment WHERE assignment.organization_id = issue.organization_id AND assignment.space_id = issue.space_id AND assignment.issue_id = issue.issue_id) AS assignment_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.comment AS comment WHERE comment.organization_id = issue.organization_id AND comment.space_id = issue.space_id AND comment.issue_id = issue.issue_id) AS comment_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.issue AS joined_issue WHERE joined_issue.parent_issue = 'organizations/' || issue.organization_id || '/spaces/' || issue.space_id || '/issues/' || issue.issue_id) AS sub_issue_count ON TRUE LEFT JOIN LATERAL (SELECT COUNT(*) AS value FROM tracker.link AS link WHERE link.organization_id = issue.organization_id AND link.space_id = issue.space_id AND link.issue_id = issue.issue_id) AS link_count ON TRUE`
 
-func (s *Store) probeIssue(ctx context.Context, q querier, organizationId, initiativeId, issueId string) (bool, string, error) {
-	query := `SELECT TRUE, etag FROM tracker.issue WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3`
-	params := []any{organizationId, initiativeId, issueId}
+func (s *Store) probeIssue(ctx context.Context, q querier, organizationId, spaceId, issueId string) (bool, string, error) {
+	query := `SELECT TRUE, etag FROM tracker.issue WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3`
+	params := []any{organizationId, spaceId, issueId}
 	var live bool
 	var currentEtag string
 	if err := q.QueryRow(ctx, query, params...).Scan(&live, &currentEtag); err != nil {
@@ -43,7 +43,7 @@ type IssueWithRequestID struct {
 var (
 	IssueWithRequestIDPostgresColumns      = postgres.GetDBColumns(IssueWithRequestID{})
 	IssueWithRequestIDWritePostgresColumns = postgres.GetDBColumns(IssueWithRequestID{}, postgres.ExceptColumns("latest_transition", "state", "transition_time", "transition_count", "start_time", "latest_assignment", "assignee", "assignment_count", "comment_count", "sub_issue_count", "link_count"))
-	issueInsertPostgresQuery               = `INSERT INTO tracker.issue %s VALUES %s ON CONFLICT(organization_id, initiative_id, issue_id) DO UPDATE SET issue_id = EXCLUDED.issue_id`
+	issueInsertPostgresQuery               = `INSERT INTO tracker.issue %s VALUES %s ON CONFLICT(organization_id, space_id, issue_id) DO UPDATE SET issue_id = EXCLUDED.issue_id`
 	issueInsertReturningClause             = ` RETURNING ` + strings.Join(IssueWithRequestIDWritePostgresColumns, ",") + issueJoinSubqueryExpr
 	issueGetByRequestIDsQuery              = "SELECT " + postgres.QualifyColumns(IssueWithRequestIDWritePostgresColumns, "issue") + issueJoinSelectExprs + " FROM tracker.issue " + issueJoinClause + ` WHERE issue.request_id = ANY($1)`
 )
@@ -150,12 +150,12 @@ func (s *Store) UpdateIssue(ctx context.Context, _issue *model.Issue, updateClau
 
 	query := strings.Replace(updateIssuePostgresQuery, "#update_clause#", updateClause, 1)
 	numUpdateParams := len(updateParams)
-	whereClause := fmt.Sprintf("organization_id = $%d AND initiative_id = $%d AND issue_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3)
+	whereClause := fmt.Sprintf("organization_id = $%d AND space_id = $%d AND issue_id = $%d", numUpdateParams+1, numUpdateParams+2, numUpdateParams+3)
 	query = strings.Replace(query, "#where_clause#", whereClause, 1)
 
 	params := append(updateParams,
 		_issue.OrganizationID,
-		_issue.InitiativeID,
+		_issue.SpaceID,
 		_issue.IssueID,
 	)
 
@@ -174,7 +174,7 @@ func (s *Store) UpdateIssue(ctx context.Context, _issue *model.Issue, updateClau
 		result, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Issue])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeIssue(ctx, tx, _issue.OrganizationID, _issue.InitiativeID, _issue.IssueID)
+				_, currentEtag, probeErr := s.probeIssue(ctx, tx, _issue.OrganizationID, _issue.SpaceID, _issue.IssueID)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -199,12 +199,12 @@ func (s *Store) UpdateIssue(ctx context.Context, _issue *model.Issue, updateClau
 	return result, nil
 }
 
-var deleteIssuePostgresQuery = `DELETE FROM tracker.issue WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3 RETURNING ` +
+var deleteIssuePostgresQuery = `DELETE FROM tracker.issue WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3 RETURNING ` +
 	strings.Join(IssueWritePostgresColumns, ",") + issueJoinSubqueryExpr
 
-func (s *Store) DeleteIssue(ctx context.Context, organizationId, initiativeId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error) {
+func (s *Store) DeleteIssue(ctx context.Context, organizationId, spaceId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error) {
 	query := deleteIssuePostgresQuery
-	params := []any{organizationId, initiativeId, issueId}
+	params := []any{organizationId, spaceId, issueId}
 	if etag != "" {
 		query = strings.Replace(query, "RETURNING", fmt.Sprintf("AND etag = $%d RETURNING", len(params)+1), 1)
 		params = append(params, etag)
@@ -214,23 +214,23 @@ func (s *Store) DeleteIssue(ctx context.Context, organizationId, initiativeId, i
 		deleted = nil
 		if !force {
 			var hasChildren bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tracker.assignment WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.comment WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.link WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.transition WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3)`, organizationId, initiativeId, issueId).Scan(&hasChildren); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tracker.assignment WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.comment WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.link WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3) OR EXISTS (SELECT 1 FROM tracker.transition WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3)`, organizationId, spaceId, issueId).Scan(&hasChildren); err != nil {
 				return fmt.Errorf("checking issue children: %w", err)
 			}
 			if hasChildren {
 				return model.ErrIssueHasChildren
 			}
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM tracker.assignment WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3`, organizationId, initiativeId, issueId); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.assignment WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3`, organizationId, spaceId, issueId); err != nil {
 			return fmt.Errorf("cascading issue delete to tracker.assignment: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM tracker.comment WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3`, organizationId, initiativeId, issueId); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.comment WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3`, organizationId, spaceId, issueId); err != nil {
 			return fmt.Errorf("cascading issue delete to tracker.comment: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM tracker.link WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3`, organizationId, initiativeId, issueId); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.link WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3`, organizationId, spaceId, issueId); err != nil {
 			return fmt.Errorf("cascading issue delete to tracker.link: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM tracker.transition WHERE organization_id = $1 AND initiative_id = $2 AND issue_id = $3`, organizationId, initiativeId, issueId); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM tracker.transition WHERE organization_id = $1 AND space_id = $2 AND issue_id = $3`, organizationId, spaceId, issueId); err != nil {
 			return fmt.Errorf("cascading issue delete to tracker.transition: %w", err)
 		}
 
@@ -241,7 +241,7 @@ func (s *Store) DeleteIssue(ctx context.Context, organizationId, initiativeId, i
 		deleted, err = v5.CollectOneRow(rows, v5.RowToAddrOfStructByNameLax[model.Issue])
 		if err != nil {
 			if err == v5.ErrNoRows {
-				_, currentEtag, probeErr := s.probeIssue(ctx, tx, organizationId, initiativeId, issueId)
+				_, currentEtag, probeErr := s.probeIssue(ctx, tx, organizationId, spaceId, issueId)
 				if probeErr != nil {
 					return probeErr
 				}
@@ -266,9 +266,9 @@ func (s *Store) DeleteIssue(ctx context.Context, organizationId, initiativeId, i
 	return deleted, nil
 }
 
-func (s *Store) GetIssue(ctx context.Context, organizationId, initiativeId, issueId string) (*model.Issue, error) {
-	query := "SELECT " + postgres.QualifyColumns(IssueWritePostgresColumns, "issue") + issueJoinSelectExprs + " FROM tracker.issue " + issueJoinClause + ` WHERE issue.organization_id = $1 AND issue.initiative_id = $2 AND issue.issue_id = $3`
-	rows, err := s.client.Query(ctx, query, organizationId, initiativeId, issueId)
+func (s *Store) GetIssue(ctx context.Context, organizationId, spaceId, issueId string) (*model.Issue, error) {
+	query := "SELECT " + postgres.QualifyColumns(IssueWritePostgresColumns, "issue") + issueJoinSelectExprs + " FROM tracker.issue " + issueJoinClause + ` WHERE issue.organization_id = $1 AND issue.space_id = $2 AND issue.issue_id = $3`
+	rows, err := s.client.Query(ctx, query, organizationId, spaceId, issueId)
 	if err != nil {
 		return nil, fmt.Errorf("getting issue: %w", err)
 	}
@@ -282,9 +282,9 @@ func (s *Store) GetIssue(ctx context.Context, organizationId, initiativeId, issu
 	return row, nil
 }
 
-func (s *Store) BatchGetIssues(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string) ([]*model.Issue, error) {
+func (s *Store) BatchGetIssues(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string) ([]*model.Issue, error) {
 	n := len(organizationIds)
-	if len(initiativeIds) != n {
+	if len(spaceIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
 	}
 	if len(issueIds) != n {
@@ -300,10 +300,10 @@ func (s *Store) BatchGetIssues(ctx context.Context, organizationIds []string, in
 		base := i * 3
 		conditions := make([]string, 3)
 		conditions[0] = fmt.Sprintf("issue.organization_id = $%d", base+1)
-		conditions[1] = fmt.Sprintf("issue.initiative_id = $%d", base+2)
+		conditions[1] = fmt.Sprintf("issue.space_id = $%d", base+2)
 		conditions[2] = fmt.Sprintf("issue.issue_id = $%d", base+3)
 		params = append(params, organizationIds[i])
-		params = append(params, initiativeIds[i])
+		params = append(params, spaceIds[i])
 		params = append(params, issueIds[i])
 		orClauses[i] = "(" + strings.Join(conditions, " AND ") + ")"
 	}
@@ -320,7 +320,7 @@ func (s *Store) BatchGetIssues(ctx context.Context, organizationIds []string, in
 
 // ListIssues selects the page before the LEFT joins, which then run for its rows alone,
 // unless readsJoinedFields: whereClause or orderByClause reads a joined field.
-func (s *Store) ListIssues(ctx context.Context, organizationId, initiativeId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Issue, error) {
+func (s *Store) ListIssues(ctx context.Context, organizationId, spaceId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, columns []string, params ...any) ([]*model.Issue, error) {
 	if columns == nil {
 		columns = IssueWritePostgresColumns
 	}
@@ -329,9 +329,9 @@ func (s *Store) ListIssues(ctx context.Context, organizationId, initiativeId str
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if initiativeId != "-" && initiativeId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.initiative_id = $%d", len(params)+1))
-		params = append(params, initiativeId)
+	if spaceId != "-" && spaceId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.space_id = $%d", len(params)+1))
+		params = append(params, spaceId)
 	}
 
 	query := "SELECT " + postgres.QualifyColumns(columns, "issue") + issueJoinSelectExprs + " FROM tracker.issue " + issueJoinClause + " " + whereClause + " " + orderByClause + " " + paginationClause
@@ -361,7 +361,7 @@ type issueSearchRow struct {
 	Snippet4 *string `db:"__snippet_4"`
 }
 
-func (s *Store) SearchIssues(ctx context.Context, organizationId, initiativeId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, columns []string, params ...any) ([]*model.Issue, []map[string]string, error) {
+func (s *Store) SearchIssues(ctx context.Context, organizationId, spaceId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, columns []string, params ...any) ([]*model.Issue, []map[string]string, error) {
 	if columns == nil {
 		columns = IssueWritePostgresColumns
 	}
@@ -370,21 +370,21 @@ func (s *Store) SearchIssues(ctx context.Context, organizationId, initiativeId s
 		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.organization_id = $%d", len(params)+1))
 		params = append(params, organizationId)
 	}
-	if initiativeId != "-" && initiativeId != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.initiative_id = $%d", len(params)+1))
-		params = append(params, initiativeId)
+	if spaceId != "-" && spaceId != "" {
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("issue.space_id = $%d", len(params)+1))
+		params = append(params, spaceId)
 	}
 
 	var snippetColumns []string
 	orderByClause := "ORDER BY issue.create_time DESC"
 	if tsQuery != "" {
-		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("(issue.search_document || initiative.search_document) @@ to_tsquery('simple', $%d)", len(params)+1))
-		orderByClause = fmt.Sprintf("ORDER BY ts_rank((issue.search_document || initiative.search_document), to_tsquery('simple', $%d)) DESC, issue.create_time DESC", len(params)+1)
+		whereClause = postgres.AddToWhereClause(whereClause, fmt.Sprintf("(issue.search_document || space.search_document) @@ to_tsquery('simple', $%d)", len(params)+1))
+		orderByClause = fmt.Sprintf("ORDER BY ts_rank((issue.search_document || space.search_document), to_tsquery('simple', $%d)) DESC, issue.create_time DESC", len(params)+1)
 		if includeSnippets {
 			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', issue.issue_id, to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_0`, len(params)+1))
 			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', coalesce(issue.title, ''), to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_1`, len(params)+1))
-			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', initiative.initiative_id, to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_2`, len(params)+1))
-			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', coalesce(initiative.title, ''), to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_3`, len(params)+1))
+			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', space.space_id, to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_2`, len(params)+1))
+			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', coalesce(space.title, ''), to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_3`, len(params)+1))
 			snippetColumns = append(snippetColumns, fmt.Sprintf(`ts_headline('simple', coalesce(issue.description, ''), to_tsquery('simple', $%d), 'StartSel=**, StopSel=**, MaxFragments=2, MaxWords=12, MinWords=4') AS __snippet_4`, len(params)+1))
 		}
 		params = append(params, tsQuery)
@@ -394,7 +394,7 @@ func (s *Store) SearchIssues(ctx context.Context, organizationId, initiativeId s
 	for _, snippetColumn := range snippetColumns {
 		selectColumns += "," + snippetColumn
 	}
-	query := "SELECT " + selectColumns + " FROM tracker.issue " + issueJoinClause + " INNER JOIN tracker.initiative AS initiative ON initiative.organization_id = issue.organization_id AND initiative.initiative_id = issue.initiative_id" + " " + whereClause + " " + orderByClause + " " + paginationClause
+	query := "SELECT " + selectColumns + " FROM tracker.issue " + issueJoinClause + " INNER JOIN tracker.space AS space ON space.organization_id = issue.organization_id AND space.space_id = issue.space_id" + " " + whereClause + " " + orderByClause + " " + paginationClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {
@@ -420,10 +420,10 @@ func (s *Store) SearchIssues(ctx context.Context, organizationId, initiativeId s
 			snippet["title"] = *searchRow.Snippet1
 		}
 		if searchRow.Snippet2 != nil && strings.Contains(*searchRow.Snippet2, "**") {
-			snippet["initiative.id"] = *searchRow.Snippet2
+			snippet["space.id"] = *searchRow.Snippet2
 		}
 		if searchRow.Snippet3 != nil && strings.Contains(*searchRow.Snippet3, "**") {
-			snippet["initiative.title"] = *searchRow.Snippet3
+			snippet["space.title"] = *searchRow.Snippet3
 		}
 		if searchRow.Snippet4 != nil && strings.Contains(*searchRow.Snippet4, "**") {
 			snippet["description"] = *searchRow.Snippet4

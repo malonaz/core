@@ -13,8 +13,8 @@ import "malonaz/codegen/nats/v1/nats.proto";
 option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 
 // An Issue is a unit of work, done by a person or by an agent working for one.
-// Its id is its number in the initiative, allocated by the server in sequence and
-// never reused: EDP-42 is `organizations/{organization}/initiatives/edp/issues/42`.
+// Its id is its number in the space, allocated by the server in sequence and
+// never reused: ENG-42 is `organizations/{organization}/spaces/eng/issues/42`.
 //
 // Work splits along `parent_issue`: an agent that hands parts of an issue to
 // sub-agents files one sub-issue for each, so the tree of issues mirrors the
@@ -27,7 +27,7 @@ option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 message Issue {
   option (google.api.resource) = {
     type: "tracker.malonaz.com/Issue"
-    pattern: "organizations/{organization}/initiatives/{initiative}/issues/{issue}"
+    pattern: "organizations/{organization}/spaces/{space}/issues/{issue}"
     singular: "issue"
     plural: "issues"
   };
@@ -36,7 +36,7 @@ message Issue {
     outbox: true
     resource_segments: [
       "organization",
-      "initiative"
+      "space"
     ]
     created: {subject: "created"}
     updated: {subject: "updated"}
@@ -59,12 +59,12 @@ message Issue {
         weight: WEIGHT_C
       }
     ]
-    // The initiative's key joins the issue's number: `edp 42` finds EDP-42.
-    ancestor: "tracker.malonaz.com/Initiative"
+    // The space's key joins the issue's number: `eng 42` finds ENG-42.
+    ancestor: "tracker.malonaz.com/Space"
   };
 
   // The resource name of the issue.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // The creation timestamp of the issue.
@@ -121,7 +121,7 @@ message Issue {
   string description = 8 [(buf.validate.field).string.max_len = 65536];
 
   // The issue's latest transition: where its state comes from.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
   string latest_transition = 9 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "tracker.malonaz.com/Transition",
@@ -195,7 +195,7 @@ message Issue {
 
   // The issue's latest assignment: where its assignee comes from. Unset
   // while it was never assigned.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
   string latest_assignment = 14 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "tracker.malonaz.com/Assignment",
@@ -253,13 +253,13 @@ message Issue {
     (buf.validate.field).string.pattern = "^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$"
   ];
 
-  // The issue this one is part of, in any initiative of the organization.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // The issue this one is part of, in any space of the organization.
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   string parent_issue = 18 [(google.api.resource_reference).type = "tracker.malonaz.com/Issue"];
 
-  // The issues that must close before this one can start, in any initiative of
+  // The issues that must close before this one can start, in any space of
   // the organization.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
   repeated string depends_on = 19 [
     (google.api.resource_reference).type = "tracker.malonaz.com/Issue",
     (buf.validate.field).repeated = {

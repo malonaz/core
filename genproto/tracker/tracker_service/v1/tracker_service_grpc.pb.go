@@ -21,35 +21,35 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TrackerService_CreateInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateInitiative"
-	TrackerService_GetInitiative_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetInitiative"
-	TrackerService_BatchGetInitiatives_FullMethodName = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetInitiatives"
-	TrackerService_ListInitiatives_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListInitiatives"
-	TrackerService_UpdateInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateInitiative"
-	TrackerService_DeleteInitiative_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteInitiative"
-	TrackerService_CreateIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue"
-	TrackerService_BatchCreateIssues_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateIssues"
-	TrackerService_GetIssue_FullMethodName            = "/malonaz.tracker.tracker_service.v1.TrackerService/GetIssue"
-	TrackerService_BatchGetIssues_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetIssues"
-	TrackerService_ListIssues_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/ListIssues"
-	TrackerService_SearchIssues_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/SearchIssues"
-	TrackerService_UpdateIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
-	TrackerService_TransitionIssue_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
-	TrackerService_AssignIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
-	TrackerService_DeleteIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
-	TrackerService_GetTransition_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
-	TrackerService_ListTransitions_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
-	TrackerService_GetAssignment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment"
-	TrackerService_ListAssignments_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments"
-	TrackerService_CreateComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment"
-	TrackerService_GetComment_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/GetComment"
-	TrackerService_ListComments_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
-	TrackerService_UpdateComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateComment"
-	TrackerService_DeleteComment_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment"
-	TrackerService_BatchCreateLinks_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateLinks"
-	TrackerService_BatchGetLinks_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetLinks"
-	TrackerService_ListLinks_FullMethodName           = "/malonaz.tracker.tracker_service.v1.TrackerService/ListLinks"
-	TrackerService_DeleteLink_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteLink"
+	TrackerService_CreateSpace_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateSpace"
+	TrackerService_GetSpace_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/GetSpace"
+	TrackerService_BatchGetSpaces_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetSpaces"
+	TrackerService_ListSpaces_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListSpaces"
+	TrackerService_UpdateSpace_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateSpace"
+	TrackerService_DeleteSpace_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteSpace"
+	TrackerService_CreateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateIssue"
+	TrackerService_BatchCreateIssues_FullMethodName = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateIssues"
+	TrackerService_GetIssue_FullMethodName          = "/malonaz.tracker.tracker_service.v1.TrackerService/GetIssue"
+	TrackerService_BatchGetIssues_FullMethodName    = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetIssues"
+	TrackerService_ListIssues_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/ListIssues"
+	TrackerService_SearchIssues_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/SearchIssues"
+	TrackerService_UpdateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
+	TrackerService_TransitionIssue_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
+	TrackerService_AssignIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
+	TrackerService_DeleteIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
+	TrackerService_GetTransition_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
+	TrackerService_ListTransitions_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
+	TrackerService_GetAssignment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetAssignment"
+	TrackerService_ListAssignments_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListAssignments"
+	TrackerService_CreateComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/CreateComment"
+	TrackerService_GetComment_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/GetComment"
+	TrackerService_ListComments_FullMethodName      = "/malonaz.tracker.tracker_service.v1.TrackerService/ListComments"
+	TrackerService_UpdateComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateComment"
+	TrackerService_DeleteComment_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteComment"
+	TrackerService_BatchCreateLinks_FullMethodName  = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchCreateLinks"
+	TrackerService_BatchGetLinks_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/BatchGetLinks"
+	TrackerService_ListLinks_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/ListLinks"
+	TrackerService_DeleteLink_FullMethodName        = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteLink"
 )
 
 // TrackerServiceClient is the client API for TrackerService service.
@@ -66,56 +66,56 @@ const (
 //
 // # Resource model
 //
-//   - [Initiative][malonaz.tracker.v1.Initiative]: a long-lived area of work
-//     owned by a person, keyed by its id, with its own comments and links.
-//     Format: organizations/{organization}/initiatives/{initiative}
-//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
+//   - [Space][malonaz.tracker.v1.Space]: where issues live, owned by a
+//     person, keyed by its id, with its own comments and links.
+//     Format: organizations/{organization}/spaces/{space}
+//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per space, split
 //     along `parent_issue`; its state and assignee are its latest transition's
 //     and assignment's.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}
 //   - [Transition][malonaz.tracker.v1.Transition]: an issue entering a state,
 //     its state history.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 //   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
 //     its assignment history.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 //   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
-//     initiative's discussion.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
-//     organizations/{organization}/initiatives/{initiative}/comments/{comment}
-//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     space's discussion.
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
+//     organizations/{organization}/spaces/{space}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or a space's pull
 //     request, branch, commit, artifact, chat or document. Immutable; read and
 //     made in batches (no Get, no Create).
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
-//     organizations/{organization}/initiatives/{initiative}/links/{link}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link},
+//     organizations/{organization}/spaces/{space}/links/{link}
 //
-// `-` as the initiative, or the issue, lists across them.
+// `-` as the space, or the issue, lists across them.
 type TrackerServiceClient interface {
-	// Creates an initiative under the key its `initiative_id` names.
+	// Creates a space under the key its `space_id` names.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateInitiative(ctx context.Context, in *CreateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
-	// Gets an initiative.
+	CreateSpace(ctx context.Context, in *CreateSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error)
+	// Gets a space.
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetInitiative(ctx context.Context, in *GetInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
-	// Gets initiatives by name, all or none.
+	GetSpace(ctx context.Context, in *GetSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error)
+	// Gets spaces by name, all or none.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetInitiatives(ctx context.Context, in *BatchGetInitiativesRequest, opts ...grpc.CallOption) (*BatchGetInitiativesResponse, error)
-	// Lists an organization's initiatives.
+	BatchGetSpaces(ctx context.Context, in *BatchGetSpacesRequest, opts ...grpc.CallOption) (*BatchGetSpacesResponse, error)
+	// Lists an organization's spaces.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListInitiatives(ctx context.Context, in *ListInitiativesRequest, opts ...grpc.CallOption) (*ListInitiativesResponse, error)
-	// Updates an initiative.
+	ListSpaces(ctx context.Context, in *ListSpacesRequest, opts ...grpc.CallOption) (*ListSpacesResponse, error)
+	// Updates a space.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateInitiative(ctx context.Context, in *UpdateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error)
-	// Deletes an initiative; with `force`, its comments, its issues and theirs too.
+	UpdateSpace(ctx context.Context, in *UpdateSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error)
+	// Deletes a space; with `force`, its comments, its issues and theirs too.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteInitiative(ctx context.Context, in *DeleteInitiativeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Files an issue under the initiative's next number, with its first
+	DeleteSpace(ctx context.Context, in *DeleteSpaceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Files an issue under the space's next number, with its first
 	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -133,8 +133,8 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(ctx context.Context, in *BatchGetIssuesRequest, opts ...grpc.CallOption) (*BatchGetIssuesResponse, error)
-	// Lists an initiative's issues, or every initiative's with
-	// `organizations/{organization}/initiatives/-`.
+	// Lists a space's issues, or every space's with
+	// `organizations/{organization}/spaces/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(ctx context.Context, in *ListIssuesRequest, opts ...grpc.CallOption) (*ListIssuesResponse, error)
@@ -169,7 +169,7 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(ctx context.Context, in *GetTransitionRequest, opts ...grpc.CallOption) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `organizations/{organization}/initiatives/-/issues/-`.
+	// `organizations/{organization}/spaces/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(ctx context.Context, in *ListTransitionsRequest, opts ...grpc.CallOption) (*ListTransitionsResponse, error)
@@ -178,11 +178,11 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(ctx context.Context, in *GetAssignmentRequest, opts ...grpc.CallOption) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `organizations/{organization}/initiatives/-/issues/-`.
+	// `organizations/{organization}/spaces/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(ctx context.Context, in *ListAssignmentsRequest, opts ...grpc.CallOption) (*ListAssignmentsResponse, error)
-	// Comments on an issue, or on an initiative.
+	// Comments on an issue, or on a space.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
@@ -190,10 +190,10 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*v1.Comment, error)
-	// Lists an issue's comments, or an initiative's own.
-	// `organizations/{organization}/initiatives/-/issues/-` is the feed of every
-	// issue's comments, `organizations/{organization}/initiatives/-` of every
-	// initiative's.
+	// Lists an issue's comments, or a space's own.
+	// `organizations/{organization}/spaces/-/issues/-` is the feed of every
+	// issue's comments, `organizations/{organization}/spaces/-` of every
+	// space's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
@@ -205,9 +205,9 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Links issues and initiatives to pull requests, branches, commits,
+	// Links issues and spaces to pull requests, branches, commits,
 	// artifacts, chats and documents, all or none. A uri linked twice from the
-	// same issue or initiative is ALREADY_EXISTS.
+	// same issue or space is ALREADY_EXISTS.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateLinks(ctx context.Context, in *BatchCreateLinksRequest, opts ...grpc.CallOption) (*BatchCreateLinksResponse, error)
@@ -215,8 +215,8 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetLinks(ctx context.Context, in *BatchGetLinksRequest, opts ...grpc.CallOption) (*BatchGetLinksResponse, error)
-	// Lists an issue's links, or an initiative's own.
-	// `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+	// Lists an issue's links, or a space's own.
+	// `organizations/{organization}/spaces/-/issues/-` lists every issue's:
 	// filter on `uri` to find the issues a pull request serves.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
@@ -235,60 +235,60 @@ func NewTrackerServiceClient(cc grpc.ClientConnInterface) TrackerServiceClient {
 	return &trackerServiceClient{cc}
 }
 
-func (c *trackerServiceClient) CreateInitiative(ctx context.Context, in *CreateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
+func (c *trackerServiceClient) CreateSpace(ctx context.Context, in *CreateSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Initiative)
-	err := c.cc.Invoke(ctx, TrackerService_CreateInitiative_FullMethodName, in, out, cOpts...)
+	out := new(v1.Space)
+	err := c.cc.Invoke(ctx, TrackerService_CreateSpace_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) GetInitiative(ctx context.Context, in *GetInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
+func (c *trackerServiceClient) GetSpace(ctx context.Context, in *GetSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Initiative)
-	err := c.cc.Invoke(ctx, TrackerService_GetInitiative_FullMethodName, in, out, cOpts...)
+	out := new(v1.Space)
+	err := c.cc.Invoke(ctx, TrackerService_GetSpace_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) BatchGetInitiatives(ctx context.Context, in *BatchGetInitiativesRequest, opts ...grpc.CallOption) (*BatchGetInitiativesResponse, error) {
+func (c *trackerServiceClient) BatchGetSpaces(ctx context.Context, in *BatchGetSpacesRequest, opts ...grpc.CallOption) (*BatchGetSpacesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchGetInitiativesResponse)
-	err := c.cc.Invoke(ctx, TrackerService_BatchGetInitiatives_FullMethodName, in, out, cOpts...)
+	out := new(BatchGetSpacesResponse)
+	err := c.cc.Invoke(ctx, TrackerService_BatchGetSpaces_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) ListInitiatives(ctx context.Context, in *ListInitiativesRequest, opts ...grpc.CallOption) (*ListInitiativesResponse, error) {
+func (c *trackerServiceClient) ListSpaces(ctx context.Context, in *ListSpacesRequest, opts ...grpc.CallOption) (*ListSpacesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListInitiativesResponse)
-	err := c.cc.Invoke(ctx, TrackerService_ListInitiatives_FullMethodName, in, out, cOpts...)
+	out := new(ListSpacesResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListSpaces_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) UpdateInitiative(ctx context.Context, in *UpdateInitiativeRequest, opts ...grpc.CallOption) (*v1.Initiative, error) {
+func (c *trackerServiceClient) UpdateSpace(ctx context.Context, in *UpdateSpaceRequest, opts ...grpc.CallOption) (*v1.Space, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.Initiative)
-	err := c.cc.Invoke(ctx, TrackerService_UpdateInitiative_FullMethodName, in, out, cOpts...)
+	out := new(v1.Space)
+	err := c.cc.Invoke(ctx, TrackerService_UpdateSpace_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *trackerServiceClient) DeleteInitiative(ctx context.Context, in *DeleteInitiativeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *trackerServiceClient) DeleteSpace(ctx context.Context, in *DeleteSpaceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, TrackerService_DeleteInitiative_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, TrackerService_DeleteSpace_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -539,56 +539,56 @@ func (c *trackerServiceClient) DeleteLink(ctx context.Context, in *DeleteLinkReq
 //
 // # Resource model
 //
-//   - [Initiative][malonaz.tracker.v1.Initiative]: a long-lived area of work
-//     owned by a person, keyed by its id, with its own comments and links.
-//     Format: organizations/{organization}/initiatives/{initiative}
-//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
+//   - [Space][malonaz.tracker.v1.Space]: where issues live, owned by a
+//     person, keyed by its id, with its own comments and links.
+//     Format: organizations/{organization}/spaces/{space}
+//   - [Issue][malonaz.tracker.v1.Issue]: work numbered per space, split
 //     along `parent_issue`; its state and assignee are its latest transition's
 //     and assignment's.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}
 //   - [Transition][malonaz.tracker.v1.Transition]: an issue entering a state,
 //     its state history.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 //   - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
 //     its assignment history.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 //   - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
-//     initiative's discussion.
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
-//     organizations/{organization}/initiatives/{initiative}/comments/{comment}
-//   - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+//     space's discussion.
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
+//     organizations/{organization}/spaces/{space}/comments/{comment}
+//   - [Link][malonaz.tracker.v1.Link]: an issue's or a space's pull
 //     request, branch, commit, artifact, chat or document. Immutable; read and
 //     made in batches (no Get, no Create).
-//     Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
-//     organizations/{organization}/initiatives/{initiative}/links/{link}
+//     Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link},
+//     organizations/{organization}/spaces/{space}/links/{link}
 //
-// `-` as the initiative, or the issue, lists across them.
+// `-` as the space, or the issue, lists across them.
 type TrackerServiceServer interface {
-	// Creates an initiative under the key its `initiative_id` names.
+	// Creates a space under the key its `space_id` names.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
-	CreateInitiative(context.Context, *CreateInitiativeRequest) (*v1.Initiative, error)
-	// Gets an initiative.
+	CreateSpace(context.Context, *CreateSpaceRequest) (*v1.Space, error)
+	// Gets a space.
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
-	GetInitiative(context.Context, *GetInitiativeRequest) (*v1.Initiative, error)
-	// Gets initiatives by name, all or none.
+	GetSpace(context.Context, *GetSpaceRequest) (*v1.Space, error)
+	// Gets spaces by name, all or none.
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
-	BatchGetInitiatives(context.Context, *BatchGetInitiativesRequest) (*BatchGetInitiativesResponse, error)
-	// Lists an organization's initiatives.
+	BatchGetSpaces(context.Context, *BatchGetSpacesRequest) (*BatchGetSpacesResponse, error)
+	// Lists an organization's spaces.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
-	ListInitiatives(context.Context, *ListInitiativesRequest) (*ListInitiativesResponse, error)
-	// Updates an initiative.
+	ListSpaces(context.Context, *ListSpacesRequest) (*ListSpacesResponse, error)
+	// Updates a space.
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
-	UpdateInitiative(context.Context, *UpdateInitiativeRequest) (*v1.Initiative, error)
-	// Deletes an initiative; with `force`, its comments, its issues and theirs too.
+	UpdateSpace(context.Context, *UpdateSpaceRequest) (*v1.Space, error)
+	// Deletes a space; with `force`, its comments, its issues and theirs too.
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
-	DeleteInitiative(context.Context, *DeleteInitiativeRequest) (*emptypb.Empty, error)
-	// Files an issue under the initiative's next number, with its first
+	DeleteSpace(context.Context, *DeleteSpaceRequest) (*emptypb.Empty, error)
+	// Files an issue under the space's next number, with its first
 	// transition, to TODO.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
@@ -606,8 +606,8 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetIssues(context.Context, *BatchGetIssuesRequest) (*BatchGetIssuesResponse, error)
-	// Lists an initiative's issues, or every initiative's with
-	// `organizations/{organization}/initiatives/-`.
+	// Lists a space's issues, or every space's with
+	// `organizations/{organization}/spaces/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListIssues(context.Context, *ListIssuesRequest) (*ListIssuesResponse, error)
@@ -642,7 +642,7 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetTransition(context.Context, *GetTransitionRequest) (*v1.Transition, error)
 	// Lists an issue's transitions, its state history; across issues with
-	// `organizations/{organization}/initiatives/-/issues/-`.
+	// `organizations/{organization}/spaces/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListTransitions(context.Context, *ListTransitionsRequest) (*ListTransitionsResponse, error)
@@ -651,11 +651,11 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetAssignment(context.Context, *GetAssignmentRequest) (*v1.Assignment, error)
 	// Lists an issue's assignments, its assignment history; across issues with
-	// `organizations/{organization}/initiatives/-/issues/-`.
+	// `organizations/{organization}/spaces/-/issues/-`.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListAssignments(context.Context, *ListAssignmentsRequest) (*ListAssignmentsResponse, error)
-	// Comments on an issue, or on an initiative.
+	// Comments on an issue, or on a space.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateComment(context.Context, *CreateCommentRequest) (*v1.Comment, error)
@@ -663,10 +663,10 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/131 (Standard methods: Get).
 	GetComment(context.Context, *GetCommentRequest) (*v1.Comment, error)
-	// Lists an issue's comments, or an initiative's own.
-	// `organizations/{organization}/initiatives/-/issues/-` is the feed of every
-	// issue's comments, `organizations/{organization}/initiatives/-` of every
-	// initiative's.
+	// Lists an issue's comments, or a space's own.
+	// `organizations/{organization}/spaces/-/issues/-` is the feed of every
+	// issue's comments, `organizations/{organization}/spaces/-` of every
+	// space's.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
 	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
@@ -678,9 +678,9 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error)
-	// Links issues and initiatives to pull requests, branches, commits,
+	// Links issues and spaces to pull requests, branches, commits,
 	// artifacts, chats and documents, all or none. A uri linked twice from the
-	// same issue or initiative is ALREADY_EXISTS.
+	// same issue or space is ALREADY_EXISTS.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateLinks(context.Context, *BatchCreateLinksRequest) (*BatchCreateLinksResponse, error)
@@ -688,8 +688,8 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetLinks(context.Context, *BatchGetLinksRequest) (*BatchGetLinksResponse, error)
-	// Lists an issue's links, or an initiative's own.
-	// `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+	// Lists an issue's links, or a space's own.
+	// `organizations/{organization}/spaces/-/issues/-` lists every issue's:
 	// filter on `uri` to find the issues a pull request serves.
 	//
 	// See: https://google.aip.dev/132 (Standard methods: List).
@@ -707,23 +707,23 @@ type TrackerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTrackerServiceServer struct{}
 
-func (UnimplementedTrackerServiceServer) CreateInitiative(context.Context, *CreateInitiativeRequest) (*v1.Initiative, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateInitiative not implemented")
+func (UnimplementedTrackerServiceServer) CreateSpace(context.Context, *CreateSpaceRequest) (*v1.Space, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateSpace not implemented")
 }
-func (UnimplementedTrackerServiceServer) GetInitiative(context.Context, *GetInitiativeRequest) (*v1.Initiative, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetInitiative not implemented")
+func (UnimplementedTrackerServiceServer) GetSpace(context.Context, *GetSpaceRequest) (*v1.Space, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpace not implemented")
 }
-func (UnimplementedTrackerServiceServer) BatchGetInitiatives(context.Context, *BatchGetInitiativesRequest) (*BatchGetInitiativesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchGetInitiatives not implemented")
+func (UnimplementedTrackerServiceServer) BatchGetSpaces(context.Context, *BatchGetSpacesRequest) (*BatchGetSpacesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetSpaces not implemented")
 }
-func (UnimplementedTrackerServiceServer) ListInitiatives(context.Context, *ListInitiativesRequest) (*ListInitiativesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListInitiatives not implemented")
+func (UnimplementedTrackerServiceServer) ListSpaces(context.Context, *ListSpacesRequest) (*ListSpacesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSpaces not implemented")
 }
-func (UnimplementedTrackerServiceServer) UpdateInitiative(context.Context, *UpdateInitiativeRequest) (*v1.Initiative, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateInitiative not implemented")
+func (UnimplementedTrackerServiceServer) UpdateSpace(context.Context, *UpdateSpaceRequest) (*v1.Space, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSpace not implemented")
 }
-func (UnimplementedTrackerServiceServer) DeleteInitiative(context.Context, *DeleteInitiativeRequest) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteInitiative not implemented")
+func (UnimplementedTrackerServiceServer) DeleteSpace(context.Context, *DeleteSpaceRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteSpace not implemented")
 }
 func (UnimplementedTrackerServiceServer) CreateIssue(context.Context, *CreateIssueRequest) (*v1.Issue, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateIssue not implemented")
@@ -814,110 +814,110 @@ func RegisterTrackerServiceServer(s grpc.ServiceRegistrar, srv TrackerServiceSer
 	s.RegisterService(&TrackerService_ServiceDesc, srv)
 }
 
-func _TrackerService_CreateInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateInitiativeRequest)
+func _TrackerService_CreateSpace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateSpaceRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).CreateInitiative(ctx, in)
+		return srv.(TrackerServiceServer).CreateSpace(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_CreateInitiative_FullMethodName,
+		FullMethod: TrackerService_CreateSpace_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).CreateInitiative(ctx, req.(*CreateInitiativeRequest))
+		return srv.(TrackerServiceServer).CreateSpace(ctx, req.(*CreateSpaceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_GetInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetInitiativeRequest)
+func _TrackerService_GetSpace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpaceRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).GetInitiative(ctx, in)
+		return srv.(TrackerServiceServer).GetSpace(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_GetInitiative_FullMethodName,
+		FullMethod: TrackerService_GetSpace_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).GetInitiative(ctx, req.(*GetInitiativeRequest))
+		return srv.(TrackerServiceServer).GetSpace(ctx, req.(*GetSpaceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_BatchGetInitiatives_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchGetInitiativesRequest)
+func _TrackerService_BatchGetSpaces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetSpacesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).BatchGetInitiatives(ctx, in)
+		return srv.(TrackerServiceServer).BatchGetSpaces(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_BatchGetInitiatives_FullMethodName,
+		FullMethod: TrackerService_BatchGetSpaces_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).BatchGetInitiatives(ctx, req.(*BatchGetInitiativesRequest))
+		return srv.(TrackerServiceServer).BatchGetSpaces(ctx, req.(*BatchGetSpacesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_ListInitiatives_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListInitiativesRequest)
+func _TrackerService_ListSpaces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSpacesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).ListInitiatives(ctx, in)
+		return srv.(TrackerServiceServer).ListSpaces(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_ListInitiatives_FullMethodName,
+		FullMethod: TrackerService_ListSpaces_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).ListInitiatives(ctx, req.(*ListInitiativesRequest))
+		return srv.(TrackerServiceServer).ListSpaces(ctx, req.(*ListSpacesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_UpdateInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateInitiativeRequest)
+func _TrackerService_UpdateSpace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSpaceRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).UpdateInitiative(ctx, in)
+		return srv.(TrackerServiceServer).UpdateSpace(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_UpdateInitiative_FullMethodName,
+		FullMethod: TrackerService_UpdateSpace_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).UpdateInitiative(ctx, req.(*UpdateInitiativeRequest))
+		return srv.(TrackerServiceServer).UpdateSpace(ctx, req.(*UpdateSpaceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _TrackerService_DeleteInitiative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteInitiativeRequest)
+func _TrackerService_DeleteSpace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteSpaceRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TrackerServiceServer).DeleteInitiative(ctx, in)
+		return srv.(TrackerServiceServer).DeleteSpace(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TrackerService_DeleteInitiative_FullMethodName,
+		FullMethod: TrackerService_DeleteSpace_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TrackerServiceServer).DeleteInitiative(ctx, req.(*DeleteInitiativeRequest))
+		return srv.(TrackerServiceServer).DeleteSpace(ctx, req.(*DeleteSpaceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1344,28 +1344,28 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*TrackerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateInitiative",
-			Handler:    _TrackerService_CreateInitiative_Handler,
+			MethodName: "CreateSpace",
+			Handler:    _TrackerService_CreateSpace_Handler,
 		},
 		{
-			MethodName: "GetInitiative",
-			Handler:    _TrackerService_GetInitiative_Handler,
+			MethodName: "GetSpace",
+			Handler:    _TrackerService_GetSpace_Handler,
 		},
 		{
-			MethodName: "BatchGetInitiatives",
-			Handler:    _TrackerService_BatchGetInitiatives_Handler,
+			MethodName: "BatchGetSpaces",
+			Handler:    _TrackerService_BatchGetSpaces_Handler,
 		},
 		{
-			MethodName: "ListInitiatives",
-			Handler:    _TrackerService_ListInitiatives_Handler,
+			MethodName: "ListSpaces",
+			Handler:    _TrackerService_ListSpaces_Handler,
 		},
 		{
-			MethodName: "UpdateInitiative",
-			Handler:    _TrackerService_UpdateInitiative_Handler,
+			MethodName: "UpdateSpace",
+			Handler:    _TrackerService_UpdateSpace_Handler,
 		},
 		{
-			MethodName: "DeleteInitiative",
-			Handler:    _TrackerService_DeleteInitiative_Handler,
+			MethodName: "DeleteSpace",
+			Handler:    _TrackerService_DeleteSpace_Handler,
 		},
 		{
 			MethodName: "CreateIssue",

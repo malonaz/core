@@ -13,22 +13,22 @@ import (
 
 const pullRequestURI = "https://github.com/malonaz/core/pull/312"
 
-// Links land on issues and initiatives in one batch, are counted, read back by
+// Links land on issues and spaces in one batch, are counted, read back by
 // name, and a pull request's issues are found by its uri.
 func TestLink_Lifecycle(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	agent := userOf(t, initiative.GetName(), "malon") + "/agents/7f3k"
-	first := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
-	second := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
+	space := createSpace(t)
+	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
+	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 
-	// One pull request serving two issues, a chat on the first, a document on the initiative.
+	// One pull request serving two issues, a chat on the first, a document on the space.
 	batchCreateLinksRequest := &trackerservicepb.BatchCreateLinksRequest{
 		Requests: []*trackerservicepb.CreateLinkRequest{
 			{Parent: first.GetName(), Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: pullRequestURI, Title: "Add links", Actor: agent}},
 			{Parent: second.GetName(), Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: pullRequestURI, Actor: agent}},
 			{Parent: first.GetName(), Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_CHAT, Uri: "https://onikisu.com/chats/42", Actor: agent}},
-			{Parent: initiative.GetName(), Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_DOCUMENT, Uri: "https://docs.example.com/design"}},
+			{Parent: space.GetName(), Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_DOCUMENT, Uri: "https://docs.example.com/design"}},
 		},
 	}
 	batchCreateLinksResponse, err := trackerServiceClient.BatchCreateLinks(ctx, batchCreateLinksRequest)
@@ -37,12 +37,12 @@ func TestLink_Lifecycle(t *testing.T) {
 	require.Len(t, links, 4)
 	require.Equal(t, "Add links", links[0].GetTitle())
 	require.NotNil(t, links[0].GetCreateTime())
-	require.True(t, trackerpb.MatchInitiativeLinkRn(links[3].GetName()))
+	require.True(t, trackerpb.MatchSpaceLinkRn(links[3].GetName()))
 
 	require.EqualValues(t, 2, getIssue(t, first.GetName()).GetLinkCount())
 	require.EqualValues(t, 1, getIssue(t, second.GetName()).GetLinkCount())
-	getInitiativeRequest := &trackerservicepb.GetInitiativeRequest{Name: initiative.GetName()}
-	got, err := trackerServiceClient.GetInitiative(ctx, getInitiativeRequest)
+	getSpaceRequest := &trackerservicepb.GetSpaceRequest{Name: space.GetName()}
+	got, err := trackerServiceClient.GetSpace(ctx, getSpaceRequest)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, got.GetLinkCount())
 
@@ -51,9 +51,9 @@ func TestLink_Lifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{links[3].GetName(), links[0].GetName()}, linkNames(batchGetLinksResponse.GetLinks()))
 
-	// Every issue the pull request serves, across initiatives.
+	// Every issue the pull request serves, across spaces.
 	listLinksRequest := &trackerservicepb.ListLinksRequest{
-		Parent: organizationOf(initiative.GetName()) + "/initiatives/-/issues/-",
+		Parent: organizationOf(space.GetName()) + "/spaces/-/issues/-",
 		Filter: `uri = "` + pullRequestURI + `"`,
 	}
 	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
@@ -65,8 +65,8 @@ func TestLink_Lifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{links[0].GetName()}, linkNames(listLinksResponse.GetLinks()))
 
-	// An initiative lists its own links, not its issues'.
-	listLinksRequest = &trackerservicepb.ListLinksRequest{Parent: initiative.GetName()}
+	// A space lists its own links, not its issues'.
+	listLinksRequest = &trackerservicepb.ListLinksRequest{Parent: space.GetName()}
 	listLinksResponse, err = trackerServiceClient.ListLinks(ctx, listLinksRequest)
 	require.NoError(t, err)
 	require.Equal(t, []string{links[3].GetName()}, linkNames(listLinksResponse.GetLinks()))
@@ -86,9 +86,9 @@ func TestLink_Lifecycle(t *testing.T) {
 // A uri is linked once per issue: the batch fails whole.
 func TestLink_DuplicateURI(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Issue"})
-	link := &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_BRANCH, Uri: "https://github.com/malonaz/core/tree/edp-1"}
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Issue"})
+	link := &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_BRANCH, Uri: "https://github.com/malonaz/core/tree/eng-1"}
 	batchCreateLinksRequest := &trackerservicepb.BatchCreateLinksRequest{
 		Parent:   issue.GetName(),
 		Requests: []*trackerservicepb.CreateLinkRequest{{Link: link}},
@@ -108,7 +108,7 @@ func TestLink_DuplicateURI(t *testing.T) {
 	require.EqualValues(t, 1, getIssue(t, issue.GetName()).GetLinkCount())
 
 	// The same uri on another issue is another link.
-	other := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Other"})
+	other := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Other"})
 	batchCreateLinksRequest = &trackerservicepb.BatchCreateLinksRequest{
 		Parent:   other.GetName(),
 		Requests: []*trackerservicepb.CreateLinkRequest{{Link: link}},
@@ -120,7 +120,7 @@ func TestLink_DuplicateURI(t *testing.T) {
 // A link needs a type and an absolute uri.
 func TestLink_Validation(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
+	space := createSpace(t)
 	for _, link := range []*trackerpb.Link{
 		{Uri: "https://github.com/malonaz/core/pull/1"},
 		{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: "pull/1"},
@@ -128,7 +128,7 @@ func TestLink_Validation(t *testing.T) {
 		{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: "https://github.com/malonaz/core/pull/1", Actor: "malon"},
 	} {
 		batchCreateLinksRequest := &trackerservicepb.BatchCreateLinksRequest{
-			Parent:   initiative.GetName(),
+			Parent:   space.GetName(),
 			Requests: []*trackerservicepb.CreateLinkRequest{{Link: link}},
 		}
 		_, err := trackerServiceClient.BatchCreateLinks(ctx, batchCreateLinksRequest)
@@ -148,8 +148,8 @@ func linkNames(links []*trackerpb.Link) []string {
 // Deleting an issue with links, and no comments, takes force: links go with it, never silently.
 func TestLink_DeleteIssue(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	issue := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Linked"})
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Linked"})
 	batchCreateLinksRequest := &trackerservicepb.BatchCreateLinksRequest{
 		Parent:   issue.GetName(),
 		Requests: []*trackerservicepb.CreateLinkRequest{{Link: &trackerpb.Link{Type: trackerpb.LinkType_LINK_TYPE_PULL_REQUEST, Uri: pullRequestURI}}},
@@ -165,7 +165,7 @@ func TestLink_DeleteIssue(t *testing.T) {
 	deleteIssueRequest = &trackerservicepb.DeleteIssueRequest{Name: issue.GetName(), Force: true}
 	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
 	require.NoError(t, err)
-	listLinksRequest := &trackerservicepb.ListLinksRequest{Parent: organizationOf(initiative.GetName()) + "/initiatives/-/issues/-"}
+	listLinksRequest := &trackerservicepb.ListLinksRequest{Parent: organizationOf(space.GetName()) + "/spaces/-/issues/-"}
 	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
 	require.NoError(t, err)
 	require.Empty(t, listLinksResponse.GetLinks())

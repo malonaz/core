@@ -74,7 +74,7 @@ type GetAssignmentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the assignment to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	Name string
 }
 
@@ -181,9 +181,9 @@ func (x *ListAssignmentsRequest) SetPageToken(v string) {
 type ListAssignmentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to list assignments of. `-` lists across issues and initiatives:
-	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue to list assignments of. `-` lists across issues and spaces:
+	// `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Parent string
 	// @autogen.
 	Filter string

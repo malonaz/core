@@ -19,7 +19,7 @@ var ErrLinkHasChildren = errors.New("link has child resources")
 
 type Link struct {
 	OrganizationID string    `db:"organization_id" schema:"tracker" table:"link"`
-	InitiativeID   string    `db:"initiative_id" schema:"tracker" table:"link"`
+	SpaceID        string    `db:"space_id" schema:"tracker" table:"link"`
 	IssueID        *string   `db:"issue_id" schema:"tracker" table:"link"`
 	LinkID         string    `db:"link_id" schema:"tracker" table:"link"`
 	CreateTime     time.Time `db:"create_time" schema:"tracker" table:"link"`
@@ -34,7 +34,7 @@ func LinkFromPb(m *v1.Link) (*Link, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, InitiativeID, IssueID, LinkID, err := ParseLinkName(m.Name)
+	OrganizationID, SpaceID, IssueID, LinkID, err := ParseLinkName(m.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func LinkFromPb(m *v1.Link) (*Link, error) {
 	}
 	return &Link{
 		OrganizationID: OrganizationID,
-		InitiativeID:   InitiativeID,
+		SpaceID:        SpaceID,
 		IssueID:        IssueIDPtr,
 		LinkID:         LinkID,
 		CreateTime:     m.CreateTime.AsTime(),
@@ -68,9 +68,9 @@ func (m *Link) ToPb() (*v1.Link, error) {
 	var name string
 	switch {
 	case m.IssueID != nil:
-		name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", m.OrganizationID, m.InitiativeID, *m.IssueID, m.LinkID)
+		name = resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", m.OrganizationID, m.SpaceID, *m.IssueID, m.LinkID)
 	default:
-		name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/links/{link}", m.OrganizationID, m.InitiativeID, m.LinkID)
+		name = resourcename.Sprint("organizations/{organization}/spaces/{space}/links/{link}", m.OrganizationID, m.SpaceID, m.LinkID)
 	}
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -87,18 +87,18 @@ func (m *Link) ToPb() (*v1.Link, error) {
 
 func ParseLinkName(name string) (string, string, string, string, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", name):
-		var OrganizationID, InitiativeID, IssueID, LinkID string
-		if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", &OrganizationID, &InitiativeID, &IssueID, &LinkID); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", name):
+		var OrganizationID, SpaceID, IssueID, LinkID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", &OrganizationID, &SpaceID, &IssueID, &LinkID); err != nil {
 			return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
 		}
-		return OrganizationID, InitiativeID, IssueID, LinkID, nil
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/links/{link}", name):
-		var OrganizationID, InitiativeID, LinkID string
-		if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/links/{link}", &OrganizationID, &InitiativeID, &LinkID); err != nil {
+		return OrganizationID, SpaceID, IssueID, LinkID, nil
+	case resourcename.Match("organizations/{organization}/spaces/{space}/links/{link}", name):
+		var OrganizationID, SpaceID, LinkID string
+		if err := resourcename.Sscan(name, "organizations/{organization}/spaces/{space}/links/{link}", &OrganizationID, &SpaceID, &LinkID); err != nil {
 			return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
 		}
-		return OrganizationID, InitiativeID, "", LinkID, nil
+		return OrganizationID, SpaceID, "", LinkID, nil
 	default:
 		return "", "", "", "", fmt.Errorf("parsing resource name: %q does not match any pattern of link", name)
 	}

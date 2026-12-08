@@ -76,8 +76,8 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/domain/agent` — the AgentService: definitions and agents (a definition's unset model chosen at launch), leased turns, queued messages, awaited
   calls, sub-agents and reports, schedules, StreamAgent across replicas, tool targets, and whose identity each
   call carries (the service's own; the owner's exchanged token on tool calls).
-- `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): projects keyed
-  by id, issues numbered from a hidden sequence, state and assignee joined from their Transition and
+- `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): spaces keyed
+  by id where issues live (a goal is an issue with sub-issues), issues numbered from a hidden sequence, state and assignee joined from their Transition and
   Assignment history, TransitionIssue/AssignIssue guarded by the history's count, people and agents as
   plain names (no authentication).
 - `lores/domain/genui` — generative-UI protocol: proto components exposed as AI

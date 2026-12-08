@@ -3,9 +3,9 @@ filegroup(
     srcs = [
         "assignment.proto",
         "comment.proto",
-        "initiative.proto",
         "issue.proto",
         "link.proto",
+        "space.proto",
         "tracker_service.proto",
         "transition.proto",
     ],
@@ -17,9 +17,9 @@ grpc_library(
     srcs = [
         "assignment.proto",
         "comment.proto",
-        "initiative.proto",
         "issue.proto",
         "link.proto",
+        "space.proto",
         "tracker_service.proto",
         "transition.proto",
     ],

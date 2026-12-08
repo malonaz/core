@@ -18,22 +18,22 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/tracker/v1/link.proto.
  */
 export const file_malonaz_tracker_v1_link: GenFile = /*@__PURE__*/
-  fileDesc("Ch1tYWxvbmF6L3RyYWNrZXIvdjEvbGluay5wcm90bxISbWFsb25hei50cmFja2VyLnYxIuEECgRMaW5rEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI5CgR0eXBlGAMgASgOMhwubWFsb25hei50cmFja2VyLnYxLkxpbmtUeXBlQg3gQQW6SAeCAQQQASAAEhsKA3VyaRgEIAEoCUIO4EEFukgIcgYYgBCIAQESGgoFdGl0bGUYBSABKAlCC+BBBbpIBXIDGIACElMKBWFjdG9yGAYgASgJQkTgQQX6QQMKASq6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBATrGAupBvgEKGHRyYWNrZXIubWFsb25hei5jb20vTGluaxJRb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9pbml0aWF0aXZlcy97aW5pdGlhdGl2ZX0vaXNzdWVzL3tpc3N1ZX0vbGlua3Mve2xpbmt9EkJvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L2luaXRpYXRpdmVzL3tpbml0aWF0aXZlfS9saW5rcy97bGlua30qBWxpbmtzMgRsaW5r0qYECQoHdHJhY2tlcoqRJEsKF21hbG9uYXoudHJhY2tlci52MS5saW5rEgxvcmdhbml6YXRpb24SCmluaXRpYXRpdmUaCQoHY3JlYXRlZCoJCgdkZWxldGVkQAGC9iwkNzdiMmUxOGItYjJmYy00YzBlLTliYjAtNWQ4M2YyY2MwNTRjKsUBCghMaW5rVHlwZRIZChVMSU5LX1RZUEVfVU5TUEVDSUZJRUQQABIaChZMSU5LX1RZUEVfUFVMTF9SRVFVRVNUEAESFAoQTElOS19UWVBFX0JSQU5DSBACEhQKEExJTktfVFlQRV9DT01NSVQQAxIWChJMSU5LX1RZUEVfQVJUSUZBQ1QQBBISCg5MSU5LX1RZUEVfQ0hBVBAFEhYKEkxJTktfVFlQRV9ET0NVTUVOVBAGEhIKDkxJTktfVFlQRV9ESUZGEAdCLVorZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vdHJhY2tlci92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
+  fileDesc("Ch1tYWxvbmF6L3RyYWNrZXIvdjEvbGluay5wcm90bxISbWFsb25hei50cmFja2VyLnYxIsgECgRMaW5rEhEKBG5hbWUYASABKAlCA+BBCBI0CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI5CgR0eXBlGAMgASgOMhwubWFsb25hei50cmFja2VyLnYxLkxpbmtUeXBlQg3gQQW6SAeCAQQQASAAEhsKA3VyaRgEIAEoCUIO4EEFukgIcgYYgBCIAQESGgoFdGl0bGUYBSABKAlCC+BBBbpIBXIDGIACElMKBWFjdG9yGAYgASgJQkTgQQX6QQMKASq6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBATqtAupBqgEKGHRyYWNrZXIubWFsb25hei5jb20vTGluaxJHb3JnYW5pemF0aW9ucy97b3JnYW5pemF0aW9ufS9zcGFjZXMve3NwYWNlfS9pc3N1ZXMve2lzc3VlfS9saW5rcy97bGlua30SOG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vc3BhY2VzL3tzcGFjZX0vbGlua3Mve2xpbmt9KgVsaW5rczIEbGlua9KmBAkKB3RyYWNrZXKKkSRGChdtYWxvbmF6LnRyYWNrZXIudjEubGluaxIMb3JnYW5pemF0aW9uEgVzcGFjZRoJCgdjcmVhdGVkKgkKB2RlbGV0ZWRAAYL2LCQ3N2IyZTE4Yi1iMmZjLTRjMGUtOWJiMC01ZDgzZjJjYzA1NGMqxQEKCExpbmtUeXBlEhkKFUxJTktfVFlQRV9VTlNQRUNJRklFRBAAEhoKFkxJTktfVFlQRV9QVUxMX1JFUVVFU1QQARIUChBMSU5LX1RZUEVfQlJBTkNIEAISFAoQTElOS19UWVBFX0NPTU1JVBADEhYKEkxJTktfVFlQRV9BUlRJRkFDVBAEEhIKDkxJTktfVFlQRV9DSEFUEAUSFgoSTElOS19UWVBFX0RPQ1VNRU5UEAYSEgoOTElOS19UWVBFX0RJRkYQB0ItWitnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model, file_malonaz_codegen_nats_v1_nats]);
 
 /**
- * A Link points an issue, or an initiative, at what its work produced or
+ * A Link points an issue, or a space, at what its work produced or
  * happened in: a pull request, a branch, a commit, a published page, an
  * agent's chat, a document. Links are part of the activity beside comments,
  * transitions and assignments, but not its history: they are never edited,
- * and a deleted link is gone. A uri is linked once per issue or initiative.
+ * and a deleted link is gone. A uri is linked once per issue or space.
  *
  * @generated from message malonaz.tracker.v1.Link
  */
 export type Link = Message<"malonaz.tracker.v1.Link"> & {
   /**
    * The resource name of the link.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-   * Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+   * Format: organizations/{organization}/spaces/{space}/links/{link}
    *
    * @generated from field: string name = 1;
    */
@@ -54,7 +54,7 @@ export type Link = Message<"malonaz.tracker.v1.Link"> & {
   type: LinkType;
 
   /**
-   * Where the linked thing lives: an absolute URI, linked once per issue or initiative.
+   * Where the linked thing lives: an absolute URI, linked once per issue or space.
    *
    * @generated from field: string uri = 4;
    */

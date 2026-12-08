@@ -29,7 +29,7 @@ import (
 )
 
 type trackerServiceStore interface {
-	trackerService_InitiativeStore
+	trackerService_SpaceStore
 	trackerService_IssueStore
 	trackerService_TransitionStore
 	trackerService_AssignmentStore
@@ -41,7 +41,7 @@ type trackerServiceStore interface {
 type TrackerServiceServer struct {
 	natsClient   *nats.Client
 	outboxPoller *outbox.Poller
-	*trackerService_InitiativeServer
+	*trackerService_SpaceServer
 	*trackerService_IssueServer
 	*trackerService_TransitionServer
 	*trackerService_AssignmentServer
@@ -56,7 +56,7 @@ func NewTrackerServiceServer(store trackerServiceStore, natsClient *nats.Client)
 			Name:  "tracker-service-outbox",
 			Claim: store.ClaimJournal,
 		}, natsClient),
-		trackerService_InitiativeServer: newTrackerService_InitiativeServer(store),
+		trackerService_SpaceServer:      newTrackerService_SpaceServer(store),
 		trackerService_IssueServer:      newTrackerService_IssueServer(store, natsClient),
 		trackerService_TransitionServer: newTrackerService_TransitionServer(store, natsClient),
 		trackerService_AssignmentServer: newTrackerService_AssignmentServer(store, natsClient),
@@ -84,33 +84,33 @@ func (s *TrackerServiceServer) Close() {
 	s.outboxPoller.Close()
 }
 
-type trackerService_InitiativeStore interface {
-	BatchInsertInitiatives(ctx context.Context, requestIDs []string, initiatives []*model.Initiative) ([]*model.Initiative, error)
-	UpdateInitiative(ctx context.Context, initiative *model.Initiative, updateClause string, columns []string, etag string) (*model.Initiative, error)
-	DeleteInitiative(ctx context.Context, organizationId, initiativeId string, etag string, force bool) (*model.Initiative, error)
-	GetInitiative(ctx context.Context, organizationId, initiativeId string) (*model.Initiative, error)
-	BatchGetInitiatives(ctx context.Context, organizationIds []string, initiativeIds []string) ([]*model.Initiative, error)
-	ListInitiatives(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Initiative, error)
+type trackerService_SpaceStore interface {
+	BatchInsertSpaces(ctx context.Context, requestIDs []string, spaces []*model.Space) ([]*model.Space, error)
+	UpdateSpace(ctx context.Context, space *model.Space, updateClause string, columns []string, etag string) (*model.Space, error)
+	DeleteSpace(ctx context.Context, organizationId, spaceId string, etag string, force bool) (*model.Space, error)
+	GetSpace(ctx context.Context, organizationId, spaceId string) (*model.Space, error)
+	BatchGetSpaces(ctx context.Context, organizationIds []string, spaceIds []string) ([]*model.Space, error)
+	ListSpaces(ctx context.Context, organizationId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Space, error)
 }
 
-type trackerService_InitiativeServer struct {
-	store trackerService_InitiativeStore
+type trackerService_SpaceServer struct {
+	store trackerService_SpaceStore
 }
 
-func newTrackerService_InitiativeServer(store trackerService_InitiativeStore) *trackerService_InitiativeServer {
-	return &trackerService_InitiativeServer{
+func newTrackerService_SpaceServer(store trackerService_SpaceStore) *trackerService_SpaceServer {
+	return &trackerService_SpaceServer{
 		store: store,
 	}
 }
 
-func (s *trackerService_InitiativeServer) prepareCreateInitiative(ctx context.Context, request *v11.CreateInitiativeRequest, importing bool) (*model.Initiative, error) {
+func (s *trackerService_SpaceServer) prepareCreateSpace(ctx context.Context, request *v11.CreateSpaceRequest, importing bool) (*model.Space, error) {
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
 	}
-	initiativeId := request.InitiativeId
-	if initiativeId == "" {
-		initiativeId = aip.NewSystemGeneratedBase32ResourceID()
+	spaceId := request.SpaceId
+	if spaceId == "" {
+		spaceId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
 	var organizationId string
@@ -121,95 +121,95 @@ func (s *trackerService_InitiativeServer) prepareCreateInitiative(ctx context.Co
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
-	request.Initiative.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}", organizationId, initiativeId)
+	request.Space.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}", organizationId, spaceId)
 
 	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
 	// them, unless the x-migration-request header vouches for the client's.
 	if values := metadata.ValueFromIncomingContext(ctx, "x-migration-request"); !importing && len(values) > 0 {
-		if request.Initiative.CreateTime == nil {
+		if request.Space.CreateTime == nil {
 			return nil, status.Errorf(codes.InvalidArgument, "x-migration-request used without setting a create_time").Err()
 		}
-	} else if !importing || request.Initiative.CreateTime == nil {
-		request.Initiative.CreateTime = timestamppb.Now()
+	} else if !importing || request.Space.CreateTime == nil {
+		request.Space.CreateTime = timestamppb.Now()
 	}
-	if !importing || request.Initiative.UpdateTime == nil {
-		request.Initiative.UpdateTime = request.Initiative.CreateTime
+	if !importing || request.Space.UpdateTime == nil {
+		request.Space.UpdateTime = request.Space.CreateTime
 	}
 
 	{ // Capture the Etag.
 		var err error
-		request.Initiative.Etag, err = aip.ComputeETag(request.Initiative)
+		request.Space.Etag, err = aip.ComputeETag(request.Space)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
 		}
 	}
 
 	// STEP 3: Convert the resource to the database representation.
-	initiativeModel, err := model.InitiativeFromPb(request.Initiative)
+	spaceModel, err := model.SpaceFromPb(request.Space)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting initiative from pb to model: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting space from pb to model: %v", err).Err()
 	}
 
-	return initiativeModel, nil
+	return spaceModel, nil
 }
 
-func (s *trackerService_InitiativeServer) CreateInitiative(ctx context.Context, request *v11.CreateInitiativeRequest) (*v13.Initiative, error) {
-	initiativeModel, err := s.prepareCreateInitiative(ctx, request, false)
+func (s *trackerService_SpaceServer) CreateSpace(ctx context.Context, request *v11.CreateSpaceRequest) (*v13.Space, error) {
+	spaceModel, err := s.prepareCreateSpace(ctx, request, false)
 	if err != nil {
 		return nil, err
 	}
 
 	if request.ValidateOnly {
-		return request.Initiative, nil
+		return request.Space, nil
 	}
 
 	// STEP 4: Insert the resource.
-	dbInitiatives, err := s.store.BatchInsertInitiatives(ctx, []string{request.RequestId}, []*model.Initiative{initiativeModel})
+	dbSpaces, err := s.store.BatchInsertSpaces(ctx, []string{request.RequestId}, []*model.Space{spaceModel})
 	if err != nil {
-		if errors.Is(err, model.ErrInitiativeAlreadyExists) {
-			return nil, status.Errorf(codes.AlreadyExists, "initiative already exists").Err()
+		if errors.Is(err, model.ErrSpaceAlreadyExists) {
+			return nil, status.Errorf(codes.AlreadyExists, "space already exists").Err()
 		}
-		return nil, status.FromError(err, "inserting initiatives").Err()
+		return nil, status.FromError(err, "inserting spaces").Err()
 	}
-	if len(dbInitiatives) != 1 {
-		return nil, status.Errorf(codes.Internal, "expected 1 inserted initiative, got %d", len(dbInitiatives)).Err()
+	if len(dbSpaces) != 1 {
+		return nil, status.Errorf(codes.Internal, "expected 1 inserted space, got %d", len(dbSpaces)).Err()
 	}
 
-	initiative, err := dbInitiatives[0].ToPb()
+	space, err := dbSpaces[0].ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting space from model to pb: %v", err).Err()
 	}
 
-	return initiative, nil
+	return space, nil
 }
 
-func (s *trackerService_InitiativeServer) GetInitiative(ctx context.Context, request *v11.GetInitiativeRequest) (*v13.Initiative, error) {
+func (s *trackerService_SpaceServer) GetSpace(ctx context.Context, request *v11.GetSpaceRequest) (*v13.Space, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, initiativeId, err := model.ParseInitiativeName(request.Name)
+	organizationId, spaceId, err := model.ParseSpaceName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbInitiativeModel, err := s.store.GetInitiative(ctx, organizationId, initiativeId)
+	dbSpaceModel, err := s.store.GetSpace(ctx, organizationId, spaceId)
 	if err != nil {
-		if errors.Is(err, model.ErrInitiativeNotExist) {
-			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
+		if errors.Is(err, model.ErrSpaceNotExist) {
+			return nil, status.Errorf(codes.NotFound, "space does not exist").Err()
 		}
-		return nil, status.FromError(err, "getting initiative").Err()
+		return nil, status.FromError(err, "getting space").Err()
 	}
 
-	initiative, err := dbInitiativeModel.ToPb()
+	space, err := dbSpaceModel.ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting space from model to pb: %v", err).Err()
 	}
-	return initiative, nil
+	return space, nil
 }
 
-func (s *trackerService_InitiativeServer) BatchGetInitiatives(ctx context.Context, request *v11.BatchGetInitiativesRequest) (*v11.BatchGetInitiativesResponse, error) {
+func (s *trackerService_SpaceServer) BatchGetSpaces(ctx context.Context, request *v11.BatchGetSpacesRequest) (*v11.BatchGetSpacesResponse, error) {
 	var organizationId string
 	if request.Parent != "" {
 		if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -218,7 +218,7 @@ func (s *trackerService_InitiativeServer) BatchGetInitiatives(ctx context.Contex
 	}
 
 	organizationIds := make([]string, len(request.GetNames()))
-	initiativeIds := make([]string, len(request.GetNames()))
+	spaceIds := make([]string, len(request.GetNames()))
 
 	for i, name := range request.Names {
 		if resourcename.ContainsWildcard(name) {
@@ -227,48 +227,48 @@ func (s *trackerService_InitiativeServer) BatchGetInitiatives(ctx context.Contex
 		if request.Parent != "" && !resourcename.HasParent(name, request.Parent) {
 			return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
 		}
-		organizationId, initiativeId, err := model.ParseInitiativeName(name)
+		organizationId, spaceId, err := model.ParseSpaceName(name)
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
 		}
 		organizationIds[i] = organizationId
-		initiativeIds[i] = initiativeId
+		spaceIds[i] = spaceId
 	}
 
-	dbInitiatives, err := s.store.BatchGetInitiatives(ctx, organizationIds, initiativeIds)
+	dbSpaces, err := s.store.BatchGetSpaces(ctx, organizationIds, spaceIds)
 	if err != nil {
-		return nil, status.FromError(err, "batch getting initiative").Err()
+		return nil, status.FromError(err, "batch getting space").Err()
 	}
-	if len(dbInitiatives) != len(request.Names) {
-		return nil, status.Errorf(codes.NotFound, "expected %d initiatives, found %d", len(request.Names), len(dbInitiatives)).Err()
+	if len(dbSpaces) != len(request.Names) {
+		return nil, status.Errorf(codes.NotFound, "expected %d spaces, found %d", len(request.Names), len(dbSpaces)).Err()
 	}
 
-	initiativeNameToInitiative := make(map[string]*v13.Initiative, len(request.Names))
-	for _, dbInitiativeModel := range dbInitiatives {
-		initiative, err := dbInitiativeModel.ToPb()
+	spaceNameToSpace := make(map[string]*v13.Space, len(request.Names))
+	for _, dbSpaceModel := range dbSpaces {
+		space, err := dbSpaceModel.ToPb()
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
+			return nil, status.Errorf(codes.Internal, "converting space from model to pb: %v", err).Err()
 		}
-		initiativeNameToInitiative[initiative.Name] = initiative
+		spaceNameToSpace[space.Name] = space
 	}
 
-	initiatives := make([]*v13.Initiative, 0, len(dbInitiatives))
+	spaces := make([]*v13.Space, 0, len(dbSpaces))
 	for _, name := range request.Names {
-		initiative, ok := initiativeNameToInitiative[name]
+		space, ok := spaceNameToSpace[name]
 		if !ok {
 			return nil, status.Errorf(codes.NotFound, "could not find %q", name).Err()
 		}
-		initiatives = append(initiatives, initiative)
+		spaces = append(spaces, space)
 	}
 
-	return &v11.BatchGetInitiativesResponse{
-		Initiatives: initiatives,
+	return &v11.BatchGetSpacesResponse{
+		Spaces: spaces,
 	}, nil
 }
 
-var listInitiativesRequestParser = aip.MustNewListRequestParser[*v11.ListInitiativesRequest, *v13.Initiative](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+var listSpacesRequestParser = aip.MustNewListRequestParser[*v11.ListSpacesRequest, *v13.Space](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
 
-func (s *trackerService_InitiativeServer) ListInitiatives(ctx context.Context, request *v11.ListInitiativesRequest) (*v11.ListInitiativesResponse, error) {
+func (s *trackerService_SpaceServer) ListSpaces(ctx context.Context, request *v11.ListSpacesRequest) (*v11.ListSpacesResponse, error) {
 	// Parse parent names
 	var organizationId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -276,7 +276,7 @@ func (s *trackerService_InitiativeServer) ListInitiatives(ctx context.Context, r
 	}
 
 	// Parse request
-	parsedRequest, err := listInitiativesRequestParser.Parse(request)
+	parsedRequest, err := listSpacesRequestParser.Parse(request)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
 	}
@@ -284,39 +284,39 @@ func (s *trackerService_InitiativeServer) ListInitiatives(ctx context.Context, r
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbInitiatives, err := s.store.ListInitiatives(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
+	dbSpaces, err := s.store.ListSpaces(ctx, organizationId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
-		return nil, status.FromError(err, "listing initiatives").Err()
+		return nil, status.FromError(err, "listing spaces").Err()
 	}
-	nextPageToken := parsedRequest.GetNextPageToken(len(dbInitiatives))
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbSpaces))
 	if nextPageToken != "" {
-		dbInitiatives = dbInitiatives[:len(dbInitiatives)-1]
+		dbSpaces = dbSpaces[:len(dbSpaces)-1]
 	}
 
 	// Convert back to proto.
-	initiatives := make([]*v13.Initiative, 0, len(dbInitiatives))
-	for _, dbInitiative := range dbInitiatives {
-		initiative, err := dbInitiative.ToPb()
+	spaces := make([]*v13.Space, 0, len(dbSpaces))
+	for _, dbSpace := range dbSpaces {
+		space, err := dbSpace.ToPb()
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "converting model.Initiative to Initiative: %v", err).Err()
+			return nil, status.Errorf(codes.Internal, "converting model.Space to Space: %v", err).Err()
 		}
-		initiatives = append(initiatives, initiative)
+		spaces = append(spaces, space)
 	}
 
 	// Create and return response.
-	return &v11.ListInitiativesResponse{
-		Initiatives:   initiatives,
+	return &v11.ListSpacesResponse{
+		Spaces:        spaces,
 		NextPageToken: nextPageToken,
 	}, nil
 }
 
-var updateInitiativeRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateInitiativeRequest, *v13.Initiative]()
+var updateSpaceRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateSpaceRequest, *v13.Space]()
 
-func (s *trackerService_InitiativeServer) UpdateInitiative(ctx context.Context, request *v11.UpdateInitiativeRequest) (*v13.Initiative, error) {
+func (s *trackerService_SpaceServer) UpdateSpace(ctx context.Context, request *v11.UpdateSpaceRequest) (*v13.Space, error) {
 	for {
-		response, err := s.updateInitiative(ctx, request)
+		response, err := s.updateSpace(ctx, request)
 		if err != nil {
-			if request.GetInitiative().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
+			if request.GetSpace().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
 				// Request did not specify an ETag => we retry.
 				// In order to understand why we still use ETag in the db layer, consider the following situation:
 				//  > `resource.metadata` is stored as JSONB in the store.
@@ -339,100 +339,100 @@ func (s *trackerService_InitiativeServer) UpdateInitiative(ctx context.Context, 
 	}
 }
 
-func (s *trackerService_InitiativeServer) updateInitiative(ctx context.Context, request *v11.UpdateInitiativeRequest) (*v13.Initiative, error) {
+func (s *trackerService_SpaceServer) updateSpace(ctx context.Context, request *v11.UpdateSpaceRequest) (*v13.Space, error) {
 	if len(request.GetUpdateMask().GetPaths()) == 0 {
 		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
 	}
-	if resourcename.ContainsWildcard(request.Initiative.Name) {
+	if resourcename.ContainsWildcard(request.Space.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
 	// STEP 1: Parse request.
-	parsedRequest, err := updateInitiativeRequestParser.Parse(request)
+	parsedRequest, err := updateSpaceRequestParser.Parse(request)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing request: %v", err).Err()
 	}
 
 	// STEP 2: retrieve existing resource.
-	getInitiativeRequest := &v11.GetInitiativeRequest{Name: request.Initiative.Name}
-	existingInitiative, err := s.GetInitiative(ctx, getInitiativeRequest)
+	getSpaceRequest := &v11.GetSpaceRequest{Name: request.Space.Name}
+	existingSpace, err := s.GetSpace(ctx, getSpaceRequest)
 	if err != nil {
 		return nil, err
 	}
 	// Capture the Etag. If it is not set, use the latest available Etag.
-	etag := request.GetInitiative().GetEtag()
+	etag := request.GetSpace().GetEtag()
 	if etag == "" {
-		etag = existingInitiative.GetEtag()
+		etag = existingSpace.GetEtag()
 	}
 
 	// STEP 3: Patch the existing resource.
-	patchedInitiative := proto.CloneOf(existingInitiative)
-	parsedRequest.ApplyFieldMask(patchedInitiative, request.Initiative)
-	if err := protovalidate.Validate(patchedInitiative); err != nil {
+	patchedSpace := proto.CloneOf(existingSpace)
+	parsedRequest.ApplyFieldMask(patchedSpace, request.Space)
+	if err := protovalidate.Validate(patchedSpace); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
 
 	// Set the update time.
-	patchedInitiative.UpdateTime = timestamppb.Now()
+	patchedSpace.UpdateTime = timestamppb.Now()
 	{ // Compute the new Etag.
 		var err error
-		patchedInitiative.Etag, err = aip.ComputeETag(patchedInitiative)
+		patchedSpace.Etag, err = aip.ComputeETag(patchedSpace)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "computing new etag: %v", err).Err()
 		}
 	}
 
 	// STEP 4: Insert patched resource.
-	initiativeModel, err := model.InitiativeFromPb(patchedInitiative)
+	spaceModel, err := model.SpaceFromPb(patchedSpace)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting initiative from pb to model: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting space from pb to model: %v", err).Err()
 	}
-	dbInitiativeModel, err := s.store.UpdateInitiative(ctx, initiativeModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
+	dbSpaceModel, err := s.store.UpdateSpace(ctx, spaceModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
 	if err != nil {
-		if errors.Is(err, model.ErrInitiativeNotExist) {
-			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
+		if errors.Is(err, model.ErrSpaceNotExist) {
+			return nil, status.Errorf(codes.NotFound, "space does not exist").Err()
 		}
-		if errors.Is(err, model.ErrInitiativeETagChanged) {
+		if errors.Is(err, model.ErrSpaceETagChanged) {
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
 		}
-		return nil, status.FromError(err, "updating initiative").Err()
+		return nil, status.FromError(err, "updating space").Err()
 	}
 
-	initiative, err := dbInitiativeModel.ToPb()
+	space, err := dbSpaceModel.ToPb()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting initiative from model to pb: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "converting space from model to pb: %v", err).Err()
 	}
 
-	return initiative, nil
+	return space, nil
 }
 
-func (s *trackerService_InitiativeServer) DeleteInitiative(ctx context.Context, request *v11.DeleteInitiativeRequest) (*emptypb.Empty, error) {
+func (s *trackerService_SpaceServer) DeleteSpace(ctx context.Context, request *v11.DeleteSpaceRequest) (*emptypb.Empty, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, initiativeId, err := model.ParseInitiativeName(request.Name)
+	organizationId, spaceId, err := model.ParseSpaceName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteInitiative(ctx, organizationId, initiativeId, request.GetEtag(), request.GetForce())
+	_, err = s.store.DeleteSpace(ctx, organizationId, spaceId, request.GetEtag(), request.GetForce())
 	if err != nil {
-		if errors.Is(err, model.ErrInitiativeNotExist) {
+		if errors.Is(err, model.ErrSpaceNotExist) {
 			if request.AllowMissing {
 				return &emptypb.Empty{}, nil
 			}
-			return nil, status.Errorf(codes.NotFound, "initiative does not exist").Err()
+			return nil, status.Errorf(codes.NotFound, "space does not exist").Err()
 		}
-		if errors.Is(err, model.ErrInitiativeHasChildren) {
-			return nil, status.Errorf(codes.FailedPrecondition, "initiative has child resources; set force to delete them too").Err()
+		if errors.Is(err, model.ErrSpaceHasChildren) {
+			return nil, status.Errorf(codes.FailedPrecondition, "space has child resources; set force to delete them too").Err()
 		}
-		if errors.Is(err, model.ErrInitiativeETagChanged) {
+		if errors.Is(err, model.ErrSpaceETagChanged) {
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
 		}
-		return nil, status.FromError(err, "deleting initiative").Err()
+		return nil, status.FromError(err, "deleting space").Err()
 	}
 
 	return &emptypb.Empty{}, nil
@@ -441,12 +441,12 @@ func (s *trackerService_InitiativeServer) DeleteInitiative(ctx context.Context, 
 type trackerService_IssueStore interface {
 	BatchInsertIssues(ctx context.Context, requestIDs []string, issues []*model.Issue, journal outbox.JournalFn[*model.Issue]) ([]*model.Issue, error)
 	UpdateIssue(ctx context.Context, issue *model.Issue, updateClause string, columns []string, etag string, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
-	DeleteIssue(ctx context.Context, organizationId, initiativeId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
-	GetIssue(ctx context.Context, organizationId, initiativeId, issueId string) (*model.Issue, error)
+	DeleteIssue(ctx context.Context, organizationId, spaceId, issueId string, etag string, force bool, journal outbox.JournalFn[*model.Issue]) (*model.Issue, error)
+	GetIssue(ctx context.Context, organizationId, spaceId, issueId string) (*model.Issue, error)
 	Journal() *outbox.Journal
-	BatchGetIssues(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string) ([]*model.Issue, error)
-	ListIssues(ctx context.Context, organizationId, initiativeId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Issue, error)
-	SearchIssues(ctx context.Context, organizationId, initiativeId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Issue, []map[string]string, error)
+	BatchGetIssues(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string) ([]*model.Issue, error)
+	ListIssues(ctx context.Context, organizationId, spaceId string, whereClause, orderByClause, paginationClause string, readsJoinedFields bool, dbColumns []string, whereParams ...any) ([]*model.Issue, error)
+	SearchIssues(ctx context.Context, organizationId, spaceId string, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Issue, []map[string]string, error)
 }
 
 type trackerService_IssueServer struct {
@@ -548,15 +548,15 @@ func (s *trackerService_IssueServer) prepareCreateIssue(ctx context.Context, req
 		issueId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
-	var organizationId, initiativeId string
+	var organizationId, spaceId string
 	if resourcename.ContainsWildcard(request.Parent) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
-	request.Issue.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", organizationId, initiativeId, issueId)
+	request.Issue.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", organizationId, spaceId, issueId)
 
 	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
 	// them, unless the x-migration-request header vouches for the client's.
@@ -692,13 +692,13 @@ func (s *trackerService_IssueServer) GetIssue(ctx context.Context, request *v11.
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, initiativeId, issueId, err := model.ParseIssueName(request.Name)
+	organizationId, spaceId, issueId, err := model.ParseIssueName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbIssueModel, err := s.store.GetIssue(ctx, organizationId, initiativeId, issueId)
+	dbIssueModel, err := s.store.GetIssue(ctx, organizationId, spaceId, issueId)
 	if err != nil {
 		if errors.Is(err, model.ErrIssueNotExist) {
 			return nil, status.Errorf(codes.NotFound, "issue does not exist").Err()
@@ -714,15 +714,15 @@ func (s *trackerService_IssueServer) GetIssue(ctx context.Context, request *v11.
 }
 
 func (s *trackerService_IssueServer) BatchGetIssues(ctx context.Context, request *v11.BatchGetIssuesRequest) (*v11.BatchGetIssuesResponse, error) {
-	var organizationId, initiativeId string
+	var organizationId, spaceId string
 	if request.Parent != "" {
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
 	}
 
 	organizationIds := make([]string, len(request.GetNames()))
-	initiativeIds := make([]string, len(request.GetNames()))
+	spaceIds := make([]string, len(request.GetNames()))
 	issueIds := make([]string, len(request.GetNames()))
 
 	for i, name := range request.Names {
@@ -732,16 +732,16 @@ func (s *trackerService_IssueServer) BatchGetIssues(ctx context.Context, request
 		if request.Parent != "" && !resourcename.HasParent(name, request.Parent) {
 			return nil, status.Errorf(codes.InvalidArgument, "name %q does not have parent %q", name, request.Parent).Err()
 		}
-		organizationId, initiativeId, issueId, err := model.ParseIssueName(name)
+		organizationId, spaceId, issueId, err := model.ParseIssueName(name)
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
 		}
 		organizationIds[i] = organizationId
-		initiativeIds[i] = initiativeId
+		spaceIds[i] = spaceId
 		issueIds[i] = issueId
 	}
 
-	dbIssues, err := s.store.BatchGetIssues(ctx, organizationIds, initiativeIds, issueIds)
+	dbIssues, err := s.store.BatchGetIssues(ctx, organizationIds, spaceIds, issueIds)
 	if err != nil {
 		return nil, status.FromError(err, "batch getting issue").Err()
 	}
@@ -776,8 +776,8 @@ var listIssuesRequestParser = aip.MustNewListRequestParser[*v11.ListIssuesReques
 
 func (s *trackerService_IssueServer) ListIssues(ctx context.Context, request *v11.ListIssuesRequest) (*v11.ListIssuesResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+	var organizationId, spaceId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -790,7 +790,7 @@ func (s *trackerService_IssueServer) ListIssues(ctx context.Context, request *v1
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbIssues, err := s.store.ListIssues(ctx, organizationId, initiativeId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
+	dbIssues, err := s.store.ListIssues(ctx, organizationId, spaceId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), parsedRequest.ReadsJoinedFields(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing issues").Err()
 	}
@@ -820,8 +820,8 @@ var searchIssuesRequestParser = aip.MustNewSearchRequestParser[*v11.SearchIssues
 
 func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *v11.SearchIssuesRequest) (*v11.SearchIssuesResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+	var organizationId, spaceId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -834,7 +834,7 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbIssues, dbSnippets, err := s.store.SearchIssues(ctx, organizationId, initiativeId, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbIssues, dbSnippets, err := s.store.SearchIssues(ctx, organizationId, spaceId, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "searching issues").Err()
 	}
@@ -858,11 +858,11 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 				if match, ok := dbSnippets[i]["title"]; ok {
 					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "title", Match: match})
 				}
-				if match, ok := dbSnippets[i]["initiative.id"]; ok {
-					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "initiative.id", Match: match})
+				if match, ok := dbSnippets[i]["space.id"]; ok {
+					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "space.id", Match: match})
 				}
-				if match, ok := dbSnippets[i]["initiative.title"]; ok {
-					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "initiative.title", Match: match})
+				if match, ok := dbSnippets[i]["space.title"]; ok {
+					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "space.title", Match: match})
 				}
 				if match, ok := dbSnippets[i]["description"]; ok {
 					snippet.Matches = append(snippet.Matches, &v14.SearchSnippetMatch{Path: "description", Match: match})
@@ -992,13 +992,13 @@ func (s *trackerService_IssueServer) DeleteIssue(ctx context.Context, request *v
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, initiativeId, issueId, err := model.ParseIssueName(request.Name)
+	organizationId, spaceId, issueId, err := model.ParseIssueName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteIssue(ctx, organizationId, initiativeId, issueId, request.GetEtag(), request.GetForce(), s.issueDeletedJournal)
+	_, err = s.store.DeleteIssue(ctx, organizationId, spaceId, issueId, request.GetEtag(), request.GetForce(), s.issueDeletedJournal)
 	if err != nil {
 		if errors.Is(err, model.ErrIssueNotExist) {
 			if request.AllowMissing {
@@ -1021,11 +1021,11 @@ func (s *trackerService_IssueServer) DeleteIssue(ctx context.Context, request *v
 type trackerService_TransitionStore interface {
 	BatchInsertTransitions(ctx context.Context, requestIDs []string, transitions []*model.Transition, journal outbox.JournalFn[*model.Transition]) ([]*model.Transition, error)
 	UpdateTransition(ctx context.Context, transition *model.Transition, updateClause string, columns []string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
-	DeleteTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
-	GetTransition(ctx context.Context, organizationId, initiativeId, issueId, transitionId string) (*model.Transition, error)
+	DeleteTransition(ctx context.Context, organizationId, spaceId, issueId, transitionId string, journal outbox.JournalFn[*model.Transition]) (*model.Transition, error)
+	GetTransition(ctx context.Context, organizationId, spaceId, issueId, transitionId string) (*model.Transition, error)
 	Journal() *outbox.Journal
-	BatchGetTransitions(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error)
-	ListTransitions(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Transition, error)
+	BatchGetTransitions(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, transitionIds []string) ([]*model.Transition, error)
+	ListTransitions(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Transition, error)
 }
 
 type trackerService_TransitionServer struct {
@@ -1070,13 +1070,13 @@ func (s *trackerService_TransitionServer) GetTransition(ctx context.Context, req
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, initiativeId, issueId, transitionId, err := model.ParseTransitionName(request.Name)
+	organizationId, spaceId, issueId, transitionId, err := model.ParseTransitionName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbTransitionModel, err := s.store.GetTransition(ctx, organizationId, initiativeId, issueId, transitionId)
+	dbTransitionModel, err := s.store.GetTransition(ctx, organizationId, spaceId, issueId, transitionId)
 	if err != nil {
 		if errors.Is(err, model.ErrTransitionNotExist) {
 			return nil, status.Errorf(codes.NotFound, "transition does not exist").Err()
@@ -1095,8 +1095,8 @@ var listTransitionsRequestParser = aip.MustNewListRequestParser[*v11.ListTransit
 
 func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, request *v11.ListTransitionsRequest) (*v11.ListTransitionsResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId, issueId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	var organizationId, spaceId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -1109,7 +1109,7 @@ func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, r
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbTransitions, err := s.store.ListTransitions(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbTransitions, err := s.store.ListTransitions(ctx, organizationId, spaceId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing transitions").Err()
 	}
@@ -1138,11 +1138,11 @@ func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, r
 type trackerService_AssignmentStore interface {
 	BatchInsertAssignments(ctx context.Context, requestIDs []string, assignments []*model.Assignment, journal outbox.JournalFn[*model.Assignment]) ([]*model.Assignment, error)
 	UpdateAssignment(ctx context.Context, assignment *model.Assignment, updateClause string, columns []string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
-	DeleteAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
-	GetAssignment(ctx context.Context, organizationId, initiativeId, issueId, assignmentId string) (*model.Assignment, error)
+	DeleteAssignment(ctx context.Context, organizationId, spaceId, issueId, assignmentId string, journal outbox.JournalFn[*model.Assignment]) (*model.Assignment, error)
+	GetAssignment(ctx context.Context, organizationId, spaceId, issueId, assignmentId string) (*model.Assignment, error)
 	Journal() *outbox.Journal
-	BatchGetAssignments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error)
-	ListAssignments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Assignment, error)
+	BatchGetAssignments(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, assignmentIds []string) ([]*model.Assignment, error)
+	ListAssignments(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Assignment, error)
 }
 
 type trackerService_AssignmentServer struct {
@@ -1187,13 +1187,13 @@ func (s *trackerService_AssignmentServer) GetAssignment(ctx context.Context, req
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, initiativeId, issueId, assignmentId, err := model.ParseAssignmentName(request.Name)
+	organizationId, spaceId, issueId, assignmentId, err := model.ParseAssignmentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbAssignmentModel, err := s.store.GetAssignment(ctx, organizationId, initiativeId, issueId, assignmentId)
+	dbAssignmentModel, err := s.store.GetAssignment(ctx, organizationId, spaceId, issueId, assignmentId)
 	if err != nil {
 		if errors.Is(err, model.ErrAssignmentNotExist) {
 			return nil, status.Errorf(codes.NotFound, "assignment does not exist").Err()
@@ -1212,8 +1212,8 @@ var listAssignmentsRequestParser = aip.MustNewListRequestParser[*v11.ListAssignm
 
 func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, request *v11.ListAssignmentsRequest) (*v11.ListAssignmentsResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId, issueId string
-	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	var organizationId, spaceId, issueId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 	}
 
@@ -1226,7 +1226,7 @@ func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, r
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbAssignments, err := s.store.ListAssignments(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbAssignments, err := s.store.ListAssignments(ctx, organizationId, spaceId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing assignments").Err()
 	}
@@ -1255,11 +1255,11 @@ func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, r
 type trackerService_CommentStore interface {
 	BatchInsertComments(ctx context.Context, requestIDs []string, comments []*model.Comment, journal outbox.JournalFn[*model.Comment]) ([]*model.Comment, error)
 	UpdateComment(ctx context.Context, comment *model.Comment, updateClause string, columns []string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
-	DeleteComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
-	GetComment(ctx context.Context, organizationId, initiativeId, issueId, commentId string) (*model.Comment, error)
+	DeleteComment(ctx context.Context, organizationId, spaceId, issueId, commentId string, etag string, journal outbox.JournalFn[*model.Comment]) (*model.Comment, error)
+	GetComment(ctx context.Context, organizationId, spaceId, issueId, commentId string) (*model.Comment, error)
 	Journal() *outbox.Journal
-	BatchGetComments(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error)
-	ListComments(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Comment, error)
+	BatchGetComments(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, commentIds []string) ([]*model.Comment, error)
+	ListComments(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Comment, error)
 }
 
 type trackerService_CommentServer struct {
@@ -1361,21 +1361,21 @@ func (s *trackerService_CommentServer) prepareCreateComment(ctx context.Context,
 		commentId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
-	var organizationId, initiativeId, issueId string
+	var organizationId, spaceId, issueId string
 	if resourcename.ContainsWildcard(request.Parent) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-		request.Comment.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", organizationId, initiativeId, issueId, commentId)
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+		request.Comment.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}", organizationId, spaceId, issueId, commentId)
+	case resourcename.Match("organizations/{organization}/spaces/{space}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-		request.Comment.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/comments/{comment}", organizationId, initiativeId, commentId)
+		request.Comment.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}/comments/{comment}", organizationId, spaceId, commentId)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
 	}
@@ -1445,13 +1445,13 @@ func (s *trackerService_CommentServer) GetComment(ctx context.Context, request *
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
 
-	organizationId, initiativeId, issueId, commentId, err := model.ParseCommentName(request.Name)
+	organizationId, spaceId, issueId, commentId, err := model.ParseCommentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// Retrieve from the database.
-	dbCommentModel, err := s.store.GetComment(ctx, organizationId, initiativeId, issueId, commentId)
+	dbCommentModel, err := s.store.GetComment(ctx, organizationId, spaceId, issueId, commentId)
 	if err != nil {
 		if errors.Is(err, model.ErrCommentNotExist) {
 			return nil, status.Errorf(codes.NotFound, "comment does not exist").Err()
@@ -1470,14 +1470,14 @@ var listCommentsRequestParser = aip.MustNewListRequestParser[*v11.ListCommentsRe
 
 func (s *trackerService_CommentServer) ListComments(ctx context.Context, request *v11.ListCommentsRequest) (*v11.ListCommentsResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId, issueId string
+	var organizationId, spaceId, issueId string
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
 	default:
@@ -1493,7 +1493,7 @@ func (s *trackerService_CommentServer) ListComments(ctx context.Context, request
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbComments, err := s.store.ListComments(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbComments, err := s.store.ListComments(ctx, organizationId, spaceId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing comments").Err()
 	}
@@ -1621,13 +1621,13 @@ func (s *trackerService_CommentServer) DeleteComment(ctx context.Context, reques
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, initiativeId, issueId, commentId, err := model.ParseCommentName(request.Name)
+	organizationId, spaceId, issueId, commentId, err := model.ParseCommentName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteComment(ctx, organizationId, initiativeId, issueId, commentId, request.GetEtag(), s.commentDeletedJournal)
+	_, err = s.store.DeleteComment(ctx, organizationId, spaceId, issueId, commentId, request.GetEtag(), s.commentDeletedJournal)
 	if err != nil {
 		if errors.Is(err, model.ErrCommentNotExist) {
 			if request.AllowMissing {
@@ -1647,11 +1647,11 @@ func (s *trackerService_CommentServer) DeleteComment(ctx context.Context, reques
 type trackerService_LinkStore interface {
 	BatchInsertLinks(ctx context.Context, requestIDs []string, links []*model.Link, journal outbox.JournalFn[*model.Link]) ([]*model.Link, error)
 	UpdateLink(ctx context.Context, link *model.Link, updateClause string, columns []string, journal outbox.JournalFn[*model.Link]) (*model.Link, error)
-	DeleteLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string, journal outbox.JournalFn[*model.Link]) (*model.Link, error)
-	GetLink(ctx context.Context, organizationId, initiativeId, issueId, linkId string) (*model.Link, error)
+	DeleteLink(ctx context.Context, organizationId, spaceId, issueId, linkId string, journal outbox.JournalFn[*model.Link]) (*model.Link, error)
+	GetLink(ctx context.Context, organizationId, spaceId, issueId, linkId string) (*model.Link, error)
 	Journal() *outbox.Journal
-	BatchGetLinks(ctx context.Context, organizationIds []string, initiativeIds []string, issueIds []string, linkIds []string) ([]*model.Link, error)
-	ListLinks(ctx context.Context, organizationId, initiativeId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Link, error)
+	BatchGetLinks(ctx context.Context, organizationIds []string, spaceIds []string, issueIds []string, linkIds []string) ([]*model.Link, error)
+	ListLinks(ctx context.Context, organizationId, spaceId, issueId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Link, error)
 }
 
 type trackerService_LinkServer struct {
@@ -1726,21 +1726,21 @@ func (s *trackerService_LinkServer) prepareCreateLink(ctx context.Context, reque
 		linkId = aip.NewSystemGeneratedBase32ResourceID()
 	}
 
-	var organizationId, initiativeId, issueId string
+	var organizationId, spaceId, issueId string
 	if resourcename.ContainsWildcard(request.Parent) {
 		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
 	}
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-		request.Link.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}", organizationId, initiativeId, issueId, linkId)
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+		request.Link.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}", organizationId, spaceId, issueId, linkId)
+	case resourcename.Match("organizations/{organization}/spaces/{space}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-		request.Link.Name = resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/links/{link}", organizationId, initiativeId, linkId)
+		request.Link.Name = resourcename.Sprint("organizations/{organization}/spaces/{space}/links/{link}", organizationId, spaceId, linkId)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
 	}
@@ -1834,17 +1834,17 @@ func (s *trackerService_LinkServer) BatchGetLinks(ctx context.Context, request *
 	var parentPatternValue string
 	if request.Parent != "" {
 		switch {
-		case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
-			parentPatternValue = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}"
-		case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
-			parentPatternValue = "organizations/{organization}/initiatives/{initiative}/links/{link}"
+		case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", request.Parent):
+			parentPatternValue = "organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}"
+		case resourcename.Match("organizations/{organization}/spaces/{space}", request.Parent):
+			parentPatternValue = "organizations/{organization}/spaces/{space}/links/{link}"
 		default:
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q", request.Parent).Err()
 		}
 	}
 
 	organizationIds := make([]string, len(request.GetNames()))
-	initiativeIds := make([]string, len(request.GetNames()))
+	spaceIds := make([]string, len(request.GetNames()))
 	issueIds := make([]string, len(request.GetNames()))
 	linkIds := make([]string, len(request.GetNames()))
 
@@ -1860,17 +1860,17 @@ func (s *trackerService_LinkServer) BatchGetLinks(ctx context.Context, request *
 				return nil, status.Errorf(codes.InvalidArgument, "name %q is not a direct child of parent %q", name, request.Parent).Err()
 			}
 		}
-		organizationId, initiativeId, issueId, linkId, err := model.ParseLinkName(name)
+		organizationId, spaceId, issueId, linkId, err := model.ParseLinkName(name)
 		if err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parsing name %s: %v", name, err).Err()
 		}
 		organizationIds[i] = organizationId
-		initiativeIds[i] = initiativeId
+		spaceIds[i] = spaceId
 		issueIds[i] = issueId
 		linkIds[i] = linkId
 	}
 
-	dbLinks, err := s.store.BatchGetLinks(ctx, organizationIds, initiativeIds, issueIds, linkIds)
+	dbLinks, err := s.store.BatchGetLinks(ctx, organizationIds, spaceIds, issueIds, linkIds)
 	if err != nil {
 		return nil, status.FromError(err, "batch getting link").Err()
 	}
@@ -1905,14 +1905,14 @@ var listLinksRequestParser = aip.MustNewListRequestParser[*v11.ListLinksRequest,
 
 func (s *trackerService_LinkServer) ListLinks(ctx context.Context, request *v11.ListLinksRequest) (*v11.ListLinksResponse, error) {
 	// Parse parent names
-	var organizationId, initiativeId, issueId string
+	var organizationId, spaceId, issueId string
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &organizationId, &initiativeId, &issueId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &organizationId, &spaceId, &issueId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}", request.Parent):
-		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/initiatives/{initiative}", &organizationId, &initiativeId); err != nil {
+	case resourcename.Match("organizations/{organization}/spaces/{space}", request.Parent):
+		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/spaces/{space}", &organizationId, &spaceId); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
 		}
 	default:
@@ -1928,7 +1928,7 @@ func (s *trackerService_LinkServer) ListLinks(ctx context.Context, request *v11.
 	var dbColumns []string
 
 	// Retrieve from the database.
-	dbLinks, err := s.store.ListLinks(ctx, organizationId, initiativeId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	dbLinks, err := s.store.ListLinks(ctx, organizationId, spaceId, issueId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
 	if err != nil {
 		return nil, status.FromError(err, "listing links").Err()
 	}
@@ -1960,13 +1960,13 @@ func (s *trackerService_LinkServer) DeleteLink(ctx context.Context, request *v11
 	}
 
 	// STEP 1: Parse resource name.
-	organizationId, initiativeId, issueId, linkId, err := model.ParseLinkName(request.Name)
+	organizationId, spaceId, issueId, linkId, err := model.ParseLinkName(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
 	// STEP 2: Hard delete the resource.
-	_, err = s.store.DeleteLink(ctx, organizationId, initiativeId, issueId, linkId, s.linkDeletedJournal)
+	_, err = s.store.DeleteLink(ctx, organizationId, spaceId, issueId, linkId, s.linkDeletedJournal)
 	if err != nil {
 		if errors.Is(err, model.ErrLinkNotExist) {
 			if request.AllowMissing {

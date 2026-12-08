@@ -3,9 +3,9 @@ filegroup(
     srcs = [
         "assignment.proto",
         "comment.proto",
-        "initiative.proto",
         "issue.proto",
         "link.proto",
+        "space.proto",
         "transition.proto",
     ],
     visibility = ["PUBLIC"],
@@ -16,9 +16,9 @@ proto_library(
     srcs = [
         "assignment.proto",
         "comment.proto",
-        "initiative.proto",
         "issue.proto",
         "link.proto",
+        "space.proto",
         "transition.proto",
     ],
     additional_context = {

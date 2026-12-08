@@ -14,22 +14,22 @@ import type { GetAssignmentRequestSchema, ListAssignmentsRequestSchema, ListAssi
 import { file_malonaz_tracker_tracker_service_v1_assignment } from "./assignment_pb";
 import type { CreateCommentRequestSchema, DeleteCommentRequestSchema, GetCommentRequestSchema, ListCommentsRequestSchema, ListCommentsResponseSchema, UpdateCommentRequestSchema } from "./comment_pb";
 import { file_malonaz_tracker_tracker_service_v1_comment } from "./comment_pb";
-import type { BatchGetInitiativesRequestSchema, BatchGetInitiativesResponseSchema, CreateInitiativeRequestSchema, DeleteInitiativeRequestSchema, GetInitiativeRequestSchema, ListInitiativesRequestSchema, ListInitiativesResponseSchema, UpdateInitiativeRequestSchema } from "./initiative_pb";
-import { file_malonaz_tracker_tracker_service_v1_initiative } from "./initiative_pb";
 import type { AssignIssueRequestSchema, BatchCreateIssuesRequestSchema, BatchCreateIssuesResponseSchema, BatchGetIssuesRequestSchema, BatchGetIssuesResponseSchema, CreateIssueRequestSchema, DeleteIssueRequestSchema, GetIssueRequestSchema, ListIssuesRequestSchema, ListIssuesResponseSchema, SearchIssuesRequestSchema, SearchIssuesResponseSchema, TransitionIssueRequestSchema, UpdateIssueRequestSchema } from "./issue_pb";
 import { file_malonaz_tracker_tracker_service_v1_issue } from "./issue_pb";
 import type { BatchCreateLinksRequestSchema, BatchCreateLinksResponseSchema, BatchGetLinksRequestSchema, BatchGetLinksResponseSchema, DeleteLinkRequestSchema, ListLinksRequestSchema, ListLinksResponseSchema } from "./link_pb";
 import { file_malonaz_tracker_tracker_service_v1_link } from "./link_pb";
+import type { BatchGetSpacesRequestSchema, BatchGetSpacesResponseSchema, CreateSpaceRequestSchema, DeleteSpaceRequestSchema, GetSpaceRequestSchema, ListSpacesRequestSchema, ListSpacesResponseSchema, UpdateSpaceRequestSchema } from "./space_pb";
+import { file_malonaz_tracker_tracker_service_v1_space } from "./space_pb";
 import type { GetTransitionRequestSchema, ListTransitionsRequestSchema, ListTransitionsResponseSchema } from "./transition_pb";
 import { file_malonaz_tracker_tracker_service_v1_transition } from "./transition_pb";
 import type { AssignmentSchema } from "../../v1/assignment_pb";
 import { file_malonaz_tracker_v1_assignment } from "../../v1/assignment_pb";
 import type { CommentSchema } from "../../v1/comment_pb";
 import { file_malonaz_tracker_v1_comment } from "../../v1/comment_pb";
-import type { InitiativeSchema } from "../../v1/initiative_pb";
-import { file_malonaz_tracker_v1_initiative } from "../../v1/initiative_pb";
 import type { IssueSchema } from "../../v1/issue_pb";
 import { file_malonaz_tracker_v1_issue } from "../../v1/issue_pb";
+import type { SpaceSchema } from "../../v1/space_pb";
+import { file_malonaz_tracker_v1_space } from "../../v1/space_pb";
 import type { TransitionSchema } from "../../v1/transition_pb";
 import { file_malonaz_tracker_v1_transition } from "../../v1/transition_pb";
 
@@ -37,7 +37,7 @@ import { file_malonaz_tracker_v1_transition } from "../../v1/transition_pb";
  * Describes the file malonaz/tracker/tracker_service/v1/tracker_service.proto.
  */
 export const file_malonaz_tracker_tracker_service_v1_tracker_service: GenFile = /*@__PURE__*/
-  fileDesc("CjhtYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL3RyYWNrZXJfc2VydmljZS5wcm90bxIibWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MTKZOgoOVHJhY2tlclNlcnZpY2US9AEKEENyZWF0ZUluaXRpYXRpdmUSOy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkNyZWF0ZUluaXRpYXRpdmVSZXF1ZXN0Gh4ubWFsb25hei50cmFja2VyLnYxLkluaXRpYXRpdmUiggHaQR9wYXJlbnQsaW5pdGlhdGl2ZSxpbml0aWF0aXZlX2lkwrQtIAoedHJhY2tlci5tYWxvbmF6LmNvbS9Jbml0aWF0aXZlgtPkkwI2IigvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyp9L2luaXRpYXRpdmVzOgppbml0aWF0aXZlEsYBCg1HZXRJbml0aWF0aXZlEjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5HZXRJbml0aWF0aXZlUmVxdWVzdBoeLm1hbG9uYXoudHJhY2tlci52MS5Jbml0aWF0aXZlIlvaQQRuYW1lwrQtIAoedHJhY2tlci5tYWxvbmF6LmNvbS9Jbml0aWF0aXZlgtPkkwIqEigvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9EoQCChNCYXRjaEdldEluaXRpYXRpdmVzEj4ubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5CYXRjaEdldEluaXRpYXRpdmVzUmVxdWVzdBo/Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRJbml0aWF0aXZlc1Jlc3BvbnNlImzaQQxwYXJlbnQsbmFtZXPCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmWC0+STAjMSMS92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKn0vaW5pdGlhdGl2ZXM6YmF0Y2hHZXQS6QEKD0xpc3RJbml0aWF0aXZlcxI6Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdEluaXRpYXRpdmVzUmVxdWVzdBo7Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdEluaXRpYXRpdmVzUmVzcG9uc2UiXdpBBnBhcmVudMK0LSAKHnRyYWNrZXIubWFsb25hei5jb20vSW5pdGlhdGl2ZYLT5JMCKhIoL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qfS9pbml0aWF0aXZlcxL2AQoQVXBkYXRlSW5pdGlhdGl2ZRI7Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuVXBkYXRlSW5pdGlhdGl2ZVJlcXVlc3QaHi5tYWxvbmF6LnRyYWNrZXIudjEuSW5pdGlhdGl2ZSKEAdpBFmluaXRpYXRpdmUsdXBkYXRlX21hc2vCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmWC0+STAkEyMy92MS97aW5pdGlhdGl2ZS5uYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qfToKaW5pdGlhdGl2ZRLEAQoQRGVsZXRlSW5pdGlhdGl2ZRI7Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuRGVsZXRlSW5pdGlhdGl2ZVJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiW9pBBG5hbWXCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmWC0+STAioqKC92MS97bmFtZT1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKn0S0AEKC0NyZWF0ZUlzc3VlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5DcmVhdGVJc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUibtpBDHBhcmVudCxpc3N1ZcK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWWC0+STAjoiMS92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qfS9pc3N1ZXM6BWlzc3VlEosCChFCYXRjaENyZWF0ZUlzc3VlcxI8Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hDcmVhdGVJc3N1ZXNSZXF1ZXN0Gj0ubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5CYXRjaENyZWF0ZUlzc3Vlc1Jlc3BvbnNlInnaQQ9wYXJlbnQscmVxdWVzdHPCtC0bChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlgtPkkwJCIj0vdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKn0vaXNzdWVzOmJhdGNoQ3JlYXRlOgEqErsBCghHZXRJc3N1ZRIzLm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuR2V0SXNzdWVSZXF1ZXN0GhkubWFsb25hei50cmFja2VyLnYxLklzc3VlIl/aQQRuYW1lwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCMxIxL3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2lzc3Vlcy8qfRL5AQoOQmF0Y2hHZXRJc3N1ZXMSOS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoR2V0SXNzdWVzUmVxdWVzdBo6Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRJc3N1ZXNSZXNwb25zZSJw2kEMcGFyZW50LG5hbWVzwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCPBI6L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9L2lzc3VlczpiYXRjaEdldBLeAQoKTGlzdElzc3VlcxI1Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdElzc3Vlc1JlcXVlc3QaNi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RJc3N1ZXNSZXNwb25zZSJh2kEGcGFyZW50wrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCMxIxL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9L2lzc3VlcxLxAQoMU2VhcmNoSXNzdWVzEjcubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5TZWFyY2hJc3N1ZXNSZXF1ZXN0GjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5TZWFyY2hJc3N1ZXNSZXNwb25zZSJu2kEMcGFyZW50LHF1ZXJ5wrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCOhI4L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9L2lzc3VlczpzZWFyY2gS2wEKC1VwZGF0ZUlzc3VlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5VcGRhdGVJc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiedpBEWlzc3VlLHVwZGF0ZV9tYXNrwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCQDI3L3YxL3tpc3N1ZS5uYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2lzc3Vlcy8qfToFaXNzdWUSvgEKD1RyYW5zaXRpb25Jc3N1ZRI6Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuVHJhbnNpdGlvbklzc3VlUmVxdWVzdBoZLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZSJU2kEKbmFtZSxzdGF0ZYLT5JMCQSI8L3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2lzc3Vlcy8qfTp0cmFuc2l0aW9uOgEqErUBCgtBc3NpZ25Jc3N1ZRI2Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQXNzaWduSXNzdWVSZXF1ZXN0GhkubWFsb25hei50cmFja2VyLnYxLklzc3VlIlPaQQ1uYW1lLGFzc2lnbmVlgtPkkwI9IjgvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovaXNzdWVzLyp9OmFzc2lnbjoBKhK+AQoLRGVsZXRlSXNzdWUSNi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkRlbGV0ZUlzc3VlUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSJf2kEEbmFtZcK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWWC0+STAjMqMS92MS97bmFtZT1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKn0S3QEKDUdldFRyYW5zaXRpb24SOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldFRyYW5zaXRpb25SZXF1ZXN0Gh4ubWFsb25hei50cmFja2VyLnYxLlRyYW5zaXRpb24ictpBBG5hbWXCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb26C0+STAkESPy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKi90cmFuc2l0aW9ucy8qfRKAAgoPTGlzdFRyYW5zaXRpb25zEjoubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0VHJhbnNpdGlvbnNSZXF1ZXN0GjsubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0VHJhbnNpdGlvbnNSZXNwb25zZSJ02kEGcGFyZW50wrQtIAoedHJhY2tlci5tYWxvbmF6LmNvbS9UcmFuc2l0aW9ugtPkkwJBEj8vdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKn0vdHJhbnNpdGlvbnMS3QEKDUdldEFzc2lnbm1lbnQSOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldEFzc2lnbm1lbnRSZXF1ZXN0Gh4ubWFsb25hei50cmFja2VyLnYxLkFzc2lnbm1lbnQictpBBG5hbWXCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnSC0+STAkESPy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKi9hc3NpZ25tZW50cy8qfRKAAgoPTGlzdEFzc2lnbm1lbnRzEjoubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0QXNzaWdubWVudHNSZXF1ZXN0GjsubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0QXNzaWdubWVudHNSZXNwb25zZSJ02kEGcGFyZW50wrQtIAoedHJhY2tlci5tYWxvbmF6LmNvbS9Bc3NpZ25tZW50gtPkkwJBEj8vdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKn0vYXNzaWdubWVudHMSqQIKDUNyZWF0ZUNvbW1lbnQSOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkNyZWF0ZUNvbW1lbnRSZXF1ZXN0GhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnQiwAHaQQ5wYXJlbnQsY29tbWVudMK0LR0KG3RyYWNrZXIubWFsb25hei5jb20vQ29tbWVudILT5JMChwEiPC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2lzc3Vlcy8qfS9jb21tZW50czoHY29tbWVudFo+IjMvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKn0vY29tbWVudHM6B2NvbW1lbnQShgIKCkdldENvbW1lbnQSNS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldENvbW1lbnRSZXF1ZXN0GhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnQiowHaQQRuYW1lwrQtHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50gtPkkwJ1EjwvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovaXNzdWVzLyovY29tbWVudHMvKn1aNRIzL3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2NvbW1lbnRzLyp9EqkCCgxMaXN0Q29tbWVudHMSNy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RDb21tZW50c1JlcXVlc3QaOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RDb21tZW50c1Jlc3BvbnNlIqUB2kEGcGFyZW50wrQtHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50gtPkkwJ1EjwvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKn0vY29tbWVudHNaNRIzL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9L2NvbW1lbnRzEr4CCg1VcGRhdGVDb21tZW50EjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5VcGRhdGVDb21tZW50UmVxdWVzdBobLm1hbG9uYXoudHJhY2tlci52MS5Db21tZW50ItUB2kETY29tbWVudCx1cGRhdGVfbWFza8K0LR0KG3RyYWNrZXIubWFsb25hei5jb20vQ29tbWVudILT5JMClwEyRC92MS97Y29tbWVudC5uYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2lzc3Vlcy8qL2NvbW1lbnRzLyp9Ogdjb21tZW50WkYyOy92MS97Y29tbWVudC5uYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2NvbW1lbnRzLyp9Ogdjb21tZW50EocCCg1EZWxldGVDb21tZW50EjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5EZWxldGVDb21tZW50UmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSKjAdpBBG5hbWXCtC0dCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnSC0+STAnUqPC92MS97bmFtZT1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKi9jb21tZW50cy8qfVo1KjMvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovY29tbWVudHMvKn0S1AIKEEJhdGNoQ3JlYXRlTGlua3MSOy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoQ3JlYXRlTGlua3NSZXF1ZXN0GjwubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5CYXRjaENyZWF0ZUxpbmtzUmVzcG9uc2UixAHaQQ9wYXJlbnQscmVxdWVzdHPCtC0aChh0cmFja2VyLm1hbG9uYXouY29tL0xpbmuC0+STAo0BIkUvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovaW5pdGlhdGl2ZXMvKi9pc3N1ZXMvKn0vbGlua3M6YmF0Y2hDcmVhdGU6ASpaQSI8L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyp9L2xpbmtzOmJhdGNoQ3JlYXRlOgEqErwCCg1CYXRjaEdldExpbmtzEjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5CYXRjaEdldExpbmtzUmVxdWVzdBo5Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRMaW5rc1Jlc3BvbnNlIrUB2kEMcGFyZW50LG5hbWVzwrQtGgoYdHJhY2tlci5tYWxvbmF6LmNvbS9MaW5rgtPkkwKBARJCL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovaXNzdWVzLyp9L2xpbmtzOmJhdGNoR2V0WjsSOS92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qfS9saW5rczpiYXRjaEdldBKXAgoJTGlzdExpbmtzEjQubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0TGlua3NSZXF1ZXN0GjUubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0TGlua3NSZXNwb25zZSKcAdpBBnBhcmVudMK0LRoKGHRyYWNrZXIubWFsb25hei5jb20vTGlua4LT5JMCbxI5L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovaXNzdWVzLyp9L2xpbmtzWjISMC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qfS9saW5rcxL4AQoKRGVsZXRlTGluaxI1Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuRGVsZXRlTGlua1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkimgHaQQRuYW1lwrQtGgoYdHJhY2tlci5tYWxvbmF6LmNvbS9MaW5rgtPkkwJvKjkvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL2luaXRpYXRpdmVzLyovaXNzdWVzLyovbGlua3MvKn1aMiowL3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9pbml0aWF0aXZlcy8qL2xpbmtzLyp9Gu4BykETdHJhY2tlci5tYWxvbmF6LmNvbYKRJCUKGG1hbG9uYXoudHJhY2tlci52MS5pc3N1ZRIFCICangE4AUABgpEkKgodbWFsb25hei50cmFja2VyLnYxLnRyYW5zaXRpb24SBQiAmp4BOAFAAYKRJCoKHW1hbG9uYXoudHJhY2tlci52MS5hc3NpZ25tZW50EgUIgJqeATgBQAGCkSQnChptYWxvbmF6LnRyYWNrZXIudjEuY29tbWVudBIFCICangE4AUABgpEkJAoXbWFsb25hei50cmFja2VyLnYxLmxpbmsSBQiAmp4BOAFAAUI9WjtnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3RyYWNrZXJfc2VydmljZS92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_client, file_google_protobuf_empty, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_nats_v1_nats, file_malonaz_tracker_tracker_service_v1_assignment, file_malonaz_tracker_tracker_service_v1_comment, file_malonaz_tracker_tracker_service_v1_initiative, file_malonaz_tracker_tracker_service_v1_issue, file_malonaz_tracker_tracker_service_v1_link, file_malonaz_tracker_tracker_service_v1_transition, file_malonaz_tracker_v1_assignment, file_malonaz_tracker_v1_comment, file_malonaz_tracker_v1_initiative, file_malonaz_tracker_v1_issue, file_malonaz_tracker_v1_transition]);
+  fileDesc("CjhtYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL3RyYWNrZXJfc2VydmljZS5wcm90bxIibWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MTLGNwoOVHJhY2tlclNlcnZpY2USywEKC0NyZWF0ZVNwYWNlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5DcmVhdGVTcGFjZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuU3BhY2UiadpBFXBhcmVudCxzcGFjZSxzcGFjZV9pZMK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vU3BhY2WC0+STAiwiIy92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKn0vc3BhY2VzOgVzcGFjZRKtAQoIR2V0U3BhY2USMy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldFNwYWNlUmVxdWVzdBoZLm1hbG9uYXoudHJhY2tlci52MS5TcGFjZSJR2kEEbmFtZcK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vU3BhY2WC0+STAiUSIy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyp9EusBCg5CYXRjaEdldFNwYWNlcxI5Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRTcGFjZXNSZXF1ZXN0GjoubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5CYXRjaEdldFNwYWNlc1Jlc3BvbnNlImLaQQxwYXJlbnQsbmFtZXPCtC0bChl0cmFja2VyLm1hbG9uYXouY29tL1NwYWNlgtPkkwIuEiwvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyp9L3NwYWNlczpiYXRjaEdldBLQAQoKTGlzdFNwYWNlcxI1Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdFNwYWNlc1JlcXVlc3QaNi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RTcGFjZXNSZXNwb25zZSJT2kEGcGFyZW50wrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9TcGFjZYLT5JMCJRIjL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qfS9zcGFjZXMSzQEKC1VwZGF0ZVNwYWNlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5VcGRhdGVTcGFjZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuU3BhY2Uia9pBEXNwYWNlLHVwZGF0ZV9tYXNrwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9TcGFjZYLT5JMCMjIpL3YxL3tzcGFjZS5uYW1lPW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn06BXNwYWNlErABCgtEZWxldGVTcGFjZRI2Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuRGVsZXRlU3BhY2VSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IlHaQQRuYW1lwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9TcGFjZYLT5JMCJSojL3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn0SywEKC0NyZWF0ZUlzc3VlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5DcmVhdGVJc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiadpBDHBhcmVudCxpc3N1ZcK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWWC0+STAjUiLC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn0vaXNzdWVzOgVpc3N1ZRKGAgoRQmF0Y2hDcmVhdGVJc3N1ZXMSPC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoQ3JlYXRlSXNzdWVzUmVxdWVzdBo9Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hDcmVhdGVJc3N1ZXNSZXNwb25zZSJ02kEPcGFyZW50LHJlcXVlc3RzwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCPSI4L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qfS9pc3N1ZXM6YmF0Y2hDcmVhdGU6ASoStgEKCEdldElzc3VlEjMubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5HZXRJc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiWtpBBG5hbWXCtC0bChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlgtPkkwIuEiwvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2lzc3Vlcy8qfRL0AQoOQmF0Y2hHZXRJc3N1ZXMSOS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoR2V0SXNzdWVzUmVxdWVzdBo6Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRJc3N1ZXNSZXNwb25zZSJr2kEMcGFyZW50LG5hbWVzwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCNxI1L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qfS9pc3N1ZXM6YmF0Y2hHZXQS2QEKCkxpc3RJc3N1ZXMSNS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RJc3N1ZXNSZXF1ZXN0GjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5MaXN0SXNzdWVzUmVzcG9uc2UiXNpBBnBhcmVudMK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWWC0+STAi4SLC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn0vaXNzdWVzEuwBCgxTZWFyY2hJc3N1ZXMSNy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLlNlYXJjaElzc3Vlc1JlcXVlc3QaOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLlNlYXJjaElzc3Vlc1Jlc3BvbnNlImnaQQxwYXJlbnQscXVlcnnCtC0bChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlgtPkkwI1EjMvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovc3BhY2VzLyp9L2lzc3VlczpzZWFyY2gS1gEKC1VwZGF0ZUlzc3VlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5VcGRhdGVJc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUidNpBEWlzc3VlLHVwZGF0ZV9tYXNrwrQtGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZYLT5JMCOzIyL3YxL3tpc3N1ZS5uYW1lPW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9pc3N1ZXMvKn06BWlzc3VlErkBCg9UcmFuc2l0aW9uSXNzdWUSOi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLlRyYW5zaXRpb25Jc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiT9pBCm5hbWUsc3RhdGWC0+STAjwiNy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyp9OnRyYW5zaXRpb246ASoSsAEKC0Fzc2lnbklzc3VlEjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5Bc3NpZ25Jc3N1ZVJlcXVlc3QaGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiTtpBDW5hbWUsYXNzaWduZWWC0+STAjgiMy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyp9OmFzc2lnbjoBKhK5AQoLRGVsZXRlSXNzdWUSNi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkRlbGV0ZUlzc3VlUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSJa2kEEbmFtZcK0LRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWWC0+STAi4qLC92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyp9EtgBCg1HZXRUcmFuc2l0aW9uEjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5HZXRUcmFuc2l0aW9uUmVxdWVzdBoeLm1hbG9uYXoudHJhY2tlci52MS5UcmFuc2l0aW9uIm3aQQRuYW1lwrQtIAoedHJhY2tlci5tYWxvbmF6LmNvbS9UcmFuc2l0aW9ugtPkkwI8EjovdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2lzc3Vlcy8qL3RyYW5zaXRpb25zLyp9EvsBCg9MaXN0VHJhbnNpdGlvbnMSOi5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RUcmFuc2l0aW9uc1JlcXVlc3QaOy5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RUcmFuc2l0aW9uc1Jlc3BvbnNlIm/aQQZwYXJlbnTCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL1RyYW5zaXRpb26C0+STAjwSOi92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9pc3N1ZXMvKn0vdHJhbnNpdGlvbnMS2AEKDUdldEFzc2lnbm1lbnQSOC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldEFzc2lnbm1lbnRSZXF1ZXN0Gh4ubWFsb25hei50cmFja2VyLnYxLkFzc2lnbm1lbnQibdpBBG5hbWXCtC0gCh50cmFja2VyLm1hbG9uYXouY29tL0Fzc2lnbm1lbnSC0+STAjwSOi92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyovYXNzaWdubWVudHMvKn0S+wEKD0xpc3RBc3NpZ25tZW50cxI6Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdEFzc2lnbm1lbnRzUmVxdWVzdBo7Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdEFzc2lnbm1lbnRzUmVzcG9uc2Uib9pBBnBhcmVudMK0LSAKHnRyYWNrZXIubWFsb25hei5jb20vQXNzaWdubWVudILT5JMCPBI6L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2lzc3Vlcy8qfS9hc3NpZ25tZW50cxKeAgoNQ3JlYXRlQ29tbWVudBI4Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQ3JlYXRlQ29tbWVudFJlcXVlc3QaGy5tYWxvbmF6LnRyYWNrZXIudjEuQ29tbWVudCK1AdpBDnBhcmVudCxjb21tZW50wrQtHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50gtPkkwJ9IjcvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyp9L2NvbW1lbnRzOgdjb21tZW50WjkiLi92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn0vY29tbWVudHM6B2NvbW1lbnQS/AEKCkdldENvbW1lbnQSNS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkdldENvbW1lbnRSZXF1ZXN0GhsubWFsb25hei50cmFja2VyLnYxLkNvbW1lbnQimQHaQQRuYW1lwrQtHQobdHJhY2tlci5tYWxvbmF6LmNvbS9Db21tZW50gtPkkwJrEjcvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2lzc3Vlcy8qL2NvbW1lbnRzLyp9WjASLi92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovY29tbWVudHMvKn0SnwIKDExpc3RDb21tZW50cxI3Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdENvbW1lbnRzUmVxdWVzdBo4Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuTGlzdENvbW1lbnRzUmVzcG9uc2UimwHaQQZwYXJlbnTCtC0dCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnSC0+STAmsSNy92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9pc3N1ZXMvKn0vY29tbWVudHNaMBIuL3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qfS9jb21tZW50cxK0AgoNVXBkYXRlQ29tbWVudBI4Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuVXBkYXRlQ29tbWVudFJlcXVlc3QaGy5tYWxvbmF6LnRyYWNrZXIudjEuQ29tbWVudCLLAdpBE2NvbW1lbnQsdXBkYXRlX21hc2vCtC0dCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnSC0+STAo0BMj8vdjEve2NvbW1lbnQubmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyovY29tbWVudHMvKn06B2NvbW1lbnRaQTI2L3YxL3tjb21tZW50Lm5hbWU9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2NvbW1lbnRzLyp9Ogdjb21tZW50Ev0BCg1EZWxldGVDb21tZW50EjgubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5EZWxldGVDb21tZW50UmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSKZAdpBBG5hbWXCtC0dCht0cmFja2VyLm1hbG9uYXouY29tL0NvbW1lbnSC0+STAmsqNy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyovY29tbWVudHMvKn1aMCouL3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9jb21tZW50cy8qfRLKAgoQQmF0Y2hDcmVhdGVMaW5rcxI7Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hDcmVhdGVMaW5rc1JlcXVlc3QaPC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoQ3JlYXRlTGlua3NSZXNwb25zZSK6AdpBD3BhcmVudCxyZXF1ZXN0c8K0LRoKGHRyYWNrZXIubWFsb25hei5jb20vTGlua4LT5JMCgwEiQC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9pc3N1ZXMvKn0vbGlua3M6YmF0Y2hDcmVhdGU6ASpaPCI3L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qfS9saW5rczpiYXRjaENyZWF0ZToBKhKxAgoNQmF0Y2hHZXRMaW5rcxI4Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQmF0Y2hHZXRMaW5rc1JlcXVlc3QaOS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkJhdGNoR2V0TGlua3NSZXNwb25zZSKqAdpBDHBhcmVudCxuYW1lc8K0LRoKGHRyYWNrZXIubWFsb25hei5jb20vTGlua4LT5JMCdxI9L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2lzc3Vlcy8qfS9saW5rczpiYXRjaEdldFo2EjQvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovc3BhY2VzLyp9L2xpbmtzOmJhdGNoR2V0Eo0CCglMaXN0TGlua3MSNC5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RMaW5rc1JlcXVlc3QaNS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkxpc3RMaW5rc1Jlc3BvbnNlIpIB2kEGcGFyZW50wrQtGgoYdHJhY2tlci5tYWxvbmF6LmNvbS9MaW5rgtPkkwJlEjQvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovc3BhY2VzLyovaXNzdWVzLyp9L2xpbmtzWi0SKy92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKn0vbGlua3MS7gEKCkRlbGV0ZUxpbmsSNS5tYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxLkRlbGV0ZUxpbmtSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IpAB2kEEbmFtZcK0LRoKGHRyYWNrZXIubWFsb25hei5jb20vTGlua4LT5JMCZSo0L3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi9zcGFjZXMvKi9pc3N1ZXMvKi9saW5rcy8qfVotKisvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL3NwYWNlcy8qL2xpbmtzLyp9Gu4BykETdHJhY2tlci5tYWxvbmF6LmNvbYKRJCUKGG1hbG9uYXoudHJhY2tlci52MS5pc3N1ZRIFCICangE4AUABgpEkKgodbWFsb25hei50cmFja2VyLnYxLnRyYW5zaXRpb24SBQiAmp4BOAFAAYKRJCoKHW1hbG9uYXoudHJhY2tlci52MS5hc3NpZ25tZW50EgUIgJqeATgBQAGCkSQnChptYWxvbmF6LnRyYWNrZXIudjEuY29tbWVudBIFCICangE4AUABgpEkJAoXbWFsb25hei50cmFja2VyLnYxLmxpbmsSBQiAmp4BOAFAAUI9WjtnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by90cmFja2VyL3RyYWNrZXJfc2VydmljZS92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_client, file_google_protobuf_empty, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_nats_v1_nats, file_malonaz_tracker_tracker_service_v1_assignment, file_malonaz_tracker_tracker_service_v1_comment, file_malonaz_tracker_tracker_service_v1_issue, file_malonaz_tracker_tracker_service_v1_link, file_malonaz_tracker_tracker_service_v1_space, file_malonaz_tracker_tracker_service_v1_transition, file_malonaz_tracker_v1_assignment, file_malonaz_tracker_v1_comment, file_malonaz_tracker_v1_issue, file_malonaz_tracker_v1_space, file_malonaz_tracker_v1_transition]);
 
 /**
  * TrackerService is a small issue tracker that people and their agents work
@@ -50,108 +50,108 @@ export const file_malonaz_tracker_tracker_service_v1_tracker_service: GenFile = 
  *
  * # Resource model
  *
- * - [Initiative][malonaz.tracker.v1.Initiative]: a long-lived area of work
- *   owned by a person, keyed by its id, with its own comments and links.
- *   Format: organizations/{organization}/initiatives/{initiative}
- * - [Issue][malonaz.tracker.v1.Issue]: work numbered per initiative, split
+ * - [Space][malonaz.tracker.v1.Space]: where issues live, owned by a
+ *   person, keyed by its id, with its own comments and links.
+ *   Format: organizations/{organization}/spaces/{space}
+ * - [Issue][malonaz.tracker.v1.Issue]: work numbered per space, split
  *   along `parent_issue`; its state and assignee are its latest transition's
  *   and assignment's.
- *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+ *   Format: organizations/{organization}/spaces/{space}/issues/{issue}
  * - [Transition][malonaz.tracker.v1.Transition]: an issue entering a state,
  *   its state history.
- *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+ *   Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
  * - [Assignment][malonaz.tracker.v1.Assignment]: an issue handed to someone,
  *   its assignment history.
- *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+ *   Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
  * - [Comment][malonaz.tracker.v1.Comment]: an entry in an issue's log or an
- *   initiative's discussion.
- *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment},
- *   organizations/{organization}/initiatives/{initiative}/comments/{comment}
- * - [Link][malonaz.tracker.v1.Link]: an issue's or an initiative's pull
+ *   space's discussion.
+ *   Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment},
+ *   organizations/{organization}/spaces/{space}/comments/{comment}
+ * - [Link][malonaz.tracker.v1.Link]: an issue's or a space's pull
  *   request, branch, commit, artifact, chat or document. Immutable; read and
  *   made in batches (no Get, no Create).
- *   Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link},
- *   organizations/{organization}/initiatives/{initiative}/links/{link}
+ *   Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link},
+ *   organizations/{organization}/spaces/{space}/links/{link}
  *
- * `-` as the initiative, or the issue, lists across them.
+ * `-` as the space, or the issue, lists across them.
  *
  * @generated from service malonaz.tracker.tracker_service.v1.TrackerService
  */
 export const TrackerService: GenService<{
   /**
-   * Creates an initiative under the key its `initiative_id` names.
+   * Creates a space under the key its `space_id` names.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.CreateInitiative
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.CreateSpace
    */
-  createInitiative: {
+  createSpace: {
     methodKind: "unary";
-    input: typeof CreateInitiativeRequestSchema;
-    output: typeof InitiativeSchema;
+    input: typeof CreateSpaceRequestSchema;
+    output: typeof SpaceSchema;
   },
   /**
-   * Gets an initiative.
+   * Gets a space.
    *
    * See: https://google.aip.dev/131 (Standard methods: Get).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.GetInitiative
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.GetSpace
    */
-  getInitiative: {
+  getSpace: {
     methodKind: "unary";
-    input: typeof GetInitiativeRequestSchema;
-    output: typeof InitiativeSchema;
+    input: typeof GetSpaceRequestSchema;
+    output: typeof SpaceSchema;
   },
   /**
-   * Gets initiatives by name, all or none.
+   * Gets spaces by name, all or none.
    *
    * See: https://google.aip.dev/231 (Batch methods: Get).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.BatchGetInitiatives
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.BatchGetSpaces
    */
-  batchGetInitiatives: {
+  batchGetSpaces: {
     methodKind: "unary";
-    input: typeof BatchGetInitiativesRequestSchema;
-    output: typeof BatchGetInitiativesResponseSchema;
+    input: typeof BatchGetSpacesRequestSchema;
+    output: typeof BatchGetSpacesResponseSchema;
   },
   /**
-   * Lists an organization's initiatives.
+   * Lists an organization's spaces.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.ListInitiatives
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.ListSpaces
    */
-  listInitiatives: {
+  listSpaces: {
     methodKind: "unary";
-    input: typeof ListInitiativesRequestSchema;
-    output: typeof ListInitiativesResponseSchema;
+    input: typeof ListSpacesRequestSchema;
+    output: typeof ListSpacesResponseSchema;
   },
   /**
-   * Updates an initiative.
+   * Updates a space.
    *
    * See: https://google.aip.dev/134 (Standard methods: Update).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.UpdateInitiative
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.UpdateSpace
    */
-  updateInitiative: {
+  updateSpace: {
     methodKind: "unary";
-    input: typeof UpdateInitiativeRequestSchema;
-    output: typeof InitiativeSchema;
+    input: typeof UpdateSpaceRequestSchema;
+    output: typeof SpaceSchema;
   },
   /**
-   * Deletes an initiative; with `force`, its comments, its issues and theirs too.
+   * Deletes a space; with `force`, its comments, its issues and theirs too.
    *
    * See: https://google.aip.dev/135 (Standard methods: Delete).
    *
-   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.DeleteInitiative
+   * @generated from rpc malonaz.tracker.tracker_service.v1.TrackerService.DeleteSpace
    */
-  deleteInitiative: {
+  deleteSpace: {
     methodKind: "unary";
-    input: typeof DeleteInitiativeRequestSchema;
+    input: typeof DeleteSpaceRequestSchema;
     output: typeof EmptySchema;
   },
   /**
-   * Files an issue under the initiative's next number, with its first
+   * Files an issue under the space's next number, with its first
    * transition, to TODO.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).
@@ -201,8 +201,8 @@ export const TrackerService: GenService<{
     output: typeof BatchGetIssuesResponseSchema;
   },
   /**
-   * Lists an initiative's issues, or every initiative's with
-   * `organizations/{organization}/initiatives/-`.
+   * Lists a space's issues, or every space's with
+   * `organizations/{organization}/spaces/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -293,7 +293,7 @@ export const TrackerService: GenService<{
   },
   /**
    * Lists an issue's transitions, its state history; across issues with
-   * `organizations/{organization}/initiatives/-/issues/-`.
+   * `organizations/{organization}/spaces/-/issues/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -318,7 +318,7 @@ export const TrackerService: GenService<{
   },
   /**
    * Lists an issue's assignments, its assignment history; across issues with
-   * `organizations/{organization}/initiatives/-/issues/-`.
+   * `organizations/{organization}/spaces/-/issues/-`.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -330,7 +330,7 @@ export const TrackerService: GenService<{
     output: typeof ListAssignmentsResponseSchema;
   },
   /**
-   * Comments on an issue, or on an initiative.
+   * Comments on an issue, or on a space.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).
    *
@@ -354,10 +354,10 @@ export const TrackerService: GenService<{
     output: typeof CommentSchema;
   },
   /**
-   * Lists an issue's comments, or an initiative's own.
-   * `organizations/{organization}/initiatives/-/issues/-` is the feed of every
-   * issue's comments, `organizations/{organization}/initiatives/-` of every
-   * initiative's.
+   * Lists an issue's comments, or a space's own.
+   * `organizations/{organization}/spaces/-/issues/-` is the feed of every
+   * issue's comments, `organizations/{organization}/spaces/-` of every
+   * space's.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).
    *
@@ -393,9 +393,9 @@ export const TrackerService: GenService<{
     output: typeof EmptySchema;
   },
   /**
-   * Links issues and initiatives to pull requests, branches, commits,
+   * Links issues and spaces to pull requests, branches, commits,
    * artifacts, chats and documents, all or none. A uri linked twice from the
-   * same issue or initiative is ALREADY_EXISTS.
+   * same issue or space is ALREADY_EXISTS.
    *
    * See: https://google.aip.dev/233 (Batch methods: Create).
    *
@@ -419,8 +419,8 @@ export const TrackerService: GenService<{
     output: typeof BatchGetLinksResponseSchema;
   },
   /**
-   * Lists an issue's links, or an initiative's own.
-   * `organizations/{organization}/initiatives/-/issues/-` lists every issue's:
+   * Lists an issue's links, or a space's own.
+   * `organizations/{organization}/spaces/-/issues/-` lists every issue's:
    * filter on `uri` to find the issues a pull request serves.
    *
    * See: https://google.aip.dev/132 (Standard methods: List).

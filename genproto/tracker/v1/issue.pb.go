@@ -206,8 +206,8 @@ func (x IssuePriority) Number() protoreflect.EnumNumber {
 }
 
 // An Issue is a unit of work, done by a person or by an agent working for one.
-// Its id is its number in the initiative, allocated by the server in sequence and
-// never reused: EDP-42 is `organizations/{organization}/initiatives/edp/issues/42`.
+// Its id is its number in the space, allocated by the server in sequence and
+// never reused: ENG-42 is `organizations/{organization}/spaces/eng/issues/42`.
 //
 // Work splits along `parent_issue`: an agent that hands parts of an issue to
 // sub-agents files one sub-issue for each, so the tree of issues mirrors the
@@ -220,7 +220,7 @@ func (x IssuePriority) Number() protoreflect.EnumNumber {
 type Issue struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the issue.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The creation timestamp of the issue.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -239,7 +239,7 @@ type Issue struct {
 	// The brief, in Markdown: what to do, why, and how to tell it is done.
 	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
 	// The issue's latest transition: where its state comes from.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	LatestTransition string `protobuf:"bytes,9,opt,name=latest_transition,json=latestTransition,proto3" json:"latest_transition,omitempty"`
 	// Where the work stands: the latest transition's state. TODO on creation;
 	// moved by TransitionIssue.
@@ -253,7 +253,7 @@ type Issue struct {
 	StartTime *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
 	// The issue's latest assignment: where its assignee comes from. Unset
 	// while it was never assigned.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	LatestAssignment string `protobuf:"bytes,14,opt,name=latest_assignment,json=latestAssignment,proto3" json:"latest_assignment,omitempty"`
 	// Who is doing the work now, the latest assignment's assignee: a user, or
 	// an agent working for one. Empty while the issue is up for grabs. An
@@ -270,12 +270,12 @@ type Issue struct {
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Creator string `protobuf:"bytes,17,opt,name=creator,proto3" json:"creator,omitempty"`
-	// The issue this one is part of, in any initiative of the organization.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue this one is part of, in any space of the organization.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	ParentIssue string `protobuf:"bytes,18,opt,name=parent_issue,json=parentIssue,proto3" json:"parent_issue,omitempty"`
-	// The issues that must close before this one can start, in any initiative of
+	// The issues that must close before this one can start, in any space of
 	// the organization.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	DependsOn []string `protobuf:"bytes,19,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
 	// The comments on this issue.
 	CommentCount int64 `protobuf:"varint,20,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
@@ -631,7 +631,7 @@ type Issue_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the issue.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Name string
 	// The creation timestamp of the issue.
 	CreateTime *timestamppb.Timestamp
@@ -650,7 +650,7 @@ type Issue_builder struct {
 	// The brief, in Markdown: what to do, why, and how to tell it is done.
 	Description string
 	// The issue's latest transition: where its state comes from.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	LatestTransition string
 	// Where the work stands: the latest transition's state. TODO on creation;
 	// moved by TransitionIssue.
@@ -664,7 +664,7 @@ type Issue_builder struct {
 	StartTime *timestamppb.Timestamp
 	// The issue's latest assignment: where its assignee comes from. Unset
 	// while it was never assigned.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	LatestAssignment string
 	// Who is doing the work now, the latest assignment's assignee: a user, or
 	// an agent working for one. Empty while the issue is up for grabs. An
@@ -681,12 +681,12 @@ type Issue_builder struct {
 	// Format: organizations/{organization}/users/{user}
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Creator string
-	// The issue this one is part of, in any initiative of the organization.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue this one is part of, in any space of the organization.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	ParentIssue string
-	// The issues that must close before this one can start, in any initiative of
+	// The issues that must close before this one can start, in any space of
 	// the organization.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	DependsOn []string
 	// The comments on this issue.
 	CommentCount int64
@@ -738,7 +738,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x8b\x16\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xf7\x15\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -794,19 +794,18 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xc9\x02\xeaAp\n" +
-	"\x19tracker.malonaz.com/Issue\x12Dorganizations/{organization}/initiatives/{initiative}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
-	"\atracker\x8a\x91$W\n" +
-	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\n" +
-	"initiative\x1a\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xb5\x02\xeaAf\n" +
+	"\x19tracker.malonaz.com/Issue\x12:organizations/{organization}/spaces/{space}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
+	"\atracker\x8a\x91$R\n" +
+	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\x05space\x1a\t\n" +
 	"\acreated\"\t\n" +
 	"\aupdated*\t\n" +
-	"\adeleted@\x01\x82\xf6,$a879bb29-6ec7-4197-9a9a-a7540a1d7087\x9a\xf3-B\n" +
+	"\adeleted@\x01\x82\xf6,$a879bb29-6ec7-4197-9a9a-a7540a1d7087\x9a\xf3-=\n" +
 	"\x04\x10\x01(\x01\n" +
 	"\t\x10\x01\n" +
 	"\x05title\n" +
 	"\x0f\x10\x03\n" +
-	"\vdescription\x12\x1etracker.malonaz.com/Initiative*\xc0\x01\n" +
+	"\vdescription\x12\x19tracker.malonaz.com/Space*\xc0\x01\n" +
 	"\n" +
 	"IssueState\x12\x1b\n" +
 	"\x17ISSUE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +

@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/tracker/tracker_service/v1/issue.proto.
  */
 export const file_malonaz_tracker_tracker_service_v1_issue: GenFile = /*@__PURE__*/
-  fileDesc("Ci5tYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL2lzc3VlLnByb3RvEiJtYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxIsECChJDcmVhdGVJc3N1ZVJlcXVlc3QSNgoGcGFyZW50GAEgASgJQibgQQL6QSAKHnRyYWNrZXIubWFsb25hei5jb20vSW5pdGlhdGl2ZRIVCghpc3N1ZV9pZBgCIAEoCUID4EEDEjAKBWlzc3VlGAMgASgLMhkubWFsb25hei50cmFja2VyLnYxLklzc3VlQga6SAPIAQESHwoKcmVxdWVzdF9pZBgEIAEoCUILukgIcgOwAQHYAQESFQoNdmFsaWRhdGVfb25seRgFIAEoCDpyukhvGm0KGWlzc3VlX2lkX3NlcnZlcl9hbGxvY2F0ZWQSO2lzc3VlX2lkIG11c3Qgbm90IGJlIHNldDogaXNzdWVzIGFyZSBudW1iZXJlZCBieSB0aGUgc2VydmVyGhMhaGFzKHRoaXMuaXNzdWVfaWQpIssBChhCYXRjaENyZWF0ZUlzc3Vlc1JlcXVlc3QSPAoGcGFyZW50GAEgASgJQizgQQL6QSAKHnRyYWNrZXIubWFsb25hei5jb20vSW5pdGlhdGl2ZbpIA8gBARJaCghyZXF1ZXN0cxgCIAMoCzI2Lm1hbG9uYXoudHJhY2tlci50cmFja2VyX3NlcnZpY2UudjEuQ3JlYXRlSXNzdWVSZXF1ZXN0QhDgQQK6SAqSAQQIARBkyAEBEhUKDXZhbGlkYXRlX29ubHkYAyABKAgiRgoZQmF0Y2hDcmVhdGVJc3N1ZXNSZXNwb25zZRIpCgZpc3N1ZXMYASADKAsyGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiSAoPR2V0SXNzdWVSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIA8gBASKOAQoVQmF0Y2hHZXRJc3N1ZXNSZXF1ZXN0EjMKBnBhcmVudBgBIAEoCUIj+kEgCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmUSQAoFbmFtZXMYAiADKAlCMfpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIEJIBDQgBEOgHGAEiBHICEAEiQwoWQmF0Y2hHZXRJc3N1ZXNSZXNwb25zZRIpCgZpc3N1ZXMYASADKAsyGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUihwIKEUxpc3RJc3N1ZXNSZXF1ZXN0EjwKBnBhcmVudBgBIAEoCUIs4EEC+kEgCh50cmFja2VyLm1hbG9uYXouY29tL0luaXRpYXRpdmW6SAPIAQESDgoGZmlsdGVyGAIgASgJEhAKCG9yZGVyX2J5GAMgASgJEh0KCXBhZ2Vfc2l6ZRgEIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAUgASgJOl+C8y0CCGSK8y1OCgtjcmVhdGVfdGltZQoLdXBkYXRlX3RpbWUKD3RyYW5zaXRpb25fdGltZQoFc3RhdGUKCHByaW9yaXR5EhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJYChJMaXN0SXNzdWVzUmVzcG9uc2USKQoGaXNzdWVzGAEgAygLMhkubWFsb25hei50cmFja2VyLnYxLklzc3VlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLbAQoTU2VhcmNoSXNzdWVzUmVxdWVzdBI8CgZwYXJlbnQYASABKAlCLOBBAvpBIAoedHJhY2tlci5tYWxvbmF6LmNvbS9Jbml0aWF0aXZlukgDyAEBEhoKBXF1ZXJ5GAIgASgJQgu6SAhyAxiAAsgBARIOCgZmaWx0ZXIYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAkSGAoQaW5jbHVkZV9zbmlwcGV0cxgGIAEoCDoNgvMtAggykvMtAwoBKiKLAQoUU2VhcmNoSXNzdWVzUmVzcG9uc2USKQoGaXNzdWVzGAEgAygLMhkubWFsb25hei50cmFja2VyLnYxLklzc3VlEi8KCHNuaXBwZXRzGAIgAygLMh0ubWFsb25hei5haXAudjEuU2VhcmNoU25pcHBldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiogIKElVwZGF0ZUlzc3VlUmVxdWVzdBIwCgVpc3N1ZRgBIAEoCzIZLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZUIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOqABukhFGkMKE2lzc3VlLm5hbWVfcmVxdWlyZWQSFmlzc3VlLm5hbWUgbXVzdCBiZSBzZXQaFGhhcyh0aGlzLmlzc3VlLm5hbWUp6pzBA1MKBXRpdGxlCgtkZXNjcmlwdGlvbgoEa2luZAoIcHJpb3JpdHkKDHBhcmVudF9pc3N1ZQoKZGVwZW5kc19vbgoGbGFiZWxzCgthbm5vdGF0aW9ucyKcAgoWVHJhbnNpdGlvbklzc3VlUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAPIAQESPAoFc3RhdGUYAiABKA4yHi5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWVTdGF0ZUIN4EECukgHggEEEAEgABJQCgVhY3RvchgDIAEoCUJB+kEDCgEqukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESJgoQdHJhbnNpdGlvbl9jb3VudBgEIAEoA0IHukgEIgIoAUgAiAEBQhMKEV90cmFuc2l0aW9uX2NvdW50Iq8CChJBc3NpZ25Jc3N1ZVJlcXVlc3QSNQoEbmFtZRgBIAEoCUIn4EEC+kEbChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlukgDyAEBElMKCGFzc2lnbmVlGAIgASgJQkH6QQMKASq6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARJQCgVhY3RvchgDIAEoCUJB+kEDCgEqukg4cjMyMV5vcmdhbml6YXRpb25zL1teL10rL3VzZXJzL1teL10rKC9hZ2VudHMvW14vXSspPyTYAQESJgoQYXNzaWdubWVudF9jb3VudBgEIAEoA0IHukgEIgIoAEgAiAEBQhMKEV9hc3NpZ25tZW50X2NvdW50In8KEkRlbGV0ZUlzc3VlUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJEg0KBWZvcmNlGAQgASgIQj1aO2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip, file_malonaz_tracker_v1_issue]);
+  fileDesc("Ci5tYWxvbmF6L3RyYWNrZXIvdHJhY2tlcl9zZXJ2aWNlL3YxL2lzc3VlLnByb3RvEiJtYWxvbmF6LnRyYWNrZXIudHJhY2tlcl9zZXJ2aWNlLnYxIrwCChJDcmVhdGVJc3N1ZVJlcXVlc3QSMQoGcGFyZW50GAEgASgJQiHgQQL6QRsKGXRyYWNrZXIubWFsb25hei5jb20vU3BhY2USFQoIaXNzdWVfaWQYAiABKAlCA+BBAxIwCgVpc3N1ZRgDIAEoCzIZLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZUIGukgDyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYBSABKAg6crpIbxptChlpc3N1ZV9pZF9zZXJ2ZXJfYWxsb2NhdGVkEjtpc3N1ZV9pZCBtdXN0IG5vdCBiZSBzZXQ6IGlzc3VlcyBhcmUgbnVtYmVyZWQgYnkgdGhlIHNlcnZlchoTIWhhcyh0aGlzLmlzc3VlX2lkKSLGAQoYQmF0Y2hDcmVhdGVJc3N1ZXNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChl0cmFja2VyLm1hbG9uYXouY29tL1NwYWNlukgDyAEBEloKCHJlcXVlc3RzGAIgAygLMjYubWFsb25hei50cmFja2VyLnRyYWNrZXJfc2VydmljZS52MS5DcmVhdGVJc3N1ZVJlcXVlc3RCEOBBArpICpIBBAgBEGTIAQESFQoNdmFsaWRhdGVfb25seRgDIAEoCCJGChlCYXRjaENyZWF0ZUlzc3Vlc1Jlc3BvbnNlEikKBmlzc3VlcxgBIAMoCzIZLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZSJICg9HZXRJc3N1ZVJlcXVlc3QSNQoEbmFtZRgBIAEoCUIn4EEC+kEbChl0cmFja2VyLm1hbG9uYXouY29tL0lzc3VlukgDyAEBIokBChVCYXRjaEdldElzc3Vlc1JlcXVlc3QSLgoGcGFyZW50GAEgASgJQh76QRsKGXRyYWNrZXIubWFsb25hei5jb20vU3BhY2USQAoFbmFtZXMYAiADKAlCMfpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIEJIBDQgBEOgHGAEiBHICEAEiQwoWQmF0Y2hHZXRJc3N1ZXNSZXNwb25zZRIpCgZpc3N1ZXMYASADKAsyGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUiggIKEUxpc3RJc3N1ZXNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChl0cmFja2VyLm1hbG9uYXouY29tL1NwYWNlukgDyAEBEg4KBmZpbHRlchgCIAEoCRIQCghvcmRlcl9ieRgDIAEoCRIdCglwYWdlX3NpemUYBCABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgFIAEoCTpfgvMtAghkivMtTgoLY3JlYXRlX3RpbWUKC3VwZGF0ZV90aW1lCg90cmFuc2l0aW9uX3RpbWUKBXN0YXRlCghwcmlvcml0eRIQY3JlYXRlX3RpbWUgZGVzY5LzLQMKASoiWAoSTGlzdElzc3Vlc1Jlc3BvbnNlEikKBmlzc3VlcxgBIAMoCzIZLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki1gEKE1NlYXJjaElzc3Vlc1JlcXVlc3QSNwoGcGFyZW50GAEgASgJQifgQQL6QRsKGXRyYWNrZXIubWFsb25hei5jb20vU3BhY2W6SAPIAQESGgoFcXVlcnkYAiABKAlCC7pICHIDGIACyAEBEg4KBmZpbHRlchgDIAEoCRIdCglwYWdlX3NpemUYBCABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgFIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAYgASgIOg2C8y0CCDKS8y0DCgEqIosBChRTZWFyY2hJc3N1ZXNSZXNwb25zZRIpCgZpc3N1ZXMYASADKAsyGS5tYWxvbmF6LnRyYWNrZXIudjEuSXNzdWUSLwoIc25pcHBldHMYAiADKAsyHS5tYWxvbmF6LmFpcC52MS5TZWFyY2hTbmlwcGV0EhcKD25leHRfcGFnZV90b2tlbhgDIAEoCSKiAgoSVXBkYXRlSXNzdWVSZXF1ZXN0EjAKBWlzc3VlGAEgASgLMhkubWFsb25hei50cmFja2VyLnYxLklzc3VlQga6SAPYAQMSNwoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQga6SAPIAQE6oAG6SEUaQwoTaXNzdWUubmFtZV9yZXF1aXJlZBIWaXNzdWUubmFtZSBtdXN0IGJlIHNldBoUaGFzKHRoaXMuaXNzdWUubmFtZSnqnMEDUwoFdGl0bGUKC2Rlc2NyaXB0aW9uCgRraW5kCghwcmlvcml0eQoMcGFyZW50X2lzc3VlCgpkZXBlbmRzX29uCgZsYWJlbHMKC2Fubm90YXRpb25zIpwCChZUcmFuc2l0aW9uSXNzdWVSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIA8gBARI8CgVzdGF0ZRgCIAEoDjIeLm1hbG9uYXoudHJhY2tlci52MS5Jc3N1ZVN0YXRlQg3gQQK6SAeCAQQQASAAElAKBWFjdG9yGAMgASgJQkH6QQMKASq6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARImChB0cmFuc2l0aW9uX2NvdW50GAQgASgDQge6SAQiAigBSACIAQFCEwoRX3RyYW5zaXRpb25fY291bnQirwIKEkFzc2lnbklzc3VlUmVxdWVzdBI1CgRuYW1lGAEgASgJQifgQQL6QRsKGXRyYWNrZXIubWFsb25hei5jb20vSXNzdWW6SAPIAQESUwoIYXNzaWduZWUYAiABKAlCQfpBAwoBKrpIOHIzMjFeb3JnYW5pemF0aW9ucy9bXi9dKy91c2Vycy9bXi9dKygvYWdlbnRzL1teL10rKT8k2AEBElAKBWFjdG9yGAMgASgJQkH6QQMKASq6SDhyMzIxXm9yZ2FuaXphdGlvbnMvW14vXSsvdXNlcnMvW14vXSsoL2FnZW50cy9bXi9dKyk/JNgBARImChBhc3NpZ25tZW50X2NvdW50GAQgASgDQge6SAQiAigASACIAQFCEwoRX2Fzc2lnbm1lbnRfY291bnQifwoSRGVsZXRlSXNzdWVSZXF1ZXN0EjUKBG5hbWUYASABKAlCJ+BBAvpBGwoZdHJhY2tlci5tYWxvbmF6LmNvbS9Jc3N1ZbpIA8gBARIVCg1hbGxvd19taXNzaW5nGAIgASgIEgwKBGV0YWcYAyABKAkSDQoFZm9yY2UYBCABKAhCPVo7Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vdHJhY2tlci90cmFja2VyX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip, file_malonaz_tracker_v1_issue]);
 
 /**
  * Request message for TrackerService.CreateIssue.
@@ -29,16 +29,16 @@ export const file_malonaz_tracker_tracker_service_v1_issue: GenFile = /*@__PURE_
  */
 export type CreateIssueRequest = Message<"malonaz.tracker.tracker_service.v1.CreateIssueRequest"> & {
   /**
-   * The initiative to file the issue in. Within BatchCreateIssues, empty
+   * The space to file the issue in. Within BatchCreateIssues, empty
    * inherits the batch's.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
   parent: string;
 
   /**
-   * Set by the server to the initiative's next issue number; must be left empty.
+   * Set by the server to the space's next issue number; must be left empty.
    *
    * @generated from field: string issue_id = 2;
    */
@@ -74,16 +74,16 @@ export type CreateIssueRequest = Message<"malonaz.tracker.tracker_service.v1.Cre
  */
 export type CreateIssueRequestValid = Message<"malonaz.tracker.tracker_service.v1.CreateIssueRequest"> & {
   /**
-   * The initiative to file the issue in. Within BatchCreateIssues, empty
+   * The space to file the issue in. Within BatchCreateIssues, empty
    * inherits the batch's.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
   parent: string;
 
   /**
-   * Set by the server to the initiative's next issue number; must be left empty.
+   * Set by the server to the space's next issue number; must be left empty.
    *
    * @generated from field: string issue_id = 2;
    */
@@ -126,9 +126,9 @@ export const CreateIssueRequestSchema: GenMessage<CreateIssueRequest, {validType
  */
 export type BatchCreateIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest"> & {
   /**
-   * The initiative to file the issues in. Each request's parent must be empty or
+   * The space to file the issues in. Each request's parent must be empty or
    * match it.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -156,9 +156,9 @@ export type BatchCreateIssuesRequest = Message<"malonaz.tracker.tracker_service.
  */
 export type BatchCreateIssuesRequestValid = Message<"malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest"> & {
   /**
-   * The initiative to file the issues in. Each request's parent must be empty or
+   * The space to file the issues in. Each request's parent must be empty or
    * match it.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -217,7 +217,7 @@ export const BatchCreateIssuesResponseSchema: GenMessage<BatchCreateIssuesRespon
 export type GetIssueRequest = Message<"malonaz.tracker.tracker_service.v1.GetIssueRequest"> & {
   /**
    * The resource name of the issue to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -232,7 +232,7 @@ export type GetIssueRequest = Message<"malonaz.tracker.tracker_service.v1.GetIss
 export type GetIssueRequestValid = Message<"malonaz.tracker.tracker_service.v1.GetIssueRequest"> & {
   /**
    * The resource name of the issue to retrieve.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -253,9 +253,9 @@ export const GetIssueRequestSchema: GenMessage<GetIssueRequest, {validType: GetI
  */
 export type BatchGetIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.BatchGetIssuesRequest"> & {
   /**
-   * The initiative owning every requested issue. Optional; `-` or empty accepts
-   * issues of any initiative, e.g. an issue's `depends_on`.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The space owning every requested issue. Optional; `-` or empty accepts
+   * issues of any space, e.g. an issue's `depends_on`.
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -263,7 +263,7 @@ export type BatchGetIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.
 
   /**
    * The resource names of the issues to retrieve, at most 1000.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: repeated string names = 2;
    */
@@ -309,9 +309,9 @@ export const BatchGetIssuesResponseSchema: GenMessage<BatchGetIssuesResponse, {v
  */
 export type ListIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.ListIssuesRequest"> & {
   /**
-   * The initiative to list issues of. `-` lists across the organization's
-   * initiatives: `organizations/{organization}/initiatives/-`.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The space to list issues of. `-` lists across the organization's
+   * spaces: `organizations/{organization}/spaces/-`.
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -353,9 +353,9 @@ export type ListIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.List
  */
 export type ListIssuesRequestValid = Message<"malonaz.tracker.tracker_service.v1.ListIssuesRequest"> & {
   /**
-   * The initiative to list issues of. `-` lists across the organization's
-   * initiatives: `organizations/{organization}/initiatives/-`.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The space to list issues of. `-` lists across the organization's
+   * spaces: `organizations/{organization}/spaces/-`.
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -434,8 +434,8 @@ export const ListIssuesResponseSchema: GenMessage<ListIssuesResponse, {validType
  */
 export type SearchIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.SearchIssuesRequest"> & {
   /**
-   * The initiative to search. `-` searches across the organization's initiatives.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The space to search. `-` searches across the organization's spaces.
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -443,7 +443,7 @@ export type SearchIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.Se
 
   /**
    * Free text matched against the issue's number, title and description and
-   * its initiative's key and name: `edp 42` finds EDP-42. Results are ranked by
+   * its space's key and name: `eng 42` finds ENG-42. Results are ranked by
    * relevance.
    *
    * @generated from field: string query = 2;
@@ -486,8 +486,8 @@ export type SearchIssuesRequest = Message<"malonaz.tracker.tracker_service.v1.Se
  */
 export type SearchIssuesRequestValid = Message<"malonaz.tracker.tracker_service.v1.SearchIssuesRequest"> & {
   /**
-   * The initiative to search. `-` searches across the organization's initiatives.
-   * Format: organizations/{organization}/initiatives/{initiative}
+   * The space to search. `-` searches across the organization's spaces.
+   * Format: organizations/{organization}/spaces/{space}
    *
    * @generated from field: string parent = 1;
    */
@@ -495,7 +495,7 @@ export type SearchIssuesRequestValid = Message<"malonaz.tracker.tracker_service.
 
   /**
    * Free text matched against the issue's number, title and description and
-   * its initiative's key and name: `edp 42` finds EDP-42. Results are ranked by
+   * its space's key and name: `eng 42` finds ENG-42. Results are ranked by
    * relevance.
    *
    * @generated from field: string query = 2;
@@ -634,7 +634,7 @@ export const UpdateIssueRequestSchema: GenMessage<UpdateIssueRequest, {validType
 export type TransitionIssueRequest = Message<"malonaz.tracker.tracker_service.v1.TransitionIssueRequest"> & {
   /**
    * The resource name of the issue to transition.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -674,7 +674,7 @@ export type TransitionIssueRequest = Message<"malonaz.tracker.tracker_service.v1
 export type TransitionIssueRequestValid = Message<"malonaz.tracker.tracker_service.v1.TransitionIssueRequest"> & {
   /**
    * The resource name of the issue to transition.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -721,7 +721,7 @@ export const TransitionIssueRequestSchema: GenMessage<TransitionIssueRequest, {v
 export type AssignIssueRequest = Message<"malonaz.tracker.tracker_service.v1.AssignIssueRequest"> & {
   /**
    * The resource name of the issue to assign.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -765,7 +765,7 @@ export type AssignIssueRequest = Message<"malonaz.tracker.tracker_service.v1.Ass
 export type AssignIssueRequestValid = Message<"malonaz.tracker.tracker_service.v1.AssignIssueRequest"> & {
   /**
    * The resource name of the issue to assign.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -816,7 +816,7 @@ export const AssignIssueRequestSchema: GenMessage<AssignIssueRequest, {validType
 export type DeleteIssueRequest = Message<"malonaz.tracker.tracker_service.v1.DeleteIssueRequest"> & {
   /**
    * The resource name of the issue to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */
@@ -854,7 +854,7 @@ export type DeleteIssueRequest = Message<"malonaz.tracker.tracker_service.v1.Del
 export type DeleteIssueRequestValid = Message<"malonaz.tracker.tracker_service.v1.DeleteIssueRequest"> & {
   /**
    * The resource name of the issue to delete.
-   * Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+   * Format: organizations/{organization}/spaces/{space}/issues/{issue}
    *
    * @generated from field: string name = 1;
    */

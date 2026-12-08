@@ -30,9 +30,9 @@ const (
 // Request message for TrackerService.CreateComment.
 type CreateCommentRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The issue or the initiative to comment on.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The issue or the space to comment on.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The ID to use for the comment, which becomes the final component of its
 	// name. Generated when empty.
@@ -142,9 +142,9 @@ func (x *CreateCommentRequest) ClearComment() {
 type CreateCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative to comment on.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The issue or the space to comment on.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The ID to use for the comment, which becomes the final component of its
 	// name. Generated when empty.
@@ -174,8 +174,8 @@ func (b0 CreateCommentRequest_builder) Build() *CreateCommentRequest {
 type GetCommentRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the comment to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -221,8 +221,8 @@ type GetCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name string
 }
 
@@ -237,11 +237,11 @@ func (b0 GetCommentRequest_builder) Build() *GetCommentRequest {
 // Request message for TrackerService.ListComments.
 type ListCommentsRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The issue or the initiative to list comments of: an initiative's are its
+	// The issue or the space to list comments of: a space's are its
 	// own, not its issues'. `-` lists across them:
-	// `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// `organizations/{organization}/spaces/-/issues/-` is the team's feed.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// @autogen.
 	Filter string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
@@ -338,11 +338,11 @@ func (x *ListCommentsRequest) SetPageToken(v string) {
 type ListCommentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative to list comments of: an initiative's are its
+	// The issue or the space to list comments of: a space's are its
 	// own, not its issues'. `-` lists across them:
-	// `organizations/{organization}/initiatives/-/issues/-` is the team's feed.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// `organizations/{organization}/spaces/-/issues/-` is the team's feed.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// @autogen.
 	Filter string
@@ -544,8 +544,8 @@ func (b0 UpdateCommentRequest_builder) Build() *UpdateCommentRequest {
 type DeleteCommentRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the comment to delete.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// If true, and the comment is not found, the request succeeds and does nothing.
 	AllowMissing bool `protobuf:"varint,2,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
@@ -617,8 +617,8 @@ type DeleteCommentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the comment to delete.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}
-	// Format: organizations/{organization}/initiatives/{initiative}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}
+	// Format: organizations/{organization}/spaces/{space}/comments/{comment}
 	Name string
 	// If true, and the comment is not found, the request succeeds and does nothing.
 	AllowMissing bool

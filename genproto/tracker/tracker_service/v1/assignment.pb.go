@@ -30,7 +30,7 @@ const (
 type GetAssignmentRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the assignment to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -76,7 +76,7 @@ type GetAssignmentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the assignment to retrieve.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}
 	Name string
 }
 
@@ -91,9 +91,9 @@ func (b0 GetAssignmentRequest_builder) Build() *GetAssignmentRequest {
 // Request message for TrackerService.ListAssignments.
 type ListAssignmentsRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The issue to list assignments of. `-` lists across issues and initiatives:
-	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue to list assignments of. `-` lists across issues and spaces:
+	// `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// @autogen.
 	Filter string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
@@ -190,9 +190,9 @@ func (x *ListAssignmentsRequest) SetPageToken(v string) {
 type ListAssignmentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue to list assignments of. `-` lists across issues and initiatives:
-	// `organizations/{organization}/initiatives/-/issues/-` is the organization's history.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
+	// The issue to list assignments of. `-` lists across issues and spaces:
+	// `organizations/{organization}/spaces/-/issues/-` is the organization's history.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
 	Parent string
 	// @autogen.
 	Filter string

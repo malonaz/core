@@ -96,22 +96,22 @@ func (x LinkType) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// A Link points an issue, or an initiative, at what its work produced or
+// A Link points an issue, or a space, at what its work produced or
 // happened in: a pull request, a branch, a commit, a published page, an
 // agent's chat, a document. Links are part of the activity beside comments,
 // transitions and assignments, but not its history: they are never edited,
-// and a deleted link is gone. A uri is linked once per issue or initiative.
+// and a deleted link is gone. A uri is linked once per issue or space.
 type Link struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The resource name of the link.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-	// Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/links/{link}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// When the link was made.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// What the uri points at.
 	Type LinkType `protobuf:"varint,3,opt,name=type,proto3,enum=malonaz.tracker.v1.LinkType" json:"type,omitempty"`
-	// Where the linked thing lives: an absolute URI, linked once per issue or initiative.
+	// Where the linked thing lives: an absolute URI, linked once per issue or space.
 	Uri string `protobuf:"bytes,4,opt,name=uri,proto3" json:"uri,omitempty"`
 	// A short label for the link, e.g. a pull request's title. Optional.
 	Title string `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
@@ -229,14 +229,14 @@ type Link_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the link.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-	// Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/links/{link}
 	Name string
 	// When the link was made.
 	CreateTime *timestamppb.Timestamp
 	// What the uri points at.
 	Type LinkType
-	// Where the linked thing lives: an absolute URI, linked once per issue or initiative.
+	// Where the linked thing lives: an absolute URI, linked once per issue or space.
 	Uri string
 	// A short label for the link, e.g. a pull request's title. Optional.
 	Title string
@@ -263,7 +263,7 @@ var File_malonaz_tracker_v1_link_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_link_proto_rawDesc = "" +
 	"\n" +
-	"\x1dmalonaz/tracker/v1/link.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x8c\x05\n" +
+	"\x1dmalonaz/tracker/v1/link.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xf3\x04\n" +
 	"\x04Link\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -272,11 +272,10 @@ const file_malonaz_tracker_v1_link_proto_rawDesc = "" +
 	"\x03uri\x18\x04 \x01(\tB\x0e\xe0A\x05\xbaH\br\x06\x18\x80\x10\x88\x01\x01R\x03uri\x12!\n" +
 	"\x05title\x18\x05 \x01(\tB\v\xe0A\x05\xbaH\x05r\x03\x18\x80\x02R\x05title\x12Z\n" +
 	"\x05actor\x18\x06 \x01(\tBD\xe0A\x05\xfaA\x03\n" +
-	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\xc6\x02\xeaA\xbe\x01\n" +
-	"\x18tracker.malonaz.com/Link\x12Qorganizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}\x12Borganizations/{organization}/initiatives/{initiative}/links/{link}*\x05links2\x04linkҦ\x04\t\n" +
-	"\atracker\x8a\x91$K\n" +
-	"\x17malonaz.tracker.v1.link\x12\forganization\x12\n" +
-	"initiative\x1a\t\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\xad\x02\xeaA\xaa\x01\n" +
+	"\x18tracker.malonaz.com/Link\x12Gorganizations/{organization}/spaces/{space}/issues/{issue}/links/{link}\x128organizations/{organization}/spaces/{space}/links/{link}*\x05links2\x04linkҦ\x04\t\n" +
+	"\atracker\x8a\x91$F\n" +
+	"\x17malonaz.tracker.v1.link\x12\forganization\x12\x05space\x1a\t\n" +
 	"\acreated*\t\n" +
 	"\adeleted@\x01\x82\xf6,$77b2e18b-b2fc-4c0e-9bb0-5d83f2cc054c*\xc5\x01\n" +
 	"\bLinkType\x12\x19\n" +

@@ -126,7 +126,7 @@ type Transition_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the transition.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	Name string
 	// When the issue entered the state.
 	CreateTime *timestamppb.Timestamp
@@ -153,7 +153,7 @@ var File_malonaz_tracker_v1_transition_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_transition_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/tracker/v1/transition.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a\x1emalonaz/tracker/v1/issue.proto\"\xb4\x04\n" +
+	"#malonaz/tracker/v1/transition.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\x1a\x1emalonaz/tracker/v1/issue.proto\"\xa5\x04\n" +
 	"\n" +
 	"Transition\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
@@ -161,12 +161,11 @@ const file_malonaz_tracker_v1_transition_proto_rawDesc = "" +
 	"createTime\x12C\n" +
 	"\x05state\x18\x03 \x01(\x0e2\x1e.malonaz.tracker.v1.IssueStateB\r\xe0A\x05\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05state\x12Z\n" +
 	"\x05actor\x18\x04 \x01(\tBD\xe0A\x05\xfaA\x03\n" +
-	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\xa9\x02\xeaA\x98\x01\n" +
-	"\x1etracker.malonaz.com/Transition\x12]organizations/{organization}/initiatives/{initiative}/issues/{issue}/transitions/{transition}*\vtransitions2\n" +
+	"\x01*\xbaH8\xd8\x01\x01r321^organizations/[^/]+/users/[^/]+(/agents/[^/]+)?$R\x05actor:\x9a\x02\xeaA\x8e\x01\n" +
+	"\x1etracker.malonaz.com/Transition\x12Sorganizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}*\vtransitions2\n" +
 	"transitionҦ\x04\t\n" +
-	"\atracker\x8a\x91$T\n" +
-	"\x1dmalonaz.tracker.v1.transition\x12\forganization\x12\n" +
-	"initiative\x12\x05issue\x1a\x10\n" +
+	"\atracker\x8a\x91$O\n" +
+	"\x1dmalonaz.tracker.v1.transition\x12\forganization\x12\x05space\x12\x05issue\x1a\x10\n" +
 	"\acreated\x12\x05state@\x01\x82\xf6,$91ae41d3-e467-4fc4-9589-9a8a7ee5eaa7B-Z+github.com/malonaz/core/genproto/tracker/v1b\x06proto3"
 
 var file_malonaz_tracker_v1_transition_proto_msgTypes = make([]protoimpl.MessageInfo, 1)

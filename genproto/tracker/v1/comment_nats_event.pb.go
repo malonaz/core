@@ -41,7 +41,7 @@ func (s *CommentStream) Get() *nats.Stream {
 type CommentCreatedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_initiative   *string
+	_space        *string
 }
 
 func (s *CommentCreatedSubject) WithOrganization(v string) *CommentCreatedSubject {
@@ -49,8 +49,8 @@ func (s *CommentCreatedSubject) WithOrganization(v string) *CommentCreatedSubjec
 	return s
 }
 
-func (s *CommentCreatedSubject) WithInitiative(v string) *CommentCreatedSubject {
-	s._initiative = &v
+func (s *CommentCreatedSubject) WithSpace(v string) *CommentCreatedSubject {
+	s._space = &v
 	return s
 }
 
@@ -83,21 +83,21 @@ func (s *CommentCreatedSubject) Publish(ctx context.Context, publisher nats.Publ
 func (s *CommentCreatedSubject) set(resource *Comment) error {
 	matched := false
 	{
-		var organizationID0, initiativeID0, issueID0, commentID0 string
+		var organizationID0, spaceID0, issueID0, commentID0 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}", &organizationID0, &spaceID0, &issueID0, &commentID0); err == nil {
 				s.WithOrganization(organizationID0)
-				s.WithInitiative(initiativeID0)
+				s.WithSpace(spaceID0)
 				matched = true
 			}
 		}
 	}
 	{
-		var organizationID1, initiativeID1, commentID1 string
+		var organizationID1, spaceID1, commentID1 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/comments/{comment}", &organizationID1, &spaceID1, &commentID1); err == nil {
 				s.WithOrganization(organizationID1)
-				s.WithInitiative(initiativeID1)
+				s.WithSpace(spaceID1)
 				matched = true
 			}
 		}
@@ -112,8 +112,8 @@ func (s *CommentCreatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._initiative != nil && *s._initiative == "" {
-		return nil, fmt.Errorf("initiative must not be empty")
+	if s._space != nil && *s._space == "" {
+		return nil, fmt.Errorf("space must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -123,8 +123,8 @@ func (s *CommentCreatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._initiative != nil {
-				return *s._initiative
+			if s._space != nil {
+				return *s._space
 			}
 			return "*"
 		}(),
@@ -148,7 +148,7 @@ func (s *CommentStream) GetCreatedSubject() *CommentCreatedSubject {
 type CommentUpdatedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_initiative   *string
+	_space        *string
 }
 
 func (s *CommentUpdatedSubject) WithOrganization(v string) *CommentUpdatedSubject {
@@ -156,8 +156,8 @@ func (s *CommentUpdatedSubject) WithOrganization(v string) *CommentUpdatedSubjec
 	return s
 }
 
-func (s *CommentUpdatedSubject) WithInitiative(v string) *CommentUpdatedSubject {
-	s._initiative = &v
+func (s *CommentUpdatedSubject) WithSpace(v string) *CommentUpdatedSubject {
+	s._space = &v
 	return s
 }
 
@@ -190,21 +190,21 @@ func (s *CommentUpdatedSubject) Publish(ctx context.Context, publisher nats.Publ
 func (s *CommentUpdatedSubject) set(resource *Comment) error {
 	matched := false
 	{
-		var organizationID0, initiativeID0, issueID0, commentID0 string
+		var organizationID0, spaceID0, issueID0, commentID0 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}", &organizationID0, &spaceID0, &issueID0, &commentID0); err == nil {
 				s.WithOrganization(organizationID0)
-				s.WithInitiative(initiativeID0)
+				s.WithSpace(spaceID0)
 				matched = true
 			}
 		}
 	}
 	{
-		var organizationID1, initiativeID1, commentID1 string
+		var organizationID1, spaceID1, commentID1 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/comments/{comment}", &organizationID1, &spaceID1, &commentID1); err == nil {
 				s.WithOrganization(organizationID1)
-				s.WithInitiative(initiativeID1)
+				s.WithSpace(spaceID1)
 				matched = true
 			}
 		}
@@ -219,8 +219,8 @@ func (s *CommentUpdatedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._initiative != nil && *s._initiative == "" {
-		return nil, fmt.Errorf("initiative must not be empty")
+	if s._space != nil && *s._space == "" {
+		return nil, fmt.Errorf("space must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -230,8 +230,8 @@ func (s *CommentUpdatedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._initiative != nil {
-				return *s._initiative
+			if s._space != nil {
+				return *s._space
 			}
 			return "*"
 		}(),
@@ -255,7 +255,7 @@ func (s *CommentStream) GetUpdatedSubject() *CommentUpdatedSubject {
 type CommentDeletedSubject struct {
 	stream        *CommentStream
 	_organization *string
-	_initiative   *string
+	_space        *string
 }
 
 func (s *CommentDeletedSubject) WithOrganization(v string) *CommentDeletedSubject {
@@ -263,8 +263,8 @@ func (s *CommentDeletedSubject) WithOrganization(v string) *CommentDeletedSubjec
 	return s
 }
 
-func (s *CommentDeletedSubject) WithInitiative(v string) *CommentDeletedSubject {
-	s._initiative = &v
+func (s *CommentDeletedSubject) WithSpace(v string) *CommentDeletedSubject {
+	s._space = &v
 	return s
 }
 
@@ -297,21 +297,21 @@ func (s *CommentDeletedSubject) Publish(ctx context.Context, publisher nats.Publ
 func (s *CommentDeletedSubject) set(resource *Comment) error {
 	matched := false
 	{
-		var organizationID0, initiativeID0, issueID0, commentID0 string
+		var organizationID0, spaceID0, issueID0, commentID0 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/issues/{issue}/comments/{comment}", &organizationID0, &initiativeID0, &issueID0, &commentID0); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}", &organizationID0, &spaceID0, &issueID0, &commentID0); err == nil {
 				s.WithOrganization(organizationID0)
-				s.WithInitiative(initiativeID0)
+				s.WithSpace(spaceID0)
 				matched = true
 			}
 		}
 	}
 	{
-		var organizationID1, initiativeID1, commentID1 string
+		var organizationID1, spaceID1, commentID1 string
 		if !matched {
-			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/initiatives/{initiative}/comments/{comment}", &organizationID1, &initiativeID1, &commentID1); err == nil {
+			if err := resourcename.Sscan(resource.GetName(), "organizations/{organization}/spaces/{space}/comments/{comment}", &organizationID1, &spaceID1, &commentID1); err == nil {
 				s.WithOrganization(organizationID1)
-				s.WithInitiative(initiativeID1)
+				s.WithSpace(spaceID1)
 				matched = true
 			}
 		}
@@ -326,8 +326,8 @@ func (s *CommentDeletedSubject) Get() (*nats.Subject, error) {
 	if s._organization != nil && *s._organization == "" {
 		return nil, fmt.Errorf("organization must not be empty")
 	}
-	if s._initiative != nil && *s._initiative == "" {
-		return nil, fmt.Errorf("initiative must not be empty")
+	if s._space != nil && *s._space == "" {
+		return nil, fmt.Errorf("space must not be empty")
 	}
 	tokens := []string{
 		func() string {
@@ -337,8 +337,8 @@ func (s *CommentDeletedSubject) Get() (*nats.Subject, error) {
 			return "*"
 		}(),
 		func() string {
-			if s._initiative != nil {
-				return *s._initiative
+			if s._space != nil {
+				return *s._space
 			}
 			return "*"
 		}(),

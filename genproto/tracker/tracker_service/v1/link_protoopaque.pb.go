@@ -121,9 +121,9 @@ func (x *CreateLinkRequest) ClearLink() {
 type CreateLinkRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative to link from. Empty inherits the batch's parent.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// The issue or the space to link from. Empty inherits the batch's parent.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The ID to use for the link, which becomes the final component of its
 	// name. Generated when empty.
@@ -219,10 +219,10 @@ func (x *BatchCreateLinksRequest) SetValidateOnly(v bool) {
 type BatchCreateLinksRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative to link from, inherited by every request with
+	// The issue or the space to link from, inherited by every request with
 	// an empty parent. Empty lets each request name its own.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The links to create, all or none. At most 100.
 	Requests []*CreateLinkRequest
@@ -360,14 +360,14 @@ func (x *BatchGetLinksRequest) SetNames(v []string) {
 type BatchGetLinksRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative owning every requested link. Optional; `-` or
+	// The issue or the space owning every requested link. Optional; `-` or
 	// empty accepts links of any.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// The resource names of the links to retrieve, at most 1000.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-	// Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/links/{link}
 	Names []string
 }
 
@@ -536,12 +536,12 @@ func (x *ListLinksRequest) SetPageToken(v string) {
 type ListLinksRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The issue or the initiative to list links of: an initiative's are its
+	// The issue or the space to list links of: a space's are its
 	// own, not its issues'. `-` lists across them:
-	// `organizations/{organization}/initiatives/-/issues/-` with
+	// `organizations/{organization}/spaces/-/issues/-` with
 	// `uri = "..."` finds every issue a pull request serves.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-	// Format: organizations/{organization}/initiatives/{initiative}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	// Format: organizations/{organization}/spaces/{space}
 	Parent string
 	// @autogen.
 	Filter string
@@ -701,8 +701,8 @@ type DeleteLinkRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The resource name of the link to delete.
-	// Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-	// Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+	// Format: organizations/{organization}/spaces/{space}/links/{link}
 	Name string
 	// If true, and the link is not found, the request succeeds and does nothing.
 	AllowMissing bool

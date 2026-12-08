@@ -14,10 +14,10 @@ import (
 // Comments are the issue's log and, across issues, the team's feed.
 func TestComment_Feed(t *testing.T) {
 	t.Parallel()
-	initiative := createInitiative(t)
-	agent := userOf(t, initiative.GetName(), "malon") + "/agents/7f3k"
-	first := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
-	second := createIssue(t, initiative.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
+	space := createSpace(t)
+	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
+	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 	comment := func(issue, body string) *trackerpb.Comment {
 		created, err := trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 			Parent:  issue,
@@ -33,7 +33,7 @@ func TestComment_Feed(t *testing.T) {
 	require.EqualValues(t, 2, getIssue(t, first.GetName()).GetCommentCount())
 
 	feed, err := trackerServiceClient.ListComments(ctx, &trackerservicepb.ListCommentsRequest{
-		Parent:  organizationOf(initiative.GetName()) + "/initiatives/-/issues/-",
+		Parent:  organizationOf(space.GetName()) + "/spaces/-/issues/-",
 		OrderBy: "create_time desc",
 	})
 	require.NoError(t, err)

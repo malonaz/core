@@ -13,9 +13,9 @@ option go_package = "github.com/malonaz/core/genproto/tracker/tracker_service/v1
 // One link of a TrackerService.BatchCreateLinks request. There is no
 // CreateLink: this is the batch's sub-request alone.
 message CreateLinkRequest {
-  // The issue or the initiative to link from. Empty inherits the batch's parent.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // The issue or the space to link from. Empty inherits the batch's parent.
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [(google.api.resource_reference).child_type = "tracker.malonaz.com/Link"];
 
   // The ID to use for the link, which becomes the final component of its
@@ -42,10 +42,10 @@ message CreateLinkRequest {
 
 // Request message for TrackerService.BatchCreateLinks.
 message BatchCreateLinksRequest {
-  // The issue or the initiative to link from, inherited by every request with
+  // The issue or the space to link from, inherited by every request with
   // an empty parent. Empty lets each request name its own.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [(google.api.resource_reference).child_type = "tracker.malonaz.com/Link"];
 
   // The links to create, all or none. At most 100.
@@ -70,15 +70,15 @@ message BatchCreateLinksResponse {
 
 // Request message for TrackerService.BatchGetLinks.
 message BatchGetLinksRequest {
-  // The issue or the initiative owning every requested link. Optional; `-` or
+  // The issue or the space owning every requested link. Optional; `-` or
   // empty accepts links of any.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [(google.api.resource_reference).child_type = "tracker.malonaz.com/Link"];
 
   // The resource names of the links to retrieve, at most 1000.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-  // Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+  // Format: organizations/{organization}/spaces/{space}/links/{link}
   repeated string names = 2 [
     (buf.validate.field).repeated = {
       min_items: 1
@@ -114,12 +114,12 @@ message ListLinksRequest {
     ]
   };
 
-  // The issue or the initiative to list links of: an initiative's are its
+  // The issue or the space to list links of: a space's are its
   // own, not its issues'. `-` lists across them:
-  // `organizations/{organization}/initiatives/-/issues/-` with
+  // `organizations/{organization}/spaces/-/issues/-` with
   // `uri = "..."` finds every issue a pull request serves.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}
-  // Format: organizations/{organization}/initiatives/{initiative}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  // Format: organizations/{organization}/spaces/{space}
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
@@ -154,8 +154,8 @@ message ListLinksResponse {
 // Request message for TrackerService.DeleteLink.
 message DeleteLinkRequest {
   // The resource name of the link to delete.
-  // Format: organizations/{organization}/initiatives/{initiative}/issues/{issue}/links/{link}
-  // Format: organizations/{organization}/initiatives/{initiative}/links/{link}
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}/links/{link}
+  // Format: organizations/{organization}/spaces/{space}/links/{link}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,

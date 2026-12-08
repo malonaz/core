@@ -19,7 +19,7 @@ var ErrAssignmentHasChildren = errors.New("assignment has child resources")
 
 type Assignment struct {
 	OrganizationID string    `db:"organization_id" schema:"tracker" table:"assignment"`
-	InitiativeID   string    `db:"initiative_id" schema:"tracker" table:"assignment"`
+	SpaceID        string    `db:"space_id" schema:"tracker" table:"assignment"`
 	IssueID        string    `db:"issue_id" schema:"tracker" table:"assignment"`
 	AssignmentID   string    `db:"assignment_id" schema:"tracker" table:"assignment"`
 	CreateTime     time.Time `db:"create_time" schema:"tracker" table:"assignment"`
@@ -32,7 +32,7 @@ func AssignmentFromPb(m *v1.Assignment) (*Assignment, error) {
 		return nil, fmt.Errorf("FromPb requires `name` to be set")
 	}
 
-	OrganizationID, InitiativeID, IssueID, AssignmentID, err := ParseAssignmentName(m.Name)
+	OrganizationID, SpaceID, IssueID, AssignmentID, err := ParseAssignmentName(m.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func AssignmentFromPb(m *v1.Assignment) (*Assignment, error) {
 	}
 	return &Assignment{
 		OrganizationID: OrganizationID,
-		InitiativeID:   InitiativeID,
+		SpaceID:        SpaceID,
 		IssueID:        IssueID,
 		AssignmentID:   AssignmentID,
 		CreateTime:     m.CreateTime.AsTime(),
@@ -57,7 +57,7 @@ func (m *Assignment) ToPb() (*v1.Assignment, error) {
 	if err := CreateTime.CheckValid(); err != nil {
 		return nil, fmt.Errorf("validating create_time: %w", err)
 	}
-	name := resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}", m.OrganizationID, m.InitiativeID, m.IssueID, m.AssignmentID)
+	name := resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}", m.OrganizationID, m.SpaceID, m.IssueID, m.AssignmentID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
@@ -70,9 +70,9 @@ func (m *Assignment) ToPb() (*v1.Assignment, error) {
 }
 
 func ParseAssignmentName(name string) (string, string, string, string, error) {
-	var OrganizationID, InitiativeID, IssueID, AssignmentID string
-	if err := resourcename.Sscan(name, "organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}", &OrganizationID, &InitiativeID, &IssueID, &AssignmentID); err != nil {
+	var OrganizationID, SpaceID, IssueID, AssignmentID string
+	if err := resourcename.Sscan(name, "organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}", &OrganizationID, &SpaceID, &IssueID, &AssignmentID); err != nil {
 		return "", "", "", "", fmt.Errorf("parsing resource name: %v", err)
 	}
-	return OrganizationID, InitiativeID, IssueID, AssignmentID, nil
+	return OrganizationID, SpaceID, IssueID, AssignmentID, nil
 }

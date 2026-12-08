@@ -13,12 +13,12 @@ import (
 // AssignmentRnType is the resource type of AssignmentRn.
 const AssignmentRnType = "tracker.malonaz.com/Assignment"
 
-// NewAssignmentRn is the resource named assignment under parent, which must follow one of: "organizations/{organization}/initiatives/{initiative}/issues/{issue}".
+// NewAssignmentRn is the resource named assignment under parent, which must follow one of: "organizations/{organization}/spaces/{space}/issues/{issue}".
 func NewAssignmentRn(parent string, assignment string) (*AssignmentRn, error) {
 	switch {
-	case resourcename.Match("organizations/{organization}/initiatives/{initiative}/issues/{issue}", parent):
+	case resourcename.Match("organizations/{organization}/spaces/{space}/issues/{issue}", parent):
 		n := &AssignmentRn{}
-		if err := resourcename.Sscan(parent, "organizations/{organization}/initiatives/{initiative}/issues/{issue}", &n.Organization, &n.Initiative, &n.Issue); err != nil {
+		if err := resourcename.Sscan(parent, "organizations/{organization}/spaces/{space}/issues/{issue}", &n.Organization, &n.Space, &n.Issue); err != nil {
 			return nil, err
 		}
 		n.Assignment = assignment
@@ -28,12 +28,12 @@ func NewAssignmentRn(parent string, assignment string) (*AssignmentRn, error) {
 }
 
 // AssignmentRnPattern is the pattern AssignmentRn follows.
-const AssignmentRnPattern = "organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}"
+const AssignmentRnPattern = "organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}"
 
-// AssignmentRn is the resource name "organizations/{organization}/initiatives/{initiative}/issues/{issue}/assignments/{assignment}".
+// AssignmentRn is the resource name "organizations/{organization}/spaces/{space}/issues/{issue}/assignments/{assignment}".
 type AssignmentRn struct {
 	Organization string
-	Initiative   string
+	Space        string
 	Issue        string
 	Assignment   string
 }
@@ -53,20 +53,20 @@ func MatchAssignmentRn(name string) bool {
 }
 
 // AssignmentRn returns the tracker.malonaz.com/Assignment under n.
-func (n *OrganizationRn) AssignmentRn(initiative string, issue string, assignment string) *AssignmentRn {
+func (n *OrganizationRn) AssignmentRn(space string, issue string, assignment string) *AssignmentRn {
 	return &AssignmentRn{
 		Organization: n.Organization,
-		Initiative:   initiative,
+		Space:        space,
 		Issue:        issue,
 		Assignment:   assignment,
 	}
 }
 
 // AssignmentRn returns the tracker.malonaz.com/Assignment under n.
-func (n *InitiativeRn) AssignmentRn(issue string, assignment string) *AssignmentRn {
+func (n *SpaceRn) AssignmentRn(issue string, assignment string) *AssignmentRn {
 	return &AssignmentRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        issue,
 		Assignment:   assignment,
 	}
@@ -76,7 +76,7 @@ func (n *InitiativeRn) AssignmentRn(issue string, assignment string) *Assignment
 func (n *IssueRn) AssignmentRn(assignment string) *AssignmentRn {
 	return &AssignmentRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 		Assignment:   assignment,
 	}
@@ -89,11 +89,11 @@ func (n *AssignmentRn) Validate() error {
 	if strings.IndexByte(n.Organization, '/') != -1 {
 		return fmt.Errorf("organization: contains illegal character '/'")
 	}
-	if n.Initiative == "" {
-		return fmt.Errorf("initiative: empty")
+	if n.Space == "" {
+		return fmt.Errorf("space: empty")
 	}
-	if strings.IndexByte(n.Initiative, '/') != -1 {
-		return fmt.Errorf("initiative: contains illegal character '/'")
+	if strings.IndexByte(n.Space, '/') != -1 {
+		return fmt.Errorf("space: contains illegal character '/'")
 	}
 	if n.Issue == "" {
 		return fmt.Errorf("issue: empty")
@@ -111,11 +111,11 @@ func (n *AssignmentRn) Validate() error {
 }
 
 func (n *AssignmentRn) ContainsWildcard() bool {
-	return n.Organization == aip.Wildcard || n.Initiative == aip.Wildcard || n.Issue == aip.Wildcard || n.Assignment == aip.Wildcard
+	return n.Organization == aip.Wildcard || n.Space == aip.Wildcard || n.Issue == aip.Wildcard || n.Assignment == aip.Wildcard
 }
 
 func (n *AssignmentRn) String() string {
-	return resourcename.Sprint(AssignmentRnPattern, n.Organization, n.Initiative, n.Issue, n.Assignment)
+	return resourcename.Sprint(AssignmentRnPattern, n.Organization, n.Space, n.Issue, n.Assignment)
 }
 
 // MarshalText implements encoding.TextMarshaler.
@@ -128,7 +128,7 @@ func (n *AssignmentRn) MarshalText() ([]byte, error) {
 
 // UnmarshalString parses and validates name against AssignmentRnPattern.
 func (n *AssignmentRn) UnmarshalString(name string) error {
-	if err := resourcename.Sscan(name, AssignmentRnPattern, &n.Organization, &n.Initiative, &n.Issue, &n.Assignment); err != nil {
+	if err := resourcename.Sscan(name, AssignmentRnPattern, &n.Organization, &n.Space, &n.Issue, &n.Assignment); err != nil {
 		return err
 	}
 	return n.Validate()
@@ -146,23 +146,23 @@ func (n *AssignmentRn) Pattern() string { return AssignmentRnPattern }
 func (n *AssignmentRn) ID() string { return n.Assignment }
 
 func (n *AssignmentRn) Parent() string {
-	return resourcename.Sprint("organizations/{organization}/initiatives/{initiative}/issues/{issue}", n.Organization, n.Initiative, n.Issue)
+	return resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", n.Organization, n.Space, n.Issue)
 }
 
 // IssueRn returns the tracker.malonaz.com/Issue n is under.
 func (n *AssignmentRn) IssueRn() *IssueRn {
 	return &IssueRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 		Issue:        n.Issue,
 	}
 }
 
-// InitiativeRn returns the tracker.malonaz.com/Initiative n is under.
-func (n *AssignmentRn) InitiativeRn() *InitiativeRn {
-	return &InitiativeRn{
+// SpaceRn returns the tracker.malonaz.com/Space n is under.
+func (n *AssignmentRn) SpaceRn() *SpaceRn {
+	return &SpaceRn{
 		Organization: n.Organization,
-		Initiative:   n.Initiative,
+		Space:        n.Space,
 	}
 }
 
