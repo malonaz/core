@@ -3,6 +3,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -48,6 +49,9 @@ const SearchPhoneNumberTokensFunction = "core_phone_number_tokens"
 // SearchIDSnippetPath is the snippet path of an `id` search field's matches:
 // the same key on every resource.
 const SearchIDSnippetPath = "id"
+
+// structKeyPattern bounds a Struct key to what a '{...}' JSONB path literal holds unquoted.
+var structKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 // SearchDocument resolves a resource message's search options: the SQL
 // expression composing its tsvector search document, the ancestor it is also
@@ -269,7 +273,8 @@ func jsonStringLeaves(value string) string {
 }
 
 // resolveSearchField walks a search field path and returns its terminal
-// field. Validation mirrors searchFieldBase.
+// field: a Struct the path continues into by key stands for its subtree.
+// Validation mirrors searchFieldBase.
 func resolveSearchField(message *protogen.Message, path string) (*protogen.Field, error) {
 	segments := strings.Split(path, ".")
 	field := fieldByName(message, segments[0])
@@ -277,7 +282,14 @@ func resolveSearchField(message *protogen.Message, path string) (*protogen.Field
 		return nil, fmt.Errorf("search field %q not found on %s", path, message.GoIdent.GoName)
 	}
 	current := field
-	for _, segment := range segments[1:] {
+	for i, segment := range segments[1:] {
+		keyed, err := intoStruct(message, path, current, segments[i+1:])
+		if err != nil {
+			return nil, err
+		}
+		if keyed {
+			return current, nil
+		}
 		if current.Message == nil {
 			return nil, fmt.Errorf("search field %q on %s: segment %q is not a message field", path, message.GoIdent.GoName, segment)
 		}
@@ -338,18 +350,25 @@ func searchFieldBase(message *protogen.Message, path, columnPrefix string) (stri
 
 	// Walk the message definition. JSONB keys are proto field names
 	// (pbutil.JSONMarshal sets UseProtoNames), which the segments already are.
-	current := field.Message
+	current := field
 	for i, segment := range segments[1:] {
-		next := fieldByName(current, segment)
+		keyed, err := intoStruct(message, path, current, segments[i+1:])
+		if err != nil {
+			return "", err
+		}
+		if keyed {
+			break
+		}
+		next := fieldByName(current.Message, segment)
 		if next == nil {
-			return "", fmt.Errorf("search field %q on %s: segment %q not found on %s", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
+			return "", fmt.Errorf("search field %q on %s: segment %q not found on %s", path, message.GoIdent.GoName, segment, current.Message.GoIdent.GoName)
 		}
 		terminal := i == len(segments)-2
 		if !terminal {
 			if next.Message == nil || next.Desc.IsMap() {
-				return "", fmt.Errorf("search field %q on %s: segment %q on %s is not a message field", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
+				return "", fmt.Errorf("search field %q on %s: segment %q on %s is not a message field", path, message.GoIdent.GoName, segment, current.Message.GoIdent.GoName)
 			}
-			current = next.Message
+			current = next
 			continue
 		}
 		// Terminal segment: string, repeated string, or a message (whose whole
@@ -360,6 +379,20 @@ func searchFieldBase(message *protogen.Message, path, columnPrefix string) (stri
 		}
 	}
 	return fmt.Sprintf("coalesce(%s #>> '{%s}', '')", column, strings.Join(segments[1:], ",")), nil
+}
+
+// intoStruct reports whether a path continues into field by JSON keys: a singular
+// google.protobuf.Struct is arbitrary JSON, with no fields to walk.
+func intoStruct(message *protogen.Message, path string, field *protogen.Field, keys []string) (bool, error) {
+	if field.Message == nil || field.Desc.IsList() || field.Message.Desc.FullName() != "google.protobuf.Struct" {
+		return false, nil
+	}
+	for _, key := range keys {
+		if !structKeyPattern.MatchString(key) {
+			return false, fmt.Errorf("search field %q on %s: Struct key %q must match %s", path, message.GoIdent.GoName, key, structKeyPattern)
+		}
+	}
+	return true, nil
 }
 
 // isJSONColumn reports whether a field is a map or message stored as JSONB.

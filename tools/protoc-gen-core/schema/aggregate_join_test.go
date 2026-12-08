@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
 	modelpb "github.com/malonaz/core/genproto/codegen/model/v1"
@@ -102,9 +103,12 @@ func compile(t *testing.T, messageName protoreflect.FullName, mutate func(messag
 		files[fd.Path()] = protodesc.ToFileDescriptorProto(fd)
 		order = append(order, fd.Path())
 	}
-	// Appended Decimal fields need google/type/decimal.proto in the unit
-	// and imported by the file they land in.
-	collect(decimalpb.File_google_type_decimal_proto)
+	// Appended Decimal and Struct fields need their files in the unit and
+	// imported by the file they land in.
+	appendableFiles := []protoreflect.FileDescriptor{decimalpb.File_google_type_decimal_proto, structpb.File_google_protobuf_struct_proto}
+	for _, fd := range appendableFiles {
+		collect(fd)
+	}
 	// The whole package is generated together: resources resolve against
 	// their package's registry, and protogen only surfaces generated files
 	// and their imports.
@@ -119,8 +123,10 @@ func compile(t *testing.T, messageName protoreflect.FullName, mutate func(messag
 		descriptor, err := protoregistry.GlobalFiles.FindDescriptorByName(name)
 		require.NoError(t, err)
 		file := files[descriptor.ParentFile().Path()]
-		if decimalPath := decimalpb.File_google_type_decimal_proto.Path(); !slices.Contains(file.Dependency, decimalPath) {
-			file.Dependency = append(file.Dependency, decimalPath)
+		for _, fd := range appendableFiles {
+			if !slices.Contains(file.Dependency, fd.Path()) {
+				file.Dependency = append(file.Dependency, fd.Path())
+			}
 		}
 		for _, candidate := range file.MessageType {
 			if candidate.GetName() == string(name.Name()) {

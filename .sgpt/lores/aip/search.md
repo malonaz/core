@@ -23,7 +23,11 @@ Postgres FTS, fully codegen-driven. Reference implementation: library `Author`
    field, and the terminal segment a string, repeated string, or message
    (whole JSON subtree indexed). The expression uses `column #>> '{...}'`
    (IMMUTABLE, safe in generated columns); JSON keys are proto field names
-   (`pbutil.JSONMarshal` sets `UseProtoNames`).
+   (`pbutil.JSONMarshal` sets `UseProtoNames`). Past a singular
+   `google.protobuf.Struct` field the segments are its JSON keys
+   (`metadata.details.content`, keys `[A-Za-z0-9_]+`), unchecked against any
+   schema: every producer's key of that name is indexed. Snippets headline the
+   key's string leaves.
    A single-segment `path` may also name a map or message field stored with
    as_json_bytes (e.g. `labels`): its whole JSON text is indexed, keys
    included (`column #>> '{}'`), and its snippets headline its string leaves.
