@@ -2,20 +2,32 @@ package http
 
 import (
 	"bufio"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
+	"io"
+	"math/big"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/certs"
 )
 
 // serveHijacked serves a route whose handler hijacks the connection and runs until release closes,
 // and returns once a request to it has been hijacked.
 func serveHijacked(t *testing.T, gracefulStopTimeout int, release chan struct{}) *Server {
 	hijacked := make(chan struct{})
-	server := NewServer(&Opts{GracefulStopTimeout: gracefulStopTimeout}, "test", func(server *Server) {
+	server := NewServer(&Opts{GracefulStopTimeout: gracefulStopTimeout}, nil, "test", func(server *Server) {
 		server.RegisterRoute("/call", func(w http.ResponseWriter, r *http.Request) {
 			conn, _, err := http.NewResponseController(w).Hijack()
 			if err != nil {
@@ -71,7 +83,7 @@ func TestGracefulStopGivesUpOnHijackedHandlersAtTimeout(t *testing.T) {
 
 // Handlers that are not hijacked release the count too.
 func TestGracefulStopAfterRequests(t *testing.T) {
-	server := NewServer(&Opts{GracefulStopTimeout: 5}, "test", func(server *Server) {
+	server := NewServer(&Opts{GracefulStopTimeout: 5}, nil, "test", func(server *Server) {
 		server.RegisterRoute("/ok", func(w http.ResponseWriter, r *http.Request) {})
 	})
 	listener, err := server.listen()
@@ -90,4 +102,73 @@ func TestGracefulStopAfterRequests(t *testing.T) {
 	start := time.Now()
 	require.NoError(t, server.GracefulStop())
 	require.Less(t, time.Since(start), time.Second)
+}
+
+// writeServerKeyPair writes a self-signed localhost key pair into directory and returns its pool.
+func writeServerKeyPair(t *testing.T, directory string) (*certs.Opts, *x509.CertPool) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		NotBefore:    time.Now().Add(-time.Minute),
+		NotAfter:     time.Now().Add(time.Hour),
+		DNSNames:     []string{"localhost"},
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	require.NoError(t, err)
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	require.NoError(t, err)
+	certsOpts := &certs.Opts{
+		ServerCertFile: filepath.Join(directory, "tls.crt"),
+		ServerKeyFile:  filepath.Join(directory, "tls.key"),
+	}
+	require.NoError(t, os.WriteFile(certsOpts.ServerCertFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600))
+	require.NoError(t, os.WriteFile(certsOpts.ServerKeyFile, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0o600))
+	certificate, err := x509.ParseCertificate(der)
+	require.NoError(t, err)
+	certificatePool := x509.NewCertPool()
+	certificatePool.AddCert(certificate)
+	return certsOpts, certificatePool
+}
+
+func TestServeTLS(t *testing.T) {
+	certsOpts, certificatePool := writeServerKeyPair(t, t.TempDir())
+	server := NewServer(&Opts{GracefulStopTimeout: 5, TLS: true}, certsOpts, "test", func(server *Server) {
+		server.RegisterRoute("/ok", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.Proto) })
+	})
+	listener, err := server.listen()
+	require.NoError(t, err)
+	go server.httpServer.Serve(listener)
+	defer server.Stop()
+
+	port := listener.Addr().(*net.TCPAddr).Port
+	client := &http.Client{Transport: &http.Transport{
+		TLSClientConfig:   &tls.Config{RootCAs: certificatePool},
+		ForceAttemptHTTP2: true,
+	}}
+	response, err := client.Get(fmt.Sprintf("https://localhost:%d/ok", port))
+	require.NoError(t, err)
+	defer response.Body.Close()
+	body, err := io.ReadAll(response.Body)
+	require.NoError(t, err)
+	require.Equal(t, "HTTP/2.0", string(body))
+
+	// Go's TLS server answers a plaintext request with a 400.
+	plaintextResponse, err := http.Get(fmt.Sprintf("http://localhost:%d/ok", port))
+	require.NoError(t, err)
+	defer plaintextResponse.Body.Close()
+	require.Equal(t, http.StatusBadRequest, plaintextResponse.StatusCode)
+}
+
+func TestServeTLSWithoutKeyPair(t *testing.T) {
+	directory := t.TempDir()
+	certsOpts := &certs.Opts{
+		ServerCertFile: filepath.Join(directory, "tls.crt"),
+		ServerKeyFile:  filepath.Join(directory, "tls.key"),
+	}
+	server := NewServer(&Opts{TLS: true}, certsOpts, "test", func(server *Server) {})
+	_, err := server.listen()
+	require.ErrorContains(t, err, "loading server TLS config")
 }
