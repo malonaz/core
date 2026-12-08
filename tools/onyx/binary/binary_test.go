@@ -69,6 +69,15 @@ func TestGenerateProcessorOnly(t *testing.T) {
 	require.Contains(t, string(source), "dProcessorCleanup, err := dProcessor.Start(ctx, nil)")
 }
 
+func TestGenerateNats(t *testing.T) {
+	// The nats client verifies TLS servers with the binary's certs, as its gRPC connections do.
+	b, err := load(t, "nats.yaml")
+	require.NoError(t, err)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.Contains(t, string(source), "natsClient, err := nats.NewClient(opts.Nats, opts.Certs)")
+}
+
 func TestGenerateHTTPOnly(t *testing.T) {
 	// No gRPC server or client: core's grpc package would be imported and not used.
 	b, err := load(t, "http_only.yaml")

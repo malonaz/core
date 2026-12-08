@@ -2,6 +2,8 @@ package nats
 
 import (
 	"context"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -11,14 +13,24 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/pbutil"
 )
 
 type Opts struct {
-	Host           string        `long:"host" env:"HOST" required:"true"`
-	Port           int           `long:"port" env:"PORT" default:"4222"`
-	TotalWait      time.Duration `long:"total-wait" env:"TOTAL_WAIT" default:"10m"`
-	ReconnectDelay time.Duration `long:"reconnect-delay" env:"RECONNECT_DELAY" default:"1s"`
+	Host     string `long:"host" env:"HOST" required:"true"`
+	Port     int    `long:"port" env:"PORT" default:"4222"`
+	User     string `long:"user" env:"USER" description:"NATS username"`
+	Password string `long:"password" env:"PASSWORD" description:"NATS password"`
+	Token    string `long:"token" env:"TOKEN" description:"NATS auth token"`
+	// TLS enables TLS for the NATS connection, verifying the server as gRPC clients do.
+	TLS bool `long:"tls" env:"TLS" description:"Enable TLS for the NATS connection"`
+	// TLSHandshakeFirst performs the TLS handshake before waiting for the server's INFO line,
+	// required when connecting through a TLS-terminating load balancer such as an ACM NLB.
+	// Implies TLS.
+	TLSHandshakeFirst bool          `long:"tls-handshake-first" env:"TLS_HANDSHAKE_FIRST" description:"Perform TLS handshake before server INFO"`
+	TotalWait         time.Duration `long:"total-wait" env:"TOTAL_WAIT" default:"10m"`
+	ReconnectDelay    time.Duration `long:"reconnect-delay" env:"RECONNECT_DELAY" default:"1s"`
 	// OutboxPaused stops outbox pollers publishing, so journals buffer events while a cluster is drained.
 	OutboxPaused bool `long:"outbox-paused" env:"OUTBOX_PAUSED"`
 	// StreamReplicas is the replica count of a stream whose options set none. 0 leaves the server's
@@ -26,8 +38,16 @@ type Opts struct {
 	StreamReplicas int `long:"stream-replicas" env:"STREAM_REPLICAS"`
 }
 
+func (o *Opts) useTLS() bool {
+	return o.TLS || o.TLSHandshakeFirst
+}
+
 func (o *Opts) url() string {
-	return fmt.Sprintf("nats://%s:%d", o.Host, o.Port)
+	scheme := "nats"
+	if o.useTLS() {
+		scheme = "tls"
+	}
+	return fmt.Sprintf("%s://%s:%d", scheme, o.Host, o.Port)
 }
 
 // Publisher publishes a message on a subject: a [Client] publishes it now, an outbox journal
@@ -40,14 +60,35 @@ type Client struct {
 	*nats.Conn
 	log       *slog.Logger
 	opts      *Opts
+	rootCAs   func() *x509.CertPool
 	JetStream jetstream.JetStream
 }
 
-func NewClient(opts *Opts) (*Client, error) {
-	return &Client{
+// NewClient verifies TLS servers against certsOpts' CA file and the system roots, or the system
+// roots only if certsOpts is nil. CA file updates are picked up on each (re)connect.
+func NewClient(opts *Opts, certsOpts *certs.Opts) (*Client, error) {
+	if opts.Token != "" && (opts.User != "" || opts.Password != "") {
+		return nil, errors.New("configuring nats auth: token and user/password cannot both be set")
+	}
+	if opts.Password != "" && opts.User == "" {
+		return nil, errors.New("configuring nats auth: password set without user")
+	}
+	client := &Client{
 		log:  slog.Default(),
 		opts: opts,
-	}, nil
+	}
+	if !opts.useTLS() {
+		return client, nil
+	}
+	if certsOpts == nil {
+		certsOpts = &certs.Opts{}
+	}
+	rootCAs, err := certsOpts.RootCAs()
+	if err != nil {
+		return nil, fmt.Errorf("loading root CAs: %w", err)
+	}
+	client.rootCAs = rootCAs
+	return client, nil
 }
 
 func (c *Client) WithLogger(logger *slog.Logger) *Client {
@@ -76,6 +117,21 @@ func (c *Client) Start(ctx context.Context) error {
 				c.log.Warn(fmt.Sprintf("connection closed reason: %v", nc.LastError()))
 			}
 		}),
+	}
+
+	if c.opts.User != "" {
+		options = append(options, nats.UserInfo(c.opts.User, c.opts.Password))
+	}
+	if c.opts.Token != "" {
+		options = append(options, nats.Token(c.opts.Token))
+	}
+	if c.rootCAs != nil {
+		// Enables TLS 1.2+ and fetches the root CAs on each (re)connect.
+		rootCAs := func() (*x509.CertPool, error) { return c.rootCAs(), nil }
+		options = append(options, nats.ClientTLSConfig(nil, rootCAs))
+		if c.opts.TLSHandshakeFirst {
+			options = append(options, nats.TLSHandshakeFirst())
+		}
 	}
 
 	conn, err := nats.Connect(url, options...)

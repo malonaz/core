@@ -9,6 +9,7 @@ go_library(
     ],
     visibility = ["//..."],
     deps = [
+        "//go/certs",
         "//go/pbutil",
         "//go/routine",
         "//malonaz/nats/v1",
@@ -24,15 +25,19 @@ go_test(
     name = "nats_test",
     srcs = [
         "errors_test.go",
+        "nats_test.go",
         "retry_test.go",
         "stream_test.go",
     ],
     deps = [
         ":nats",
+        "//go/certs",
         "//malonaz/nats/v1",
         "//third_party/go:github.com__cenkalti__backoff__v4",
         "//third_party/go:github.com__nats-io__nats.go",
         "//third_party/go:github.com__nats-io__nats.go__jetstream",
+        "//third_party/go:github.com__nats-io__nats-server__v2__server",
+        "//third_party/go:github.com__nats-io__nats-server__v2__test",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
     ],

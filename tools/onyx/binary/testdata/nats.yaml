@@ -1,0 +1,5 @@
+name: test
+servers:
+  - name: n-processor
+    processor:
+      manifest: //n/n_processor:manifest(tools/onyx/binary/testdata/n_processor.yaml)
