@@ -3,6 +3,7 @@ go_library(
     srcs = ["endpoints.go"],
     visibility = ["//..."],
     deps = [
+        "//go/certs",
         "//go/grpc",
         "//go/grpc/status",
         "//go/pbutil",

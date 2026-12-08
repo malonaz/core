@@ -17,6 +17,7 @@ import (
 
 	codegenschedulerpb "github.com/malonaz/core/genproto/codegen/scheduler/v1"
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
+	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
@@ -37,13 +38,15 @@ type Method struct {
 
 // Pool caches one connection per endpoint URL.
 type Pool struct {
+	certsOpts       *certs.Opts
 	mutex           sync.Mutex
 	urlToConnection map[string]*grpc.Connection
 }
 
-// NewPool returns an empty pool.
-func NewPool() *Pool {
-	return &Pool{urlToConnection: map[string]*grpc.Connection{}}
+// NewPool returns an empty pool whose TLS endpoints are verified against certsOpts' root CAs, or the
+// system roots when nil.
+func NewPool(certsOpts *certs.Opts) *Pool {
+	return &Pool{certsOpts: certsOpts, urlToConnection: map[string]*grpc.Connection{}}
 }
 
 // Acquire returns the connection to the endpoint, dialing it on first use.
@@ -53,7 +56,7 @@ func (p *Pool) Acquire(ctx context.Context, url string) (*grpc.Connection, error
 	if connection, ok := p.urlToConnection[url]; ok {
 		return connection, nil
 	}
-	connection, err := dial(ctx, url)
+	connection, err := dial(ctx, url, p.certsOpts)
 	if err != nil {
 		return nil, err
 	}
@@ -150,12 +153,12 @@ func registerGlobalTypes(files *protoregistry.Files) error {
 	return registrationErr
 }
 
-func dial(ctx context.Context, url string) (*grpc.Connection, error) {
+func dial(ctx context.Context, url string, certsOpts *certs.Opts) (*grpc.Connection, error) {
 	opts, err := grpc.ParseClientOpts(url)
 	if err != nil {
 		return nil, fmt.Errorf("parsing url %q: %w", url, err)
 	}
-	connection, err := grpc.NewConnection(opts, nil, nil)
+	connection, err := grpc.NewConnection(opts, certsOpts, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating connection: %w", err)
 	}

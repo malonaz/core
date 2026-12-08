@@ -155,7 +155,9 @@ A dispatcher claims only jobs of queues whose endpoint is one of its own
 fails), and its startup warning about undeclared queues skips the others'. So
 dispatchers reaching different endpoints (one binary's sockets, another cluster's
 services) share a database: each converges and runs its own endpoints' queues.
-A queue's endpoint is the exact string the dispatcher was given.
+A queue's endpoint is the exact string the dispatcher was given. An `https://` or bare
+`host:port` endpoint is dialed over TLS, verified against the system roots plus the
+binary's `CERTS_CA_FILE` (`certs` dependency), so in-cluster endpoints on a private CA work.
 
 Dispatchers of the **same** methods on the same endpoint string (two clusters of
 one binary) need **namespaces**: `--scheduler-dispatcher.namespace` and
