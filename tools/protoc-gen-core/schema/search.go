@@ -3,6 +3,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -269,7 +270,7 @@ func jsonStringLeaves(value string) string {
 }
 
 // resolveSearchField walks a search field path and returns its terminal
-// field. Validation mirrors searchFieldBase.
+// field, or the Struct field a path continues into by key. Validation mirrors searchFieldBase.
 func resolveSearchField(message *protogen.Message, path string) (*protogen.Field, error) {
 	segments := strings.Split(path, ".")
 	field := fieldByName(message, segments[0])
@@ -278,6 +279,10 @@ func resolveSearchField(message *protogen.Message, path string) (*protogen.Field
 	}
 	current := field
 	for _, segment := range segments[1:] {
+		// Past a Struct the segments are JSON keys: the Struct field stands for its subtree.
+		if current.Message != nil && current.Message.Desc.FullName() == structFullName {
+			return current, nil
+		}
 		if current.Message == nil {
 			return nil, fmt.Errorf("search field %q on %s: segment %q is not a message field", path, message.GoIdent.GoName, segment)
 		}
@@ -337,9 +342,19 @@ func searchFieldBase(message *protogen.Message, path, columnPrefix string) (stri
 	}
 
 	// Walk the message definition. JSONB keys are proto field names
-	// (pbutil.JSONMarshal sets UseProtoNames), which the segments already are.
+	// (pbutil.JSONMarshal sets UseProtoNames), which the segments already are;
+	// past a Struct field, they are its own keys.
 	current := field.Message
 	for i, segment := range segments[1:] {
+		// A Struct holds arbitrary JSON: the remaining segments are its object keys.
+		if current.Desc.FullName() == structFullName {
+			for _, key := range segments[i+1:] {
+				if !jsonKeyPattern.MatchString(key) {
+					return "", fmt.Errorf("search field %q on %s: Struct key %q must match %s", path, message.GoIdent.GoName, key, jsonKeyPattern)
+				}
+			}
+			break
+		}
 		next := fieldByName(current, segment)
 		if next == nil {
 			return "", fmt.Errorf("search field %q on %s: segment %q not found on %s", path, message.GoIdent.GoName, segment, current.GoIdent.GoName)
@@ -361,6 +376,12 @@ func searchFieldBase(message *protogen.Message, path, columnPrefix string) (stri
 	}
 	return fmt.Sprintf("coalesce(%s #>> '{%s}', '')", column, strings.Join(segments[1:], ",")), nil
 }
+
+// structFullName is google.protobuf.Struct, whose JSON a dotted path may reach into by key.
+const structFullName protoreflect.FullName = "google.protobuf.Struct"
+
+// jsonKeyPattern bounds a Struct key to what a '{...}' path literal holds unquoted.
+var jsonKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 // isJSONColumn reports whether a field is a map or message stored as JSONB.
 func isJSONColumn(field *protogen.Field, fieldOpts *modelpb.FieldOpts) bool {

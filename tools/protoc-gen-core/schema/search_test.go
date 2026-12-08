@@ -163,3 +163,52 @@ func TestSearchDocument_JSONColumn(t *testing.T) {
 	// Snippets headline the string leaves, never raw JSON.
 	require.Equal(t, `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(shelf.labels, 'strict $.** ? (@.type() == "string")') AS j), '')`, searchDoc.SnippetFields[0].Expression)
 }
+
+// A dotted path continues into a google.protobuf.Struct by its JSON keys.
+func TestSearchDocument_StructKeys(t *testing.T) {
+	const book = "malonaz.test.library.v1.Book"
+	searchDocumentWithStruct := func(t *testing.T, paths ...string) (*schema.SearchDoc, error) {
+		t.Helper()
+		searchOptions := &aippb.SearchOptions{}
+		for _, path := range paths {
+			searchOptions.Fields = append(searchOptions.Fields, &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Path{Path: path}, Weight: aippb.SearchOptions_WEIGHT_A})
+		}
+		message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			metadata := messageProto("malonaz.test.library.v1.BookMetadata")
+			metadata.Field = append(metadata.Field, &descriptorpb.FieldDescriptorProto{
+				Name:     proto.String("details"),
+				JsonName: proto.String("details"),
+				Number:   proto.Int32(1000),
+				Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+				Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+				TypeName: proto.String(".google.protobuf.Struct"),
+			})
+			mutated := messageProto(book)
+			if mutated.Options == nil {
+				mutated.Options = &descriptorpb.MessageOptions{}
+			}
+			proto.SetExtension(mutated.Options, aippb.E_Search, searchOptions)
+		})
+		return schema.SearchDocument(message)
+	}
+
+	t.Run("KeysAfterStruct", func(t *testing.T) {
+		searchDoc, err := searchDocumentWithStruct(t, "metadata.details.content", "metadata.details.call.summary")
+		require.NoError(t, err)
+		require.Equal(t, "setweight(to_tsvector('simple', coalesce(metadata #>> '{details,content}', '')), 'A') || setweight(to_tsvector('simple', coalesce(metadata #>> '{details,call,summary}', '')), 'A')", searchDoc.Expression)
+		// Snippets headline the key's string leaves, whatever JSON it holds.
+		require.Equal(t, "metadata.details.content", searchDoc.SnippetFields[0].Path)
+		require.Equal(t, `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(book.metadata #> '{details,content}', 'strict $.** ? (@.type() == "string")') AS j), '')`, searchDoc.SnippetFields[0].Expression)
+	})
+
+	t.Run("WholeStruct", func(t *testing.T) {
+		searchDoc, err := searchDocumentWithStruct(t, "metadata.details")
+		require.NoError(t, err)
+		require.Equal(t, "setweight(to_tsvector('simple', coalesce(metadata #>> '{details}', '')), 'A')", searchDoc.Expression)
+	})
+
+	t.Run("UnsafeKeyRejected", func(t *testing.T) {
+		_, err := searchDocumentWithStruct(t, "metadata.details.a}b")
+		require.ErrorContains(t, err, "Struct key")
+	})
+}
