@@ -46,6 +46,7 @@ go_library(
         "//go/pbutil",
         "//go/postgres",
         "//go/scheduler/model",
+        "//go/scheduler/transition",
         "//malonaz/scheduler/policy/v1",
         "//malonaz/scheduler/v1",
         "//third_party/go:github.com__jackc__pgerrcode",

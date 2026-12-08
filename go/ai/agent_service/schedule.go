@@ -3,6 +3,7 @@ package agent_service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,16 +44,19 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	}
 	// A run acts as the service, as turns do.
 	ctx = s.asService(ctx)
-	if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
-		return nil, err
-	}
 
 	switch wake := request.Wake.(type) {
 	case *agentservicepb.WakeAgentRequest_Message:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		// Sent by the agent itself, which scheduled it.
 		message := ai.NewUserMessage(ai.NewTextBlock(wake.Message))
 		return s.messageAgent(ctx, request.Name, message, requester{principal: request.Name}, requestID("message"))
 	case *agentservicepb.WakeAgentRequest_SubAgent:
+		if err := s.checkSpendLimit(ctx, agentRn.UserRn()); err != nil {
+			return nil, err
+		}
 		getAgentRequest := &agentservicepb.GetAgentRequest{Name: request.Name}
 		agent, err := s.GetAgent(ctx, getAgentRequest)
 		if err != nil {
@@ -64,6 +68,8 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 			return nil, err
 		}
 		return s.launchSubAgent(ctx, agent, subAgent, wake.SubAgent.GetTask(), requestID("agent"), requestID("task"))
+	case *agentservicepb.WakeAgentRequest_Operation:
+		return s.wakeOperation(ctx, agentRn, request.GetName(), wake.Operation, requestID)
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "wake is required").Err()
 	}
@@ -96,12 +102,12 @@ func agentScheduleFilter(agentRn *agentpb.AgentRn) string {
 	return fmt.Sprintf("labels.%q = %q", agentpb.Labels.Agent.GetKey(), agentRn.Agent)
 }
 
-// pendingRunFilter selects an agent's pending runs: its one-offs, and its schedules' ticks, which carry their labels.
+// pendingRunFilter selects an agent's pending or waiting runs: its one-offs, its schedules' ticks, and background-operation wakes.
 func pendingRunFilter(agentRn *agentpb.AgentRn) string {
-	return agentScheduleFilter(agentRn) + " AND state = JOB_STATE_PENDING"
+	return agentScheduleFilter(agentRn) + " AND (state = JOB_STATE_PENDING OR state = JOB_STATE_WAITING)"
 }
 
-// pendingOneOffFilter selects an agent's pending one-off runs.
+// pendingOneOffFilter selects an agent's pending or waiting one-off runs, background-operation wakes included.
 func pendingOneOffFilter(agentRn *agentpb.AgentRn) string {
 	return pendingRunFilter(agentRn) + " AND NOT schedule:*"
 }
@@ -175,6 +181,8 @@ func createSchedule(ctx context.Context, s *Service, agent *agentpb.Agent, toolC
 	if err != nil {
 		return nil, err
 	}
+	// Background-operation wakes come with the calls the agent makes: they never count against its schedules.
+	jobs = slices.DeleteFunc(jobs, isOperationWake)
 	if maxSchedules := s.opts.MaxSchedules; len(schedules)+len(jobs) >= maxSchedules {
 		return nil, status.Errorf(codes.ResourceExhausted, "you already have the %d schedules an agent may have: cancel one with cancel_schedule first", maxSchedules).Err()
 	}
@@ -236,7 +244,7 @@ func (s *Service) validateSubAgent(ctx context.Context, agent *agentpb.Agent, ar
 // ============================== list_schedules ==============================
 
 const listSchedulesToolDescription = "List your schedules: the recurring ones and the one-off runs still to come, " +
-	"each with its name, when it runs and what it does."
+	"the wakes awaiting your backgrounded operations included, each with its name, when it runs and what it does."
 
 func listSchedules(ctx context.Context, s *Service, agent *agentpb.Agent, toolCall *aipb.ToolCall, _ *agentservicepb.ListSchedulesToolArguments) (*aipb.ToolResult, error) {
 	ctx = s.asService(ctx)
@@ -258,7 +266,11 @@ func listSchedules(ctx context.Context, s *Service, agent *agentpb.Agent, toolCa
 		lines = append(lines, fmt.Sprintf("- %s: %s; %s", schedule.GetName(), when, describeWake(schedule.GetPayload())))
 	}
 	for _, job := range jobs {
-		lines = append(lines, fmt.Sprintf("- %s: once, at %s; %s", job.GetName(), job.GetScheduleTime().AsTime().Format(time.RFC3339), describeWake(job.GetPayload())))
+		when := "once, at " + job.GetScheduleTime().AsTime().Format(time.RFC3339)
+		if isOperationWake(job) {
+			when = "once, when its operation finishes"
+		}
+		lines = append(lines, fmt.Sprintf("- %s: %s; %s", job.GetName(), when, describeWake(job.GetPayload())))
 	}
 	if len(lines) == 0 {
 		return ai.NewToolResult(toolCall.GetName(), toolCall.GetId(), "You have no schedules."), nil
@@ -266,7 +278,12 @@ func listSchedules(ctx context.Context, s *Service, agent *agentpb.Agent, toolCa
 	return ai.NewToolResult(toolCall.GetName(), toolCall.GetId(), strings.Join(lines, "\n")), nil
 }
 
-// listAgentSchedules lists an agent's schedules and its pending one-off runs.
+// isOperationWake reports whether a job wakes its agent with a backgrounded operation's outcome.
+func isOperationWake(job *schedulerpb.Job) bool {
+	return job.GetLabels()[agentpb.Labels.Wake.GetKey()] == agentpb.Labels.Wake.Operation
+}
+
+// listAgentSchedules lists an agent's schedules and its pending or waiting one-off runs.
 func (s *Service) listAgentSchedules(ctx context.Context, agentRn *agentpb.AgentRn) ([]*schedulerpb.Schedule, []*schedulerpb.Job, error) {
 	parent := agentRn.UserRn().String()
 	listSchedulesRequest := &schedulerservicepb.ListSchedulesRequest{Parent: parent, Filter: agentScheduleFilter(agentRn), OrderBy: "create_time"}
@@ -290,6 +307,9 @@ func describeWake(payload *anypb.Any) string {
 	}
 	if subAgent := wakeAgentRequest.GetSubAgent(); subAgent != nil {
 		return fmt.Sprintf("launches sub-agent %q with task %q", subAgent.GetTitle(), subAgent.GetTask())
+	}
+	if operation := wakeAgentRequest.GetOperation(); operation != nil {
+		return fmt.Sprintf("wakes you with the outcome of operation %s", operation.GetOperation())
 	}
 	return fmt.Sprintf("wakes you with %q", wakeAgentRequest.GetMessage())
 }

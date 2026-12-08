@@ -59,9 +59,9 @@ func jobParent(organizationID, userID string) string {
 	return ""
 }
 
-// jobNameOf returns the name of the job backing the operation. Returns false
+// JobName returns the name of the job backing the operation. Returns false
 // when the name is not an operation name: `{job parent}/operations/{id}`.
-func jobNameOf(operationName string) (string, bool) {
+func JobName(operationName string) (string, bool) {
 	parent, operationID, ok := splitOperationName(operationName)
 	if !ok {
 		return "", false

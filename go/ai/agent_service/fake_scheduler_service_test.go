@@ -46,6 +46,8 @@ type fakeSchedulerService struct {
 	etagCounter         int
 	// cancelJobErr, if set, fails every CancelJob.
 	cancelJobErr error
+	// createJobErr, if set, fails every CreateJob.
+	createJobErr error
 }
 
 func newFakeSchedulerService() *fakeSchedulerService {
@@ -177,6 +179,9 @@ func (c *fakeSchedulerService) CreateJob(ctx context.Context, request *scheduler
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if c.createJobErr != nil {
+		return nil, c.createJobErr
+	}
 	if job, ok := c.requestIDToJob[request.RequestId]; ok && request.RequestId != "" {
 		return proto.CloneOf(job), nil
 	}
@@ -190,14 +195,18 @@ func (c *fakeSchedulerService) CreateJob(ctx context.Context, request *scheduler
 	return proto.CloneOf(job), nil
 }
 
-// addJob names a job under a parent and stores it pending.
+// addJob names a job under a parent and stores it pending (or waiting when it has dependencies).
 func (c *fakeSchedulerService) addJob(parent string, job *schedulerpb.Job) error {
 	jobRn, err := schedulerpb.NewJobRn(parent, aip.NewSystemGeneratedBase32ResourceID())
 	if err != nil {
 		return status.Errorf(codes.InvalidArgument, "parsing parent: %v", err).Err()
 	}
 	job.Name = jobRn.String()
-	job.State = schedulerpb.JobState_JOB_STATE_PENDING
+	if len(job.BlockingJobs) > 0 {
+		job.State = schedulerpb.JobState_JOB_STATE_WAITING
+	} else {
+		job.State = schedulerpb.JobState_JOB_STATE_PENDING
+	}
 	job.CreateTime = timestamppb.Now()
 	if job.ScheduleTime == nil {
 		job.ScheduleTime = job.CreateTime
@@ -267,7 +276,7 @@ func (c *fakeSchedulerService) CancelJob(ctx context.Context, request *scheduler
 	if job == nil {
 		return nil, status.Errorf(codes.NotFound, "job %s does not exist", request.Name).Err()
 	}
-	if job.State != schedulerpb.JobState_JOB_STATE_PENDING {
+	if job.State != schedulerpb.JobState_JOB_STATE_PENDING && job.State != schedulerpb.JobState_JOB_STATE_WAITING {
 		return nil, status.Errorf(codes.FailedPrecondition, "job %s is %s", request.Name, job.State).Err()
 	}
 	job.State = schedulerpb.JobState_JOB_STATE_CANCELLED
@@ -321,13 +330,14 @@ func matchesJobFilter(parent string, job *schedulerpb.Job, filter string) bool {
 		return false
 	}
 	pending := job.State == schedulerpb.JobState_JOB_STATE_PENDING
+	waiting := job.State == schedulerpb.JobState_JOB_STATE_WAITING
 	switch filter {
 	case agentScheduleFilter(agentRn):
 		return true
 	case pendingRunFilter(agentRn):
-		return pending
+		return pending || waiting
 	case pendingOneOffFilter(agentRn):
-		return pending && job.Schedule == ""
+		return (pending || waiting) && job.Schedule == ""
 	}
 	return false
 }
