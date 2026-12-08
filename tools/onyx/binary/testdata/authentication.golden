@@ -425,7 +425,7 @@ func run(ctx context.Context) error {
 	}
 	hServiceStop := sync.OnceFunc(hServiceCleanup)
 	defer hServiceStop()
-	dHttpHTTPServer := http.NewServer(opts.DHttpHTTP, "d-http", func(server *http.Server) {
+	dHttpHTTPServer := http.NewServer(opts.DHttpHTTP, opts.Certs, "d-http", func(server *http.Server) {
 		hService.RegisterRoutes(server)
 	})
 	gracefulStopFns = append(gracefulStopFns, dHttpHTTPServer.GracefulStop)

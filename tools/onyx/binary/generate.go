@@ -606,7 +606,7 @@ func (g *generator) grpcServer(s *Server) {
 func (g *generator) httpServer(s *Server) {
 	http := g.Import(core + "/http")
 	v := serverVar(s, "HTTPServer")
-	g.P(v, " := ", http, ".NewServer(", serverOpts(s, "HTTP"), ", \"", s.GetName(), "\", func(server *", http, ".Server) {")
+	g.P(v, " := ", http, ".NewServer(", serverOpts(s, "HTTP"), ", opts.Certs, \"", s.GetName(), "\", func(server *", http, ".Server) {")
 	for _, service := range s.Services {
 		g.P(serviceVar(service), ".RegisterRoutes(server)")
 	}

@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/health"
 	"github.com/malonaz/core/go/lifecycle"
 )
@@ -22,11 +24,13 @@ type Opts struct {
 	WriteTimeout        time.Duration    `long:"write-timeout" env:"WRITE_TIMEOUT" description:"HTTP write timeout" default:"30s"`
 	IdleTimeout         time.Duration    `long:"idle-timeout" env:"IDLE_TIMEOUT"  description:"HTTP idle timeout" default:"120s"`
 	GracefulStopTimeout int              `long:"graceful-stop-timeout" env:"GRACEFUL_STOP_TIMEOUT" description:"How many seconds to wait for graceful stop, handlers on hijacked connections (websockets) included." default:"30"`
+	TLS                 bool             `long:"tls" env:"TLS" description:"Serve HTTPS with the certs' server key pair, reloaded when it changes."`
 }
 
 // Server holds the HTTP server state.
 type Server struct {
 	opts         *Opts
+	certsOpts    *certs.Opts
 	log          *slog.Logger
 	httpServer   *http.Server
 	mux          *http.ServeMux
@@ -37,11 +41,13 @@ type Server struct {
 	handlers sync.WaitGroup
 }
 
-// NewServer creates a new HTTP server and lets register add its routes.
-func NewServer(opts *Opts, name string, register func(*Server)) *Server {
+// NewServer creates a new HTTP server and lets register add its routes. certsOpts is read only
+// with opts.TLS.
+func NewServer(opts *Opts, certsOpts *certs.Opts, name string, register func(*Server)) *Server {
 	mux := http.NewServeMux()
 	s := &Server{
 		opts:         opts,
+		certsOpts:    certsOpts,
 		log:          slog.Default(),
 		mux:          mux,
 		healthServer: health.NewGRPCServer(opts.Health, name),
@@ -88,9 +94,21 @@ func (s *Server) Listen(ctx context.Context) error {
 
 func (s *Server) listen() (net.Listener, error) {
 	return s.lifecycle.Listen(func() (net.Listener, error) {
+		var tlsConfig *tls.Config
+		if s.opts.TLS {
+			var err error
+			if tlsConfig, err = s.certsOpts.ServerTLSConfig(); err != nil {
+				return nil, fmt.Errorf("loading server TLS config: %w", err)
+			}
+			tlsConfig.MinVersion = tls.VersionTLS12
+			tlsConfig.NextProtos = []string{"h2", "http/1.1"}
+		}
 		listener, err := net.Listen("tcp", s.httpServer.Addr)
 		if err != nil {
 			return nil, fmt.Errorf("listening on port [%d]: %w", s.opts.Port, err)
+		}
+		if tlsConfig != nil {
+			listener = tls.NewListener(listener, tlsConfig)
 		}
 		return listener, nil
 	})
@@ -108,6 +126,7 @@ func (s *Server) Serve(ctx context.Context) error {
 
 	s.log.InfoContext(ctx, "starting HTTP server",
 		"port", s.opts.Port,
+		"tls", s.opts.TLS,
 		"read_timeout", s.opts.ReadTimeout,
 		"write_timeout", s.opts.WriteTimeout,
 		"idle_timeout", s.opts.IdleTimeout,
