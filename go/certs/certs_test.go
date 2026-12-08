@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net"
 	"os"
@@ -184,7 +185,31 @@ func TestClientVerifiesServer(t *testing.T) {
 	// A CA file that cannot be read fails the config rather than falling back to the system roots.
 	opts.CAFile = filepath.Join(directory, "missing.crt")
 	_, err := opts.ClientTLSConfig()
-	require.ErrorContains(t, err, "reading CA file")
+	require.ErrorContains(t, err, "no such file or directory")
+}
+
+func TestClientVerifiesServerDialedByIP(t *testing.T) {
+	directory := t.TempDir()
+	notAfter := time.Now().Add(time.Hour)
+	ca, caKey := writeCA(t, directory, "ca", notAfter)
+	leaf := &x509.Certificate{
+		SerialNumber: big.NewInt(2),
+		Subject:      pkix.Name{CommonName: "some-other-service.evil"},
+		DNSNames:     []string{"some-other-service.evil"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     notAfter,
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	writeCertificate(t, directory, "server", leaf, ca, caKey)
+	opts := Opts{
+		CAFile:         filepath.Join(directory, "ca.crt"),
+		ServerCertFile: filepath.Join(directory, "server.crt"),
+		ServerKeyFile:  filepath.Join(directory, "server.key"),
+	}
+
+	// No server name: the client verifies the dialed IP, which the certificate does not name.
+	require.ErrorContains(t, handshake(t, opts, ""), "cannot validate certificate for 127.0.0.1 because it doesn't contain any IP SANs")
 }
 
 func TestServerCertificateLiveReload(t *testing.T) {
@@ -332,39 +357,35 @@ func TestCABundleLiveReload(t *testing.T) {
 	require.NoError(t, err)
 	wrongEKUServerAddress := startTLSServer(t, wrongEKUServerConfig)
 
-	clientConfig, err := Opts{CAFile: caFile}.ClientTLSConfig()
+	rootCAs, err := Opts{CAFile: caFile}.RootCAs()
 	require.NoError(t, err)
 	require.Equal(t, float64(ca1NotAfter.Unix()), getExpiryGaugeValue(t, caFile, metricRoleCA))
+	dial := func(address, serverName string) error {
+		_, err := dialPeerCertificate(t, address, &tls.Config{RootCAs: rootCAs()}, serverName)
+		return err
+	}
 
 	// Initially trusts ca1 only.
-	_, err = dialPeerCertificate(t, server1Address, clientConfig, "localhost")
-	require.NoError(t, err)
-	_, err = dialPeerCertificate(t, server2Address, clientConfig, "localhost")
-	require.ErrorContains(t, err, "certificate signed by unknown authority")
+	require.NoError(t, dial(server1Address, "localhost"))
+	require.ErrorContains(t, dial(server2Address, "localhost"), "certificate signed by unknown authority")
 
 	// Corrupted CA file keeps last good CA pool.
 	writeFileAtomic(t, caFile, []byte("not a pem"))
-	_, err = dialPeerCertificate(t, server1Address, clientConfig, "localhost")
-	require.NoError(t, err)
+	require.NoError(t, dial(server1Address, "localhost"))
 	require.Equal(t, float64(ca1NotAfter.Unix()), getExpiryGaugeValue(t, caFile, metricRoleCA))
 
-	// Rotate CA bundle to ca2 without recreating clientConfig.
+	// Rotate CA bundle to ca2 without recreating the getter.
 	writeFileAtomic(t, caFile, ca2Bytes)
-	_, err = dialPeerCertificate(t, server2Address, clientConfig, "localhost")
-	require.NoError(t, err)
+	require.NoError(t, dial(server2Address, "localhost"))
 	require.Equal(t, float64(ca2NotAfter.Unix()), getExpiryGaugeValue(t, caFile, metricRoleCA))
 
 	// Old CA is no longer trusted after rotation.
-	_, err = dialPeerCertificate(t, server1Address, clientConfig, "localhost")
-	require.ErrorContains(t, err, "certificate signed by unknown authority")
+	require.ErrorContains(t, dial(server1Address, "localhost"), "certificate signed by unknown authority")
 
 	// Hostname, expiry, and EKU verification remain enforced after reload.
-	_, err = dialPeerCertificate(t, server2Address, clientConfig, "wrong.example.com")
-	require.ErrorContains(t, err, "certificate is valid for localhost, not wrong.example.com")
-	_, err = dialPeerCertificate(t, expiredServerAddress, clientConfig, "localhost")
-	require.ErrorContains(t, err, "certificate has expired")
-	_, err = dialPeerCertificate(t, wrongEKUServerAddress, clientConfig, "localhost")
-	require.ErrorContains(t, err, "incompatible key usage")
+	require.ErrorContains(t, dial(server2Address, "wrong.example.com"), "certificate is valid for localhost, not wrong.example.com")
+	require.ErrorContains(t, dial(expiredServerAddress, "localhost"), "certificate has expired")
+	require.ErrorContains(t, dial(wrongEKUServerAddress, "localhost"), "incompatible key usage")
 }
 
 func TestIntermediateChainVerification(t *testing.T) {
@@ -420,4 +441,36 @@ func TestStartupValidation(t *testing.T) {
 	writeFileAtomic(t, emptyCA, []byte("not a certificate"))
 	_, err = Opts{CAFile: emptyCA}.ClientTLSConfig()
 	require.ErrorContains(t, err, "no CA certificates in CA file")
+}
+
+func TestReloaderKeepsLastGoodValue(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "value")
+	writeFileAtomic(t, path, []byte("v1"))
+	load := func() (string, error) {
+		bytes, err := os.ReadFile(path)
+		if err != nil {
+			return "", err
+		}
+		if len(bytes) == 0 {
+			return "", errors.New("empty file")
+		}
+		return string(bytes), nil
+	}
+	reloader, err := newReloader(load, path)
+	require.NoError(t, err)
+	require.Equal(t, "v1", reloader.get())
+
+	// A missing file keeps the last good value and marks the reloader as failing.
+	require.NoError(t, os.Remove(path))
+	require.Equal(t, "v1", reloader.get())
+	require.True(t, reloader.failing)
+
+	// A file that fails to load does too.
+	writeFileAtomic(t, path, nil)
+	require.Equal(t, "v1", reloader.get())
+	require.True(t, reloader.failing)
+
+	writeFileAtomic(t, path, []byte("v2"))
+	require.Equal(t, "v2", reloader.get())
+	require.False(t, reloader.failing)
 }

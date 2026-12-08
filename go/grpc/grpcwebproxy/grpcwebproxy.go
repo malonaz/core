@@ -19,7 +19,6 @@ import (
 	"github.com/mwitkow/go-conntrack"
 	"github.com/mwitkow/grpc-proxy/proxy"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 
@@ -186,11 +185,11 @@ func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 	if s.opts.Backend.DisableTLS {
 		opts = append(opts, grpc.WithInsecure())
 	} else {
-		tlsConfig, err := s.certsOpts.ClientTLSConfig()
+		transportCredentials, err := commongrpc.NewClientTransportCredentials(s.certsOpts)
 		if err != nil {
-			return nil, fmt.Errorf("loading client TLS config: %w", err)
+			return nil, err
 		}
-		opts = append(opts, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfig)))
+		opts = append(opts, grpc.WithTransportCredentials(transportCredentials))
 	}
 
 	endpoint := s.opts.Backend.Endpoint()

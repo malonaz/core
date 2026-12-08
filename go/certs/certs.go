@@ -36,28 +36,40 @@ type Opts struct {
 	ServerKeyFile  string `long:"server_key_file"  env:"SERVER_KEY_FILE"  default:"server.key" description:"Path to the server key .pem file."`
 }
 
-// ClientTLSConfig verifies servers against the system roots and CAFile, if set: one binary can dial
-// both in-cluster servers on a private CA and public endpoints. When CAFile is set, updates to the
-// file are picked up on subsequent handshakes.
-func (c Opts) ClientTLSConfig() (*tls.Config, error) {
+// RootCAs returns a getter for the pool servers are verified against: the system roots and CAFile,
+// if set. The getter reloads CAFile when it changes on disk, keeping the last good pool on failure.
+func (c Opts) RootCAs() (func() *x509.CertPool, error) {
 	if c.CAFile == "" {
 		certificatePool, err := x509.SystemCertPool()
 		if err != nil {
 			return nil, fmt.Errorf("loading system cert pool: %w", err)
 		}
-		return &tls.Config{RootCAs: certificatePool}, nil
+		return func() *x509.CertPool { return certificatePool }, nil
 	}
-
-	reloader, err := newCAPoolReloader(c.CAFile)
+	load := func() (*x509.CertPool, error) {
+		certificatePool, earliestNotAfter, err := loadCABundle(c.CAFile)
+		if err != nil {
+			return nil, err
+		}
+		certificateNotAfterTimestampSeconds.WithLabelValues(c.CAFile, metricRoleCA).Set(float64(earliestNotAfter.Unix()))
+		return certificatePool, nil
+	}
+	reloader, err := newReloader(load, c.CAFile)
 	if err != nil {
 		return nil, err
 	}
-	// InsecureSkipVerify disables stdlib's static RootCAs check so VerifyConnection can verify
-	// against the live-reloaded pool with full hostname, chain, and EKU validation.
-	return &tls.Config{
-		InsecureSkipVerify: true, //nolint:gosec
-		VerifyConnection:   reloader.verifyConnection,
-	}, nil
+	return reloader.get, nil
+}
+
+// ClientTLSConfig verifies servers against the system roots and CAFile, if set: one binary can dial
+// both in-cluster servers on a private CA and public endpoints. The pool is a snapshot: use RootCAs
+// to pick up CAFile updates.
+func (c Opts) ClientTLSConfig() (*tls.Config, error) {
+	rootCAs, err := c.RootCAs()
+	if err != nil {
+		return nil, err
+	}
+	return &tls.Config{RootCAs: rootCAs()}, nil
 }
 
 // ServerTLSConfig serves the server key pair, reloading when the files change on disk.
@@ -66,126 +78,109 @@ func (c Opts) ServerTLSConfig() (*tls.Config, error) {
 	if c.ServerCertFile == "" || c.ServerKeyFile == "" {
 		return nil, errors.New("server certificate or key filename is empty")
 	}
-	reloader, err := newServerCertificateReloader(c.ServerCertFile, c.ServerKeyFile)
-	if err != nil {
-		return nil, err
-	}
-	return &tls.Config{GetCertificate: reloader.getCertificate}, nil
-}
-
-type fileStamp struct {
-	info    os.FileInfo
-	modTime time.Time
-	size    int64
-}
-
-func statFile(path string) (fileStamp, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return fileStamp{}, err
-	}
-	return fileStamp{
-		info:    info,
-		modTime: info.ModTime(),
-		size:    info.Size(),
-	}, nil
-}
-
-func (s fileStamp) changed(other fileStamp) bool {
-	return !os.SameFile(s.info, other.info) || !s.modTime.Equal(other.modTime) || s.size != other.size
-}
-
-type serverCertificateReloader struct {
-	certificateFile string
-	keyFile         string
-
-	mutex            sync.RWMutex
-	certificate      *tls.Certificate
-	certificateStamp fileStamp
-	keyStamp         fileStamp
-}
-
-func newServerCertificateReloader(certificateFile, keyFile string) (*serverCertificateReloader, error) {
-	certificateStamp, err := statFile(certificateFile)
-	if err != nil {
-		return nil, fmt.Errorf("stat server certificate file: %w", err)
-	}
-	keyStamp, err := statFile(keyFile)
-	if err != nil {
-		return nil, fmt.Errorf("stat server key file: %w", err)
-	}
-	certificate, earliestNotAfter, err := loadServerKeyPair(certificateFile, keyFile)
-	if err != nil {
-		return nil, err
-	}
-	certificateNotAfterTimestampSeconds.WithLabelValues(certificateFile, metricRoleServer).Set(float64(earliestNotAfter.Unix()))
-
-	return &serverCertificateReloader{
-		certificateFile:  certificateFile,
-		keyFile:          keyFile,
-		certificate:      certificate,
-		certificateStamp: certificateStamp,
-		keyStamp:         keyStamp,
-	}, nil
-}
-
-func (r *serverCertificateReloader) getCertificate(*tls.ClientHelloInfo) (*tls.Certificate, error) {
-	certificateStamp, certErr := statFile(r.certificateFile)
-	keyStamp, keyErr := statFile(r.keyFile)
-	if certErr != nil || keyErr != nil {
-		slog.Warn("statting server certificate files for reload",
-			"certificate_file", r.certificateFile,
-			"key_file", r.keyFile,
-			"certificate_error", certErr,
-			"key_error", keyErr,
-		)
-		r.mutex.RLock()
-		certificate := r.certificate
-		r.mutex.RUnlock()
+	load := func() (*tls.Certificate, error) {
+		certificate, earliestNotAfter, err := loadServerKeyPair(c.ServerCertFile, c.ServerKeyFile)
+		if err != nil {
+			return nil, err
+		}
+		certificateNotAfterTimestampSeconds.WithLabelValues(c.ServerCertFile, metricRoleServer).Set(float64(earliestNotAfter.Unix()))
 		return certificate, nil
 	}
+	reloader, err := newReloader(load, c.ServerCertFile, c.ServerKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	getCertificate := func(*tls.ClientHelloInfo) (*tls.Certificate, error) { return reloader.get(), nil }
+	return &tls.Config{GetCertificate: getCertificate}, nil
+}
 
+// reloader holds the value loaded from a set of files, loading it again when any of them changes.
+type reloader[T any] struct {
+	paths []string
+	load  func() (T, error)
+
+	mutex     sync.RWMutex
+	value     T
+	fileInfos []os.FileInfo
+	failing   bool
+}
+
+func newReloader[T any](load func() (T, error), paths ...string) (*reloader[T], error) {
+	fileInfos, err := statFiles(paths)
+	if err != nil {
+		return nil, err
+	}
+	value, err := load()
+	if err != nil {
+		return nil, err
+	}
+	return &reloader[T]{paths: paths, load: load, value: value, fileInfos: fileInfos}, nil
+}
+
+func (r *reloader[T]) get() T {
+	fileInfos, err := statFiles(r.paths)
 	r.mutex.RLock()
-	unchanged := !r.certificateStamp.changed(certificateStamp) && !r.keyStamp.changed(keyStamp)
-	certificate := r.certificate
+	value, unchanged, failing := r.value, sameFiles(r.fileInfos, fileInfos), r.failing
 	r.mutex.RUnlock()
-	if unchanged {
-		return certificate, nil
+	if (err == nil && unchanged) || (err != nil && failing) {
+		return value
 	}
 
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
+	r.reload()
+	return r.value
+}
 
-	certificateStamp, certErr = statFile(r.certificateFile)
-	keyStamp, keyErr = statFile(r.keyFile)
-	if certErr != nil || keyErr != nil {
-		slog.Warn("statting server certificate files for reload",
-			"certificate_file", r.certificateFile,
-			"key_file", r.keyFile,
-			"certificate_error", certErr,
-			"key_error", keyErr,
-		)
-		return r.certificate, nil
+// reload must be called with the write lock held. It logs on failure and recovery only.
+func (r *reloader[T]) reload() {
+	fileInfos, err := statFiles(r.paths)
+	if err == nil && sameFiles(r.fileInfos, fileInfos) {
+		return
 	}
-	if !r.certificateStamp.changed(certificateStamp) && !r.keyStamp.changed(keyStamp) {
-		return r.certificate, nil
+	r.fileInfos = fileInfos
+	if err == nil {
+		var value T
+		if value, err = r.load(); err == nil {
+			r.value = value
+		}
 	}
-
-	reloaded, earliestNotAfter, err := loadServerKeyPair(r.certificateFile, r.keyFile)
 	if err != nil {
-		slog.Warn("reloading server key pair, keeping previous certificate",
-			"certificate_file", r.certificateFile,
-			"key_file", r.keyFile,
-			"error", err,
-		)
-		return r.certificate, nil
+		if !r.failing {
+			slog.Warn("reloading certificates, keeping previous ones", "files", r.paths, "error", err)
+		}
+		r.failing = true
+		return
 	}
+	if r.failing {
+		slog.Info("reloaded certificates", "files", r.paths)
+	}
+	r.failing = false
+}
 
-	r.certificate = reloaded
-	r.certificateStamp = certificateStamp
-	r.keyStamp = keyStamp
-	certificateNotAfterTimestampSeconds.WithLabelValues(r.certificateFile, metricRoleServer).Set(float64(earliestNotAfter.Unix()))
-	return r.certificate, nil
+func statFiles(paths []string) ([]os.FileInfo, error) {
+	fileInfos := make([]os.FileInfo, 0, len(paths))
+	for _, path := range paths {
+		fileInfo, err := os.Stat(path)
+		if err != nil {
+			return nil, err
+		}
+		fileInfos = append(fileInfos, fileInfo)
+	}
+	return fileInfos, nil
+}
+
+func sameFiles(fileInfos, otherFileInfos []os.FileInfo) bool {
+	if len(fileInfos) != len(otherFileInfos) {
+		return false
+	}
+	for i, fileInfo := range fileInfos {
+		otherFileInfo := otherFileInfos[i]
+		if !os.SameFile(fileInfo, otherFileInfo) || !fileInfo.ModTime().Equal(otherFileInfo.ModTime()) || fileInfo.Size() != otherFileInfo.Size() {
+			return false
+		}
+	}
+	return true
 }
 
 func loadServerKeyPair(certificateFile, keyFile string) (*tls.Certificate, time.Time, error) {
@@ -204,93 +199,6 @@ func loadServerKeyPair(certificateFile, keyFile string) (*tls.Certificate, time.
 		}
 	}
 	return &certificate, earliestNotAfter, nil
-}
-
-type caPoolReloader struct {
-	caFile string
-
-	mutex           sync.RWMutex
-	certificatePool *x509.CertPool
-	stamp           fileStamp
-}
-
-func newCAPoolReloader(caFile string) (*caPoolReloader, error) {
-	stamp, err := statFile(caFile)
-	if err != nil {
-		return nil, fmt.Errorf("reading CA file: %w", err)
-	}
-	certificatePool, earliestNotAfter, err := loadCABundle(caFile)
-	if err != nil {
-		return nil, err
-	}
-	certificateNotAfterTimestampSeconds.WithLabelValues(caFile, metricRoleCA).Set(float64(earliestNotAfter.Unix()))
-
-	return &caPoolReloader{
-		caFile:          caFile,
-		certificatePool: certificatePool,
-		stamp:           stamp,
-	}, nil
-}
-
-func (r *caPoolReloader) currentPool() *x509.CertPool {
-	stamp, err := statFile(r.caFile)
-	if err != nil {
-		slog.Warn("statting CA file for reload, keeping previous CA pool", "ca_file", r.caFile, "error", err)
-		r.mutex.RLock()
-		certificatePool := r.certificatePool
-		r.mutex.RUnlock()
-		return certificatePool
-	}
-
-	r.mutex.RLock()
-	unchanged := !r.stamp.changed(stamp)
-	certificatePool := r.certificatePool
-	r.mutex.RUnlock()
-	if unchanged {
-		return certificatePool
-	}
-
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-
-	stamp, err = statFile(r.caFile)
-	if err != nil {
-		slog.Warn("statting CA file for reload, keeping previous CA pool", "ca_file", r.caFile, "error", err)
-		return r.certificatePool
-	}
-	if !r.stamp.changed(stamp) {
-		return r.certificatePool
-	}
-
-	reloadedPool, earliestNotAfter, err := loadCABundle(r.caFile)
-	if err != nil {
-		slog.Warn("reloading CA file, keeping previous CA pool", "ca_file", r.caFile, "error", err)
-		return r.certificatePool
-	}
-
-	r.certificatePool = reloadedPool
-	r.stamp = stamp
-	certificateNotAfterTimestampSeconds.WithLabelValues(r.caFile, metricRoleCA).Set(float64(earliestNotAfter.Unix()))
-	return r.certificatePool
-}
-
-func (r *caPoolReloader) verifyConnection(connectionState tls.ConnectionState) error {
-	if len(connectionState.PeerCertificates) == 0 {
-		return errors.New("no peer certificates presented")
-	}
-	intermediates := x509.NewCertPool()
-	for _, certificate := range connectionState.PeerCertificates[1:] {
-		intermediates.AddCert(certificate)
-	}
-	verifyOptions := x509.VerifyOptions{
-		DNSName:       connectionState.ServerName,
-		Intermediates: intermediates,
-		Roots:         r.currentPool(),
-	}
-	if _, err := connectionState.PeerCertificates[0].Verify(verifyOptions); err != nil {
-		return err
-	}
-	return nil
 }
 
 func loadCABundle(caFile string) (*x509.CertPool, time.Time, error) {
