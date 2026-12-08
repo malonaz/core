@@ -95,9 +95,12 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "building pod: %v", err).Err()
 	}
-	if _, err := s.pods.GetOrCreate(ctx, spec); err != nil {
+	created, err := s.pods.GetOrCreate(ctx, spec)
+	if err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
+	// After the pod: its Secret is owned by it, so goes with it.
+	s.ensureCertificate(ctx, created)
 	ready, err := s.pods.WaitRunning(ctx, podName)
 	if err != nil {
 		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()

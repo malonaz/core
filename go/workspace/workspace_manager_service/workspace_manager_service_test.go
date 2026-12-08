@@ -2,12 +2,22 @@ package workspace_manager_service
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"errors"
 	"log/slog"
+	"math/big"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +33,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -282,9 +293,12 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 		refuse: map[string]bool{},
 	}
 	scheduler := &fakeScheduler{}
+	caCertFile, caKeyFile := writeTestCA(t)
 	opts := &Opts{
 		Namespace:      testNamespace,
 		Image:          "workspace-server:1",
+		PodCACertFile:  caCertFile,
+		PodCAKeyFile:   caKeyFile,
 		CPURequest:     "250m",
 		CPULimit:       "2",
 		MemoryRequest:  "512Mi",
@@ -293,11 +307,12 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 		MaxRunDuration: 12 * time.Hour,
 		SnapshotIdle:   2 * time.Minute,
 	}
-	service, err := New(opts, store.New(testPostgresClient), scheduler, filesystems)
+	service, err := New(opts, store.New(testPostgresClient), scheduler, filesystems, nil)
 	require.NoError(t, err)
 	clientset := fake.NewClientset()
 	secrets := &fakeSecrets{}
 	service.pods = pod.NewPods(clientset, testNamespace)
+	service.certificates = pod.NewCertificates(clientset, testNamespace, caCertFile, caKeyFile)
 	service.dialSecrets = secrets.dial
 	kubeletNode := &syncNode{name: testNode}
 	runKubelet(t, clientset, kubeletNode)
@@ -312,6 +327,31 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 		repo:        repo,
 		shared:      shared,
 	}
+}
+
+// writeTestCA writes a CA signing the pods' certificates.
+func writeTestCA(t *testing.T) (certFile, keyFile string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	template := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "workspace pods"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(1000 * time.Hour),
+		IsCA:                  true,
+		KeyUsage:              x509.KeyUsageCertSign,
+		BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	require.NoError(t, err)
+	keyDER, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+	directory := t.TempDir()
+	certFile, keyFile = filepath.Join(directory, "ca.crt"), filepath.Join(directory, "ca.key")
+	require.NoError(t, os.WriteFile(certFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600))
+	require.NoError(t, os.WriteFile(keyFile, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}), 0o600))
+	return certFile, keyFile
 }
 
 // runKubelet schedules every pod created on kubeletNode and marks it ready.
@@ -541,6 +581,63 @@ func TestRunStartWorkspaceRacingStart(t *testing.T) {
 	require.Equal(t, pb.Workspace_STATE_RUNNING, started.GetState())
 }
 
+func TestWorkspacePodCertificate(t *testing.T) {
+	environment := newTestEnvironment(t)
+	var failSecretWrites atomic.Bool
+	failSecretWrites.Store(true)
+	for _, verb := range []string{"create", "update"} {
+		environment.clientset.PrependReactor(verb, "secrets", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+			if failSecretWrites.Load() {
+				return true, nil, errors.New("apiserver down")
+			}
+			return false, nil, nil
+		})
+	}
+	created, err := environment.createWorkspace(t, "w1")
+	require.NoError(t, err)
+	secrets := environment.clientset.CoreV1().Secrets(testNamespace)
+	secretName := pod.TLSSecretName(pod.Name(created.GetName()))
+
+	// A failed write does not fail the start: the pod waits on its volume, for the reconciler.
+	running := environment.startWorkspace(t, created.GetName())
+	require.Equal(t, pb.Workspace_STATE_RUNNING, running.GetState())
+	_, err = secrets.Get(context.Background(), secretName, metav1.GetOptions{})
+	require.True(t, apierrors.IsNotFound(err))
+	require.NoError(t, environment.service.reconcile(context.Background()))
+	_, err = secrets.Get(context.Background(), secretName, metav1.GetOptions{})
+	require.True(t, apierrors.IsNotFound(err))
+
+	failSecretWrites.Store(false)
+	require.NoError(t, environment.service.reconcile(context.Background()))
+	workspacePod, err := environment.service.pods.Get(context.Background(), pod.Name(created.GetName()))
+	require.NoError(t, err)
+	secret, err := secrets.Get(context.Background(), secretName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, []metav1.OwnerReference{{APIVersion: "v1", Kind: "Pod", Name: workspacePod.Name, UID: workspacePod.UID}}, secret.OwnerReferences)
+
+	// A fresh certificate is kept.
+	require.NoError(t, environment.service.reconcile(context.Background()))
+	kept, err := secrets.Get(context.Background(), secretName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, secret, kept)
+}
+
+func TestNewRuntimeRequiresPodCA(t *testing.T) {
+	_, err := newRuntime(&Opts{
+		Namespace:      testNamespace,
+		Image:          "workspace-server:1",
+		PodCACertFile:  "ca.crt",
+		CPURequest:     "250m",
+		CPULimit:       "2",
+		MemoryRequest:  "512Mi",
+		MemoryLimit:    "2Gi",
+		IdleTimeout:    5 * time.Minute,
+		MaxRunDuration: time.Hour,
+		SnapshotIdle:   2 * time.Minute,
+	})
+	require.ErrorContains(t, err, "pod-ca-cert-file and pod-ca-key-file are required unless disable-tls")
+}
+
 func TestRunStartWorkspaceOverQuota(t *testing.T) {
 	environment := newTestEnvironment(t)
 	environment.filesystems.filesystems[environment.shared].QuotaBytes = 100
@@ -559,14 +656,20 @@ func TestRunStartWorkspaceOverQuota(t *testing.T) {
 	requireProtosEqual(t, mounts, running.GetMounts())
 	workspacePod, err := environment.service.pods.Get(context.Background(), pod.Name(created.GetName()))
 	require.NoError(t, err)
-	readOnly := true
+	readOnly, certsMode := true, int32(0o400)
 	expected := corev1.PodSpec{
-		Volumes: []corev1.Volume{{Name: "mount-0", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
-			Driver:           "workspaces.onikisu",
-			ReadOnly:         &readOnly,
-			VolumeAttributes: map[string]string{"filesystem": environment.shared, "kind": "shared", "readOnly": "true", "quotaBytes": "100"},
-		}}}},
-		Containers: []corev1.Container{{VolumeMounts: []corev1.VolumeMount{{Name: "mount-0", MountPath: "/shared", ReadOnly: true}}}},
+		Volumes: []corev1.Volume{
+			{Name: "mount-0", VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+				Driver:           "workspaces.onikisu",
+				ReadOnly:         &readOnly,
+				VolumeAttributes: map[string]string{"filesystem": environment.shared, "kind": "shared", "readOnly": "true", "quotaBytes": "100"},
+			}}},
+			{Name: "certs", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: pod.TLSSecretName(workspacePod.Name), DefaultMode: &certsMode}}},
+		},
+		Containers: []corev1.Container{{VolumeMounts: []corev1.VolumeMount{
+			{Name: "mount-0", MountPath: "/shared", ReadOnly: true},
+			{Name: "certs", MountPath: "/etc/certs", ReadOnly: true},
+		}}},
 	}
 	actual := corev1.PodSpec{
 		Volumes:    workspacePod.Spec.Volumes[1:],
@@ -1124,6 +1227,7 @@ func TestCacheMountOpts(t *testing.T) {
 			CPULimit:       "2",
 			MemoryRequest:  "512Mi",
 			MemoryLimit:    "2Gi",
+			DisableTLS:     true,
 			IdleTimeout:    5 * time.Minute,
 			MaxRunDuration: time.Hour,
 			SnapshotIdle:   2 * time.Minute,
@@ -1346,6 +1450,7 @@ func TestOOMMemoryBump(t *testing.T) {
 		MemoryRequest:  "512Mi",
 		MemoryLimit:    "4Gi",
 		MaxMemoryLimit: "2Gi",
+		DisableTLS:     true,
 		IdleTimeout:    5 * time.Minute,
 		MaxRunDuration: time.Hour,
 		SnapshotIdle:   2 * time.Minute,

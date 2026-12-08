@@ -23,8 +23,9 @@ const stuckTimeout = 10 * time.Minute
 
 var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 
-// reconcile brings pods in line with their workspaces. Pods are listed before workspaces: a
-// workspace read RUNNING after its pod was found missing lost the pod, or started one since.
+// reconcile brings pods in line with their workspaces, and renews their certificates. Pods are
+// listed before workspaces: a workspace read RUNNING after its pod was found missing lost the pod,
+// or started one since.
 func (s *Service) reconcile(ctx context.Context) error {
 	workspacePods, err := s.pods.List(ctx)
 	if err != nil {
@@ -40,6 +41,9 @@ func (s *Service) reconcile(ctx context.Context) error {
 				s.log.WarnContext(ctx, "reconciling deleted workspace pod", "pod", workspacePod.Name, "error", err)
 			}
 			continue
+		}
+		if !pod.IsEnded(workspacePod) {
+			s.ensureCertificate(ctx, workspacePod)
 		}
 		if err := s.reconcilePod(ctx, workspacePod, now); err != nil {
 			s.log.WarnContext(ctx, "reconciling workspace pod", "pod", workspacePod.Name, "error", err)

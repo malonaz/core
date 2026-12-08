@@ -1,6 +1,7 @@
 go_library(
     name = "pod",
     srcs = [
+        "certificates.go",
         "pods.go",
         "spec.go",
     ],
@@ -25,6 +26,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "certificates_test.go",
         "pods_test.go",
         "spec_test.go",
     ],

@@ -206,7 +206,7 @@ func newTestEnvironment(t *testing.T, state pb.Workspace_State) *testEnvironment
 		workspace: &pb.Workspace{Name: testWorkspace, State: state, Etag: "etag-1"},
 	}
 	scheduler := &fakeScheduler{attempt: 1}
-	service, err := New(&Opts{Namespace: testNamespace}, scheduler, manager, manager)
+	service, err := New(&Opts{Namespace: testNamespace}, scheduler, manager, manager, nil)
 	require.NoError(t, err)
 	server := &fakeCommandServer{}
 	service.pods = pod.NewPods(clientset, testNamespace)

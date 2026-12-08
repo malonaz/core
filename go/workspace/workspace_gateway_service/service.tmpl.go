@@ -10,6 +10,7 @@ import (
 	"github.com/malonaz/core/gengo/workspace/workspace_gateway_service/rpc"
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
+	"github.com/malonaz/core/go/certs"
 )
 
 type Service struct {
@@ -21,6 +22,7 @@ type Service struct {
 	schedulerServiceClient                  schedulerservicepb.SchedulerServiceClient
 	workspaceManagerServiceClient           workspacemanagerservicepb.WorkspaceManagerServiceClient
 	workspaceManagerServiceOperationsClient longrunningpb.OperationsClient
+	certsOpts                               *certs.Opts
 }
 
 func (s *Service) WithLogger(logger *slog.Logger) *Service {
@@ -33,6 +35,7 @@ func New(
 	schedulerServiceClient schedulerservicepb.SchedulerServiceClient,
 	workspaceManagerServiceClient workspacemanagerservicepb.WorkspaceManagerServiceClient,
 	workspaceManagerServiceOperationsClient longrunningpb.OperationsClient,
+	certsOpts *certs.Opts,
 ) (*Service, error) {
 	runtime, err := newRuntime(opts)
 	if err != nil {
@@ -45,6 +48,7 @@ func New(
 		schedulerServiceClient:                  schedulerServiceClient,
 		workspaceManagerServiceClient:           workspaceManagerServiceClient,
 		workspaceManagerServiceOperationsClient: workspaceManagerServiceOperationsClient,
+		certsOpts:                               certsOpts,
 	}
 	service.WorkspaceGatewayServiceServer = rpc.NewWorkspaceGatewayServiceServer(nil, schedulerServiceClient, service)
 	return service, nil

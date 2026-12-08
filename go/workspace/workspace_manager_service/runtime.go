@@ -33,6 +33,8 @@ type Opts struct {
 	Namespace               string        `long:"namespace" env:"NAMESPACE" required:"true" description:"The namespace workspace pods run in"`
 	Image                   string        `long:"image" env:"IMAGE" required:"true" description:"The workspace-server image every pod runs"`
 	DisableTLS              bool          `long:"disable-tls" env:"DISABLE_TLS" description:"Serve and dial the workspace-server in plaintext"`
+	PodCACertFile           string        `long:"pod-ca-cert-file" env:"POD_CA_CERT_FILE" description:"PEM certificate of the intermediate CA signing each workspace pod's certificate, read at each issuance; required unless disable-tls"`
+	PodCAKeyFile            string        `long:"pod-ca-key-file" env:"POD_CA_KEY_FILE" description:"PEM key (PKCS#8 or EC) of the intermediate CA signing each workspace pod's certificate, read at each issuance; required unless disable-tls"`
 	CPURequest              string        `long:"cpu-request" env:"CPU_REQUEST" default:"250m" description:"CPU each workspace requests"`
 	CPULimit                string        `long:"cpu-limit" env:"CPU_LIMIT" default:"2" description:"CPU each workspace may use"`
 	MemoryRequest           string        `long:"memory-request" env:"MEMORY_REQUEST" default:"512Mi" description:"Memory each workspace requests"`
@@ -57,13 +59,17 @@ type operationWaiter interface {
 type runtime struct {
 	podConfig           *pod.Config
 	maxMemoryLimitBytes int64
-	// pods, dialSecrets and operations are set on start, or by tests.
-	pods        *pod.Pods
-	dialSecrets secretsDialer
-	operations  operationWaiter
+	// pods, certificates (with TLS), dialSecrets and operations are set on start, or by tests.
+	pods         *pod.Pods
+	certificates *pod.Certificates
+	dialSecrets  secretsDialer
+	operations   operationWaiter
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
+	if !opts.DisableTLS && (opts.PodCACertFile == "" || opts.PodCAKeyFile == "") {
+		return nil, fmt.Errorf("pod-ca-cert-file and pod-ca-key-file are required unless disable-tls")
+	}
 	if opts.IdleTimeout <= 0 || opts.MaxRunDuration <= 0 {
 		return nil, fmt.Errorf("idle-timeout and max-run-duration must be positive")
 	}
@@ -161,6 +167,9 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 			return nil, fmt.Errorf("creating kubernetes client: %w", err)
 		}
 		s.pods = pod.NewPods(clientset, s.opts.Namespace)
+		if !s.opts.DisableTLS {
+			s.certificates = pod.NewCertificates(clientset, s.opts.Namespace, s.opts.PodCACertFile, s.opts.PodCAKeyFile)
+		}
 	}
 	if s.dialSecrets == nil {
 		s.dialSecrets = s.dialPodSecrets
@@ -173,13 +182,24 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 	return reconciler.Close, nil
 }
 
+// ensureCertificate issues a pod its certificate. Best effort: the pod waits on its Secret's
+// volume, and the reconciler retries.
+func (s *Service) ensureCertificate(ctx context.Context, workspacePod *corev1.Pod) {
+	if s.opts.DisableTLS {
+		return
+	}
+	if err := s.certificates.Ensure(ctx, workspacePod, time.Now()); err != nil {
+		s.log.WarnContext(ctx, "issuing workspace pod certificate", "pod", workspacePod.Name, "error", err)
+	}
+}
+
 // dialPodSecrets dials a running pod's workspace-server by its IP.
 func (s *Service) dialPodSecrets(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
 	clientOpts, err := s.podConfig.ClientOpts(workspacePod)
 	if err != nil {
 		return nil, nil, err
 	}
-	connection, err := grpc.NewConnection(clientOpts, nil, nil)
+	connection, err := grpc.NewConnection(clientOpts, s.certsOpts, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating workspace-server connection: %w", err)
 	}

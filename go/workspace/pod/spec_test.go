@@ -325,16 +325,74 @@ func TestSpec(t *testing.T) {
 }
 
 func TestClientOpts(t *testing.T) {
+	t.Run("plaintext", func(t *testing.T) {
+		config := testConfig()
+		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+
+		_, err = config.ClientOpts(workspacePod)
+		require.ErrorContains(t, err, "has no IP")
+
+		clientOpts, err := config.ClientOpts(running(workspacePod, time.Now()))
+		require.NoError(t, err)
+		require.Equal(t, &grpc.ClientOpts{Host: "10.0.0.7", Port: 9090, DisableTLS: true}, clientOpts)
+	})
+
+	t.Run("TLS verifies the pod's server name", func(t *testing.T) {
+		config := testConfig()
+		config.DisableTLS = false
+		workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+
+		clientOpts, err := config.ClientOpts(running(workspacePod, time.Now()))
+		require.NoError(t, err)
+		require.Equal(t, &grpc.ClientOpts{
+			Host:          "10.0.0.7",
+			Port:          9090,
+			TLSServerName: Name(testWorkspaceName) + ".workspaces.workspace.internal",
+		}, clientOpts)
+	})
+}
+
+func TestSpecTLS(t *testing.T) {
 	config := testConfig()
-	pod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
+	config.DisableTLS = false
+	workspacePod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
 	require.NoError(t, err)
 
-	_, err = config.ClientOpts(pod)
-	require.ErrorContains(t, err, "has no IP")
+	certsMode := int32(0o400)
+	expected := corev1.PodSpec{
+		Volumes: []corev1.Volume{{Name: "certs", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{
+			SecretName:  Name(testWorkspaceName) + "-tls",
+			DefaultMode: &certsMode,
+		}}}},
+		Containers: []corev1.Container{{
+			Env: []corev1.EnvVar{
+				{Name: "WORKSPACE_SERVICE_DIRECTORY", Value: "/workspace"},
+				{Name: "WORKSPACE_SERVICE_GRPC_PORT", Value: "9090"},
+				{Name: "WORKSPACE_SERVICE_GRPC_DISABLE_TLS", Value: "false"},
+				{Name: "CERTS_SERVER_CERT_FILE", Value: "/etc/certs/tls.crt"},
+				{Name: "CERTS_SERVER_KEY_FILE", Value: "/etc/certs/tls.key"},
+				{Name: "WORKSPACE_SERVICE_AUTHENTICATION", Value: "none"},
+			},
+			VolumeMounts: []corev1.VolumeMount{{Name: "certs", MountPath: "/etc/certs", ReadOnly: true}},
+		}},
+	}
+	actual := corev1.PodSpec{
+		Volumes: workspacePod.Spec.Volumes[3:],
+		Containers: []corev1.Container{{
+			Env:          workspacePod.Spec.Containers[0].Env,
+			VolumeMounts: workspacePod.Spec.Containers[0].VolumeMounts[3:],
+		}},
+	}
+	require.Equal(t, expected, actual)
 
-	clientOpts, err := config.ClientOpts(running(pod, time.Now()))
+	// No cache mounts over the certificates.
+	config.CacheMounts = []CacheMount{{Name: "certs", Path: "/etc/certs"}}
+	config.CacheMountOrganizations = []string{"organizations/o"}
+	cachedPod, err := Spec(config, testWorkspace(), testFilesystemNameToFilesystem)
 	require.NoError(t, err)
-	require.Equal(t, &grpc.ClientOpts{Host: "10.0.0.7", Port: 9090, DisableTLS: true}, clientOpts)
+	require.Equal(t, workspacePod, cachedPod)
 }
 
 func TestHasMounts(t *testing.T) {

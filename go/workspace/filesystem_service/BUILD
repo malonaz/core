@@ -29,6 +29,7 @@ go_library(
     visibility = ["//..."],
     deps = [
         "//go/aip",
+        "//go/certs",
         "//go/grpc",
         "//go/grpc/status",
         "//go/scheduler",
@@ -59,13 +60,17 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["filesystem_service_test.go"],
+    srcs = [
+        "filesystem_service_test.go",
+        "nodes_test.go",
+    ],
     data = {
         "migrations": ["//go/workspace/migrations"],
         "postgres": ["//third_party/misc/postgres"],
     },
     deps = [
         ":filesystem_service",
+        "//go/grpc",
         "//go/grpc/require",
         "//go/postgres",
         "//go/postgres/test_server",

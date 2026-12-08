@@ -13,3 +13,4 @@ dependencies:
       service: workspace-manager-service
       proto: //malonaz/workspace/workspace_manager_service/v1
       operations: true
+  - certs: {}
