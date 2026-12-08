@@ -2,8 +2,8 @@
 // @generated from file malonaz/diff/diff_service/v1/diff.proto (package malonaz.diff.diff_service.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/diff/diff_service/v1/diff.proto.
  */
 export const file_malonaz_diff_diff_service_v1_diff: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL2RpZmYucHJvdG8SHG1hbG9uYXouZGlmZi5kaWZmX3NlcnZpY2UudjEi7QEKEUNyZWF0ZURpZmZSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARI2CgdkaWZmX2lkGAIgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEisKBGRpZmYYAyABKAsyFS5tYWxvbmF6LmRpZmYudjEuRGlmZkIGukgDyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYBSABKAgiQwoOR2V0RGlmZlJlcXVlc3QSMQoEbmFtZRgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQEiiAEKFEJhdGNoR2V0RGlmZnNSZXF1ZXN0EjIKBnBhcmVudBgBIAEoCUIi+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbhI8CgVuYW1lcxgCIAMoCUIt+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SBCSAQ0IARDoBxgBIgRyAhABIj0KFUJhdGNoR2V0RGlmZnNSZXNwb25zZRIkCgVkaWZmcxgBIAMoCzIVLm1hbG9uYXouZGlmZi52MS5EaWZmIpgCChBMaXN0RGlmZnNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARIOCgZmaWx0ZXIYAiABKAkSEAoIb3JkZXJfYnkYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAk6coLzLQIIZIrzLWEKC2NyZWF0ZV90aW1lCgt1cGRhdGVfdGltZQoUbGF0ZXN0X3JldmlzaW9uX3RpbWUKFmxhdGVzdF9yZXZpc2lvbl9udW1iZXIKBXN0YXRlEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJSChFMaXN0RGlmZnNSZXNwb25zZRIkCgVkaWZmcxgBIAMoCzIVLm1hbG9uYXouZGlmZi52MS5EaWZmEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLZAQoSU2VhcmNoRGlmZnNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARIaCgVxdWVyeRgCIAEoCUILukgIcgMYgALIAQESDgoGZmlsdGVyGAMgASgJEh0KCXBhZ2Vfc2l6ZRgEIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAUgASgJEhgKEGluY2x1ZGVfc25pcHBldHMYBiABKAg6DYLzLQIIMpLzLQMKASoihQEKE1NlYXJjaERpZmZzUmVzcG9uc2USJAoFZGlmZnMYASADKAsyFS5tYWxvbmF6LmRpZmYudjEuRGlmZhIvCghzbmlwcGV0cxgCIAMoCzIdLm1hbG9uYXouYWlwLnYxLlNlYXJjaFNuaXBwZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAMgASgJIqICChFVcGRhdGVEaWZmUmVxdWVzdBIrCgRkaWZmGAEgASgLMhUubWFsb25hei5kaWZmLnYxLkRpZmZCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATqmAbpIQhpAChJkaWZmLm5hbWVfcmVxdWlyZWQSFWRpZmYubmFtZSBtdXN0IGJlIHNldBoTaGFzKHRoaXMuZGlmZi5uYW1lKeqcwQNcCgV0aXRsZQoLZGVzY3JpcHRpb24KCnJlcG9zaXRvcnkKBmJyYW5jaAoIYmFzZV9yZWYKBXN0YXRlCgxleHRlcm5hbF91cmwKBmxhYmVscwoLYW5ub3RhdGlvbnMiegoRRGVsZXRlRGlmZlJlcXVlc3QSMQoEbmFtZRgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJEg0KBWZvcmNlGAQgASgIQjdaNWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2RpZmYvZGlmZl9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_diff]);
+  fileDesc("CidtYWxvbmF6L2RpZmYvZGlmZl9zZXJ2aWNlL3YxL2RpZmYucHJvdG8SHG1hbG9uYXouZGlmZi5kaWZmX3NlcnZpY2UudjEi7QEKEUNyZWF0ZURpZmZSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARI2CgdkaWZmX2lkGAIgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEisKBGRpZmYYAyABKAsyFS5tYWxvbmF6LmRpZmYudjEuRGlmZkIGukgDyAEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBEhUKDXZhbGlkYXRlX29ubHkYBSABKAgiQwoOR2V0RGlmZlJlcXVlc3QSMQoEbmFtZRgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQEiiAEKFEJhdGNoR2V0RGlmZnNSZXF1ZXN0EjIKBnBhcmVudBgBIAEoCUIi+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbhI8CgVuYW1lcxgCIAMoCUIt+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SBCSAQ0IARDoBxgBIgRyAhABIj0KFUJhdGNoR2V0RGlmZnNSZXNwb25zZRIkCgVkaWZmcxgBIAMoCzIVLm1hbG9uYXouZGlmZi52MS5EaWZmIpgCChBMaXN0RGlmZnNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARIOCgZmaWx0ZXIYAiABKAkSEAoIb3JkZXJfYnkYAyABKAkSHQoJcGFnZV9zaXplGAQgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBSABKAk6coLzLQIIZIrzLWEKC2NyZWF0ZV90aW1lCgt1cGRhdGVfdGltZQoUbGF0ZXN0X3JldmlzaW9uX3RpbWUKFmxhdGVzdF9yZXZpc2lvbl9udW1iZXIKBXN0YXRlEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJSChFMaXN0RGlmZnNSZXNwb25zZRIkCgVkaWZmcxgBIAMoCzIVLm1hbG9uYXouZGlmZi52MS5EaWZmEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLZAQoSU2VhcmNoRGlmZnNSZXF1ZXN0EjsKBnBhcmVudBgBIAEoCUIr4EEC+kEfCh1kaWZmLm1hbG9uYXouY29tL09yZ2FuaXphdGlvbrpIA8gBARIaCgVxdWVyeRgCIAEoCUILukgIcgMYgALIAQESDgoGZmlsdGVyGAMgASgJEh0KCXBhZ2Vfc2l6ZRgEIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAUgASgJEhgKEGluY2x1ZGVfc25pcHBldHMYBiABKAg6DYLzLQIIMpLzLQMKASoihQEKE1NlYXJjaERpZmZzUmVzcG9uc2USJAoFZGlmZnMYASADKAsyFS5tYWxvbmF6LmRpZmYudjEuRGlmZhIvCghzbmlwcGV0cxgCIAMoCzIdLm1hbG9uYXouYWlwLnYxLlNlYXJjaFNuaXBwZXQSFwoPbmV4dF9wYWdlX3Rva2VuGAMgASgJIqICChFVcGRhdGVEaWZmUmVxdWVzdBIrCgRkaWZmGAEgASgLMhUubWFsb25hei5kaWZmLnYxLkRpZmZCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATqmAbpIQhpAChJkaWZmLm5hbWVfcmVxdWlyZWQSFWRpZmYubmFtZSBtdXN0IGJlIHNldBoTaGFzKHRoaXMuZGlmZi5uYW1lKeqcwQNcCgV0aXRsZQoLZGVzY3JpcHRpb24KCnJlcG9zaXRvcnkKBmJyYW5jaAoIYmFzZV9yZWYKBXN0YXRlCgxleHRlcm5hbF91cmwKBmxhYmVscwoLYW5ub3RhdGlvbnMiegoRRGVsZXRlRGlmZlJlcXVlc3QSMQoEbmFtZRgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCBIMCgRldGFnGAMgASgJEg0KBWZvcmNlGAQgASgIItMBCg9MYW5kRGlmZlJlcXVlc3QSMQoEbmFtZRgBIAEoCUIj4EEC+kEXChVkaWZmLm1hbG9uYXouY29tL0RpZma6SAPIAQESSQoMbWVyZ2VfbWV0aG9kGAIgASgOMikubWFsb25hei5kaWZmLmRpZmZfc2VydmljZS52MS5NZXJnZU1ldGhvZEIIukgFggECEAESIQoOY29tbWl0X21lc3NhZ2UYAyABKAlCCbpIBnIEGICABBIfCgpyZXF1ZXN0X2lkGAQgASgJQgu6SAhyA7ABAdgBASJLChBMYW5kRGlmZlJlc3BvbnNlEhIKCm1lcmdlZF9zaGEYASABKAkSIwoEZGlmZhgCIAEoCzIVLm1hbG9uYXouZGlmZi52MS5EaWZmIocCChBMYW5kRGlmZk1ldGFkYXRhEigKBGRpZmYYASABKAlCGvpBFwoVZGlmZi5tYWxvbmF6LmNvbS9EaWZmEhIKCnJlcG9zaXRvcnkYAiABKAkSDgoGYnJhbmNoGAMgASgJEhUKDXRhcmdldF9icmFuY2gYBCABKAkSQAoFcGhhc2UYBSABKA4yJy5tYWxvbmF6LmRpZmYuZGlmZl9zZXJ2aWNlLnYxLkxhbmRQaGFzZUIIukgFggECEAESEAoIYmFzZV9zaGEYBiABKAkSEAoIdGVzdF9zaGEYByABKAkSEAoIdGVzdF9yZWYYCCABKAkSFgoOY2hlY2tzX3N1bW1hcnkYCSABKAkqXQoLTWVyZ2VNZXRob2QSHAoYTUVSR0VfTUVUSE9EX1VOU1BFQ0lGSUVEEAASFwoTTUVSR0VfTUVUSE9EX1NRVUFTSBABEhcKE01FUkdFX01FVEhPRF9SRUJBU0UQAiqHAQoJTGFuZFBoYXNlEhoKFkxBTkRfUEhBU0VfVU5TUEVDSUZJRUQQABIVChFMQU5EX1BIQVNFX1FVRVVFRBABEhcKE0xBTkRfUEhBU0VfUkVCQVNJTkcQAhIWChJMQU5EX1BIQVNFX1RFU1RJTkcQAxIWChJMQU5EX1BIQVNFX0xBTkRJTkcQBEI3WjVnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9kaWZmL2RpZmZfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip, file_malonaz_diff_v1_diff]);
 
 /**
  * Request message for DiffService.CreateDiff.
@@ -607,4 +607,277 @@ export type DeleteDiffRequestValid = Message<"malonaz.diff.diff_service.v1.Delet
  */
 export const DeleteDiffRequestSchema: GenMessage<DeleteDiffRequest, {validType: DeleteDiffRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_diff_diff_service_v1_diff, 9);
+
+/**
+ * Request message for DiffService.LandDiff.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.LandDiffRequest
+ */
+export type LandDiffRequest = Message<"malonaz.diff.diff_service.v1.LandDiffRequest"> & {
+  /**
+   * The resource name of the diff to land.
+   * Format: organizations/{organization}/diffs/{diff}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * How to combine commits onto the target branch. Defaults to MERGE_METHOD_SQUASH.
+   *
+   * @generated from field: malonaz.diff.diff_service.v1.MergeMethod merge_method = 2;
+   */
+  mergeMethod: MergeMethod;
+
+  /**
+   * Optional commit message override for squash merges. Defaults to the diff's title and description.
+   *
+   * @generated from field: string commit_message = 3;
+   */
+  commitMessage: string;
+
+  /**
+   * A unique identifier for this request. Must be a UUID. Repeating a request
+   * with the same ID returns the operation it first created instead of creating another.
+   *
+   * @generated from field: string request_id = 4;
+   */
+  requestId: string;
+};
+
+/**
+ * Request message for DiffService.LandDiff.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.LandDiffRequest
+ */
+export type LandDiffRequestValid = Message<"malonaz.diff.diff_service.v1.LandDiffRequest"> & {
+  /**
+   * The resource name of the diff to land.
+   * Format: organizations/{organization}/diffs/{diff}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * How to combine commits onto the target branch. Defaults to MERGE_METHOD_SQUASH.
+   *
+   * @generated from field: malonaz.diff.diff_service.v1.MergeMethod merge_method = 2;
+   */
+  mergeMethod: MergeMethod;
+
+  /**
+   * Optional commit message override for squash merges. Defaults to the diff's title and description.
+   *
+   * @generated from field: string commit_message = 3;
+   */
+  commitMessage: string;
+
+  /**
+   * A unique identifier for this request. Must be a UUID. Repeating a request
+   * with the same ID returns the operation it first created instead of creating another.
+   *
+   * @generated from field: string request_id = 4;
+   */
+  requestId: string;
+};
+
+/**
+ * Describes the message malonaz.diff.diff_service.v1.LandDiffRequest.
+ * Use `create(LandDiffRequestSchema)` to create a new message.
+ */
+export const LandDiffRequestSchema: GenMessage<LandDiffRequest, {validType: LandDiffRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_diff_diff_service_v1_diff, 10);
+
+/**
+ * Response message for DiffService.LandDiff, the operation's response.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.LandDiffResponse
+ */
+export type LandDiffResponse = Message<"malonaz.diff.diff_service.v1.LandDiffResponse"> & {
+  /**
+   * Commit SHA fast-forwarded onto the target branch.
+   *
+   * @generated from field: string merged_sha = 1;
+   */
+  mergedSha: string;
+
+  /**
+   * The closed diff after landing.
+   *
+   * @generated from field: malonaz.diff.v1.Diff diff = 2;
+   */
+  diff?: Diff;
+};
+
+export type LandDiffResponseValid = LandDiffResponse;
+
+/**
+ * Describes the message malonaz.diff.diff_service.v1.LandDiffResponse.
+ * Use `create(LandDiffResponseSchema)` to create a new message.
+ */
+export const LandDiffResponseSchema: GenMessage<LandDiffResponse, {validType: LandDiffResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_diff_diff_service_v1_diff, 11);
+
+/**
+ * Progress metadata for DiffService.LandDiff, reported on the operation.
+ *
+ * @generated from message malonaz.diff.diff_service.v1.LandDiffMetadata
+ */
+export type LandDiffMetadata = Message<"malonaz.diff.diff_service.v1.LandDiffMetadata"> & {
+  /**
+   * The resource name of the diff being landed.
+   * Format: organizations/{organization}/diffs/{diff}
+   *
+   * @generated from field: string diff = 1;
+   */
+  diff: string;
+
+  /**
+   * Repository identifier, e.g. `shogun-hearth/onikisu`.
+   *
+   * @generated from field: string repository = 2;
+   */
+  repository: string;
+
+  /**
+   * Source branch of the diff.
+   *
+   * @generated from field: string branch = 3;
+   */
+  branch: string;
+
+  /**
+   * Target branch being fast-forwarded, e.g. `master`.
+   *
+   * @generated from field: string target_branch = 4;
+   */
+  targetBranch: string;
+
+  /**
+   * Current execution phase of the land operation.
+   *
+   * @generated from field: malonaz.diff.diff_service.v1.LandPhase phase = 5;
+   */
+  phase: LandPhase;
+
+  /**
+   * Target branch tip SHA being rebased onto.
+   *
+   * @generated from field: string base_sha = 6;
+   */
+  baseSha: string;
+
+  /**
+   * Candidate commit SHA being tested and fast-forwarded.
+   *
+   * @generated from field: string test_sha = 7;
+   */
+  testSha: string;
+
+  /**
+   * Temporary remote ref pushed for CI testing, e.g. `refs/heads/merge-queue/<job-id>`.
+   *
+   * @generated from field: string test_ref = 8;
+   */
+  testRef: string;
+
+  /**
+   * Human-readable summary of CI check progress.
+   *
+   * @generated from field: string checks_summary = 9;
+   */
+  checksSummary: string;
+};
+
+export type LandDiffMetadataValid = LandDiffMetadata;
+
+/**
+ * Describes the message malonaz.diff.diff_service.v1.LandDiffMetadata.
+ * Use `create(LandDiffMetadataSchema)` to create a new message.
+ */
+export const LandDiffMetadataSchema: GenMessage<LandDiffMetadata, {validType: LandDiffMetadataValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_diff_diff_service_v1_diff, 12);
+
+/**
+ * How a diff's commits are combined onto the target branch when landing.
+ *
+ * @generated from enum malonaz.diff.diff_service.v1.MergeMethod
+ */
+export enum MergeMethod {
+  /**
+   * Used to detect an unset field. Defaults to MERGE_METHOD_SQUASH.
+   *
+   * @generated from enum value: MERGE_METHOD_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Squash the diff's commits into a single commit on top of the target branch.
+   *
+   * @generated from enum value: MERGE_METHOD_SQUASH = 1;
+   */
+  SQUASH = 1,
+
+  /**
+   * Replay the diff's commits onto the target branch.
+   *
+   * @generated from enum value: MERGE_METHOD_REBASE = 2;
+   */
+  REBASE = 2,
+}
+
+/**
+ * Describes the enum malonaz.diff.diff_service.v1.MergeMethod.
+ */
+export const MergeMethodSchema: GenEnum<MergeMethod> = /*@__PURE__*/
+  enumDesc(file_malonaz_diff_diff_service_v1_diff, 0);
+
+/**
+ * Execution phase of a [DiffService.LandDiff] operation.
+ *
+ * @generated from enum malonaz.diff.diff_service.v1.LandPhase
+ */
+export enum LandPhase {
+  /**
+   * Used to detect an unset field.
+   *
+   * @generated from enum value: LAND_PHASE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Waiting in the merge queue.
+   *
+   * @generated from enum value: LAND_PHASE_QUEUED = 1;
+   */
+  QUEUED = 1,
+
+  /**
+   * Rebasing or squashing the diff onto the target branch.
+   *
+   * @generated from enum value: LAND_PHASE_REBASING = 2;
+   */
+  REBASING = 2,
+
+  /**
+   * Running required CI checks on the candidate commit.
+   *
+   * @generated from enum value: LAND_PHASE_TESTING = 3;
+   */
+  TESTING = 3,
+
+  /**
+   * Fast-forwarding the target branch and closing the diff.
+   *
+   * @generated from enum value: LAND_PHASE_LANDING = 4;
+   */
+  LANDING = 4,
+}
+
+/**
+ * Describes the enum malonaz.diff.diff_service.v1.LandPhase.
+ */
+export const LandPhaseSchema: GenEnum<LandPhase> = /*@__PURE__*/
+  enumDesc(file_malonaz_diff_diff_service_v1_diff, 1);
 

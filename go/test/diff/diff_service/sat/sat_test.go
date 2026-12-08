@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"github.com/stretchr/testify/require"
 
 	diffservicepb "github.com/malonaz/core/genproto/diff/diff_service/v1"
@@ -23,6 +24,7 @@ import (
 var (
 	ctx               = context.Background()
 	diffServiceClient diffservicepb.DiffServiceClient
+	operationsClient  longrunningpb.OperationsClient
 	satEnvironment    *sat.SAT
 	gitUpstreamRoot   string
 
@@ -37,6 +39,12 @@ const (
 	diffServicePath = "cmd/diff-service/diff-service"
 	diffServiceHost = "localhost"
 	diffServicePort = 9091
+
+	schedulerServiceName           = "scheduler-service"
+	schedulerServicePath           = "cmd/scheduler-service/scheduler-service"
+	schedulerServicePort           = 9092
+	schedulerServiceHealthPort     = 4042
+	schedulerServicePrometheusPort = 13436
 
 	postgresHost = "localhost"
 	postgresPort = 5432
@@ -54,13 +62,19 @@ var environmentVariables = map[string]string{
 	"DIFF_POSTGRES_DATABASE": "diff",
 	"DIFF_POSTGRES_USER":     "diff",
 	"DIFF_POSTGRES_PASSWORD": "diff",
+
+	"SCHEDULER_POSTGRES_HOST":     postgresHost,
+	"SCHEDULER_POSTGRES_PORT":     strconv.Itoa(postgresPort),
+	"SCHEDULER_POSTGRES_DATABASE": "scheduler",
+	"SCHEDULER_POSTGRES_USER":     "scheduler",
+	"SCHEDULER_POSTGRES_PASSWORD": "scheduler",
 }
 
-func migrationJob(mode string) sat.SUT {
+func migrationJob(mode, dir, namespace string) sat.SUT {
 	return sat.SUT{
-		Name: "diff-database-" + mode,
+		Name: namespace + "-database-" + mode,
 		Path: "cmd/postgres-migrator/postgres-migrator",
-		Args: []string{"--mode", mode, "--dir", "go/diff/migrations", "--target-namespace", "diff"},
+		Args: []string{"--mode", mode, "--dir", dir, "--target-namespace", namespace},
 	}
 }
 
@@ -107,8 +121,26 @@ func run(ctx context.Context) (func(), error) {
 				Args: []string{
 					"--diff-service-grpc.port", strconv.Itoa(diffServicePort),
 					"--diff-service-grpc.disable-tls",
+					"--diff-service-grpc.enable-reflection",
+					"--scheduler-service-grpc.host", diffServiceHost,
+					"--scheduler-service-grpc.port", strconv.Itoa(schedulerServicePort),
+					"--scheduler-service-grpc.disable-tls",
 					"--diff-service.git-cache-dir", gitCacheDir,
 					"--diff-service.git-upstream-base-url", "file://" + gitUpstreamRoot,
+					"--diff-service.land-noop-tester",
+					"--diff-service.land-poll-interval", "10ms",
+				},
+			},
+			{
+				Name: schedulerServiceName,
+				Path: schedulerServicePath,
+				Port: schedulerServicePort,
+				Args: []string{
+					"--scheduler-service-external-grpc.port", strconv.Itoa(schedulerServicePort),
+					"--scheduler-service-external-grpc.disable-tls",
+					"--health.port", strconv.Itoa(schedulerServiceHealthPort),
+					"--prometheus.port", strconv.Itoa(schedulerServicePrometheusPort),
+					"--scheduler-dispatcher.endpoint", fmt.Sprintf("http://%s:%d", diffServiceHost, diffServicePort),
 				},
 			},
 		},
@@ -119,7 +151,14 @@ func run(ctx context.Context) (func(), error) {
 			Password: "postgres",
 		},
 		Databases: []sat.Database{
-			{Initializer: migrationJob("init"), Migrator: migrationJob("migrate")},
+			{
+				Initializer: migrationJob("init", "go/diff/migrations", "diff"),
+				Migrator:    migrationJob("migrate", "go/diff/migrations", "diff"),
+			},
+			{
+				Initializer: migrationJob("init", "go/scheduler/migrations", "scheduler"),
+				Migrator:    migrationJob("migrate", "go/scheduler/migrations", "scheduler"),
+			},
 		},
 		EnvironmentVariables: environmentVariables,
 	}
@@ -138,6 +177,7 @@ func run(ctx context.Context) (func(), error) {
 	}
 	cleanupFns = append(cleanupFns, func() { connection.Close() })
 	diffServiceClient = diffservicepb.NewDiffServiceClient(connection.Get())
+	operationsClient = longrunningpb.NewOperationsClient(connection.Get())
 	return cleanup, nil
 }
 

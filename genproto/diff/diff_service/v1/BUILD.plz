@@ -11,6 +11,7 @@ go_library(
     deps = [
         "//malonaz/aip/v1",
         "//malonaz/codegen/aip/v1",
+        "//malonaz/codegen/scheduler/v1",
         "//malonaz/diff/v1",
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",
@@ -20,6 +21,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__longrunning__operations",
         "//third_party/proto:validate",
     ],
 )

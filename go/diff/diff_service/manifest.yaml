@@ -5,7 +5,11 @@ codegens:
       name: diff-service
       store: diff
       target: //gengo/diff/diff_service/rpc
+      longrunning: true
 dependencies:
   - postgres_db_client:
       name: diff
       target: //gengo/diff/store
+  - grpc_client:
+      service: scheduler-service
+      proto: //malonaz/scheduler/scheduler_service/v1

@@ -4,8 +4,10 @@ package malonaz.diff.diff_service.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
+import "google/longrunning/operations.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/scheduler/v1/scheduler.proto";
 import "malonaz/diff/diff_service/v1/check.proto";
 import "malonaz/diff/diff_service/v1/diff.proto";
 import "malonaz/diff/diff_service/v1/revision.proto";
@@ -111,6 +113,33 @@ service DiffService {
     option (google.api.http) = {delete: "/v1/{name=organizations/*/diffs/*}"};
     option (google.api.method_signature) = "name";
     option (malonaz.codegen.aip.v1.standard_method).resource = "diff.malonaz.com/Diff";
+  }
+
+  // Lands a diff through the serial merge queue: rebases or squashes onto the
+  // target branch, verifies required CI checks (or fast-paths when already up
+  // to date with passing checks), atomically fast-forwards the target branch,
+  // and closes the diff.
+  //
+  // See: https://google.aip.dev/151 (Long-running operations).
+  rpc LandDiff(LandDiffRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/diffs/*}:land"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (google.longrunning.operation_info) = {
+      response_type: "LandDiffResponse"
+      metadata_type: "LandDiffMetadata"
+    };
+    option (malonaz.codegen.scheduler.v1.method).policy = {
+      attempt_timeout: {seconds: 3600}
+      max_attempts: 3
+      max_concurrency: 1
+      retryable_codes: [
+        UNAVAILABLE,
+        ABORTED
+      ]
+    };
   }
 
   // ===== Revision Management =====

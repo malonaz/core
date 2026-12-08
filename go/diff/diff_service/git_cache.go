@@ -68,6 +68,13 @@ func (c *GitCache) SetTokenProvider(provider TokenProvider) {
 	c.tokenProvider = provider
 }
 
+// TokenProvider returns the configured token provider, or nil if unset.
+func (c *GitCache) TokenProvider() TokenProvider {
+	c.tokenMu.RLock()
+	defer c.tokenMu.RUnlock()
+	return c.tokenProvider
+}
+
 // Dir returns the root directory holding cached bare repositories.
 func (c *GitCache) Dir() string {
 	return c.dir

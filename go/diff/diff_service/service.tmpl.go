@@ -8,15 +8,17 @@ import (
 
 	"github.com/malonaz/core/gengo/diff/diff_service/rpc"
 	"github.com/malonaz/core/gengo/diff/store"
+	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 )
 
 type Service struct {
 	*runtime
 	*rpc.DiffServiceServer
-	log                *slog.Logger
-	opts               *Opts
-	withServiceAccount func(context.Context) context.Context
-	diffPostgresStore  *store.Store
+	log                    *slog.Logger
+	opts                   *Opts
+	withServiceAccount     func(context.Context) context.Context
+	diffPostgresStore      *store.Store
+	schedulerServiceClient schedulerservicepb.SchedulerServiceClient
 }
 
 func (s *Service) WithLogger(logger *slog.Logger) *Service {
@@ -27,18 +29,20 @@ func (s *Service) WithLogger(logger *slog.Logger) *Service {
 func New(
 	opts *Opts,
 	diffPostgresStore *store.Store,
+	schedulerServiceClient schedulerservicepb.SchedulerServiceClient,
 ) (*Service, error) {
 	runtime, err := newRuntime(opts)
 	if err != nil {
 		return nil, fmt.Errorf("instantiating runtime: %w", err)
 	}
 	service := &Service{
-		runtime:           runtime,
-		log:               slog.Default(),
-		opts:              opts,
-		diffPostgresStore: diffPostgresStore,
+		runtime:                runtime,
+		log:                    slog.Default(),
+		opts:                   opts,
+		diffPostgresStore:      diffPostgresStore,
+		schedulerServiceClient: schedulerServiceClient,
 	}
-	service.DiffServiceServer = rpc.NewDiffServiceServer(diffPostgresStore)
+	service.DiffServiceServer = rpc.NewDiffServiceServer(diffPostgresStore, schedulerServiceClient, service)
 	return service, nil
 }
 

@@ -4,6 +4,7 @@ go_test(
         "check_test.go",
         "diff_test.go",
         "git_test.go",
+        "land_test.go",
         "revision_test.go",
         "sat_test.go",
     ],
@@ -11,7 +12,9 @@ go_test(
         "app": [
             "//cmd/diff-service",
             "//cmd/postgres-migrator",
+            "//cmd/scheduler-service",
             "//go/diff/migrations",
+            "//go/scheduler/migrations",
         ],
         "postgres": ["//third_party/misc/postgres"],
     },
@@ -27,7 +30,9 @@ go_test(
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",
+        "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__longrunning__operations",
     ],
 )

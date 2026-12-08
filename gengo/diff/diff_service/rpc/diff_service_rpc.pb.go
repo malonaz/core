@@ -4,14 +4,17 @@ package rpc
 
 import (
 	protovalidate "buf.build/go/protovalidate"
+	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
 	errors "errors"
 	model "github.com/malonaz/core/gengo/diff/model"
-	v12 "github.com/malonaz/core/genproto/aip/v1"
-	v1 "github.com/malonaz/core/genproto/diff/diff_service/v1"
-	v11 "github.com/malonaz/core/genproto/diff/v1"
+	v13 "github.com/malonaz/core/genproto/aip/v1"
+	v11 "github.com/malonaz/core/genproto/diff/diff_service/v1"
+	v12 "github.com/malonaz/core/genproto/diff/v1"
+	v1 "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	longrunning "github.com/malonaz/core/go/scheduler/longrunning"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -28,13 +31,17 @@ type diffServiceStore interface {
 }
 
 type DiffServiceServer struct {
+	schedulerServiceClient v1.SchedulerServiceClient
+	runner                 DiffServiceRunner
 	*diffService_DiffServer
 	*diffService_RevisionServer
 	*diffService_CheckServer
 }
 
-func NewDiffServiceServer(store diffServiceStore) *DiffServiceServer {
+func NewDiffServiceServer(store diffServiceStore, schedulerServiceClient v1.SchedulerServiceClient, runner DiffServiceRunner) *DiffServiceServer {
 	return &DiffServiceServer{
+		schedulerServiceClient:     schedulerServiceClient,
+		runner:                     runner,
 		diffService_DiffServer:     newDiffService_DiffServer(store),
 		diffService_RevisionServer: newDiffService_RevisionServer(store),
 		diffService_CheckServer:    newDiffService_CheckServer(store),
@@ -47,6 +54,13 @@ func (s *DiffServiceServer) Start(ctx context.Context) error {
 
 // Close stops the DiffService's background work.
 func (s *DiffServiceServer) Close() {
+}
+
+// DiffServiceRunner does the work of DiffService's long-running operations. The
+// scheduler calls each Run method back with the request the operation was started
+// with; the result is recorded as the operation's response or error.
+type DiffServiceRunner interface {
+	RunLandDiff(ctx context.Context, request *v11.LandDiffRequest) (*v11.LandDiffResponse, error)
 }
 
 type diffService_DiffStore interface {
@@ -69,7 +83,7 @@ func newDiffService_DiffServer(store diffService_DiffStore) *diffService_DiffSer
 	}
 }
 
-func (s *diffService_DiffServer) prepareCreateDiff(ctx context.Context, request *v1.CreateDiffRequest, importing bool) (*model.Diff, error) {
+func (s *diffService_DiffServer) prepareCreateDiff(ctx context.Context, request *v11.CreateDiffRequest, importing bool) (*model.Diff, error) {
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -119,7 +133,7 @@ func (s *diffService_DiffServer) prepareCreateDiff(ctx context.Context, request 
 	return diffModel, nil
 }
 
-func (s *diffService_DiffServer) CreateDiff(ctx context.Context, request *v1.CreateDiffRequest) (*v11.Diff, error) {
+func (s *diffService_DiffServer) CreateDiff(ctx context.Context, request *v11.CreateDiffRequest) (*v12.Diff, error) {
 	diffModel, err := s.prepareCreateDiff(ctx, request, false)
 	if err != nil {
 		return nil, err
@@ -149,7 +163,7 @@ func (s *diffService_DiffServer) CreateDiff(ctx context.Context, request *v1.Cre
 	return diff, nil
 }
 
-func (s *diffService_DiffServer) GetDiff(ctx context.Context, request *v1.GetDiffRequest) (*v11.Diff, error) {
+func (s *diffService_DiffServer) GetDiff(ctx context.Context, request *v11.GetDiffRequest) (*v12.Diff, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -175,7 +189,7 @@ func (s *diffService_DiffServer) GetDiff(ctx context.Context, request *v1.GetDif
 	return diff, nil
 }
 
-func (s *diffService_DiffServer) BatchGetDiffs(ctx context.Context, request *v1.BatchGetDiffsRequest) (*v1.BatchGetDiffsResponse, error) {
+func (s *diffService_DiffServer) BatchGetDiffs(ctx context.Context, request *v11.BatchGetDiffsRequest) (*v11.BatchGetDiffsResponse, error) {
 	var organizationId string
 	if request.Parent != "" {
 		if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -209,7 +223,7 @@ func (s *diffService_DiffServer) BatchGetDiffs(ctx context.Context, request *v1.
 		return nil, status.Errorf(codes.NotFound, "expected %d diffs, found %d", len(request.Names), len(dbDiffs)).Err()
 	}
 
-	diffNameToDiff := make(map[string]*v11.Diff, len(request.Names))
+	diffNameToDiff := make(map[string]*v12.Diff, len(request.Names))
 	for _, dbDiffModel := range dbDiffs {
 		diff, err := dbDiffModel.ToPb()
 		if err != nil {
@@ -218,7 +232,7 @@ func (s *diffService_DiffServer) BatchGetDiffs(ctx context.Context, request *v1.
 		diffNameToDiff[diff.Name] = diff
 	}
 
-	diffs := make([]*v11.Diff, 0, len(dbDiffs))
+	diffs := make([]*v12.Diff, 0, len(dbDiffs))
 	for _, name := range request.Names {
 		diff, ok := diffNameToDiff[name]
 		if !ok {
@@ -227,14 +241,14 @@ func (s *diffService_DiffServer) BatchGetDiffs(ctx context.Context, request *v1.
 		diffs = append(diffs, diff)
 	}
 
-	return &v1.BatchGetDiffsResponse{
+	return &v11.BatchGetDiffsResponse{
 		Diffs: diffs,
 	}, nil
 }
 
-var listDiffsRequestParser = aip.MustNewListRequestParser[*v1.ListDiffsRequest, *v11.Diff](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+var listDiffsRequestParser = aip.MustNewListRequestParser[*v11.ListDiffsRequest, *v12.Diff](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
 
-func (s *diffService_DiffServer) ListDiffs(ctx context.Context, request *v1.ListDiffsRequest) (*v1.ListDiffsResponse, error) {
+func (s *diffService_DiffServer) ListDiffs(ctx context.Context, request *v11.ListDiffsRequest) (*v11.ListDiffsResponse, error) {
 	// Parse parent names
 	var organizationId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -260,7 +274,7 @@ func (s *diffService_DiffServer) ListDiffs(ctx context.Context, request *v1.List
 	}
 
 	// Convert back to proto.
-	diffs := make([]*v11.Diff, 0, len(dbDiffs))
+	diffs := make([]*v12.Diff, 0, len(dbDiffs))
 	for _, dbDiff := range dbDiffs {
 		diff, err := dbDiff.ToPb()
 		if err != nil {
@@ -270,15 +284,15 @@ func (s *diffService_DiffServer) ListDiffs(ctx context.Context, request *v1.List
 	}
 
 	// Create and return response.
-	return &v1.ListDiffsResponse{
+	return &v11.ListDiffsResponse{
 		Diffs:         diffs,
 		NextPageToken: nextPageToken,
 	}, nil
 }
 
-var searchDiffsRequestParser = aip.MustNewSearchRequestParser[*v1.SearchDiffsRequest, *v11.Diff](aip.WithFQN())
+var searchDiffsRequestParser = aip.MustNewSearchRequestParser[*v11.SearchDiffsRequest, *v12.Diff](aip.WithFQN())
 
-func (s *diffService_DiffServer) SearchDiffs(ctx context.Context, request *v1.SearchDiffsRequest) (*v1.SearchDiffsResponse, error) {
+func (s *diffService_DiffServer) SearchDiffs(ctx context.Context, request *v11.SearchDiffsRequest) (*v11.SearchDiffsResponse, error) {
 	// Parse parent names
 	var organizationId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}", &organizationId); err != nil {
@@ -306,26 +320,26 @@ func (s *diffService_DiffServer) SearchDiffs(ctx context.Context, request *v1.Se
 		}
 	}
 
-	var snippets []*v12.SearchSnippet
+	var snippets []*v13.SearchSnippet
 	if request.IncludeSnippets {
-		snippets = make([]*v12.SearchSnippet, len(dbDiffs))
+		snippets = make([]*v13.SearchSnippet, len(dbDiffs))
 		for i := range snippets {
-			snippet := &v12.SearchSnippet{}
+			snippet := &v13.SearchSnippet{}
 			if dbSnippets != nil {
 				if match, ok := dbSnippets[i]["id"]; ok {
-					snippet.Matches = append(snippet.Matches, &v12.SearchSnippetMatch{Path: "id", Match: match})
+					snippet.Matches = append(snippet.Matches, &v13.SearchSnippetMatch{Path: "id", Match: match})
 				}
 				if match, ok := dbSnippets[i]["title"]; ok {
-					snippet.Matches = append(snippet.Matches, &v12.SearchSnippetMatch{Path: "title", Match: match})
+					snippet.Matches = append(snippet.Matches, &v13.SearchSnippetMatch{Path: "title", Match: match})
 				}
 				if match, ok := dbSnippets[i]["branch"]; ok {
-					snippet.Matches = append(snippet.Matches, &v12.SearchSnippetMatch{Path: "branch", Match: match})
+					snippet.Matches = append(snippet.Matches, &v13.SearchSnippetMatch{Path: "branch", Match: match})
 				}
 				if match, ok := dbSnippets[i]["repository"]; ok {
-					snippet.Matches = append(snippet.Matches, &v12.SearchSnippetMatch{Path: "repository", Match: match})
+					snippet.Matches = append(snippet.Matches, &v13.SearchSnippetMatch{Path: "repository", Match: match})
 				}
 				if match, ok := dbSnippets[i]["description"]; ok {
-					snippet.Matches = append(snippet.Matches, &v12.SearchSnippetMatch{Path: "description", Match: match})
+					snippet.Matches = append(snippet.Matches, &v13.SearchSnippetMatch{Path: "description", Match: match})
 				}
 			}
 			snippets[i] = snippet
@@ -333,7 +347,7 @@ func (s *diffService_DiffServer) SearchDiffs(ctx context.Context, request *v1.Se
 	}
 
 	// Convert back to proto.
-	diffs := make([]*v11.Diff, 0, len(dbDiffs))
+	diffs := make([]*v12.Diff, 0, len(dbDiffs))
 	for _, dbDiff := range dbDiffs {
 		diff, err := dbDiff.ToPb()
 		if err != nil {
@@ -343,16 +357,16 @@ func (s *diffService_DiffServer) SearchDiffs(ctx context.Context, request *v1.Se
 	}
 
 	// Create and return response.
-	return &v1.SearchDiffsResponse{
+	return &v11.SearchDiffsResponse{
 		Diffs:         diffs,
 		Snippets:      snippets,
 		NextPageToken: nextPageToken,
 	}, nil
 }
 
-var updateDiffRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateDiffRequest, *v11.Diff]()
+var updateDiffRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateDiffRequest, *v12.Diff]()
 
-func (s *diffService_DiffServer) UpdateDiff(ctx context.Context, request *v1.UpdateDiffRequest) (*v11.Diff, error) {
+func (s *diffService_DiffServer) UpdateDiff(ctx context.Context, request *v11.UpdateDiffRequest) (*v12.Diff, error) {
 	for {
 		response, err := s.updateDiff(ctx, request)
 		if err != nil {
@@ -379,7 +393,7 @@ func (s *diffService_DiffServer) UpdateDiff(ctx context.Context, request *v1.Upd
 	}
 }
 
-func (s *diffService_DiffServer) updateDiff(ctx context.Context, request *v1.UpdateDiffRequest) (*v11.Diff, error) {
+func (s *diffService_DiffServer) updateDiff(ctx context.Context, request *v11.UpdateDiffRequest) (*v12.Diff, error) {
 	if len(request.GetUpdateMask().GetPaths()) == 0 {
 		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
 	}
@@ -394,7 +408,7 @@ func (s *diffService_DiffServer) updateDiff(ctx context.Context, request *v1.Upd
 	}
 
 	// STEP 2: retrieve existing resource.
-	getDiffRequest := &v1.GetDiffRequest{Name: request.Diff.Name}
+	getDiffRequest := &v11.GetDiffRequest{Name: request.Diff.Name}
 	existingDiff, err := s.GetDiff(ctx, getDiffRequest)
 	if err != nil {
 		return nil, err
@@ -446,7 +460,7 @@ func (s *diffService_DiffServer) updateDiff(ctx context.Context, request *v1.Upd
 	return diff, nil
 }
 
-func (s *diffService_DiffServer) DeleteDiff(ctx context.Context, request *v1.DeleteDiffRequest) (*emptypb.Empty, error) {
+func (s *diffService_DiffServer) DeleteDiff(ctx context.Context, request *v11.DeleteDiffRequest) (*emptypb.Empty, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -497,7 +511,7 @@ func newDiffService_RevisionServer(store diffService_RevisionStore) *diffService
 	}
 }
 
-func (s *diffService_RevisionServer) GetRevision(ctx context.Context, request *v1.GetRevisionRequest) (*v11.Revision, error) {
+func (s *diffService_RevisionServer) GetRevision(ctx context.Context, request *v11.GetRevisionRequest) (*v12.Revision, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -523,7 +537,7 @@ func (s *diffService_RevisionServer) GetRevision(ctx context.Context, request *v
 	return revision, nil
 }
 
-func (s *diffService_RevisionServer) BatchGetRevisions(ctx context.Context, request *v1.BatchGetRevisionsRequest) (*v1.BatchGetRevisionsResponse, error) {
+func (s *diffService_RevisionServer) BatchGetRevisions(ctx context.Context, request *v11.BatchGetRevisionsRequest) (*v11.BatchGetRevisionsResponse, error) {
 	var organizationId, diffId string
 	if request.Parent != "" {
 		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}", &organizationId, &diffId); err != nil {
@@ -559,7 +573,7 @@ func (s *diffService_RevisionServer) BatchGetRevisions(ctx context.Context, requ
 		return nil, status.Errorf(codes.NotFound, "expected %d revisions, found %d", len(request.Names), len(dbRevisions)).Err()
 	}
 
-	revisionNameToRevision := make(map[string]*v11.Revision, len(request.Names))
+	revisionNameToRevision := make(map[string]*v12.Revision, len(request.Names))
 	for _, dbRevisionModel := range dbRevisions {
 		revision, err := dbRevisionModel.ToPb()
 		if err != nil {
@@ -568,7 +582,7 @@ func (s *diffService_RevisionServer) BatchGetRevisions(ctx context.Context, requ
 		revisionNameToRevision[revision.Name] = revision
 	}
 
-	revisions := make([]*v11.Revision, 0, len(dbRevisions))
+	revisions := make([]*v12.Revision, 0, len(dbRevisions))
 	for _, name := range request.Names {
 		revision, ok := revisionNameToRevision[name]
 		if !ok {
@@ -577,14 +591,14 @@ func (s *diffService_RevisionServer) BatchGetRevisions(ctx context.Context, requ
 		revisions = append(revisions, revision)
 	}
 
-	return &v1.BatchGetRevisionsResponse{
+	return &v11.BatchGetRevisionsResponse{
 		Revisions: revisions,
 	}, nil
 }
 
-var listRevisionsRequestParser = aip.MustNewListRequestParser[*v1.ListRevisionsRequest, *v11.Revision](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+var listRevisionsRequestParser = aip.MustNewListRequestParser[*v11.ListRevisionsRequest, *v12.Revision](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
 
-func (s *diffService_RevisionServer) ListRevisions(ctx context.Context, request *v1.ListRevisionsRequest) (*v1.ListRevisionsResponse, error) {
+func (s *diffService_RevisionServer) ListRevisions(ctx context.Context, request *v11.ListRevisionsRequest) (*v11.ListRevisionsResponse, error) {
 	// Parse parent names
 	var organizationId, diffId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}", &organizationId, &diffId); err != nil {
@@ -610,7 +624,7 @@ func (s *diffService_RevisionServer) ListRevisions(ctx context.Context, request 
 	}
 
 	// Convert back to proto.
-	revisions := make([]*v11.Revision, 0, len(dbRevisions))
+	revisions := make([]*v12.Revision, 0, len(dbRevisions))
 	for _, dbRevision := range dbRevisions {
 		revision, err := dbRevision.ToPb()
 		if err != nil {
@@ -620,7 +634,7 @@ func (s *diffService_RevisionServer) ListRevisions(ctx context.Context, request 
 	}
 
 	// Create and return response.
-	return &v1.ListRevisionsResponse{
+	return &v11.ListRevisionsResponse{
 		Revisions:     revisions,
 		NextPageToken: nextPageToken,
 	}, nil
@@ -645,7 +659,7 @@ func newDiffService_CheckServer(store diffService_CheckStore) *diffService_Check
 	}
 }
 
-func (s *diffService_CheckServer) prepareCreateCheck(ctx context.Context, request *v1.CreateCheckRequest, importing bool) (*model.Check, error) {
+func (s *diffService_CheckServer) prepareCreateCheck(ctx context.Context, request *v11.CreateCheckRequest, importing bool) (*model.Check, error) {
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -695,7 +709,7 @@ func (s *diffService_CheckServer) prepareCreateCheck(ctx context.Context, reques
 	return checkModel, nil
 }
 
-func (s *diffService_CheckServer) CreateCheck(ctx context.Context, request *v1.CreateCheckRequest) (*v11.Check, error) {
+func (s *diffService_CheckServer) CreateCheck(ctx context.Context, request *v11.CreateCheckRequest) (*v12.Check, error) {
 	checkModel, err := s.prepareCreateCheck(ctx, request, false)
 	if err != nil {
 		return nil, err
@@ -725,7 +739,7 @@ func (s *diffService_CheckServer) CreateCheck(ctx context.Context, request *v1.C
 	return check, nil
 }
 
-func (s *diffService_CheckServer) GetCheck(ctx context.Context, request *v1.GetCheckRequest) (*v11.Check, error) {
+func (s *diffService_CheckServer) GetCheck(ctx context.Context, request *v11.GetCheckRequest) (*v12.Check, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -751,7 +765,7 @@ func (s *diffService_CheckServer) GetCheck(ctx context.Context, request *v1.GetC
 	return check, nil
 }
 
-func (s *diffService_CheckServer) BatchGetChecks(ctx context.Context, request *v1.BatchGetChecksRequest) (*v1.BatchGetChecksResponse, error) {
+func (s *diffService_CheckServer) BatchGetChecks(ctx context.Context, request *v11.BatchGetChecksRequest) (*v11.BatchGetChecksResponse, error) {
 	var organizationId, diffId, revisionId string
 	if request.Parent != "" {
 		if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}/revisions/{revision}", &organizationId, &diffId, &revisionId); err != nil {
@@ -789,7 +803,7 @@ func (s *diffService_CheckServer) BatchGetChecks(ctx context.Context, request *v
 		return nil, status.Errorf(codes.NotFound, "expected %d checks, found %d", len(request.Names), len(dbChecks)).Err()
 	}
 
-	checkNameToCheck := make(map[string]*v11.Check, len(request.Names))
+	checkNameToCheck := make(map[string]*v12.Check, len(request.Names))
 	for _, dbCheckModel := range dbChecks {
 		check, err := dbCheckModel.ToPb()
 		if err != nil {
@@ -798,7 +812,7 @@ func (s *diffService_CheckServer) BatchGetChecks(ctx context.Context, request *v
 		checkNameToCheck[check.Name] = check
 	}
 
-	checks := make([]*v11.Check, 0, len(dbChecks))
+	checks := make([]*v12.Check, 0, len(dbChecks))
 	for _, name := range request.Names {
 		check, ok := checkNameToCheck[name]
 		if !ok {
@@ -807,14 +821,14 @@ func (s *diffService_CheckServer) BatchGetChecks(ctx context.Context, request *v
 		checks = append(checks, check)
 	}
 
-	return &v1.BatchGetChecksResponse{
+	return &v11.BatchGetChecksResponse{
 		Checks: checks,
 	}, nil
 }
 
-var listChecksRequestParser = aip.MustNewListRequestParser[*v1.ListChecksRequest, *v11.Check](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+var listChecksRequestParser = aip.MustNewListRequestParser[*v11.ListChecksRequest, *v12.Check](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
 
-func (s *diffService_CheckServer) ListChecks(ctx context.Context, request *v1.ListChecksRequest) (*v1.ListChecksResponse, error) {
+func (s *diffService_CheckServer) ListChecks(ctx context.Context, request *v11.ListChecksRequest) (*v11.ListChecksResponse, error) {
 	// Parse parent names
 	var organizationId, diffId, revisionId string
 	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}/revisions/{revision}", &organizationId, &diffId, &revisionId); err != nil {
@@ -840,7 +854,7 @@ func (s *diffService_CheckServer) ListChecks(ctx context.Context, request *v1.Li
 	}
 
 	// Convert back to proto.
-	checks := make([]*v11.Check, 0, len(dbChecks))
+	checks := make([]*v12.Check, 0, len(dbChecks))
 	for _, dbCheck := range dbChecks {
 		check, err := dbCheck.ToPb()
 		if err != nil {
@@ -850,15 +864,15 @@ func (s *diffService_CheckServer) ListChecks(ctx context.Context, request *v1.Li
 	}
 
 	// Create and return response.
-	return &v1.ListChecksResponse{
+	return &v11.ListChecksResponse{
 		Checks:        checks,
 		NextPageToken: nextPageToken,
 	}, nil
 }
 
-var updateCheckRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateCheckRequest, *v11.Check]()
+var updateCheckRequestParser = aip.MustNewUpdateRequestParser[*v11.UpdateCheckRequest, *v12.Check]()
 
-func (s *diffService_CheckServer) UpdateCheck(ctx context.Context, request *v1.UpdateCheckRequest) (*v11.Check, error) {
+func (s *diffService_CheckServer) UpdateCheck(ctx context.Context, request *v11.UpdateCheckRequest) (*v12.Check, error) {
 	for {
 		response, err := s.updateCheck(ctx, request)
 		if err != nil {
@@ -885,7 +899,7 @@ func (s *diffService_CheckServer) UpdateCheck(ctx context.Context, request *v1.U
 	}
 }
 
-func (s *diffService_CheckServer) updateCheck(ctx context.Context, request *v1.UpdateCheckRequest) (*v11.Check, error) {
+func (s *diffService_CheckServer) updateCheck(ctx context.Context, request *v11.UpdateCheckRequest) (*v12.Check, error) {
 	if len(request.GetUpdateMask().GetPaths()) == 0 {
 		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
 	}
@@ -900,7 +914,7 @@ func (s *diffService_CheckServer) updateCheck(ctx context.Context, request *v1.U
 	}
 
 	// STEP 2: retrieve existing resource.
-	getCheckRequest := &v1.GetCheckRequest{Name: request.Check.Name}
+	getCheckRequest := &v11.GetCheckRequest{Name: request.Check.Name}
 	existingCheck, err := s.GetCheck(ctx, getCheckRequest)
 	if err != nil {
 		return nil, err
@@ -952,7 +966,7 @@ func (s *diffService_CheckServer) updateCheck(ctx context.Context, request *v1.U
 	return check, nil
 }
 
-func (s *diffService_CheckServer) DeleteCheck(ctx context.Context, request *v1.DeleteCheckRequest) (*emptypb.Empty, error) {
+func (s *diffService_CheckServer) DeleteCheck(ctx context.Context, request *v11.DeleteCheckRequest) (*emptypb.Empty, error) {
 	if resourcename.ContainsWildcard(request.Name) {
 		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
 	}
@@ -979,4 +993,21 @@ func (s *diffService_CheckServer) DeleteCheck(ctx context.Context, request *v1.D
 	}
 
 	return &emptypb.Empty{}, nil
+}
+
+// LandDiff starts the operation, or runs it when called by the scheduler (AIP-151).
+func (s *DiffServiceServer) LandDiff(ctx context.Context, request *v11.LandDiffRequest) (*longrunningpb.Operation, error) {
+	if !longrunning.IsRun(ctx) {
+		startRequest := &longrunning.StartRequest{
+			Resource:  request.GetName(),
+			Request:   request,
+			RequestID: request.GetRequestId(),
+		}
+		return longrunning.Start(ctx, s.schedulerServiceClient, startRequest)
+	}
+	response, err := s.runner.RunLandDiff(ctx, request)
+	if err != nil {
+		return longrunning.Failed(ctx, err)
+	}
+	return longrunning.Done(ctx, response)
 }

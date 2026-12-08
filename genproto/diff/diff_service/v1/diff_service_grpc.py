@@ -11,8 +11,10 @@ if typing.TYPE_CHECKING:
 
 import google.api.annotations_pb2
 import google.api.client_pb2
+import google.longrunning.operations_pb2
 import google.protobuf.empty_pb2
 import malonaz.codegen.aip.v1.aip_pb2
+import malonaz.codegen.scheduler.v1.scheduler_pb2
 import malonaz.diff.diff_service.v1.check_pb2
 import malonaz.diff.diff_service.v1.diff_pb2
 import malonaz.diff.diff_service.v1.revision_pb2
@@ -50,6 +52,10 @@ class DiffServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def DeleteDiff(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.diff_pb2.DeleteDiffRequest, google.protobuf.empty_pb2.Empty]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def LandDiff(self, stream: 'grpclib.server.Stream[malonaz.diff.diff_service.v1.diff_pb2.LandDiffRequest, google.longrunning.operations_pb2.Operation]') -> None:
         pass
 
     @abc.abstractmethod
@@ -147,6 +153,12 @@ class DiffServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.diff.diff_service.v1.diff_pb2.DeleteDiffRequest,
                 google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.diff.diff_service.v1.DiffService/LandDiff': grpclib.const.Handler(
+                self.LandDiff,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.diff.diff_service.v1.diff_pb2.LandDiffRequest,
+                google.longrunning.operations_pb2.Operation,
             ),
             '/malonaz.diff.diff_service.v1.DiffService/PushRevision': grpclib.const.Handler(
                 self.PushRevision,
@@ -273,6 +285,12 @@ class DiffServiceStub:
             '/malonaz.diff.diff_service.v1.DiffService/DeleteDiff',
             malonaz.diff.diff_service.v1.diff_pb2.DeleteDiffRequest,
             google.protobuf.empty_pb2.Empty,
+        )
+        self.LandDiff = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.diff.diff_service.v1.DiffService/LandDiff',
+            malonaz.diff.diff_service.v1.diff_pb2.LandDiffRequest,
+            google.longrunning.operations_pb2.Operation,
         )
         self.PushRevision = grpclib.client.UnaryUnaryMethod(
             channel,

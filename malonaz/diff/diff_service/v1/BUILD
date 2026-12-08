@@ -26,8 +26,10 @@ grpc_library(
         "//malonaz/aip/v1",
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/nats/v1",
+        "//malonaz/codegen/scheduler/v1",
         "//malonaz/diff/v1",
         "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__longrunning__operations",
         "//third_party/proto:validate",
     ],
 )

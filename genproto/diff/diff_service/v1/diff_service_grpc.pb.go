@@ -7,6 +7,7 @@
 package v1
 
 import (
+	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
 	v1 "github.com/malonaz/core/genproto/diff/v1"
 	grpc "google.golang.org/grpc"
@@ -28,6 +29,7 @@ const (
 	DiffService_SearchDiffs_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/SearchDiffs"
 	DiffService_UpdateDiff_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/UpdateDiff"
 	DiffService_DeleteDiff_FullMethodName         = "/malonaz.diff.diff_service.v1.DiffService/DeleteDiff"
+	DiffService_LandDiff_FullMethodName           = "/malonaz.diff.diff_service.v1.DiffService/LandDiff"
 	DiffService_PushRevision_FullMethodName       = "/malonaz.diff.diff_service.v1.DiffService/PushRevision"
 	DiffService_GetRevision_FullMethodName        = "/malonaz.diff.diff_service.v1.DiffService/GetRevision"
 	DiffService_BatchGetRevisions_FullMethodName  = "/malonaz.diff.diff_service.v1.DiffService/BatchGetRevisions"
@@ -96,6 +98,13 @@ type DiffServiceClient interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(ctx context.Context, in *DeleteDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Lands a diff through the serial merge queue: rebases or squashes onto the
+	// target branch, verifies required CI checks (or fast-paths when already up
+	// to date with passing checks), atomically fast-forwards the target branch,
+	// and closes the diff.
+	//
+	// See: https://google.aip.dev/151 (Long-running operations).
+	LandDiff(ctx context.Context, in *LandDiffRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// Pushes the next numbered revision (1, 2, 3...) of a diff, computing file stats
 	// from the cached git repository for `revision.base_sha`..`revision.head_sha`.
 	//
@@ -225,6 +234,16 @@ func (c *diffServiceClient) DeleteDiff(ctx context.Context, in *DeleteDiffReques
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, DiffService_DeleteDiff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *diffServiceClient) LandDiff(ctx context.Context, in *LandDiffRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(longrunningpb.Operation)
+	err := c.cc.Invoke(ctx, DiffService_LandDiff_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -414,6 +433,13 @@ type DiffServiceServer interface {
 	//
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteDiff(context.Context, *DeleteDiffRequest) (*emptypb.Empty, error)
+	// Lands a diff through the serial merge queue: rebases or squashes onto the
+	// target branch, verifies required CI checks (or fast-paths when already up
+	// to date with passing checks), atomically fast-forwards the target branch,
+	// and closes the diff.
+	//
+	// See: https://google.aip.dev/151 (Long-running operations).
+	LandDiff(context.Context, *LandDiffRequest) (*longrunningpb.Operation, error)
 	// Pushes the next numbered revision (1, 2, 3...) of a diff, computing file stats
 	// from the cached git repository for `revision.base_sha`..`revision.head_sha`.
 	//
@@ -498,6 +524,9 @@ func (UnimplementedDiffServiceServer) UpdateDiff(context.Context, *UpdateDiffReq
 }
 func (UnimplementedDiffServiceServer) DeleteDiff(context.Context, *DeleteDiffRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDiff not implemented")
+}
+func (UnimplementedDiffServiceServer) LandDiff(context.Context, *LandDiffRequest) (*longrunningpb.Operation, error) {
+	return nil, status.Error(codes.Unimplemented, "method LandDiff not implemented")
 }
 func (UnimplementedDiffServiceServer) PushRevision(context.Context, *PushRevisionRequest) (*v1.Revision, error) {
 	return nil, status.Error(codes.Unimplemented, "method PushRevision not implemented")
@@ -680,6 +709,24 @@ func _DiffService_DeleteDiff_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(DiffServiceServer).DeleteDiff(ctx, req.(*DeleteDiffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DiffService_LandDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LandDiffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DiffServiceServer).LandDiff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DiffService_LandDiff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DiffServiceServer).LandDiff(ctx, req.(*LandDiffRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -952,6 +999,10 @@ var DiffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteDiff",
 			Handler:    _DiffService_DeleteDiff_Handler,
+		},
+		{
+			MethodName: "LandDiff",
+			Handler:    _DiffService_LandDiff_Handler,
 		},
 		{
 			MethodName: "PushRevision",

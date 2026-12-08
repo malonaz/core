@@ -232,3 +232,97 @@ message DeleteDiffRequest {
   // Otherwise the request fails while any exist.
   bool force = 4;
 }
+
+// How a diff's commits are combined onto the target branch when landing.
+enum MergeMethod {
+  // Used to detect an unset field. Defaults to MERGE_METHOD_SQUASH.
+  MERGE_METHOD_UNSPECIFIED = 0;
+
+  // Squash the diff's commits into a single commit on top of the target branch.
+  MERGE_METHOD_SQUASH = 1;
+
+  // Replay the diff's commits onto the target branch.
+  MERGE_METHOD_REBASE = 2;
+}
+
+// Execution phase of a [DiffService.LandDiff] operation.
+enum LandPhase {
+  // Used to detect an unset field.
+  LAND_PHASE_UNSPECIFIED = 0;
+
+  // Waiting in the merge queue.
+  LAND_PHASE_QUEUED = 1;
+
+  // Rebasing or squashing the diff onto the target branch.
+  LAND_PHASE_REBASING = 2;
+
+  // Running required CI checks on the candidate commit.
+  LAND_PHASE_TESTING = 3;
+
+  // Fast-forwarding the target branch and closing the diff.
+  LAND_PHASE_LANDING = 4;
+}
+
+// Request message for DiffService.LandDiff.
+message LandDiffRequest {
+  // The resource name of the diff to land.
+  // Format: organizations/{organization}/diffs/{diff}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // How to combine commits onto the target branch. Defaults to MERGE_METHOD_SQUASH.
+  MergeMethod merge_method = 2 [(buf.validate.field).enum.defined_only = true];
+
+  // Optional commit message override for squash merges. Defaults to the diff's title and description.
+  string commit_message = 3 [(buf.validate.field).string.max_len = 65536];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the operation it first created instead of creating another.
+  string request_id = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
+// Response message for DiffService.LandDiff, the operation's response.
+message LandDiffResponse {
+  // Commit SHA fast-forwarded onto the target branch.
+  string merged_sha = 1;
+
+  // The closed diff after landing.
+  malonaz.diff.v1.Diff diff = 2;
+}
+
+// Progress metadata for DiffService.LandDiff, reported on the operation.
+message LandDiffMetadata {
+  // The resource name of the diff being landed.
+  // Format: organizations/{organization}/diffs/{diff}
+  string diff = 1 [(google.api.resource_reference).type = "diff.malonaz.com/Diff"];
+
+  // Repository identifier, e.g. `shogun-hearth/onikisu`.
+  string repository = 2;
+
+  // Source branch of the diff.
+  string branch = 3;
+
+  // Target branch being fast-forwarded, e.g. `master`.
+  string target_branch = 4;
+
+  // Current execution phase of the land operation.
+  LandPhase phase = 5 [(buf.validate.field).enum.defined_only = true];
+
+  // Target branch tip SHA being rebased onto.
+  string base_sha = 6;
+
+  // Candidate commit SHA being tested and fast-forwarded.
+  string test_sha = 7;
+
+  // Temporary remote ref pushed for CI testing, e.g. `refs/heads/merge-queue/<job-id>`.
+  string test_ref = 8;
+
+  // Human-readable summary of CI check progress.
+  string checks_summary = 9;
+}

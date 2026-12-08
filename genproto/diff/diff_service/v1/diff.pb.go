@@ -28,6 +28,110 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// How a diff's commits are combined onto the target branch when landing.
+type MergeMethod int32
+
+const (
+	// Used to detect an unset field. Defaults to MERGE_METHOD_SQUASH.
+	MergeMethod_MERGE_METHOD_UNSPECIFIED MergeMethod = 0
+	// Squash the diff's commits into a single commit on top of the target branch.
+	MergeMethod_MERGE_METHOD_SQUASH MergeMethod = 1
+	// Replay the diff's commits onto the target branch.
+	MergeMethod_MERGE_METHOD_REBASE MergeMethod = 2
+)
+
+// Enum value maps for MergeMethod.
+var (
+	MergeMethod_name = map[int32]string{
+		0: "MERGE_METHOD_UNSPECIFIED",
+		1: "MERGE_METHOD_SQUASH",
+		2: "MERGE_METHOD_REBASE",
+	}
+	MergeMethod_value = map[string]int32{
+		"MERGE_METHOD_UNSPECIFIED": 0,
+		"MERGE_METHOD_SQUASH":      1,
+		"MERGE_METHOD_REBASE":      2,
+	}
+)
+
+func (x MergeMethod) Enum() *MergeMethod {
+	p := new(MergeMethod)
+	*p = x
+	return p
+}
+
+func (x MergeMethod) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MergeMethod) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_diff_diff_service_v1_diff_proto_enumTypes[0].Descriptor()
+}
+
+func (MergeMethod) Type() protoreflect.EnumType {
+	return &file_malonaz_diff_diff_service_v1_diff_proto_enumTypes[0]
+}
+
+func (x MergeMethod) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Execution phase of a [DiffService.LandDiff] operation.
+type LandPhase int32
+
+const (
+	// Used to detect an unset field.
+	LandPhase_LAND_PHASE_UNSPECIFIED LandPhase = 0
+	// Waiting in the merge queue.
+	LandPhase_LAND_PHASE_QUEUED LandPhase = 1
+	// Rebasing or squashing the diff onto the target branch.
+	LandPhase_LAND_PHASE_REBASING LandPhase = 2
+	// Running required CI checks on the candidate commit.
+	LandPhase_LAND_PHASE_TESTING LandPhase = 3
+	// Fast-forwarding the target branch and closing the diff.
+	LandPhase_LAND_PHASE_LANDING LandPhase = 4
+)
+
+// Enum value maps for LandPhase.
+var (
+	LandPhase_name = map[int32]string{
+		0: "LAND_PHASE_UNSPECIFIED",
+		1: "LAND_PHASE_QUEUED",
+		2: "LAND_PHASE_REBASING",
+		3: "LAND_PHASE_TESTING",
+		4: "LAND_PHASE_LANDING",
+	}
+	LandPhase_value = map[string]int32{
+		"LAND_PHASE_UNSPECIFIED": 0,
+		"LAND_PHASE_QUEUED":      1,
+		"LAND_PHASE_REBASING":    2,
+		"LAND_PHASE_TESTING":     3,
+		"LAND_PHASE_LANDING":     4,
+	}
+)
+
+func (x LandPhase) Enum() *LandPhase {
+	p := new(LandPhase)
+	*p = x
+	return p
+}
+
+func (x LandPhase) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LandPhase) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_diff_diff_service_v1_diff_proto_enumTypes[1].Descriptor()
+}
+
+func (LandPhase) Type() protoreflect.EnumType {
+	return &file_malonaz_diff_diff_service_v1_diff_proto_enumTypes[1]
+}
+
+func (x LandPhase) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // Request message for DiffService.CreateDiff.
 type CreateDiffRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -1017,6 +1121,395 @@ func (b0 DeleteDiffRequest_builder) Build() *DeleteDiffRequest {
 	return m0
 }
 
+// Request message for DiffService.LandDiff.
+type LandDiffRequest struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The resource name of the diff to land.
+	// Format: organizations/{organization}/diffs/{diff}
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// How to combine commits onto the target branch. Defaults to MERGE_METHOD_SQUASH.
+	MergeMethod MergeMethod `protobuf:"varint,2,opt,name=merge_method,json=mergeMethod,proto3,enum=malonaz.diff.diff_service.v1.MergeMethod" json:"merge_method,omitempty"`
+	// Optional commit message override for squash merges. Defaults to the diff's title and description.
+	CommitMessage string `protobuf:"bytes,3,opt,name=commit_message,json=commitMessage,proto3" json:"commit_message,omitempty"`
+	// A unique identifier for this request. Must be a UUID. Repeating a request
+	// with the same ID returns the operation it first created instead of creating another.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LandDiffRequest) Reset() {
+	*x = LandDiffRequest{}
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LandDiffRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LandDiffRequest) ProtoMessage() {}
+
+func (x *LandDiffRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *LandDiffRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *LandDiffRequest) GetMergeMethod() MergeMethod {
+	if x != nil {
+		return x.MergeMethod
+	}
+	return MergeMethod_MERGE_METHOD_UNSPECIFIED
+}
+
+func (x *LandDiffRequest) GetCommitMessage() string {
+	if x != nil {
+		return x.CommitMessage
+	}
+	return ""
+}
+
+func (x *LandDiffRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *LandDiffRequest) SetName(v string) {
+	x.Name = v
+}
+
+func (x *LandDiffRequest) SetMergeMethod(v MergeMethod) {
+	x.MergeMethod = v
+}
+
+func (x *LandDiffRequest) SetCommitMessage(v string) {
+	x.CommitMessage = v
+}
+
+func (x *LandDiffRequest) SetRequestId(v string) {
+	x.RequestId = v
+}
+
+type LandDiffRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the diff to land.
+	// Format: organizations/{organization}/diffs/{diff}
+	Name string
+	// How to combine commits onto the target branch. Defaults to MERGE_METHOD_SQUASH.
+	MergeMethod MergeMethod
+	// Optional commit message override for squash merges. Defaults to the diff's title and description.
+	CommitMessage string
+	// A unique identifier for this request. Must be a UUID. Repeating a request
+	// with the same ID returns the operation it first created instead of creating another.
+	RequestId string
+}
+
+func (b0 LandDiffRequest_builder) Build() *LandDiffRequest {
+	m0 := &LandDiffRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Name = b.Name
+	x.MergeMethod = b.MergeMethod
+	x.CommitMessage = b.CommitMessage
+	x.RequestId = b.RequestId
+	return m0
+}
+
+// Response message for DiffService.LandDiff, the operation's response.
+type LandDiffResponse struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// Commit SHA fast-forwarded onto the target branch.
+	MergedSha string `protobuf:"bytes,1,opt,name=merged_sha,json=mergedSha,proto3" json:"merged_sha,omitempty"`
+	// The closed diff after landing.
+	Diff          *v1.Diff `protobuf:"bytes,2,opt,name=diff,proto3" json:"diff,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LandDiffResponse) Reset() {
+	*x = LandDiffResponse{}
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LandDiffResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LandDiffResponse) ProtoMessage() {}
+
+func (x *LandDiffResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *LandDiffResponse) GetMergedSha() string {
+	if x != nil {
+		return x.MergedSha
+	}
+	return ""
+}
+
+func (x *LandDiffResponse) GetDiff() *v1.Diff {
+	if x != nil {
+		return x.Diff
+	}
+	return nil
+}
+
+func (x *LandDiffResponse) SetMergedSha(v string) {
+	x.MergedSha = v
+}
+
+func (x *LandDiffResponse) SetDiff(v *v1.Diff) {
+	x.Diff = v
+}
+
+func (x *LandDiffResponse) HasDiff() bool {
+	if x == nil {
+		return false
+	}
+	return x.Diff != nil
+}
+
+func (x *LandDiffResponse) ClearDiff() {
+	x.Diff = nil
+}
+
+type LandDiffResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Commit SHA fast-forwarded onto the target branch.
+	MergedSha string
+	// The closed diff after landing.
+	Diff *v1.Diff
+}
+
+func (b0 LandDiffResponse_builder) Build() *LandDiffResponse {
+	m0 := &LandDiffResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.MergedSha = b.MergedSha
+	x.Diff = b.Diff
+	return m0
+}
+
+// Progress metadata for DiffService.LandDiff, reported on the operation.
+type LandDiffMetadata struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The resource name of the diff being landed.
+	// Format: organizations/{organization}/diffs/{diff}
+	Diff string `protobuf:"bytes,1,opt,name=diff,proto3" json:"diff,omitempty"`
+	// Repository identifier, e.g. `shogun-hearth/onikisu`.
+	Repository string `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
+	// Source branch of the diff.
+	Branch string `protobuf:"bytes,3,opt,name=branch,proto3" json:"branch,omitempty"`
+	// Target branch being fast-forwarded, e.g. `master`.
+	TargetBranch string `protobuf:"bytes,4,opt,name=target_branch,json=targetBranch,proto3" json:"target_branch,omitempty"`
+	// Current execution phase of the land operation.
+	Phase LandPhase `protobuf:"varint,5,opt,name=phase,proto3,enum=malonaz.diff.diff_service.v1.LandPhase" json:"phase,omitempty"`
+	// Target branch tip SHA being rebased onto.
+	BaseSha string `protobuf:"bytes,6,opt,name=base_sha,json=baseSha,proto3" json:"base_sha,omitempty"`
+	// Candidate commit SHA being tested and fast-forwarded.
+	TestSha string `protobuf:"bytes,7,opt,name=test_sha,json=testSha,proto3" json:"test_sha,omitempty"`
+	// Temporary remote ref pushed for CI testing, e.g. `refs/heads/merge-queue/<job-id>`.
+	TestRef string `protobuf:"bytes,8,opt,name=test_ref,json=testRef,proto3" json:"test_ref,omitempty"`
+	// Human-readable summary of CI check progress.
+	ChecksSummary string `protobuf:"bytes,9,opt,name=checks_summary,json=checksSummary,proto3" json:"checks_summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LandDiffMetadata) Reset() {
+	*x = LandDiffMetadata{}
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LandDiffMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LandDiffMetadata) ProtoMessage() {}
+
+func (x *LandDiffMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_diff_diff_service_v1_diff_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *LandDiffMetadata) GetDiff() string {
+	if x != nil {
+		return x.Diff
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetTargetBranch() string {
+	if x != nil {
+		return x.TargetBranch
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetPhase() LandPhase {
+	if x != nil {
+		return x.Phase
+	}
+	return LandPhase_LAND_PHASE_UNSPECIFIED
+}
+
+func (x *LandDiffMetadata) GetBaseSha() string {
+	if x != nil {
+		return x.BaseSha
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetTestSha() string {
+	if x != nil {
+		return x.TestSha
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetTestRef() string {
+	if x != nil {
+		return x.TestRef
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) GetChecksSummary() string {
+	if x != nil {
+		return x.ChecksSummary
+	}
+	return ""
+}
+
+func (x *LandDiffMetadata) SetDiff(v string) {
+	x.Diff = v
+}
+
+func (x *LandDiffMetadata) SetRepository(v string) {
+	x.Repository = v
+}
+
+func (x *LandDiffMetadata) SetBranch(v string) {
+	x.Branch = v
+}
+
+func (x *LandDiffMetadata) SetTargetBranch(v string) {
+	x.TargetBranch = v
+}
+
+func (x *LandDiffMetadata) SetPhase(v LandPhase) {
+	x.Phase = v
+}
+
+func (x *LandDiffMetadata) SetBaseSha(v string) {
+	x.BaseSha = v
+}
+
+func (x *LandDiffMetadata) SetTestSha(v string) {
+	x.TestSha = v
+}
+
+func (x *LandDiffMetadata) SetTestRef(v string) {
+	x.TestRef = v
+}
+
+func (x *LandDiffMetadata) SetChecksSummary(v string) {
+	x.ChecksSummary = v
+}
+
+type LandDiffMetadata_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the diff being landed.
+	// Format: organizations/{organization}/diffs/{diff}
+	Diff string
+	// Repository identifier, e.g. `shogun-hearth/onikisu`.
+	Repository string
+	// Source branch of the diff.
+	Branch string
+	// Target branch being fast-forwarded, e.g. `master`.
+	TargetBranch string
+	// Current execution phase of the land operation.
+	Phase LandPhase
+	// Target branch tip SHA being rebased onto.
+	BaseSha string
+	// Candidate commit SHA being tested and fast-forwarded.
+	TestSha string
+	// Temporary remote ref pushed for CI testing, e.g. `refs/heads/merge-queue/<job-id>`.
+	TestRef string
+	// Human-readable summary of CI check progress.
+	ChecksSummary string
+}
+
+func (b0 LandDiffMetadata_builder) Build() *LandDiffMetadata {
+	m0 := &LandDiffMetadata{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Diff = b.Diff
+	x.Repository = b.Repository
+	x.Branch = b.Branch
+	x.TargetBranch = b.TargetBranch
+	x.Phase = b.Phase
+	x.BaseSha = b.BaseSha
+	x.TestSha = b.TestSha
+	x.TestRef = b.TestRef
+	x.ChecksSummary = b.ChecksSummary
+	return m0
+}
+
 var File_malonaz_diff_diff_service_v1_diff_proto protoreflect.FileDescriptor
 
 const file_malonaz_diff_diff_service_v1_diff_proto_rawDesc = "" +
@@ -1093,37 +1586,80 @@ const file_malonaz_diff_diff_service_v1_diff_proto_rawDesc = "" +
 	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\rallow_missing\x18\x02 \x01(\bR\fallowMissing\x12\x12\n" +
 	"\x04etag\x18\x03 \x01(\tR\x04etag\x12\x14\n" +
-	"\x05force\x18\x04 \x01(\bR\x05forceB7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
+	"\x05force\x18\x04 \x01(\bR\x05force\"\x80\x02\n" +
+	"\x0fLandDiffRequest\x127\n" +
+	"\x04name\x18\x01 \x01(\tB#\xe0A\x02\xfaA\x17\n" +
+	"\x15diff.malonaz.com/Diff\xbaH\x03\xc8\x01\x01R\x04name\x12V\n" +
+	"\fmerge_method\x18\x02 \x01(\x0e2).malonaz.diff.diff_service.v1.MergeMethodB\b\xbaH\x05\x82\x01\x02\x10\x01R\vmergeMethod\x120\n" +
+	"\x0ecommit_message\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\rcommitMessage\x12*\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"\\\n" +
+	"\x10LandDiffResponse\x12\x1d\n" +
+	"\n" +
+	"merged_sha\x18\x01 \x01(\tR\tmergedSha\x12)\n" +
+	"\x04diff\x18\x02 \x01(\v2\x15.malonaz.diff.v1.DiffR\x04diff\"\xe0\x02\n" +
+	"\x10LandDiffMetadata\x12.\n" +
+	"\x04diff\x18\x01 \x01(\tB\x1a\xfaA\x17\n" +
+	"\x15diff.malonaz.com/DiffR\x04diff\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x02 \x01(\tR\n" +
+	"repository\x12\x16\n" +
+	"\x06branch\x18\x03 \x01(\tR\x06branch\x12#\n" +
+	"\rtarget_branch\x18\x04 \x01(\tR\ftargetBranch\x12G\n" +
+	"\x05phase\x18\x05 \x01(\x0e2'.malonaz.diff.diff_service.v1.LandPhaseB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05phase\x12\x19\n" +
+	"\bbase_sha\x18\x06 \x01(\tR\abaseSha\x12\x19\n" +
+	"\btest_sha\x18\a \x01(\tR\atestSha\x12\x19\n" +
+	"\btest_ref\x18\b \x01(\tR\atestRef\x12%\n" +
+	"\x0echecks_summary\x18\t \x01(\tR\rchecksSummary*]\n" +
+	"\vMergeMethod\x12\x1c\n" +
+	"\x18MERGE_METHOD_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13MERGE_METHOD_SQUASH\x10\x01\x12\x17\n" +
+	"\x13MERGE_METHOD_REBASE\x10\x02*\x87\x01\n" +
+	"\tLandPhase\x12\x1a\n" +
+	"\x16LAND_PHASE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11LAND_PHASE_QUEUED\x10\x01\x12\x17\n" +
+	"\x13LAND_PHASE_REBASING\x10\x02\x12\x16\n" +
+	"\x12LAND_PHASE_TESTING\x10\x03\x12\x16\n" +
+	"\x12LAND_PHASE_LANDING\x10\x04B7Z5github.com/malonaz/core/genproto/diff/diff_service/v1b\x06proto3"
 
-var file_malonaz_diff_diff_service_v1_diff_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_malonaz_diff_diff_service_v1_diff_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_malonaz_diff_diff_service_v1_diff_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_malonaz_diff_diff_service_v1_diff_proto_goTypes = []any{
-	(*CreateDiffRequest)(nil),     // 0: malonaz.diff.diff_service.v1.CreateDiffRequest
-	(*GetDiffRequest)(nil),        // 1: malonaz.diff.diff_service.v1.GetDiffRequest
-	(*BatchGetDiffsRequest)(nil),  // 2: malonaz.diff.diff_service.v1.BatchGetDiffsRequest
-	(*BatchGetDiffsResponse)(nil), // 3: malonaz.diff.diff_service.v1.BatchGetDiffsResponse
-	(*ListDiffsRequest)(nil),      // 4: malonaz.diff.diff_service.v1.ListDiffsRequest
-	(*ListDiffsResponse)(nil),     // 5: malonaz.diff.diff_service.v1.ListDiffsResponse
-	(*SearchDiffsRequest)(nil),    // 6: malonaz.diff.diff_service.v1.SearchDiffsRequest
-	(*SearchDiffsResponse)(nil),   // 7: malonaz.diff.diff_service.v1.SearchDiffsResponse
-	(*UpdateDiffRequest)(nil),     // 8: malonaz.diff.diff_service.v1.UpdateDiffRequest
-	(*DeleteDiffRequest)(nil),     // 9: malonaz.diff.diff_service.v1.DeleteDiffRequest
-	(*v1.Diff)(nil),               // 10: malonaz.diff.v1.Diff
-	(*v11.SearchSnippet)(nil),     // 11: malonaz.aip.v1.SearchSnippet
-	(*fieldmaskpb.FieldMask)(nil), // 12: google.protobuf.FieldMask
+	(MergeMethod)(0),              // 0: malonaz.diff.diff_service.v1.MergeMethod
+	(LandPhase)(0),                // 1: malonaz.diff.diff_service.v1.LandPhase
+	(*CreateDiffRequest)(nil),     // 2: malonaz.diff.diff_service.v1.CreateDiffRequest
+	(*GetDiffRequest)(nil),        // 3: malonaz.diff.diff_service.v1.GetDiffRequest
+	(*BatchGetDiffsRequest)(nil),  // 4: malonaz.diff.diff_service.v1.BatchGetDiffsRequest
+	(*BatchGetDiffsResponse)(nil), // 5: malonaz.diff.diff_service.v1.BatchGetDiffsResponse
+	(*ListDiffsRequest)(nil),      // 6: malonaz.diff.diff_service.v1.ListDiffsRequest
+	(*ListDiffsResponse)(nil),     // 7: malonaz.diff.diff_service.v1.ListDiffsResponse
+	(*SearchDiffsRequest)(nil),    // 8: malonaz.diff.diff_service.v1.SearchDiffsRequest
+	(*SearchDiffsResponse)(nil),   // 9: malonaz.diff.diff_service.v1.SearchDiffsResponse
+	(*UpdateDiffRequest)(nil),     // 10: malonaz.diff.diff_service.v1.UpdateDiffRequest
+	(*DeleteDiffRequest)(nil),     // 11: malonaz.diff.diff_service.v1.DeleteDiffRequest
+	(*LandDiffRequest)(nil),       // 12: malonaz.diff.diff_service.v1.LandDiffRequest
+	(*LandDiffResponse)(nil),      // 13: malonaz.diff.diff_service.v1.LandDiffResponse
+	(*LandDiffMetadata)(nil),      // 14: malonaz.diff.diff_service.v1.LandDiffMetadata
+	(*v1.Diff)(nil),               // 15: malonaz.diff.v1.Diff
+	(*v11.SearchSnippet)(nil),     // 16: malonaz.aip.v1.SearchSnippet
+	(*fieldmaskpb.FieldMask)(nil), // 17: google.protobuf.FieldMask
 }
 var file_malonaz_diff_diff_service_v1_diff_proto_depIdxs = []int32{
-	10, // 0: malonaz.diff.diff_service.v1.CreateDiffRequest.diff:type_name -> malonaz.diff.v1.Diff
-	10, // 1: malonaz.diff.diff_service.v1.BatchGetDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
-	10, // 2: malonaz.diff.diff_service.v1.ListDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
-	10, // 3: malonaz.diff.diff_service.v1.SearchDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
-	11, // 4: malonaz.diff.diff_service.v1.SearchDiffsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	10, // 5: malonaz.diff.diff_service.v1.UpdateDiffRequest.diff:type_name -> malonaz.diff.v1.Diff
-	12, // 6: malonaz.diff.diff_service.v1.UpdateDiffRequest.update_mask:type_name -> google.protobuf.FieldMask
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	15, // 0: malonaz.diff.diff_service.v1.CreateDiffRequest.diff:type_name -> malonaz.diff.v1.Diff
+	15, // 1: malonaz.diff.diff_service.v1.BatchGetDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
+	15, // 2: malonaz.diff.diff_service.v1.ListDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
+	15, // 3: malonaz.diff.diff_service.v1.SearchDiffsResponse.diffs:type_name -> malonaz.diff.v1.Diff
+	16, // 4: malonaz.diff.diff_service.v1.SearchDiffsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	15, // 5: malonaz.diff.diff_service.v1.UpdateDiffRequest.diff:type_name -> malonaz.diff.v1.Diff
+	17, // 6: malonaz.diff.diff_service.v1.UpdateDiffRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 7: malonaz.diff.diff_service.v1.LandDiffRequest.merge_method:type_name -> malonaz.diff.diff_service.v1.MergeMethod
+	15, // 8: malonaz.diff.diff_service.v1.LandDiffResponse.diff:type_name -> malonaz.diff.v1.Diff
+	1,  // 9: malonaz.diff.diff_service.v1.LandDiffMetadata.phase:type_name -> malonaz.diff.diff_service.v1.LandPhase
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_diff_diff_service_v1_diff_proto_init() }
@@ -1136,13 +1672,14 @@ func file_malonaz_diff_diff_service_v1_diff_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_diff_diff_service_v1_diff_proto_rawDesc), len(file_malonaz_diff_diff_service_v1_diff_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   10,
+			NumEnums:      2,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_malonaz_diff_diff_service_v1_diff_proto_goTypes,
 		DependencyIndexes: file_malonaz_diff_diff_service_v1_diff_proto_depIdxs,
+		EnumInfos:         file_malonaz_diff_diff_service_v1_diff_proto_enumTypes,
 		MessageInfos:      file_malonaz_diff_diff_service_v1_diff_proto_msgTypes,
 	}.Build()
 	File_malonaz_diff_diff_service_v1_diff_proto = out.File
