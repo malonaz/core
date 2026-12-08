@@ -99,6 +99,74 @@ func TestGitCacheFetchDiffAndReadFile(t *testing.T) {
 	require.ErrorIs(t, err, ErrGitObjectNotFound)
 }
 
+func TestGitCacheDiffExcludesLinguistGenerated(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	upstreamRoot := t.TempDir()
+	upstreamRepo := filepath.Join(upstreamRoot, "acme", "generated.git")
+	require.NoError(t, os.MkdirAll(filepath.Dir(upstreamRepo), 0o755))
+	mustGit(t, "", "init", "--bare", upstreamRepo)
+
+	workDir := t.TempDir()
+	mustGit(t, workDir, "init")
+	mustGit(t, workDir, "config", "user.email", "test@example.com")
+	mustGit(t, workDir, "config", "user.name", "Test")
+	mustGit(t, workDir, "checkout", "-b", "master")
+
+	gitattributes := strings.Join([]string{
+		"genproto/** linguist-generated",
+		"gengo/** linguist-generated=true",
+		"*.pb.go linguist-generated",
+		"keep.pb.go linguist-generated=false",
+	}, "\n") + "\n"
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, ".gitattributes"), []byte(gitattributes), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(workDir, "genproto"), 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(workDir, "gengo"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "genproto", "a.go"), []byte("v1\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "gengo", "b.go"), []byte("v1\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "skip.pb.go"), []byte("v1\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "keep.pb.go"), []byte("v1\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "real.go"), []byte("v1\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "initial")
+	baseSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "genproto", "a.go"), []byte("v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "gengo", "b.go"), []byte("v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "skip.pb.go"), []byte("v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "keep.pb.go"), []byte("v2\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "real.go"), []byte("v2\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "update all")
+	headSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	mustGit(t, workDir, "remote", "add", "origin", upstreamRepo)
+	mustGit(t, workDir, "push", "origin", "master")
+
+	cache, err := NewGitCache(t.TempDir(), "file://"+upstreamRoot, nil)
+	require.NoError(t, err)
+
+	// Default diff omits linguist-generated and linguist-generated=true, while honoring =false overrides.
+	patch, err := cache.Diff(ctx, "acme/generated", baseSHA, headSHA, nil)
+	require.NoError(t, err)
+	parsed, err := parseUnifiedDiff(patch)
+	require.NoError(t, err)
+	gotPaths := make([]string, 0, len(parsed.files))
+	for _, f := range parsed.files {
+		gotPaths = append(gotPaths, f.GetPath())
+	}
+	require.Equal(t, []string{"keep.pb.go", "real.go"}, gotPaths)
+
+	// Explicitly requested generated paths are still returned.
+	explicitPatch, err := cache.Diff(ctx, "acme/generated", baseSHA, headSHA, []string{"genproto/a.go"})
+	require.NoError(t, err)
+	explicitParsed, err := parseUnifiedDiff(explicitPatch)
+	require.NoError(t, err)
+	require.Len(t, explicitParsed.files, 1)
+	require.Equal(t, "genproto/a.go", explicitParsed.files[0].GetPath())
+}
+
 func mustGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
