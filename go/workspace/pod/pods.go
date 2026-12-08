@@ -145,14 +145,54 @@ func (p *Pods) WaitDeleted(ctx context.Context, name string) error {
 	}
 }
 
-// isReady reports whether a pod serves; a pod that ended never will.
+// IsEnded reports whether a pod reached a terminal phase and will not serve again.
+func IsEnded(pod *corev1.Pod) bool {
+	return pod != nil && (pod.Status.Phase == corev1.PodFailed || pod.Status.Phase == corev1.PodSucceeded)
+}
+
+// IsOOMKilled reports whether any container in the pod was terminated by the OOM killer.
+func IsOOMKilled(pod *corev1.Pod) bool {
+	if pod == nil {
+		return false
+	}
+	for _, status := range pod.Status.ContainerStatuses {
+		if status.State.Terminated != nil && status.State.Terminated.Reason == "OOMKilled" {
+			return true
+		}
+		if status.LastTerminationState.Terminated != nil && status.LastTerminationState.Terminated.Reason == "OOMKilled" {
+			return true
+		}
+	}
+	return false
+}
+
+// IsCrashLooping reports whether any container in the pod is in CrashLoopBackOff.
+func IsCrashLooping(pod *corev1.Pod) bool {
+	if pod == nil {
+		return false
+	}
+	for _, status := range pod.Status.ContainerStatuses {
+		if status.State.Waiting != nil && status.State.Waiting.Reason == "CrashLoopBackOff" {
+			return true
+		}
+	}
+	return false
+}
+
+// isReady reports whether a pod serves; a pod that ended or is crash-looping will not.
 func isReady(pod *corev1.Pod) (bool, error) {
 	switch pod.Status.Phase {
 	case corev1.PodFailed, corev1.PodSucceeded:
+		if IsOOMKilled(pod) {
+			return false, fmt.Errorf("pod %s ended: OOMKilled", pod.Name)
+		}
 		return false, fmt.Errorf("pod %s ended: %s %s", pod.Name, pod.Status.Reason, pod.Status.Message)
 	case corev1.PodRunning:
 	default:
 		return false, nil
+	}
+	if IsCrashLooping(pod) {
+		return false, fmt.Errorf("pod %s is in CrashLoopBackOff", pod.Name)
 	}
 	if pod.Status.PodIP == "" {
 		return false, nil

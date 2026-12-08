@@ -3,6 +3,7 @@ package workspace_gateway_service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path"
 	"time"
 
@@ -33,6 +34,17 @@ var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 // progressInterval is how often a running Exec reports its progress, which is how it notices its
 // operation was cancelled.
 var progressInterval = 5 * time.Second
+
+// waitRunningTimeout bounds waiting for a pod to become ready so a stuck pod fails fast instead of
+// hanging for Exec's full 65m attempt timeout.
+var waitRunningTimeout = 2 * time.Minute
+
+// oomCheckTimeout and oomCheckInterval bound polling the pod status after an Unavailable error,
+// giving kubelet a moment to record OOMKilled after the container's TCP connection drops.
+var (
+	oomCheckTimeout  = 3 * time.Second
+	oomCheckInterval = 250 * time.Millisecond
+)
 
 // cancelCommandTimeout bounds killing the command of a job cancelled under a call that already ended.
 const cancelCommandTimeout = 10 * time.Second
@@ -82,6 +94,17 @@ func (s *Service) RunExec(ctx context.Context, request *workspacegatewayservicep
 			cancelCtx, cancelTimeout := context.WithTimeout(context.WithoutCancel(ctx), cancelCommandTimeout)
 			defer cancelTimeout()
 			s.cancelStoppedCommand(cancelCtx, client, jobName, request.GetName(), attempt)
+			return nil, status.FromError(err, "running command").Err()
+		}
+		if status.HasCode(err, codes.Unavailable) {
+			if oomPod := s.checkOOMKilled(ctx, workspacePod); oomPod != nil {
+				s.triggerRestartAfterOOM(ctx, request.GetName())
+				return &workspacegatewayservicepb.ExecResponse{
+					ExitCode: 137,
+					Output:   formatOOMMessage(oomPod),
+					Rerun:    attempt > 1 && !attached,
+				}, nil
+			}
 		}
 		return nil, status.FromError(err, "running command").Err()
 	}
@@ -195,7 +218,7 @@ func (s *Service) runningPod(ctx context.Context, name string) (*corev1.Pod, err
 	if workspace.GetState() == pb.Workspace_STATE_RUNNING {
 		existing, err := s.pods.Get(ctx, podName)
 		switch {
-		case err == nil && existing.DeletionTimestamp == nil:
+		case err == nil && existing.DeletionTimestamp == nil && !pod.IsEnded(existing):
 			return s.waitRunning(ctx, podName)
 		case err != nil && !apierrors.IsNotFound(err):
 			return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
@@ -205,6 +228,60 @@ func (s *Service) runningPod(ctx context.Context, name string) (*corev1.Pod, err
 		return nil, err
 	}
 	return s.waitRunning(ctx, podName)
+}
+
+// checkOOMKilled polls the pod briefly after an Unavailable command error so kubelet has time to
+// surface OOMKilled on the container status. Returns the OOM-killed pod, or nil otherwise.
+func (s *Service) checkOOMKilled(ctx context.Context, workspacePod *corev1.Pod) *corev1.Pod {
+	checkCtx, cancel := context.WithTimeout(ctx, oomCheckTimeout)
+	defer cancel()
+	for {
+		current, err := s.pods.Get(checkCtx, workspacePod.Name)
+		if err != nil {
+			return nil
+		}
+		// Another pod was already recreated under the same name.
+		if workspacePod.UID != "" && current.UID != workspacePod.UID {
+			return nil
+		}
+		if pod.IsOOMKilled(current) {
+			return current
+		}
+		// Terminal for another reason: no need to keep polling.
+		if pod.IsEnded(current) {
+			return nil
+		}
+		select {
+		case <-checkCtx.Done():
+			return nil
+		case <-time.After(oomCheckInterval):
+		}
+	}
+}
+
+// triggerRestartAfterOOM kicks off StartWorkspace (best-effort, non-blocking) so workspace-manager
+// records the OOM memory bump, deletes the failed pod, and starts a fresh one with a new start_time.
+func (s *Service) triggerRestartAfterOOM(ctx context.Context, name string) {
+	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: name}
+	workspace, err := s.workspaceManagerServiceClient.GetWorkspace(ctx, getWorkspaceRequest)
+	if err != nil {
+		s.log.WarnContext(ctx, "getting workspace after OOM", "workspace", name, "error", err)
+		return
+	}
+	startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{
+		Name:      workspace.GetName(),
+		RequestId: uuid.NewV5(workspaceNamespace, workspace.GetName()+"/"+workspace.GetEtag()).String(),
+	}
+	if _, err := s.workspaceManagerServiceClient.StartWorkspace(ctx, startWorkspaceRequest); err != nil {
+		s.log.WarnContext(ctx, "restarting workspace after OOM", "workspace", name, "error", err)
+	}
+}
+
+func formatOOMMessage(oomPod *corev1.Pod) string {
+	if limit := pod.MemoryLimit(oomPod); limit != "" {
+		return fmt.Sprintf("workspace pod was OOM-killed (memory limit %s); the next command will run on a fresh pod with higher memory if below the cluster cap. Reduce concurrency or memory usage if this recurs.", limit)
+	}
+	return "workspace pod was OOM-killed; the next command will run on a fresh pod with higher memory if below the cluster cap. Reduce concurrency or memory usage if this recurs."
 }
 
 // startWorkspace starts a workspace and waits for the operation, with no secrets: the proxy sets them.
@@ -229,9 +306,11 @@ func (s *Service) startWorkspace(ctx context.Context, workspace *pb.Workspace) e
 	return nil
 }
 
-// waitRunning waits for a pod to serve within the call's deadline.
+// waitRunning waits for a pod to serve within waitRunningTimeout (bounded by the call's deadline).
 func (s *Service) waitRunning(ctx context.Context, podName string) (*corev1.Pod, error) {
-	workspacePod, err := s.pods.WaitRunning(ctx, podName)
+	waitCtx, cancel := context.WithTimeout(ctx, waitRunningTimeout)
+	defer cancel()
+	workspacePod, err := s.pods.WaitRunning(waitCtx, podName)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, status.FromError(ctx.Err(), "waiting for workspace pod").Err()

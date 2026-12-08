@@ -31,7 +31,7 @@ func (s *Service) SetWorkspaceSecrets(ctx context.Context, request *workspaceman
 		}
 		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
 	}
-	if isTerminating(workspacePod) {
+	if isTerminating(workspacePod) || pod.IsEnded(workspacePod) {
 		return &workspacemanagerservicepb.SetWorkspaceSecretsResponse{}, nil
 	}
 

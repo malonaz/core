@@ -37,6 +37,7 @@ type Opts struct {
 	CPULimit                string        `long:"cpu-limit" env:"CPU_LIMIT" default:"2" description:"CPU each workspace may use"`
 	MemoryRequest           string        `long:"memory-request" env:"MEMORY_REQUEST" default:"512Mi" description:"Memory each workspace requests"`
 	MemoryLimit             string        `long:"memory-limit" env:"MEMORY_LIMIT" default:"2Gi" description:"Memory each workspace may use"`
+	MaxMemoryLimit          string        `long:"max-memory-limit" env:"MAX_MEMORY_LIMIT" description:"Upper bound a workspace's memory limit may be raised to after an OOM kill; defaults to memory-limit"`
 	Env                     []string      `long:"env" env:"ENV" env-delim:"," description:"KEY=VALUE env vars for every workspace-server: its TLS and authentication flags"`
 	CacheMounts             []string      `long:"cache-mounts" env:"CACHE_MOUNTS" env-delim:"," description:"NAME=PATH node-local cache seeds mounted as per-pod overlays in allowed organizations' pods"`
 	CacheMountOrganizations []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts; required when cache-mounts is set"`
@@ -54,7 +55,8 @@ type operationWaiter interface {
 }
 
 type runtime struct {
-	podConfig *pod.Config
+	podConfig           *pod.Config
+	maxMemoryLimitBytes int64
 	// pods, dialSecrets and operations are set on start, or by tests.
 	pods        *pod.Pods
 	dialSecrets secretsDialer
@@ -124,6 +126,17 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if len(cacheMounts) > 0 && len(cacheMountOrganizations) == 0 {
 		return nil, fmt.Errorf("cache-mount-organizations is required when cache-mounts is set")
 	}
+	maxMemoryLimit := resources.Limits[corev1.ResourceMemory]
+	if opts.MaxMemoryLimit != "" {
+		parsed, err := resource.ParseQuantity(opts.MaxMemoryLimit)
+		if err != nil {
+			return nil, fmt.Errorf("parsing max-memory-limit %q: %w", opts.MaxMemoryLimit, err)
+		}
+		if parsed.Cmp(maxMemoryLimit) < 0 {
+			return nil, fmt.Errorf("max-memory-limit %q must be at least memory-limit %q", opts.MaxMemoryLimit, opts.MemoryLimit)
+		}
+		maxMemoryLimit = parsed
+	}
 	podConfig := &pod.Config{
 		Namespace:               opts.Namespace,
 		Image:                   opts.Image,
@@ -133,7 +146,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		CacheMounts:             cacheMounts,
 		CacheMountOrganizations: cacheMountOrganizations,
 	}
-	return &runtime{podConfig: podConfig}, nil
+	return &runtime{podConfig: podConfig, maxMemoryLimitBytes: maxMemoryLimit.Value()}, nil
 }
 
 // start connects to the cluster and runs the reconciler.

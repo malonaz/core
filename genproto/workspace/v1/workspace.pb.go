@@ -163,9 +163,13 @@ type Workspace struct {
 	LastActiveTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_active_time,json=lastActiveTime,proto3" json:"last_active_time,omitempty"`
 	// When the workspace's current pod started: a new value means a new pod,
 	// which holds no secrets until they are set again. Unset while stopped.
-	StartTime     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	StartTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// Memory limit in bytes applied to the workspace's pod when it exceeds the
+	// cluster's default (0 uses the default). Raised automatically by
+	// workspace-manager when a pod is OOM-killed, up to the cluster's cap.
+	MemoryLimitBytes int64 `protobuf:"varint,11,opt,name=memory_limit_bytes,json=memoryLimitBytes,proto3" json:"memory_limit_bytes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Workspace) Reset() {
@@ -263,6 +267,13 @@ func (x *Workspace) GetStartTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Workspace) GetMemoryLimitBytes() int64 {
+	if x != nil {
+		return x.MemoryLimitBytes
+	}
+	return 0
+}
+
 func (x *Workspace) SetName(v string) {
 	x.Name = v
 }
@@ -301,6 +312,10 @@ func (x *Workspace) SetLastActiveTime(v *timestamppb.Timestamp) {
 
 func (x *Workspace) SetStartTime(v *timestamppb.Timestamp) {
 	x.StartTime = v
+}
+
+func (x *Workspace) SetMemoryLimitBytes(v int64) {
+	x.MemoryLimitBytes = v
 }
 
 func (x *Workspace) HasCreateTime() bool {
@@ -374,6 +389,10 @@ type Workspace_builder struct {
 	// When the workspace's current pod started: a new value means a new pod,
 	// which holds no secrets until they are set again. Unset while stopped.
 	StartTime *timestamppb.Timestamp
+	// Memory limit in bytes applied to the workspace's pod when it exceeds the
+	// cluster's default (0 uses the default). Raised automatically by
+	// workspace-manager when a pod is OOM-killed, up to the cluster's cap.
+	MemoryLimitBytes int64
 }
 
 func (b0 Workspace_builder) Build() *Workspace {
@@ -390,6 +409,7 @@ func (b0 Workspace_builder) Build() *Workspace {
 	x.Node = b.Node
 	x.LastActiveTime = b.LastActiveTime
 	x.StartTime = b.StartTime
+	x.MemoryLimitBytes = b.MemoryLimitBytes
 	return m0
 }
 
@@ -491,7 +511,7 @@ var File_malonaz_workspace_v1_workspace_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_workspace_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/workspace/v1/workspace.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x9b\t\n" +
+	"$malonaz/workspace/v1/workspace.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xce\t\n" +
 	"\tWorkspace\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -506,7 +526,8 @@ const file_malonaz_workspace_v1_workspace_proto_rawDesc = "" +
 	"\x10last_active_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\x0elastActiveTime\x12D\n" +
 	"\n" +
 	"start_time\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\tstartTime\x1a9\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\tstartTime\x121\n" +
+	"\x12memory_limit_bytes\x18\v \x01(\x03B\x03\xe0A\x03R\x10memoryLimitBytes\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"l\n" +

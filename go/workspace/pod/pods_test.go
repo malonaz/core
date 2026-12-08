@@ -200,3 +200,39 @@ func TestList(t *testing.T) {
 	require.Len(t, listed, 1)
 	require.Equal(t, pod.Name, listed[0].Name)
 }
+
+func TestPodStatusHelpers(t *testing.T) {
+	require.False(t, IsEnded(nil))
+	require.False(t, IsOOMKilled(nil))
+	require.False(t, IsCrashLooping(nil))
+
+	failedOOM := &corev1.Pod{
+		Status: corev1.PodStatus{
+			Phase: corev1.PodFailed,
+			ContainerStatuses: []corev1.ContainerStatus{{
+				State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137}},
+			}},
+		},
+	}
+	require.True(t, IsEnded(failedOOM))
+	require.True(t, IsOOMKilled(failedOOM))
+	require.False(t, IsCrashLooping(failedOOM))
+
+	crashLoop := &corev1.Pod{
+		Status: corev1.PodStatus{
+			Phase: corev1.PodRunning,
+			ContainerStatuses: []corev1.ContainerStatus{{
+				State:                corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}},
+				LastTerminationState: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "OOMKilled"}},
+			}},
+		},
+	}
+	require.False(t, IsEnded(crashLoop))
+	require.True(t, IsOOMKilled(crashLoop))
+	require.True(t, IsCrashLooping(crashLoop))
+
+	_, err := isReady(failedOOM)
+	require.ErrorContains(t, err, "OOMKilled")
+	_, err = isReady(crashLoop)
+	require.ErrorContains(t, err, "CrashLoopBackOff")
+}

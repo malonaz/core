@@ -119,6 +119,11 @@ message Workspace {
     (malonaz.codegen.model.v1.field_opts).nullable = true,
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
+
+  // Memory limit in bytes applied to the workspace's pod when it exceeds the
+  // cluster's default (0 uses the default). Raised automatically by
+  // workspace-manager when a pod is OOM-killed, up to the cluster's cap.
+  int64 memory_limit_bytes = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // A Mount is a filesystem a workspace sees at a path.

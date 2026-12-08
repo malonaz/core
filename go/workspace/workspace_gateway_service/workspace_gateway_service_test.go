@@ -66,6 +66,7 @@ func (f *fakeManager) WaitOperation(ctx context.Context, request *longrunningpb.
 	if f.startError != nil {
 		return &longrunningpb.Operation{Name: request.GetName(), Done: true, Result: &longrunningpb.Operation_Error{Error: f.startError.Proto()}}, nil
 	}
+	_ = f.clientset.CoreV1().Pods(testNamespace).Delete(ctx, pod.Name(f.workspace.GetName()), metav1.DeleteOptions{})
 	if _, err := f.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(f.workspace.GetName()), metav1.CreateOptions{}); err != nil {
 		return nil, err
 	}
@@ -105,16 +106,17 @@ func (f *fakeScheduler) ReportJobProgress(ctx context.Context, request *schedule
 // command exit before the wait.
 type fakeCommandServer struct {
 	workspaceservicepb.WorkspaceServiceClient
-	mutex     sync.Mutex
-	podIPs    []string
-	commands  []*workspaceservicepb.CreateCommandRequest
-	waited    []string
-	cancelled []string
-	running   bool
-	forgotten bool
-	block     bool
-	edits     []*workspaceservicepb.EditFileRequest
-	editError error
+	mutex       sync.Mutex
+	podIPs      []string
+	commands    []*workspaceservicepb.CreateCommandRequest
+	waited      []string
+	cancelled   []string
+	running     bool
+	forgotten   bool
+	block       bool
+	createError error
+	edits       []*workspaceservicepb.EditFileRequest
+	editError   error
 }
 
 func (f *fakeCommandServer) dial(ctx context.Context, workspacePod *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
@@ -131,6 +133,9 @@ func (f *fakeCommandServer) CreateCommand(ctx context.Context, request *workspac
 	f.mutex.Unlock()
 	if refused {
 		return nil, grpcstatus.Error(codes.AlreadyExists, "command already runs")
+	}
+	if f.createError != nil {
+		return nil, f.createError
 	}
 	if f.block {
 		<-ctx.Done()
@@ -409,4 +414,47 @@ func TestEditFileErrors(t *testing.T) {
 	environment.server.editError = grpcstatus.Error(codes.FailedPrecondition, "No replacement was performed")
 	_, err = environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{Name: testWorkspace, Path: "main.go", OldStr: "old"})
 	require.Equal(t, environment.server.editError, err)
+}
+
+func TestRunExecOOMKilled(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+	workspacePod := readyPod(testWorkspace)
+	workspacePod.UID = "pod-uid-1"
+	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, workspacePod, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	// Mark the pod OOMKilled as soon as the command fails Unavailable (simulating kubelet updating status).
+	environment.server.createError = grpcstatus.Error(codes.Unavailable, "transport is closing")
+	oomPod := workspacePod.DeepCopy()
+	oomPod.Status.Phase = corev1.PodFailed
+	oomPod.Status.ContainerStatuses = []corev1.ContainerStatus{{
+		Name:  "workspace-server",
+		State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137}},
+	}}
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		_, _ = environment.clientset.CoreV1().Pods(testNamespace).UpdateStatus(ctx, oomPod, metav1.UpdateOptions{})
+	}()
+
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "heavy"})
+	require.NoError(t, err)
+	require.Equal(t, int32(137), response.GetExitCode())
+	require.Contains(t, response.GetOutput(), "OOM-killed")
+	// Gateway kicked off StartWorkspace so workspace-manager records the OOM and starts a fresh pod.
+	require.Len(t, environment.manager.starts, 1)
+}
+
+func TestRunExecEndedPodRestarts(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+	endedPod := readyPod(testWorkspace)
+	endedPod.Status.Phase = corev1.PodFailed
+	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, endedPod, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "echo ok"})
+	require.NoError(t, err)
+	require.Equal(t, int32(0), response.GetExitCode())
+	require.Len(t, environment.manager.starts, 1)
 }

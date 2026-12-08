@@ -1093,3 +1093,80 @@ func TestRunStartWorkspaceLocalNodePlacement(t *testing.T) {
 		{Name: unplacedRO, Node: "node-d"},
 	}, environment.filesystems.setNodes)
 }
+
+func TestOOMMemoryBump(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t)
+	environment.service.maxMemoryLimitBytes = 6 << 30 // 6Gi cap over 2Gi default.
+
+	workspace, err := environment.createWorkspace(t, "oom-bump")
+	require.NoError(t, err)
+	name := workspace.GetName()
+	environment.startWorkspace(t, name)
+	podName := pod.Name(name)
+
+	// Simulate the pod being OOM-killed under RestartPolicy: Never (Phase: PodFailed).
+	markOOM := func() {
+		t.Helper()
+		workspacePod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(ctx, podName, metav1.GetOptions{})
+		require.NoError(t, err)
+		workspacePod.Status.Phase = corev1.PodFailed
+		workspacePod.Status.ContainerStatuses = []corev1.ContainerStatus{{
+			Name:  "workspace-server",
+			State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137}},
+		}}
+		_, err = environment.clientset.CoreV1().Pods(testNamespace).UpdateStatus(ctx, workspacePod, metav1.UpdateOptions{})
+		require.NoError(t, err)
+	}
+
+	markOOM()
+
+	// SetWorkspaceSecrets reports Applied: false on an ended pod instead of dialing it.
+	secretsResponse, err := environment.service.SetWorkspaceSecrets(ctx, &workspacemanagerservicepb.SetWorkspaceSecretsRequest{Name: name})
+	require.NoError(t, err)
+	require.False(t, secretsResponse.GetApplied())
+
+	// First restart after OOM: 2Gi -> 4Gi.
+	restarted := environment.startWorkspace(t, name)
+	require.Equal(t, int64(4<<30), restarted.GetMemoryLimitBytes())
+	bumpedPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(ctx, podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, "4Gi", pod.MemoryLimit(bumpedPod))
+
+	// Second OOM: 4Gi -> 6Gi (clamped to maxMemoryLimitBytes).
+	markOOM()
+	restarted = environment.startWorkspace(t, name)
+	require.Equal(t, int64(6<<30), restarted.GetMemoryLimitBytes())
+	cappedPod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(ctx, podName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, "6Gi", pod.MemoryLimit(cappedPod))
+
+	// Third OOM at cap: stays at 6Gi; reconcile deletes the ended pod and schedules StartWorkspace.
+	markOOM()
+	environment.scheduler.created = nil
+	require.NoError(t, environment.service.reconcile(ctx))
+	_, err = environment.clientset.CoreV1().Pods(testNamespace).Get(ctx, podName, metav1.GetOptions{})
+	require.Error(t, err)
+	var startedForUser int
+	for _, created := range environment.scheduler.created {
+		if created.GetParent() == environment.user {
+			startedForUser++
+		}
+	}
+	require.Equal(t, 1, startedForUser)
+
+	// newRuntime rejects MaxMemoryLimit < MemoryLimit.
+	_, err = newRuntime(&Opts{
+		Namespace:      testNamespace,
+		Image:          "workspace-server:1",
+		CPURequest:     "250m",
+		CPULimit:       "2",
+		MemoryRequest:  "512Mi",
+		MemoryLimit:    "4Gi",
+		MaxMemoryLimit: "2Gi",
+		IdleTimeout:    5 * time.Minute,
+		MaxRunDuration: time.Hour,
+		SnapshotIdle:   2 * time.Minute,
+	})
+	require.ErrorContains(t, err, "max-memory-limit")
+}

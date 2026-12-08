@@ -41,7 +41,7 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 		return nil, status.Errorf(codes.FailedPrecondition, "workspace is stopping").Err()
 	case pb.Workspace_STATE_RUNNING:
 		existing, err := s.pods.Get(ctx, podName)
-		if err == nil && !isTerminating(existing) {
+		if err == nil && !isTerminating(existing) && !pod.IsEnded(existing) {
 			return workspace, nil
 		}
 		if err != nil && !apierrors.IsNotFound(err) {
@@ -65,15 +65,28 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 			s.log.InfoContext(ctx, "mounting over-quota filesystem read-only", "workspace", workspace.GetName(), "filesystem", filesystem.GetName(), "used_bytes", filesystem.GetUsedBytes(), "quota_bytes", filesystem.GetQuotaBytes())
 		}
 	}
+	// An ended pod (e.g. OOM-killed) is inspected and deleted before creating its replacement so the new pod gets the
+	// raised memory limit. A terminating pod from a recreate or lost node is waited out under the same name.
+	if existing, err := s.pods.Get(ctx, podName); err == nil {
+		if pod.IsEnded(existing) {
+			workspace = s.recordOOM(ctx, workspace, existing)
+			if err := s.pods.Delete(ctx, podName); err != nil {
+				return nil, status.Errorf(codes.Internal, "%v", err).Err()
+			}
+			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
+				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+			}
+		} else if isTerminating(existing) {
+			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
+				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+			}
+		}
+	} else if !apierrors.IsNotFound(err) {
+		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+	}
 	spec, err := pod.Spec(s.podConfig, workspace, filesystemNameToFilesystem)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "building pod: %v", err).Err()
-	}
-	// The pod of a recreate or a lost node may still be terminating under the same name.
-	if existing, err := s.pods.Get(ctx, podName); err == nil && isTerminating(existing) {
-		if err := s.pods.WaitDeleted(ctx, podName); err != nil {
-			return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
-		}
 	}
 	if _, err := s.pods.GetOrCreate(ctx, spec); err != nil {
 		return nil, status.Errorf(codes.Internal, "%v", err).Err()
@@ -93,6 +106,39 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 	running := &pb.Workspace{LastActiveTime: timestamppb.New(now)}
 	pod.RecordStart(running, ready)
 	return s.updateWorkspace(ctx, workspace.GetName(), []pb.Workspace_State{pb.Workspace_STATE_STARTING, pb.Workspace_STATE_RUNNING}, running, "state", "node", "start_time", "last_active_time")
+}
+
+// recordOOM raises a workspace's memory limit when its ended pod was OOM-killed, up to maxMemoryLimitBytes.
+// Best-effort: a failed update is logged and never blocks starting or cleaning up the pod.
+func (s *Service) recordOOM(ctx context.Context, workspace *pb.Workspace, workspacePod *corev1.Pod) *pb.Workspace {
+	if !pod.IsOOMKilled(workspacePod) {
+		return workspace
+	}
+	bumped := s.nextMemoryLimitBytes(pod.MemoryLimitBytes(workspacePod), workspace.GetMemoryLimitBytes())
+	if bumped <= workspace.GetMemoryLimitBytes() {
+		return workspace
+	}
+	updated, err := s.updateWorkspace(ctx, workspace.GetName(), nil, &pb.Workspace{MemoryLimitBytes: bumped}, "memory_limit_bytes")
+	if err != nil {
+		s.log.WarnContext(ctx, "recording workspace OOM memory bump", "workspace", workspace.GetName(), "memory_limit_bytes", bumped, "error", err)
+		return workspace
+	}
+	s.log.InfoContext(ctx, "workspace pod OOM-killed; raised memory limit for next start", "workspace", workspace.GetName(), "previous_bytes", pod.MemoryLimitBytes(workspacePod), "memory_limit_bytes", bumped)
+	return updated
+}
+
+// nextMemoryLimitBytes doubles the pod's effective memory limit up to maxMemoryLimitBytes.
+func (s *Service) nextMemoryLimitBytes(podLimitBytes, workspaceLimitBytes int64) int64 {
+	defaultBytes := s.podConfig.Resources.Limits.Memory().Value()
+	base := max(podLimitBytes, workspaceLimitBytes, defaultBytes)
+	if base <= 0 || s.maxMemoryLimitBytes <= base {
+		return base
+	}
+	bumped := base * 2
+	if bumped > s.maxMemoryLimitBytes || bumped < base {
+		return s.maxMemoryLimitBytes
+	}
+	return bumped
 }
 
 // StopWorkspace implements the interface: a stale etag is refused before the operation starts,
