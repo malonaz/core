@@ -60,7 +60,7 @@ func (s *Service) dialPodExec(ctx context.Context, workspacePod *corev1.Pod) (wo
 	if err != nil {
 		return nil, nil, err
 	}
-	connection, err := grpc.NewConnection(clientOpts, nil, nil)
+	connection, err := grpc.NewConnection(clientOpts, s.certsOpts, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating workspace-server connection: %w", err)
 	}

@@ -71,10 +71,15 @@ go_test(
     srcs = [
         "evict_test.go",
         "node_service_test.go",
+        "tls_auth_test.go",
     ],
     deps = [
         ":node_service",
+        "//go/authentication/v2",
+        "//go/certs",
+        "//go/grpc",
         "//go/grpc/require",
+        "//go/health",
         "//go/uuid",
         "//malonaz/workspace/node_service/v1",
         "//malonaz/workspace/v1",
@@ -85,6 +90,7 @@ go_test(
         "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__prometheus__client_model__go",
         "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:k8s.io__api__core__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",

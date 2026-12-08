@@ -9,6 +9,7 @@ import (
 	"github.com/malonaz/core/gengo/workspace/filesystem_service/rpc"
 	"github.com/malonaz/core/gengo/workspace/store"
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
+	"github.com/malonaz/core/go/certs"
 )
 
 type Service struct {
@@ -19,6 +20,7 @@ type Service struct {
 	withServiceAccount     func(context.Context) context.Context
 	workspacePostgresStore *store.Store
 	schedulerServiceClient schedulerservicepb.SchedulerServiceClient
+	certsOpts              *certs.Opts
 }
 
 func (s *Service) WithLogger(logger *slog.Logger) *Service {
@@ -30,6 +32,7 @@ func New(
 	opts *Opts,
 	workspacePostgresStore *store.Store,
 	schedulerServiceClient schedulerservicepb.SchedulerServiceClient,
+	certsOpts *certs.Opts,
 ) (*Service, error) {
 	runtime, err := newRuntime(opts)
 	if err != nil {
@@ -41,6 +44,7 @@ func New(
 		opts:                   opts,
 		workspacePostgresStore: workspacePostgresStore,
 		schedulerServiceClient: schedulerServiceClient,
+		certsOpts:              certsOpts,
 	}
 	service.FilesystemServiceServer = rpc.NewFilesystemServiceServer(workspacePostgresStore, schedulerServiceClient, service)
 	return service, nil

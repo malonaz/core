@@ -26,6 +26,7 @@ go_library(
     visibility = ["//..."],
     deps = [
         "//go/aip",
+        "//go/certs",
         "//go/grpc",
         "//go/grpc/status",
         "//go/scheduler",

@@ -45,6 +45,6 @@ func (s *Service) start(context.Context) (func(), error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating kubernetes client: %w", err)
 	}
-	s.nodes = newAgentNodes(clientset, s.opts)
+	s.nodes = newAgentNodes(clientset, s.opts, s.certsOpts)
 	return func() {}, nil
 }

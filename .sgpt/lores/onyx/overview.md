@@ -56,6 +56,7 @@ Dependency kinds (`Dependency.kind`, a `oneof` — one key per list entry):
 | `postgres_db_client {name, database?, target}` | `{name}PostgresStore *store.Store` | `target.New(psqlClient)` over `{database}` |
 | `postgres_client {name, database?}` | `{name}PostgresClient *postgres.Client` | the raw client of `{database}` |
 | `nats {}` | `natsClient *nats.Client` | the one NATS client |
+| `certs {}` | `certsOpts *certs.Opts` | its `certs` flags (`CERTS_CA_FILE`, …): the CA a service trusts when dialing servers it finds itself |
 | `service {name, target}` | `{name}Service *target.Service` | a plain component built from `opts.{Name}Service`, shared by the binary |
 
 The package must define `Opts`, `runtime`, `newRuntime(*Opts)` and

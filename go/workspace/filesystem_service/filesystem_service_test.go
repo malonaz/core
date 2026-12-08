@@ -114,7 +114,7 @@ func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservice
 
 func newTestService(t *testing.T) (*Service, *fakeNodes, string) {
 	t.Helper()
-	service, err := New(&Opts{}, store.New(testPostgresClient), &fakeScheduler{})
+	service, err := New(&Opts{}, store.New(testPostgresClient), &fakeScheduler{}, nil)
 	require.NoError(t, err)
 	nodes := &fakeNodes{}
 	service.nodes = nodes
@@ -510,9 +510,9 @@ func usage(filesystems ...*pb.Filesystem) []*pb.Filesystem {
 }
 
 func TestCreateFilesystemQuota(t *testing.T) {
-	_, err := New(&Opts{LocalQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{})
+	_, err := New(&Opts{LocalQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{}, nil)
 	require.Error(t, err)
-	_, err = New(&Opts{SharedQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{})
+	_, err = New(&Opts{SharedQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{}, nil)
 	require.Error(t, err)
 
 	service, _, user := newTestService(t)
@@ -733,7 +733,7 @@ func TestAgentNodesClient(t *testing.T) {
 					return true, nil, test.getErr
 				})
 			}
-			_, _, err := newAgentNodes(clientset, opts).Client(context.Background(), "node-a")
+			_, _, err := newAgentNodes(clientset, opts, nil).Client(context.Background(), "node-a")
 			require.Error(t, err)
 			require.Equal(t, test.gone, errors.Is(err, errNodeGone))
 		})

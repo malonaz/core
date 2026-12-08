@@ -78,6 +78,15 @@ func TestGenerateNats(t *testing.T) {
 	require.Contains(t, string(source), "natsClient, err := nats.NewClient(opts.Nats, opts.Certs)")
 }
 
+func TestGenerateCerts(t *testing.T) {
+	// A certs dependency is the binary's own certs opts.
+	b, err := load(t, "certs.yaml")
+	require.NoError(t, err)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.Contains(t, string(source), "jprocessor.New(opts.JProcessor, opts.Certs)")
+}
+
 func TestGenerateHTTPOnly(t *testing.T) {
 	// No gRPC server or client: core's grpc package would be imported and not used.
 	b, err := load(t, "http_only.yaml")

@@ -1,0 +1,5 @@
+name: test
+servers:
+  - name: j-processor
+    processor:
+      manifest: //j/j_processor:manifest(tools/onyx/binary/testdata/j_processor.yaml)

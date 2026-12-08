@@ -28,6 +28,7 @@ go_library(
     visibility = ["//..."],
     deps = [
         "//go/aip",
+        "//go/certs",
         "//go/grpc",
         "//go/grpc/status",
         "//go/pbutil/pbfieldmask",
@@ -95,6 +96,7 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:k8s.io__api__core__v1",
+        "//third_party/go:k8s.io__apimachinery__pkg__api__errors",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__runtime",
         "//third_party/go:k8s.io__apimachinery__pkg__types",

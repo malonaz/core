@@ -60,7 +60,7 @@ func getClientTransportCredentialsOptions(opts *ClientOpts, certsOpts *certs.Opt
 		return grpc.WithTransportCredentials(insecure.NewCredentials()), nil
 	}
 
-	transportCredentials, err := NewClientTransportCredentials(certsOpts)
+	transportCredentials, err := NewClientTransportCredentials(certsOpts, opts.TLSServerName)
 	if err != nil {
 		return nil, err
 	}

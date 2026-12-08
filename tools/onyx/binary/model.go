@@ -119,6 +119,7 @@ type Dependency struct {
 	Database   *Database
 	Component  *Component
 	Nats       bool
+	Certs      bool
 }
 
 // GRPCClient is a distinct gRPC dependency of the binary, identified by its service's full name and its own name.
@@ -511,6 +512,9 @@ func (l *loader) dependency(m *onyxpb.ServiceManifest, dep *onyxpb.Dependency, s
 	case *onyxpb.Dependency_Nats_:
 		l.binary.Nats = true
 		return &Dependency{Nats: true}, nil
+
+	case *onyxpb.Dependency_Certs_:
+		return &Dependency{Certs: true}, nil
 
 	case *onyxpb.Dependency_Service_:
 		target, err := manifest.ParseLabel(kind.Service.GetTarget())

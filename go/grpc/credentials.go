@@ -13,16 +13,17 @@ import (
 )
 
 // NewClientTransportCredentials verifies servers against certsOpts' root CAs, picking up CA file
-// updates on each handshake. A nil certsOpts verifies against the system roots.
-func NewClientTransportCredentials(certsOpts *certs.Opts) (credentials.TransportCredentials, error) {
+// updates on each handshake, and against serverName instead of the dialed host when set. A nil
+// certsOpts verifies against the system roots.
+func NewClientTransportCredentials(certsOpts *certs.Opts, serverName string) (credentials.TransportCredentials, error) {
 	if certsOpts == nil {
-		return credentials.NewTLS(&tls.Config{}), nil
+		return credentials.NewTLS(&tls.Config{ServerName: serverName}), nil
 	}
 	rootCAs, err := certsOpts.RootCAs()
 	if err != nil {
 		return nil, fmt.Errorf("loading root CAs: %w", err)
 	}
-	return &rootCAsTransportCredentials{tlsConfig: &tls.Config{}, rootCAs: rootCAs}, nil
+	return &rootCAsTransportCredentials{tlsConfig: &tls.Config{ServerName: serverName}, rootCAs: rootCAs}, nil
 }
 
 // rootCAsTransportCredentials delegates to credentials.NewTLS with the current root CAs.

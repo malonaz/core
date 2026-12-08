@@ -35,11 +35,15 @@ const (
 	FinalizerSnapshot = "workspace.malonaz.com/snapshot"
 
 	tmpDirectory      = "/tmp"
+	certsDirectory    = "/etc/certs"
 	containerName     = "workspace-server"
 	portName          = "grpc"
 	tmpVolume         = "tmp"
+	certsVolume       = "certs"
 	mountVolumePrefix = "mount-"
 	cacheVolumePrefix = "cache-"
+	// certsMode leaves the key to the server's user, root: the image sets no other.
+	certsMode int32 = 0o400
 
 	// port is the workspace-server's gRPC port.
 	port = 9090
@@ -102,6 +106,9 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		{Name: tmpVolume, VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: &tmpSizeLimit}}},
 	}
 	mountPathSet := map[string]struct{}{tmpDirectory: {}}
+	if !config.DisableTLS {
+		mountPathSet[certsDirectory] = struct{}{}
+	}
 	for i, mount := range workspace.GetMounts() {
 		filesystem := filesystemNameToFilesystem[mount.GetFilesystem()]
 		kind := filesystem.GetKind()
@@ -158,6 +165,24 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		{Name: "WORKSPACE_SERVICE_DIRECTORY", Value: directory},
 		{Name: "WORKSPACE_SERVICE_GRPC_PORT", Value: strconv.Itoa(port)},
 		{Name: "WORKSPACE_SERVICE_GRPC_DISABLE_TLS", Value: strconv.FormatBool(config.DisableTLS)},
+	}
+	if !config.DisableTLS {
+		certsMode := certsMode
+		volumes = append(volumes, corev1.Volume{
+			Name: certsVolume,
+			VolumeSource: corev1.VolumeSource{
+				Secret: &corev1.SecretVolumeSource{SecretName: TLSSecretName(Name(workspace.GetName())), DefaultMode: &certsMode},
+			},
+		})
+		volumeMounts = append(volumeMounts, corev1.VolumeMount{
+			Name:      certsVolume,
+			MountPath: certsDirectory,
+			ReadOnly:  true,
+		})
+		env = append(env,
+			corev1.EnvVar{Name: "CERTS_SERVER_CERT_FILE", Value: certsDirectory + "/tls.crt"},
+			corev1.EnvVar{Name: "CERTS_SERVER_KEY_FILE", Value: certsDirectory + "/tls.key"},
+		)
 	}
 	resources := *config.Resources.DeepCopy()
 	if workspace.GetMemoryLimitBytes() > 0 {
@@ -244,7 +269,7 @@ func HasMounts(pod *corev1.Pod, mounts []*pb.Mount) bool {
 }
 
 // ClientOpts addresses a running pod's workspace-server by its IP, with the port and TLS its spec
-// serves on: pods have no DNS name.
+// serves on, verified against its ServerName: pods have no DNS name.
 func (c *Config) ClientOpts(pod *corev1.Pod) (*grpc.ClientOpts, error) {
 	if pod.Status.PodIP == "" {
 		return nil, fmt.Errorf("pod %s has no IP", pod.Name)
@@ -253,6 +278,9 @@ func (c *Config) ClientOpts(pod *corev1.Pod) (*grpc.ClientOpts, error) {
 		Host:       pod.Status.PodIP,
 		Port:       port,
 		DisableTLS: c.DisableTLS,
+	}
+	if !c.DisableTLS {
+		clientOpts.TLSServerName = ServerName(pod.Name, pod.Namespace)
 	}
 	return clientOpts, nil
 }

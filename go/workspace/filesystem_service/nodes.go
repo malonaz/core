@@ -15,10 +15,12 @@ import (
 	typedcorev1 "k8s.io/client-go/kubernetes/typed/core/v1"
 
 	nodeservicepb "github.com/malonaz/core/genproto/workspace/node_service/v1"
+	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc"
 )
 
-// agentLabelValue selects the workspace-node DaemonSet's pods by app.kubernetes.io/name.
+// agentLabelValue selects the workspace-node DaemonSet's pods by app.kubernetes.io/name, and names
+// them in their namespace's certificate.
 const agentLabelValue = "workspace-node"
 
 // errNodeGone is returned for a node the cluster no longer has: its disk went with it.
@@ -33,13 +35,14 @@ type nodes interface {
 
 // agentNodes finds a node's agent among the agent DaemonSet's pods and dials its IP.
 type agentNodes struct {
-	pods  typedcorev1.PodInterface
-	nodes typedcorev1.NodeInterface
-	opts  *Opts
+	pods      typedcorev1.PodInterface
+	nodes     typedcorev1.NodeInterface
+	opts      *Opts
+	certsOpts *certs.Opts
 }
 
-func newAgentNodes(clientset kubernetes.Interface, opts *Opts) *agentNodes {
-	return &agentNodes{pods: clientset.CoreV1().Pods(opts.AgentNamespace), nodes: clientset.CoreV1().Nodes(), opts: opts}
+func newAgentNodes(clientset kubernetes.Interface, opts *Opts, certsOpts *certs.Opts) *agentNodes {
+	return &agentNodes{pods: clientset.CoreV1().Pods(opts.AgentNamespace), nodes: clientset.CoreV1().Nodes(), opts: opts, certsOpts: certsOpts}
 }
 
 // Client implements nodes.
@@ -76,8 +79,7 @@ func (n *agentNodes) Client(ctx context.Context, node string) (nodeservicepb.Nod
 	// Any node: a random one, so a retry likely avoids a broken node.
 	host := hosts[rand.IntN(len(hosts))]
 
-	clientOpts := &grpc.ClientOpts{Host: host, Port: n.opts.AgentPort, DisableTLS: n.opts.AgentDisableTLS}
-	connection, err := grpc.NewConnection(clientOpts, nil, nil)
+	connection, err := grpc.NewConnection(n.clientOpts(host), n.certsOpts, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating agent connection: %w", err)
 	}
@@ -86,4 +88,13 @@ func (n *agentNodes) Client(ctx context.Context, node string) (nodeservicepb.Nod
 	}
 	close := func() { connection.Close() }
 	return nodeservicepb.NewNodeServiceClient(connection.Get()), close, nil
+}
+
+// clientOpts dials an agent's IP, verified against a name its namespace's wildcard certificate covers.
+func (n *agentNodes) clientOpts(host string) *grpc.ClientOpts {
+	clientOpts := &grpc.ClientOpts{Host: host, Port: n.opts.AgentPort, DisableTLS: n.opts.AgentDisableTLS}
+	if !n.opts.AgentDisableTLS {
+		clientOpts.TLSServerName = agentLabelValue + "." + n.opts.AgentNamespace + ".svc"
+	}
+	return clientOpts
 }

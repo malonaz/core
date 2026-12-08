@@ -1,0 +1,4 @@
+name: j-processor
+target: //j/j_processor
+dependencies:
+  - certs: {}
