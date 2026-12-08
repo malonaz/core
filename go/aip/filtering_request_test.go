@@ -668,6 +668,18 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 			expectedParams: []any{"a*b"},
 		},
 		{
+			name:           "star in middle is literal by has",
+			filter:         `metadata.country:"a*b"`,
+			expectedClause: "WHERE (author.metadata->>'country' = $1)",
+			expectedParams: []any{"a*b"},
+		},
+		{
+			name:           "map entry starts with, by has",
+			filter:         `labels.era:"modern*"`,
+			expectedClause: "WHERE (author.labels->>'era' LIKE $1)",
+			expectedParams: []any{"modern%"},
+		},
+		{
 			name:           "native array starts with",
 			filter:         `email_addresses:"john*"`,
 			expectedClause: "WHERE (EXISTS(SELECT 1 FROM unnest(author.email_addresses) AS _elem WHERE _elem LIKE $1::text))",
@@ -1789,9 +1801,9 @@ func TestFilteringRequestParser_Canonicalization(t *testing.T) {
 		},
 		{
 			name:           "wildcard email pattern is lowercased but not normalized",
-			filter:         `email_address = "John.*"`,
+			filter:         `email_address = "*@GoogleMail.com"`,
 			expectedClause: "WHERE (author.email_address LIKE $1)",
-			expectedParams: []any{"john.%"},
+			expectedParams: []any{"%@googlemail.com"},
 		},
 		{
 			name:           "wildcard phone pattern is untouched",

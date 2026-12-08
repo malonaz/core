@@ -251,8 +251,7 @@ func NewFilterDeclarations(tree *Tree, withFQN bool, correlated *Tree) (declarat
 		// Full canonicalization needs the whole value, so wildcard patterns are
 		// only best-effort: emails get lowercased/trimmed (matching the stored
 		// casing), phones are left untouched (users must query in E.164 form).
-		// Only `=` and `:` read a `*` as a wildcard.
-		wildcard := strings.Contains(value, "*") && callExpr.GetFunction() != filtering.FunctionNotEquals
+		wildcard := strings.Contains(value, "*")
 		switch rule.GetRule().(type) {
 		case *canonicalizepb.Field_EmailAddress:
 			if wildcard {

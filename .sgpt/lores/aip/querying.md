@@ -41,6 +41,7 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
   wildcard never matches an unset string. `:` on a whole map is an exact key check, with no wildcard.
 - There is no escape: a value that starts or ends with `*` cannot be matched exactly. Do not put a replicated
   or user-supplied string in a filter without checking for a leading or trailing `*`.
+  In a wildcard value, `%` and `_` are LIKE metacharacters too.
 - Do not emulate equality with `>= x AND <= x`: `<` and `<=` are null-aware, so the scan is unbounded.
 
 ### Unset fields (NULL semantics)

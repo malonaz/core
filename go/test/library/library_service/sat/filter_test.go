@@ -276,6 +276,11 @@ func TestFilter_WildcardStrings(t *testing.T) {
 		}
 	})
 
+	t.Run("MiddleStarIsLiteral", func(t *testing.T) {
+		t.Parallel()
+		require.Empty(t, listAuthors(t, parent, `display_name = "Wild*Jones"`))
+	})
+
 	t.Run("WildcardNoMatch", func(t *testing.T) {
 		t.Parallel()
 		results := listAuthors(t, parent, `display_name = "Nonexistent*"`)
