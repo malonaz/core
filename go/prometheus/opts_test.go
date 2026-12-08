@@ -109,6 +109,11 @@ func TestNewServerFailsWithoutKeyPair(t *testing.T) {
 	require.ErrorContains(t, err, "loading TLS config")
 }
 
+func TestNewServerFailsWithNilCertsOpts(t *testing.T) {
+	_, err := NewServer(&Opts{Port: freePort(t), TLS: true}, nil)
+	require.ErrorContains(t, err, "without certs options")
+}
+
 func TestNewServerDisabled(t *testing.T) {
 	// Disabled metrics never read the key pair.
 	server, err := NewServer(&Opts{Disable: true, TLS: true}, &certs.Opts{})
