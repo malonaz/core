@@ -8,6 +8,7 @@ import (
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
@@ -141,11 +142,40 @@ func (s *Service) nextMemoryLimitBytes(podLimitBytes, workspaceLimitBytes int64)
 	return bumped
 }
 
+// StartWorkspace implements the interface: see startOperation.
+func (s *Service) StartWorkspace(ctx context.Context, request *workspacemanagerservicepb.StartWorkspaceRequest) (*longrunningpb.Operation, error) {
+	if longrunning.IsRun(ctx) {
+		return s.WorkspaceManagerServiceServer.StartWorkspace(ctx, request)
+	}
+	return startOperation(request.GetRequestId(), func(requestID string) (*longrunningpb.Operation, error) {
+		startWorkspaceRequest := proto.CloneOf(request)
+		startWorkspaceRequest.RequestId = requestID
+		return s.WorkspaceManagerServiceServer.StartWorkspace(ctx, startWorkspaceRequest)
+	})
+}
+
+// startOperation starts an operation whose request id joins the one in flight, but never replays
+// one that failed: callers derive it from the etag, which a failed start or stop can leave
+// unchanged. A failed operation is started again under a request id derived from it, so callers
+// retrying together join the same new one.
+func startOperation(requestID string, start func(requestID string) (*longrunningpb.Operation, error)) (*longrunningpb.Operation, error) {
+	for {
+		operation, err := start(requestID)
+		if err != nil || operation.GetError() == nil {
+			return operation, err
+		}
+		requestID = uuid.NewV5(workspaceNamespace, requestID+"/"+operation.GetName()).String()
+	}
+}
+
 // StopWorkspace implements the interface: a stale etag is refused before the operation starts,
 // while the workspace still runs. Once STOPPING or STOPPED the stop is under way or done, so a
-// retried call reaches the same operation.
+// retried call reaches the same operation, or a new one if it failed: see startOperation.
 func (s *Service) StopWorkspace(ctx context.Context, request *workspacemanagerservicepb.StopWorkspaceRequest) (*longrunningpb.Operation, error) {
-	if !longrunning.IsRun(ctx) && request.GetEtag() != "" {
+	if longrunning.IsRun(ctx) {
+		return s.WorkspaceManagerServiceServer.StopWorkspace(ctx, request)
+	}
+	if request.GetEtag() != "" {
 		getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: request.GetName()}
 		workspace, err := s.GetWorkspace(ctx, getWorkspaceRequest)
 		if err != nil {
@@ -159,7 +189,11 @@ func (s *Service) StopWorkspace(ctx context.Context, request *workspacemanagerse
 			}
 		}
 	}
-	return s.WorkspaceManagerServiceServer.StopWorkspace(ctx, request)
+	return startOperation(request.GetRequestId(), func(requestID string) (*longrunningpb.Operation, error) {
+		stopWorkspaceRequest := proto.CloneOf(request)
+		stopWorkspaceRequest.RequestId = requestID
+		return s.WorkspaceManagerServiceServer.StopWorkspace(ctx, stopWorkspaceRequest)
+	})
 }
 
 // RunStopWorkspace implements the interface: it snapshots the LOCAL read-write mounts, then

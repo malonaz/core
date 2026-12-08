@@ -192,17 +192,22 @@ func (f *fakeFilesystems) CreateSnapshot(ctx context.Context, request *filesyste
 	return &longrunningpb.Operation{Name: "operations/" + snapshot.GetName(), Done: true, Result: &longrunningpb.Operation_Response{Response: response}}, nil
 }
 
-// fakeScheduler records the jobs operations start.
+// fakeScheduler records the jobs operations start, and returns the job of a request id in
+// requestIDToJob as the one it already has.
 type fakeScheduler struct {
 	schedulerservicepb.SchedulerServiceClient
-	mutex   sync.Mutex
-	created []*schedulerservicepb.CreateJobRequest
+	mutex          sync.Mutex
+	created        []*schedulerservicepb.CreateJobRequest
+	requestIDToJob map[string]*schedulerpb.Job
 }
 
 func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservicepb.CreateJobRequest, _ ...grpc.CallOption) (*schedulerpb.Job, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.created = append(f.created, request)
+	if job, ok := f.requestIDToJob[request.GetRequestId()]; ok {
+		return job, nil
+	}
 	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j" + strconv.Itoa(len(f.created))}, nil
 }
 
@@ -722,6 +727,46 @@ func TestStopWorkspaceETag(t *testing.T) {
 	_, err = environment.service.StopWorkspace(context.Background(), stopWorkspaceRequest)
 	require.NoError(t, err)
 	require.Len(t, environment.scheduler.created, 2)
+}
+
+func TestStartAfterFailedOperation(t *testing.T) {
+	environment := newTestEnvironment(t)
+	created, err := environment.createWorkspace(t, "w1")
+	require.NoError(t, err)
+	name := created.GetName()
+	parent := environment.user
+	failedRequestID := uuid.NewV5(workspaceNamespace, name+"/"+created.GetEtag()).String()
+	failed := &schedulerpb.Job{
+		Name:  parent + "/jobs/failed",
+		State: schedulerpb.JobState_JOB_STATE_FAILED,
+		Error: status.Errorf(codes.Unavailable, "waiting for pod: deadline exceeded").Proto(),
+	}
+	running := &schedulerpb.Job{Name: parent + "/jobs/running", State: schedulerpb.JobState_JOB_STATE_RUNNING}
+	retriedRequestID := uuid.NewV5(workspaceNamespace, failedRequestID+"/"+parent+"/operations/failed").String()
+	environment.scheduler.requestIDToJob = map[string]*schedulerpb.Job{failedRequestID: failed, retriedRequestID: running}
+
+	// The etag is unchanged since the failed start: a retry joins a new one, as do the next.
+	startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{Name: name, RequestId: failedRequestID}
+	for range 2 {
+		operation, err := environment.service.StartWorkspace(context.Background(), startWorkspaceRequest)
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &longrunningpb.Operation{Name: parent + "/operations/running"}, operation)
+	}
+	var requestIDs []string
+	for _, created := range environment.scheduler.created {
+		requestIDs = append(requestIDs, created.GetRequestId())
+	}
+	require.Equal(t, []string{failedRequestID, retriedRequestID, failedRequestID, retriedRequestID}, requestIDs)
+	grpcrequire.Equal(t, startWorkspaceRequest, &workspacemanagerservicepb.StartWorkspaceRequest{Name: name, RequestId: failedRequestID})
+
+	t.Run("a stop too", func(t *testing.T) {
+		environment.scheduler.created = nil
+		stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: name, RequestId: failedRequestID}
+		operation, err := environment.service.StopWorkspace(context.Background(), stopWorkspaceRequest)
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &longrunningpb.Operation{Name: parent + "/operations/running"}, operation)
+		require.Len(t, environment.scheduler.created, 2)
+	})
 }
 
 func TestDeleteWorkspace(t *testing.T) {

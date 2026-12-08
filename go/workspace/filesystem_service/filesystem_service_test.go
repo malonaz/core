@@ -2,6 +2,8 @@ package filesystem_service
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"strconv"
@@ -17,6 +19,12 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	"github.com/malonaz/core/gengo/workspace/model"
 	"github.com/malonaz/core/gengo/workspace/store"
@@ -42,11 +50,13 @@ func TestMain(m *testing.M) {
 	testserver.RunWithPostgres(context.Background(), m, slog.Default(), &testPostgresClient, nil, "", os.ReadFile, migrationsDirectory)
 }
 
-// fakeNodes is every node's agent: it records the calls, and returns its snapshot's paths.
+// fakeNodes is every node's agent: it records the calls, and returns its snapshot's paths. Reaching
+// a node in nodeToErr fails with its error.
 type fakeNodes struct {
 	nodeservicepb.NodeServiceClient
 	mutex     sync.Mutex
 	nodes     []string
+	nodeToErr map[string]error
 	snapshots []*nodeservicepb.SnapshotFilesystemRequest
 	purges    []*nodeservicepb.PurgeFilesystemRequest
 	// filesystemToUsedBytes is what each SHARED filesystem's directory measures.
@@ -57,6 +67,9 @@ func (f *fakeNodes) Client(ctx context.Context, node string) (nodeservicepb.Node
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.nodes = append(f.nodes, node)
+	if err := f.nodeToErr[node]; err != nil {
+		return nil, nil, err
+	}
 	return f, func() {}, nil
 }
 
@@ -387,6 +400,55 @@ func TestRunCreateSnapshot(t *testing.T) {
 		require.Equal(t, "node-a", stored.GetNode())
 	})
 
+	t.Run("writer's node gone: empty, without the agent, clears the node", func(t *testing.T) {
+		service, nodes, user := newTestService(t)
+		filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+		workspace := createWorkspace(t, service, user, "w1", pb.Workspace_STATE_STOPPING, "node-a")
+		_, err := attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
+		require.NoError(t, err)
+		setFilesystemNodeRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: filesystem, Node: "node-a"}
+		before, err := service.SetFilesystemNode(context.Background(), setFilesystemNodeRequest)
+		require.NoError(t, err)
+		nodes.nodeToErr = map[string]error{"node-a": fmt.Errorf("%w: node-a", errNodeGone)}
+
+		createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{Parent: filesystem, Snapshot: &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_STOP}}
+		snapshot, err := service.RunCreateSnapshot(jobContext(newJob()), createSnapshotRequest)
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &pb.Snapshot{Name: snapshot.GetName(), CreateTime: snapshot.GetCreateTime(), Trigger: pb.Snapshot_TRIGGER_STOP}, snapshot)
+		require.Equal(t, []string{"node-a"}, nodes.nodes)
+		require.Empty(t, nodes.snapshots)
+
+		getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: filesystem}
+		stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+		require.NoError(t, err)
+		expected := proto.CloneOf(before)
+		expected.UpdateTime, expected.Etag = stored.GetUpdateTime(), stored.GetEtag()
+		expected.LatestSnapshot = snapshot.GetName()
+		expected.Node = ""
+		grpcrequire.Equal(t, expected, stored)
+	})
+
+	t.Run("writer's agent unreachable: unavailable, keeps the node", func(t *testing.T) {
+		service, nodes, user := newTestService(t)
+		filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+		workspace := createWorkspace(t, service, user, "w1", pb.Workspace_STATE_STOPPING, "node-a")
+		_, err := attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
+		require.NoError(t, err)
+		setFilesystemNodeRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: filesystem, Node: "node-a"}
+		before, err := service.SetFilesystemNode(context.Background(), setFilesystemNodeRequest)
+		require.NoError(t, err)
+		nodes.nodeToErr = map[string]error{"node-a": errors.New(`no running agent on node "node-a"`)}
+
+		createSnapshotRequest := &filesystemservicepb.CreateSnapshotRequest{Parent: filesystem, Snapshot: &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_STOP}}
+		_, err = service.RunCreateSnapshot(jobContext(newJob()), createSnapshotRequest)
+		grpcrequire.Error(t, codes.Unavailable, err)
+
+		getFilesystemRequest := &filesystemservicepb.GetFilesystemRequest{Name: filesystem}
+		stored, err := service.GetFilesystem(context.Background(), getFilesystemRequest)
+		require.NoError(t, err)
+		grpcrequire.Equal(t, before, stored)
+	})
+
 	t.Run("SHARED has no snapshots", func(t *testing.T) {
 		service, _, user := newTestService(t)
 		filesystem := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED).GetName()
@@ -651,4 +713,29 @@ func TestSetFilesystemNode(t *testing.T) {
 	missingRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: user + "/filesystems/missing", Node: "node-a"}
 	_, err = service.SetFilesystemNode(context.Background(), missingRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
+}
+
+func TestAgentNodesClient(t *testing.T) {
+	opts := &Opts{AgentNamespace: "workspace-system"}
+	for name, test := range map[string]struct {
+		objects []k8sruntime.Object
+		getErr  error
+		gone    bool
+	}{
+		"deleted node: gone":                  {gone: true},
+		"node without a running agent":        {objects: []k8sruntime.Object{&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "node-a"}}}},
+		"node lookup failing: not taken gone": {getErr: apierrors.NewForbidden(corev1.Resource("nodes"), "node-a", errors.New("forbidden"))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			clientset := fake.NewClientset(test.objects...)
+			if test.getErr != nil {
+				clientset.PrependReactor("get", "nodes", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+					return true, nil, test.getErr
+				})
+			}
+			_, _, err := newAgentNodes(clientset, opts).Client(context.Background(), "node-a")
+			require.Error(t, err)
+			require.Equal(t, test.gone, errors.Is(err, errNodeGone))
+		})
+	}
 }
