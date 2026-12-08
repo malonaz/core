@@ -20,6 +20,10 @@ func (o *Opts) Valid() bool {
 	return o != nil && o.Project != "" && o.Location != "" && o.ServiceAccount != ""
 }
 
+// retryOptions retries 408, 429 and 5xx with the SDK's default backoff, which it skips when unset: Vertex's shared
+// pay-as-you-go capacity answers 429 at any volume, and the other providers' SDKs retry by default.
+var retryOptions = &genai.HTTPRetryOptions{}
+
 type Client struct {
 	config         *genai.ClientConfig
 	serviceAccount string
@@ -30,7 +34,8 @@ type Client struct {
 func NewClient(apiKey string, modelService *provider.ModelService) *Client {
 	return &Client{
 		config: &genai.ClientConfig{
-			APIKey: apiKey,
+			APIKey:      apiKey,
+			HTTPOptions: genai.HTTPOptions{RetryOptions: retryOptions},
 		},
 		modelService: modelService,
 	}
@@ -39,9 +44,10 @@ func NewClient(apiKey string, modelService *provider.ModelService) *Client {
 func NewVertexClient(opts *Opts, modelService *provider.ModelService) *Client {
 	return &Client{
 		config: &genai.ClientConfig{
-			Project:  opts.Project,
-			Location: opts.Location,
-			Backend:  genai.BackendVertexAI,
+			Project:     opts.Project,
+			Location:    opts.Location,
+			Backend:     genai.BackendVertexAI,
+			HTTPOptions: genai.HTTPOptions{RetryOptions: retryOptions},
 		},
 		serviceAccount: opts.ServiceAccount,
 		modelService:   modelService,
