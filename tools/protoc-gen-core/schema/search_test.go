@@ -164,51 +164,64 @@ func TestSearchDocument_JSONColumn(t *testing.T) {
 	require.Equal(t, `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(shelf.labels, 'strict $.** ? (@.type() == "string")') AS j), '')`, searchDoc.SnippetFields[0].Expression)
 }
 
-// A dotted path continues into a google.protobuf.Struct by its JSON keys.
+// A dotted path continues into a singular google.protobuf.Struct by its JSON keys.
 func TestSearchDocument_StructKeys(t *testing.T) {
 	const book = "malonaz.test.library.v1.Book"
-	searchDocumentWithStruct := func(t *testing.T, paths ...string) (*schema.SearchDoc, error) {
-		t.Helper()
-		searchOptions := &aippb.SearchOptions{}
-		for _, path := range paths {
-			searchOptions.Fields = append(searchOptions.Fields, &aippb.SearchOptions_Field{Source: &aippb.SearchOptions_Field_Path{Path: path}, Weight: aippb.SearchOptions_WEIGHT_A})
+	structField := func(name string, number int32, label descriptorpb.FieldDescriptorProto_Label) *descriptorpb.FieldDescriptorProto {
+		return &descriptorpb.FieldDescriptorProto{
+			Name:     proto.String(name),
+			JsonName: proto.String(name),
+			Number:   proto.Int32(number),
+			Label:    label.Enum(),
+			Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
+			TypeName: proto.String(".google.protobuf.Struct"),
 		}
+	}
+	// Book's metadata gains a Struct (details) and a list of them (history).
+	searchDocumentOf := func(t *testing.T, path string) (*schema.SearchDoc, error) {
+		t.Helper()
 		message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
 			metadata := messageProto("malonaz.test.library.v1.BookMetadata")
-			metadata.Field = append(metadata.Field, &descriptorpb.FieldDescriptorProto{
-				Name:     proto.String("details"),
-				JsonName: proto.String("details"),
-				Number:   proto.Int32(1000),
-				Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
-				Type:     descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(),
-				TypeName: proto.String(".google.protobuf.Struct"),
-			})
+			metadata.Field = append(metadata.Field,
+				structField("details", 1000, descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL),
+				structField("history", 1001, descriptorpb.FieldDescriptorProto_LABEL_REPEATED),
+			)
 			mutated := messageProto(book)
 			if mutated.Options == nil {
 				mutated.Options = &descriptorpb.MessageOptions{}
 			}
-			proto.SetExtension(mutated.Options, aippb.E_Search, searchOptions)
+			proto.SetExtension(mutated.Options, aippb.E_Search, &aippb.SearchOptions{Fields: []*aippb.SearchOptions_Field{
+				{Source: &aippb.SearchOptions_Field_Path{Path: path}, Weight: aippb.SearchOptions_WEIGHT_A},
+			}})
 		})
 		return schema.SearchDocument(message)
 	}
 
-	t.Run("KeysAfterStruct", func(t *testing.T) {
-		searchDoc, err := searchDocumentWithStruct(t, "metadata.details.content", "metadata.details.call.summary")
+	t.Run("Keys", func(t *testing.T) {
+		searchDoc, err := searchDocumentOf(t, "metadata.details.call.summary")
 		require.NoError(t, err)
-		require.Equal(t, "setweight(to_tsvector('simple', coalesce(metadata #>> '{details,content}', '')), 'A') || setweight(to_tsvector('simple', coalesce(metadata #>> '{details,call,summary}', '')), 'A')", searchDoc.Expression)
+		require.Equal(t, "setweight(to_tsvector('simple', coalesce(metadata #>> '{details,call,summary}', '')), 'A')", searchDoc.Expression)
 		// Snippets headline the key's string leaves, whatever JSON it holds.
-		require.Equal(t, "metadata.details.content", searchDoc.SnippetFields[0].Path)
-		require.Equal(t, `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(book.metadata #> '{details,content}', 'strict $.** ? (@.type() == "string")') AS j), '')`, searchDoc.SnippetFields[0].Expression)
+		require.Equal(t, []schema.SnippetField{{
+			Path:       "metadata.details.call.summary",
+			Expression: `coalesce((SELECT string_agg(j #>> '{}', ' ') FROM jsonb_path_query(book.metadata #> '{details,call,summary}', 'strict $.** ? (@.type() == "string")') AS j), '')`,
+			Weight:     "A",
+		}}, searchDoc.SnippetFields)
 	})
 
 	t.Run("WholeStruct", func(t *testing.T) {
-		searchDoc, err := searchDocumentWithStruct(t, "metadata.details")
+		searchDoc, err := searchDocumentOf(t, "metadata.details")
 		require.NoError(t, err)
 		require.Equal(t, "setweight(to_tsvector('simple', coalesce(metadata #>> '{details}', '')), 'A')", searchDoc.Expression)
 	})
 
 	t.Run("UnsafeKeyRejected", func(t *testing.T) {
-		_, err := searchDocumentWithStruct(t, "metadata.details.a}b")
-		require.ErrorContains(t, err, "Struct key")
+		_, err := searchDocumentOf(t, "metadata.details.a}b")
+		require.ErrorContains(t, err, `Struct key "a}b"`)
+	})
+
+	t.Run("ListRejected", func(t *testing.T) {
+		_, err := searchDocumentOf(t, "metadata.history.summary")
+		require.ErrorContains(t, err, `segment "summary" not found on Struct`)
 	})
 }
