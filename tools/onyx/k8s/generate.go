@@ -41,6 +41,9 @@ const (
 	// Kubernetes' default startup budget for the binary to become live.
 	defaultStartupSeconds = 300
 	probePeriodSeconds    = 5
+	// The namespace TLS Secret synced by External Secrets Operator (tls.crt, tls.key, ca.crt).
+	tlsSecretName = "cluster-tls"
+	tlsMountPath  = "/etc/certs"
 )
 
 // binary is what the base is generated from: an onyx binary's MainManifest, or an external
@@ -212,9 +215,28 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 	emptyDir := corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}
 	volumes := []corev1.Volume{{Name: "tmp", VolumeSource: emptyDir}}
 	volumeMounts := []corev1.VolumeMount{{Name: "tmp", MountPath: "/tmp"}}
+	securityContext := &corev1.PodSecurityContext{
+		RunAsNonRoot:   ptr.To(true),
+		RunAsUser:      ptr.To[int64](runAsUser),
+		SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
+	}
+	// Onyx binaries read the optional namespace TLS Secret through go/certs; external ones never get it.
+	var env []corev1.EnvVar
+	if onyxBinary {
+		// Files are root-owned: fsGroup gives the appuser group read, and 0440 keeps others out.
+		tlsSecret := &corev1.SecretVolumeSource{SecretName: tlsSecretName, DefaultMode: ptr.To[int32](0o440), Optional: ptr.To(true)}
+		volumes = append(volumes, corev1.Volume{Name: tlsSecretName, VolumeSource: corev1.VolumeSource{Secret: tlsSecret}})
+		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: tlsSecretName, MountPath: tlsMountPath, ReadOnly: true})
+		securityContext.FSGroup = ptr.To[int64](runAsUser)
+		env = []corev1.EnvVar{
+			{Name: "CERTS_CA_FILE", Value: tlsMountPath + "/ca.crt"},
+			{Name: "CERTS_SERVER_CERT_FILE", Value: tlsMountPath + "/tls.crt"},
+			{Name: "CERTS_SERVER_KEY_FILE", Value: tlsMountPath + "/tls.key"},
+		}
+	}
 	for _, dir := range b.writableDirs {
-		if dir == "/tmp" {
-			return nil, fmt.Errorf("writable dir /tmp: always mounted")
+		if dir == "/tmp" || (onyxBinary && dir == tlsMountPath) {
+			return nil, fmt.Errorf("writable dir %s: always mounted", dir)
 		}
 		volumeName := strings.ReplaceAll(strings.Trim(strings.ReplaceAll(dir, ".", "-"), "/"), "/", "-")
 		if len(volumeName) > 63 {
@@ -224,11 +246,6 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{Name: volumeName, MountPath: dir})
 	}
 
-	securityContext := &corev1.PodSecurityContext{
-		RunAsNonRoot:   ptr.To(true),
-		RunAsUser:      ptr.To[int64](runAsUser),
-		SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
-	}
 	// A listener in the ephemeral range can lose its port to an outbound connection made before it
 	// binds; reserving it keeps the kernel from handing it out.
 	if reserved := reservedPorts(b.listeners); reserved != "" {
@@ -263,6 +280,7 @@ func generate(b *binary, image string) (map[string][]byte, error) {
 				Name:         name,
 				Image:        image,
 				Command:      b.command,
+				Env:          env,
 				EnvFrom:      []corev1.EnvFromSource{{SecretRef: secretEnv}},
 				Ports:        ports,
 				VolumeMounts: volumeMounts,
