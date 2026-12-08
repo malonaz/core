@@ -48,6 +48,12 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 		if err != nil && !apierrors.IsNotFound(err) {
 			return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
 		}
+		// Waited out RUNNING: a drained pod's snapshot reaches its node only while the workspace is.
+		if err == nil && isTerminating(existing) {
+			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
+				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+			}
+		}
 	}
 	startable := []pb.Workspace_State{pb.Workspace_STATE_STOPPED, pb.Workspace_STATE_STARTING, pb.Workspace_STATE_RUNNING}
 	starting := &pb.Workspace{State: pb.Workspace_STATE_STARTING}

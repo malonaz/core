@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 
 	pb "github.com/malonaz/core/genproto/workspace/v1"
@@ -35,6 +36,9 @@ func (s *Service) reconcile(ctx context.Context) error {
 		workspacePod := &workspacePods[i]
 		podNameToPod[workspacePod.Name] = workspacePod
 		if isTerminating(workspacePod) {
+			if err := s.reconcileDeletedPod(ctx, workspacePod, now); err != nil {
+				s.log.WarnContext(ctx, "reconciling deleted workspace pod", "pod", workspacePod.Name, "error", err)
+			}
 			continue
 		}
 		if err := s.reconcilePod(ctx, workspacePod, now); err != nil {
@@ -93,6 +97,58 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 		return err
 	}
 	return nil
+}
+
+// reconcileDeletedPod releases a pod deleted by anyone but this manager, a node drain mostly, once
+// its RUNNING workspace is snapshotted on the node still holding its copies; a STOPPING one's stop
+// snapshots and releases it. A snapshot that failed, or a pod held past stuckTimeout (its node
+// lost), is released unsnapshotted rather than held forever.
+func (s *Service) reconcileDeletedPod(ctx context.Context, workspacePod *corev1.Pod, now time.Time) error {
+	if !pod.IsHeld(workspacePod) {
+		return nil
+	}
+	name := workspacePod.Annotations[pod.AnnotationWorkspace]
+	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: name}
+	workspace, err := s.GetWorkspace(ctx, getWorkspaceRequest)
+	if err != nil {
+		if status.HasCode(err, codes.NotFound, codes.InvalidArgument) {
+			return s.pods.Release(ctx, workspacePod.Name)
+		}
+		return err
+	}
+	stuck := now.Sub(workspacePod.DeletionTimestamp.Time) >= stuckTimeout
+	switch workspace.GetState() {
+	case pb.Workspace_STATE_RUNNING:
+		done, err := s.snapshotDeletedPod(ctx, name, workspacePod)
+		if !done && !stuck {
+			return err
+		}
+		if !done || err != nil {
+			s.log.WarnContext(ctx, "releasing deleted workspace pod unsnapshotted", "pod", workspacePod.Name, "error", err)
+		}
+	case pb.Workspace_STATE_STOPPING:
+		if !stuck {
+			return nil
+		}
+	}
+	return s.pods.Release(ctx, workspacePod.Name)
+}
+
+// snapshotDeletedPod starts one snapshot per deleted pod, and reports whether it is done and how
+// it failed: its request id derives from the pod, so each pass reads the same operation.
+func (s *Service) snapshotDeletedPod(ctx context.Context, name string, workspacePod *corev1.Pod) (bool, error) {
+	snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{
+		Name:      name,
+		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/deleted").String(),
+	}
+	operation, err := s.SnapshotWorkspace(ctx, snapshotWorkspaceRequest)
+	if err != nil {
+		return false, err
+	}
+	if operation.GetError() != nil {
+		return true, grpcstatus.FromProto(operation.GetError()).Err()
+	}
+	return operation.GetDone(), nil
 }
 
 // reconcileWorkspace starts a RUNNING workspace whose pod is gone, restarts one whose pod has other

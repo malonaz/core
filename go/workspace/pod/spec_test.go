@@ -69,6 +69,7 @@ func TestSpec(t *testing.T) {
 				Namespace:   testNamespace,
 				Labels:      map[string]string{LabelName: "workspace"},
 				Annotations: map[string]string{AnnotationWorkspace: testWorkspaceName, AnnotationMounts: MountsHash(testWorkspace().GetMounts())},
+				Finalizers:  []string{FinalizerSnapshot},
 			},
 			Spec: corev1.PodSpec{
 				RestartPolicy:                corev1.RestartPolicyNever,

@@ -30,6 +30,9 @@ const (
 	AnnotationMounts = "workspace.malonaz.com/mounts"
 	// AnnotationLastActive holds when a call last used the pod, RFC 3339.
 	AnnotationLastActive = "workspace.malonaz.com/last-active"
+	// FinalizerSnapshot holds a pod deleted by anyone but workspace-manager, a node drain, until
+	// its workspace is snapshotted on the node holding its copies.
+	FinalizerSnapshot = "workspace.malonaz.com/snapshot"
 
 	tmpDirectory      = "/tmp"
 	containerName     = "workspace-server"
@@ -187,6 +190,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 			Namespace:   config.Namespace,
 			Labels:      map[string]string{LabelName: labelValue},
 			Annotations: map[string]string{AnnotationWorkspace: workspace.GetName(), AnnotationMounts: MountsHash(workspace.GetMounts())},
+			Finalizers:  []string{FinalizerSnapshot},
 		},
 		Spec: corev1.PodSpec{
 			RestartPolicy:                corev1.RestartPolicyNever,

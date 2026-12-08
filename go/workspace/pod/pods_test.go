@@ -2,6 +2,7 @@ package pod
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -9,7 +10,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 )
@@ -183,6 +186,33 @@ func TestWaitDeleted(t *testing.T) {
 	timeoutCtx, timeoutCancel := context.WithTimeout(ctx, 50*time.Millisecond)
 	defer timeoutCancel()
 	require.ErrorIs(t, pods.WaitDeleted(timeoutCtx, pod.Name), context.DeadlineExceeded)
+}
+
+func TestRelease(t *testing.T) {
+	ctx := context.Background()
+	clientset := fake.NewClientset()
+	pods := NewPods(clientset, testNamespace)
+	pod, err := Spec(testConfig(), testWorkspace(), testFilesystemNameToFilesystem)
+	require.NoError(t, err)
+	require.True(t, IsHeld(pod))
+	require.NoError(t, pods.Release(ctx, pod.Name))
+
+	created, err := pods.GetOrCreate(ctx, pod)
+	require.NoError(t, err)
+	require.True(t, IsHeld(created))
+	require.NoError(t, pods.Release(ctx, pod.Name))
+	released, err := pods.Get(ctx, pod.Name)
+	require.NoError(t, err)
+	require.False(t, IsHeld(released))
+	require.Equal(t, created.Annotations, released.Annotations)
+
+	// A failed release fails the delete, which leaves the pod.
+	clientset.PrependReactor("patch", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+		return true, nil, errors.New("patch refused")
+	})
+	require.ErrorContains(t, pods.Delete(ctx, pod.Name), "patch refused")
+	_, err = pods.Get(ctx, pod.Name)
+	require.NoError(t, err)
 }
 
 func TestList(t *testing.T) {
