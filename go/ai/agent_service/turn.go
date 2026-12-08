@@ -12,10 +12,12 @@ import (
 	"strings"
 	"sync"
 	"text/template"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -654,6 +656,13 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 	stopDraining := r.service.onDraining(cancel)
 	defer stopDraining()
 
+	// Root agents pause between user turns and sub-agents (>5m), so 1h cache TTL saves
+	// full-prefix rewrites; sub-agents run continuously and stay on 5m.
+	promptCacheTTL := 5 * time.Minute
+	if r.agent.GetParentAgent() == "" {
+		promptCacheTTL = time.Hour
+	}
+
 	spec := r.agent.GetSpec()
 	generateMessageRequest := &aiservicepb.GenerateMessageRequest{
 		Parent:   r.agent.GetChat(),
@@ -663,6 +672,7 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 		Configuration: &aiservicepb.MessageGenerationConfiguration{
 			ReasoningEffort:        spec.GetReasoningEffort(),
 			StreamPartialToolCalls: true,
+			PromptCacheTtl:         durationpb.New(promptCacheTTL),
 		},
 	}
 	generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)

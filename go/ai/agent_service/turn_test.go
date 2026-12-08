@@ -3,6 +3,7 @@ package agent_service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -216,4 +217,33 @@ func TestTurn_MessagesArriveBetweenToolRounds(t *testing.T) {
 	require.Equal(t, []aipb.Role{aipb.Role_ROLE_SYSTEM, aipb.Role_ROLE_USER}, roles(histories[0]))
 	require.Equal(t, []aipb.Role{aipb.Role_ROLE_SYSTEM, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT, aipb.Role_ROLE_TOOL, aipb.Role_ROLE_USER}, roles(histories[1]))
 	require.Equal(t, "second", histories[1][4].GetBlocks()[0].GetText())
+}
+
+func TestTurn_PromptCacheTTL(t *testing.T) {
+	service := newTestService(t)
+	service.aiService.setDefaultGeneration(textGeneration("done"))
+
+	rootAgent := createTestAgent(t, service)
+	sendText(t, service, rootAgent.Name, "hello")
+	waitForIdle(t, service, rootAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	rootRequests := service.aiService.generateMessageRequests(rootAgent.Chat)
+	require.Len(t, rootRequests, 1)
+	require.Equal(t, time.Hour, rootRequests[0].GetConfiguration().GetPromptCacheTtl().AsDuration())
+
+	rootAgentRn, err := agentpb.ParseAgentRn(rootAgent.Name)
+	require.NoError(t, err)
+	createSubAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent: rootAgentRn.UserRn().String(),
+		Agent: &agentpb.Agent{
+			ParentAgent: rootAgent.Name,
+			Spec:        &agentpb.AgentSpec{Model: testModel},
+		},
+	}
+	subAgent, err := service.CreateAgent(context.Background(), createSubAgentRequest)
+	require.NoError(t, err)
+	sendText(t, service, subAgent.Name, "subtask")
+	waitForIdle(t, service, subAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	subRequests := service.aiService.generateMessageRequests(subAgent.Chat)
+	require.Len(t, subRequests, 1)
+	require.Equal(t, 5*time.Minute, subRequests[0].GetConfiguration().GetPromptCacheTtl().AsDuration())
 }
