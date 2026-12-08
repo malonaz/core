@@ -2,8 +2,11 @@ package nats
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"log/slog"
+	"os"
 	"time"
 
 	"buf.build/go/protovalidate"
@@ -15,8 +18,20 @@ import (
 )
 
 type Opts struct {
-	Host           string        `long:"host" env:"HOST" required:"true"`
-	Port           int           `long:"port" env:"PORT" default:"4222"`
+	Host     string `long:"host" env:"HOST" required:"true"`
+	Port     int    `long:"port" env:"PORT" default:"4222"`
+	User     string `long:"user" env:"USER" description:"NATS username"`
+	Password string `long:"password" env:"PASSWORD" description:"NATS password"`
+	Token    string `long:"token" env:"TOKEN" description:"NATS auth token"`
+	// TLS enables TLS for the NATS connection using system roots (plus CAFile if set).
+	TLS bool `long:"tls" env:"TLS" description:"Enable TLS for the NATS connection"`
+	// TLSHandshakeFirst performs the TLS handshake before waiting for the server's INFO line,
+	// required when connecting through a TLS-terminating load balancer such as an ACM NLB.
+	// Implies TLS.
+	TLSHandshakeFirst bool `long:"tls-handshake-first" env:"TLS_HANDSHAKE_FIRST" description:"Perform TLS handshake before server INFO"`
+	// CAFile is an optional path to a PEM-encoded CA certificate file appended to the system root
+	// pool when TLS is enabled.
+	CAFile         string        `long:"ca-file" env:"CA_FILE" description:"Path to a PEM-encoded CA certificate file for TLS"`
 	TotalWait      time.Duration `long:"total-wait" env:"TOTAL_WAIT" default:"10m"`
 	ReconnectDelay time.Duration `long:"reconnect-delay" env:"RECONNECT_DELAY" default:"1s"`
 	// OutboxPaused stops outbox pollers publishing, so journals buffer events while a cluster is drained.
@@ -26,8 +41,38 @@ type Opts struct {
 	StreamReplicas int `long:"stream-replicas" env:"STREAM_REPLICAS"`
 }
 
+func (o *Opts) useTLS() bool {
+	return o.TLS || o.TLSHandshakeFirst
+}
+
 func (o *Opts) url() string {
-	return fmt.Sprintf("nats://%s:%d", o.Host, o.Port)
+	scheme := "nats"
+	if o.useTLS() {
+		scheme = "tls"
+	}
+	return fmt.Sprintf("%s://%s:%d", scheme, o.Host, o.Port)
+}
+
+func (o *Opts) tlsConfig() (*tls.Config, error) {
+	config := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+	}
+	if o.CAFile == "" {
+		return config, nil
+	}
+	caBytes, err := os.ReadFile(o.CAFile)
+	if err != nil {
+		return nil, fmt.Errorf("reading CA file %q: %w", o.CAFile, err)
+	}
+	certificatePool, err := x509.SystemCertPool()
+	if err != nil || certificatePool == nil {
+		certificatePool = x509.NewCertPool()
+	}
+	if !certificatePool.AppendCertsFromPEM(caBytes) {
+		return nil, fmt.Errorf("parsing CA file %q: no valid PEM certificates found", o.CAFile)
+	}
+	config.RootCAs = certificatePool
+	return config, nil
 }
 
 // Publisher publishes a message on a subject: a [Client] publishes it now, an outbox journal
@@ -76,6 +121,26 @@ func (c *Client) Start(ctx context.Context) error {
 				c.log.Warn(fmt.Sprintf("connection closed reason: %v", nc.LastError()))
 			}
 		}),
+	}
+
+	if c.opts.Token != "" && (c.opts.User != "" || c.opts.Password != "") {
+		return fmt.Errorf("configuring nats auth: token and user/password cannot both be set")
+	}
+	if c.opts.User != "" || c.opts.Password != "" {
+		options = append(options, nats.UserInfo(c.opts.User, c.opts.Password))
+	}
+	if c.opts.Token != "" {
+		options = append(options, nats.Token(c.opts.Token))
+	}
+	if c.opts.useTLS() {
+		tlsConfig, err := c.opts.tlsConfig()
+		if err != nil {
+			return fmt.Errorf("configuring nats tls: %w", err)
+		}
+		options = append(options, nats.Secure(tlsConfig))
+		if c.opts.TLSHandshakeFirst {
+			options = append(options, nats.TLSHandshakeFirst())
+		}
 	}
 
 	conn, err := nats.Connect(url, options...)
