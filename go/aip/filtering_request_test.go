@@ -1,6 +1,7 @@
 package aip
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -617,49 +618,49 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 		{
 			name:           "string starts with",
 			filter:         `display_name = "John*"`,
-			expectedClause: "WHERE (author.display_name LIKE $1)",
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"John%"},
 		},
 		{
 			name:           "string ends with",
 			filter:         `display_name = "*Smith"`,
-			expectedClause: "WHERE (author.display_name LIKE $1)",
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"%Smith"},
 		},
 		{
 			name:           "string contains",
 			filter:         `display_name = "*middle*"`,
-			expectedClause: "WHERE (author.display_name LIKE $1)",
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"%middle%"},
 		},
 		{
 			name:           "nested string starts with",
 			filter:         `metadata.country = "United*"`,
-			expectedClause: "WHERE (author.metadata->>'country' LIKE $1)",
+			expectedClause: "WHERE (author.metadata->>'country' LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"United%"},
 		},
 		{
 			name:           "nested string ends with",
 			filter:         `metadata.country = "*Kingdom"`,
-			expectedClause: "WHERE (author.metadata->>'country' LIKE $1)",
+			expectedClause: "WHERE (author.metadata->>'country' LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"%Kingdom"},
 		},
 		{
 			name:           "wildcard in middle",
 			filter:         `display_name = "pre*fix"`,
-			expectedClause: "WHERE (author.display_name LIKE $1)",
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"pre%fix"},
 		},
 		{
 			name:           "wildcard with AND",
 			filter:         `display_name = "John*" AND email_address = "john@example.com"`,
-			expectedClause: "WHERE ((author.display_name LIKE $1) AND (author.email_address = $2))",
+			expectedClause: "WHERE ((author.display_name LIKE $1 ESCAPE '\\') AND (author.email_address = $2))",
 			expectedParams: []any{"John%", "john@example.com"},
 		},
 		{
 			name:           "wildcard with OR",
 			filter:         `display_name = "John*" OR display_name = "Jane*"`,
-			expectedClause: "WHERE ((author.display_name LIKE $1) OR (author.display_name LIKE $2))",
+			expectedClause: "WHERE ((author.display_name LIKE $1 ESCAPE '\\') OR (author.display_name LIKE $2 ESCAPE '\\'))",
 			expectedParams: []any{"John%", "Jane%"},
 		},
 	}
@@ -1101,7 +1102,7 @@ func TestFilteringRequestParser_ComplexFilters(t *testing.T) {
 			{
 				name:           "wildcard string with map check",
 				filter:         `display_name = "John*" AND labels:"env"`,
-				expectedClause: "WHERE ((author.display_name LIKE $1) AND (COALESCE(author.labels, '{}') ? $2))",
+				expectedClause: "WHERE ((author.display_name LIKE $1 ESCAPE '\\') AND (COALESCE(author.labels, '{}') ? $2))",
 				expectedParams: []any{"John%", "env"},
 			},
 			{
@@ -1183,7 +1184,7 @@ func TestFilteringRequestParser_ComplexFilters(t *testing.T) {
 			{
 				name:           "integer range with string",
 				filter:         `publication_year >= 2000 AND publication_year < 2020 AND title = "My Book*"`,
-				expectedClause: "WHERE (((book.publication_year >= $1) AND (book.publication_year IS NULL OR book.publication_year < $2)) AND (book.title LIKE $3))",
+				expectedClause: "WHERE (((book.publication_year >= $1) AND (book.publication_year IS NULL OR book.publication_year < $2)) AND (book.title LIKE $3 ESCAPE '\\'))",
 				expectedParams: []any{int64(2000), int64(2020), "My Book%"},
 			},
 			{
@@ -1747,13 +1748,13 @@ func TestFilteringRequestParser_Canonicalization(t *testing.T) {
 		{
 			name:           "wildcard email pattern is lowercased but not normalized",
 			filter:         `email_address = "John.*@GMAIL.com"`,
-			expectedClause: "WHERE (author.email_address LIKE $1)",
+			expectedClause: "WHERE (author.email_address LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"john.%@gmail.com"},
 		},
 		{
 			name:           "wildcard phone pattern is untouched",
 			filter:         `phone_number = "+1202*"`,
-			expectedClause: "WHERE (author.phone_number LIKE $1)",
+			expectedClause: "WHERE (author.phone_number LIKE $1 ESCAPE '\\')",
 			expectedParams: []any{"+1202%"},
 		},
 		{
@@ -1861,13 +1862,13 @@ func TestFilteringRequestParser_NullSemantics(t *testing.T) {
 			{
 				name:           "wildcard never matches NULL",
 				filter:         `display_name = "Fic*"`,
-				expectedClause: "WHERE (shelf.display_name LIKE $1)",
+				expectedClause: "WHERE (shelf.display_name LIKE $1 ESCAPE '\\')",
 				expectedParams: []any{"Fic%"},
 			},
 			{
 				name:           "NOT wildcard admits NULL",
 				filter:         `NOT display_name = "Fic*"`,
-				expectedClause: "WHERE (NOT COALESCE(shelf.display_name LIKE $1, FALSE))",
+				expectedClause: "WHERE (NOT COALESCE(shelf.display_name LIKE $1 ESCAPE '\\', FALSE))",
 				expectedParams: []any{"Fic%"},
 			},
 			// Durations: NULL is absent.
@@ -2141,6 +2142,85 @@ func TestFilteringRequestParser_ReadsJoinedFields(t *testing.T) {
 			filteringRequest, err := parser.Parse(&libraryservicepb.ListShelvesRequest{Filter: tc.filter})
 			require.NoError(t, err)
 			require.Equal(t, tc.readsJoinedFields, filteringRequest.ReadsJoinedFields())
+		})
+	}
+}
+
+func TestFilteringRequestParser_EscapedWildcards(t *testing.T) {
+	parser := MustNewFilteringRequestParser[*libraryservicepb.ListAuthorsRequest, *librarypb.Author](WithFQN())
+
+	tests := []struct {
+		name           string
+		filter         string
+		expectedClause string
+		expectedParams []any
+	}{
+		{
+			name:           "escaped star is a literal",
+			filter:         `display_name = "a\\*b"`,
+			expectedClause: "WHERE (author.display_name = $1)",
+			expectedParams: []any{"a*b"},
+		},
+		{
+			name:           "escaped backslash is a literal",
+			filter:         `display_name = "a\\\\b"`,
+			expectedClause: "WHERE (author.display_name = $1)",
+			expectedParams: []any{`a\b`},
+		},
+		{
+			name:           "a star after an escaped star is a wildcard",
+			filter:         `display_name = "b\\**"`,
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
+			expectedParams: []any{"b*%"},
+		},
+		{
+			name:           "pattern escapes the LIKE metacharacters",
+			filter:         `display_name = "50%_off*"`,
+			expectedClause: "WHERE (author.display_name LIKE $1 ESCAPE '\\')",
+			expectedParams: []any{`50\%\_off%`},
+		},
+		{
+			name:           "escapes are resolved for not equals",
+			filter:         `display_name != "a\\*"`,
+			expectedClause: "WHERE (author.display_name IS NULL OR author.display_name != $1)",
+			expectedParams: []any{"a*"},
+		},
+		{
+			name:           "escaped email is canonicalized as a literal",
+			filter:         `email_address = "B\\*\\*@GMAIL.com"`,
+			expectedClause: "WHERE (author.email_address = $1)",
+			expectedParams: []any{"b**@gmail.com"},
+		},
+		{
+			name:           "email pattern keeps its escapes",
+			filter:         `email_address = "John\\**@GMAIL.com"`,
+			expectedClause: "WHERE (author.email_address LIKE $1 ESCAPE '\\')",
+			expectedParams: []any{"john*%@gmail.com"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			parsedRequest, err := parser.Parse(&libraryservicepb.ListAuthorsRequest{Filter: tc.filter})
+			require.NoError(t, err)
+			whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+			require.Equal(t, escapeDollar(tc.expectedClause), escapeDollar(whereClause))
+			require.Equal(t, tc.expectedParams, whereParams)
+		})
+	}
+}
+
+func TestEscapeWildcards(t *testing.T) {
+	parser := MustNewFilteringRequestParser[*libraryservicepb.ListAuthorsRequest, *librarypb.Author](WithFQN())
+
+	for _, value := range []string{"plain", "b***@gmail.com", `a\b`, `a\*b`, `x\`, "50%_off", "*"} {
+		t.Run(value, func(t *testing.T) {
+			request := &libraryservicepb.ListAuthorsRequest{Filter: "display_name = " + strconv.Quote(EscapeWildcards(value))}
+			parsedRequest, err := parser.Parse(request)
+			require.NoError(t, err)
+			whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+			require.Equal(t, escapeDollar("WHERE (author.display_name = $1)"), escapeDollar(whereClause))
+			require.Equal(t, []any{value}, whereParams)
 		})
 	}
 }

@@ -58,6 +58,7 @@ func (t *Transpiler) mapEntryContainment(lhs, rhs *expr.Expr) (boolExpr, bool) {
 	if !ok || value == "" {
 		return nil, false
 	}
+	value = parsePattern(value).literal
 	path, root := t.extractSelectPath(lhs)
 	var document any = value
 	for i := len(path) - 1; i >= 0; i-- {

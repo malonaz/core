@@ -16,6 +16,12 @@ import (
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
+// EscapeWildcards escapes value so that a filter `field = "<value>"` matches it exactly: `=` reads a
+// `*` as a wildcard. Quote the result with `%q`, as the filter's string literal.
+func EscapeWildcards(value string) string {
+	return postgres.EscapeLiteral(value)
+}
+
 type filteringRequest interface {
 	proto.Message
 	filtering.Request
@@ -251,21 +257,22 @@ func NewFilterDeclarations(tree *Tree, withFQN bool, correlated *Tree) (declarat
 		// Full canonicalization needs the whole value, so wildcard patterns are
 		// only best-effort: emails get lowercased/trimmed (matching the stored
 		// casing), phones are left untouched (users must query in E.164 form).
-		wildcard := strings.Contains(value, "*")
+		// A literal is canonicalized once its escapes are resolved, then escaped again for the transpiler.
+		literal, wildcard := postgres.DecodePattern(value)
 		switch rule.GetRule().(type) {
 		case *canonicalizepb.Field_EmailAddress:
 			if wildcard {
 				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: strings.ToLower(strings.TrimSpace(value))}
 				return
 			}
-			constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalize.EmailAddress(value)}
+			constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: postgres.EscapeLiteral(canonicalize.EmailAddress(literal))}
 		case *canonicalizepb.Field_PhoneNumber:
 			if wildcard {
 				return
 			}
 			// On parse failure keep the raw value; the filter simply won't match.
-			if canonicalized, err := canonicalize.PhoneNumber(value, canonicalize.RegionCodeUS); err == nil {
-				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalized}
+			if canonicalized, err := canonicalize.PhoneNumber(literal, canonicalize.RegionCodeUS); err == nil {
+				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: postgres.EscapeLiteral(canonicalized)}
 			}
 		}
 	})

@@ -154,7 +154,7 @@ func (t *Transpiler) transpileHasOnNativeArray(lhsExpr, rhsExpr *expr.Expr) (boo
 			return nil, err
 		}
 		paramExpr := t.addParam(toLIKEPattern(val))
-		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM unnest(%s) AS _elem WHERE _elem LIKE %s::text)",
+		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM unnest(%s) AS _elem WHERE _elem LIKE %s::text ESCAPE '\\')",
 			lhs.SQL(), paramExpr.SQL())), nil
 	}
 
@@ -178,11 +178,11 @@ func (t *Transpiler) transpileHasOnRepeatedNested(lhsExpr, rhsExpr *expr.Expr) (
 	if val, ok := getStringConstValue(rhsExpr); ok && isWildcardPattern(val) {
 		paramExpr := t.addParam(toLIKEPattern(val))
 		if len(fieldPath) == 0 {
-			return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
+			return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text ESCAPE '\\')",
 				repeatedField, paramExpr.SQL())), nil
 		}
 		elemPath := buildJSONBTextPath("_elem", fieldPath)
-		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements(%s) AS _elem WHERE %s LIKE %s::text)",
+		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements(%s) AS _elem WHERE %s LIKE %s::text ESCAPE '\\')",
 			repeatedField, elemPath, paramExpr.SQL())), nil
 	}
 
@@ -208,7 +208,7 @@ func (t *Transpiler) transpileHasOnJSONBArray(lhsExpr, rhsExpr *expr.Expr) (bool
 
 	if val, ok := getStringConstValue(rhsExpr); ok && isWildcardPattern(val) {
 		paramExpr := t.addParam(toLIKEPattern(val))
-		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
+		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text ESCAPE '\\')",
 			arrayExpr, paramExpr.SQL())), nil
 	}
 

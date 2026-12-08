@@ -180,7 +180,8 @@ func (t *Transpiler) constLiteral(e *expr.Expr) (literal, error) {
 	case *expr.Constant_Int64Value:
 		return literal{expr: t.addParam(kind.Int64Value), value: kind.Int64Value}, nil
 	case *expr.Constant_StringValue:
-		return literal{expr: t.addParam(kind.StringValue), value: kind.StringValue}, nil
+		value := parsePattern(kind.StringValue).literal
+		return literal{expr: t.addParam(value), value: value}, nil
 	case *expr.Constant_Uint64Value:
 		return literal{expr: t.addParam(int64(kind.Uint64Value)), value: int64(kind.Uint64Value)}, nil
 	default:
@@ -328,7 +329,7 @@ func (t *Transpiler) isSubstringMatchExpr(e *expr.Expr) bool {
 func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error) {
 	lhs := e.GetCallExpr().GetArgs()[0]
 	rhsString, _ := getStringConstValue(e.GetCallExpr().GetArgs()[1])
-	if strings.Trim(rhsString, "*") == "" {
+	if strings.Trim(toLIKEPattern(rhsString), "%") == "" {
 		return nil, fmt.Errorf("wildcard pattern must contain non-wildcard characters")
 	}
 
@@ -349,7 +350,7 @@ func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error)
 	return comparisonOp{
 		lhs: lhsExpr,
 		op:  opLike,
-		rhs: t.addParam(toLIKEPattern(rhsString)),
+		rhs: rawSQL(t.addParam(toLIKEPattern(rhsString)).SQL() + likeEscape),
 	}, nil
 }
 
