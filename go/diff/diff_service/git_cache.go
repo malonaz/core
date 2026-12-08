@@ -243,16 +243,19 @@ func (c *GitCache) EnsureCommits(ctx context.Context, repository string, shas ..
 		return "", err
 	}
 
-	// Prefer direct SHA fetch (supported by GitHub and modern git protocol v2), falling back to
-	// fetching branch and diff refs for remotes that disallow arbitrary SHA wants.
-	fetchArgs := append([]string{"fetch", "--no-tags", upstreamURL}, missing...)
-	if _, _, fetchErr := runGit(ctx, repoDir, env, fetchArgs...); fetchErr != nil {
-		if _, stderr, fallbackErr := runGit(ctx, repoDir, env,
+	// Prefer a shallow direct SHA fetch (Diff and ReadFile only need the requested commit trees,
+	// never parent history), falling back to branch and diff refs for remotes that disallow arbitrary SHA wants.
+	fetchArgs := append([]string{"fetch", "--no-tags", "--depth=1", upstreamURL}, missing...)
+	if _, stderr, fetchErr := runGit(ctx, repoDir, env, fetchArgs...); fetchErr != nil {
+		if ctx.Err() != nil {
+			return "", fmt.Errorf("fetching %s from upstream: %w (%s)", repository, fetchErr, strings.TrimSpace(stderr))
+		}
+		if _, fallbackStderr, fallbackErr := runGit(ctx, repoDir, env,
 			"fetch", "--no-tags", upstreamURL,
 			"+refs/heads/*:refs/remotes/origin/*",
 			"+refs/diffs/*:refs/diffs/*",
 		); fallbackErr != nil {
-			return "", fmt.Errorf("fetching %s from upstream: %w (%s)", repository, fallbackErr, strings.TrimSpace(stderr))
+			return "", fmt.Errorf("fetching %s from upstream: %w (%s)", repository, fallbackErr, strings.TrimSpace(fallbackStderr))
 		}
 	}
 
