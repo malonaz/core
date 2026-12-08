@@ -34,7 +34,7 @@ var (
 )
 
 // UnaryClientRetry returns a gRPC DialOption that adds a default retrying interceptor to all unary RPC calls.
-// Only retries on ResourceExhausted and Unavailable errors.
+// Only retries on Unavailable errors.
 func UnaryClientRetry() grpc.UnaryClientInterceptor {
 	return grpc_retry.UnaryClientInterceptor(
 		grpc_retry.WithBackoff(grpc_retry.BackoffExponential(retryBackoff)),

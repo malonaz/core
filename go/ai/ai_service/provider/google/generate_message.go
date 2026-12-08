@@ -882,35 +882,16 @@ func (c *Client) statusFromAPIError(model *aipb.Model, request *aiservicepb.Gene
 		toolNames = append(toolNames, tool.GetName())
 	}
 
-	return status.Errorf(grpcCodeFromHTTPStatus(apiError.Code), "%s: %s", model.GetProviderModelId(), message).
+	code := provider.CodeFromHTTPStatus(apiError.Code)
+	// Vertex's 429 is its shared pay-as-you-go capacity running out: transient, as Anthropic's 529.
+	if c.config.Backend == genai.BackendVertexAI && apiError.Code == http.StatusTooManyRequests {
+		code = codes.Unavailable
+	}
+	return status.Errorf(code, "%s: %s", model.GetProviderModelId(), message).
 		WithErrorInfo(apiError.Status, c.ProviderId(), map[string]string{
 			"model":             model.GetName(),
 			"provider_model_id": model.GetProviderModelId(),
 			"http_code":         fmt.Sprint(apiError.Code),
 			"tools":             strings.Join(toolNames, ","),
 		})
-}
-
-// grpcCodeFromHTTPStatus maps HTTP status codes to gRPC codes for Google API error translation.
-func grpcCodeFromHTTPStatus(status int) codes.Code {
-	switch status {
-	case http.StatusBadRequest:
-		return codes.InvalidArgument
-	case http.StatusUnauthorized:
-		return codes.Unauthenticated
-	case http.StatusForbidden:
-		return codes.PermissionDenied
-	case http.StatusNotFound:
-		return codes.NotFound
-	case http.StatusConflict:
-		return codes.AlreadyExists
-	case http.StatusTooManyRequests:
-		return codes.ResourceExhausted
-	case http.StatusServiceUnavailable:
-		return codes.Unavailable
-	case http.StatusGatewayTimeout:
-		return codes.DeadlineExceeded
-	default:
-		return codes.Internal
-	}
 }

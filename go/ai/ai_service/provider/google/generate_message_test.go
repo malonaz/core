@@ -3,6 +3,7 @@ package google
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -25,9 +26,12 @@ import (
 const testModel = "providers/google-vertex/models/gemini-3.8-flash"
 
 // fakeVertex answers every request with the given stream chunks (each the JSON of one
-// GenerateContentResponse, as Vertex sends them) and keeps the request's body.
+// GenerateContentResponse, as Vertex sends them) and keeps the request's body, or with
+// errorCode's error when set.
 type fakeVertex struct {
 	chunks      []string
+	errorCode   int
+	requests    int
 	requestBody []byte
 }
 
@@ -37,6 +41,15 @@ func (f *fakeVertex) RoundTrip(request *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	f.requestBody = requestBody
+	f.requests++
+	if f.errorCode != 0 {
+		return &http.Response{
+			StatusCode: f.errorCode,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(fmt.Sprintf(`{"error":{"code":%d,"message":"failed"}}`, f.errorCode))),
+			Request:    request,
+		}, nil
+	}
 	var body strings.Builder
 	for _, chunk := range f.chunks {
 		body.WriteString("data: " + chunk + "\n\n")
@@ -296,4 +309,22 @@ func TestToolCallEndedByTheNext(t *testing.T) {
 		names = append(names, toolCall.GetName())
 	}
 	require.ElementsMatch(t, []string{"UpdateReportRevision", "GetReport"}, names)
+}
+
+// Each attempt reaches Vertex once: retries are the gRPC client's, on Unavailable.
+func TestAPIErrorCodes(t *testing.T) {
+	for httpCode, expectedCode := range map[int]codes.Code{
+		http.StatusBadRequest:          codes.InvalidArgument,
+		http.StatusTooManyRequests:     codes.Unavailable,
+		http.StatusInternalServerError: codes.Internal,
+		http.StatusBadGateway:          codes.Unavailable,
+		http.StatusServiceUnavailable:  codes.Unavailable,
+	} {
+		t.Run(http.StatusText(httpCode), func(t *testing.T) {
+			vertex := &fakeVertex{errorCode: httpCode}
+			_, err := generate(t, vertex)
+			require.True(t, status.HasCode(err, expectedCode), "error: %v", err)
+			require.Equal(t, 1, vertex.requests)
+		})
+	}
 }
