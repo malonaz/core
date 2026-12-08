@@ -28,40 +28,32 @@ type ownerToken struct {
 // asOwner returns ctx making calls as the agent's owner, their token its one credential. Each request reads the token
 // anew, so a call outliving one (an awaited operation's waits) goes on with the next.
 func (b *toolbox) asOwner(ctx context.Context) (context.Context, error) {
-	return b.ownerToken.asOwner(ctx, b.service, b.agent.GetName())
-}
-
-// asOwner returns ctx making calls as agentName's owner, exchanging and renewing the token per call.
-func (t *ownerToken) asOwner(ctx context.Context, service *Service, agentName string) (context.Context, error) {
-	authorize := func(ctx context.Context) (map[string]string, error) {
-		return t.authorization(ctx, service, agentName)
-	}
-	if _, err := authorize(ctx); err != nil {
+	if _, err := b.ownerAuthorization(ctx); err != nil {
 		return nil, err
 	}
-	return grpc.WithCallMetadata(withoutIdentity(ctx), authorize), nil
+	return grpc.WithCallMetadata(withoutIdentity(ctx), b.ownerAuthorization), nil
 }
 
-// authorization returns the metadata carrying the owner's token, exchanged again once it is about to lapse.
-func (t *ownerToken) authorization(ctx context.Context, service *Service, agentName string) (map[string]string, error) {
-	t.mutex.Lock()
-	defer t.mutex.Unlock()
-	if time.Until(t.expireTime) < ownerTokenRenewal {
-		agentRn, err := agentpb.ParseAgentRn(agentName)
+// ownerAuthorization returns the metadata carrying the owner's token, exchanged again once it is about to lapse.
+func (b *toolbox) ownerAuthorization(ctx context.Context) (map[string]string, error) {
+	b.ownerToken.mutex.Lock()
+	defer b.ownerToken.mutex.Unlock()
+	if time.Until(b.ownerToken.expireTime) < ownerTokenRenewal {
+		agentRn, err := agentpb.ParseAgentRn(b.agent.GetName())
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 		}
 		exchangeTokenRequest := &authenticationpb.ExchangeTokenRequest{
-			Issuer:  service.opts.OwnerTokenIssuer,
+			Issuer:  b.service.opts.OwnerTokenIssuer,
 			Subject: agentRn.UserRn().String(),
-			Actor:   agentName,
+			Actor:   b.agent.GetName(),
 		}
-		exchangeTokenResponse, err := service.tokenServiceClient.ExchangeToken(service.asService(ctx), exchangeTokenRequest)
+		exchangeTokenResponse, err := b.service.tokenServiceClient.ExchangeToken(b.service.asService(ctx), exchangeTokenRequest)
 		if err != nil {
 			return nil, status.FromError(err, "exchanging a token for %s", exchangeTokenRequest.GetSubject()).Err()
 		}
-		t.accessToken = exchangeTokenResponse.GetAccessToken()
-		t.expireTime = exchangeTokenResponse.GetExpireTime().AsTime()
+		b.ownerToken.accessToken = exchangeTokenResponse.GetAccessToken()
+		b.ownerToken.expireTime = exchangeTokenResponse.GetExpireTime().AsTime()
 	}
-	return map[string]string{"authorization": "Bearer " + t.accessToken}, nil
+	return map[string]string{"authorization": "Bearer " + b.ownerToken.accessToken}, nil
 }

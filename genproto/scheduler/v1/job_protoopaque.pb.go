@@ -46,8 +46,6 @@ const (
 	JobState_JOB_STATE_FAILED JobState = 4
 	// Cancelled by a client. Terminal.
 	JobState_JOB_STATE_CANCELLED JobState = 5
-	// Waiting for every job in `blocking_jobs` to reach a terminal state.
-	JobState_JOB_STATE_WAITING JobState = 6
 )
 
 // Enum value maps for JobState.
@@ -59,7 +57,6 @@ var (
 		3: "JOB_STATE_SUCCEEDED",
 		4: "JOB_STATE_FAILED",
 		5: "JOB_STATE_CANCELLED",
-		6: "JOB_STATE_WAITING",
 	}
 	JobState_value = map[string]int32{
 		"JOB_STATE_UNSPECIFIED": 0,
@@ -68,7 +65,6 @@ var (
 		"JOB_STATE_SUCCEEDED":   3,
 		"JOB_STATE_FAILED":      4,
 		"JOB_STATE_CANCELLED":   5,
-		"JOB_STATE_WAITING":     6,
 	}
 )
 
@@ -101,8 +97,8 @@ func (x JobState) Number() protoreflect.EnumNumber {
 //
 // The scheduler owns the lifecycle fields (`state`, `method`, timestamps,
 // `attempt_count`, `error`, `response`, `metadata`, `schedule`); producers own
-// `payload`, `labels`, `priority`, `unique_key`, `schedule_time`, `expire_time`
-// and `blocking_jobs`. The outcome mirrors a long-running operation: a terminal job
+// `payload`, `labels`, `priority`, `unique_key`, `schedule_time` and
+// `expire_time`. The outcome mirrors a long-running operation: a terminal job
 // carries either a `response` or an `error`.
 //
 // A job belongs to the organization or user it runs on behalf of; system-wide
@@ -133,7 +129,6 @@ type Job struct {
 	xxx_hidden_Response     *anypb.Any             `protobuf:"bytes,19,opt,name=response,proto3"`
 	xxx_hidden_Progress     *anypb.Any             `protobuf:"bytes,20,opt,name=progress,proto3"`
 	xxx_hidden_Metadata     *JobMetadata           `protobuf:"bytes,21,opt,name=metadata,proto3"`
-	xxx_hidden_BlockingJobs []string               `protobuf:"bytes,25,rep,name=blocking_jobs,json=blockingJobs,proto3"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -331,13 +326,6 @@ func (x *Job) GetMetadata() *JobMetadata {
 	return nil
 }
 
-func (x *Job) GetBlockingJobs() []string {
-	if x != nil {
-		return x.xxx_hidden_BlockingJobs
-	}
-	return nil
-}
-
 func (x *Job) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -432,10 +420,6 @@ func (x *Job) SetProgress(v *anypb.Any) {
 
 func (x *Job) SetMetadata(v *JobMetadata) {
 	x.xxx_hidden_Metadata = v
-}
-
-func (x *Job) SetBlockingJobs(v []string) {
-	x.xxx_hidden_BlockingJobs = v
 }
 
 func (x *Job) HasCreateTime() bool {
@@ -662,14 +646,6 @@ type Job_builder struct {
 	Progress *anypb.Any
 	// The execution history of the job.
 	Metadata *JobMetadata
-	// Jobs blocking this job: it stays `WAITING` until each reaches a terminal
-	// state, whichever (`SUCCEEDED`, `FAILED` or `CANCELLED`), then becomes
-	// `PENDING`. A blocking job's failure never fails this one: its payload reads
-	// the outcome. Immutable.
-	// Format: jobs/{job}
-	// Format: organizations/{organization}/jobs/{job}
-	// Format: organizations/{organization}/users/{user}/jobs/{job}
-	BlockingJobs []string
 }
 
 func (b0 Job_builder) Build() *Job {
@@ -700,7 +676,6 @@ func (b0 Job_builder) Build() *Job {
 	x.xxx_hidden_Response = b.Response
 	x.xxx_hidden_Progress = b.Progress
 	x.xxx_hidden_Metadata = b.Metadata
-	x.xxx_hidden_BlockingJobs = b.BlockingJobs
 	return m0
 }
 
@@ -982,7 +957,7 @@ var File_malonaz_scheduler_v1_job_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_job_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/scheduler/v1/job.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\x9a\x10\n" +
+	"\x1emalonaz/scheduler/v1/job.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xc2\x0f\n" +
 	"\x03Job\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1016,10 +991,7 @@ const file_malonaz_scheduler_v1_job_proto_rawDesc = "" +
 	"\x05error\x18\x12 \x01(\v2\x12.google.rpc.StatusB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\x05error\x12=\n" +
 	"\bresponse\x18\x13 \x01(\v2\x14.google.protobuf.AnyB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\bresponse\x12=\n" +
 	"\bprogress\x18\x14 \x01(\v2\x14.google.protobuf.AnyB\v\xe0A\x03\xba\xea\x0f\x04\x18\x01 \x01R\bprogress\x12J\n" +
-	"\bmetadata\x18\x15 \x01(\v2!.malonaz.scheduler.v1.JobMetadataB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\bmetadata\x12V\n" +
-	"\rblocking_jobs\x18\x19 \x03(\tB1\xe0A\x05\xfaA\x1b\n" +
-	"\x19scheduler.malonaz.com/Job\xbaH\r\x92\x01\n" +
-	"\x10@\x18\x01\"\x04r\x02\x10\x01R\fblockingJobs\x1a9\n" +
+	"\bmetadata\x18\x15 \x01(\v2!.malonaz.scheduler.v1.JobMetadataB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\bmetadata\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xfe\x02\xeaA\x91\x01\n" +
@@ -1040,15 +1012,14 @@ const file_malonaz_scheduler_v1_job_proto_rawDesc = "" +
 	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusR\x05error\x12:\n" +
 	"\vretry_delay\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\n" +
 	"retryDelay\x12\x16\n" +
-	"\x06manual\x18\a \x01(\bR\x06manual*\xb2\x01\n" +
+	"\x06manual\x18\a \x01(\bR\x06manual*\x9b\x01\n" +
 	"\bJobState\x12\x19\n" +
 	"\x15JOB_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11JOB_STATE_PENDING\x10\x01\x12\x15\n" +
 	"\x11JOB_STATE_RUNNING\x10\x02\x12\x17\n" +
 	"\x13JOB_STATE_SUCCEEDED\x10\x03\x12\x14\n" +
 	"\x10JOB_STATE_FAILED\x10\x04\x12\x17\n" +
-	"\x13JOB_STATE_CANCELLED\x10\x05\x12\x15\n" +
-	"\x11JOB_STATE_WAITING\x10\x06B\xe8\x01\xeaA_\n" +
+	"\x13JOB_STATE_CANCELLED\x10\x05B\xe8\x01\xeaA_\n" +
 	"\"scheduler.malonaz.com/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\xeaAT\n" +
 	"\x1ascheduler.malonaz.com/User\x12)organizations/{organization}/users/{user}*\x05users2\x04userZ-github.com/malonaz/core/genproto/scheduler/v1b\x06proto3"
 

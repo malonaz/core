@@ -24,7 +24,6 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/scheduler/transition"
-	"github.com/malonaz/core/go/uuid"
 )
 
 // statePreconditionError refuses a transition from the job's current state.
@@ -69,15 +68,8 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 		UniqueKey:    job.GetUniqueKey(),
 		ScheduleTime: job.GetScheduleTime(),
 		ExpireTime:   job.GetExpireTime(),
-		BlockingJobs: job.GetBlockingJobs(),
 		Schedule:     schedule,
 		State:        schedulerpb.JobState_JOB_STATE_PENDING,
-	}
-	if len(job.GetBlockingJobs()) > 0 {
-		if job.GetUniqueKey() != "" {
-			return nil, status.Errorf(codes.InvalidArgument, "unique_key cannot be combined with blocking_jobs").Err()
-		}
-		return s.createBlockedJob(ctx, request)
 	}
 	uniqueKey := job.GetUniqueKey()
 	for attempt := 1; ; attempt++ {
@@ -99,80 +91,6 @@ func (s *Service) createJob(ctx context.Context, request *pb.CreateJobRequest, s
 			return nil, err
 		}
 	}
-}
-
-// createBlockedJob inserts a job declaring blocking_jobs, locking its
-// dependencies FOR SHARE so its initial state (WAITING or PENDING) never races
-// with a dependency reaching a terminal state.
-func (s *Service) createBlockedJob(ctx context.Context, request *pb.CreateJobRequest) (*schedulerpb.Job, error) {
-	depNames, err := parseBatchJobNames("", request.Job.GetBlockingJobs())
-	if err != nil {
-		return nil, err
-	}
-	if resourcename.ContainsWildcard(request.Parent) {
-		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
-	}
-	if request.RequestId == "" {
-		request.RequestId = uuid.MustNewV7().String()
-	}
-	jobID := request.JobId
-	if jobID == "" {
-		jobID = aip.NewSystemGeneratedBase32ResourceID()
-	}
-	jobRn, err := schedulerpb.NewJobRn(request.Parent, jobID)
-	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name %q: %v", request.Parent, err).Err()
-	}
-	now := transition.Now()
-	request.Job.Name = jobRn.String()
-	request.Job.CreateTime = timestamppb.New(now)
-	request.Job.UpdateTime = request.Job.CreateTime
-	if request.ValidateOnly {
-		unmet, err := s.schedulerPostgresStore.CountUnfinishedBlockingJobs(ctx, depNames)
-		if err != nil {
-			if errors.Is(err, model.ErrJobNotExist) {
-				return nil, status.Errorf(codes.NotFound, "blocking job %v", err).Err()
-			}
-			return nil, status.FromError(err, "checking blocking jobs").Err()
-		}
-		if unmet > 0 {
-			request.Job.State = schedulerpb.JobState_JOB_STATE_WAITING
-		} else {
-			request.Job.State = schedulerpb.JobState_JOB_STATE_PENDING
-		}
-		if request.Job.Etag, err = aip.ComputeETag(request.Job); err != nil {
-			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
-		}
-		return request.Job, nil
-	}
-	jobModel, err := model.JobFromPb(request.Job)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting job from pb to model: %v", err).Err()
-	}
-	inserted, err := s.schedulerPostgresStore.InsertBlockedJob(ctx, request.RequestId, jobModel, depNames, func(job *model.Job, unfinishedBlockingJobs int) error {
-		return transition.Mutate(job, now, func(jobPb *schedulerpb.Job) error {
-			if unfinishedBlockingJobs > 0 {
-				jobPb.State = schedulerpb.JobState_JOB_STATE_WAITING
-			} else {
-				jobPb.State = schedulerpb.JobState_JOB_STATE_PENDING
-			}
-			return nil
-		})
-	})
-	if err != nil {
-		switch {
-		case errors.Is(err, model.ErrJobNotExist):
-			return nil, status.Errorf(codes.NotFound, "blocking job %v", err).Err()
-		case errors.Is(err, model.ErrJobAlreadyExists):
-			return nil, status.Errorf(codes.AlreadyExists, "job already exists").Err()
-		}
-		return nil, status.FromError(err, "inserting blocked job").Err()
-	}
-	created, err := inserted.ToPb()
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "converting job from model to pb: %v", err).Err()
-	}
-	return created, nil
 }
 
 // queueByRequestType returns the namespace's queue routing payloads of the type URL,
@@ -223,8 +141,8 @@ func (s *Service) UpdateJob(ctx context.Context, request *pb.UpdateJobRequest) (
 		if err != nil {
 			return nil, err
 		}
-		if job.GetState() != schedulerpb.JobState_JOB_STATE_PENDING && job.GetState() != schedulerpb.JobState_JOB_STATE_WAITING {
-			return nil, status.Errorf(codes.FailedPrecondition, "%s can only be updated on a PENDING or WAITING job, job is %s", strings.Join(pendingOnlyPaths, " and "), job.GetState()).Err()
+		if job.GetState() != schedulerpb.JobState_JOB_STATE_PENDING {
+			return nil, status.Errorf(codes.FailedPrecondition, "%s can only be updated on a PENDING job, job is %s", strings.Join(pendingOnlyPaths, " and "), job.GetState()).Err()
 		}
 		if slices.Contains(request.GetUpdateMask().GetPaths(), "schedule_time") && job.GetExpireTime() != nil && !request.GetJob().GetScheduleTime().AsTime().Before(job.GetExpireTime().AsTime()) {
 			return nil, status.Errorf(codes.InvalidArgument, "schedule_time must be before expire_time %s", job.GetExpireTime().AsTime().Format(time.RFC3339)).Err()
@@ -240,26 +158,23 @@ func (s *Service) UpdateJob(ctx context.Context, request *pb.UpdateJobRequest) (
 	return updated, nil
 }
 
-// DeleteJob refuses to delete a RUNNING job; cancel it first. Deletion and
-// unblocking any dependents happen in one transaction.
+// DeleteJob refuses to delete a RUNNING job; cancel it first.
 func (s *Service) DeleteJob(ctx context.Context, request *pb.DeleteJobRequest) (*emptypb.Empty, error) {
-	names, err := parseBatchJobNames("", []string{request.GetName()})
+	getJobRequest := &pb.GetJobRequest{Name: request.GetName()}
+	job, err := s.GetJob(ctx, getJobRequest)
 	if err != nil {
+		if request.GetAllowMissing() && status.HasCode(err, codes.NotFound) {
+			return &emptypb.Empty{}, nil
+		}
 		return nil, err
 	}
-	err = s.schedulerPostgresStore.DeleteJobsByName(ctx, names, request.GetAllowMissing(), func(jobModel *store.LockedJob) error {
-		if request.GetEtag() != "" && jobModel.Etag != request.GetEtag() {
-			return status.Errorf(codes.Aborted, "etag mismatch: expected %q, got %q", request.GetEtag(), jobModel.Etag).Err()
-		}
-		if schedulerpb.JobState(jobModel.State) == schedulerpb.JobState_JOB_STATE_RUNNING {
-			return status.Errorf(codes.FailedPrecondition, "job is running; cancel it before deleting it").Err()
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, jobTransitionError(err)
+	if job.GetState() == schedulerpb.JobState_JOB_STATE_RUNNING {
+		return nil, status.Errorf(codes.FailedPrecondition, "job is running; cancel it before deleting it").Err()
 	}
-	return &emptypb.Empty{}, nil
+	if request.GetEtag() == "" {
+		request.Etag = job.GetEtag()
+	}
+	return s.SchedulerServiceServer.DeleteJob(ctx, request)
 }
 
 // RetryJob retries a FAILED or CANCELLED job; see retry. A keyed job whose key
