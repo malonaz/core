@@ -99,6 +99,60 @@ func TestGitCacheFetchDiffAndReadFile(t *testing.T) {
 	require.ErrorIs(t, err, ErrGitObjectNotFound)
 }
 
+func TestGitCacheShallowFetch(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	upstreamRoot := t.TempDir()
+	upstreamRepo := filepath.Join(upstreamRoot, "acme", "shallow.git")
+	require.NoError(t, os.MkdirAll(filepath.Dir(upstreamRepo), 0o755))
+	mustGit(t, "", "init", "--bare", upstreamRepo)
+	mustGit(t, upstreamRepo, "config", "uploadpack.allowAnySHA1InWant", "true")
+
+	workDir := t.TempDir()
+	mustGit(t, workDir, "init")
+	mustGit(t, workDir, "config", "user.email", "test@example.com")
+	mustGit(t, workDir, "config", "user.name", "Test")
+	mustGit(t, workDir, "checkout", "-b", "master")
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "f.txt"), []byte("v1\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "ancestor")
+	ancestorSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "f.txt"), []byte("v2\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "base")
+	baseSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "f.txt"), []byte("v3\n"), 0o644))
+	mustGit(t, workDir, "add", ".")
+	mustGit(t, workDir, "commit", "-m", "head")
+	headSHA := strings.TrimSpace(mustGit(t, workDir, "rev-parse", "HEAD"))
+
+	mustGit(t, workDir, "remote", "add", "origin", upstreamRepo)
+	mustGit(t, workDir, "push", "origin", "master")
+
+	cache, err := NewGitCache(t.TempDir(), "file://"+upstreamRoot, nil)
+	require.NoError(t, err)
+
+	patch, err := cache.Diff(ctx, "acme/shallow", baseSHA, headSHA, nil)
+	require.NoError(t, err)
+	require.Contains(t, patch, "-v2")
+	require.Contains(t, patch, "+v3")
+
+	// Shallow fetch must not pull ancestor history outside the requested commits.
+	repoDir, err := cache.RepoDir("acme/shallow")
+	require.NoError(t, err)
+	require.Equal(t, []string{ancestorSHA}, missingCommits(ctx, repoDir, []string{ancestorSHA}))
+
+	// Canceled context fails immediately without running the fallback fetch.
+	canceledCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = cache.EnsureCommits(canceledCtx, "acme/shallow", ancestorSHA)
+	require.ErrorIs(t, err, context.Canceled)
+}
+
 func mustGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
