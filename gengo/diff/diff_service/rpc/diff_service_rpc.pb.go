@@ -25,12 +25,16 @@ type diffServiceStore interface {
 	diffService_DiffStore
 	diffService_RevisionStore
 	diffService_CheckStore
+	diffService_CommentStore
+	diffService_ReviewStore
 }
 
 type DiffServiceServer struct {
 	*diffService_DiffServer
 	*diffService_RevisionServer
 	*diffService_CheckServer
+	*diffService_CommentServer
+	*diffService_ReviewServer
 }
 
 func NewDiffServiceServer(store diffServiceStore) *DiffServiceServer {
@@ -38,6 +42,8 @@ func NewDiffServiceServer(store diffServiceStore) *DiffServiceServer {
 		diffService_DiffServer:     newDiffService_DiffServer(store),
 		diffService_RevisionServer: newDiffService_RevisionServer(store),
 		diffService_CheckServer:    newDiffService_CheckServer(store),
+		diffService_CommentServer:  newDiffService_CommentServer(store),
+		diffService_ReviewServer:   newDiffService_ReviewServer(store),
 	}
 }
 
@@ -979,4 +985,456 @@ func (s *diffService_CheckServer) DeleteCheck(ctx context.Context, request *v1.D
 	}
 
 	return &emptypb.Empty{}, nil
+}
+
+type diffService_CommentStore interface {
+	BatchInsertComments(ctx context.Context, requestIDs []string, comments []*model.Comment) ([]*model.Comment, error)
+	UpdateComment(ctx context.Context, comment *model.Comment, updateClause string, columns []string, etag string) (*model.Comment, error)
+	DeleteComment(ctx context.Context, organizationId, diffId, commentId string, etag string) (*model.Comment, error)
+	GetComment(ctx context.Context, organizationId, diffId, commentId string) (*model.Comment, error)
+	BatchGetComments(ctx context.Context, organizationIds []string, diffIds []string, commentIds []string) ([]*model.Comment, error)
+	ListComments(ctx context.Context, organizationId, diffId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Comment, error)
+}
+
+type diffService_CommentServer struct {
+	store diffService_CommentStore
+}
+
+func newDiffService_CommentServer(store diffService_CommentStore) *diffService_CommentServer {
+	return &diffService_CommentServer{
+		store: store,
+	}
+}
+
+func (s *diffService_CommentServer) prepareCreateComment(ctx context.Context, request *v1.CreateCommentRequest, importing bool) (*model.Comment, error) {
+	// STEP 1: Set identifiers.
+	if request.RequestId == "" { // We always set a request id
+		request.RequestId = uuid.MustNewV7().String()
+	}
+	commentId := request.CommentId
+	if commentId == "" {
+		commentId = aip.NewSystemGeneratedBase32ResourceID()
+	}
+
+	var organizationId, diffId string
+	if resourcename.ContainsWildcard(request.Parent) {
+		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
+	}
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}", &organizationId, &diffId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	request.Comment.Name = resourcename.Sprint("organizations/{organization}/diffs/{diff}/comments/{comment}", organizationId, diffId, commentId)
+
+	// STEP 2: Instantiate timestamps. An import keeps the ones it is given; a create sets
+	// them, unless the x-migration-request header vouches for the client's.
+	if values := metadata.ValueFromIncomingContext(ctx, "x-migration-request"); !importing && len(values) > 0 {
+		if request.Comment.CreateTime == nil {
+			return nil, status.Errorf(codes.InvalidArgument, "x-migration-request used without setting a create_time").Err()
+		}
+	} else if !importing || request.Comment.CreateTime == nil {
+		request.Comment.CreateTime = timestamppb.Now()
+	}
+	if !importing || request.Comment.UpdateTime == nil {
+		request.Comment.UpdateTime = request.Comment.CreateTime
+	}
+
+	{ // Capture the Etag.
+		var err error
+		request.Comment.Etag, err = aip.ComputeETag(request.Comment)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "computing etag: %v", err).Err()
+		}
+	}
+
+	// STEP 3: Convert the resource to the database representation.
+	commentModel, err := model.CommentFromPb(request.Comment)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting comment from pb to model: %v", err).Err()
+	}
+
+	return commentModel, nil
+}
+
+func (s *diffService_CommentServer) CreateComment(ctx context.Context, request *v1.CreateCommentRequest) (*v11.Comment, error) {
+	commentModel, err := s.prepareCreateComment(ctx, request, false)
+	if err != nil {
+		return nil, err
+	}
+
+	if request.ValidateOnly {
+		return request.Comment, nil
+	}
+
+	// STEP 4: Insert the resource.
+	dbComments, err := s.store.BatchInsertComments(ctx, []string{request.RequestId}, []*model.Comment{commentModel})
+	if err != nil {
+		if errors.Is(err, model.ErrCommentAlreadyExists) {
+			return nil, status.Errorf(codes.AlreadyExists, "comment already exists").Err()
+		}
+		return nil, status.FromError(err, "inserting comments").Err()
+	}
+	if len(dbComments) != 1 {
+		return nil, status.Errorf(codes.Internal, "expected 1 inserted comment, got %d", len(dbComments)).Err()
+	}
+
+	comment, err := dbComments[0].ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting comment from model to pb: %v", err).Err()
+	}
+
+	return comment, nil
+}
+
+func (s *diffService_CommentServer) BatchCreateComments(ctx context.Context, request *v1.BatchCreateCommentsRequest) (*v1.BatchCreateCommentsResponse, error) {
+	if resourcename.ContainsWildcard(request.Parent) {
+		return nil, status.Errorf(codes.InvalidArgument, "parent cannot contain wildcard").Err()
+	}
+	n := len(request.Requests)
+	requestIDs := make([]string, 0, n)
+	requestIDSet := make(map[string]struct{}, n)
+	commentModels := make([]*model.Comment, 0, n)
+	names := make(map[string]struct{}, n)
+	for i, createRequest := range request.Requests {
+		// A sub-request inherits the batch parent; an explicit one must agree.
+		if request.Parent != "" {
+			if createRequest.Parent == "" {
+				createRequest.Parent = request.Parent
+			} else if createRequest.Parent != request.Parent {
+				return nil, status.Errorf(codes.InvalidArgument, "requests[%d].parent %q does not match parent %q", i, createRequest.Parent, request.Parent).Err()
+			}
+		}
+		if createRequest.ValidateOnly {
+			return nil, status.Errorf(codes.InvalidArgument, "requests[%d].validate_only is not supported; set validate_only on the batch request", i).Err()
+		}
+		commentModel, err := s.prepareCreateComment(ctx, createRequest, false)
+		if err != nil {
+			return nil, status.FromError(err, "requests[%d]", i).Err()
+		}
+		if _, ok := names[createRequest.Comment.Name]; ok {
+			return nil, status.Errorf(codes.InvalidArgument, "requests[%d]: duplicate comment name %q", i, createRequest.Comment.Name).Err()
+		}
+		names[createRequest.Comment.Name] = struct{}{}
+		if _, ok := requestIDSet[createRequest.RequestId]; ok {
+			return nil, status.Errorf(codes.InvalidArgument, "requests[%d]: duplicate request_id %q", i, createRequest.RequestId).Err()
+		}
+		requestIDSet[createRequest.RequestId] = struct{}{}
+		requestIDs = append(requestIDs, createRequest.RequestId)
+		commentModels = append(commentModels, commentModel)
+	}
+
+	if request.ValidateOnly {
+		comments := make([]*v11.Comment, n)
+		for i, createRequest := range request.Requests {
+			comments[i] = createRequest.Comment
+		}
+		return &v1.BatchCreateCommentsResponse{Comments: comments}, nil
+	}
+
+	// Insert the whole batch atomically.
+	dbComments, err := s.store.BatchInsertComments(ctx, requestIDs, commentModels)
+	if err != nil {
+		if errors.Is(err, model.ErrCommentAlreadyExists) {
+			return nil, status.Errorf(codes.AlreadyExists, "comment already exists").Err()
+		}
+		return nil, status.FromError(err, "inserting comments").Err()
+	}
+	if len(dbComments) != n {
+		return nil, status.Errorf(codes.Internal, "expected %d inserted comments, got %d", n, len(dbComments)).Err()
+	}
+
+	comments := make([]*v11.Comment, n)
+	for i, dbCommentModel := range dbComments {
+		comment, err := dbCommentModel.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting comment from model to pb: %v", err).Err()
+		}
+		comments[i] = comment
+	}
+
+	return &v1.BatchCreateCommentsResponse{Comments: comments}, nil
+}
+
+func (s *diffService_CommentServer) GetComment(ctx context.Context, request *v1.GetCommentRequest) (*v11.Comment, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, diffId, commentId, err := model.ParseCommentName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbCommentModel, err := s.store.GetComment(ctx, organizationId, diffId, commentId)
+	if err != nil {
+		if errors.Is(err, model.ErrCommentNotExist) {
+			return nil, status.Errorf(codes.NotFound, "comment does not exist").Err()
+		}
+		return nil, status.FromError(err, "getting comment").Err()
+	}
+
+	comment, err := dbCommentModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting comment from model to pb: %v", err).Err()
+	}
+	return comment, nil
+}
+
+var listCommentsRequestParser = aip.MustNewListRequestParser[*v1.ListCommentsRequest, *v11.Comment](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *diffService_CommentServer) ListComments(ctx context.Context, request *v1.ListCommentsRequest) (*v1.ListCommentsResponse, error) {
+	// Parse parent names
+	var organizationId, diffId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}", &organizationId, &diffId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listCommentsRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbComments, err := s.store.ListComments(ctx, organizationId, diffId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing comments").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbComments))
+	if nextPageToken != "" {
+		dbComments = dbComments[:len(dbComments)-1]
+	}
+
+	// Convert back to proto.
+	comments := make([]*v11.Comment, 0, len(dbComments))
+	for _, dbComment := range dbComments {
+		comment, err := dbComment.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Comment to Comment: %v", err).Err()
+		}
+		comments = append(comments, comment)
+	}
+
+	// Create and return response.
+	return &v1.ListCommentsResponse{
+		Comments:      comments,
+		NextPageToken: nextPageToken,
+	}, nil
+}
+
+var updateCommentRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateCommentRequest, *v11.Comment]()
+
+func (s *diffService_CommentServer) UpdateComment(ctx context.Context, request *v1.UpdateCommentRequest) (*v11.Comment, error) {
+	for {
+		response, err := s.updateComment(ctx, request)
+		if err != nil {
+			if request.GetComment().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
+				// Request did not specify an ETag => we retry.
+				// In order to understand why we still use ETag in the db layer, consider the following situation:
+				//  > `resource.metadata` is stored as JSONB in the store.
+				//  > Request A wants to update `resource.metadata.field1` and does not care about ETag.
+				//  > Request B wants to update `resource.metadata.field2` and does not care about ETag.
+				//  > Request A reads the resource and patches it.
+				//  > Request B reads the resource and patches it.
+				//  > Request A persists the patched resource, followed by Request B.
+				//  > Request A's changes are lost.
+				select {
+				case <-ctx.Done():
+					return nil, status.Errorf(codes.Canceled, "context canceled while retrying update").Err()
+				default:
+					continue
+				}
+			}
+			return nil, err
+		}
+		return response, nil
+	}
+}
+
+func (s *diffService_CommentServer) updateComment(ctx context.Context, request *v1.UpdateCommentRequest) (*v11.Comment, error) {
+	if len(request.GetUpdateMask().GetPaths()) == 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
+	}
+	if resourcename.ContainsWildcard(request.Comment.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	// STEP 1: Parse request.
+	parsedRequest, err := updateCommentRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing request: %v", err).Err()
+	}
+
+	// STEP 2: retrieve existing resource.
+	getCommentRequest := &v1.GetCommentRequest{Name: request.Comment.Name}
+	existingComment, err := s.GetComment(ctx, getCommentRequest)
+	if err != nil {
+		return nil, err
+	}
+	// Capture the Etag. If it is not set, use the latest available Etag.
+	etag := request.GetComment().GetEtag()
+	if etag == "" {
+		etag = existingComment.GetEtag()
+	}
+
+	// STEP 3: Patch the existing resource.
+	patchedComment := proto.CloneOf(existingComment)
+	parsedRequest.ApplyFieldMask(patchedComment, request.Comment)
+	if err := protovalidate.Validate(patchedComment); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
+
+	// Set the update time.
+	patchedComment.UpdateTime = timestamppb.Now()
+	{ // Compute the new Etag.
+		var err error
+		patchedComment.Etag, err = aip.ComputeETag(patchedComment)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "computing new etag: %v", err).Err()
+		}
+	}
+
+	// STEP 4: Insert patched resource.
+	commentModel, err := model.CommentFromPb(patchedComment)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting comment from pb to model: %v", err).Err()
+	}
+	dbCommentModel, err := s.store.UpdateComment(ctx, commentModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
+	if err != nil {
+		if errors.Is(err, model.ErrCommentNotExist) {
+			return nil, status.Errorf(codes.NotFound, "comment does not exist").Err()
+		}
+		if errors.Is(err, model.ErrCommentETagChanged) {
+			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
+		}
+		return nil, status.FromError(err, "updating comment").Err()
+	}
+
+	comment, err := dbCommentModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting comment from model to pb: %v", err).Err()
+	}
+
+	return comment, nil
+}
+
+func (s *diffService_CommentServer) DeleteComment(ctx context.Context, request *v1.DeleteCommentRequest) (*emptypb.Empty, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	// STEP 1: Parse resource name.
+	organizationId, diffId, commentId, err := model.ParseCommentName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// STEP 2: Hard delete the resource.
+	_, err = s.store.DeleteComment(ctx, organizationId, diffId, commentId, request.GetEtag())
+	if err != nil {
+		if errors.Is(err, model.ErrCommentNotExist) {
+			if request.AllowMissing {
+				return &emptypb.Empty{}, nil
+			}
+			return nil, status.Errorf(codes.NotFound, "comment does not exist").Err()
+		}
+		if errors.Is(err, model.ErrCommentETagChanged) {
+			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
+		}
+		return nil, status.FromError(err, "deleting comment").Err()
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+type diffService_ReviewStore interface {
+	BatchInsertReviews(ctx context.Context, requestIDs []string, reviews []*model.Review) ([]*model.Review, error)
+	UpdateReview(ctx context.Context, review *model.Review, updateClause string, columns []string) (*model.Review, error)
+	DeleteReview(ctx context.Context, organizationId, diffId, reviewId string) (*model.Review, error)
+	GetReview(ctx context.Context, organizationId, diffId, reviewId string) (*model.Review, error)
+	BatchGetReviews(ctx context.Context, organizationIds []string, diffIds []string, reviewIds []string) ([]*model.Review, error)
+	ListReviews(ctx context.Context, organizationId, diffId string, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Review, error)
+}
+
+type diffService_ReviewServer struct {
+	store diffService_ReviewStore
+}
+
+func newDiffService_ReviewServer(store diffService_ReviewStore) *diffService_ReviewServer {
+	return &diffService_ReviewServer{
+		store: store,
+	}
+}
+
+func (s *diffService_ReviewServer) GetReview(ctx context.Context, request *v1.GetReviewRequest) (*v11.Review, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, diffId, reviewId, err := model.ParseReviewName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbReviewModel, err := s.store.GetReview(ctx, organizationId, diffId, reviewId)
+	if err != nil {
+		if errors.Is(err, model.ErrReviewNotExist) {
+			return nil, status.Errorf(codes.NotFound, "review does not exist").Err()
+		}
+		return nil, status.FromError(err, "getting review").Err()
+	}
+
+	review, err := dbReviewModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting review from model to pb: %v", err).Err()
+	}
+	return review, nil
+}
+
+var listReviewsRequestParser = aip.MustNewListRequestParser[*v1.ListReviewsRequest, *v11.Review](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *diffService_ReviewServer) ListReviews(ctx context.Context, request *v1.ListReviewsRequest) (*v1.ListReviewsResponse, error) {
+	// Parse parent names
+	var organizationId, diffId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/diffs/{diff}", &organizationId, &diffId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listReviewsRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbReviews, err := s.store.ListReviews(ctx, organizationId, diffId, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing reviews").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbReviews))
+	if nextPageToken != "" {
+		dbReviews = dbReviews[:len(dbReviews)-1]
+	}
+
+	// Convert back to proto.
+	reviews := make([]*v11.Review, 0, len(dbReviews))
+	for _, dbReview := range dbReviews {
+		review, err := dbReview.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.Review to Review: %v", err).Err()
+		}
+		reviews = append(reviews, review)
+	}
+
+	// Create and return response.
+	return &v1.ListReviewsResponse{
+		Reviews:       reviews,
+		NextPageToken: nextPageToken,
+	}, nil
 }

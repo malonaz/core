@@ -7,7 +7,7 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import type { ActionRow, ActionRowValid, Chart, ChartValid, KeyValueList, KeyValueListValid, Stat, StatValid, Table, TableValid, Timeline, TimelineValid } from "./content_pb";
 import { file_malonaz_ai_genui_v1_content } from "./content_pb";
-import type { DiffCard, DiffCardValid } from "./diff_pb";
+import type { DiffCard, DiffCardValid, DiffReview, DiffReviewValid } from "./diff_pb";
 import { file_malonaz_ai_genui_v1_diff } from "./diff_pb";
 import type { Choice, ChoiceValid, Confirmation, ConfirmationValid, DateTimePicker, DateTimePickerValid, Form, FormValid, MultiChoice, MultiChoiceValid, ResourcePicker, ResourcePickerValid, Slider, SliderValid } from "./input_pb";
 import { file_malonaz_ai_genui_v1_input } from "./input_pb";
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/genui/v1/component.proto.
  */
 export const file_malonaz_ai_genui_v1_component: GenFile = /*@__PURE__*/
-  fileDesc("CiNtYWxvbmF6L2FpL2dlbnVpL3YxL2NvbXBvbmVudC5wcm90bxITbWFsb25hei5haS5nZW51aS52MSKxBwoJQ29tcG9uZW50EjsKDmtleV92YWx1ZV9saXN0GAEgASgLMiEubWFsb25hei5haS5nZW51aS52MS5LZXlWYWx1ZUxpc3RIABIxCgh0aW1lbGluZRgCIAEoCzIdLm1hbG9uYXouYWkuZ2VudWkudjEuVGltZWxpbmVIABIrCgVjaGFydBgDIAEoCzIaLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hhcnRIABIrCgV0YWJsZRgEIAEoCzIaLm1hbG9uYXouYWkuZ2VudWkudjEuVGFibGVIABI6Cg1yZXNvdXJjZV9jYXJkGAUgASgLMiEubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZUNhcmRIABI6Cg1yZXNvdXJjZV9saXN0GAYgASgLMiEubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZUxpc3RIABIpCgRzdGF0GAcgASgLMhkubWFsb25hei5haS5nZW51aS52MS5TdGF0SAASNAoKYWN0aW9uX3JvdxgJIAEoCzIeLm1hbG9uYXouYWkuZ2VudWkudjEuQWN0aW9uUm93SAASOgoNcmVzb3VyY2VfdHJlZRgRIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuUmVzb3VyY2VUcmVlSAASMgoJZGlmZl9jYXJkGBIgASgLMh0ubWFsb25hei5haS5nZW51aS52MS5EaWZmQ2FyZEgAEi0KBmNob2ljZRgKIAEoCzIbLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlSAASOAoMbXVsdGlfY2hvaWNlGAsgASgLMiAubWFsb25hei5haS5nZW51aS52MS5NdWx0aUNob2ljZUgAEjkKDGNvbmZpcm1hdGlvbhgMIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuQ29uZmlybWF0aW9uSAASKQoEZm9ybRgNIAEoCzIZLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybUgAEj4KD3Jlc291cmNlX3BpY2tlchgOIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuUmVzb3VyY2VQaWNrZXJIABItCgZzbGlkZXIYDyABKAsyGy5tYWxvbmF6LmFpLmdlbnVpLnYxLlNsaWRlckgAEj8KEGRhdGVfdGltZV9waWNrZXIYECABKAsyIy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VySABCEgoJY29tcG9uZW50EgW6SAIIAUIuWixnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9nZW51aS92MWIGcHJvdG8z", [file_buf_validate_validate, file_malonaz_ai_genui_v1_content, file_malonaz_ai_genui_v1_diff, file_malonaz_ai_genui_v1_input, file_malonaz_ai_genui_v1_resource]);
+  fileDesc("CiNtYWxvbmF6L2FpL2dlbnVpL3YxL2NvbXBvbmVudC5wcm90bxITbWFsb25hei5haS5nZW51aS52MSLpBwoJQ29tcG9uZW50EjsKDmtleV92YWx1ZV9saXN0GAEgASgLMiEubWFsb25hei5haS5nZW51aS52MS5LZXlWYWx1ZUxpc3RIABIxCgh0aW1lbGluZRgCIAEoCzIdLm1hbG9uYXouYWkuZ2VudWkudjEuVGltZWxpbmVIABIrCgVjaGFydBgDIAEoCzIaLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hhcnRIABIrCgV0YWJsZRgEIAEoCzIaLm1hbG9uYXouYWkuZ2VudWkudjEuVGFibGVIABI6Cg1yZXNvdXJjZV9jYXJkGAUgASgLMiEubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZUNhcmRIABI6Cg1yZXNvdXJjZV9saXN0GAYgASgLMiEubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZUxpc3RIABIpCgRzdGF0GAcgASgLMhkubWFsb25hei5haS5nZW51aS52MS5TdGF0SAASNAoKYWN0aW9uX3JvdxgJIAEoCzIeLm1hbG9uYXouYWkuZ2VudWkudjEuQWN0aW9uUm93SAASOgoNcmVzb3VyY2VfdHJlZRgRIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuUmVzb3VyY2VUcmVlSAASMgoJZGlmZl9jYXJkGBIgASgLMh0ubWFsb25hei5haS5nZW51aS52MS5EaWZmQ2FyZEgAEi0KBmNob2ljZRgKIAEoCzIbLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlSAASOAoMbXVsdGlfY2hvaWNlGAsgASgLMiAubWFsb25hei5haS5nZW51aS52MS5NdWx0aUNob2ljZUgAEjkKDGNvbmZpcm1hdGlvbhgMIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuQ29uZmlybWF0aW9uSAASKQoEZm9ybRgNIAEoCzIZLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybUgAEj4KD3Jlc291cmNlX3BpY2tlchgOIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuUmVzb3VyY2VQaWNrZXJIABItCgZzbGlkZXIYDyABKAsyGy5tYWxvbmF6LmFpLmdlbnVpLnYxLlNsaWRlckgAEj8KEGRhdGVfdGltZV9waWNrZXIYECABKAsyIy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VySAASNgoLZGlmZl9yZXZpZXcYEyABKAsyHy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRpZmZSZXZpZXdIAEISCgljb21wb25lbnQSBbpIAggBQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2dlbnVpL3YxYgZwcm90bzM", [file_buf_validate_validate, file_malonaz_ai_genui_v1_content, file_malonaz_ai_genui_v1_diff, file_malonaz_ai_genui_v1_input, file_malonaz_ai_genui_v1_resource]);
 
 /**
  * Application-side envelope: the server wraps each parsed tool call into a
@@ -185,6 +185,14 @@ export type Component = Message<"malonaz.ai.genui.v1.Component"> & {
      */
     value: DateTimePicker;
     case: "dateTimePicker";
+  } | {
+    /**
+     * An interactive code review gate for a diff.
+     *
+     * @generated from field: malonaz.ai.genui.v1.DiffReview diff_review = 19;
+     */
+    value: DiffReview;
+    case: "diffReview";
   } | { case: undefined; value?: undefined };
 };
 
@@ -352,6 +360,14 @@ export type ComponentValid = Message<"malonaz.ai.genui.v1.Component"> & {
      */
     value: DateTimePickerValid;
     case: "dateTimePicker";
+  } | {
+    /**
+     * An interactive code review gate for a diff.
+     *
+     * @generated from field: malonaz.ai.genui.v1.DiffReview diff_review = 19;
+     */
+    value: DiffReviewValid;
+    case: "diffReview";
   } | { case: undefined; value?: undefined };
 };
 

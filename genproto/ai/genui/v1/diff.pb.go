@@ -73,6 +73,58 @@ func (x DiffView) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// The reviewer's verdict answering a [DiffReview][malonaz.ai.genui.v1.DiffReview].
+type DiffReviewVerdict int32
+
+const (
+	// Used to detect an unset field.
+	DiffReviewVerdict_DIFF_REVIEW_VERDICT_UNSPECIFIED DiffReviewVerdict = 0
+	// Approved: the agent may proceed.
+	DiffReviewVerdict_DIFF_REVIEW_VERDICT_APPROVED DiffReviewVerdict = 1
+	// Changes requested: the agent should inspect inline comments and revise.
+	DiffReviewVerdict_DIFF_REVIEW_VERDICT_CHANGES_REQUESTED DiffReviewVerdict = 2
+	// Feedback left without approving or blocking.
+	DiffReviewVerdict_DIFF_REVIEW_VERDICT_COMMENTED DiffReviewVerdict = 3
+)
+
+// Enum value maps for DiffReviewVerdict.
+var (
+	DiffReviewVerdict_name = map[int32]string{
+		0: "DIFF_REVIEW_VERDICT_UNSPECIFIED",
+		1: "DIFF_REVIEW_VERDICT_APPROVED",
+		2: "DIFF_REVIEW_VERDICT_CHANGES_REQUESTED",
+		3: "DIFF_REVIEW_VERDICT_COMMENTED",
+	}
+	DiffReviewVerdict_value = map[string]int32{
+		"DIFF_REVIEW_VERDICT_UNSPECIFIED":       0,
+		"DIFF_REVIEW_VERDICT_APPROVED":          1,
+		"DIFF_REVIEW_VERDICT_CHANGES_REQUESTED": 2,
+		"DIFF_REVIEW_VERDICT_COMMENTED":         3,
+	}
+)
+
+func (x DiffReviewVerdict) Enum() *DiffReviewVerdict {
+	p := new(DiffReviewVerdict)
+	*p = x
+	return p
+}
+
+func (x DiffReviewVerdict) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DiffReviewVerdict) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_ai_genui_v1_diff_proto_enumTypes[1].Descriptor()
+}
+
+func (DiffReviewVerdict) Type() protoreflect.EnumType {
+	return &file_malonaz_ai_genui_v1_diff_proto_enumTypes[1]
+}
+
+func (x DiffReviewVerdict) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // A display card for a pushed code diff or revision. Carries only references —
 // never raw patch text. Clients hydrate metadata from DiffService and link to
 // the standalone diff viewer in the requested view mode.
@@ -219,11 +271,235 @@ func (b0 DiffCard_builder) Build() *DiffCard {
 	return m0
 }
 
+// An interactive code review gate: ends the agentic turn until the user
+// reviews the diff (optionally adding, editing, accepting, or dropping inline
+// comments) and submits a verdict. Carries only references — never raw patch text.
+type DiffReview struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The diff awaiting review. Generate first so the client starts hydrating.
+	// Format: organizations/{organization}/diffs/{diff}
+	Diff string `protobuf:"bytes,1,opt,name=diff,proto3" json:"diff,omitempty"`
+	// Optional revision to review. Defaults to the diff's latest revision when empty.
+	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+	Revision string `protobuf:"bytes,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Which view to show initially: full diff vs incremental since the last push.
+	View DiffView `protobuf:"varint,3,opt,name=view,proto3,enum=malonaz.ai.genui.v1.DiffView" json:"view,omitempty"`
+	// Short headline describing what the user is reviewing.
+	Title string `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	// Optional detail explaining what the agent will do once approved.
+	Description   string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiffReview) Reset() {
+	*x = DiffReview{}
+	mi := &file_malonaz_ai_genui_v1_diff_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiffReview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiffReview) ProtoMessage() {}
+
+func (x *DiffReview) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_genui_v1_diff_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DiffReview) GetDiff() string {
+	if x != nil {
+		return x.Diff
+	}
+	return ""
+}
+
+func (x *DiffReview) GetRevision() string {
+	if x != nil {
+		return x.Revision
+	}
+	return ""
+}
+
+func (x *DiffReview) GetView() DiffView {
+	if x != nil {
+		return x.View
+	}
+	return DiffView_DIFF_VIEW_UNSPECIFIED
+}
+
+func (x *DiffReview) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *DiffReview) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *DiffReview) SetDiff(v string) {
+	x.Diff = v
+}
+
+func (x *DiffReview) SetRevision(v string) {
+	x.Revision = v
+}
+
+func (x *DiffReview) SetView(v DiffView) {
+	x.View = v
+}
+
+func (x *DiffReview) SetTitle(v string) {
+	x.Title = v
+}
+
+func (x *DiffReview) SetDescription(v string) {
+	x.Description = v
+}
+
+type DiffReview_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The diff awaiting review. Generate first so the client starts hydrating.
+	// Format: organizations/{organization}/diffs/{diff}
+	Diff string
+	// Optional revision to review. Defaults to the diff's latest revision when empty.
+	// Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+	Revision string
+	// Which view to show initially: full diff vs incremental since the last push.
+	View DiffView
+	// Short headline describing what the user is reviewing.
+	Title string
+	// Optional detail explaining what the agent will do once approved.
+	Description string
+}
+
+func (b0 DiffReview_builder) Build() *DiffReview {
+	m0 := &DiffReview{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Diff = b.Diff
+	x.Revision = b.Revision
+	x.View = b.View
+	x.Title = b.Title
+	x.Description = b.Description
+	return m0
+}
+
+// The user's answer to a [DiffReview][malonaz.ai.genui.v1.DiffReview].
+type DiffReviewResponse struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The verdict submitted by the reviewer.
+	Verdict DiffReviewVerdict `protobuf:"varint,1,opt,name=verdict,proto3,enum=malonaz.ai.genui.v1.DiffReviewVerdict" json:"verdict,omitempty"`
+	// Optional Review resource created in DiffService when submitting.
+	// Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+	Review string `protobuf:"bytes,2,opt,name=review,proto3" json:"review,omitempty"`
+	// Optional short summary note (inline comments are fetched via DiffService.ListComments).
+	Note          string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiffReviewResponse) Reset() {
+	*x = DiffReviewResponse{}
+	mi := &file_malonaz_ai_genui_v1_diff_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiffReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiffReviewResponse) ProtoMessage() {}
+
+func (x *DiffReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_genui_v1_diff_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DiffReviewResponse) GetVerdict() DiffReviewVerdict {
+	if x != nil {
+		return x.Verdict
+	}
+	return DiffReviewVerdict_DIFF_REVIEW_VERDICT_UNSPECIFIED
+}
+
+func (x *DiffReviewResponse) GetReview() string {
+	if x != nil {
+		return x.Review
+	}
+	return ""
+}
+
+func (x *DiffReviewResponse) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *DiffReviewResponse) SetVerdict(v DiffReviewVerdict) {
+	x.Verdict = v
+}
+
+func (x *DiffReviewResponse) SetReview(v string) {
+	x.Review = v
+}
+
+func (x *DiffReviewResponse) SetNote(v string) {
+	x.Note = v
+}
+
+type DiffReviewResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The verdict submitted by the reviewer.
+	Verdict DiffReviewVerdict
+	// Optional Review resource created in DiffService when submitting.
+	// Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+	Review string
+	// Optional short summary note (inline comments are fetched via DiffService.ListComments).
+	Note string
+}
+
+func (b0 DiffReviewResponse_builder) Build() *DiffReviewResponse {
+	m0 := &DiffReviewResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Verdict = b.Verdict
+	x.Review = b.Review
+	x.Note = b.Note
+	return m0
+}
+
 var File_malonaz_ai_genui_v1_diff_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_genui_v1_diff_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/ai/genui/v1/diff.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\"\xe0\x01\n" +
+	"\x1emalonaz/ai/genui/v1/diff.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a!malonaz/ai/genui/v1/options.proto\"\xe0\x01\n" +
 	"\bDiffCard\x12$\n" +
 	"\x04diff\x18\x01 \x01(\tB\x10\xfaA\x03\n" +
 	"\x01*\xbaH\a\xc8\x01\x01r\x02\x10\x01R\x04diff\x12\"\n" +
@@ -233,25 +509,50 @@ const file_malonaz_ai_genui_v1_diff_proto_rawDesc = "" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x12\x18\n" +
 	"\asummary\x18\x05 \x01(\tR\asummary\x12\x1d\n" +
 	"\n" +
-	"focus_path\x18\x06 \x01(\tR\tfocusPath*T\n" +
+	"focus_path\x18\x06 \x01(\tR\tfocusPath\"\xd9\x01\n" +
+	"\n" +
+	"DiffReview\x12$\n" +
+	"\x04diff\x18\x01 \x01(\tB\x10\xfaA\x03\n" +
+	"\x01*\xbaH\a\xc8\x01\x01r\x02\x10\x01R\x04diff\x12\"\n" +
+	"\brevision\x18\x02 \x01(\tB\x06\xfaA\x03\n" +
+	"\x01*R\brevision\x12;\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x1d.malonaz.ai.genui.v1.DiffViewB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04view\x12\x1c\n" +
+	"\x05title\x18\x04 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05title\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription:\x04\x80\x8e%\x01\"\x96\x01\n" +
+	"\x12DiffReviewResponse\x12L\n" +
+	"\averdict\x18\x01 \x01(\x0e2&.malonaz.ai.genui.v1.DiffReviewVerdictB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\averdict\x12\x1e\n" +
+	"\x06review\x18\x02 \x01(\tB\x06\xfaA\x03\n" +
+	"\x01*R\x06review\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note*T\n" +
 	"\bDiffView\x12\x19\n" +
 	"\x15DIFF_VIEW_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eDIFF_VIEW_FULL\x10\x01\x12\x19\n" +
-	"\x15DIFF_VIEW_INCREMENTAL\x10\x02B.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
+	"\x15DIFF_VIEW_INCREMENTAL\x10\x02*\xa8\x01\n" +
+	"\x11DiffReviewVerdict\x12#\n" +
+	"\x1fDIFF_REVIEW_VERDICT_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cDIFF_REVIEW_VERDICT_APPROVED\x10\x01\x12)\n" +
+	"%DIFF_REVIEW_VERDICT_CHANGES_REQUESTED\x10\x02\x12!\n" +
+	"\x1dDIFF_REVIEW_VERDICT_COMMENTED\x10\x03B.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
 
-var file_malonaz_ai_genui_v1_diff_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_malonaz_ai_genui_v1_diff_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_malonaz_ai_genui_v1_diff_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_malonaz_ai_genui_v1_diff_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_malonaz_ai_genui_v1_diff_proto_goTypes = []any{
-	(DiffView)(0),    // 0: malonaz.ai.genui.v1.DiffView
-	(*DiffCard)(nil), // 1: malonaz.ai.genui.v1.DiffCard
+	(DiffView)(0),              // 0: malonaz.ai.genui.v1.DiffView
+	(DiffReviewVerdict)(0),     // 1: malonaz.ai.genui.v1.DiffReviewVerdict
+	(*DiffCard)(nil),           // 2: malonaz.ai.genui.v1.DiffCard
+	(*DiffReview)(nil),         // 3: malonaz.ai.genui.v1.DiffReview
+	(*DiffReviewResponse)(nil), // 4: malonaz.ai.genui.v1.DiffReviewResponse
 }
 var file_malonaz_ai_genui_v1_diff_proto_depIdxs = []int32{
 	0, // 0: malonaz.ai.genui.v1.DiffCard.view:type_name -> malonaz.ai.genui.v1.DiffView
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // 1: malonaz.ai.genui.v1.DiffReview.view:type_name -> malonaz.ai.genui.v1.DiffView
+	1, // 2: malonaz.ai.genui.v1.DiffReviewResponse.verdict:type_name -> malonaz.ai.genui.v1.DiffReviewVerdict
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_genui_v1_diff_proto_init() }
@@ -259,13 +560,14 @@ func file_malonaz_ai_genui_v1_diff_proto_init() {
 	if File_malonaz_ai_genui_v1_diff_proto != nil {
 		return
 	}
+	file_malonaz_ai_genui_v1_options_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_genui_v1_diff_proto_rawDesc), len(file_malonaz_ai_genui_v1_diff_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   1,
+			NumEnums:      2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

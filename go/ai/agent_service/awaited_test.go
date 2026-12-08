@@ -372,6 +372,58 @@ func TestAwaited_GenuiDiffCard(t *testing.T) {
 	require.Equal(t, "ok", toolResults(service.aiService.messages(agent.Chat))["call-card"].GetContent())
 }
 
+func TestAwaited_GenuiDiffReview(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgentWithSpec(t, service, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{
+		toolGrant("toolSets/genui/tools/DiffReview"),
+	}})
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(
+			newToolCall("call-review", "Generate_DiffReview", map[string]any{
+				"tool_call_title": "Review diff",
+				"diff":            "organizations/hearth/diffs/diffs-2",
+				"revision":        "organizations/hearth/diffs/diffs-2/revisions/2",
+				"view":            "DIFF_VIEW_INCREMENTAL",
+				"title":           "Review latest push",
+				"description":     "Approve to open the PR.",
+			}),
+		),
+		textGeneration("thanks for the review"),
+	)
+	sendText(t, service, agent.Name, "please ask for my review")
+
+	agent = waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
+	require.Len(t, agent.GetLatestTurn().GetAwaitedToolCalls(), 1)
+	require.Equal(t, "toolSets/genui/tools/DiffReview", agent.GetLatestTurn().GetAwaitedToolCalls()[0].GetTool())
+
+	// Wrong response variant is refused.
+	wrongVariant := ai.NewToolResult("", "", "")
+	require.NoError(t, genuipb.Annotations.InputResponse.Set(wrongVariant, &genuipb.InputResponse{
+		ComponentId: "call-review",
+		Response:    &genuipb.InputResponse_Confirmation{Confirmation: &genuipb.ConfirmationResponse{Confirmed: true}},
+	}))
+	_, err := resolve(t, service, agent.Name, "call-review", wrongVariant)
+	require.True(t, status.HasCode(err, codes.InvalidArgument))
+
+	// Valid DiffReviewResponse resumes the turn.
+	answer := &aipb.ToolResult{}
+	require.NoError(t, genuipb.Annotations.InputResponse.Set(answer, &genuipb.InputResponse{
+		ComponentId: "call-review",
+		Response: &genuipb.InputResponse_DiffReview{DiffReview: &genuipb.DiffReviewResponse{
+			Verdict: genuipb.DiffReviewVerdict_DIFF_REVIEW_VERDICT_APPROVED,
+			Review:  "organizations/hearth/diffs/diffs-2/reviews/1",
+			Note:    "LGTM!",
+		}},
+	}))
+	_, err = resolve(t, service, agent.Name, "call-review", answer)
+	require.NoError(t, err)
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResult := toolResults(service.aiService.messages(agent.Chat))["call-review"]
+	require.True(t, genuipb.Annotations.InputResponse.Has(toolResult))
+	require.Contains(t, toolResult.GetContent(), "DIFF_REVIEW_VERDICT_APPROVED")
+}
+
 func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	healthServer := &fakeHealthServer{}
 	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
