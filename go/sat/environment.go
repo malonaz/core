@@ -58,12 +58,16 @@ func migrationJobs(database Database) ([]SUT, error) {
 	if migrator == "" {
 		return nil, fmt.Errorf("database %s: the sat's data has no `migrator` (%s)", database.Namespace, migratorDataVariable)
 	}
+	directory := database.Directory
+	if directory == "" {
+		directory = database.Namespace + "/migrations"
+	}
 	jobs := make([]SUT, 0, 2)
 	for _, mode := range []string{"init", "migrate"} {
 		jobs = append(jobs, SUT{
 			Name: database.Namespace + "-" + mode,
 			Path: migrator,
-			Args: []string{"--mode", mode, "--dir", database.Directory, "--target-namespace", database.Namespace},
+			Args: []string{"--mode", mode, "--dir", directory, "--target-namespace", database.Namespace},
 		})
 	}
 	return jobs, nil

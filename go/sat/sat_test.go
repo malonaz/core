@@ -59,7 +59,8 @@ func TestPostgresEnvironmentVariables(t *testing.T) {
 }
 
 func TestMigrationJobs(t *testing.T) {
-	database := Database{Namespace: "user", Directory: "user/migrations"}
+	// The directory defaults to the namespace's migrations.
+	database := Database{Namespace: "user"}
 	t.Setenv(migratorDataVariable, "")
 	_, err := migrationJobs(database)
 	require.ErrorContains(t, err, "migrator")
@@ -92,7 +93,6 @@ func TestStart(t *testing.T) {
 	thirdParty := httpmock.New()
 	stream := nats.NewStream(&natspb.StreamOptions{Name: "malonaz.test.sat.v1.event"})
 	s := New(&Config{
-		Nats:        true,
 		NatsStreams: []*nats.Stream{stream},
 		GRPCMocks:   []GRPCMock{{Server: collaborators, Clients: []string{"USER_SERVICE_GRPC", "AI_SERVICE_GRPC"}}},
 		HTTPMocks:   []HTTPMock{{Server: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL"}}},

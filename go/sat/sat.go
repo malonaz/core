@@ -48,7 +48,8 @@ type Database struct {
 	// SUTs' {NAMESPACE}_POSTGRES_* variables. Its database, user and password are the namespace
 	// in snake case.
 	Namespace string
-	// Directory holds its migrations, relative to where the SUTs run.
+	// Directory holds its migrations, relative to where the SUTs run: {Namespace}/migrations
+	// when empty.
 	Directory string
 
 	// Deprecated: set Namespace and Directory, and run the sat through Main.
@@ -79,13 +80,14 @@ type HTTPMock struct {
 type Config struct {
 	SUTS      []SUT
 	Databases []Database
-	Nats      bool
+	// Nats runs a NATS server, which NatsStreams and NatsSubjects imply.
+	Nats bool
 	// NatsStreams are created once NATS is up and before the SUTs start: the streams the SUTs
-	// consume that only a service the sat does not compose would create. Requires Nats.
+	// consume that only a service the sat does not compose would create.
 	NatsStreams []*nats.Stream
 	// NatsSubjects are buffered by [SAT.NatsStore] for the lifetime of the run, so that a test
 	// can assert on events the RPCs triggering them do not wait for. They may contain the NATS
-	// wildcards `*` and `>`. Requires Nats.
+	// wildcards `*` and `>`.
 	NatsSubjects []string
 	// GRPCMocks and HTTPMocks are started before the SUTs, closed after them, and the SUTs'
 	// clients pointed at them.
@@ -288,7 +290,7 @@ func (s *SAT) Start(ctx context.Context) error {
 		}
 	}
 
-	if s.config.Nats {
+	if s.config.Nats || len(s.config.NatsStreams) > 0 || len(s.config.NatsSubjects) > 0 {
 		s.log.InfoContext(ctx, "starting nats server")
 		natsOptions := natstestserver.DefaultTestOptions
 		natsOptions.NoLog = false
@@ -305,8 +307,6 @@ func (s *SAT) Start(ctx context.Context) error {
 		s.AddCleanup(natsServer.Shutdown)
 		environment["NATS_HOST"] = s.natsOptions.Host
 		environment["NATS_PORT"] = strconv.Itoa(s.natsOptions.Port)
-	} else if len(s.config.NatsStreams) > 0 || len(s.config.NatsSubjects) > 0 {
-		return fmt.Errorf("nats streams or subjects were configured without nats")
 	}
 
 	databases := s.config.databases()
