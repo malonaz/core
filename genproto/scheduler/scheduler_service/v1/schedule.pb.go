@@ -248,7 +248,9 @@ func (b0 GetScheduleRequest_builder) Build() *GetScheduleRequest {
 type UpdateScheduleRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The schedule to update. Changing `cron` or `time_zone` recomputes
-	// `next_schedule_time` from now.
+	// `next_schedule_time` from now. A `payload` must keep its type (its queue):
+	// FAILED_PRECONDITION otherwise. Jobs already created keep the payload they
+	// were created with; the next tick runs the new one.
 	Schedule *v1.Schedule `protobuf:"bytes,1,opt,name=schedule,proto3" json:"schedule,omitempty"`
 	// The list of fields to update.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
@@ -329,7 +331,9 @@ type UpdateScheduleRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The schedule to update. Changing `cron` or `time_zone` recomputes
-	// `next_schedule_time` from now.
+	// `next_schedule_time` from now. A `payload` must keep its type (its queue):
+	// FAILED_PRECONDITION otherwise. Jobs already created keep the payload they
+	// were created with; the next tick runs the new one.
 	Schedule *v1.Schedule
 	// The list of fields to update.
 	UpdateMask *fieldmaskpb.FieldMask
@@ -1067,18 +1071,19 @@ const file_malonaz_scheduler_scheduler_service_v1_schedule_proto_rawDesc = "" +
 	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"V\n" +
 	"\x12GetScheduleRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01R\x04name\"\xa8\x02\n" +
+	"\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01R\x04name\"\xb1\x02\n" +
 	"\x15UpdateScheduleRequest\x12B\n" +
 	"\bschedule\x18\x01 \x01(\v2\x1e.malonaz.scheduler.v1.ScheduleB\x06\xbaH\x03\xd8\x01\x03R\bschedule\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"updateMask:\x85\x01\xbaHN\x1aL\n" +
-	"\x16schedule.name_required\x12\x19schedule.name must be set\x1a\x17has(this.schedule.name)\xea\x9c\xc1\x03/\n" +
+	"updateMask:\x8e\x01\xbaHN\x1aL\n" +
+	"\x16schedule.name_required\x12\x19schedule.name must be set\x1a\x17has(this.schedule.name)\xea\x9c\xc1\x038\n" +
 	"\x06labels\n" +
 	"\x04cron\n" +
 	"\ttime_zone\n" +
 	"\bpriority\n" +
 	"\n" +
-	"run_window\"\x92\x01\n" +
+	"run_window\n" +
+	"\apayload\"\x92\x01\n" +
 	"\x15DeleteScheduleRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
 	"\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +

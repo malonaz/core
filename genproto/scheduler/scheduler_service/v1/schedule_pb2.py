@@ -30,7 +30,7 @@ from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1
 from malonaz.scheduler.v1 import schedule_pb2 as malonaz_dot_scheduler_dot_v1_dot_schedule__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5malonaz/scheduler/scheduler_service/v1/schedule.proto\x12&malonaz.scheduler.scheduler_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a#malonaz/scheduler/v1/schedule.proto\"\xfa\x01\n\x15\x43reateScheduleRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x38\n\x08schedule\x18\x02 \x01(\x0b\x32\x1e.malonaz.scheduler.v1.ScheduleB\x06\xbaH\x03\xc8\x01\x01\x12:\n\x0bschedule_id\x18\x03 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"P\n\x12GetScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\"\x92\x02\n\x15UpdateScheduleRequest\x12\x38\n\x08schedule\x18\x01 \x01(\x0b\x32\x1e.malonaz.scheduler.v1.ScheduleB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:\x85\x01\xbaHN\x1aL\n\x16schedule.name_required\x12\x19schedule.name must be set\x1a\x17has(this.schedule.name)\xea\x9c\xc1\x03/\n\x06labels\n\x04\x63ron\n\ttime_zone\n\x08priority\n\nrun_window\"x\n\x15\x44\x65leteScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\t\"\xe6\x01\n\x14ListSchedulesRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:D\x82\xf3-\x02\x08\x64\x8a\xf3-3\n\x0b\x63reate_time\n\x12next_schedule_time\x12\x10\x63reate_time desc\x92\xf3-\x03\n\x01*\"c\n\x15ListSchedulesResponse\x12\x31\n\tschedules\x18\x01 \x03(\x0b\x32\x1e.malonaz.scheduler.v1.Schedule\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\x96\x01\n\x18\x42\x61tchGetSchedulesRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x45\n\x05names\x18\x02 \x03(\tB6\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"N\n\x19\x42\x61tchGetSchedulesResponse\x12\x31\n\tschedules\x18\x01 \x03(\x0b\x32\x1e.malonaz.scheduler.v1.Schedule\"`\n\x14PauseScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"a\n\x15ResumeScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"q\n\x12RunScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x02 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x42\x41Z?github.com/malonaz/core/genproto/scheduler/scheduler_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5malonaz/scheduler/scheduler_service/v1/schedule.proto\x12&malonaz.scheduler.scheduler_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a#malonaz/scheduler/v1/schedule.proto\"\xfa\x01\n\x15\x43reateScheduleRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x38\n\x08schedule\x18\x02 \x01(\x0b\x32\x1e.malonaz.scheduler.v1.ScheduleB\x06\xbaH\x03\xc8\x01\x01\x12:\n\x0bschedule_id\x18\x03 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"P\n\x12GetScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\"\x9b\x02\n\x15UpdateScheduleRequest\x12\x38\n\x08schedule\x18\x01 \x01(\x0b\x32\x1e.malonaz.scheduler.v1.ScheduleB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:\x8e\x01\xbaHN\x1aL\n\x16schedule.name_required\x12\x19schedule.name must be set\x1a\x17has(this.schedule.name)\xea\x9c\xc1\x03\x38\n\x06labels\n\x04\x63ron\n\ttime_zone\n\x08priority\n\nrun_window\n\x07payload\"x\n\x15\x44\x65leteScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\t\"\xe6\x01\n\x14ListSchedulesRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x10\n\x08order_by\x18\x03 \x01(\t\x12\x1d\n\tpage_size\x18\x04 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x05 \x01(\t:D\x82\xf3-\x02\x08\x64\x8a\xf3-3\n\x0b\x63reate_time\n\x12next_schedule_time\x12\x10\x63reate_time desc\x92\xf3-\x03\n\x01*\"c\n\x15ListSchedulesResponse\x12\x31\n\tschedules\x18\x01 \x03(\x0b\x32\x1e.malonaz.scheduler.v1.Schedule\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\x96\x01\n\x18\x42\x61tchGetSchedulesRequest\x12\x33\n\x06parent\x18\x01 \x01(\tB#\xfa\x41 \x12\x1escheduler.malonaz.com/Schedule\x12\x45\n\x05names\x18\x02 \x03(\tB6\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"N\n\x19\x42\x61tchGetSchedulesResponse\x12\x31\n\tschedules\x18\x01 \x03(\x0b\x32\x1e.malonaz.scheduler.v1.Schedule\"`\n\x14PauseScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"a\n\x15ResumeScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"q\n\x12RunScheduleRequest\x12:\n\x04name\x18\x01 \x01(\tB,\xe0\x41\x02\xfa\x41 \n\x1escheduler.malonaz.com/Schedule\xbaH\x03\xc8\x01\x01\x12\x1f\n\nrequest_id\x18\x02 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x42\x41Z?github.com/malonaz/core/genproto/scheduler/scheduler_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -53,7 +53,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_UPDATESCHEDULEREQUEST'].fields_by_name['update_mask']._loaded_options = None
   _globals['_UPDATESCHEDULEREQUEST'].fields_by_name['update_mask']._serialized_options = b'\272H\003\310\001\001'
   _globals['_UPDATESCHEDULEREQUEST']._loaded_options = None
-  _globals['_UPDATESCHEDULEREQUEST']._serialized_options = b'\272HN\032L\n\026schedule.name_required\022\031schedule.name must be set\032\027has(this.schedule.name)\352\234\301\003/\n\006labels\n\004cron\n\ttime_zone\n\010priority\n\nrun_window'
+  _globals['_UPDATESCHEDULEREQUEST']._serialized_options = b'\272HN\032L\n\026schedule.name_required\022\031schedule.name must be set\032\027has(this.schedule.name)\352\234\301\0038\n\006labels\n\004cron\n\ttime_zone\n\010priority\n\nrun_window\n\007payload'
   _globals['_DELETESCHEDULEREQUEST'].fields_by_name['name']._loaded_options = None
   _globals['_DELETESCHEDULEREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A \n\036scheduler.malonaz.com/Schedule\272H\003\310\001\001'
   _globals['_LISTSCHEDULESREQUEST'].fields_by_name['parent']._loaded_options = None
@@ -79,21 +79,21 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GETSCHEDULEREQUEST']._serialized_start=544
   _globals['_GETSCHEDULEREQUEST']._serialized_end=624
   _globals['_UPDATESCHEDULEREQUEST']._serialized_start=627
-  _globals['_UPDATESCHEDULEREQUEST']._serialized_end=901
-  _globals['_DELETESCHEDULEREQUEST']._serialized_start=903
-  _globals['_DELETESCHEDULEREQUEST']._serialized_end=1023
-  _globals['_LISTSCHEDULESREQUEST']._serialized_start=1026
-  _globals['_LISTSCHEDULESREQUEST']._serialized_end=1256
-  _globals['_LISTSCHEDULESRESPONSE']._serialized_start=1258
-  _globals['_LISTSCHEDULESRESPONSE']._serialized_end=1357
-  _globals['_BATCHGETSCHEDULESREQUEST']._serialized_start=1360
-  _globals['_BATCHGETSCHEDULESREQUEST']._serialized_end=1510
-  _globals['_BATCHGETSCHEDULESRESPONSE']._serialized_start=1512
-  _globals['_BATCHGETSCHEDULESRESPONSE']._serialized_end=1590
-  _globals['_PAUSESCHEDULEREQUEST']._serialized_start=1592
-  _globals['_PAUSESCHEDULEREQUEST']._serialized_end=1688
-  _globals['_RESUMESCHEDULEREQUEST']._serialized_start=1690
-  _globals['_RESUMESCHEDULEREQUEST']._serialized_end=1787
-  _globals['_RUNSCHEDULEREQUEST']._serialized_start=1789
-  _globals['_RUNSCHEDULEREQUEST']._serialized_end=1902
+  _globals['_UPDATESCHEDULEREQUEST']._serialized_end=910
+  _globals['_DELETESCHEDULEREQUEST']._serialized_start=912
+  _globals['_DELETESCHEDULEREQUEST']._serialized_end=1032
+  _globals['_LISTSCHEDULESREQUEST']._serialized_start=1035
+  _globals['_LISTSCHEDULESREQUEST']._serialized_end=1265
+  _globals['_LISTSCHEDULESRESPONSE']._serialized_start=1267
+  _globals['_LISTSCHEDULESRESPONSE']._serialized_end=1366
+  _globals['_BATCHGETSCHEDULESREQUEST']._serialized_start=1369
+  _globals['_BATCHGETSCHEDULESREQUEST']._serialized_end=1519
+  _globals['_BATCHGETSCHEDULESRESPONSE']._serialized_start=1521
+  _globals['_BATCHGETSCHEDULESRESPONSE']._serialized_end=1599
+  _globals['_PAUSESCHEDULEREQUEST']._serialized_start=1601
+  _globals['_PAUSESCHEDULEREQUEST']._serialized_end=1697
+  _globals['_RESUMESCHEDULEREQUEST']._serialized_start=1699
+  _globals['_RESUMESCHEDULEREQUEST']._serialized_end=1796
+  _globals['_RUNSCHEDULEREQUEST']._serialized_start=1798
+  _globals['_RUNSCHEDULEREQUEST']._serialized_end=1911
 # @@protoc_insertion_point(module_scope)

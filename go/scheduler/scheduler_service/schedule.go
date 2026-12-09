@@ -110,7 +110,12 @@ func (s *Service) UpdateSchedule(ctx context.Context, request *pb.UpdateSchedule
 	recurrenceChanged := slices.ContainsFunc(request.GetUpdateMask().GetPaths(), func(path string) bool { return slices.Contains(recurrencePaths, path) })
 	now := transition.Now()
 	return s.transitionSchedule(ctx, request.GetSchedule().GetName(), request.GetSchedule().GetEtag(), func(schedule *schedulerpb.Schedule) (bool, error) {
+		payloadType := schedule.GetPayload().GetTypeUrl()
 		parsedRequest.ApplyFieldMask(schedule, request.GetSchedule())
+		// The payload's type resolved the schedule's queue at creation: another type would need another queue.
+		if schedule.GetPayload().GetTypeUrl() != payloadType {
+			return false, status.Errorf(codes.FailedPrecondition, "the payload's type is %s and cannot change: create another schedule", payloadType).Err()
+		}
 		if schedule.GetTimeZone() == "" {
 			schedule.TimeZone = defaultTimeZone
 		}
@@ -205,7 +210,7 @@ func (s *Service) transitionSchedule(ctx context.Context, name, etag string, fn 
 			return nil, status.Errorf(codes.NotFound, "schedule does not exist").Err()
 		case errors.Is(err, model.ErrScheduleETagChanged):
 			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
-		case status.HasCode(err, codes.InvalidArgument):
+		case status.HasCode(err, codes.InvalidArgument, codes.FailedPrecondition):
 			return nil, err
 		}
 		return nil, status.FromError(err, "transitioning schedule").Err()

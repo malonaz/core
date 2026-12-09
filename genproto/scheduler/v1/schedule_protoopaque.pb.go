@@ -423,7 +423,8 @@ type Schedule_builder struct {
 	Etag string
 	// The labels on this schedule, copied onto every job it creates.
 	Labels map[string]string
-	// The request enqueued at every tick. Its type URL selects the queue.
+	// The request enqueued at every tick. Its type URL selects the queue, so an
+	// update may change the request but not its type.
 	Payload *anypb.Any
 	// The queue every tick's job runs in, resolved at creation from the payload type.
 	// Format: queues/{queue}
@@ -493,7 +494,7 @@ var File_malonaz_scheduler_v1_schedule_proto protoreflect.FileDescriptor
 
 const file_malonaz_scheduler_v1_schedule_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/scheduler/v1/schedule.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\x1emalonaz/scheduler/v1/job.proto\"\xdf\v\n" +
+	"#malonaz/scheduler/v1/schedule.proto\x12\x14malonaz.scheduler.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\x1emalonaz/scheduler/v1/job.proto\"\xdc\v\n" +
 	"\bSchedule\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -501,8 +502,8 @@ const file_malonaz_scheduler_v1_schedule_proto_rawDesc = "" +
 	"\vupdate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
 	"updateTime\x12\x12\n" +
 	"\x04etag\x18\x04 \x01(\tR\x04etag\x12\xd8\x01\n" +
-	"\x06labels\x18\x05 \x03(\v2*.malonaz.scheduler.v1.Schedule.LabelsEntryB\x93\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\xba\xea\x0f\x04\x10\x01 \x01R\x06labels\x12?\n" +
-	"\apayload\x18\x06 \x01(\v2\x14.google.protobuf.AnyB\x0f\xe0A\x05\xbaH\x03\xc8\x01\x01\xba\xea\x0f\x02\x18\x01R\apayload\x129\n" +
+	"\x06labels\x18\x05 \x03(\v2*.malonaz.scheduler.v1.Schedule.LabelsEntryB\x93\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\xba\xea\x0f\x04\x10\x01 \x01R\x06labels\x12<\n" +
+	"\apayload\x18\x06 \x01(\v2\x14.google.protobuf.AnyB\f\xbaH\x03\xc8\x01\x01\xba\xea\x0f\x02\x18\x01R\apayload\x129\n" +
 	"\x05queue\x18\a \x01(\tB#\xe0A\x03\xfaA\x1d\n" +
 	"\x1bscheduler.malonaz.com/QueueR\x05queue\x12\x1b\n" +
 	"\x06method\x18\b \x01(\tB\x03\xe0A\x03R\x06method\x12\x1f\n" +
