@@ -2212,21 +2212,27 @@ func (*WakeAgentRequest_Message) isWakeAgentRequest_Wake() {}
 func (*WakeAgentRequest_SubAgent) isWakeAgentRequest_Wake() {}
 
 // Request message for AgentService.LaunchAgent: the payload of a schedule
-// launching a new agent on every run, kept where only trusted writers reach
-// it (a repository's catalogue of schedules).
+// launching a fresh agent from a definition on every run, kept where only
+// trusted writers reach it (a repository's catalogue of schedules).
 type LaunchAgentRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The definition to launch: its title, instructions and tools, read at each
+	// run.
+	// Format: organizations/{organization}/definitions/{definition}
+	Definition string `protobuf:"bytes,1,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The user owning each agent launched: its tool calls carry their grants,
 	// and its spend counts against their limit.
 	// Format: organizations/{organization}/users/{user}
-	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// The agent to launch, from a definition: its title, labels, and the model
-	// and reasoning effort the definition leaves open. Its instructions and
-	// tools are the definition's, read at each run.
-	Agent *v1.Agent `protobuf:"bytes,2,opt,name=agent,proto3" json:"agent,omitempty"`
-	// The agent's first message: what to do on this run, and for whom. Each
-	// run starts from a fresh context.
-	Task          string `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
+	Parent string `protobuf:"bytes,2,opt,name=parent,proto3" json:"parent,omitempty"`
+	// The model, when the definition leaves it open; refused when it sets one.
+	// Format: providers/{provider}/models/{model}
+	Model string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	// The reasoning effort, when the definition leaves it open; refused when it
+	// sets one.
+	ReasoningEffort v12.ReasoningEffort `protobuf:"varint,4,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
+	// The agent's first message: what to do on this run, and for whom. Each run
+	// starts from a fresh context.
+	Task          string `protobuf:"bytes,5,opt,name=task,proto3" json:"task,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2256,6 +2262,13 @@ func (x *LaunchAgentRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
+func (x *LaunchAgentRequest) GetDefinition() string {
+	if x != nil {
+		return x.Definition
+	}
+	return ""
+}
+
 func (x *LaunchAgentRequest) GetParent() string {
 	if x != nil {
 		return x.Parent
@@ -2263,11 +2276,18 @@ func (x *LaunchAgentRequest) GetParent() string {
 	return ""
 }
 
-func (x *LaunchAgentRequest) GetAgent() *v1.Agent {
+func (x *LaunchAgentRequest) GetModel() string {
 	if x != nil {
-		return x.Agent
+		return x.Model
 	}
-	return nil
+	return ""
+}
+
+func (x *LaunchAgentRequest) GetReasoningEffort() v12.ReasoningEffort {
+	if x != nil {
+		return x.ReasoningEffort
+	}
+	return v12.ReasoningEffort(0)
 }
 
 func (x *LaunchAgentRequest) GetTask() string {
@@ -2277,42 +2297,45 @@ func (x *LaunchAgentRequest) GetTask() string {
 	return ""
 }
 
+func (x *LaunchAgentRequest) SetDefinition(v string) {
+	x.Definition = v
+}
+
 func (x *LaunchAgentRequest) SetParent(v string) {
 	x.Parent = v
 }
 
-func (x *LaunchAgentRequest) SetAgent(v *v1.Agent) {
-	x.Agent = v
+func (x *LaunchAgentRequest) SetModel(v string) {
+	x.Model = v
+}
+
+func (x *LaunchAgentRequest) SetReasoningEffort(v v12.ReasoningEffort) {
+	x.ReasoningEffort = v
 }
 
 func (x *LaunchAgentRequest) SetTask(v string) {
 	x.Task = v
 }
 
-func (x *LaunchAgentRequest) HasAgent() bool {
-	if x == nil {
-		return false
-	}
-	return x.Agent != nil
-}
-
-func (x *LaunchAgentRequest) ClearAgent() {
-	x.Agent = nil
-}
-
 type LaunchAgentRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
+	// The definition to launch: its title, instructions and tools, read at each
+	// run.
+	// Format: organizations/{organization}/definitions/{definition}
+	Definition string
 	// The user owning each agent launched: its tool calls carry their grants,
 	// and its spend counts against their limit.
 	// Format: organizations/{organization}/users/{user}
 	Parent string
-	// The agent to launch, from a definition: its title, labels, and the model
-	// and reasoning effort the definition leaves open. Its instructions and
-	// tools are the definition's, read at each run.
-	Agent *v1.Agent
-	// The agent's first message: what to do on this run, and for whom. Each
-	// run starts from a fresh context.
+	// The model, when the definition leaves it open; refused when it sets one.
+	// Format: providers/{provider}/models/{model}
+	Model string
+	// The reasoning effort, when the definition leaves it open; refused when it
+	// sets one.
+	ReasoningEffort v12.ReasoningEffort
+	// The agent's first message: what to do on this run, and for whom. Each run
+	// starts from a fresh context.
 	Task string
 }
 
@@ -2320,8 +2343,10 @@ func (b0 LaunchAgentRequest_builder) Build() *LaunchAgentRequest {
 	m0 := &LaunchAgentRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
+	x.Definition = b.Definition
 	x.Parent = b.Parent
-	x.Agent = b.Agent
+	x.Model = b.Model
+	x.ReasoningEffort = b.ReasoningEffort
 	x.Task = b.Task
 	return m0
 }
@@ -2721,13 +2746,18 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\amessage\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\amessage\x12d\n" +
 	"\tsub_agent\x18\x03 \x01(\v2E.malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgentH\x00R\bsubAgentB\r\n" +
-	"\x04wake\x12\x05\xbaH\x02\b\x01\"\x84\x02\n" +
-	"\x12LaunchAgentRequest\x12?\n" +
-	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
-	"\x19agent.ai.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x12\x8f\x01\n" +
-	"\x05agent\x18\x02 \x01(\v2\x1a.malonaz.ai.agent.v1.AgentB]\xbaHZ\xba\x01T\n" +
-	"\x17launch_agent_definition\x12\"a launched agent runs a definition\x1a\x15this.definition != ''\xc8\x01\x01R\x05agent\x12\x1b\n" +
-	"\x04task\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04task\"P\n" +
+	"\x04wake\x12\x05\xbaH\x02\b\x01\"\xc7\x02\n" +
+	"\x12LaunchAgentRequest\x12M\n" +
+	"\n" +
+	"definition\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
+	"\x1fagent.ai.malonaz.com/Definition\xbaH\x03\xc8\x01\x01R\n" +
+	"definition\x12?\n" +
+	"\x06parent\x18\x02 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19agent.ai.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x12/\n" +
+	"\x05model\x18\x03 \x01(\tB\x19\xfaA\x16\n" +
+	"\x14ai.malonaz.com/ModelR\x05model\x12S\n" +
+	"\x10reasoning_effort\x18\x04 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12\x1b\n" +
+	"\x04task\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04task\"P\n" +
 	"\x10ViewAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04nameB<Z:github.com/malonaz/core/genproto/ai/agent/agent_service/v1b\x06proto3"
@@ -2764,6 +2794,7 @@ var file_malonaz_ai_agent_agent_service_v1_agent_proto_goTypes = []any{
 	(*v12.Message)(nil),                         // 27: malonaz.ai.v1.Message
 	(*v12.ToolResult)(nil),                      // 28: malonaz.ai.v1.ToolResult
 	(*CreateAgentsToolArguments_SubAgent)(nil),  // 29: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	(v12.ReasoningEffort)(0),                    // 30: malonaz.ai.v1.ReasoningEffort
 }
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
 	23, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
@@ -2782,7 +2813,7 @@ var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
 	27, // 13: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
 	28, // 14: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
 	29, // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	23, // 16: malonaz.ai.agent.agent_service.v1.LaunchAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	30, // 16: malonaz.ai.agent.agent_service.v1.LaunchAgentRequest.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
 	17, // [17:17] is the sub-list for method output_type
 	17, // [17:17] is the sub-list for method input_type
 	17, // [17:17] is the sub-list for extension type_name

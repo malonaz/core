@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -527,13 +526,9 @@ func TestDeleteAgent_CancellationFailureDeletesNothing(t *testing.T) {
 	}
 }
 
-// launchAgentRequest is a schedule's LaunchAgent payload: an agent of definition for user, with a task.
+// launchAgentRequest is a schedule's LaunchAgent payload: definition for user, on the model it leaves open, with a task.
 func launchAgentRequest(user, definition string) *agentservicepb.LaunchAgentRequest {
-	return &agentservicepb.LaunchAgentRequest{
-		Parent: user,
-		Agent:  &agentpb.Agent{Title: "monitor", Definition: definition, Spec: &agentpb.AgentSpec{Model: testModel}},
-		Task:   "check production",
-	}
+	return &agentservicepb.LaunchAgentRequest{Definition: definition, Parent: user, Model: testModel, Task: "check production"}
 }
 
 // listRootAgents lists a user's root agents.
@@ -563,7 +558,9 @@ func TestLaunchAgent_LaunchesOncePerJob(t *testing.T) {
 	agents := listRootAgents(t, service, user)
 	require.Len(t, agents, 1)
 	require.Equal(t, definition.Name, agents[0].Definition)
+	require.Equal(t, definition.Title, agents[0].Title)
 	require.Equal(t, "You monitor.", agents[0].Spec.Instructions)
+	require.Equal(t, testModel, agents[0].Spec.Model)
 	messages := sentMessages(t, service, launched.Name)
 	require.Len(t, messages, 1)
 	sender, _ := agentpb.Annotations.Sender.Get(messages[0])
@@ -596,12 +593,16 @@ func TestLaunchAgent_RunsOnlyAsTheDispatchersJob(t *testing.T) {
 	require.Empty(t, listRootAgents(t, service, user))
 }
 
-// A launched agent runs a definition: an ad-hoc spec is refused before anything is created.
-func TestLaunchAgent_RequiresADefinition(t *testing.T) {
-	request := &agentservicepb.LaunchAgentRequest{
-		Parent: "organizations/o/users/u",
-		Agent:  &agentpb.Agent{Title: "monitor", Spec: &agentpb.AgentSpec{Instructions: "You monitor.", Model: testModel}},
-		Task:   "check production",
-	}
-	require.ErrorContains(t, protovalidate.Validate(request), "a launched agent runs a definition")
+// A model the definition fixes is refused as CreateAgent refuses it, before anything is created.
+func TestLaunchAgent_RefusesWhatTheDefinitionFixes(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You monitor.", Model: testModel})
+	request := launchAgentRequest(user, definition.Name)
+	request.Model = otherModel
+
+	_, err := service.LaunchAgent(dispatcherContext("schedules/monitor/jobs/1"), request)
+
+	require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
+	require.Empty(t, listRootAgents(t, service, user))
 }
