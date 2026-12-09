@@ -162,5 +162,11 @@ harness file is `sat_test.go`; tests are grouped by resource or flow (`invoice_t
 
 ## Traps
 - A SUT dies at boot if two replicas share a health or metrics port: give each its own flags.
+- `SUT.Port` is polled every 20ms: name the port bound last (the health port: an onyx main binds it
+  once every server and service has started), or tests start against a half-started SUT.
+- SUTs and the sat run with `GOGC=400` (a sat overrides it in `EnvironmentVariables`); the test
+  postgres logs no statements, and `sat.log` is written through a buffer flushed every 250ms.
+- Share core's `protovalidate.GlobalValidator`: a `protovalidate.New()` per server or connection
+  compiles every message's rules again, which dominated a sat's CPU and an onikisu-server's memory.
 - `NatsSubjects` are wire names (`stream.Subject(">").Name()`): dots in a proto stream name become
   underscores.
