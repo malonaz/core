@@ -5,7 +5,7 @@ go_library(
         "multiplexer.go",
         "text_to_speech.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai/ai_service/provider",
         "//go/audio",

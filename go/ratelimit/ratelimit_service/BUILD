@@ -18,7 +18,7 @@ go_library(
         "runtime.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/status",
         "//go/postgres",

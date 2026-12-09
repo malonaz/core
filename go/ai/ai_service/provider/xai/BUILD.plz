@@ -4,7 +4,7 @@ go_library(
         "speech_to_text_stream.go",
         "xai.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai/ai_service/provider",
         "//go/ai/ai_service/provider/openai",

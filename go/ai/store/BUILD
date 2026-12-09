@@ -35,7 +35,7 @@ go_library(
         ":codegen",
     ],
     import_path = "github.com/malonaz/core/gengo/ai/store",
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai/model",
         "//go/aip",

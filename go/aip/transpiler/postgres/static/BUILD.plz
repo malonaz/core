@@ -1,7 +1,7 @@
 go_library(
     name = "static",
     srcs = ["static.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/aip/transpiler/postgres",

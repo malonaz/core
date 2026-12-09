@@ -1,7 +1,7 @@
 go_library(
     name = "cron",
     srcs = ["cron.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = ["//third_party/go:github.com__robfig__cron__v3"],
 )
 

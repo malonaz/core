@@ -15,7 +15,7 @@ go_library(
         "trailers.go",
         "validation.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/pbutil",
         "//go/pbutil/pbcanonicalize",

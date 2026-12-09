@@ -4,7 +4,7 @@ go_library(
         "email_address.go",
         "phone_number.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:github.com__dimuska139__go-email-normalizer__v5",
         "//third_party/go:github.com__nyaruka__phonenumbers",

@@ -5,7 +5,7 @@ go_library(
         "utils.go",
     ],
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/binary",
         "//go/postgres",

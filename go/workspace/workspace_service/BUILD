@@ -20,7 +20,7 @@ go_library(
         "secrets.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/status",
         "//malonaz/workspace/workspace_service/v1",

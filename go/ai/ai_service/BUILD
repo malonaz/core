@@ -23,7 +23,7 @@ go_library(
         "utils.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/ai/ai_service/provider",
