@@ -194,7 +194,12 @@ else
             PLUGIN_REASON="--$MODE"
             ;;
         auto)
-            if get_changed_files "$OLD_PLUGIN"; then
+            # Repos consuming core Go/protos via ///core (ThirdPartyGo redirect) must move
+            # CORE_PLUGIN_REVISION on every bump; Please caches unchanged ///core files granularly.
+            if [[ -f ".plzconfig" ]] && grep -Eq "^[[:space:]]*ThirdPartyGo[[:space:]]*=" .plzconfig; then
+                BUMP_PLUGIN=true
+                PLUGIN_REASON="subrepo mode (ThirdPartyGo)"
+            elif get_changed_files "$OLD_PLUGIN"; then
                 if printf '%s\n' "$CACHED_FILES" | grep -Eq "$PLUGIN_PATTERN"; then
                     BUMP_PLUGIN=true
                     PLUGIN_REASON="plugin files changed"
