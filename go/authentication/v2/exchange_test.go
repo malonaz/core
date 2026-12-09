@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"buf.build/go/protovalidate"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -150,6 +151,21 @@ func TestExchangeToken(t *testing.T) {
 		for index, grant := range expected {
 			require.True(t, proto.Equal(grant, seen.session.GetGrants()[index]), "%v", seen.session.GetGrants())
 		}
+	})
+	t.Run("a request without an actor: the subject makes the calls itself, and the token carries no act", func(t *testing.T) {
+		request := exchangeRequest(alice)
+		request.Actor = ""
+		require.NoError(t, protovalidate.Validate(request))
+		response, err := service.ExchangeToken(worker, request)
+		require.NoError(t, err)
+		token, err := jwt.ParseInsecure([]byte(response.GetAccessToken()))
+		require.NoError(t, err)
+		_, acted := token.Get("act")
+		require.False(t, acted)
+		seen, err := unary(t, interceptor, getBookMethod, bearer(response.GetAccessToken()), getBookRequest)
+		require.NoError(t, err)
+		require.Equal(t, alice, seen.session.GetPrincipal().GetSubject())
+		require.Empty(t, seen.session.GetActor().GetSubject())
 	})
 	t.Run("a request without a lifetime gets the issuer's", func(t *testing.T) {
 		response, err := service.ExchangeToken(worker, exchangeRequest(alice))

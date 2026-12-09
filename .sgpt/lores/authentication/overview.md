@@ -1,6 +1,6 @@
 ---
 title: Authentication v2 — the session, the decision, the server token
-description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor: the host''s Subjects, the exchange lifetime, no chains, the mapping check), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
+description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor or by the subject itself: the host''s Subjects, the exchange lifetime, no chains, the mapping check), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
 labels:
     lang: go, protobuf
     repo: core
@@ -209,14 +209,15 @@ about 21 µs to sign and 39 µs to verify and decide (`plz run
 
 `TokenService.ExchangeToken` (`token_service.proto`, `exchange.go`) lets a service call the
 platform as a user while they are away: it issues a token of one of the host's issuers with
-`sub` = `request.subject`, `act.sub` = `request.actor`, and the claims the host gives for the
+`sub` = `request.subject`, `act.sub` = `request.actor` (no `act` when it is empty: the subject makes the calls
+itself, as a sign-in does), and the claims the host gives for the
 subject **now**. The token is then presented as `authorization: Bearer`, like any client's, and
 the issuer's mappings turn it into the session: the subject's own grants decide every call (never
 the exchanging service's).
 
 - Who exchanges is an ordinary rule on the method; conditions may read `request.issuer`,
-  `request.subject`, `request.actor`. The request names no resource: only a grant over `*`
-  allows it.
+  `request.subject`, `request.actor`. The actor is optional: a rule that expects one pins it
+  (`request.actor != ""`). The request names no resource: only a grant over `*` allows it.
 - An issuer is exchanged for when it sets `exchange_lifetime`: the lifetime of its exchanged
   tokens and the most a request may ask for (a longer one is capped; none gets it).
 - The host answers claims through `Subjects.Claims(ctx, issuer, subject)`; its error refuses with
@@ -225,10 +226,10 @@ the exchanging service's).
   INTERNAL.
 - Before signing, the token is mapped through the issuer's expressions: unless they give exactly
   the requested subject and actor, INTERNAL. An issuer whose `actor_cel` ignores `act` (kenji's
-  reads an `impersonator` claim) or whose `subject_cel` does not yield the request's subject
-  cannot be exchanged for as is.
+  reads an `impersonator` claim) cannot be exchanged for with an actor, nor one whose `subject_cel`
+  does not yield the request's subject at all.
 - Only a service calling as itself (`As`: caller present, principal = caller, no actor) exchanges; a carried
-  session (anonymous included), an outside credential or an actor (every exchanged token has one: no chains) is
+  session (anonymous included), an outside credential (every exchanged token is one: no chains) or an actor is
   PERMISSION_DENIED, whatever the rules allow (`carrier` included). A missing session (no interceptor): INTERNAL.
 - Keys: `NewTokenService(ctx, configuration, subjects, issuerIDToKey)`, each key a JWK as
   `NewSigner` takes; exactly the issuers with `exchange_lifetime` get one, or it fails.

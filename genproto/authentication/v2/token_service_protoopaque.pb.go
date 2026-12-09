@@ -123,7 +123,8 @@ type ExchangeTokenRequest_builder struct {
 	Issuer string
 	// Subject the token is for: the principal of the calls made with it.
 	Subject string
-	// Subject making the calls for the principal: their actor.
+	// Subject making the calls for the principal: their actor. Empty: the subject makes the calls itself, and
+	// the token carries no `act`. A host's rule that expects an actor pins one (`request.actor != ""`).
 	Actor string
 	// How long the token is valid, at most the issuer's `exchange_lifetime`. Unset: that lifetime.
 	Lifetime *durationpb.Duration
@@ -229,11 +230,11 @@ var File_malonaz_authentication_v2_token_service_proto protoreflect.FileDescript
 
 const file_malonaz_authentication_v2_token_service_proto_rawDesc = "" +
 	"\n" +
-	"-malonaz/authentication/v2/token_service.proto\x12\x19malonaz.authentication.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xba\x01\n" +
+	"-malonaz/authentication/v2/token_service.proto\x12\x19malonaz.authentication.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb1\x01\n" +
 	"\x14ExchangeTokenRequest\x12\x1f\n" +
 	"\x06issuer\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06issuer\x12!\n" +
-	"\asubject\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\asubject\x12\x1d\n" +
-	"\x05actor\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05actor\x12?\n" +
+	"\asubject\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\asubject\x12\x14\n" +
+	"\x05actor\x18\x03 \x01(\tR\x05actor\x12?\n" +
 	"\blifetime\x18\x04 \x01(\v2\x19.google.protobuf.DurationB\b\xbaH\x05\xaa\x01\x02*\x00R\blifetime\"w\n" +
 	"\x15ExchangeTokenResponse\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12;\n" +
