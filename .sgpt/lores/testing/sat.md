@@ -101,7 +101,7 @@ once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's 
 - **Fakes**: stateful simulators of a third party (Stripe, PayEngine, a git upstream) live in importable
   `{thing}fake` packages, never in `_test.go` files, so every sat and unit test shares one. An HTTP fake
   is an `http.Handler`.
-- Both are served the same way: `HTTPServers: []sat.HTTPServer{{Handler: stripe, Variables:
+- Both are served the same way: `HTTPServers: []*sat.HTTPServer{{Handler: stripe, Variables:
   []string{"STRIPE_SERVICE_API_BASE_URL"}}}` (an `*httpmock.Server` from `httpmock.New()` is a handler
   too). The harness serves each before the SUTs and closes it after them. Keep the `*sat.HTTPServer` in
   a variable when the sat or a test needs its address: `URL()` returns it once served (setup onward),
