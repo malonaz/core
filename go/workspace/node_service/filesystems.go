@@ -352,15 +352,9 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 		return "", err
 	}
 	timer.phase("remove_copy")
-	start := len(snapshotObjects)
-	for i := len(snapshotObjects) - 1; i >= 0; i-- {
-		if snapshotObjects[i].full {
-			start = i
-			break
-		}
-	}
-	if start == len(snapshotObjects) && len(snapshotObjects) > 0 {
-		return "", fmt.Errorf("no full snapshot of %s", filesystem)
+	chain, err := snapshotChain(snapshotObjects, latest)
+	if err != nil {
+		return "", fmt.Errorf("planning restore of %s: %w", filesystem, err)
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", fmt.Errorf("creating copy's parent: %w", err)
@@ -374,7 +368,7 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 		return "", err
 	}
 	// Keep the chain's sizes even when restoring from head, so the next snapshot knows when to compact.
-	for _, snapshotObject := range snapshotObjects[start:] {
+	for _, snapshotObject := range chain {
 		if snapshotObject.full {
 			state.FullBytes = snapshotObject.size
 			continue
@@ -395,7 +389,7 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 	var restoreBytes int64
 	var restoredObjects int
 	restoredFromHead := false
-	if len(snapshotObjects) > 0 && head != nil {
+	if len(chain) > 0 && head != nil {
 		matched, err := s.extractHeadObject(ctx, filesystem, root, head.Key, latest)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -414,20 +408,18 @@ func (s *Service) prepareLocal(ctx context.Context, timer *operationTimer, files
 			restoredFromHead = true
 			restoreBytes = head.Size
 			restoredObjects = 1
+			timer.phase("download_extract")
 		}
 	}
 	if !restoredFromHead {
-		for _, snapshotObject := range snapshotObjects[start:] {
-			if err := s.extractObject(ctx, root, snapshotObject.key); err != nil {
-				return "", err
-			}
-			restoreBytes += snapshotObject.size
+		restoreBytes, err = s.restoreChain(ctx, timer, root, chain)
+		if err != nil {
+			return "", err
 		}
-		restoredObjects = len(snapshotObjects) - start
+		restoredObjects = len(chain)
 	}
 	restoreBytesCounter.Add(float64(restoreBytes))
-	timer.phase("download_extract")
-	if len(snapshotObjects) > 0 {
+	if len(chain) > 0 {
 		source := "chain"
 		if restoredFromHead {
 			source = "head"
@@ -488,16 +480,4 @@ func (s *Service) extractHeadObject(ctx context.Context, filesystem string, root
 		s.log.WarnContext(ctx, "head snapshot stale, falling back to chain", "filesystem", filesystem, "head_sequence", headSequence, "latest", sequence)
 	}
 	return matched, nil
-}
-
-func (s *Service) extractObject(ctx context.Context, root *os.Root, key string) error {
-	reader, err := s.objects.Get(ctx, key)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-	if err := extractSnapshot(root, reader); err != nil {
-		return fmt.Errorf("restoring %s: %w", key, err)
-	}
-	return nil
 }

@@ -1044,7 +1044,7 @@ func TestHeadGrowsPastLimitAndShrinksBack(t *testing.T) {
 	nodeB := newTestNode(t, objects)
 	nodeB.service.opts.HeadMaxBytes = 1024
 	copyB := nodeB.publish(t, kindLocal, false)
-	require.Equal(t, []string{
+	require.ElementsMatch(t, []string{
 		objectKey(testFilesystem, 1, true),
 		objectKey(testFilesystem, 2, false),
 	}, objects.takeGets())
@@ -1083,11 +1083,12 @@ func TestHeadFallbacks(t *testing.T) {
 		objects.takeGets()
 		nodeB := newTestNode(t, objects)
 		copyB := nodeB.publish(t, kindLocal, false)
-		require.Equal(t, []string{
-			headKey(testFilesystem),
+		gets := objects.takeGets()
+		require.Equal(t, headKey(testFilesystem), gets[0])
+		require.ElementsMatch(t, []string{
 			objectKey(testFilesystem, 1, true),
 			objectKey(testFilesystem, 2, false),
-		}, objects.takeGets())
+		}, gets[1:])
 		require.Equal(t, readTree(t, copyA), readTree(t, copyB))
 	})
 

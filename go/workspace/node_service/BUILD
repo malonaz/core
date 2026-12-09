@@ -24,6 +24,7 @@ go_library(
         "metrics.go",
         "objects.go",
         "quotas.go",
+        "restore.go",
         "runtime.go",
         ":service.tmpl.go",
     ],
@@ -49,6 +50,7 @@ go_library(
         "//third_party/go:github.com__klauspost__compress__zstd",
         "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__prometheus__client_golang__prometheus__promauto",
+        "//third_party/go:golang.org__x__sync__errgroup",
         "//third_party/go:golang.org__x__sys__unix",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__status",
@@ -71,6 +73,7 @@ go_test(
     srcs = [
         "evict_test.go",
         "node_service_test.go",
+        "restore_test.go",
         "tls_auth_test.go",
     ],
     deps = [
