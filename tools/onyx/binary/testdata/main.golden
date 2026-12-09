@@ -61,9 +61,10 @@ var opts struct {
 
 // The manifest's ports and sockets. Env and flags still override them.
 var flagDefaults = map[string]string{
-	"a-service-grpc.socket-path": "/tmp/a-service.socket",
-	"a-service-grpc.disable-tls": "true",
-	"d-http-http.port":           "45329",
+	"a-service-grpc.socket-path":       "/tmp/a-service.socket",
+	"a-service-grpc.disable-tls":       "true",
+	"a-service-grpc.enable-reflection": "true",
+	"d-http-http.port":                 "45329",
 }
 
 func main() {

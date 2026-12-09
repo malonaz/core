@@ -215,6 +215,7 @@ func (g *generator) flagDefaults() bool {
 			lines = append(lines,
 				strconv.Quote(listener.Namespace+".socket-path")+": "+strconv.Quote(listener.SocketPath)+",",
 				strconv.Quote(listener.Namespace+".disable-tls")+`: "true",`,
+				strconv.Quote(listener.Namespace+".enable-reflection")+`: "true",`,
 			)
 		case listener.CustomPort:
 			lines = append(lines, strconv.Quote(listener.Namespace+".port")+": "+strconv.Quote(strconv.Itoa(int(listener.Port)))+",")

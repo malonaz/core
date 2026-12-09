@@ -53,10 +53,12 @@ var opts struct {
 
 // The manifest's ports and sockets. Env and flags still override them.
 var flagDefaults = map[string]string{
-	"scheduler-service-grpc.socket-path":  "/tmp/scheduler-service.socket",
-	"scheduler-service-grpc.disable-tls":  "true",
-	"rate-limit-service-grpc.socket-path": "/tmp/rate-limit-service.socket",
-	"rate-limit-service-grpc.disable-tls": "true",
+	"scheduler-service-grpc.socket-path":        "/tmp/scheduler-service.socket",
+	"scheduler-service-grpc.disable-tls":        "true",
+	"scheduler-service-grpc.enable-reflection":  "true",
+	"rate-limit-service-grpc.socket-path":       "/tmp/rate-limit-service.socket",
+	"rate-limit-service-grpc.disable-tls":       "true",
+	"rate-limit-service-grpc.enable-reflection": "true",
 }
 
 func main() {
