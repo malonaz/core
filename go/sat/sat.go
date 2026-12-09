@@ -72,9 +72,14 @@ type GRPCMock struct {
 // stateful fake, served from before the SUTs start until after they stop.
 type HTTPServer struct {
 	Handler http.Handler
-	// Variables are set to its base URL, which a test reads back with os.Getenv.
+	// Variables are the SUTs' settings pointed at its base URL.
 	Variables []string
+
+	url string
 }
+
+// URL returns the base URL it is served at, once Start has served it: in setup and the tests.
+func (h *HTTPServer) URL() string { return h.url }
 
 // Config describes a sat's environment. Everything it does not mention has a fixed default: the
 // postgres server on localhost:5432 as postgres/postgres, NATS on localhost:4222, mocks and fakes
@@ -94,7 +99,7 @@ type Config struct {
 	// GRPCMocks and HTTPServers are started before the SUTs, closed after them, and the SUTs'
 	// clients pointed at them.
 	GRPCMocks   []GRPCMock
-	HTTPServers []HTTPServer
+	HTTPServers []*HTTPServer
 	// EnvironmentVariables are the SUTs' own settings. They are applied last, so they override
 	// anything derived.
 	EnvironmentVariables map[string]string
@@ -143,6 +148,7 @@ type SAT struct {
 
 	cleanupsMutex sync.Mutex
 	cleanups      []func()
+	checks        []func() error
 
 	postgresClientsMutex sync.Mutex
 	postgresClients      map[string]*postgres.Client
@@ -169,6 +175,12 @@ func (s *SAT) AddCleanup(cleanup func()) {
 	s.cleanupsMutex.Lock()
 	defer s.cleanupsMutex.Unlock()
 	s.cleanups = append(s.cleanups, cleanup)
+}
+
+// AddCheck registers a run-wide assertion Main runs after the tests and before teardown, in
+// registration order: an error fails the run as a failed test does.
+func (s *SAT) AddCheck(check func() error) {
+	s.checks = append(s.checks, check)
 }
 
 // Cleanup tears down everything Start brought up and every registered cleanup, in reverse. It is
@@ -287,6 +299,7 @@ func (s *SAT) Start(ctx context.Context) error {
 	for _, httpServer := range s.config.HTTPServers {
 		server := httptest.NewServer(httpServer.Handler)
 		s.AddCleanup(server.Close)
+		httpServer.url = server.URL
 		for _, variable := range httpServer.Variables {
 			environment[variable] = server.URL
 		}

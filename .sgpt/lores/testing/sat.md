@@ -34,7 +34,7 @@ func TestMain(m *testing.M) {
 		NatsStreams:  []*nats.Stream{paymentpb.GetPaymentStream().Get()}, // consumed, owned elsewhere
 		NatsSubjects: []string{userpb.GetOrganizationStream().Get().Subject(">").Name()},
 		GRPCMocks:    []sat.GRPCMock{{Server: collaborators, Clients: []string{"PLATFORM_SERVICE_GRPC"}}},
-		HTTPServers:  []sat.HTTPServer{{Handler: thirdParties, Variables: []string{"USER_PROCESSOR_HEARTH_BASE_URL"}}},
+		HTTPServers:  []*sat.HTTPServer{{Handler: thirdParties, Variables: []string{"USER_PROCESSOR_HEARTH_BASE_URL"}}},
 		EnvironmentVariables: map[string]string{"ONIKISU_INTERNAL_GRPC_DISABLE_TLS": "true"},
 	}
 	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
@@ -57,6 +57,9 @@ func TestMain(m *testing.M) {
 - `s.MustConnect(port)`: core's client (validation, retry) on localhost without TLS, closed on cleanup.
   Dialing is lazy, so it only fails on a malformed address. Need a raw client? Dial it and `AddCleanup`.
 - `EnvironmentVariables` are the sat's own settings, applied last: they override anything derived.
+- `s.AddCheck(func() error)` (in setup): a run-wide assertion, run after the tests (failed ones too)
+  and before teardown; an error prints `sat: …` with the log tail and fails the run. E.g. the SUT
+  reached a host nothing fakes. Never assert in a cleanup: it cannot fail the run.
 
 ## Defaults (never spelled out)
 Postgres on localhost:5432 as postgres/postgres; NATS on 4222; mocks on ephemeral ports. Sats run in
@@ -100,9 +103,11 @@ once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's 
   is an `http.Handler`.
 - Both are served the same way: `HTTPServers: []sat.HTTPServer{{Handler: stripe, Variables:
   []string{"STRIPE_SERVICE_API_BASE_URL"}}}` (an `*httpmock.Server` from `httpmock.New()` is a handler
-  too). The harness serves each before the SUTs and closes it after them; a test needing the URL reads
-  it back in setup with `os.Getenv(variable)`. Never `httptest.NewServer` a stand-in by hand. A
-  variable gets the base URL: a fake serves its API's paths under it.
+  too). The harness serves each before the SUTs and closes it after them. Keep the `*sat.HTTPServer` in
+  a variable when the sat or a test needs its address: `URL()` returns it once served (setup onward),
+  e.g. for a fake issuing presigned URLs to itself. `Variables` lists only what the SUTs read: never
+  invent one to read back with `os.Getenv`, nor `httptest.NewServer` a stand-in by hand. A variable gets
+  the base URL: a fake serves its API's paths under it.
 - Declare expectations through the typed recorder generated for the service (`go_protoc_gen_core(plugin
   = "mock")`, opt-in per service); without one, `mockserver.Handle(recorder.Unary(pb.X_Y_FullMethodName),
   func(ctx, *Req) (*Resp, error))` is typed too. Unary and server-streaming endpoints are served; client

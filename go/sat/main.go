@@ -2,6 +2,7 @@ package sat
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,8 +24,9 @@ const (
 const logTail = 4 << 20
 
 // Main is a sat's TestMain. It starts the environment config describes, runs setup (connecting
-// the tests' clients), runs the tests, tears everything down in reverse order and exits with the
-// tests' code. A failed setup or run prints the tail of the SAT's log.
+// the tests' clients, adding checks), runs the tests and then the checks, tears everything down in
+// reverse order and exits with the tests' code. A failed setup, run or check prints the tail of
+// the SAT's log.
 //
 // Anything the config itself depends on (a fake's URL, a directory) is made in TestMain before
 // calling Main, from the test root.
@@ -60,7 +62,23 @@ func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) 
 			return 1
 		}
 	}
-	return m.Run()
+	code = m.Run()
+	// Run after failed tests too: what they find explains failures.
+	if err = s.check(); err != nil && code == 0 {
+		code = 1
+	}
+	return code
+}
+
+// check runs every check, so that one failing does not hide the next.
+func (s *SAT) check() error {
+	var errs []error
+	for _, check := range s.checks {
+		if err := check(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // enterLayout resolves the data Please staged relative to the test root, then changes into the

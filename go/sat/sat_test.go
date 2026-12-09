@@ -3,6 +3,7 @@ package sat
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -97,7 +98,7 @@ func TestStart(t *testing.T) {
 	s := New(&Config{
 		NatsStreams: []*nats.Stream{stream},
 		GRPCMocks:   []GRPCMock{{Server: collaborators, Clients: []string{"USER_SERVICE_GRPC", "AI_SERVICE_GRPC"}}},
-		HTTPServers: []HTTPServer{{Handler: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL", "OTHER_BASE_URL"}}},
+		HTTPServers: []*HTTPServer{{Handler: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL", "OTHER_BASE_URL"}}},
 		EnvironmentVariables: map[string]string{
 			"AI_SERVICE_GRPC_DISABLE_TLS": "false",
 		},
@@ -110,8 +111,10 @@ func TestStart(t *testing.T) {
 	require.Equal(t, "true", os.Getenv("USER_SERVICE_GRPC_DISABLE_TLS"))
 	// The sat's own variables win over derived ones.
 	require.Equal(t, "false", os.Getenv("AI_SERVICE_GRPC_DISABLE_TLS"))
-	require.Equal(t, os.Getenv("THIRD_PARTY_BASE_URL"), os.Getenv("OTHER_BASE_URL"))
-	response, err := http.Get(os.Getenv("THIRD_PARTY_BASE_URL") + "/ping")
+	thirdPartyURL := s.config.HTTPServers[0].URL()
+	require.Equal(t, thirdPartyURL, os.Getenv("THIRD_PARTY_BASE_URL"))
+	require.Equal(t, thirdPartyURL, os.Getenv("OTHER_BASE_URL"))
+	response, err := http.Get(thirdPartyURL + "/ping")
 	require.NoError(t, err)
 	response.Body.Close()
 	require.Equal(t, http.StatusOK, response.StatusCode)
@@ -120,4 +123,18 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	_, err = natsClient.JetStream.Stream(context.Background(), stream.Name())
 	require.NoError(t, err)
+}
+
+// Checks all run, and their errors are the run's.
+func TestCheck(t *testing.T) {
+	s := New(&Config{})
+	require.NoError(t, s.check())
+	var ran []int
+	s.AddCheck(func() error { ran = append(ran, 1); return errors.New("reached example.com") })
+	s.AddCheck(func() error { ran = append(ran, 2); return nil })
+	s.AddCheck(func() error { ran = append(ran, 3); return errors.New("left a job running") })
+	err := s.check()
+	require.ErrorContains(t, err, "example.com")
+	require.ErrorContains(t, err, "job running")
+	require.Equal(t, []int{1, 2, 3}, ran)
 }
