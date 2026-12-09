@@ -15,12 +15,12 @@ go_test(
         "worker_test.go",
     ],
     data = {
-        "app": [
-            "//cmd/postgres-migrator",
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/scheduler-service",
             "//go/scheduler/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [

@@ -3,7 +3,6 @@ package sat
 import (
 	"context"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -19,8 +18,6 @@ import (
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	processorpb "github.com/malonaz/core/genproto/test/scheduler/processor/v1"
-	"github.com/malonaz/core/go/grpc"
-	"github.com/malonaz/core/go/prometheus"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/uuid"
@@ -48,9 +45,6 @@ const (
 	barePort = 9094
 	// Served only once a replica dispatching to it is already starting.
 	latePort = 9095
-
-	postgresHost = "localhost"
-	postgresPort = 5432
 
 	// Timings the scheduler runs with; tests derive their expectations from them.
 	pollInterval    = 100 * time.Millisecond
@@ -97,29 +91,6 @@ var (
 	pausableQueue, tunableQueue, redialQueue                                                                 string
 )
 
-var environmentVariables = map[string]string{
-	"POSTGRES_HOST":     postgresHost,
-	"POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"POSTGRES_DATABASE": "postgres",
-	"POSTGRES_USER":     "postgres",
-	"POSTGRES_PASSWORD": "postgres",
-
-	"SCHEDULER_POSTGRES_HOST":     postgresHost,
-	"SCHEDULER_POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"SCHEDULER_POSTGRES_DATABASE": "scheduler",
-	"SCHEDULER_POSTGRES_USER":     "scheduler",
-	"SCHEDULER_POSTGRES_PASSWORD": "scheduler",
-}
-
-func TestMain(m *testing.M) {
-	cleanup, err := run(context.Background())
-	if err != nil {
-		panic(err)
-	}
-	defer cleanup()
-	os.Exit(m.Run())
-}
-
 // schedulerSUT describes one scheduler replica dispatching to the endpoints.
 // Every replica needs its own health and metrics ports or the second dies at boot.
 func schedulerSUT(name string, port, healthPort, prometheusPort int, endpoints ...string) sat.SUT {
@@ -162,29 +133,19 @@ func schedulerSUT(name string, port, healthPort, prometheusPort int, endpoints .
 	}
 }
 
-func run(ctx context.Context) (func(), error) {
-	var cleanupFns []func()
-	cleanup := func() {
-		for _, fn := range cleanupFns {
-			fn()
-		}
-	}
-
-	// The processor lives in the test process so tests can script and inspect it.
+func TestMain(m *testing.M) {
+	// The processors live in the test process so tests can script and inspect them, and listen
+	// before the dispatchers discover them at boot.
 	testProcessor = newProcessor()
-	stopProcessor, err := testProcessor.serve(fmt.Sprintf("%s:%d", schedulerServiceHost, processorPort))
-	if err != nil {
-		return cleanup, err
+	if _, err := testProcessor.serve(fmt.Sprintf("%s:%d", schedulerServiceHost, processorPort)); err != nil {
+		panic(err)
 	}
-	cleanupFns = append(cleanupFns, stopProcessor)
-	stopBare, err := serveBare(fmt.Sprintf("%s:%d", schedulerServiceHost, barePort))
-	if err != nil {
-		return cleanup, err
+	if _, err := serveBare(fmt.Sprintf("%s:%d", schedulerServiceHost, barePort)); err != nil {
+		panic(err)
 	}
-	cleanupFns = append(cleanupFns, stopBare)
 	stopDead, err := serveReflectionOnly(fmt.Sprintf("%s:%d", schedulerServiceHost, deadPort))
 	if err != nil {
-		return cleanup, err
+		panic(err)
 	}
 
 	config := &sat.Config{
@@ -192,59 +153,16 @@ func run(ctx context.Context) (func(), error) {
 			schedulerSUT(schedulerServiceName, schedulerServicePort, 4040, 13434, processorURL, deadURL),
 			schedulerSUT(schedulerServiceName+"-replica", schedulerReplicaPort, 4041, 13435, processorURL, deadURL),
 		},
-		PostgresServerConfig: sat.PostgresServerConfig{
-			Host:     postgresHost,
-			Port:     postgresPort,
-			User:     "postgres",
-			Password: "postgres",
-		},
-		Initializer: sat.SUT{
-			Name: "database-initializer",
-			Path: "cmd/postgres-migrator/postgres-migrator",
-			Args: []string{
-				"--mode", "init",
-				"--dir", "go/scheduler/migrations",
-				"--target-namespace", "scheduler",
-			},
-		},
-		Migrator: sat.SUT{
-			Name: "database-migrator",
-			Path: "cmd/postgres-migrator/postgres-migrator",
-			Args: []string{
-				"--mode", "migrate",
-				"--dir", "go/scheduler/migrations",
-				"--target-namespace", "scheduler",
-			},
-		},
-		EnvironmentVariables: environmentVariables,
+		Databases: []sat.Database{{Namespace: "scheduler", Directory: "go/scheduler/migrations"}},
 	}
-	satEnvironment = sat.New(config)
-	if err := satEnvironment.Start(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
-	// Both replicas discovered it at startup: from now on attempts at it fail UNAVAILABLE.
-	stopDead()
-
-	grpcOpts := &grpc.ClientOpts{
-		Host:       schedulerServiceHost,
-		Port:       schedulerServicePort,
-		DisableTLS: true,
-	}
-	connection, err := grpc.NewConnection(grpcOpts, nil, &prometheus.Opts{})
-	if err != nil {
-		return cleanup, err
-	}
-	if err := connection.Connect(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { connection.Close() })
-	schedulerServiceClient = schedulerservicepb.NewSchedulerServiceClient(connection.Get())
-	testProcessor.schedulerServiceClient = schedulerServiceClient
-	if err := resolveQueues(ctx); err != nil {
-		return cleanup, err
-	}
-	return cleanup, nil
+	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
+		satEnvironment = s
+		// Both replicas discovered it at startup: from now on attempts at it fail UNAVAILABLE.
+		stopDead()
+		schedulerServiceClient = schedulerservicepb.NewSchedulerServiceClient(s.MustConnect(schedulerServicePort))
+		testProcessor.schedulerServiceClient = schedulerServiceClient
+		return resolveQueues(ctx)
+	})
 }
 
 // resolveQueues looks up the queue the dispatcher created for each processor method.
