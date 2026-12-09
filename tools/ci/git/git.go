@@ -227,10 +227,25 @@ func CheckoutFromMirror(ctx context.Context, commandRunner runner.Runner, option
 	}
 	defer syscall.Flock(int(lockFile.Fd()), syscall.LOCK_UN)
 
+	// Self-heal any partial-clone mirror left by earlier versions: --shared clones
+	// require full blobs in the mirror object store.
+	if _, err := os.Stat(filepath.Join(mirrorPath, "HEAD")); err == nil {
+		partialCheck := runner.Command{
+			Name: "git",
+			Args: []string{"config", "--get", "extensions.partialclone"},
+			Dir:  mirrorPath,
+		}
+		if partialOut, err := commandRunner.Run(ctx, partialCheck); err == nil && strings.TrimSpace(partialOut) != "" {
+			if err := os.RemoveAll(mirrorPath); err != nil {
+				return fmt.Errorf("removing partial mirror: %w", err)
+			}
+		}
+	}
+
 	if _, err := os.Stat(filepath.Join(mirrorPath, "HEAD")); os.IsNotExist(err) {
 		cloneCommand := runner.Command{
 			Name:   "git",
-			Args:   []string{"clone", "--bare", "--filter=blob:none", options.RepoURL, mirrorPath},
+			Args:   []string{"clone", "--bare", options.RepoURL, mirrorPath},
 			Stream: true,
 		}
 		if _, err := commandRunner.Run(ctx, cloneCommand); err != nil {
