@@ -2,11 +2,19 @@ package sat
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	natspb "github.com/malonaz/core/genproto/nats/v1"
+	grpcmock "github.com/malonaz/core/go/grpc/mock_server"
+	httpmock "github.com/malonaz/core/go/http/mock_server"
+	"github.com/malonaz/core/go/nats"
+	"github.com/malonaz/core/go/postgres"
 )
 
 func TestPrintLog(t *testing.T) {
@@ -29,4 +37,81 @@ func TestPrintLog(t *testing.T) {
 			require.Equal(t, tc.want, output.String())
 		})
 	}
+}
+
+func TestPostgresEnvironmentVariables(t *testing.T) {
+	opts := &postgres.Opts{Host: "localhost", Port: 5432, User: "postgres", Password: "postgres"}
+	databases := []Database{{Namespace: "core-scheduler", Directory: "core-scheduler/migrations"}}
+	require.Equal(t, map[string]string{
+		"POSTGRES_HOST":                    "localhost",
+		"POSTGRES_PORT":                    "5432",
+		"POSTGRES_DATABASE":                "postgres",
+		"POSTGRES_USER":                    "postgres",
+		"POSTGRES_PASSWORD":                "postgres",
+		"POSTGRES_SSLMODE":                 "disable",
+		"CORE_SCHEDULER_POSTGRES_HOST":     "localhost",
+		"CORE_SCHEDULER_POSTGRES_PORT":     "5432",
+		"CORE_SCHEDULER_POSTGRES_DATABASE": "core_scheduler",
+		"CORE_SCHEDULER_POSTGRES_USER":     "core_scheduler",
+		"CORE_SCHEDULER_POSTGRES_PASSWORD": "core_scheduler",
+		"CORE_SCHEDULER_POSTGRES_SSLMODE":  "disable",
+	}, postgresEnvironmentVariables(opts, databases))
+}
+
+func TestMigrationJobs(t *testing.T) {
+	database := Database{Namespace: "user", Directory: "user/migrations"}
+	t.Setenv(migratorDataVariable, "")
+	_, err := migrationJobs(database)
+	require.ErrorContains(t, err, "migrator")
+
+	t.Setenv(migratorDataVariable, "/data/postgres-migrator")
+	jobs, err := migrationJobs(database)
+	require.NoError(t, err)
+	require.Equal(t, []SUT{
+		{Name: "user-init", Path: "/data/postgres-migrator", Args: []string{"--mode", "init", "--dir", "user/migrations", "--target-namespace", "user"}},
+		{Name: "user-migrate", Path: "/data/postgres-migrator", Args: []string{"--mode", "migrate", "--dir", "user/migrations", "--target-namespace", "user"}},
+	}, jobs)
+}
+
+// Cleanup unwinds in reverse, once.
+func TestCleanup(t *testing.T) {
+	var order []int
+	s := New(&Config{})
+	s.AddCleanup(func() { order = append(order, 1) })
+	s.AddCleanup(func() { order = append(order, 2) })
+	s.Cleanup()
+	s.Cleanup()
+	require.Equal(t, []int{2, 1}, order)
+}
+
+// Start serves the mocks before anything else, points the clients' variables at them and creates
+// the streams nothing composed would.
+func TestStart(t *testing.T) {
+	t.Chdir(t.TempDir())
+	collaborators := grpcmock.New()
+	thirdParty := httpmock.New()
+	stream := nats.NewStream(&natspb.StreamOptions{Name: "malonaz.test.sat.v1.event"})
+	s := New(&Config{
+		Nats:        true,
+		NatsStreams: []*nats.Stream{stream},
+		GRPCMocks:   []GRPCMock{{Server: collaborators, Clients: []string{"USER_SERVICE_GRPC", "AI_SERVICE_GRPC"}}},
+		HTTPMocks:   []HTTPMock{{Server: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL"}}},
+		EnvironmentVariables: map[string]string{
+			"AI_SERVICE_GRPC_DISABLE_TLS": "false",
+		},
+	})
+	t.Cleanup(s.Cleanup)
+	require.NoError(t, s.Start(context.Background()))
+
+	require.Equal(t, collaborators.Host(), os.Getenv("USER_SERVICE_GRPC_HOST"))
+	require.Equal(t, strconv.Itoa(collaborators.Port()), os.Getenv("AI_SERVICE_GRPC_PORT"))
+	require.Equal(t, "true", os.Getenv("USER_SERVICE_GRPC_DISABLE_TLS"))
+	// The sat's own variables win over derived ones.
+	require.Equal(t, "false", os.Getenv("AI_SERVICE_GRPC_DISABLE_TLS"))
+	require.Equal(t, thirdParty.URL(), os.Getenv("THIRD_PARTY_BASE_URL"))
+
+	natsClient, err := s.GetNatsClient(context.Background())
+	require.NoError(t, err)
+	_, err = natsClient.JetStream.Stream(context.Background(), stream.Name())
+	require.NoError(t, err)
 }

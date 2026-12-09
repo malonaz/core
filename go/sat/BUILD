@@ -29,6 +29,11 @@ go_test(
     srcs = ["sat_test.go"],
     deps = [
         ":sat",
+        "//go/grpc/mock_server",
+        "//go/http/mock_server",
+        "//go/nats",
+        "//go/postgres",
+        "//malonaz/nats/v1",
         "//third_party/go:github.com__stretchr__testify__require",
     ],
 )
