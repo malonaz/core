@@ -58,6 +58,10 @@ func TestPostgresEnvironmentVariables(t *testing.T) {
 		"CORE_SCHEDULER_POSTGRES_PASSWORD": "core_scheduler",
 		"CORE_SCHEDULER_POSTGRES_SSLMODE":  "disable",
 	}, postgresEnvironmentVariables(opts, databases))
+
+	// A database the SUT sets up itself is pointed at all the same.
+	selfSetUp := postgresEnvironmentVariables(opts, []Database{{Namespace: "user", SetUpBySUT: true}})
+	require.Equal(t, "user", selfSetUp["USER_POSTGRES_DATABASE"])
 }
 
 func TestMigrationJobs(t *testing.T) {
@@ -143,4 +147,13 @@ func TestCheck(t *testing.T) {
 	require.ErrorContains(t, err, "example.com")
 	require.ErrorContains(t, err, "job running")
 	require.Equal(t, []int{1, 2, 3}, ran)
+}
+
+// A socket connection is made lazily and closed on cleanup, as a port's is.
+func TestMustConnectSocket(t *testing.T) {
+	s := New(&Config{})
+	connection := s.MustConnectSocket(filepath.Join(t.TempDir(), "server.socket"))
+	require.NotNil(t, connection)
+	s.Cleanup()
+	require.Equal(t, "SHUTDOWN", connection.GetState().String())
 }

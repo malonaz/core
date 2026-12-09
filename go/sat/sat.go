@@ -53,6 +53,9 @@ type Database struct {
 	// Directory holds its migrations, relative to where the SUTs run: {Namespace}/migrations
 	// when empty.
 	Directory string
+	// SetUpBySUT leaves the database to the SUT, which creates and migrates it at startup as it
+	// does when deployed: the harness only derives its variables.
+	SetUpBySUT bool
 
 	// Deprecated: set Namespace and Directory, and run the sat through Main.
 	Initializer SUT
@@ -208,12 +211,21 @@ func (s *SAT) Cleanup() {
 // core's client interceptors, closed on cleanup. Connecting is lazy, so only a malformed address
 // fails, which panics.
 func (s *SAT) MustConnect(port int) *googlegrpc.ClientConn {
-	connection, err := grpc.NewConnection(&grpc.ClientOpts{Host: "localhost", Port: port, DisableTLS: true}, nil, &prometheus.Opts{})
+	return s.mustConnect(&grpc.ClientOpts{Host: "localhost", Port: port, DisableTLS: true})
+}
+
+// MustConnectSocket is MustConnect for a SUT's gRPC server on a unix socket.
+func (s *SAT) MustConnectSocket(socketPath string) *googlegrpc.ClientConn {
+	return s.mustConnect(&grpc.ClientOpts{SocketPath: socketPath, DisableTLS: true})
+}
+
+func (s *SAT) mustConnect(clientOpts *grpc.ClientOpts) *googlegrpc.ClientConn {
+	connection, err := grpc.NewConnection(clientOpts, nil, &prometheus.Opts{})
 	if err != nil {
-		panic(fmt.Errorf("connecting to port %d: %w", port, err))
+		panic(fmt.Errorf("connecting to %s: %w", clientOpts.Endpoint(), err))
 	}
 	if err := connection.Connect(context.Background()); err != nil {
-		panic(fmt.Errorf("connecting to port %d: %w", port, err))
+		panic(fmt.Errorf("connecting to %s: %w", clientOpts.Endpoint(), err))
 	}
 	s.AddCleanup(func() { connection.Close() })
 	return connection.Get()
@@ -390,6 +402,9 @@ func (s *SAT) Start(ctx context.Context) error {
 		}
 		s.AddCleanup(func() { s.PostgresServer.Shutdown() })
 		for _, database := range databases {
+			if database.SetUpBySUT {
+				continue
+			}
 			jobs, err := migrationJobs(database)
 			if err != nil {
 				return err
