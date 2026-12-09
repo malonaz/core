@@ -6,21 +6,19 @@ go_test(
         "sat_test.go",
     ],
     data = {
-        "app": [
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "authentication.jsonnet",
             "ratelimit.jsonnet",
-            "//cmd/postgres-migrator",
             "//cmd/rate-limit-service",
             "//go/ratelimit/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
-        "//go/grpc",
         "//go/grpc/require",
         "//go/grpc/status",
-        "//go/prometheus",
         "//go/ratelimit",
         "//go/sat",
         "//go/uuid",
