@@ -74,3 +74,20 @@ Only what niwa cannot derive:
 - **`# keep`** on a deps entry keeps it as written; before a rule, leaves that rule untouched.
 - `third_party/go/dummy/dummy.go` imports modules only BUILD rules use (protoc plugins), so
   `go mod tidy` keeps them in go.mod.
+
+## Subrepo consumption & host third-party redirects (`///core`)
+Importers (like `onikisu`) consume `core` Go and proto packages directly from `///core` instead of
+`go_mod_download` + `go_module`:
+- **`go.host_redirect_config`** (set to `CORE.THIRD_PARTY_GO` in `core/niwa.yaml`): wraps
+  `core/third_party/go/BUILD.plz` in `if CONFIG.CORE.THIRD_PARTY_GO:` so importers setting
+  `ThirdPartyGo = third_party/go` and `ThirdPartyProto = third_party/proto` under `[Plugin "core"]`
+  redirect `///core//third_party/{go,proto}` back to the host repo's targets (zero duplicate Go
+  archives).
+- **`go.subrepo_modules`** (set to `github.com/malonaz/core: core` in the importer's `niwa.yaml`):
+  skips emitting `go_mod_download`/`go_module` for that module and resolves imports directly to
+  `///core//...` (after `go.remap`).
+- **Visibility**: non-internal `core/go/` packages must keep `visibility = ["PUBLIC"]` so importers
+  can depend on `///core//go/...` across the subrepo boundary.
+- **Testing `core` changes locally in an importer**: point the importer's `///core` at your local
+  `core` checkout via `.plzconfig.local` (`[buildconfig]\ncore-local-path = /workspace/core`, or
+  `-o buildconfig.core-local-path:/path/to/core`) — no GitHub push needed while iterating.
