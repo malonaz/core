@@ -153,6 +153,9 @@ func TestCheckoutFromMirrorColdAndWarm(t *testing.T) {
 	checkedOutOne, err := workRepoOne.HeadSHA(ctx)
 	require.NoError(t, err)
 	require.Equal(t, firstSHA, checkedOutOne)
+	contentOne, err := os.ReadFile(filepath.Join(workDirOne, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "v1\n", string(contentOne))
 
 	// Push a second commit to upstream and verify warm mirror fetch picks it up.
 	require.NoError(t, os.WriteFile(filepath.Join(upstreamDir, "file.txt"), []byte("v2\n"), 0o644))
@@ -173,4 +176,7 @@ func TestCheckoutFromMirrorColdAndWarm(t *testing.T) {
 	checkedOutTwo, err := workRepoTwo.HeadSHA(ctx)
 	require.NoError(t, err)
 	require.Equal(t, secondSHA, checkedOutTwo)
+	contentTwo, err := os.ReadFile(filepath.Join(workDirTwo, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "v2\n", string(contentTwo))
 }

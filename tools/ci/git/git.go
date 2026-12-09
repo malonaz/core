@@ -312,7 +312,7 @@ func CheckoutFromMirror(ctx context.Context, commandRunner runner.Runner, option
 	}
 	checkoutCommand := runner.Command{
 		Name:   "git",
-		Args:   []string{"checkout", "--detach", options.Ref},
+		Args:   []string{"checkout", "--force", "--detach", options.Ref},
 		Dir:    options.WorkDir,
 		Stream: true,
 	}
