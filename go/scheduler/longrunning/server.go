@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
@@ -15,62 +14,6 @@ import (
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/grpc/status"
 )
-
-// OperationsDelegate forwards google.longrunning.Operations RPCs for a method
-// whose jobs live on a separate scheduler (such as a proxied service on another cluster).
-type OperationsDelegate struct {
-	Client         longrunningpb.OperationsClient
-	ForwardContext func(ctx context.Context) context.Context
-}
-
-func (d OperationsDelegate) context(ctx context.Context) context.Context {
-	if d.ForwardContext != nil {
-		return d.ForwardContext(ctx)
-	}
-	return ctx
-}
-
-var (
-	delegatesMu      sync.RWMutex
-	methodToDelegate = map[string]OperationsDelegate{}
-)
-
-// RegisterDelegate registers a remote OperationsClient for a fully qualified gRPC
-// method (e.g. "/malonaz.diff.diff_service.v1.DiffService/LandDiff"). Servers whose
-// method scope includes method fall back to this delegate on NOT_FOUND and merge
-// its results on ListOperations. Returns a cleanup function that unregisters it.
-func RegisterDelegate(method string, delegate OperationsDelegate) func() {
-	delegatesMu.Lock()
-	methodToDelegate[method] = delegate
-	delegatesMu.Unlock()
-	return func() {
-		delegatesMu.Lock()
-		delete(methodToDelegate, method)
-		delegatesMu.Unlock()
-	}
-}
-
-func (s *Server) delegates() []OperationsDelegate {
-	delegatesMu.RLock()
-	defer delegatesMu.RUnlock()
-	if len(methodToDelegate) == 0 {
-		return nil
-	}
-	var matched []OperationsDelegate
-	seen := make(map[longrunningpb.OperationsClient]struct{})
-	for _, method := range s.methods {
-		delegate, ok := methodToDelegate[method]
-		if !ok || delegate.Client == nil {
-			continue
-		}
-		if _, dup := seen[delegate.Client]; dup {
-			continue
-		}
-		seen[delegate.Client] = struct{}{}
-		matched = append(matched, delegate)
-	}
-	return matched
-}
 
 // Server implements longrunningpb.OperationsServer over the scheduler, scoped
 // to one service's long-running methods: only jobs of those methods are
@@ -121,21 +64,10 @@ func (s *Server) job(ctx context.Context, operationName string) (*schedulerpb.Jo
 // GetOperation implements longrunningpb.OperationsServer.
 func (s *Server) GetOperation(ctx context.Context, request *longrunningpb.GetOperationRequest) (*longrunningpb.Operation, error) {
 	job, err := s.job(ctx, request.GetName())
-	if err == nil {
-		return operationFromJob(job)
+	if err != nil {
+		return nil, err
 	}
-	if status.HasCode(err, codes.NotFound) {
-		for _, delegate := range s.delegates() {
-			operation, delegateErr := delegate.Client.GetOperation(delegate.context(ctx), request)
-			if delegateErr == nil {
-				return operation, nil
-			}
-			if !status.HasCode(delegateErr, codes.NotFound) {
-				return nil, delegateErr
-			}
-		}
-	}
-	return nil, err
+	return operationFromJob(job)
 }
 
 // ListOperations lists the operations under the named job parent (an
@@ -162,13 +94,6 @@ func (s *Server) ListOperations(ctx context.Context, request *longrunningpb.List
 		if operations[i], err = operationFromJob(job); err != nil {
 			return nil, err
 		}
-	}
-	for _, delegate := range s.delegates() {
-		delegateResponse, delegateErr := delegate.Client.ListOperations(delegate.context(ctx), request)
-		if delegateErr != nil {
-			return nil, delegateErr
-		}
-		operations = append(operations, delegateResponse.GetOperations()...)
 	}
 	return &longrunningpb.ListOperationsResponse{Operations: operations, NextPageToken: listJobsResponse.GetNextPageToken()}, nil
 }
@@ -207,74 +132,41 @@ func statesFilter(states []schedulerpb.JobState) string {
 // operation fails with FAILED_PRECONDITION.
 func (s *Server) CancelOperation(ctx context.Context, request *longrunningpb.CancelOperationRequest) (*emptypb.Empty, error) {
 	job, err := s.job(ctx, request.GetName())
-	if err == nil {
-		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: job.GetName()}
-		if _, err := s.client.CancelJob(ctx, cancelJobRequest); err != nil {
-			return nil, status.FromError(err, "cancelling job").Err()
-		}
-		return &emptypb.Empty{}, nil
+	if err != nil {
+		return nil, err
 	}
-	if status.HasCode(err, codes.NotFound) {
-		for _, delegate := range s.delegates() {
-			empty, delegateErr := delegate.Client.CancelOperation(delegate.context(ctx), request)
-			if delegateErr == nil {
-				return empty, nil
-			}
-			if !status.HasCode(delegateErr, codes.NotFound) {
-				return nil, delegateErr
-			}
-		}
+	cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: job.GetName()}
+	if _, err := s.client.CancelJob(ctx, cancelJobRequest); err != nil {
+		return nil, status.FromError(err, "cancelling job").Err()
 	}
-	return nil, err
+	return &emptypb.Empty{}, nil
 }
 
 // DeleteOperation implements longrunningpb.OperationsServer. A running
 // operation must be cancelled first.
 func (s *Server) DeleteOperation(ctx context.Context, request *longrunningpb.DeleteOperationRequest) (*emptypb.Empty, error) {
 	job, err := s.job(ctx, request.GetName())
-	if err == nil {
-		deleteJobRequest := &schedulerservicepb.DeleteJobRequest{Name: job.GetName()}
-		if _, err := s.client.DeleteJob(ctx, deleteJobRequest); err != nil {
-			return nil, status.FromError(err, "deleting job").Err()
-		}
-		return &emptypb.Empty{}, nil
+	if err != nil {
+		return nil, err
 	}
-	if status.HasCode(err, codes.NotFound) {
-		for _, delegate := range s.delegates() {
-			empty, delegateErr := delegate.Client.DeleteOperation(delegate.context(ctx), request)
-			if delegateErr == nil {
-				return empty, nil
-			}
-			if !status.HasCode(delegateErr, codes.NotFound) {
-				return nil, delegateErr
-			}
-		}
+	deleteJobRequest := &schedulerservicepb.DeleteJobRequest{Name: job.GetName()}
+	if _, err := s.client.DeleteJob(ctx, deleteJobRequest); err != nil {
+		return nil, status.FromError(err, "deleting job").Err()
 	}
-	return nil, err
+	return &emptypb.Empty{}, nil
 }
 
 // WaitOperation implements longrunningpb.OperationsServer; the timeout is
 // capped by the scheduler, and elapsing is not an error.
 func (s *Server) WaitOperation(ctx context.Context, request *longrunningpb.WaitOperationRequest) (*longrunningpb.Operation, error) {
 	job, err := s.job(ctx, request.GetName())
-	if err == nil {
-		waitJobRequest := &schedulerservicepb.WaitJobRequest{Name: job.GetName(), Timeout: request.GetTimeout()}
-		job, err = s.client.WaitJob(ctx, waitJobRequest)
-		if err != nil {
-			return nil, status.FromError(err, "waiting for job").Err()
-		}
-		return operationFromJob(job)
+	if err != nil {
+		return nil, err
 	}
-	if status.HasCode(err, codes.NotFound) {
-		for _, delegate := range s.delegates() {
-			operation, delegateErr := delegate.Client.WaitOperation(delegate.context(ctx), request)
-			if delegateErr == nil {
-				return operation, nil
-			}
-			if !status.HasCode(delegateErr, codes.NotFound) {
-				return nil, delegateErr
-			}
-		}
+	waitJobRequest := &schedulerservicepb.WaitJobRequest{Name: job.GetName(), Timeout: request.GetTimeout()}
+	job, err = s.client.WaitJob(ctx, waitJobRequest)
+	if err != nil {
+		return nil, status.FromError(err, "waiting for job").Err()
 	}
-	return nil, err
+	return operationFromJob(job)
 }

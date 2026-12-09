@@ -22,13 +22,38 @@ import (
 
 const maxTargetBranchMoveRetries = 5
 
+// CheckStatus represents the evaluation state of required CI checks on a commit.
+type CheckStatus int
+
+const (
+	CheckPending CheckStatus = iota
+	CheckPassed
+	CheckFailed
+)
+
+// CheckResult describes the outcome of evaluating CI checks on a commit.
+type CheckResult struct {
+	Status  CheckStatus
+	Summary string
+	Detail  string
+}
+
+// Tester runs and polls CI checks for DiffService.LandDiff.
+type Tester interface {
+	CheckStatus(ctx context.Context, repository, commitSHA string) (CheckResult, error)
+	Start(ctx context.Context, repository, repoDir, testSHA, jobID string) (ref string, err error)
+	Cancel(ctx context.Context, repository, repoDir, ref string) error
+}
+
+// PostMergeHook is invoked after the target branch has been fast-forwarded and the diff closed.
+type PostMergeHook func(ctx context.Context, diff *diffpb.Diff, mergedSHA, targetBranch string) error
+
 // LandDiff enqueues a diff onto the serial merge queue (deduplicated per diff via unique_key),
-// or runs the land operation when invoked by the scheduler dispatcher.
+// or executes the land operation when invoked by the scheduler dispatcher.
 func (s *Service) LandDiff(ctx context.Context, request *pb.LandDiffRequest) (*longrunningpb.Operation, error) {
 	if longrunning.IsRun(ctx) {
 		return s.DiffServiceServer.LandDiff(ctx, request)
 	}
-
 	if resourcename.ContainsWildcard(request.GetName()) {
 		return nil, status.Errorf(codes.InvalidArgument, "name cannot contain wildcard").Err()
 	}
@@ -38,20 +63,8 @@ func (s *Service) LandDiff(ctx context.Context, request *pb.LandDiffRequest) (*l
 	if s.schedulerServiceClient == nil {
 		return nil, status.Errorf(codes.FailedPrecondition, "scheduler client is not configured").Err()
 	}
-
-	getDiffRequest := &pb.GetDiffRequest{Name: request.GetName()}
-	diff, err := s.GetDiff(ctx, getDiffRequest)
-	if err != nil {
+	if _, err := s.loadOpenDiff(ctx, request.GetName()); err != nil {
 		return nil, err
-	}
-	if diff.GetState() != diffpb.DiffState_DIFF_STATE_OPEN {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q is not open (state=%s)", diff.GetName(), diff.GetState().String()).Err()
-	}
-	if diff.GetRepository() == "" {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no repository configured", diff.GetName()).Err()
-	}
-	if diff.GetLatestRevision() == "" {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no pushed revisions", diff.GetName()).Err()
 	}
 
 	startRequest := &longrunning.StartRequest{
@@ -59,46 +72,18 @@ func (s *Service) LandDiff(ctx context.Context, request *pb.LandDiffRequest) (*l
 		Request:   request,
 		RequestID: request.GetRequestId(),
 	}
-	return longrunning.Start(
-		ctx,
-		s.schedulerServiceClient,
-		startRequest,
-		scheduler.WithUniqueKey("land_diff/"+request.GetName()),
-	)
+	return longrunning.Start(ctx, s.schedulerServiceClient, startRequest, scheduler.WithUniqueKey("land_diff/"+request.GetName()))
 }
 
-// RunLandDiff executes one merge-queue land attempt for a diff:
-//  1. Fetch origin/<target_branch> and the diff's latest revision head_sha via GitCache.
-//  2. Fast-path (0s CI) if head_sha is already directly on top of target_branch and required checks passed.
-//  3. Otherwise rebase/squash onto target_branch in a temporary worktree (conflict -> FAILED_PRECONDITION).
-//  4. Run and poll the configured Tester, reporting progress via longrunning.ReportProgress and detecting cancellation.
-//  5. Compare-and-swap fast-forward push; if target_branch moved out-of-band, re-rebase onto the new tip and re-test.
-//  6. Close the diff (DIFF_STATE_CLOSED) and invoke the optional PostMergeHook.
+// RunLandDiff executes one merge-queue land attempt for a diff.
 func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) (*pb.LandDiffResponse, error) {
-	if s.gitCache == nil {
-		return nil, status.Errorf(codes.FailedPrecondition, "git cache is not configured").Err()
+	if s.gitCache == nil || s.tester == nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "git cache and merge queue tester must be configured").Err()
 	}
-	tester := s.getTester()
-	if tester == nil {
-		return nil, status.Errorf(codes.FailedPrecondition, "merge queue tester is not configured").Err()
-	}
-
-	getDiffRequest := &pb.GetDiffRequest{Name: request.GetName()}
-	diff, err := s.GetDiff(ctx, getDiffRequest)
+	diff, err := s.loadOpenDiff(ctx, request.GetName())
 	if err != nil {
 		return nil, err
 	}
-	if diff.GetState() != diffpb.DiffState_DIFF_STATE_OPEN {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q is not open (state=%s)", diff.GetName(), diff.GetState().String()).Err()
-	}
-	repository := diff.GetRepository()
-	if repository == "" {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no repository configured", diff.GetName()).Err()
-	}
-	if diff.GetLatestRevision() == "" {
-		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no pushed revisions", diff.GetName()).Err()
-	}
-
 	getRevisionRequest := &pb.GetRevisionRequest{Name: diff.GetLatestRevision()}
 	revision, err := s.GetRevision(ctx, getRevisionRequest)
 	if err != nil {
@@ -109,6 +94,7 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 		return nil, status.Errorf(codes.FailedPrecondition, "latest revision %q has no head_sha", revision.GetName()).Err()
 	}
 
+	repository := diff.GetRepository()
 	targetBranch := normalizeTargetBranch(diff.GetBaseRef(), revision.GetBaseRef())
 	mergeMethod := request.GetMergeMethod()
 	if mergeMethod == pb.MergeMethod_MERGE_METHOD_UNSPECIFIED {
@@ -136,7 +122,6 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 			if status.HasCode(err, codes.FailedPrecondition) {
 				return err
 			}
-			// Transient progress reporting errors should not abort a healthy land run.
 			s.log.WarnContext(ctx, "reporting land progress", "diff", diff.GetName(), "phase", phase.String(), "error", err)
 		}
 		return nil
@@ -155,48 +140,19 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 			}
 			return nil, status.Errorf(codes.Unavailable, "fetching git refs: %v", err).Err()
 		}
-
 		if headSHA == targetTipSHA {
 			return nil, status.Errorf(codes.FailedPrecondition, "diff %q is already on target branch %s", diff.GetName(), targetBranch).Err()
 		}
 
-		// Step 2: Fast-path (0s CI) when headSHA is already directly on top of targetTipSHA
-		// and required checks have already passed on headSHA.
-		fastPathEligible, err := s.isFastPathEligible(ctx, repoDir, targetTipSHA, headSHA, mergeMethod, request.GetCommitMessage())
+		var testSHA, testRef, checksSummary string
+		fastPathed, summary, err := s.tryFastPath(ctx, repoDir, repository, targetTipSHA, headSHA, mergeMethod, request.GetCommitMessage())
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "checking fast-path eligibility: %v", err).Err()
 		}
-
-		var testSHA string
-		var checksSummary string
-		var fastPathed bool
-		if fastPathEligible {
-			result, err := tester.HasPassed(ctx, repository, headSHA)
-			if err != nil {
-				s.log.WarnContext(ctx, "fast-path check lookup failed, falling back to full test", "diff", diff.GetName(), "sha", headSHA, "error", err)
-			} else if result.Status == TestStatusPassed {
-				testSHA = headSHA
-				checksSummary = result.Summary
-				fastPathed = true
-			}
-		}
-
-		// Step 3 & 4: Rebase/squash and run Tester if not fast-pathed.
-		var testRun *TestRun
-		var testRequest *TestRequest
-		cleanupTestRun := func() {
-			if testRun == nil || testRequest == nil {
-				return
-			}
-			cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			if cancelErr := tester.Cancel(cleanupCtx, testRun, testRequest); cancelErr != nil {
-				s.log.WarnContext(ctx, "cleaning up merge-queue test run", "diff", diff.GetName(), "ref", testRun.Ref, "error", cancelErr)
-			}
-			testRun = nil
-		}
-
-		if !fastPathed {
+		if fastPathed {
+			testSHA = headSHA
+			checksSummary = summary
+		} else {
 			rebasedSHA, conflicts, err := s.gitCache.RebaseOrSquash(ctx, repository, repoDir, targetTipSHA, headSHA, mergeMethod, commitMessage)
 			if err != nil {
 				if errors.Is(err, ErrNoChanges) {
@@ -205,46 +161,31 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 				return nil, status.Errorf(codes.Internal, "rebasing diff onto %s: %v", targetBranch, err).Err()
 			}
 			if len(conflicts) > 0 {
-				return nil, status.Errorf(
-					codes.FailedPrecondition,
-					"merge conflict rebasing onto %s in files: %s",
-					targetBranch,
-					strings.Join(conflicts, ", "),
-				).Err()
+				return nil, status.Errorf(codes.FailedPrecondition, "merge conflict rebasing onto %s in files: %s", targetBranch, strings.Join(conflicts, ", ")).Err()
 			}
 			testSHA = rebasedSHA
 
-			testRequest = &TestRequest{
-				Repository:   repository,
-				RepoDir:      repoDir,
-				TargetBranch: targetBranch,
-				TestSHA:      testSHA,
-				JobID:        jobID,
-			}
-			startedRun, err := tester.Start(ctx, testRequest)
+			ref, err := s.tester.Start(ctx, repository, repoDir, testSHA, jobID)
 			if err != nil {
 				return nil, err
 			}
-			testRun = startedRun
-
-			passedSummary, testErr := s.waitForChecks(ctx, tester, testRun, testRequest, func(summary string) error {
-				return report(pb.LandPhase_LAND_PHASE_TESTING, targetTipSHA, testSHA, testRun.Ref, summary)
+			testRef = ref
+			checksSummary, err = s.waitForChecks(ctx, repository, testSHA, func(s string) error {
+				return report(pb.LandPhase_LAND_PHASE_TESTING, targetTipSHA, testSHA, testRef, s)
 			})
-			if testErr != nil {
-				cleanupTestRun()
-				return nil, testErr
+			if err != nil {
+				s.cleanupRef(ctx, repository, repoDir, testRef)
+				return nil, err
 			}
-			checksSummary = passedSummary
 		}
 
-		// Step 5: Compare-and-swap fast-forward push.
-		if err := report(pb.LandPhase_LAND_PHASE_LANDING, targetTipSHA, testSHA, testRefOf(testRun), checksSummary); err != nil {
-			cleanupTestRun()
+		if err := report(pb.LandPhase_LAND_PHASE_LANDING, targetTipSHA, testSHA, testRef, checksSummary); err != nil {
+			s.cleanupRef(ctx, repository, repoDir, testRef)
 			return nil, err
 		}
 
 		moved, pushErr := s.gitCache.PushFastForwardCAS(ctx, repository, repoDir, targetBranch, targetTipSHA, testSHA)
-		cleanupTestRun()
+		s.cleanupRef(ctx, repository, repoDir, testRef)
 		if pushErr != nil {
 			return nil, status.Errorf(codes.Unavailable, "fast-forwarding %s: %v", targetBranch, pushErr).Err()
 		}
@@ -252,27 +193,16 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 			s.log.InfoContext(ctx, "target branch moved out-of-band, re-rebasing", "diff", diff.GetName(), "target_branch", targetBranch, "attempt", attempt+1)
 			continue
 		}
-
 		mergedSHA = testSHA
 		break
 	}
 
 	if mergedSHA == "" {
-		return nil, status.Errorf(
-			codes.Aborted,
-			"target branch %s moved %d times while landing %s",
-			targetBranch,
-			maxTargetBranchMoveRetries,
-			diff.GetName(),
-		).Err()
+		return nil, status.Errorf(codes.Aborted, "target branch %s moved %d times while landing %s", targetBranch, maxTargetBranchMoveRetries, diff.GetName()).Err()
 	}
 
-	// Step 6: Close the diff and invoke PostMergeHook.
 	updateDiffRequest := &pb.UpdateDiffRequest{
-		Diff: &diffpb.Diff{
-			Name:  diff.GetName(),
-			State: diffpb.DiffState_DIFF_STATE_CLOSED,
-		},
+		Diff:       &diffpb.Diff{Name: diff.GetName(), State: diffpb.DiffState_DIFF_STATE_CLOSED},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"state"}},
 	}
 	closedDiff, err := s.UpdateDiff(ctx, updateDiffRequest)
@@ -280,53 +210,53 @@ func (s *Service) RunLandDiff(ctx context.Context, request *pb.LandDiffRequest) 
 		return nil, status.FromError(err, "closing landed diff").Err()
 	}
 
-	if hook := s.getPostMergeHook(); hook != nil {
-		event := &PostMergeEvent{
-			Diff:         closedDiff,
-			MergedSHA:    mergedSHA,
-			TargetBranch: targetBranch,
-			MergeMethod:  mergeMethod,
-		}
-		if hookErr := hook(ctx, event); hookErr != nil {
+	if s.postMergeHook != nil {
+		if hookErr := s.postMergeHook(ctx, closedDiff, mergedSHA, targetBranch); hookErr != nil {
 			s.log.WarnContext(ctx, "post-merge hook failed after landing diff", "diff", diff.GetName(), "merged_sha", mergedSHA, "error", hookErr)
 		}
 	}
-
-	return &pb.LandDiffResponse{
-		MergedSha: mergedSHA,
-		Diff:      closedDiff,
-	}, nil
+	return &pb.LandDiffResponse{MergedSha: mergedSHA, Diff: closedDiff}, nil
 }
 
-func (s *Service) isFastPathEligible(
-	ctx context.Context,
-	repoDir, targetTipSHA, headSHA string,
-	mergeMethod pb.MergeMethod,
-	commitMessageOverride string,
-) (bool, error) {
+func (s *Service) loadOpenDiff(ctx context.Context, name string) (*diffpb.Diff, error) {
+	getDiffRequest := &pb.GetDiffRequest{Name: name}
+	diff, err := s.GetDiff(ctx, getDiffRequest)
+	if err != nil {
+		return nil, err
+	}
+	if diff.GetState() != diffpb.DiffState_DIFF_STATE_OPEN {
+		return nil, status.Errorf(codes.FailedPrecondition, "diff %q is not open (state=%s)", diff.GetName(), diff.GetState().String()).Err()
+	}
+	if diff.GetRepository() == "" {
+		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no repository configured", diff.GetName()).Err()
+	}
+	if diff.GetLatestRevision() == "" {
+		return nil, status.Errorf(codes.FailedPrecondition, "diff %q has no pushed revisions", diff.GetName()).Err()
+	}
+	return diff, nil
+}
+
+func (s *Service) tryFastPath(ctx context.Context, repoDir, repository, targetTipSHA, headSHA string, mergeMethod pb.MergeMethod, commitMessageOverride string) (bool, string, error) {
 	isAncestor, err := s.gitCache.IsAncestor(ctx, repoDir, targetTipSHA, headSHA)
 	if err != nil || !isAncestor {
-		return false, err
+		return false, "", err
 	}
 	count, err := s.gitCache.CommitCount(ctx, repoDir, targetTipSHA, headSHA)
 	if err != nil || count == 0 {
-		return false, err
+		return false, "", err
 	}
-	if mergeMethod == pb.MergeMethod_MERGE_METHOD_REBASE {
-		return true, nil
+	if mergeMethod != pb.MergeMethod_MERGE_METHOD_REBASE && (count != 1 || strings.TrimSpace(commitMessageOverride) != "") {
+		return false, "", nil
 	}
-	// For SQUASH, fast-path only when headSHA is already a single commit on top of targetTipSHA
-	// and no custom commit message override was requested.
-	return count == 1 && strings.TrimSpace(commitMessageOverride) == "", nil
+	result, err := s.tester.CheckStatus(ctx, repository, headSHA)
+	if err != nil {
+		s.log.WarnContext(ctx, "fast-path check lookup failed, falling back to full test", "sha", headSHA, "error", err)
+		return false, "", nil
+	}
+	return result.Status == CheckPassed, result.Summary, nil
 }
 
-func (s *Service) waitForChecks(
-	ctx context.Context,
-	tester Tester,
-	run *TestRun,
-	request *TestRequest,
-	reportSummary func(summary string) error,
-) (string, error) {
+func (s *Service) waitForChecks(ctx context.Context, repository, testSHA string, reportSummary func(string) error) (string, error) {
 	if err := reportSummary("waiting for checks"); err != nil {
 		return "", err
 	}
@@ -334,25 +264,23 @@ func (s *Service) waitForChecks(
 		if err := ctx.Err(); err != nil {
 			return "", status.FromError(err, "waiting for checks").Err()
 		}
-
-		result, err := tester.Poll(ctx, run, request)
+		result, err := s.tester.CheckStatus(ctx, repository, testSHA)
 		if err != nil {
 			return "", err
 		}
 		if err := reportSummary(result.Summary); err != nil {
 			return "", err
 		}
-
 		switch result.Status {
-		case TestStatusPassed:
+		case CheckPassed:
 			return result.Summary, nil
-		case TestStatusFailed:
+		case CheckFailed:
 			detail := result.Detail
 			if detail == "" {
 				detail = result.Summary
 			}
 			return "", status.Errorf(codes.FailedPrecondition, "required checks failed: %s", detail).Err()
-		case TestStatusPending:
+		case CheckPending:
 			timer := time.NewTimer(s.landPollInterval)
 			select {
 			case <-ctx.Done():
@@ -361,6 +289,17 @@ func (s *Service) waitForChecks(
 			case <-timer.C:
 			}
 		}
+	}
+}
+
+func (s *Service) cleanupRef(ctx context.Context, repository, repoDir, ref string) {
+	if ref == "" {
+		return
+	}
+	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.tester.Cancel(cleanupCtx, repository, repoDir, ref); err != nil {
+		s.log.WarnContext(ctx, "cleaning up merge-queue test ref", "ref", ref, "error", err)
 	}
 }
 
@@ -400,11 +339,4 @@ func extractJobID(ctx context.Context) string {
 		}
 	}
 	return uuid.MustNewV7().String()
-}
-
-func testRefOf(run *TestRun) string {
-	if run == nil {
-		return ""
-	}
-	return run.Ref
 }

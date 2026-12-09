@@ -21,8 +21,28 @@ const (
 // ErrNoChanges indicates that rebasing or squashing produced no changes relative to the target branch.
 var ErrNoChanges = errors.New("no changes relative to target branch")
 
+func (c *GitCache) runUpstreamGit(ctx context.Context, repository, repoDir string, args ...string) ([]byte, string, error) {
+	upstreamURL, err := c.UpstreamURL(repository)
+	if err != nil {
+		return nil, "", err
+	}
+	env, err := c.UpstreamGitEnv(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	fullArgs := make([]string, 0, len(args)+1)
+	for _, arg := range args {
+		if arg == "$UPSTREAM" {
+			fullArgs = append(fullArgs, upstreamURL)
+		} else {
+			fullArgs = append(fullArgs, arg)
+		}
+	}
+	return runGit(ctx, repoDir, env, fullArgs...)
+}
+
 // FetchForLand fetches the latest targetBranch tip and ensures headSHA (with full ancestry for rebasing)
-// exists in the local bare repository cache. Returns the bare repo directory and current target branch tip SHA.
+// exists in the local bare repository cache.
 func (c *GitCache) FetchForLand(ctx context.Context, repository, targetBranch, headSHA string) (string, string, error) {
 	if err := ValidateSHA(headSHA); err != nil {
 		return "", "", err
@@ -39,38 +59,17 @@ func (c *GitCache) FetchForLand(ctx context.Context, repository, targetBranch, h
 	mu.Lock()
 	defer mu.Unlock()
 
-	upstreamURL, err := c.UpstreamURL(repository)
-	if err != nil {
-		return "", "", err
-	}
-	env, err := c.UpstreamGitEnv(ctx)
-	if err != nil {
-		return "", "", err
-	}
-
-	// If the bare cache was previously populated with shallow fetches (from PushRevision/Diff),
-	// unshallow so merge-base and rebase have full ancestry.
-	fetchArgs := []string{"fetch", "--no-tags"}
+	baseArgs := []string{"fetch", "--no-tags"}
 	if _, statErr := os.Stat(filepath.Join(repoDir, "shallow")); statErr == nil {
-		fetchArgs = append(fetchArgs, "--unshallow")
+		baseArgs = append(baseArgs, "--unshallow")
 	}
 	targetRefSpec := fmt.Sprintf("+refs/heads/%s:refs/remotes/origin/%s", targetBranch, targetBranch)
-	fetchArgs = append(fetchArgs, upstreamURL, targetRefSpec, "+refs/heads/*:refs/remotes/origin/*", "+refs/diffs/*:refs/diffs/*")
-	if _, stderr, err := runGit(ctx, repoDir, env, fetchArgs...); err != nil {
-		// Fall back to fetching just the target branch and branches if refs/diffs/* doesn't exist on upstream.
-		fallbackArgs := []string{"fetch", "--no-tags"}
-		if _, statErr := os.Stat(filepath.Join(repoDir, "shallow")); statErr == nil {
-			fallbackArgs = append(fallbackArgs, "--unshallow")
-		}
-		fallbackArgs = append(fallbackArgs, upstreamURL, targetRefSpec, "+refs/heads/*:refs/remotes/origin/*")
-		if _, fallbackStderr, fallbackErr := runGit(ctx, repoDir, env, fallbackArgs...); fallbackErr != nil {
-			return "", "", fmt.Errorf("fetching %s for land: %w (%s; fallback: %s)", repository, fallbackErr, strings.TrimSpace(stderr), strings.TrimSpace(fallbackStderr))
-		}
+	if _, stderr, err := c.runUpstreamGit(ctx, repository, repoDir, append(baseArgs, "$UPSTREAM", targetRefSpec, "+refs/heads/*:refs/remotes/origin/*")...); err != nil {
+		return "", "", fmt.Errorf("fetching %s for land: %w (%s)", repository, err, strings.TrimSpace(stderr))
 	}
 
-	// Ensure headSHA itself is present (it may only be reachable by SHA on upstream).
 	if len(missingCommits(ctx, repoDir, []string{headSHA})) > 0 {
-		if _, stderr, err := runGit(ctx, repoDir, env, "fetch", "--no-tags", upstreamURL, headSHA); err != nil {
+		if _, stderr, err := c.runUpstreamGit(ctx, repository, repoDir, "fetch", "--no-tags", "$UPSTREAM", headSHA); err != nil {
 			return "", "", fmt.Errorf("%w: %s in %s (%s)", ErrGitObjectNotFound, headSHA, repository, strings.TrimSpace(stderr))
 		}
 	}
@@ -109,7 +108,7 @@ func (c *GitCache) CommitCount(ctx context.Context, repoDir, baseSHA, headSHA st
 }
 
 // RebaseOrSquash replays headSHA onto targetTipSHA in a temporary worktree using mergeMethod.
-// On merge/rebase conflict, returns conflicts (non-empty) and a nil error so the caller can fail with FAILED_PRECONDITION.
+// On conflict, returns conflicting file paths and a nil error.
 func (c *GitCache) RebaseOrSquash(
 	ctx context.Context,
 	repository, repoDir, targetTipSHA, headSHA string,
@@ -141,67 +140,57 @@ func (c *GitCache) RebaseOrSquash(
 		"GIT_COMMITTER_NAME="+mergeQueueCommitterName,
 		"GIT_COMMITTER_EMAIL="+mergeQueueCommitterEmail,
 	)
-
 	if mergeMethod == pb.MergeMethod_MERGE_METHOD_REBASE {
 		// Omit GIT_AUTHOR_* so git rebase preserves each commit's original author and date.
 		return rebaseInWorktree(ctx, worktreeDir, committerEnv, targetTipSHA, headSHA)
 	}
-	// Read author identity from headSHA so the squashed commit preserves attribution.
 	authorName, authorEmail := readCommitAuthor(ctx, repoDir, headSHA)
-	squashEnv := append(committerEnv,
-		"GIT_AUTHOR_NAME="+authorName,
-		"GIT_AUTHOR_EMAIL="+authorEmail,
-	)
+	squashEnv := append(committerEnv, "GIT_AUTHOR_NAME="+authorName, "GIT_AUTHOR_EMAIL="+authorEmail)
 	return squashInWorktree(ctx, worktreeDir, squashEnv, headSHA, commitMessage)
 }
 
-func squashInWorktree(ctx context.Context, worktreeDir string, commitEnv []string, headSHA, commitMessage string) (string, []string, error) {
-	if _, stderr, err := runGit(ctx, worktreeDir, commitEnv, "merge", "--squash", headSHA); err != nil {
-		conflicts := listConflictingFiles(ctx, worktreeDir)
-		if len(conflicts) > 0 {
+func squashInWorktree(ctx context.Context, worktreeDir string, env []string, headSHA, commitMessage string) (string, []string, error) {
+	if _, stderr, err := runGit(ctx, worktreeDir, env, "merge", "--squash", headSHA); err != nil {
+		if conflicts := listConflictingFiles(ctx, worktreeDir); len(conflicts) > 0 {
 			return "", conflicts, nil
 		}
 		return "", nil, fmt.Errorf("git merge --squash %s: %w (%s)", headSHA, err, strings.TrimSpace(stderr))
 	}
-
-	// Check whether anything is staged.
-	if _, _, err := runGit(ctx, worktreeDir, commitEnv, "diff", "--cached", "--quiet"); err == nil {
+	if _, _, err := runGit(ctx, worktreeDir, env, "diff", "--cached", "--quiet"); err == nil {
 		return "", nil, ErrNoChanges
 	}
-
 	message := strings.TrimSpace(commitMessage)
 	if message == "" {
 		message = "Land diff"
 	}
-	if _, stderr, err := runGit(ctx, worktreeDir, commitEnv, "commit", "-m", message); err != nil {
+	if _, stderr, err := runGit(ctx, worktreeDir, env, "commit", "-m", message); err != nil {
 		return "", nil, fmt.Errorf("git commit squash: %w (%s)", err, strings.TrimSpace(stderr))
 	}
-	shaBytes, stderr, err := runGit(ctx, worktreeDir, commitEnv, "rev-parse", "HEAD")
+	shaBytes, stderr, err := runGit(ctx, worktreeDir, env, "rev-parse", "HEAD")
 	if err != nil {
 		return "", nil, fmt.Errorf("rev-parse squashed HEAD: %w (%s)", err, strings.TrimSpace(stderr))
 	}
 	return strings.TrimSpace(string(shaBytes)), nil, nil
 }
 
-func rebaseInWorktree(ctx context.Context, worktreeDir string, commitEnv []string, targetTipSHA, headSHA string) (string, []string, error) {
-	mergeBaseBytes, stderr, err := runGit(ctx, worktreeDir, commitEnv, "merge-base", targetTipSHA, headSHA)
+func rebaseInWorktree(ctx context.Context, worktreeDir string, env []string, targetTipSHA, headSHA string) (string, []string, error) {
+	mergeBaseBytes, stderr, err := runGit(ctx, worktreeDir, env, "merge-base", targetTipSHA, headSHA)
 	if err != nil {
 		return "", nil, fmt.Errorf("git merge-base %s %s: %w (%s)", targetTipSHA, headSHA, err, strings.TrimSpace(stderr))
 	}
 	mergeBase := strings.TrimSpace(string(mergeBaseBytes))
-
-	if _, stderr, err := runGit(ctx, worktreeDir, commitEnv, "checkout", "--detach", headSHA); err != nil {
+	if _, stderr, err := runGit(ctx, worktreeDir, env, "checkout", "--detach", headSHA); err != nil {
 		return "", nil, fmt.Errorf("git checkout --detach %s: %w (%s)", headSHA, err, strings.TrimSpace(stderr))
 	}
-	if _, stderr, err := runGit(ctx, worktreeDir, commitEnv, "rebase", "--onto", targetTipSHA, mergeBase, "HEAD"); err != nil {
+	if _, stderr, err := runGit(ctx, worktreeDir, env, "rebase", "--onto", targetTipSHA, mergeBase, "HEAD"); err != nil {
 		conflicts := listConflictingFiles(ctx, worktreeDir)
-		_, _, _ = runGit(ctx, worktreeDir, commitEnv, "rebase", "--abort")
+		_, _, _ = runGit(ctx, worktreeDir, env, "rebase", "--abort")
 		if len(conflicts) > 0 {
 			return "", conflicts, nil
 		}
 		return "", nil, fmt.Errorf("git rebase --onto %s %s: %w (%s)", targetTipSHA, mergeBase, err, strings.TrimSpace(stderr))
 	}
-	shaBytes, stderr, err := runGit(ctx, worktreeDir, commitEnv, "rev-parse", "HEAD")
+	shaBytes, stderr, err := runGit(ctx, worktreeDir, env, "rev-parse", "HEAD")
 	if err != nil {
 		return "", nil, fmt.Errorf("rev-parse rebased HEAD: %w (%s)", err, strings.TrimSpace(stderr))
 	}
@@ -219,8 +208,7 @@ func listConflictingFiles(ctx context.Context, worktreeDir string) []string {
 	}
 	var conflicts []string
 	for _, line := range strings.Split(strings.TrimSpace(string(stdout)), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if trimmed != "" {
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
 			conflicts = append(conflicts, trimmed)
 		}
 	}
@@ -243,19 +231,11 @@ func readCommitAuthor(ctx context.Context, repoDir, sha string) (string, string)
 
 // PushRef pushes sha to remoteRef on upstream (force-updating if force is true).
 func (c *GitCache) PushRef(ctx context.Context, repository, repoDir, sha, remoteRef string, force bool) error {
-	upstreamURL, err := c.UpstreamURL(repository)
-	if err != nil {
-		return err
-	}
-	env, err := c.UpstreamGitEnv(ctx)
-	if err != nil {
-		return err
-	}
 	refSpec := sha + ":" + remoteRef
 	if force {
 		refSpec = "+" + refSpec
 	}
-	if _, stderr, err := runGit(ctx, repoDir, env, "push", upstreamURL, refSpec); err != nil {
+	if _, stderr, err := c.runUpstreamGit(ctx, repository, repoDir, "push", "$UPSTREAM", refSpec); err != nil {
 		return fmt.Errorf("git push %s %s: %w (%s)", repository, refSpec, err, strings.TrimSpace(stderr))
 	}
 	return nil
@@ -263,15 +243,7 @@ func (c *GitCache) PushRef(ctx context.Context, repository, repoDir, sha, remote
 
 // DeleteRemoteRef deletes remoteRef on upstream. Missing remote refs are ignored.
 func (c *GitCache) DeleteRemoteRef(ctx context.Context, repository, repoDir, remoteRef string) error {
-	upstreamURL, err := c.UpstreamURL(repository)
-	if err != nil {
-		return err
-	}
-	env, err := c.UpstreamGitEnv(ctx)
-	if err != nil {
-		return err
-	}
-	if _, stderr, err := runGit(ctx, repoDir, env, "push", upstreamURL, ":"+remoteRef); err != nil {
+	if _, stderr, err := c.runUpstreamGit(ctx, repository, repoDir, "push", "$UPSTREAM", ":"+remoteRef); err != nil {
 		if strings.Contains(stderr, "remote ref does not exist") || strings.Contains(stderr, "unable to delete") {
 			return nil
 		}
@@ -290,29 +262,14 @@ func (c *GitCache) PushFastForwardCAS(ctx context.Context, repository, repoDir, 
 	if !isAncestor {
 		return false, fmt.Errorf("refusing non-fast-forward push: %s is not an ancestor of %s", expectedBaseSHA, testSHA)
 	}
-
-	upstreamURL, err := c.UpstreamURL(repository)
-	if err != nil {
-		return false, err
-	}
-	env, err := c.UpstreamGitEnv(ctx)
-	if err != nil {
-		return false, err
-	}
 	targetRef := "refs/heads/" + targetBranch
 	lease := fmt.Sprintf("--force-with-lease=%s:%s", targetRef, expectedBaseSHA)
-	if _, stderr, err := runGit(ctx, repoDir, env, "push", lease, upstreamURL, testSHA+":"+targetRef); err != nil {
-		if isStaleLeaseStderr(stderr) {
+	if _, stderr, err := c.runUpstreamGit(ctx, repository, repoDir, "push", lease, "$UPSTREAM", testSHA+":"+targetRef); err != nil {
+		if strings.Contains(stderr, "stale info") || strings.Contains(stderr, "non-fast-forward") ||
+			strings.Contains(stderr, "fetch first") || strings.Contains(stderr, "[rejected]") {
 			return true, nil
 		}
 		return false, fmt.Errorf("git push %s %s->%s: %w (%s)", repository, testSHA, targetRef, err, strings.TrimSpace(stderr))
 	}
 	return false, nil
-}
-
-func isStaleLeaseStderr(stderr string) bool {
-	return strings.Contains(stderr, "stale info") ||
-		strings.Contains(stderr, "non-fast-forward") ||
-		strings.Contains(stderr, "fetch first") ||
-		strings.Contains(stderr, "[rejected]")
 }

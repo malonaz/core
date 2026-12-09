@@ -127,7 +127,6 @@ func run(ctx context.Context) (func(), error) {
 					"--scheduler-service-grpc.disable-tls",
 					"--diff-service.git-cache-dir", gitCacheDir,
 					"--diff-service.git-upstream-base-url", "file://" + gitUpstreamRoot,
-					"--diff-service.land-noop-tester",
 					"--diff-service.land-poll-interval", "10ms",
 				},
 			},
