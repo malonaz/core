@@ -43,7 +43,6 @@ type InputResponse struct {
 	//	*InputResponse_ResourcePicker
 	//	*InputResponse_Slider
 	//	*InputResponse_DateTimePicker
-	//	*InputResponse_DiffReview
 	Response      isInputResponse_Response `protobuf_oneof:"response"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -151,15 +150,6 @@ func (x *InputResponse) GetDateTimePicker() *DateTimePickerResponse {
 	return nil
 }
 
-func (x *InputResponse) GetDiffReview() *DiffReviewResponse {
-	if x != nil {
-		if x, ok := x.Response.(*InputResponse_DiffReview); ok {
-			return x.DiffReview
-		}
-	}
-	return nil
-}
-
 func (x *InputResponse) SetComponentId(v string) {
 	x.ComponentId = v
 }
@@ -218,14 +208,6 @@ func (x *InputResponse) SetDateTimePicker(v *DateTimePickerResponse) {
 		return
 	}
 	x.Response = &InputResponse_DateTimePicker{v}
-}
-
-func (x *InputResponse) SetDiffReview(v *DiffReviewResponse) {
-	if v == nil {
-		x.Response = nil
-		return
-	}
-	x.Response = &InputResponse_DiffReview{v}
 }
 
 func (x *InputResponse) HasResponse() bool {
@@ -291,14 +273,6 @@ func (x *InputResponse) HasDateTimePicker() bool {
 	return ok
 }
 
-func (x *InputResponse) HasDiffReview() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Response.(*InputResponse_DiffReview)
-	return ok
-}
-
 func (x *InputResponse) ClearResponse() {
 	x.Response = nil
 }
@@ -345,12 +319,6 @@ func (x *InputResponse) ClearDateTimePicker() {
 	}
 }
 
-func (x *InputResponse) ClearDiffReview() {
-	if _, ok := x.Response.(*InputResponse_DiffReview); ok {
-		x.Response = nil
-	}
-}
-
 const InputResponse_Response_not_set_case case_InputResponse_Response = 0
 const InputResponse_Choice_case case_InputResponse_Response = 2
 const InputResponse_MultiChoice_case case_InputResponse_Response = 3
@@ -359,7 +327,6 @@ const InputResponse_Form_case case_InputResponse_Response = 5
 const InputResponse_ResourcePicker_case case_InputResponse_Response = 6
 const InputResponse_Slider_case case_InputResponse_Response = 7
 const InputResponse_DateTimePicker_case case_InputResponse_Response = 8
-const InputResponse_DiffReview_case case_InputResponse_Response = 9
 
 func (x *InputResponse) WhichResponse() case_InputResponse_Response {
 	if x == nil {
@@ -380,8 +347,6 @@ func (x *InputResponse) WhichResponse() case_InputResponse_Response {
 		return InputResponse_Slider_case
 	case *InputResponse_DateTimePicker:
 		return InputResponse_DateTimePicker_case
-	case *InputResponse_DiffReview:
-		return InputResponse_DiffReview_case
 	default:
 		return InputResponse_Response_not_set_case
 	}
@@ -409,8 +374,6 @@ type InputResponse_builder struct {
 	Slider *SliderResponse
 	// A picked [DateTimePicker][malonaz.ai.genui.v1.DateTimePicker] moment.
 	DateTimePicker *DateTimePickerResponse
-	// A submitted [DiffReview][malonaz.ai.genui.v1.DiffReview] verdict.
-	DiffReview *DiffReviewResponse
 	// -- end of Response
 }
 
@@ -439,9 +402,6 @@ func (b0 InputResponse_builder) Build() *InputResponse {
 	}
 	if b.DateTimePicker != nil {
 		x.Response = &InputResponse_DateTimePicker{b.DateTimePicker}
-	}
-	if b.DiffReview != nil {
-		x.Response = &InputResponse_DiffReview{b.DiffReview}
 	}
 	return m0
 }
@@ -495,11 +455,6 @@ type InputResponse_DateTimePicker struct {
 	DateTimePicker *DateTimePickerResponse `protobuf:"bytes,8,opt,name=date_time_picker,json=dateTimePicker,proto3,oneof"`
 }
 
-type InputResponse_DiffReview struct {
-	// A submitted [DiffReview][malonaz.ai.genui.v1.DiffReview] verdict.
-	DiffReview *DiffReviewResponse `protobuf:"bytes,9,opt,name=diff_review,json=diffReview,proto3,oneof"`
-}
-
 func (*InputResponse_Choice) isInputResponse_Response() {}
 
 func (*InputResponse_MultiChoice) isInputResponse_Response() {}
@@ -513,8 +468,6 @@ func (*InputResponse_ResourcePicker) isInputResponse_Response() {}
 func (*InputResponse_Slider) isInputResponse_Response() {}
 
 func (*InputResponse_DateTimePicker) isInputResponse_Response() {}
-
-func (*InputResponse_DiffReview) isInputResponse_Response() {}
 
 // A question with constrained answers, e.g. disambiguation
 // ("which John did you mean?").
@@ -3152,7 +3105,7 @@ var File_malonaz_ai_genui_v1_input_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_genui_v1_input_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/ai/genui/v1/input.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1emalonaz/ai/genui/v1/diff.proto\x1a!malonaz/ai/genui/v1/options.proto\"\xa1\x05\n" +
+	"\x1fmalonaz/ai/genui/v1/input.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!malonaz/ai/genui/v1/options.proto\"\xe8\x04\n" +
 	"\rInputResponse\x12)\n" +
 	"\fcomponent_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vcomponentId\x12=\n" +
 	"\x06choice\x18\x02 \x01(\v2#.malonaz.ai.genui.v1.ChoiceResponseH\x00R\x06choice\x12M\n" +
@@ -3161,10 +3114,9 @@ const file_malonaz_ai_genui_v1_input_proto_rawDesc = "" +
 	"\x04form\x18\x05 \x01(\v2!.malonaz.ai.genui.v1.FormResponseH\x00R\x04form\x12V\n" +
 	"\x0fresource_picker\x18\x06 \x01(\v2+.malonaz.ai.genui.v1.ResourcePickerResponseH\x00R\x0eresourcePicker\x12=\n" +
 	"\x06slider\x18\a \x01(\v2#.malonaz.ai.genui.v1.SliderResponseH\x00R\x06slider\x12W\n" +
-	"\x10date_time_picker\x18\b \x01(\v2+.malonaz.ai.genui.v1.DateTimePickerResponseH\x00R\x0edateTimePicker\x12J\n" +
-	"\vdiff_review\x18\t \x01(\v2'.malonaz.ai.genui.v1.DiffReviewResponseH\x00R\n" +
-	"diffReviewB\x11\n" +
-	"\bresponse\x12\x05\xbaH\x02\b\x01\"{\n" +
+	"\x10date_time_picker\x18\b \x01(\v2+.malonaz.ai.genui.v1.DateTimePickerResponseH\x00R\x0edateTimePickerB\x11\n" +
+	"\bresponse\x12\x05\xbaH\x02\b\x01J\x04\b\t\x10\n" +
+	"R\vdiff_review\"{\n" +
 	"\x06Choice\x12\"\n" +
 	"\bquestion\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\bquestion\x12G\n" +
 	"\aoptions\x18\x02 \x03(\v2!.malonaz.ai.genui.v1.ChoiceOptionB\n" +
@@ -3292,8 +3244,7 @@ var file_malonaz_ai_genui_v1_input_proto_goTypes = []any{
 	(*SliderResponse)(nil),         // 21: malonaz.ai.genui.v1.SliderResponse
 	(*DateTimePicker)(nil),         // 22: malonaz.ai.genui.v1.DateTimePicker
 	(*DateTimePickerResponse)(nil), // 23: malonaz.ai.genui.v1.DateTimePickerResponse
-	(*DiffReviewResponse)(nil),     // 24: malonaz.ai.genui.v1.DiffReviewResponse
-	(*timestamppb.Timestamp)(nil),  // 25: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil),  // 24: google.protobuf.Timestamp
 }
 var file_malonaz_ai_genui_v1_input_proto_depIdxs = []int32{
 	3,  // 0: malonaz.ai.genui.v1.InputResponse.choice:type_name -> malonaz.ai.genui.v1.ChoiceResponse
@@ -3303,26 +3254,25 @@ var file_malonaz_ai_genui_v1_input_proto_depIdxs = []int32{
 	19, // 4: malonaz.ai.genui.v1.InputResponse.resource_picker:type_name -> malonaz.ai.genui.v1.ResourcePickerResponse
 	21, // 5: malonaz.ai.genui.v1.InputResponse.slider:type_name -> malonaz.ai.genui.v1.SliderResponse
 	23, // 6: malonaz.ai.genui.v1.InputResponse.date_time_picker:type_name -> malonaz.ai.genui.v1.DateTimePickerResponse
-	24, // 7: malonaz.ai.genui.v1.InputResponse.diff_review:type_name -> malonaz.ai.genui.v1.DiffReviewResponse
-	2,  // 8: malonaz.ai.genui.v1.Choice.options:type_name -> malonaz.ai.genui.v1.ChoiceOption
-	10, // 9: malonaz.ai.genui.v1.Form.fields:type_name -> malonaz.ai.genui.v1.FormField
-	11, // 10: malonaz.ai.genui.v1.FormResponse.values:type_name -> malonaz.ai.genui.v1.FormFieldValue
-	13, // 11: malonaz.ai.genui.v1.FormField.text:type_name -> malonaz.ai.genui.v1.FormTextInput
-	14, // 12: malonaz.ai.genui.v1.FormField.number:type_name -> malonaz.ai.genui.v1.FormNumberInput
-	15, // 13: malonaz.ai.genui.v1.FormField.select:type_name -> malonaz.ai.genui.v1.FormSelectInput
-	16, // 14: malonaz.ai.genui.v1.FormField.date:type_name -> malonaz.ai.genui.v1.FormDateInput
-	17, // 15: malonaz.ai.genui.v1.FormField.toggle:type_name -> malonaz.ai.genui.v1.FormToggleInput
-	12, // 16: malonaz.ai.genui.v1.FormFieldValue.selected_options:type_name -> malonaz.ai.genui.v1.FormSelectedOptions
-	25, // 17: malonaz.ai.genui.v1.FormFieldValue.date:type_name -> google.protobuf.Timestamp
-	25, // 18: malonaz.ai.genui.v1.DateTimePicker.min_time:type_name -> google.protobuf.Timestamp
-	25, // 19: malonaz.ai.genui.v1.DateTimePicker.max_time:type_name -> google.protobuf.Timestamp
-	25, // 20: malonaz.ai.genui.v1.DateTimePickerResponse.time:type_name -> google.protobuf.Timestamp
-	25, // 21: malonaz.ai.genui.v1.DateTimePickerResponse.end_time:type_name -> google.protobuf.Timestamp
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	2,  // 7: malonaz.ai.genui.v1.Choice.options:type_name -> malonaz.ai.genui.v1.ChoiceOption
+	10, // 8: malonaz.ai.genui.v1.Form.fields:type_name -> malonaz.ai.genui.v1.FormField
+	11, // 9: malonaz.ai.genui.v1.FormResponse.values:type_name -> malonaz.ai.genui.v1.FormFieldValue
+	13, // 10: malonaz.ai.genui.v1.FormField.text:type_name -> malonaz.ai.genui.v1.FormTextInput
+	14, // 11: malonaz.ai.genui.v1.FormField.number:type_name -> malonaz.ai.genui.v1.FormNumberInput
+	15, // 12: malonaz.ai.genui.v1.FormField.select:type_name -> malonaz.ai.genui.v1.FormSelectInput
+	16, // 13: malonaz.ai.genui.v1.FormField.date:type_name -> malonaz.ai.genui.v1.FormDateInput
+	17, // 14: malonaz.ai.genui.v1.FormField.toggle:type_name -> malonaz.ai.genui.v1.FormToggleInput
+	12, // 15: malonaz.ai.genui.v1.FormFieldValue.selected_options:type_name -> malonaz.ai.genui.v1.FormSelectedOptions
+	24, // 16: malonaz.ai.genui.v1.FormFieldValue.date:type_name -> google.protobuf.Timestamp
+	24, // 17: malonaz.ai.genui.v1.DateTimePicker.min_time:type_name -> google.protobuf.Timestamp
+	24, // 18: malonaz.ai.genui.v1.DateTimePicker.max_time:type_name -> google.protobuf.Timestamp
+	24, // 19: malonaz.ai.genui.v1.DateTimePickerResponse.time:type_name -> google.protobuf.Timestamp
+	24, // 20: malonaz.ai.genui.v1.DateTimePickerResponse.end_time:type_name -> google.protobuf.Timestamp
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_genui_v1_input_proto_init() }
@@ -3330,7 +3280,6 @@ func file_malonaz_ai_genui_v1_input_proto_init() {
 	if File_malonaz_ai_genui_v1_input_proto != nil {
 		return
 	}
-	file_malonaz_ai_genui_v1_diff_proto_init()
 	file_malonaz_ai_genui_v1_options_proto_init()
 	file_malonaz_ai_genui_v1_input_proto_msgTypes[0].OneofWrappers = []any{
 		(*InputResponse_Choice)(nil),
@@ -3340,7 +3289,6 @@ func file_malonaz_ai_genui_v1_input_proto_init() {
 		(*InputResponse_ResourcePicker)(nil),
 		(*InputResponse_Slider)(nil),
 		(*InputResponse_DateTimePicker)(nil),
-		(*InputResponse_DiffReview)(nil),
 	}
 	file_malonaz_ai_genui_v1_input_proto_msgTypes[10].OneofWrappers = []any{
 		(*FormField_Text)(nil),

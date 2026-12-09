@@ -5,7 +5,6 @@ package malonaz.ai.genui.v1;
 import "buf/validate/validate.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
-import "malonaz/ai/genui/v1/diff.proto";
 import "malonaz/ai/genui/v1/options.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/genui/v1";
@@ -28,6 +27,9 @@ option go_package = "github.com/malonaz/core/genproto/ai/genui/v1";
 // per input component; the server appends it to the conversation as a
 // tool_result answering the component's tool call.
 message InputResponse {
+  reserved 9;
+  reserved "diff_review";
+
   // The id of the component's tool call this responds to.
   string component_id = 1 [(buf.validate.field).required = true];
 
@@ -55,9 +57,6 @@ message InputResponse {
 
     // A picked [DateTimePicker][malonaz.ai.genui.v1.DateTimePicker] moment.
     DateTimePickerResponse date_time_picker = 8;
-
-    // A submitted [DiffReview][malonaz.ai.genui.v1.DiffReview] verdict.
-    DiffReviewResponse diff_review = 9;
   }
 }
 

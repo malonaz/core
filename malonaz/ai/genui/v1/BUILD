@@ -4,7 +4,6 @@ proto_library(
         "annotations.proto",
         "component.proto",
         "content.proto",
-        "diff.proto",
         "input.proto",
         "options.proto",
         "resource.proto",

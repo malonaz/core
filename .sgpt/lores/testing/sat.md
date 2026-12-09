@@ -52,7 +52,7 @@ func TestMain(m *testing.M) {
   SUTs (ready once they listen on `Port`). Each step registers its teardown; `s.AddCleanup` adds yours
   (in setup: torn down before the SUTs stop).
 - Anything the config depends on (a directory, fixtures, an in-process gRPC server the SUTs discover at
-  boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`, `go/test/diff`).
+  boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`).
   HTTP stand-ins are not: register them (below).
 - `s.MustConnect(port)` / `s.MustConnectSocket(path)`: core's client (validation, retry) on localhost or
   a unix socket, without TLS, closed on cleanup. Dialing is lazy, so it only fails on a malformed address.
