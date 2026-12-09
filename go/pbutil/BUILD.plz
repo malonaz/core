@@ -8,7 +8,7 @@ go_library(
         "options.go",
         "pretty.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__iancoleman__strcase",

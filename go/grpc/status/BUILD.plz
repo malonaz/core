@@ -4,7 +4,7 @@ go_library(
         "errors.go",
         "utils.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",
         "//third_party/go:google.golang.org__grpc__codes",

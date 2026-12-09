@@ -218,6 +218,33 @@ go_library(
 			wantErr: "plz-out/gen/gen/copied.go is missing: build the codegen first",
 		},
 		{
+			name: "resolves subrepo module imports without stripping or duplicating",
+			files: map[string]string{
+				"go/aip/BUILD": `go_library(
+    name = "aip",
+    srcs = ["aip.go"],
+    deps = [
+        "///core//go/aip",
+        "///core//go/kept",  # keep
+    ],
+)
+`,
+				"go/aip/aip.go": "package aip\n\nimport (\n\t\"github.com/malonaz/core/genproto/ai/v1\"\n\t\"github.com/malonaz/core/go/aip\"\n)\n",
+			},
+			want: map[string]string{
+				"go/aip/BUILD": `go_library(
+    name = "aip",
+    srcs = ["aip.go"],
+    deps = [
+        "///core//go/aip",
+        "///core//go/kept",  # keep
+        "///core//malonaz/ai/v1",
+    ],
+)
+`,
+			},
+		},
+		{
 			name: "fails on an import no target builds, leaving the BUILD file",
 			files: map[string]string{
 				"lib/BUILD": "go_library(\n    name = \"lib\",\n    srcs = [\"a.go\"],\n)\n",
@@ -246,8 +273,12 @@ go_library(
 			dirToPkg, err := scan(context.Background(), root, files, "third_party/go")
 			require.NoError(t, err)
 			resolver := &resolver{
-				module:             "example.com/repo",
-				remap:              map[string]string{"example.com/repo/genproto": "example.com/repo"},
+				module: "example.com/repo",
+				remap: map[string]string{
+					"example.com/repo/genproto":        "example.com/repo",
+					"github.com/malonaz/core/genproto": "github.com/malonaz/core/malonaz",
+				},
+				subrepoModules:     map[string]string{"github.com/malonaz/core": "core"},
 				importPathToTarget: index,
 				dirToPkg:           dirToPkg,
 				source: func(generated string) string {

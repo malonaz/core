@@ -5,7 +5,7 @@ go_library(
         "generate_message.go",
         "google.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/ai/ai_service/provider",

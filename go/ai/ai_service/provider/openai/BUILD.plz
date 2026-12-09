@@ -8,7 +8,7 @@ go_library(
         "responses.go",
         "speech_to_text.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/ai/ai_service/provider",

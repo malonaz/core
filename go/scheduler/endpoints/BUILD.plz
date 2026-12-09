@@ -1,7 +1,7 @@
 go_library(
     name = "endpoints",
     srcs = ["endpoints.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/certs",
         "//go/grpc",

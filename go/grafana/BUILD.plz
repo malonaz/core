@@ -1,7 +1,7 @@
 go_library(
     name = "grafana",
     srcs = ["grafana.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:github.com__go-openapi__strfmt",
         "//third_party/go:github.com__grafana__grafana-openapi-client-go__client",

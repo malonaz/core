@@ -612,7 +612,6 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 		filter         string
 		expectedClause string
 		expectedParams []any
-		wantErr        bool
 	}{
 		{
 			name:           "string starts with",
@@ -645,10 +644,52 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 			expectedParams: []any{"%Kingdom"},
 		},
 		{
-			name:           "wildcard in middle",
+			name:           "star in middle is literal",
 			filter:         `display_name = "pre*fix"`,
+			expectedClause: "WHERE (author.display_name = $1)",
+			expectedParams: []any{"pre*fix"},
+		},
+		{
+			name:           "star in middle is literal on a native array",
+			filter:         `email_addresses:"a*b"`,
+			expectedClause: "WHERE ($1 = ANY(author.email_addresses))",
+			expectedParams: []any{"a*b"},
+		},
+		{
+			name:           "star in middle is literal on a nested array",
+			filter:         `metadata.email_addresses:"a*b"`,
+			expectedClause: "WHERE (EXISTS(SELECT 1 FROM jsonb_array_elements_text(author.metadata->'email_addresses') AS _elem WHERE _elem = $1::text))",
+			expectedParams: []any{"a*b"},
+		},
+		{
+			name:           "native array starts with",
+			filter:         `email_addresses:"john*"`,
+			expectedClause: "WHERE (EXISTS(SELECT 1 FROM unnest(author.email_addresses) AS _elem WHERE _elem LIKE $1::text))",
+			expectedParams: []any{"john%"},
+		},
+		{
+			name:           "nested array ends with",
+			filter:         `metadata.email_addresses:"*@example.com"`,
+			expectedClause: "WHERE (EXISTS(SELECT 1 FROM jsonb_array_elements_text(author.metadata->'email_addresses') AS _elem WHERE _elem LIKE $1::text))",
+			expectedParams: []any{"%@example.com"},
+		},
+		{
+			name:           "not equals reads a star literally",
+			filter:         `email_address != "B*@GMAIL.com"`,
+			expectedClause: "WHERE (author.email_address IS NULL OR author.email_address != $1)",
+			expectedParams: []any{"b*@gmail.com"},
+		},
+		{
+			name:           "masked email matches exactly",
+			filter:         `email_address = "b***@gmail.com"`,
+			expectedClause: "WHERE (author.email_address = $1)",
+			expectedParams: []any{"b***@gmail.com"},
+		},
+		{
+			name:           "only the outer stars are wildcards",
+			filter:         `display_name = "**x"`,
 			expectedClause: "WHERE (author.display_name LIKE $1)",
-			expectedParams: []any{"pre%fix"},
+			expectedParams: []any{"%*x"},
 		},
 		{
 			name:           "wildcard with AND",
@@ -668,10 +709,6 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			request := &libraryservicepb.ListAuthorsRequest{Filter: tc.filter}
 			parsedRequest, err := parser.Parse(request)
-			if tc.wantErr {
-				require.Error(t, err)
-				return
-			}
 			require.NoError(t, err)
 			whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 			require.Equal(t, escapeDollar(tc.expectedClause), escapeDollar(whereClause))
@@ -1746,9 +1783,9 @@ func TestFilteringRequestParser_Canonicalization(t *testing.T) {
 		},
 		{
 			name:           "wildcard email pattern is lowercased but not normalized",
-			filter:         `email_address = "John.*@GMAIL.com"`,
+			filter:         `email_address = "*@GoogleMail.com"`,
 			expectedClause: "WHERE (author.email_address LIKE $1)",
-			expectedParams: []any{"john.%@gmail.com"},
+			expectedParams: []any{"%@googlemail.com"},
 		},
 		{
 			name:           "wildcard phone pattern is untouched",

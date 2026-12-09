@@ -41,7 +41,7 @@ go_library(
         ":codegen",
     ],
     import_path = "github.com/malonaz/core/gengo/scheduler/store",
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/pbutil",
         "//go/postgres",

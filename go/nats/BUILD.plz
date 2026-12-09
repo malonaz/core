@@ -7,7 +7,7 @@ go_library(
         "retry.go",
         "stream.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/certs",
         "//go/pbutil",

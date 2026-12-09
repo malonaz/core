@@ -148,12 +148,12 @@ func (t *Transpiler) transpileHasOnRepeated(lhsExpr, rhsExpr *expr.Expr, listTyp
 }
 
 func (t *Transpiler) transpileHasOnNativeArray(lhsExpr, rhsExpr *expr.Expr) (boolExpr, error) {
-	if val, ok := getStringConstValue(rhsExpr); ok && isWildcardPattern(val) {
+	if like, ok := wildcardValue(rhsExpr); ok {
 		lhs, err := t.transpileExpr(lhsExpr)
 		if err != nil {
 			return nil, err
 		}
-		paramExpr := t.addParam(toLIKEPattern(val))
+		paramExpr := t.addParam(like)
 		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM unnest(%s) AS _elem WHERE _elem LIKE %s::text)",
 			lhs.SQL(), paramExpr.SQL())), nil
 	}
@@ -175,8 +175,8 @@ func (t *Transpiler) transpileHasOnRepeatedNested(lhsExpr, rhsExpr *expr.Expr) (
 		return t.transpileHasOnJSONBArray(lhsExpr, rhsExpr)
 	}
 
-	if val, ok := getStringConstValue(rhsExpr); ok && isWildcardPattern(val) {
-		paramExpr := t.addParam(toLIKEPattern(val))
+	if like, ok := wildcardValue(rhsExpr); ok {
+		paramExpr := t.addParam(like)
 		if len(fieldPath) == 0 {
 			return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
 				repeatedField, paramExpr.SQL())), nil
@@ -206,8 +206,8 @@ func (t *Transpiler) transpileHasOnJSONBArray(lhsExpr, rhsExpr *expr.Expr) (bool
 	}
 	arrayExpr := buildJSONBObjectPath(root, path)
 
-	if val, ok := getStringConstValue(rhsExpr); ok && isWildcardPattern(val) {
-		paramExpr := t.addParam(toLIKEPattern(val))
+	if like, ok := wildcardValue(rhsExpr); ok {
+		paramExpr := t.addParam(like)
 		return rawSQL(fmt.Sprintf("EXISTS(SELECT 1 FROM jsonb_array_elements_text(%s) AS _elem WHERE _elem LIKE %s::text)",
 			arrayExpr, paramExpr.SQL())), nil
 	}

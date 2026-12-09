@@ -1,7 +1,7 @@
 go_library(
     name = "authenticationtest",
     srcs = ["authenticationtest.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/authentication/v2",
         "//go/authentication/v2/internal/sessioncontext",

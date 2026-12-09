@@ -16,7 +16,7 @@ go_library(
         "signer.go",
         "token.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/authentication/v2/internal/sessioncontext",

@@ -6,7 +6,7 @@ go_library(
         "read_mask.go",
         "schema_builder.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/pbutil",
         "//go/pbutil/pbfieldmask",

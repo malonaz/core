@@ -45,7 +45,7 @@ go_library(
         ":service.tmpl.go",
     ],
     resources = ["instructions.tmpl"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/ai/agent/agent_service/rpc",

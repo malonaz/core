@@ -9,7 +9,7 @@ go_library(
         "source_info.go",
         "types.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/pbutil",
