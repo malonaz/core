@@ -1,0 +1,163 @@
+# The api-linter's config for core's protos, applied after niwa's defaults (tools/niwa/apilint/defaults.yaml).
+# A deliberate departure on one element: `(-- api-linter: <rule>=disabled --)` in its comment.
+
+# Test fixtures and onyx's manifests are no APIs.
+- included_paths: ["malonaz/test/**", "malonaz/onyx/**"]
+  disabled_rules: [all]
+
+# The baseline: what each file broke when the api-linter arrived. Fix a file's rule and drop it here;
+# a file not listed is linted whole.
+- included_paths: ["malonaz/ai/agent/agent_service/v1/agent_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/ai/agent/agent_service/v1/builtin_tool.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+    - core::0142::time-field-names
+- included_paths: ["malonaz/ai/agent/v1/agent.proto"]
+  disabled_rules:
+    - core::0121::no-mutable-cycles
+    - core::0122::embedded-resource
+- included_paths: ["malonaz/ai/ai_engine/v1/ai_engine.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+    - core::0133::request-id-field
+    - core::0133::request-parent-required
+    - core::0133::request-resource-field
+    - core::0133::request-unknown-fields
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/ai/ai_service/v1/ai_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+    - core::0127::http-template-syntax
+    - core::0133::http-body
+    - core::0136::http-uri-suffix
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/ai/ai_service/v1/speech_to_text.proto"]
+  disabled_rules:
+    - core::0142::duration-offset-comment
+- included_paths: ["malonaz/ai/genui/v1/content.proto"]
+  disabled_rules:
+    - core::0142::time-field-names
+- included_paths: ["malonaz/ai/genui/v1/input.proto"]
+  disabled_rules:
+    - core::0142::time-field-names
+    - core::0142::time-field-type
+- included_paths: ["malonaz/ai/v1/message.proto"]
+  disabled_rules:
+    - core::0140::base64
+- included_paths: ["malonaz/ai/v1/model.proto"]
+  disabled_rules:
+    - core::0203::resource-name-identifier
+- included_paths: ["malonaz/ai/v1/tool.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+- included_paths: ["malonaz/ai/v1/voice.proto"]
+  disabled_rules:
+    - core::0203::resource-name-identifier
+- included_paths: ["malonaz/aip/v1/aip.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+    - core::0146::any
+- included_paths: ["malonaz/aip/v1/annotation.proto"]
+  disabled_rules:
+    - core::0140::base64
+- included_paths: ["malonaz/audio/v1/audio.proto"]
+  disabled_rules:
+    - core::0141::forbidden-types
+- included_paths: ["malonaz/authentication/v2/authentication.proto"]
+  disabled_rules:
+    - core::0148::ip-address-format
+- included_paths: ["malonaz/authentication/v2/authorization_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+- included_paths: ["malonaz/authentication/v2/token_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+- included_paths: ["malonaz/diff/diff_service/v1/diff_service.proto"]
+  disabled_rules:
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/diff/v1/check.proto"]
+  disabled_rules:
+    - core::0216::state-field-output-only
+- included_paths: ["malonaz/diff/v1/diff.proto"]
+  disabled_rules:
+    - core::0216::state-field-output-only
+- included_paths: ["malonaz/grpc/v1/http_cookie.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+    - core::0141::forbidden-types
+- included_paths: ["malonaz/nats/v1/stream.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+- included_paths: ["malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+- included_paths: ["malonaz/ratelimit/v1/ratelimit.proto"]
+  disabled_rules:
+    - core::0163::synonyms
+- included_paths: ["malonaz/scheduler/scheduler_service/v1/job.proto"]
+  disabled_rules:
+    - core::0146::any
+- included_paths: ["malonaz/scheduler/scheduler_service/v1/scheduler_service.proto"]
+  disabled_rules:
+    - core::0132::http-uri-parent
+    - core::0133::http-uri-parent
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/scheduler/v1/job.proto"]
+  disabled_rules:
+    - core::0146::any
+    - core::0214::resource-expiry
+- included_paths: ["malonaz/scheduler/v1/schedule.proto"]
+  disabled_rules:
+    - core::0146::any
+- included_paths: ["malonaz/tracker/tracker_service/v1/issue.proto"]
+  disabled_rules:
+    - core::0216::state-field-output-only
+- included_paths: ["malonaz/tracker/tracker_service/v1/tracker_service.proto"]
+  disabled_rules:
+    - core::0121::resource-must-support-get
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/tracker/v1/issue.proto"]
+  disabled_rules:
+    - core::0121::no-mutable-cycles
+- included_paths: ["malonaz/tracker/v1/transition.proto"]
+  disabled_rules:
+    - core::0216::state-field-output-only
+- included_paths: ["malonaz/workspace/filesystem_service/v1/filesystem_service.proto"]
+  disabled_rules:
+    - core::0134::synonyms
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/workspace/filesystem_service/v1/snapshot.proto"]
+  disabled_rules:
+    - core::0133::request-id-field
+- included_paths: ["malonaz/workspace/node_service/v1/copy.proto"]
+  disabled_rules:
+    - core::0141::forbidden-types
+    - core::0142::time-field-type
+- included_paths: ["malonaz/workspace/node_service/v1/node_service.proto"]
+  disabled_rules:
+    - core::0127::http-annotation
+    - core::0136::http-uri-suffix
+    - core::0165::request-filter-field
+    - core::0165::request-force-field
+    - core::0165::request-parent-field
+    - core::0165::response-message-name
+- included_paths: ["malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto"]
+  disabled_rules:
+    - core::0123::resource-annotation
+    - core::0136::verb-noun
+    - core::0142::time-field-type
+- included_paths: ["malonaz/workspace/workspace_manager_service/v1/workspace_manager_service.proto"]
+  disabled_rules:
+    - core::0134::synonyms
+    - core::0192::no-markdown-headings
+- included_paths: ["malonaz/workspace/workspace_service/v1/command.proto"]
+  disabled_rules:
+    - core::0142::time-field-type
+- included_paths: ["malonaz/workspace/workspace_service/v1/workspace_service.proto"]
+  disabled_rules:
+    - core::0121::resource-must-support-list
+    - core::0131::method-signature
+    - core::0136::http-uri-suffix

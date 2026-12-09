@@ -4,6 +4,7 @@ go_binary(
     visibility = ["PUBLIC"],
     deps = [
         "//go/flags",
+        "//tools/niwa/apilint",
         "//tools/niwa/buildfile",
         "//tools/niwa/codegen",
         "//tools/niwa/format",

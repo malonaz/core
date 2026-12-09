@@ -1,0 +1,29 @@
+go_library(
+    name = "apilint",
+    srcs = ["apilint.go"],
+    resources = ["defaults.yaml"],
+    visibility = ["//tools/niwa/..."],
+    deps = [
+        "//third_party/go:github.com__bufbuild__protocompile",
+        "//third_party/go:github.com__bufbuild__protocompile__reporter",
+        "//third_party/go:github.com__googleapis__api-linter__v2__lint",
+        "//third_party/go:github.com__googleapis__api-linter__v2__rules",
+        "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
+        "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["apilint_test.go"],
+    resources = ["defaults.yaml"],
+    deps = [
+        ":apilint",
+        "//third_party/go:github.com__googleapis__api-linter__v2__lint",
+        "//third_party/go:github.com__googleapis__api-linter__v2__rules",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//tools/niwa/config",
+        "//tools/niwa/repo",
+    ],
+)

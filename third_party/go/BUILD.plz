@@ -31,6 +31,23 @@ config_setting(
 )
 
 go_mod_download(
+    name = "bitbucket.org__creachadair__stringset",
+    _tag = "download",
+    module = "bitbucket.org/creachadair/stringset",
+    version = "v0.0.12",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "bitbucket.org__creachadair__stringset",
+    download = ":_bitbucket.org__creachadair__stringset#download",
+    install = ["."],
+    module = "bitbucket.org/creachadair/stringset",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
     name = "buf.build__gen__go__bufbuild__protovalidate__protocolbuffers__go",
     _tag = "download",
     module = "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go",
@@ -104,7 +121,7 @@ go_mod_download(
     name = "cel.dev__expr",
     _tag = "download",
     module = "cel.dev/expr",
-    version = "v0.24.0",
+    version = "v0.25.2",
     visibility = ["PUBLIC"],
 )
 
@@ -129,7 +146,7 @@ go_mod_download(
     name = "cloud.google.com__go",
     _tag = "download",
     module = "cloud.google.com/go",
-    version = "v0.120.0",
+    version = "v0.123.0",
     visibility = ["PUBLIC"],
 )
 
@@ -146,7 +163,7 @@ go_mod_download(
     name = "cloud.google.com__go__auth",
     _tag = "download",
     module = "cloud.google.com/go/auth",
-    version = "v0.16.0",
+    version = "v0.24.1-0.20261001053825-dbc26066f70a",
     visibility = ["PUBLIC"],
 )
 
@@ -178,6 +195,7 @@ go_module(
         ":cloud.google.com__go__auth__internal",
         ":cloud.google.com__go__auth__internal__credsfile",
         ":cloud.google.com__go__auth__internal__jwt",
+        ":cloud.google.com__go__auth__internal__regionalaccessboundary",
         ":cloud.google.com__go__compute__metadata",
         ":github.com__googleapis__gax-go__v2__internallog",
     ],
@@ -196,6 +214,7 @@ go_module(
         ":cloud.google.com__go__auth__internal",
         ":cloud.google.com__go__auth__internal__credsfile",
         ":cloud.google.com__go__auth__internal__transport__cert",
+        ":github.com__googleapis__enterprise-certificate-proxy__client",
         ":github.com__googleapis__gax-go__v2__internallog",
     ],
 )
@@ -238,6 +257,7 @@ go_module(
     deps = [
         ":cloud.google.com__go__auth",
         ":cloud.google.com__go__auth__internal",
+        ":cloud.google.com__go__auth__internal__transport__headers",
         ":github.com__googleapis__gax-go__v2__internallog",
     ],
 )
@@ -267,9 +287,15 @@ go_module(
         ":cloud.google.com__go__auth__internal",
         ":cloud.google.com__go__auth__internal__transport",
         ":cloud.google.com__go__auth__internal__transport__cert",
+        ":cloud.google.com__go__auth__internal__transport__headers",
+        ":github.com__googleapis__gax-go__v2",
+        ":github.com__googleapis__gax-go__v2__callctx",
         ":github.com__googleapis__gax-go__v2__internallog",
         ":go.opentelemetry.io__contrib__instrumentation__net__http__otelhttp",
+        ":go.opentelemetry.io__otel__attribute",
+        ":go.opentelemetry.io__otel__trace",
         ":golang.org__x__net__http2",
+        ":google.golang.org__api__googleapi",
     ],
 )
 
@@ -301,6 +327,29 @@ go_module(
 )
 
 go_module(
+    name = "cloud.google.com__go__auth__internal__regionalaccessboundary",
+    download = ":_cloud.google.com__go__auth#download",
+    install = ["internal/regionalaccessboundary"],
+    module = "cloud.google.com/go/auth",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":cloud.google.com__go__auth",
+        ":cloud.google.com__go__auth__internal",
+        ":cloud.google.com__go__auth__internal__retry",
+        ":github.com__googleapis__gax-go__v2__internallog",
+    ],
+)
+
+go_module(
+    name = "cloud.google.com__go__auth__internal__retry",
+    download = ":_cloud.google.com__go__auth#download",
+    install = ["internal/retry"],
+    module = "cloud.google.com/go/auth",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
     name = "cloud.google.com__go__auth__internal__transport",
     download = ":_cloud.google.com__go__auth#download",
     install = ["internal/transport"],
@@ -312,7 +361,7 @@ go_module(
         ":cloud.google.com__go__auth__internal__transport__cert",
         ":cloud.google.com__go__compute__metadata",
         ":github.com__google__s2a-go",
-        ":github.com__google__s2a-go__fallback",
+        ":go.opentelemetry.io__otel__attribute",
         ":google.golang.org__grpc__credentials",
     ],
 )
@@ -329,11 +378,24 @@ go_module(
     ],
 )
 
+go_module(
+    name = "cloud.google.com__go__auth__internal__transport__headers",
+    download = ":_cloud.google.com__go__auth#download",
+    install = ["internal/transport/headers"],
+    module = "cloud.google.com/go/auth",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":cloud.google.com__go__auth",
+        ":cloud.google.com__go__auth__internal",
+        ":cloud.google.com__go__auth__internal__regionalaccessboundary",
+    ],
+)
+
 go_mod_download(
     name = "cloud.google.com__go__compute__metadata",
     _tag = "download",
     module = "cloud.google.com/go/compute/metadata",
-    version = "v0.9.0",
+    version = "v0.10.0",
     visibility = ["PUBLIC"],
 )
 
@@ -350,7 +412,7 @@ go_mod_download(
     name = "cloud.google.com__go__longrunning",
     _tag = "download",
     module = "cloud.google.com/go/longrunning",
-    version = "v0.6.7",
+    version = "v1.4.1",
     visibility = ["PUBLIC"],
 )
 
@@ -2425,11 +2487,63 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__bmatcuk__doublestar__v4",
+    _tag = "download",
+    module = "github.com/bmatcuk/doublestar/v4",
+    version = "v4.10.4",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__bmatcuk__doublestar__v4",
+    download = ":_github.com__bmatcuk__doublestar__v4#download",
+    install = ["."],
+    module = "github.com/bmatcuk/doublestar/v4",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
     name = "github.com__bufbuild__protocompile",
     _tag = "download",
     module = "github.com/bufbuild/protocompile",
     version = "v0.14.1",
     visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__bufbuild__protocompile",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["."],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bufbuild__protocompile__ast",
+        ":github.com__bufbuild__protocompile__internal__editions",
+        ":github.com__bufbuild__protocompile__internal__featuresext",
+        ":github.com__bufbuild__protocompile__linker",
+        ":github.com__bufbuild__protocompile__options",
+        ":github.com__bufbuild__protocompile__parser",
+        ":github.com__bufbuild__protocompile__reporter",
+        ":github.com__bufbuild__protocompile__sourceinfo",
+        ":golang.org__x__sync__semaphore",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        ":google.golang.org__protobuf__types__gofeaturespb",
+        ":google.golang.org__protobuf__types__known__anypb",
+        ":google.golang.org__protobuf__types__known__apipb",
+        ":google.golang.org__protobuf__types__known__durationpb",
+        ":google.golang.org__protobuf__types__known__emptypb",
+        ":google.golang.org__protobuf__types__known__fieldmaskpb",
+        ":google.golang.org__protobuf__types__known__sourcecontextpb",
+        ":google.golang.org__protobuf__types__known__structpb",
+        ":google.golang.org__protobuf__types__known__timestamppb",
+        ":google.golang.org__protobuf__types__known__typepb",
+        ":google.golang.org__protobuf__types__known__wrapperspb",
+        ":google.golang.org__protobuf__types__pluginpb",
+    ],
 )
 
 go_module(
@@ -2471,6 +2585,80 @@ go_module(
 )
 
 go_module(
+    name = "github.com__bufbuild__protocompile__internal__featuresext",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["internal/featuresext"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+        ":google.golang.org__protobuf__types__descriptorpb",
+    ],
+)
+
+go_module(
+    name = "github.com__bufbuild__protocompile__internal__messageset",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["internal/messageset"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__types__descriptorpb",
+    ],
+)
+
+go_module(
+    name = "github.com__bufbuild__protocompile__linker",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["linker"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bufbuild__protocompile__ast",
+        ":github.com__bufbuild__protocompile__internal",
+        ":github.com__bufbuild__protocompile__internal__editions",
+        ":github.com__bufbuild__protocompile__parser",
+        ":github.com__bufbuild__protocompile__protoutil",
+        ":github.com__bufbuild__protocompile__reporter",
+        ":github.com__bufbuild__protocompile__walk",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        ":google.golang.org__protobuf__types__dynamicpb",
+    ],
+)
+
+go_module(
+    name = "github.com__bufbuild__protocompile__options",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["options"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bufbuild__protocompile__ast",
+        ":github.com__bufbuild__protocompile__internal",
+        ":github.com__bufbuild__protocompile__internal__messageset",
+        ":github.com__bufbuild__protocompile__linker",
+        ":github.com__bufbuild__protocompile__parser",
+        ":github.com__bufbuild__protocompile__reporter",
+        ":github.com__bufbuild__protocompile__sourceinfo",
+        ":google.golang.org__protobuf__encoding__prototext",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        ":google.golang.org__protobuf__types__dynamicpb",
+    ],
+)
+
+go_module(
     name = "github.com__bufbuild__protocompile__parser",
     download = ":_github.com__bufbuild__protocompile#download",
     install = ["parser"],
@@ -2489,12 +2677,42 @@ go_module(
 )
 
 go_module(
+    name = "github.com__bufbuild__protocompile__protoutil",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["protoutil"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bufbuild__protocompile__internal__editions",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        ":google.golang.org__protobuf__types__dynamicpb",
+    ],
+)
+
+go_module(
     name = "github.com__bufbuild__protocompile__reporter",
     download = ":_github.com__bufbuild__protocompile#download",
     install = ["reporter"],
     module = "github.com/bufbuild/protocompile",
     visibility = ["PUBLIC"],
     deps = [":github.com__bufbuild__protocompile__ast"],
+)
+
+go_module(
+    name = "github.com__bufbuild__protocompile__sourceinfo",
+    download = ":_github.com__bufbuild__protocompile#download",
+    install = ["sourceinfo"],
+    module = "github.com/bufbuild/protocompile",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bufbuild__protocompile__ast",
+        ":github.com__bufbuild__protocompile__internal",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__types__descriptorpb",
+    ],
 )
 
 go_module(
@@ -2717,7 +2935,7 @@ go_mod_download(
     name = "github.com__envoyproxy__protoc-gen-validate",
     _tag = "download",
     module = "github.com/envoyproxy/protoc-gen-validate",
-    version = "v1.2.1",
+    version = "v1.3.3",
     visibility = ["PUBLIC"],
 )
 
@@ -2740,7 +2958,7 @@ go_mod_download(
     name = "github.com__felixge__httpsnoop",
     _tag = "download",
     module = "github.com/felixge/httpsnoop",
-    version = "v1.0.4",
+    version = "v1.1.0",
     visibility = ["PUBLIC"],
 )
 
@@ -2800,6 +3018,23 @@ go_module(
     download = ":_github.com__gen2brain__malgo#download",
     install = ["."],
     module = "github.com/gen2brain/malgo",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "github.com__gertd__go-pluralize",
+    _tag = "download",
+    module = "github.com/gertd/go-pluralize",
+    version = "v0.2.1",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__gertd__go-pluralize",
+    download = ":_github.com__gertd__go-pluralize#download",
+    install = ["."],
+    module = "github.com/gertd/go-pluralize",
     visibility = ["PUBLIC"],
     deps = [],
 )
@@ -3123,7 +3358,7 @@ go_mod_download(
     name = "github.com__go-jose__go-jose__v4",
     _tag = "download",
     module = "github.com/go-jose/go-jose/v4",
-    version = "v4.1.3",
+    version = "v4.1.4",
     visibility = ["PUBLIC"],
 )
 
@@ -3190,7 +3425,7 @@ go_mod_download(
     name = "github.com__go-logr__logr",
     _tag = "download",
     module = "github.com/go-logr/logr",
-    version = "v1.4.3",
+    version = "v1.4.4",
     visibility = ["PUBLIC"],
 )
 
@@ -4667,7 +4902,7 @@ go_mod_download(
     name = "github.com__google__s2a-go",
     _tag = "download",
     module = "github.com/google/s2a-go",
-    version = "v0.1.9",
+    version = "v0.1.11",
     visibility = ["PUBLIC"],
 )
 
@@ -4992,10 +5227,840 @@ go_module(
 )
 
 go_mod_download(
+    name = "github.com__googleapis__api-linter__v2",
+    _tag = "download",
+    module = "github.com/googleapis/api-linter/v2",
+    version = "v2.4.1",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__lint",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["lint"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__bmatcuk__doublestar__v4",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        ":gopkg.in__yaml.v3",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__locations",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["locations"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__longrunning__operations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__aip0121",
+        ":github.com__googleapis__api-linter__v2__rules__aip0122",
+        ":github.com__googleapis__api-linter__v2__rules__aip0123",
+        ":github.com__googleapis__api-linter__v2__rules__aip0124",
+        ":github.com__googleapis__api-linter__v2__rules__aip0126",
+        ":github.com__googleapis__api-linter__v2__rules__aip0127",
+        ":github.com__googleapis__api-linter__v2__rules__aip0128",
+        ":github.com__googleapis__api-linter__v2__rules__aip0131",
+        ":github.com__googleapis__api-linter__v2__rules__aip0132",
+        ":github.com__googleapis__api-linter__v2__rules__aip0133",
+        ":github.com__googleapis__api-linter__v2__rules__aip0134",
+        ":github.com__googleapis__api-linter__v2__rules__aip0135",
+        ":github.com__googleapis__api-linter__v2__rules__aip0136",
+        ":github.com__googleapis__api-linter__v2__rules__aip0140",
+        ":github.com__googleapis__api-linter__v2__rules__aip0141",
+        ":github.com__googleapis__api-linter__v2__rules__aip0142",
+        ":github.com__googleapis__api-linter__v2__rules__aip0143",
+        ":github.com__googleapis__api-linter__v2__rules__aip0144",
+        ":github.com__googleapis__api-linter__v2__rules__aip0146",
+        ":github.com__googleapis__api-linter__v2__rules__aip0148",
+        ":github.com__googleapis__api-linter__v2__rules__aip0151",
+        ":github.com__googleapis__api-linter__v2__rules__aip0152",
+        ":github.com__googleapis__api-linter__v2__rules__aip0154",
+        ":github.com__googleapis__api-linter__v2__rules__aip0155",
+        ":github.com__googleapis__api-linter__v2__rules__aip0156",
+        ":github.com__googleapis__api-linter__v2__rules__aip0157",
+        ":github.com__googleapis__api-linter__v2__rules__aip0158",
+        ":github.com__googleapis__api-linter__v2__rules__aip0159",
+        ":github.com__googleapis__api-linter__v2__rules__aip0160",
+        ":github.com__googleapis__api-linter__v2__rules__aip0162",
+        ":github.com__googleapis__api-linter__v2__rules__aip0163",
+        ":github.com__googleapis__api-linter__v2__rules__aip0164",
+        ":github.com__googleapis__api-linter__v2__rules__aip0165",
+        ":github.com__googleapis__api-linter__v2__rules__aip0190",
+        ":github.com__googleapis__api-linter__v2__rules__aip0191",
+        ":github.com__googleapis__api-linter__v2__rules__aip0192",
+        ":github.com__googleapis__api-linter__v2__rules__aip0202",
+        ":github.com__googleapis__api-linter__v2__rules__aip0203",
+        ":github.com__googleapis__api-linter__v2__rules__aip0214",
+        ":github.com__googleapis__api-linter__v2__rules__aip0215",
+        ":github.com__googleapis__api-linter__v2__rules__aip0216",
+        ":github.com__googleapis__api-linter__v2__rules__aip0217",
+        ":github.com__googleapis__api-linter__v2__rules__aip0231",
+        ":github.com__googleapis__api-linter__v2__rules__aip0233",
+        ":github.com__googleapis__api-linter__v2__rules__aip0234",
+        ":github.com__googleapis__api-linter__v2__rules__aip0235",
+        ":github.com__googleapis__api-linter__v2__rules__aip4232",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0121",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0121"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0122",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0122"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0123",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0123"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__types__descriptorpb",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0124",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0124"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0126",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0126"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0127",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0127"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0128",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0128"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0131",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0131"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0132",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0132"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0133",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0133"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0134",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0134"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0135",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0135"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0136",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0136"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__gertd__go-pluralize",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__data",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0140",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0140"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__data",
+        ":github.com__stoewer__go-strcase",
+        ":golang.org__x__text__cases",
+        ":golang.org__x__text__language",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0141",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0141"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__gertd__go-pluralize",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0142",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0142"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0143",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0143"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0144",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0144"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0146",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0146"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0148",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0148"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0151",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0151"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0152",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0152"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0154",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0154"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0155",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0155"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0156",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0156"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0157",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0157"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0158",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0158"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0159",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0159"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0160",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0160"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0162",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0162"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0163",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0163"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0164",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0164"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0165",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0165"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0190",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0190"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0191",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0191"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__stoewer__go-strcase",
+        ":golang.org__x__text__cases",
+        ":golang.org__x__text__language",
+        ":google.golang.org__protobuf__reflect__protodesc",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__types__descriptorpb",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0192",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0192"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0202",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0202"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0203",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0203"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0214",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0214"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0215",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0215"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0216",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0216"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        "//third_party/proto:google__api__annotations",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0217",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0217"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0231",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0231"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0233",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0233"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0234",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0234"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip0235",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip0235"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__aip4232",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/aip4232"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__googleapis__api-linter__v2__rules__internal__utils",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__internal__data",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/internal/data"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [":bitbucket.org__creachadair__stringset"],
+)
+
+go_module(
+    name = "github.com__googleapis__api-linter__v2__rules__internal__utils",
+    download = ":_github.com__googleapis__api-linter__v2#download",
+    install = ["rules/internal/utils"],
+    module = "github.com/googleapis/api-linter/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":bitbucket.org__creachadair__stringset",
+        ":github.com__gertd__go-pluralize",
+        ":github.com__googleapis__api-linter__v2__lint",
+        ":github.com__googleapis__api-linter__v2__locations",
+        ":github.com__stoewer__go-strcase",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__reflect__protoregistry",
+        "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__longrunning__operations",
+    ],
+)
+
+go_mod_download(
     name = "github.com__googleapis__enterprise-certificate-proxy",
     _tag = "download",
     module = "github.com/googleapis/enterprise-certificate-proxy",
-    version = "v0.3.6",
+    version = "v0.3.23",
     visibility = ["PUBLIC"],
 )
 
@@ -5021,8 +6086,83 @@ go_mod_download(
     name = "github.com__googleapis__gax-go__v2",
     _tag = "download",
     module = "github.com/googleapis/gax-go/v2",
-    version = "v2.14.1",
+    version = "v2.27.0",
     visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "github.com__googleapis__gax-go__v2",
+    download = ":_github.com__googleapis__gax-go__v2#download",
+    install = ["."],
+    module = "github.com/googleapis/gax-go/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__gax-go__v2__apierror",
+        ":github.com__googleapis__gax-go__v2__callctx",
+        ":github.com__googleapis__gax-go__v2__internal",
+        ":go.opentelemetry.io__otel",
+        ":go.opentelemetry.io__otel__attribute",
+        ":go.opentelemetry.io__otel__codes",
+        ":go.opentelemetry.io__otel__metric",
+        ":go.opentelemetry.io__otel__trace",
+        ":google.golang.org__api__googleapi",
+        ":google.golang.org__grpc",
+        ":google.golang.org__grpc__codes",
+        ":google.golang.org__grpc__metadata",
+        ":google.golang.org__grpc__status",
+        ":google.golang.org__protobuf__encoding__protojson",
+        ":google.golang.org__protobuf__proto",
+        ":google.golang.org__protobuf__reflect__protoreflect",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__gax-go__v2__apierror",
+    download = ":_github.com__googleapis__gax-go__v2#download",
+    install = ["apierror"],
+    module = "github.com/googleapis/gax-go/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__googleapis__gax-go__v2__apierror__internal__proto",
+        ":google.golang.org__api__googleapi",
+        ":google.golang.org__genproto__googleapis__rpc__errdetails",
+        ":google.golang.org__grpc__codes",
+        ":google.golang.org__grpc__status",
+        ":google.golang.org__protobuf__encoding__protojson",
+        ":google.golang.org__protobuf__proto",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__gax-go__v2__apierror__internal__proto",
+    download = ":_github.com__googleapis__gax-go__v2#download",
+    install = ["apierror/internal/proto"],
+    module = "github.com/googleapis/gax-go/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__runtime__protoimpl",
+        ":google.golang.org__protobuf__types__known__anypb",
+        "//third_party/proto:google__rpc__code",
+    ],
+)
+
+go_module(
+    name = "github.com__googleapis__gax-go__v2__callctx",
+    download = ":_github.com__googleapis__gax-go__v2#download",
+    install = ["callctx"],
+    module = "github.com/googleapis/gax-go/v2",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__googleapis__gax-go__v2__internal",
+    download = ":_github.com__googleapis__gax-go__v2#download",
+    install = ["internal"],
+    module = "github.com/googleapis/gax-go/v2",
+    visibility = ["PUBLIC"],
+    deps = [],
 )
 
 go_module(
@@ -8182,23 +9322,6 @@ go_module(
 )
 
 go_mod_download(
-    name = "github.com__pmezard__go-difflib",
-    _tag = "download",
-    module = "github.com/pmezard/go-difflib",
-    version = "v1.0.1-0.20181226105442-5d4384ee4fb2",
-    visibility = ["PUBLIC"],
-)
-
-go_module(
-    name = "github.com__pmezard__go-difflib__difflib",
-    download = ":_github.com__pmezard__go-difflib#download",
-    install = ["difflib"],
-    module = "github.com/pmezard/go-difflib",
-    visibility = ["PUBLIC"],
-    deps = [],
-)
-
-go_mod_download(
     name = "github.com__prometheus__client_golang",
     _tag = "download",
     module = "github.com/prometheus/client_golang",
@@ -8677,7 +9800,7 @@ go_mod_download(
     name = "github.com__spiffe__go-spiffe__v2",
     _tag = "download",
     module = "github.com/spiffe/go-spiffe/v2",
-    version = "v2.6.0",
+    version = "v2.8.1",
     visibility = ["PUBLIC"],
 )
 
@@ -8704,6 +9827,7 @@ go_module(
         ":github.com__go-jose__go-jose__v4",
         ":github.com__spiffe__go-spiffe__v2__bundle__jwtbundle",
         ":github.com__spiffe__go-spiffe__v2__bundle__x509bundle",
+        ":github.com__spiffe__go-spiffe__v2__exp__bundle__witbundle",
         ":github.com__spiffe__go-spiffe__v2__internal__jwtutil",
         ":github.com__spiffe__go-spiffe__v2__internal__x509util",
         ":github.com__spiffe__go-spiffe__v2__spiffeid",
@@ -8719,6 +9843,33 @@ go_module(
     deps = [
         ":github.com__spiffe__go-spiffe__v2__internal__pemutil",
         ":github.com__spiffe__go-spiffe__v2__internal__x509util",
+        ":github.com__spiffe__go-spiffe__v2__spiffeid",
+    ],
+)
+
+go_module(
+    name = "github.com__spiffe__go-spiffe__v2__exp__bundle__witbundle",
+    download = ":_github.com__spiffe__go-spiffe__v2#download",
+    install = ["exp/bundle/witbundle"],
+    module = "github.com/spiffe/go-spiffe/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__go-jose__go-jose__v4",
+        ":github.com__spiffe__go-spiffe__v2__internal__jwtutil",
+        ":github.com__spiffe__go-spiffe__v2__spiffeid",
+    ],
+)
+
+go_module(
+    name = "github.com__spiffe__go-spiffe__v2__exp__svid__witsvid",
+    download = ":_github.com__spiffe__go-spiffe__v2#download",
+    install = ["exp/svid/witsvid"],
+    module = "github.com/spiffe/go-spiffe/v2",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":github.com__go-jose__go-jose__v4",
+        ":github.com__go-jose__go-jose__v4__jwt",
+        ":github.com__spiffe__go-spiffe__v2__exp__bundle__witbundle",
         ":github.com__spiffe__go-spiffe__v2__spiffeid",
     ],
 )
@@ -8841,9 +9992,12 @@ go_module(
     module = "github.com/spiffe/go-spiffe/v2",
     visibility = ["PUBLIC"],
     deps = [
+        ":github.com__go-jose__go-jose__v4",
         ":github.com__spiffe__go-spiffe__v2__bundle__jwtbundle",
         ":github.com__spiffe__go-spiffe__v2__bundle__spiffebundle",
         ":github.com__spiffe__go-spiffe__v2__bundle__x509bundle",
+        ":github.com__spiffe__go-spiffe__v2__exp__bundle__witbundle",
+        ":github.com__spiffe__go-spiffe__v2__exp__svid__witsvid",
         ":github.com__spiffe__go-spiffe__v2__logger",
         ":github.com__spiffe__go-spiffe__v2__proto__spiffe__workload",
         ":github.com__spiffe__go-spiffe__v2__spiffeid",
@@ -8895,7 +10049,7 @@ go_mod_download(
     name = "github.com__stretchr__testify",
     _tag = "download",
     module = "github.com/stretchr/testify",
-    version = "v1.11.1",
+    version = "v1.12.1",
     visibility = ["PUBLIC"],
 )
 
@@ -8906,9 +10060,9 @@ go_module(
     module = "github.com/stretchr/testify",
     visibility = ["PUBLIC"],
     deps = [
-        ":github.com__davecgh__go-spew__spew",
-        ":github.com__pmezard__go-difflib__difflib",
         ":github.com__stretchr__testify__assert__yaml",
+        ":github.com__stretchr__testify__internal__difflib",
+        ":github.com__stretchr__testify__internal__spew",
     ],
 )
 
@@ -8918,7 +10072,25 @@ go_module(
     install = ["assert/yaml"],
     module = "github.com/stretchr/testify",
     visibility = ["PUBLIC"],
-    deps = [":gopkg.in__yaml.v3"],
+    deps = [":go.yaml.in__yaml__v3"],
+)
+
+go_module(
+    name = "github.com__stretchr__testify__internal__difflib",
+    download = ":_github.com__stretchr__testify#download",
+    install = ["internal/difflib"],
+    module = "github.com/stretchr/testify",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "github.com__stretchr__testify__internal__spew",
+    download = ":_github.com__stretchr__testify#download",
+    install = ["internal/spew"],
+    module = "github.com/stretchr/testify",
+    visibility = ["PUBLIC"],
+    deps = [],
 )
 
 go_module(
@@ -9211,7 +10383,7 @@ go_mod_download(
     name = "go.opentelemetry.io__contrib__instrumentation__net__http__otelhttp",
     _tag = "download",
     module = "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
-    version = "v0.60.0",
+    version = "v0.69.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9230,6 +10402,7 @@ go_module(
         ":go.opentelemetry.io__otel__codes",
         ":go.opentelemetry.io__otel__metric",
         ":go.opentelemetry.io__otel__propagation",
+        ":go.opentelemetry.io__otel__semconv__v1.41.0",
         ":go.opentelemetry.io__otel__trace",
     ],
 )
@@ -9250,27 +10423,12 @@ go_module(
     module = "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
     visibility = ["PUBLIC"],
     deps = [
-        ":go.opentelemetry.io__contrib__instrumentation__net__http__otelhttp__internal__semconvutil",
         ":go.opentelemetry.io__otel",
         ":go.opentelemetry.io__otel__attribute",
         ":go.opentelemetry.io__otel__codes",
         ":go.opentelemetry.io__otel__metric",
-        ":go.opentelemetry.io__otel__metric__noop",
-        ":go.opentelemetry.io__otel__semconv__v1.20.0",
-        ":go.opentelemetry.io__otel__semconv__v1.26.0",
-    ],
-)
-
-go_module(
-    name = "go.opentelemetry.io__contrib__instrumentation__net__http__otelhttp__internal__semconvutil",
-    download = ":_go.opentelemetry.io__contrib__instrumentation__net__http__otelhttp#download",
-    install = ["internal/semconvutil"],
-    module = "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
-    visibility = ["PUBLIC"],
-    deps = [
-        ":go.opentelemetry.io__otel__attribute",
-        ":go.opentelemetry.io__otel__codes",
-        ":go.opentelemetry.io__otel__semconv__v1.20.0",
+        ":go.opentelemetry.io__otel__semconv__v1.41.0",
+        ":go.opentelemetry.io__otel__semconv__v1.41.0__httpconv",
     ],
 )
 
@@ -9278,7 +10436,7 @@ go_mod_download(
     name = "go.opentelemetry.io__otel",
     _tag = "download",
     module = "go.opentelemetry.io/otel",
-    version = "v1.38.0",
+    version = "v1.47.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9291,6 +10449,7 @@ go_module(
     deps = [
         ":github.com__go-logr__logr",
         ":go.opentelemetry.io__otel__internal__global",
+        ":go.opentelemetry.io__otel__log",
         ":go.opentelemetry.io__otel__metric",
         ":go.opentelemetry.io__otel__propagation",
         ":go.opentelemetry.io__otel__trace",
@@ -9303,7 +10462,10 @@ go_module(
     install = ["attribute"],
     module = "go.opentelemetry.io/otel",
     visibility = ["PUBLIC"],
-    deps = [":go.opentelemetry.io__otel__attribute__internal"],
+    deps = [
+        ":go.opentelemetry.io__otel__attribute__internal",
+        ":go.opentelemetry.io__otel__attribute__internal__xxhash",
+    ],
 )
 
 go_module(
@@ -9313,6 +10475,15 @@ go_module(
     module = "go.opentelemetry.io/otel",
     visibility = ["PUBLIC"],
     deps = [],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__attribute__internal__xxhash",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["attribute/internal/xxhash"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [":github.com__cespare__xxhash__v2"],
 )
 
 go_module(
@@ -9343,6 +10514,15 @@ go_module(
 )
 
 go_module(
+    name = "go.opentelemetry.io__otel__internal__errorhandler",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["internal/errorhandler"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
     name = "go.opentelemetry.io__otel__internal__global",
     download = ":_go.opentelemetry.io__otel#download",
     install = ["internal/global"],
@@ -9354,6 +10534,9 @@ go_module(
         ":go.opentelemetry.io__auto__sdk",
         ":go.opentelemetry.io__otel__attribute",
         ":go.opentelemetry.io__otel__codes",
+        ":go.opentelemetry.io__otel__internal__errorhandler",
+        ":go.opentelemetry.io__otel__log",
+        ":go.opentelemetry.io__otel__log__embedded",
         ":go.opentelemetry.io__otel__metric",
         ":go.opentelemetry.io__otel__metric__embedded",
         ":go.opentelemetry.io__otel__propagation",
@@ -9370,8 +10553,28 @@ go_module(
     visibility = ["PUBLIC"],
     deps = [
         ":go.opentelemetry.io__otel__baggage",
+        ":go.opentelemetry.io__otel__internal__errorhandler",
+        ":go.opentelemetry.io__otel__propagation__internal__hextable",
         ":go.opentelemetry.io__otel__trace",
     ],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__propagation__internal__hextable",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["propagation/internal/hextable"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__semconv__internal__metricpool",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["semconv/internal/metricpool"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [":go.opentelemetry.io__otel__metric"],
 )
 
 go_module(
@@ -9410,24 +10613,6 @@ go_module(
 )
 
 go_module(
-    name = "go.opentelemetry.io__otel__semconv__v1.20.0",
-    download = ":_go.opentelemetry.io__otel#download",
-    install = ["semconv/v1.20.0"],
-    module = "go.opentelemetry.io/otel",
-    visibility = ["PUBLIC"],
-    deps = [":go.opentelemetry.io__otel__attribute"],
-)
-
-go_module(
-    name = "go.opentelemetry.io__otel__semconv__v1.26.0",
-    download = ":_go.opentelemetry.io__otel#download",
-    install = ["semconv/v1.26.0"],
-    module = "go.opentelemetry.io/otel",
-    visibility = ["PUBLIC"],
-    deps = [":go.opentelemetry.io__otel__attribute"],
-)
-
-go_module(
     name = "go.opentelemetry.io__otel__semconv__v1.37.0",
     download = ":_go.opentelemetry.io__otel#download",
     install = ["semconv/v1.37.0"],
@@ -9436,11 +10621,72 @@ go_module(
     deps = [":go.opentelemetry.io__otel__attribute"],
 )
 
+go_module(
+    name = "go.opentelemetry.io__otel__semconv__v1.41.0",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["semconv/v1.41.0"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [":go.opentelemetry.io__otel__attribute"],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__semconv__v1.41.0__httpconv",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["semconv/v1.41.0/httpconv"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":go.opentelemetry.io__otel__attribute",
+        ":go.opentelemetry.io__otel__metric",
+        ":go.opentelemetry.io__otel__metric__noop",
+        ":go.opentelemetry.io__otel__semconv__internal__metricpool",
+    ],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__semconv__v1.43.0",
+    download = ":_go.opentelemetry.io__otel#download",
+    install = ["semconv/v1.43.0"],
+    module = "go.opentelemetry.io/otel",
+    visibility = ["PUBLIC"],
+    deps = [":go.opentelemetry.io__otel__attribute"],
+)
+
+go_mod_download(
+    name = "go.opentelemetry.io__otel__log",
+    _tag = "download",
+    module = "go.opentelemetry.io/otel/log",
+    version = "v1.47.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__log",
+    download = ":_go.opentelemetry.io__otel__log#download",
+    install = ["."],
+    module = "go.opentelemetry.io/otel/log",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":go.opentelemetry.io__otel__attribute",
+        ":go.opentelemetry.io__otel__log__embedded",
+    ],
+)
+
+go_module(
+    name = "go.opentelemetry.io__otel__log__embedded",
+    download = ":_go.opentelemetry.io__otel__log#download",
+    install = ["embedded"],
+    module = "go.opentelemetry.io/otel/log",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
 go_mod_download(
     name = "go.opentelemetry.io__otel__metric",
     _tag = "download",
     module = "go.opentelemetry.io/otel/metric",
-    version = "v1.38.0",
+    version = "v1.47.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9481,7 +10727,7 @@ go_mod_download(
     name = "go.opentelemetry.io__otel__trace",
     _tag = "download",
     module = "go.opentelemetry.io/otel/trace",
-    version = "v1.38.0",
+    version = "v1.47.0",
     visibility = ["PUBLIC"],
 )
 
@@ -9494,7 +10740,7 @@ go_module(
     deps = [
         ":go.opentelemetry.io__otel__attribute",
         ":go.opentelemetry.io__otel__codes",
-        ":go.opentelemetry.io__otel__semconv__v1.37.0",
+        ":go.opentelemetry.io__otel__semconv__v1.43.0",
         ":go.opentelemetry.io__otel__trace__embedded",
         ":go.opentelemetry.io__otel__trace__internal__telemetry",
     ],
@@ -9553,7 +10799,7 @@ go_mod_download(
     name = "go.yaml.in__yaml__v3",
     _tag = "download",
     module = "go.yaml.in/yaml/v3",
-    version = "v3.0.4",
+    version = "v3.0.5",
     visibility = ["PUBLIC"],
 )
 
@@ -10005,7 +11251,7 @@ go_mod_download(
     name = "golang.org__x__oauth2",
     _tag = "download",
     module = "golang.org/x/oauth2",
-    version = "v0.36.0",
+    version = "v0.37.0",
     visibility = ["PUBLIC"],
 )
 
@@ -10348,7 +11594,7 @@ go_mod_download(
     name = "golang.org__x__time",
     _tag = "download",
     module = "golang.org/x/time",
-    version = "v0.15.0",
+    version = "v0.16.0",
     visibility = ["PUBLIC"],
 )
 
@@ -10357,6 +11603,32 @@ go_module(
     download = ":_golang.org__x__time#download",
     install = ["rate"],
     module = "golang.org/x/time",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_mod_download(
+    name = "google.golang.org__api",
+    _tag = "download",
+    module = "google.golang.org/api",
+    version = "v0.304.0",
+    visibility = ["PUBLIC"],
+)
+
+go_module(
+    name = "google.golang.org__api__googleapi",
+    download = ":_google.golang.org__api#download",
+    install = ["googleapi"],
+    module = "google.golang.org/api",
+    visibility = ["PUBLIC"],
+    deps = [":google.golang.org__api__internal__third_party__uritemplates"],
+)
+
+go_module(
+    name = "google.golang.org__api__internal__third_party__uritemplates",
+    download = ":_google.golang.org__api#download",
+    install = ["internal/third_party/uritemplates"],
+    module = "google.golang.org/api",
     visibility = ["PUBLIC"],
     deps = [],
 )
@@ -10627,7 +11899,7 @@ go_mod_download(
     name = "google.golang.org__genproto",
     _tag = "download",
     module = "google.golang.org/genproto",
-    version = "v0.0.0-20250603155806-513f23925822",
+    version = "v0.0.0-20261026165753-2ffab32bce7e",
     visibility = ["PUBLIC"],
 )
 
@@ -10708,7 +11980,7 @@ go_mod_download(
     name = "google.golang.org__genproto__googleapis__api",
     _tag = "download",
     module = "google.golang.org/genproto/googleapis/api",
-    version = "v0.0.0-20260128011058-8636f8732409",
+    version = "v0.0.0-20261026165753-2ffab32bce7e",
     visibility = ["PUBLIC"],
 )
 
@@ -10774,7 +12046,7 @@ go_mod_download(
     name = "google.golang.org__genproto__googleapis__rpc",
     _tag = "download",
     module = "google.golang.org/genproto/googleapis/rpc",
-    version = "v0.0.0-20260128011058-8636f8732409",
+    version = "v0.0.0-20261019180522-ce908d29299b",
     visibility = ["PUBLIC"],
 )
 
@@ -10820,7 +12092,7 @@ go_mod_download(
     name = "google.golang.org__grpc",
     _tag = "download",
     module = "google.golang.org/grpc",
-    version = "v1.78.0",
+    version = "v1.84.0",
     visibility = ["PUBLIC"],
 )
 
@@ -10852,6 +12124,7 @@ go_module(
         ":google.golang.org__grpc__internal__balancerload",
         ":google.golang.org__grpc__internal__binarylog",
         ":google.golang.org__grpc__internal__channelz",
+        ":google.golang.org__grpc__internal__envconfig",
         ":google.golang.org__grpc__internal__grpcsync",
         ":google.golang.org__grpc__internal__grpcutil",
         ":google.golang.org__grpc__internal__idle",
@@ -10909,6 +12182,7 @@ go_module(
         ":google.golang.org__grpc__experimental__stats",
         ":google.golang.org__grpc__grpclog",
         ":google.golang.org__grpc__internal",
+        ":google.golang.org__grpc__internal__envconfig",
         ":google.golang.org__grpc__metadata",
         ":google.golang.org__grpc__resolver",
         ":google.golang.org__grpc__serviceconfig",
@@ -10962,8 +12236,9 @@ go_module(
         ":google.golang.org__grpc__balancer",
         ":google.golang.org__grpc__balancer__pickfirst__internal",
         ":google.golang.org__grpc__connectivity",
-        ":google.golang.org__grpc__experimental__stats",
+        ":google.golang.org__grpc__experimental__balancer__weight",
         ":google.golang.org__grpc__grpclog",
+        ":google.golang.org__grpc__internal__envconfig",
         ":google.golang.org__grpc__internal__grpclog",
         ":google.golang.org__grpc__internal__pretty",
         ":google.golang.org__grpc__resolver",
@@ -11103,6 +12378,15 @@ go_module(
         ":google.golang.org__protobuf__proto",
         ":google.golang.org__protobuf__protoadapt",
     ],
+)
+
+go_module(
+    name = "google.golang.org__grpc__experimental__balancer__weight",
+    download = ":_google.golang.org__grpc#download",
+    install = ["experimental/balancer/weight"],
+    module = "google.golang.org/grpc",
+    visibility = ["PUBLIC"],
+    deps = [":google.golang.org__grpc__resolver"],
 )
 
 go_module(
@@ -11296,7 +12580,10 @@ go_module(
     install = ["internal/grpcsync"],
     module = "google.golang.org/grpc",
     visibility = ["PUBLIC"],
-    deps = [":google.golang.org__grpc__internal__buffer"],
+    deps = [
+        ":google.golang.org__grpc__grpclog",
+        ":google.golang.org__grpc__internal__buffer",
+    ],
 )
 
 go_module(
@@ -11315,6 +12602,15 @@ go_module(
     module = "google.golang.org/grpc",
     visibility = ["PUBLIC"],
     deps = [],
+)
+
+go_module(
+    name = "google.golang.org__grpc__internal__mem",
+    download = ":_google.golang.org__grpc#download",
+    install = ["internal/mem"],
+    module = "google.golang.org/grpc",
+    visibility = ["PUBLIC"],
+    deps = [":google.golang.org__grpc__internal"],
 )
 
 go_module(
@@ -11358,7 +12654,6 @@ go_module(
     visibility = ["PUBLIC"],
     deps = [
         ":google.golang.org__grpc__internal__serviceconfig",
-        ":google.golang.org__grpc__metadata",
         ":google.golang.org__grpc__resolver",
     ],
 )
@@ -11449,6 +12744,7 @@ go_module(
     visibility = ["PUBLIC"],
     deps = [
         ":google.golang.org__grpc__experimental__stats",
+        ":google.golang.org__grpc__internal",
         ":google.golang.org__grpc__stats",
     ],
 )
@@ -11498,16 +12794,20 @@ go_module(
         ":google.golang.org__grpc__internal",
         ":google.golang.org__grpc__internal__channelz",
         ":google.golang.org__grpc__internal__credentials",
+        ":google.golang.org__grpc__internal__envconfig",
         ":google.golang.org__grpc__internal__grpclog",
         ":google.golang.org__grpc__internal__grpcsync",
         ":google.golang.org__grpc__internal__grpcutil",
+        ":google.golang.org__grpc__internal__mem",
         ":google.golang.org__grpc__internal__metadata",
         ":google.golang.org__grpc__internal__pretty",
         ":google.golang.org__grpc__internal__proxyattributes",
         ":google.golang.org__grpc__internal__stats",
         ":google.golang.org__grpc__internal__status",
         ":google.golang.org__grpc__internal__syscall",
+        ":google.golang.org__grpc__internal__transport__internal",
         ":google.golang.org__grpc__internal__transport__networktype",
+        ":google.golang.org__grpc__internal__transport__readyreader",
         ":google.golang.org__grpc__keepalive",
         ":google.golang.org__grpc__mem",
         ":google.golang.org__grpc__metadata",
@@ -11521,12 +12821,30 @@ go_module(
 )
 
 go_module(
+    name = "google.golang.org__grpc__internal__transport__internal",
+    download = ":_google.golang.org__grpc#download",
+    install = ["internal/transport/internal"],
+    module = "google.golang.org/grpc",
+    visibility = ["PUBLIC"],
+    deps = [],
+)
+
+go_module(
     name = "google.golang.org__grpc__internal__transport__networktype",
     download = ":_google.golang.org__grpc#download",
     install = ["internal/transport/networktype"],
     module = "google.golang.org/grpc",
     visibility = ["PUBLIC"],
     deps = [":google.golang.org__grpc__resolver"],
+)
+
+go_module(
+    name = "google.golang.org__grpc__internal__transport__readyreader",
+    download = ":_google.golang.org__grpc#download",
+    install = ["internal/transport/readyreader"],
+    module = "google.golang.org/grpc",
+    visibility = ["PUBLIC"],
+    deps = [":google.golang.org__grpc__mem"],
 )
 
 go_module(
@@ -11544,7 +12862,10 @@ go_module(
     install = ["mem"],
     module = "google.golang.org/grpc",
     visibility = ["PUBLIC"],
-    deps = [":google.golang.org__grpc__internal"],
+    deps = [
+        ":google.golang.org__grpc__internal",
+        ":google.golang.org__grpc__internal__mem",
+    ],
 )
 
 go_module(
@@ -12300,6 +13621,20 @@ go_module(
 )
 
 go_module(
+    name = "google.golang.org__protobuf__types__known__apipb",
+    download = ":_google.golang.org__protobuf#download",
+    install = ["types/known/apipb"],
+    module = "google.golang.org/protobuf",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__runtime__protoimpl",
+        ":google.golang.org__protobuf__types__known__sourcecontextpb",
+        ":google.golang.org__protobuf__types__known__typepb",
+    ],
+)
+
+go_module(
     name = "google.golang.org__protobuf__types__known__durationpb",
     download = ":_google.golang.org__protobuf#download",
     install = ["types/known/durationpb"],
@@ -12337,6 +13672,18 @@ go_module(
 )
 
 go_module(
+    name = "google.golang.org__protobuf__types__known__sourcecontextpb",
+    download = ":_google.golang.org__protobuf#download",
+    install = ["types/known/sourcecontextpb"],
+    module = "google.golang.org/protobuf",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__runtime__protoimpl",
+    ],
+)
+
+go_module(
     name = "google.golang.org__protobuf__types__known__structpb",
     download = ":_google.golang.org__protobuf#download",
     install = ["types/known/structpb"],
@@ -12358,6 +13705,20 @@ go_module(
     deps = [
         ":google.golang.org__protobuf__reflect__protoreflect",
         ":google.golang.org__protobuf__runtime__protoimpl",
+    ],
+)
+
+go_module(
+    name = "google.golang.org__protobuf__types__known__typepb",
+    download = ":_google.golang.org__protobuf#download",
+    install = ["types/known/typepb"],
+    module = "google.golang.org/protobuf",
+    visibility = ["PUBLIC"],
+    deps = [
+        ":google.golang.org__protobuf__reflect__protoreflect",
+        ":google.golang.org__protobuf__runtime__protoimpl",
+        ":google.golang.org__protobuf__types__known__anypb",
+        ":google.golang.org__protobuf__types__known__sourcecontextpb",
     ],
 )
 

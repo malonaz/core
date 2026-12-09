@@ -37,6 +37,16 @@ type Go struct {
 type Lint struct {
 	// Commands are shell commands run alongside niwa's steps, keyed by the name they report under.
 	Commands map[string]string `yaml:"commands"`
+	// APILinter lints the protos against Google's AIPs; unset leaves it off (`api_linter: {}` turns it on).
+	APILinter *APILinter `yaml:"api_linter"`
+}
+
+// APILinter configures the api-linter, applied over niwa's defaults (core's style guide).
+type APILinter struct {
+	// Config is the repository's api-linter config, its entries applied after niwa's defaults.
+	Config string `yaml:"config"`
+	// Exclude lists the files and directories never compiled, such as fixtures redeclaring real symbols.
+	Exclude []string `yaml:"exclude"`
 }
 
 // Load reads root's niwa.yaml, defaulting what it leaves unset.

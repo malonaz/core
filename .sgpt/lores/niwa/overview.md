@@ -1,6 +1,6 @@
 ---
 title: niwa — tidy, lint and codegen
-description: How `plz tidy`, `plz lint` and `plz codegen` work in core and its importers through tools/niwa — the pipeline and its tasks, niwa.yaml, what niwa sees (git's view), the copy label contract, the codegen label, the generated rules niwa knows, `# keep`, and the failure rules.
+description: How `plz tidy`, `plz lint` and `plz codegen` work in core and its importers through tools/niwa — the pipeline and its tasks, niwa.yaml, what niwa sees (git's view), the copy label contract, the codegen label, the generated rules niwa knows, `# keep`, the failure rules, and the api-linter (AIP lint) task with its defaults, repository config and baseline.
 labels:
     lang: go
     repo: core
@@ -15,7 +15,7 @@ and every importer run the same binary (importers alias `run ///core//tools/niwa
 
 | Command | Tasks |
 |---|---|
-| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint`), alongside niwa.yaml's lint commands |
+| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint` ∥ `api lint`), alongside niwa.yaml's lint commands |
 | `plz tidy` | lint, with `go mod tidy` → `go modules` after `copy` |
 | `plz codegen` | `codegen` → `copy` |
 
@@ -33,6 +33,25 @@ Only what niwa cannot derive:
 - `go.imports`: import paths no go.mod module builds (protos compiled under `third_party/proto`).
 - `go.patches`: module path → patch targets.
 - `lint.commands`: name → shell command, run alongside the lint (e.g. biome).
+- `lint.api_linter`: turns the `api lint` task on (`{}` alone does): `config`, the repository's api-linter
+  config; `exclude`, files and directories never compiled (fixtures redeclaring real symbols).
+
+## api lint (Google's api-linter)
+The api-linter runs as a library inside niwa (no binary), over the changed protos (all in CI), importing
+from the repository and `plz-out/gen/third_party/proto`. One line per problem: `file:line:col: message (rule)`.
+- **Configs apply in order, the last match winning:** niwa's defaults (`tools/niwa/apilint/defaults.yaml`:
+  the rules core's protobuf style guide departs from, e.g. requiredness by `buf.validate`, not
+  `field_behavior`), then the repository's file, which may re-enable any of them (`enabled_rules`).
+  A rule named in the defaults must exist (`TestDefaultConfig`): an api-linter bump renaming one fails there.
+- **A deliberate departure on one element:** `(-- api-linter: <rule>=disabled --)` in its leading comment.
+- **Adopting it with existing findings: a per-file baseline** at the end of the repository's config, one
+  `included_paths: [file]` entry per file with the rules it broke. A file not listed lints whole; fixing a
+  file's rule drops its line. Generate it from `CI=1 plz lint`'s output (`file:line:col: … (rule)`), grouped
+  by file. Core's own `api-linter.yaml` is the example.
+- **All files compile as one**, sharing one symbol table: a fixture redeclaring a real symbol fails the task
+  (`already defined at …`) until listed in `exclude`.
+- The rules need `google/api/field_info.proto` among the third-party protos `google.golang.org/genproto/googleapis/api/annotations`
+  maps to; an importer compiling its own copy needs it too.
 
 ## Rules worth knowing
 - **niwa only sees what git would track** (`git ls-files`, ignored files excluded): `.gitignore` is

@@ -1,0 +1,57 @@
+# The api-linter rules core's protobuf style guide (core .sgpt/lores/style/protobuf.md) departs from,
+# applied before a repository's own config, which may enable any of them again.
+- disabled_rules:
+    # Requiredness is (buf.validate.field).required, not google.api.field_behavior (Field Behaviors).
+    - core::0203::field-behavior-required
+    - core::0131::request-name-behavior
+    - core::0132::request-parent-behavior
+    - core::0133::request-parent-behavior
+    - core::0133::request-resource-behavior
+    - core::0133::request-required-fields
+    - core::0134::update-mask-optional-behavior
+    - core::0135::request-name-behavior
+    - core::0152::request-name-behavior
+    - core::0162::commit-request-name-behavior
+    - core::0162::delete-revision-request-name-behavior
+    - core::0162::rollback-request-name-behavior
+    - core::0162::rollback-request-revision-id-behavior
+    - core::0162::tag-revision-request-name-behavior
+    - core::0162::tag-revision-request-tag-behavior
+    - core::0164::request-name-behavior
+    - core::0165::request-filter-behavior
+    - core::0165::request-parent-behavior
+    - core::0231::request-names-behavior
+    - core::0233::request-requests-behavior
+    - core::0234::request-requests-behavior
+    - core::0235::request-names-behavior
+    - core::0235::request-requests-behavior
+    # request_id is validated as (buf.validate.field).string.uuid.
+    - core::0155::request-id-format
+    # Resources live in <domain>.v1, their services in <domain>.<service>.v1 (File Structure).
+    - core::0124::reference-same-package
+    - core::0215::foreign-type-reference
+    - core::0191::proto-package
+    # RPCs are grouped under detached section banners (Service Methods).
+    - core::0192::only-leading-comments
+    # Signatures name the resource, not its id: "parent,project" (Service Methods).
+    - core::0133::method-signature
+    # Shared enums may sit at file level (Enum Placement); request and response names are buf's to check.
+    - core::0216::nesting
+    - core::0136::request-message-name
+    - core::0136::response-message-name
+    # Only Go and TypeScript are generated.
+    - core::0191::java-package
+    - core::0191::java-outer-classname
+    - core::0191::java-multiple-files
+    # Neither the order of a file's definitions nor long-running operations' metadata is prescribed.
+    - core::0191::file-layout
+    - core::0151::lro-metadata-type
+    # Naming taste the style guide does not share.
+    - core::0122::name-suffix
+    - core::0131::synonyms
+    - core::0136::prepositions
+    - core::0140::abbreviations
+    - core::0140::prepositions
+    - core::0140::reserved-words
+    - core::0143::standardized-codes
+    - core::0216::synonyms
