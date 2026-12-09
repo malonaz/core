@@ -1,6 +1,6 @@
 ---
 title: Sats — the standard
-description: 'System acceptance tests (sats) in core and its importers: the anatomy of a sat (TestMain is one sat.Main call), the BUILD data keys the harness reads, a test-only onyx binary (explicit ports), databases by namespace, NATS streams, mock servers vs fakes and how both are served, per-test mock scopes and parallel rules, in-process mocks for unit tests, naming, traps.'
+description: 'System acceptance tests (sats) in core and its importers: the anatomy of a sat (TestMain is one sat.Main call), the BUILD data keys the harness reads, a test-only onyx binary (explicit ports), databases by namespace or set up by the SUT itself, NATS streams, mock servers vs fakes and how both are served, per-test mock scopes and parallel rules, in-process mocks for unit tests, naming, traps.'
 labels:
     lang: go
     repo: core
@@ -45,21 +45,32 @@ func TestMain(m *testing.M) {
 }
 ```
 
-- `sat.Main` is all of TestMain: data layout, `Start`, `setup`, `m.Run`, teardown in reverse, exit. A
+- `sat.Main` is all of TestMain: data layout, start, `setup`, `m.Run`, checks, teardown in reverse, exit. A
   failed setup, failed tests or a panic print the last 4 MiB of `sat.log`, then the error. Never write
   TestMain/run/cleanup-stack plumbing.
-- `Start` order: mocks and HTTP stand-ins → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
+- Start order: mocks and HTTP stand-ins → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
   SUTs (ready once they listen on `Port`). Each step registers its teardown; `s.AddCleanup` adds yours
-  (after Start: torn down before the SUTs stop).
+  (in setup: torn down before the SUTs stop).
 - Anything the config depends on (a directory, fixtures, an in-process gRPC server the SUTs discover at
   boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`, `go/test/diff`).
   HTTP stand-ins are not: register them (below).
-- `s.MustConnect(port)`: core's client (validation, retry) on localhost without TLS, closed on cleanup.
-  Dialing is lazy, so it only fails on a malformed address. Need a raw client? Dial it and `AddCleanup`.
+- `s.MustConnect(port)` / `s.MustConnectSocket(path)`: core's client (validation, retry) on localhost or
+  a unix socket, without TLS, closed on cleanup. Dialing is lazy, so it only fails on a malformed address.
+  Need a raw client? Dial it and `AddCleanup`.
 - `EnvironmentVariables` are the sat's own settings, applied last: they override anything derived.
 - `s.AddCheck(func() error)` (in setup): a run-wide assertion, run after the tests (failed ones too)
   and before teardown; an error prints `sat: …` with the log tail and fails the run. E.g. the SUT
   reached a host nothing fakes. Never assert in a cleanup: it cannot fail the run.
+
+## Databases
+`sat.Database{Namespace, Directory}`: the harness runs `{ns}-init` and `{ns}-migrate` with the
+`migrator` data before the SUTs start; `Directory` defaults to `{Namespace}/migrations`. A SUT that
+creates and migrates its own databases at startup, as the deployed onikisu-server does, declares them
+`SetUpBySUT: true`: the postgres server and the variables are there, the harness runs nothing, and the
+sat proves the SUT's own setup from empty databases. The derived `POSTGRES_*` (superuser) and
+`{NS}_POSTGRES_*` are what the migrator's `init` and `migrate` modes read, so the SUT needs nothing more.
+The harness is the only API: `Main` and the `*SAT` setup receives (no `New`/`Start`/`Cleanup`).
+`postgres_migrations`' generated migrations sat is one too.
 
 ## Defaults (never spelled out)
 Postgres on localhost:5432 as postgres/postgres; NATS on 4222; mocks on ephemeral ports. Sats run in
@@ -108,7 +119,7 @@ once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's 
   e.g. for a fake issuing presigned URLs to itself. `Variables` lists only what the SUTs read: never
   invent one to read back with `os.Getenv`, nor `httptest.NewServer` a stand-in by hand.
 - `Variables` get the bare base URL. A setting built from a stand-in's address otherwise (a versioned
-  path, a bare port) goes in `DerivedEnvironmentVariables`, a function Start evaluates once the stand-ins
+  path, a bare port) goes in `DerivedEnvironmentVariables`, a function evaluated once the stand-ins
   are served (applied last), reading `URL()` / `Port()`:
 
 ```go
@@ -150,8 +161,6 @@ asserting at cleanup. Use it instead of hand-written `fake*ServiceClient` struct
 harness file is `sat_test.go`; tests are grouped by resource or flow (`invoice_test.go`).
 
 ## Traps
-- `sat.New(config).Start/Cleanup` and `Config.Initializer/Migrator/PostgresServerConfig` are deprecated:
-  they survive until every importer's sat runs through `Main`. They do no data-layout handling.
 - A SUT dies at boot if two replicas share a health or metrics port: give each its own flags.
 - `NatsSubjects` are wire names (`stream.Subject(">").Name()`): dots in a proto stream name become
   underscores.

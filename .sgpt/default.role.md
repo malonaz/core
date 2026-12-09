@@ -107,10 +107,10 @@ updated whenever a lore is added, renamed, or removed.
   in one round trip, why not SERIALIZABLE, the index-free table); adopting both.
 - `lores/testing/sat` — the sat standard: TestMain as one `sat.Main` call, the BUILD data keys
   (`postgres`, `migrator`, optional `app`), a test-only onyx binary's explicit ports, databases by
-  namespace and the fixed defaults, NATS streams, mock servers vs `{thing}fake` packages (both served
+  namespace (or `SetUpBySUT`) and the fixed defaults, NATS streams, mock servers vs `{thing}fake` packages (both served
   as registered `HTTPServer` handlers; settings derived from their address), run-wide checks,
   per-test mock scopes and the parallel rules,
-  in-process mocks for unit tests, naming, the deprecated lower-level API.
+  in-process mocks for unit tests, naming, traps.
 
 Read the relevant lore before working in an unfamiliar area.
 
