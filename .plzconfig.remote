@@ -14,4 +14,4 @@ cacheduration = 1h
 
 ; Every [buildenv] variable keys every remote action: keep it in step with onikisu's.
 [buildenv]
-remote-cache-epoch = 1
+remote-cache-epoch = 2
