@@ -127,6 +127,10 @@ class AgentServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def LaunchAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.LaunchAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def GetSpendLimit(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.spend_limit_pb2.GetSpendLimitRequest, malonaz.ai.agent.v1.spend_limit_pb2.SpendLimit]') -> None:
         pass
 
@@ -292,6 +296,12 @@ class AgentServiceBase(abc.ABC):
                 self.WakeAgent,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest,
+                malonaz.ai.agent.v1.agent_pb2.Agent,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/LaunchAgent': grpclib.const.Handler(
+                self.LaunchAgent,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.agent_pb2.LaunchAgentRequest,
                 malonaz.ai.agent.v1.agent_pb2.Agent,
             ),
             '/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit': grpclib.const.Handler(
@@ -472,6 +482,12 @@ class AgentServiceStub:
             channel,
             '/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent',
             malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest,
+            malonaz.ai.agent.v1.agent_pb2.Agent,
+        )
+        self.LaunchAgent = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/LaunchAgent',
+            malonaz.ai.agent.agent_service.v1.agent_pb2.LaunchAgentRequest,
             malonaz.ai.agent.v1.agent_pb2.Agent,
         )
         self.GetSpendLimit = grpclib.client.UnaryUnaryMethod(

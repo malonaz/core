@@ -69,6 +69,46 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	}
 }
 
+// LaunchAgent runs a schedule launching a fresh agent on each run: it creates the agent from the definition under its
+// owner, titled as the definition, and sends it the run's task. Only the scheduler's dispatcher calls it: whoever writes such a schedule launches
+// agents as their owner, so the schedule's writers are the trusted ones.
+func (s *Service) LaunchAgent(ctx context.Context, request *agentservicepb.LaunchAgentRequest) (*agentpb.Agent, error) {
+	if session, err := authentication.GetSession(ctx); err != nil || session.GetCaller().GetSubject() != s.opts.SchedulerDispatcherAccount {
+		return nil, status.Errorf(codes.PermissionDenied, "LaunchAgent runs only when the scheduler dispatcher calls").Err()
+	}
+	job, ok := scheduler.JobFromIncomingContext(ctx)
+	if !ok {
+		return nil, status.Errorf(codes.FailedPrecondition, "LaunchAgent runs only as a scheduler job").Err()
+	}
+	requestID := func(part string) string { return uuid.NewV5(wakeNamespace, job+"/"+part).String() }
+	// A run acts as the service, as turns do.
+	ctx = s.asService(ctx)
+	getDefinitionRequest := &agentservicepb.GetDefinitionRequest{Name: request.GetDefinition()}
+	definition, err := s.GetDefinition(ctx, getDefinitionRequest)
+	if err != nil {
+		return nil, err
+	}
+	agent := &agentpb.Agent{Title: definition.GetTitle(), Definition: definition.GetName()}
+	if request.GetModel() != "" || request.GetReasoningEffort() != aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
+		agent.Spec = &agentpb.AgentSpec{Model: request.GetModel(), ReasoningEffort: request.GetReasoningEffort()}
+	}
+	createAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent:    request.GetParent(),
+		Agent:     agent,
+		RequestId: requestID("launch-agent"),
+	}
+	if err := protovalidate.Validate(createAgentRequest); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
+	}
+	launched, err := s.CreateAgent(ctx, createAgentRequest)
+	if err != nil {
+		return nil, err
+	}
+	// Sent by the agent itself, as a schedule's message is: it is the schedule's, written for the agent.
+	message := ai.NewUserMessage(ai.NewTextBlock(request.GetTask()))
+	return s.messageAgent(ctx, launched.GetName(), message, requester{principal: launched.GetName()}, requestID("launch-task"))
+}
+
 // launchSubAgent creates a validated sub-agent of an agent and sends it its task, returning it.
 func (s *Service) launchSubAgent(ctx context.Context, agent, subAgent *agentpb.Agent, task, agentRequestID, taskRequestID string) (*agentpb.Agent, error) {
 	agentRn, err := agentpb.ParseAgentRn(agent.GetName())

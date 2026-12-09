@@ -13,7 +13,7 @@ import type { CreateAgentsToolArguments_SubAgent, CreateAgentsToolArguments_SubA
 import { file_malonaz_ai_agent_agent_service_v1_builtin_tool } from "./builtin_tool_pb";
 import type { Agent, AgentValid } from "../../v1/agent_pb";
 import { file_malonaz_ai_agent_v1_agent } from "../../v1/agent_pb";
-import type { Block, BlockValid, Message as Message$1, MessageValid } from "../../../v1/message_pb";
+import type { Block, BlockValid, Message as Message$1, MessageValid, ReasoningEffort } from "../../../v1/message_pb";
 import { file_malonaz_ai_v1_message } from "../../../v1/message_pb";
 import type { ToolResult, ToolResultValid } from "../../../v1/tool_pb";
 import { file_malonaz_ai_v1_tool } from "../../../v1/tool_pb";
@@ -26,7 +26,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/agent_service/v1/agent.proto.
  */
 export const file_malonaz_ai_agent_agent_service_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("Ci1tYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYWdlbnQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSLaAQoSQ3JlYXRlQWdlbnRSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEjEKBWFnZW50GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgDyAEBEjcKCGFnZW50X2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIkkKD0dldEFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBIo0BChVCYXRjaEdldEFnZW50c1JlcXVlc3QSLgoGcGFyZW50GAEgASgJQh76QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXISRAoFbmFtZXMYAiADKAlCNeBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SBCSAQ0IARDoBxgBIgRyAhABIkQKFkJhdGNoR2V0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudCL3AQoSVXBkYXRlQWdlbnRSZXF1ZXN0EjEKBWFnZW50GAEgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOnW6SEUaQwoTYWdlbnQubmFtZV9yZXF1aXJlZBIWYWdlbnQubmFtZSBtdXN0IGJlIHNldBoUaGFzKHRoaXMuYWdlbnQubmFtZSnqnMEDKAoGbGFiZWxzCgthbm5vdGF0aW9ucwoFdGl0bGUKCnNwZWMudG9vbHMigAEKEkRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhUKDWFsbG93X21pc3NpbmcYAiABKAgSDAoEZXRhZxgDIAEoCRINCgVmb3JjZRgEIAEoCCJcChRVbmRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEgwKBGV0YWcYAiABKAki9QEKEUxpc3RBZ2VudHNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIUCgxzaG93X2RlbGV0ZWQYAyABKAgSEAoIb3JkZXJfYnkYBCABKAkSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCTo9gvMtAghkivMtLAoLY3JlYXRlX3RpbWUKC3VwZGF0ZV90aW1lEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJZChJMaXN0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki6wEKE1NlYXJjaEFnZW50c1JlcXVlc3QSNwoGcGFyZW50GAEgASgJQifgQQL6QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXK6SAPIAQESGgoFcXVlcnkYAiABKAlCC7pICHIDGIACyAEBEg4KBmZpbHRlchgDIAEoCRIUCgxzaG93X2RlbGV0ZWQYBCABKAgSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAcgASgIOg2C8y0CCGSS8y0DCgEqIowBChRTZWFyY2hBZ2VudHNSZXNwb25zZRIqCgZhZ2VudHMYASADKAsyGi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50Ei8KCHNuaXBwZXRzGAIgAygLMh0ubWFsb25hei5haXAudjEuU2VhcmNoU25pcHBldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiTAoSQ2FuY2VsQWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQEihQEKElN0cmVhbUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKEmluY2x1ZGVfdHJhbnNjcmlwdBgCIAEoCBIbChNpbmNsdWRlX2Rlc2NlbmRhbnRzGAMgASgIIukEChNTdHJlYW1BZ2VudFJlc3BvbnNlEi4KBWFnZW50GAEgASgJQh/6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50Ei4KCHNuYXBzaG90GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEgAElQKCXRvb2xfY2FsbBgDIAEoCzI/Lm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5TdHJlYW1BZ2VudFJlc3BvbnNlLlRvb2xDYWxsSAASXwoPdG9vbF9jYWxsX2VuZGVkGAQgASgLMkQubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuVG9vbENhbGxFbmRlZEgAEiUKBWRlbHRhGAUgASgLMhQubWFsb25hei5haS52MS5CbG9ja0gAEikKB21lc3NhZ2UYBiABKAsyFi5tYWxvbmF6LmFpLnYxLk1lc3NhZ2VIABJiChBnZW5lcmF0aW9uX3Jlc2V0GAcgASgLMkYubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuR2VuZXJhdGlvblJlc2V0SAAaMwoIVG9vbENhbGwSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgV0aXRsZRgDIAEoCRorCg1Ub29sQ2FsbEVuZGVkEgoKAmlkGAEgASgJEg4KBmZhaWxlZBgCIAEoCBoRCg9HZW5lcmF0aW9uUmVzZXRCEAoHY29udGVudBIFukgCCAEiogEKE01lc3NhZ2VBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIyCgdtZXNzYWdlGAIgASgLMhYubWFsb25hei5haS52MS5NZXNzYWdlQgngQQK6SAPIAQESHwoKcmVxdWVzdF9pZBgDIAEoCUILukgIcgOwAQHYAQEigQEKFkFwcHJvdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARIOCgZhbHdheXMYAyABKAgipwEKFlJlc29sdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARI0CgZyZXN1bHQYAyABKAsyGS5tYWxvbmF6LmFpLnYxLlRvb2xSZXN1bHRCCeBBArpIA8gBASLRAQoQV2FrZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKB21lc3NhZ2UYAiABKAlCB7pIBHICEAFIABJaCglzdWJfYWdlbnQYAyABKAsyRS5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuQ3JlYXRlQWdlbnRzVG9vbEFyZ3VtZW50cy5TdWJBZ2VudEgAQg0KBHdha2USBbpIAggBIkoKEFZpZXdBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBAUI8WjpnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9hZ2VudC9hZ2VudF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_agent_service_v1_builtin_tool, file_malonaz_ai_agent_v1_agent, file_malonaz_ai_v1_message, file_malonaz_ai_v1_tool, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip]);
+  fileDesc("Ci1tYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYWdlbnQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSLaAQoSQ3JlYXRlQWdlbnRSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEjEKBWFnZW50GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgDyAEBEjcKCGFnZW50X2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIkkKD0dldEFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBIo0BChVCYXRjaEdldEFnZW50c1JlcXVlc3QSLgoGcGFyZW50GAEgASgJQh76QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXISRAoFbmFtZXMYAiADKAlCNeBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SBCSAQ0IARDoBxgBIgRyAhABIkQKFkJhdGNoR2V0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudCL3AQoSVXBkYXRlQWdlbnRSZXF1ZXN0EjEKBWFnZW50GAEgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOnW6SEUaQwoTYWdlbnQubmFtZV9yZXF1aXJlZBIWYWdlbnQubmFtZSBtdXN0IGJlIHNldBoUaGFzKHRoaXMuYWdlbnQubmFtZSnqnMEDKAoGbGFiZWxzCgthbm5vdGF0aW9ucwoFdGl0bGUKCnNwZWMudG9vbHMigAEKEkRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhUKDWFsbG93X21pc3NpbmcYAiABKAgSDAoEZXRhZxgDIAEoCRINCgVmb3JjZRgEIAEoCCJcChRVbmRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEgwKBGV0YWcYAiABKAki9QEKEUxpc3RBZ2VudHNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIUCgxzaG93X2RlbGV0ZWQYAyABKAgSEAoIb3JkZXJfYnkYBCABKAkSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCTo9gvMtAghkivMtLAoLY3JlYXRlX3RpbWUKC3VwZGF0ZV90aW1lEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJZChJMaXN0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki6wEKE1NlYXJjaEFnZW50c1JlcXVlc3QSNwoGcGFyZW50GAEgASgJQifgQQL6QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXK6SAPIAQESGgoFcXVlcnkYAiABKAlCC7pICHIDGIACyAEBEg4KBmZpbHRlchgDIAEoCRIUCgxzaG93X2RlbGV0ZWQYBCABKAgSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAcgASgIOg2C8y0CCGSS8y0DCgEqIowBChRTZWFyY2hBZ2VudHNSZXNwb25zZRIqCgZhZ2VudHMYASADKAsyGi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50Ei8KCHNuaXBwZXRzGAIgAygLMh0ubWFsb25hei5haXAudjEuU2VhcmNoU25pcHBldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiTAoSQ2FuY2VsQWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQEihQEKElN0cmVhbUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKEmluY2x1ZGVfdHJhbnNjcmlwdBgCIAEoCBIbChNpbmNsdWRlX2Rlc2NlbmRhbnRzGAMgASgIIukEChNTdHJlYW1BZ2VudFJlc3BvbnNlEi4KBWFnZW50GAEgASgJQh/6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50Ei4KCHNuYXBzaG90GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEgAElQKCXRvb2xfY2FsbBgDIAEoCzI/Lm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5TdHJlYW1BZ2VudFJlc3BvbnNlLlRvb2xDYWxsSAASXwoPdG9vbF9jYWxsX2VuZGVkGAQgASgLMkQubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuVG9vbENhbGxFbmRlZEgAEiUKBWRlbHRhGAUgASgLMhQubWFsb25hei5haS52MS5CbG9ja0gAEikKB21lc3NhZ2UYBiABKAsyFi5tYWxvbmF6LmFpLnYxLk1lc3NhZ2VIABJiChBnZW5lcmF0aW9uX3Jlc2V0GAcgASgLMkYubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuR2VuZXJhdGlvblJlc2V0SAAaMwoIVG9vbENhbGwSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgV0aXRsZRgDIAEoCRorCg1Ub29sQ2FsbEVuZGVkEgoKAmlkGAEgASgJEg4KBmZhaWxlZBgCIAEoCBoRCg9HZW5lcmF0aW9uUmVzZXRCEAoHY29udGVudBIFukgCCAEiogEKE01lc3NhZ2VBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIyCgdtZXNzYWdlGAIgASgLMhYubWFsb25hei5haS52MS5NZXNzYWdlQgngQQK6SAPIAQESHwoKcmVxdWVzdF9pZBgDIAEoCUILukgIcgOwAQHYAQEigQEKFkFwcHJvdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARIOCgZhbHdheXMYAyABKAgipwEKFlJlc29sdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARI0CgZyZXN1bHQYAyABKAsyGS5tYWxvbmF6LmFpLnYxLlRvb2xSZXN1bHRCCeBBArpIA8gBASLRAQoQV2FrZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKB21lc3NhZ2UYAiABKAlCB7pIBHICEAFIABJaCglzdWJfYWdlbnQYAyABKAsyRS5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuQ3JlYXRlQWdlbnRzVG9vbEFyZ3VtZW50cy5TdWJBZ2VudEgAQg0KBHdha2USBbpIAggBIpUCChJMYXVuY2hBZ2VudFJlcXVlc3QSQQoKZGVmaW5pdGlvbhgBIAEoCUIt4EEC+kEhCh9hZ2VudC5haS5tYWxvbmF6LmNvbS9EZWZpbml0aW9uukgDyAEBEjcKBnBhcmVudBgCIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEigKBW1vZGVsGAMgASgJQhn6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsEkIKEHJlYXNvbmluZ19lZmZvcnQYBCABKA4yHi5tYWxvbmF6LmFpLnYxLlJlYXNvbmluZ0VmZm9ydEIIukgFggECEAESFQoEdGFzaxgFIAEoCUIHukgEcgIQASJKChBWaWV3QWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQFCPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvYWdlbnRfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_agent_service_v1_builtin_tool, file_malonaz_ai_agent_v1_agent, file_malonaz_ai_v1_message, file_malonaz_ai_v1_tool, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip]);
 
 /**
  * Request message for AgentService.CreateAgent.
@@ -1385,6 +1385,115 @@ export const WakeAgentRequestSchema: GenMessage<WakeAgentRequest, {validType: Wa
   messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 17);
 
 /**
+ * Request message for AgentService.LaunchAgent: the payload of a schedule
+ * launching a fresh agent from a definition on every run, kept where only
+ * trusted writers reach it (a repository's catalogue of schedules).
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.LaunchAgentRequest
+ */
+export type LaunchAgentRequest = Message<"malonaz.ai.agent.agent_service.v1.LaunchAgentRequest"> & {
+  /**
+   * The definition to launch: its title, instructions and tools, read at each
+   * run.
+   * Format: organizations/{organization}/definitions/{definition}
+   *
+   * @generated from field: string definition = 1;
+   */
+  definition: string;
+
+  /**
+   * The user owning each agent launched: its tool calls carry their grants,
+   * and its spend counts against their limit.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 2;
+   */
+  parent: string;
+
+  /**
+   * The model, when the definition leaves it open; refused when it sets one.
+   * Format: providers/{provider}/models/{model}
+   *
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * The reasoning effort, when the definition leaves it open; refused when it
+   * sets one.
+   *
+   * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 4;
+   */
+  reasoningEffort: ReasoningEffort;
+
+  /**
+   * The agent's first message: what to do on this run, and for whom. Each run
+   * starts from a fresh context.
+   *
+   * @generated from field: string task = 5;
+   */
+  task: string;
+};
+
+/**
+ * Request message for AgentService.LaunchAgent: the payload of a schedule
+ * launching a fresh agent from a definition on every run, kept where only
+ * trusted writers reach it (a repository's catalogue of schedules).
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.LaunchAgentRequest
+ */
+export type LaunchAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1.LaunchAgentRequest"> & {
+  /**
+   * The definition to launch: its title, instructions and tools, read at each
+   * run.
+   * Format: organizations/{organization}/definitions/{definition}
+   *
+   * @generated from field: string definition = 1;
+   */
+  definition: string;
+
+  /**
+   * The user owning each agent launched: its tool calls carry their grants,
+   * and its spend counts against their limit.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 2;
+   */
+  parent: string;
+
+  /**
+   * The model, when the definition leaves it open; refused when it sets one.
+   * Format: providers/{provider}/models/{model}
+   *
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * The reasoning effort, when the definition leaves it open; refused when it
+   * sets one.
+   *
+   * @generated from field: malonaz.ai.v1.ReasoningEffort reasoning_effort = 4;
+   */
+  reasoningEffort: ReasoningEffort;
+
+  /**
+   * The agent's first message: what to do on this run, and for whom. Each run
+   * starts from a fresh context.
+   *
+   * @generated from field: string task = 5;
+   */
+  task: string;
+};
+
+/**
+ * Describes the message malonaz.ai.agent.agent_service.v1.LaunchAgentRequest.
+ * Use `create(LaunchAgentRequestSchema)` to create a new message.
+ */
+export const LaunchAgentRequestSchema: GenMessage<LaunchAgentRequest, {validType: LaunchAgentRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 18);
+
+/**
  * Request message for AgentService.ViewAgent.
  *
  * @generated from message malonaz.ai.agent.agent_service.v1.ViewAgentRequest
@@ -1419,5 +1528,5 @@ export type ViewAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1.V
  * Use `create(ViewAgentRequestSchema)` to create a new message.
  */
 export const ViewAgentRequestSchema: GenMessage<ViewAgentRequest, {validType: ViewAgentRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 18);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 19);
 
