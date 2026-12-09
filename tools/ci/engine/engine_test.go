@@ -1,0 +1,272 @@
+package engine_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/tools/ci/engine"
+	"github.com/malonaz/core/tools/ci/github"
+	"github.com/malonaz/core/tools/ci/runner"
+)
+
+type fakeStatusClient struct {
+	posted      []postedCall
+	findMatch   *github.AttestationMatch
+	findOK      bool
+	findErr     error
+	postErr     error
+	lastChecked []string
+}
+
+type postedCall struct {
+	owner       string
+	repo        string
+	sha         string
+	suite       string
+	attestation github.Attestation
+}
+
+func (fake *fakeStatusClient) PostAttestation(_ context.Context, owner string, repo string, sha string, suite string, attestation github.Attestation) error {
+	if fake.postErr != nil {
+		return fake.postErr
+	}
+	fake.posted = append(fake.posted, postedCall{
+		owner:       owner,
+		repo:        repo,
+		sha:         sha,
+		suite:       suite,
+		attestation: attestation,
+	})
+	return nil
+}
+
+func (fake *fakeStatusClient) FindAttestation(
+	_ context.Context,
+	_ string,
+	_ string,
+	candidateSHAs []string,
+	_ string,
+	_ github.Attestation,
+	_ bool,
+	_ map[string]struct{},
+) (*github.AttestationMatch, bool, error) {
+	fake.lastChecked = candidateSHAs
+	if fake.findErr != nil {
+		return nil, false, fake.findErr
+	}
+	return fake.findMatch, fake.findOK, nil
+}
+
+func initTestRepo(t *testing.T) (string, string) {
+	t.Helper()
+	ctx := context.Background()
+	execRunner := runner.Exec{}
+	repoDir := t.TempDir()
+
+	runGit := func(args ...string) string {
+		t.Helper()
+		output, err := execRunner.Run(ctx, runner.Command{Name: "git", Args: args, Dir: repoDir})
+		require.NoError(t, err)
+		return strings.TrimSpace(output)
+	}
+
+	runGit("init", "-b", "master")
+	runGit("config", "user.name", "test")
+	runGit("config", "user.email", "test@example.com")
+	runGit("remote", "add", "origin", "https://github.com/shogun-hearth/onikisu.git")
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "README.md"), []byte("hello\n"), 0o644))
+	runGit("add", "README.md")
+	runGit("commit", "-m", "initial")
+	baseSHA := runGit("rev-parse", "HEAD")
+	runGit("update-ref", "refs/remotes/origin/master", baseSHA)
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "main.go"), []byte("package main\n"), 0o644))
+	runGit("add", "main.go")
+	runGit("commit", "-m", "add main")
+	return repoDir, baseSHA
+}
+
+func TestNormalizeProfileMatchesVMAndARC(t *testing.T) {
+	require.Equal(t, "ci;pr;remote", engine.NormalizeProfile("ci;pr;remote;k8s"))
+	require.Equal(t, "ci;pr;remote", engine.NormalizeProfile("ci;pr;remote"))
+
+	vmAttestation := engine.ComputeAttestation("shogun-hearth/onikisu", engine.SuiteCI, "tree1", "base1", "ci;pr;remote")
+	arcAttestation := engine.ComputeAttestation("shogun-hearth/onikisu", engine.SuiteCI, "tree1", "base1", "ci;pr;remote;k8s")
+	require.Equal(t, vmAttestation, arcAttestation)
+
+	// Lint is base-insensitive: different baseSHA produces identical attestation.
+	lintOne := engine.ComputeAttestation("shogun-hearth/onikisu", engine.SuiteLint, "tree1", "base1", "ci;pr;remote")
+	lintTwo := engine.ComputeAttestation("shogun-hearth/onikisu", engine.SuiteLint, "tree1", "base2", "ci;pr;remote")
+	require.Equal(t, lintOne, lintTwo)
+}
+
+func TestRunCISkipsWhenAttested(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+	plzCalled := false
+
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			plzCalled = true
+			return "", errors.New("plz should not run when attested")
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	statusClient := &fakeStatusClient{
+		findOK: true,
+		findMatch: &github.AttestationMatch{
+			SHA:         "abcdef123456",
+			Creator:     "jackscott",
+			Description: "v1 fp=1 tree=2 base=3 cfg=4",
+		},
+	}
+
+	var output bytes.Buffer
+	ciEngine := engine.New(hybridRunner, statusClient, repoDir, &output)
+	result, err := ciEngine.RunSuite(ctx, engine.RunOptions{
+		Suite:          engine.SuiteCI,
+		BaseRef:        "origin/master",
+		Profile:        "ci;pr;remote;k8s",
+		SkipIfAttested: true,
+	})
+	require.NoError(t, err)
+	require.False(t, plzCalled)
+	require.True(t, result.Skipped)
+	require.Equal(t, "jackscott", result.AttestedBy)
+}
+
+func TestRunCIExecutesAndAttestsOnMissAndFallbackOnLookupError(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	var plzCommands []string
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			plzCommands = append(plzCommands, strings.Join(command.Args, " "))
+			if len(command.Args) >= 2 && command.Args[0] == "query" {
+				return "//pkg/a:test\n//pkg/a:_hidden\n///core//pkg/b:test\n", nil
+			}
+			require.Equal(t, "//pkg/a:test\n", command.Stdin)
+			return "", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	// Simulate a transient GitHub lookup error: CI must fall through and run, then post attestation.
+	statusClient := &fakeStatusClient{
+		findErr: errors.New("github 502"),
+	}
+
+	var output bytes.Buffer
+	ciEngine := engine.New(hybridRunner, statusClient, repoDir, &output)
+	result, err := ciEngine.RunSuite(ctx, engine.RunOptions{
+		Suite:          engine.SuiteCI,
+		BaseRef:        "origin/master",
+		Profile:        "ci;pr;remote",
+		SkipIfAttested: true,
+		Attest:         true,
+	})
+	require.NoError(t, err)
+	require.False(t, result.Skipped)
+	require.True(t, result.Attested)
+	require.Equal(t, []string{"//pkg/a:test"}, result.Targets)
+	require.Equal(t, []string{
+		"query changes --since origin/master --level -1 --include_subrepos -p",
+		"test --keep_workdirs -",
+	}, plzCommands)
+	require.Len(t, statusClient.posted, 1)
+	require.Equal(t, "ci", statusClient.posted[0].suite)
+}
+
+func TestRunLintFailsWhenTreeModified(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" && len(command.Args) == 1 && command.Args[0] == "lint" {
+			require.NoError(t, os.WriteFile(filepath.Join(repoDir, "main.go"), []byte("package main // formatted\n"), 0o644))
+			return "", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	_, err := ciEngine.RunSuite(ctx, engine.RunOptions{
+		Suite: engine.SuiteLint,
+	})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "plz lint rewrote tracked files")
+}
+
+func TestReportReceiptsPostsSavedReceipt(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			return "", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	statusClient := &fakeStatusClient{}
+	ciEngine := engine.New(hybridRunner, statusClient, repoDir, &bytes.Buffer{})
+
+	// Run lint locally without attesting immediately (e.g. before git push).
+	_, err := ciEngine.RunSuite(ctx, engine.RunOptions{
+		Suite:   engine.SuiteLint,
+		Profile: "ci;pr;remote",
+		Attest:  false,
+	})
+	require.NoError(t, err)
+	require.Empty(t, statusClient.posted)
+
+	// Later, report uploads the saved receipt.
+	reported, err := ciEngine.ReportReceipts(ctx, "", "")
+	require.NoError(t, err)
+	require.Equal(t, []string{engine.SuiteLint}, reported)
+	require.Len(t, statusClient.posted, 1)
+}
+
+func TestFindChangedTargetsFullBuildOnPlzconfigChange(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, ".plzconfig.ci"), []byte("[build]\n"), 0o644))
+	_, err := execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"add", ".plzconfig.ci"}, Dir: repoDir})
+	require.NoError(t, err)
+	_, err = execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"commit", "-m", "update plzconfig"}, Dir: repoDir})
+	require.NoError(t, err)
+
+	ciEngine := engine.New(execRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	targets, fullBuild, err := ciEngine.FindChangedTargets(ctx, "origin/master", "ci;pr;remote")
+	require.NoError(t, err)
+	require.True(t, fullBuild)
+	require.Equal(t, []string{"//..."}, targets)
+}
+
+func TestRunCIFailsFastOnDirtyTree(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "untracked.txt"), []byte("dirty\n"), 0o644))
+
+	ciEngine := engine.New(runner.Exec{}, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	_, err := ciEngine.RunSuite(ctx, engine.RunOptions{
+		Suite: engine.SuiteCI,
+	})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "uncommitted changes")
+}

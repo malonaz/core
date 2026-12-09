@@ -1,0 +1,25 @@
+go_library(
+    name = "engine",
+    srcs = [
+        "engine.go",
+        "receipt.go",
+    ],
+    visibility = ["//tools/ci/..."],
+    deps = [
+        "//tools/ci/git",
+        "//tools/ci/github",
+        "//tools/ci/runner",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["engine_test.go"],
+    external = True,
+    deps = [
+        ":engine",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//tools/ci/github",
+        "//tools/ci/runner",
+    ],
+)

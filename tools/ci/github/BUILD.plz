@@ -1,0 +1,15 @@
+go_library(
+    name = "github",
+    srcs = ["status.go"],
+    visibility = ["//tools/ci/..."],
+)
+
+go_test(
+    name = "test",
+    srcs = ["status_test.go"],
+    external = True,
+    deps = [
+        ":github",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)
