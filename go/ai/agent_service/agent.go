@@ -471,6 +471,7 @@ func (t *txn) cancelTurn(ctx context.Context, agent *agentpb.Agent, canceller re
 		return fmt.Errorf("deleting lease: %w", err)
 	}
 	agent.State = agentpb.Agent_STATE_IDLE
+	agent.PendingCompaction = nil
 	if agent.LatestTurn == nil {
 		agent.LatestTurn = &agentpb.Turn{StartTime: timestamppb.New(t.now)}
 	}

@@ -19,6 +19,9 @@ option (malonaz.codegen.aip.v1.label) = {
 };
 option (malonaz.codegen.aip.v1.label) = {
   key: "agent.ai.malonaz.com/purpose"
-  values: ["title"]
-  description: "On an AiService chat labelled agent.ai.malonaz.com/agent: a scratch chat the AgentService generates in for that agent, never its transcript. `title`: where it generated the title of an agent created without one, from its first message."
+  values: [
+    "title",
+    "compact"
+  ]
+  description: "On an AiService chat labelled agent.ai.malonaz.com/agent: a scratch chat the AgentService generates in for that agent, never its transcript. `title`: where it generated the title of an agent created without one, from its first message. `compact`: where it summarized an overflowed transcript during compaction."
 };

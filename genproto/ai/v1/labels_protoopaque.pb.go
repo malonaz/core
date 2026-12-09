@@ -27,8 +27,9 @@ var File_malonaz_ai_v1_labels_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_labels_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/ai/v1/labels.proto\x12\rmalonaz.ai.v1\x1a\"malonaz/codegen/aip/v1/label.protoB\xe2\x01\x92\x95\x15\xb5\x01\n" +
-	"\x19ai.malonaz.com/superseded\x1a\x97\x01Set on messages abandoned by a fork: a generation whose previous_message predates them. Superseded messages are excluded from the conversation history.Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
+	"\x1amalonaz/ai/v1/labels.proto\x12\rmalonaz.ai.v1\x1a\"malonaz/codegen/aip/v1/label.protoB\xa7\x04\x92\x95\x15\xb5\x01\n" +
+	"\x19ai.malonaz.com/superseded\x1a\x97\x01Set on messages abandoned by a fork: a generation whose previous_message predates them. Superseded messages are excluded from the conversation history.\x92\x95\x15\xc0\x02\n" +
+	"!ai.malonaz.com/compaction-summary\x1a\x9a\x02Set on a conversation's compaction boundary message. When assembling history for generation, only SYSTEM messages and messages from the latest compaction summary onward are sent to the provider; earlier messages remain in storage for transcript viewing, spend accounting, and audit.Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
 var file_malonaz_ai_v1_labels_proto_goTypes = []any{}
 var file_malonaz_ai_v1_labels_proto_depIdxs = []int32{

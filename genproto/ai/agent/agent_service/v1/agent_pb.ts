@@ -26,7 +26,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/agent_service/v1/agent.proto.
  */
 export const file_malonaz_ai_agent_agent_service_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("Ci1tYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYWdlbnQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSLaAQoSQ3JlYXRlQWdlbnRSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEjEKBWFnZW50GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgDyAEBEjcKCGFnZW50X2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIkkKD0dldEFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBIo0BChVCYXRjaEdldEFnZW50c1JlcXVlc3QSLgoGcGFyZW50GAEgASgJQh76QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXISRAoFbmFtZXMYAiADKAlCNeBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SBCSAQ0IARDoBxgBIgRyAhABIkQKFkJhdGNoR2V0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudCL3AQoSVXBkYXRlQWdlbnRSZXF1ZXN0EjEKBWFnZW50GAEgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOnW6SEUaQwoTYWdlbnQubmFtZV9yZXF1aXJlZBIWYWdlbnQubmFtZSBtdXN0IGJlIHNldBoUaGFzKHRoaXMuYWdlbnQubmFtZSnqnMEDKAoGbGFiZWxzCgthbm5vdGF0aW9ucwoFdGl0bGUKCnNwZWMudG9vbHMigAEKEkRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhUKDWFsbG93X21pc3NpbmcYAiABKAgSDAoEZXRhZxgDIAEoCRINCgVmb3JjZRgEIAEoCCJcChRVbmRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEgwKBGV0YWcYAiABKAki9QEKEUxpc3RBZ2VudHNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIUCgxzaG93X2RlbGV0ZWQYAyABKAgSEAoIb3JkZXJfYnkYBCABKAkSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCTo9gvMtAghkivMtLAoLY3JlYXRlX3RpbWUKC3VwZGF0ZV90aW1lEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJZChJMaXN0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki6wEKE1NlYXJjaEFnZW50c1JlcXVlc3QSNwoGcGFyZW50GAEgASgJQifgQQL6QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXK6SAPIAQESGgoFcXVlcnkYAiABKAlCC7pICHIDGIACyAEBEg4KBmZpbHRlchgDIAEoCRIUCgxzaG93X2RlbGV0ZWQYBCABKAgSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAcgASgIOg2C8y0CCGSS8y0DCgEqIowBChRTZWFyY2hBZ2VudHNSZXNwb25zZRIqCgZhZ2VudHMYASADKAsyGi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50Ei8KCHNuaXBwZXRzGAIgAygLMh0ubWFsb25hei5haXAudjEuU2VhcmNoU25pcHBldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiTAoSQ2FuY2VsQWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQEihQEKElN0cmVhbUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKEmluY2x1ZGVfdHJhbnNjcmlwdBgCIAEoCBIbChNpbmNsdWRlX2Rlc2NlbmRhbnRzGAMgASgIIukEChNTdHJlYW1BZ2VudFJlc3BvbnNlEi4KBWFnZW50GAEgASgJQh/6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50Ei4KCHNuYXBzaG90GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEgAElQKCXRvb2xfY2FsbBgDIAEoCzI/Lm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5TdHJlYW1BZ2VudFJlc3BvbnNlLlRvb2xDYWxsSAASXwoPdG9vbF9jYWxsX2VuZGVkGAQgASgLMkQubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuVG9vbENhbGxFbmRlZEgAEiUKBWRlbHRhGAUgASgLMhQubWFsb25hei5haS52MS5CbG9ja0gAEikKB21lc3NhZ2UYBiABKAsyFi5tYWxvbmF6LmFpLnYxLk1lc3NhZ2VIABJiChBnZW5lcmF0aW9uX3Jlc2V0GAcgASgLMkYubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLlN0cmVhbUFnZW50UmVzcG9uc2UuR2VuZXJhdGlvblJlc2V0SAAaMwoIVG9vbENhbGwSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgV0aXRsZRgDIAEoCRorCg1Ub29sQ2FsbEVuZGVkEgoKAmlkGAEgASgJEg4KBmZhaWxlZBgCIAEoCBoRCg9HZW5lcmF0aW9uUmVzZXRCEAoHY29udGVudBIFukgCCAEiogEKE01lc3NhZ2VBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIyCgdtZXNzYWdlGAIgASgLMhYubWFsb25hei5haS52MS5NZXNzYWdlQgngQQK6SAPIAQESHwoKcmVxdWVzdF9pZBgDIAEoCUILukgIcgOwAQHYAQEigQEKFkFwcHJvdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARIOCgZhbHdheXMYAyABKAgipwEKFlJlc29sdmVUb29sQ2FsbFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIfCgx0b29sX2NhbGxfaWQYAiABKAlCCeBBArpIA8gBARI0CgZyZXN1bHQYAyABKAsyGS5tYWxvbmF6LmFpLnYxLlRvb2xSZXN1bHRCCeBBArpIA8gBASLRAQoQV2FrZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhoKB21lc3NhZ2UYAiABKAlCB7pIBHICEAFIABJaCglzdWJfYWdlbnQYAyABKAsyRS5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuQ3JlYXRlQWdlbnRzVG9vbEFyZ3VtZW50cy5TdWJBZ2VudEgAQg0KBHdha2USBbpIAggBIkoKEFZpZXdBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBAUI8WjpnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9hZ2VudC9hZ2VudF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_agent_service_v1_builtin_tool, file_malonaz_ai_agent_v1_agent, file_malonaz_ai_v1_message, file_malonaz_ai_v1_tool, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip]);
+  fileDesc("Ci1tYWxvbmF6L2FpL2FnZW50L2FnZW50X3NlcnZpY2UvdjEvYWdlbnQucHJvdG8SIW1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MSLaAQoSQ3JlYXRlQWdlbnRSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEjEKBWFnZW50GAIgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgDyAEBEjcKCGFnZW50X2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEh8KCnJlcXVlc3RfaWQYBCABKAlCC7pICHIDsAEB2AEBIkkKD0dldEFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBIo0BChVCYXRjaEdldEFnZW50c1JlcXVlc3QSLgoGcGFyZW50GAEgASgJQh76QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXISRAoFbmFtZXMYAiADKAlCNeBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SBCSAQ0IARDoBxgBIgRyAhABIkQKFkJhdGNoR2V0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudCL3AQoSVXBkYXRlQWdlbnRSZXF1ZXN0EjEKBWFnZW50GAEgASgLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudEIGukgD2AEDEjcKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IGukgDyAEBOnW6SEUaQwoTYWdlbnQubmFtZV9yZXF1aXJlZBIWYWdlbnQubmFtZSBtdXN0IGJlIHNldBoUaGFzKHRoaXMuYWdlbnQubmFtZSnqnMEDKAoGbGFiZWxzCgthbm5vdGF0aW9ucwoFdGl0bGUKCnNwZWMudG9vbHMigAEKEkRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEhUKDWFsbG93X21pc3NpbmcYAiABKAgSDAoEZXRhZxgDIAEoCRINCgVmb3JjZRgEIAEoCCJcChRVbmRlbGV0ZUFnZW50UmVxdWVzdBI2CgRuYW1lGAEgASgJQijgQQL6QRwKGmFnZW50LmFpLm1hbG9uYXouY29tL0FnZW50ukgDyAEBEgwKBGV0YWcYAiABKAki9QEKEUxpc3RBZ2VudHNSZXF1ZXN0EjcKBnBhcmVudBgBIAEoCUIn4EEC+kEbChlhZ2VudC5haS5tYWxvbmF6LmNvbS9Vc2VyukgDyAEBEg4KBmZpbHRlchgCIAEoCRIUCgxzaG93X2RlbGV0ZWQYAyABKAgSEAoIb3JkZXJfYnkYBCABKAkSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCTo9gvMtAghkivMtLAoLY3JlYXRlX3RpbWUKC3VwZGF0ZV90aW1lEhBjcmVhdGVfdGltZSBkZXNjkvMtAwoBKiJZChJMaXN0QWdlbnRzUmVzcG9uc2USKgoGYWdlbnRzGAEgAygLMhoubWFsb25hei5haS5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki6wEKE1NlYXJjaEFnZW50c1JlcXVlc3QSNwoGcGFyZW50GAEgASgJQifgQQL6QRsKGWFnZW50LmFpLm1hbG9uYXouY29tL1VzZXK6SAPIAQESGgoFcXVlcnkYAiABKAlCC7pICHIDGIACyAEBEg4KBmZpbHRlchgDIAEoCRIUCgxzaG93X2RlbGV0ZWQYBCABKAgSHAoJcGFnZV9zaXplGAUgASgFQgm6SAYaBBhkKAASEgoKcGFnZV90b2tlbhgGIAEoCRIYChBpbmNsdWRlX3NuaXBwZXRzGAcgASgIOg2C8y0CCGSS8y0DCgEqIowBChRTZWFyY2hBZ2VudHNSZXNwb25zZRIqCgZhZ2VudHMYASADKAsyGi5tYWxvbmF6LmFpLmFnZW50LnYxLkFnZW50Ei8KCHNuaXBwZXRzGAIgAygLMh0ubWFsb25hei5haXAudjEuU2VhcmNoU25pcHBldBIXCg9uZXh0X3BhZ2VfdG9rZW4YAyABKAkiTAoSQ2FuY2VsQWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQEijgEKE0NvbXBhY3RBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIeCgxpbnN0cnVjdGlvbnMYAiABKAlCCLpIBXIDGIAgEh8KCnJlcXVlc3RfaWQYAyABKAlCC7pICHIDsAEB2AEBIoUBChJTdHJlYW1BZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIaChJpbmNsdWRlX3RyYW5zY3JpcHQYAiABKAgSGwoTaW5jbHVkZV9kZXNjZW5kYW50cxgDIAEoCCLpBAoTU3RyZWFtQWdlbnRSZXNwb25zZRIuCgVhZ2VudBgBIAEoCUIf+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudBIuCghzbmFwc2hvdBgCIAEoCzIaLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRIABJUCgl0b29sX2NhbGwYAyABKAsyPy5tYWxvbmF6LmFpLmFnZW50LmFnZW50X3NlcnZpY2UudjEuU3RyZWFtQWdlbnRSZXNwb25zZS5Ub29sQ2FsbEgAEl8KD3Rvb2xfY2FsbF9lbmRlZBgEIAEoCzJELm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5TdHJlYW1BZ2VudFJlc3BvbnNlLlRvb2xDYWxsRW5kZWRIABIlCgVkZWx0YRgFIAEoCzIULm1hbG9uYXouYWkudjEuQmxvY2tIABIpCgdtZXNzYWdlGAYgASgLMhYubWFsb25hei5haS52MS5NZXNzYWdlSAASYgoQZ2VuZXJhdGlvbl9yZXNldBgHIAEoCzJGLm1hbG9uYXouYWkuYWdlbnQuYWdlbnRfc2VydmljZS52MS5TdHJlYW1BZ2VudFJlc3BvbnNlLkdlbmVyYXRpb25SZXNldEgAGjMKCFRvb2xDYWxsEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkaKwoNVG9vbENhbGxFbmRlZBIKCgJpZBgBIAEoCRIOCgZmYWlsZWQYAiABKAgaEQoPR2VuZXJhdGlvblJlc2V0QhAKB2NvbnRlbnQSBbpIAggBIqIBChNNZXNzYWdlQWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQESMgoHbWVzc2FnZRgCIAEoCzIWLm1hbG9uYXouYWkudjEuTWVzc2FnZUIJ4EECukgDyAEBEh8KCnJlcXVlc3RfaWQYAyABKAlCC7pICHIDsAEB2AEBIoEBChZBcHByb3ZlVG9vbENhbGxSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQESHwoMdG9vbF9jYWxsX2lkGAIgASgJQgngQQK6SAPIAQESDgoGYWx3YXlzGAMgASgIIqcBChZSZXNvbHZlVG9vbENhbGxSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQESHwoMdG9vbF9jYWxsX2lkGAIgASgJQgngQQK6SAPIAQESNAoGcmVzdWx0GAMgASgLMhkubWFsb25hei5haS52MS5Ub29sUmVzdWx0QgngQQK6SAPIAQEi0QEKEFdha2VBZ2VudFJlcXVlc3QSNgoEbmFtZRgBIAEoCUIo4EEC+kEcChphZ2VudC5haS5tYWxvbmF6LmNvbS9BZ2VudLpIA8gBARIaCgdtZXNzYWdlGAIgASgJQge6SARyAhABSAASWgoJc3ViX2FnZW50GAMgASgLMkUubWFsb25hei5haS5hZ2VudC5hZ2VudF9zZXJ2aWNlLnYxLkNyZWF0ZUFnZW50c1Rvb2xBcmd1bWVudHMuU3ViQWdlbnRIAEINCgR3YWtlEgW6SAIIASJKChBWaWV3QWdlbnRSZXF1ZXN0EjYKBG5hbWUYASABKAlCKOBBAvpBHAoaYWdlbnQuYWkubWFsb25hei5jb20vQWdlbnS6SAPIAQFCPFo6Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvYWdlbnRfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_field_mask, file_malonaz_ai_agent_agent_service_v1_builtin_tool, file_malonaz_ai_agent_v1_agent, file_malonaz_ai_v1_message, file_malonaz_ai_v1_tool, file_malonaz_aip_v1_aip, file_malonaz_codegen_aip_v1_aip]);
 
 /**
  * Request message for AgentService.CreateAgent.
@@ -783,6 +783,73 @@ export const CancelAgentRequestSchema: GenMessage<CancelAgentRequest, {validType
   messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 11);
 
 /**
+ * Request message for AgentService.CompactAgent.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.CompactAgentRequest
+ */
+export type CompactAgentRequest = Message<"malonaz.ai.agent.agent_service.v1.CompactAgentRequest"> & {
+  /**
+   * The agent whose conversation to compact.
+   * Format: organizations/{organization}/users/{user}/agents/{agent}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Optional instructions specifying what to focus on or preserve in the
+   * compaction summary.
+   *
+   * @generated from field: string instructions = 2;
+   */
+  instructions: string;
+
+  /**
+   * A unique identifier for this request. Must be a UUID.
+   *
+   * @generated from field: string request_id = 3;
+   */
+  requestId: string;
+};
+
+/**
+ * Request message for AgentService.CompactAgent.
+ *
+ * @generated from message malonaz.ai.agent.agent_service.v1.CompactAgentRequest
+ */
+export type CompactAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1.CompactAgentRequest"> & {
+  /**
+   * The agent whose conversation to compact.
+   * Format: organizations/{organization}/users/{user}/agents/{agent}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Optional instructions specifying what to focus on or preserve in the
+   * compaction summary.
+   *
+   * @generated from field: string instructions = 2;
+   */
+  instructions: string;
+
+  /**
+   * A unique identifier for this request. Must be a UUID.
+   *
+   * @generated from field: string request_id = 3;
+   */
+  requestId: string;
+};
+
+/**
+ * Describes the message malonaz.ai.agent.agent_service.v1.CompactAgentRequest.
+ * Use `create(CompactAgentRequestSchema)` to create a new message.
+ */
+export const CompactAgentRequestSchema: GenMessage<CompactAgentRequest, {validType: CompactAgentRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 12);
+
+/**
  * Request message for AgentService.StreamAgent.
  *
  * @generated from message malonaz.ai.agent.agent_service.v1.StreamAgentRequest
@@ -851,7 +918,7 @@ export type StreamAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1
  * Use `create(StreamAgentRequestSchema)` to create a new message.
  */
 export const StreamAgentRequestSchema: GenMessage<StreamAgentRequest, {validType: StreamAgentRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 12);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 13);
 
 /**
  * Response message for AgentService.StreamAgent: one piece of live activity.
@@ -1000,7 +1067,7 @@ export type StreamAgentResponseValid = Message<"malonaz.ai.agent.agent_service.v
  * Use `create(StreamAgentResponseSchema)` to create a new message.
  */
 export const StreamAgentResponseSchema: GenMessage<StreamAgentResponse, {validType: StreamAgentResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 13);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 14);
 
 /**
  * ToolCall announces a tool call.
@@ -1037,7 +1104,7 @@ export type StreamAgentResponse_ToolCallValid = StreamAgentResponse_ToolCall;
  * Use `create(StreamAgentResponse_ToolCallSchema)` to create a new message.
  */
 export const StreamAgentResponse_ToolCallSchema: GenMessage<StreamAgentResponse_ToolCall, {validType: StreamAgentResponse_ToolCallValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 13, 0);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 14, 0);
 
 /**
  * ToolCallEnded marks a tool call's return.
@@ -1067,7 +1134,7 @@ export type StreamAgentResponse_ToolCallEndedValid = StreamAgentResponse_ToolCal
  * Use `create(StreamAgentResponse_ToolCallEndedSchema)` to create a new message.
  */
 export const StreamAgentResponse_ToolCallEndedSchema: GenMessage<StreamAgentResponse_ToolCallEnded, {validType: StreamAgentResponse_ToolCallEndedValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 13, 1);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 14, 1);
 
 /**
  * GenerationReset discards an interrupted generation's deltas.
@@ -1084,7 +1151,7 @@ export type StreamAgentResponse_GenerationResetValid = StreamAgentResponse_Gener
  * Use `create(StreamAgentResponse_GenerationResetSchema)` to create a new message.
  */
 export const StreamAgentResponse_GenerationResetSchema: GenMessage<StreamAgentResponse_GenerationReset, {validType: StreamAgentResponse_GenerationResetValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 13, 2);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 14, 2);
 
 /**
  * Request message for AgentService.MessageAgent.
@@ -1155,7 +1222,7 @@ export type MessageAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v
  * Use `create(MessageAgentRequestSchema)` to create a new message.
  */
 export const MessageAgentRequestSchema: GenMessage<MessageAgentRequest, {validType: MessageAgentRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 14);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 15);
 
 /**
  * Request message for AgentService.ApproveToolCall.
@@ -1226,7 +1293,7 @@ export type ApproveToolCallRequestValid = Message<"malonaz.ai.agent.agent_servic
  * Use `create(ApproveToolCallRequestSchema)` to create a new message.
  */
 export const ApproveToolCallRequestSchema: GenMessage<ApproveToolCallRequest, {validType: ApproveToolCallRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 15);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 16);
 
 /**
  * Request message for AgentService.ResolveToolCall.
@@ -1293,7 +1360,7 @@ export type ResolveToolCallRequestValid = Message<"malonaz.ai.agent.agent_servic
  * Use `create(ResolveToolCallRequestSchema)` to create a new message.
  */
 export const ResolveToolCallRequestSchema: GenMessage<ResolveToolCallRequest, {validType: ResolveToolCallRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 16);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 17);
 
 /**
  * Request message for AgentService.WakeAgent: the payload of an agent's
@@ -1382,7 +1449,7 @@ export type WakeAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1.W
  * Use `create(WakeAgentRequestSchema)` to create a new message.
  */
 export const WakeAgentRequestSchema: GenMessage<WakeAgentRequest, {validType: WakeAgentRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 17);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 18);
 
 /**
  * Request message for AgentService.ViewAgent.
@@ -1419,5 +1486,5 @@ export type ViewAgentRequestValid = Message<"malonaz.ai.agent.agent_service.v1.V
  * Use `create(ViewAgentRequestSchema)` to create a new message.
  */
 export const ViewAgentRequestSchema: GenMessage<ViewAgentRequest, {validType: ViewAgentRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 18);
+  messageDesc(file_malonaz_ai_agent_agent_service_v1_agent, 19);
 

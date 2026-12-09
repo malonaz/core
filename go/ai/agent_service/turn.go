@@ -81,17 +81,24 @@ func (s *Service) runTurn(turn *turn) *turnEnd {
 	getAgentRequest := &agentservicepb.GetAgentRequest{Name: turn.agent}
 	agent, err := s.GetAgent(ctx, getAgentRequest)
 	runner := &turnRunner{service: s, agent: agent, turn: turn}
+	isCompaction := err == nil && agent.GetPendingCompaction() != nil
 	var finalMessage *aipb.Message
 	if err == nil {
-		finalMessage, err = runner.run(ctx)
+		if isCompaction {
+			err = runner.runCompaction(ctx)
+		} else {
+			finalMessage, err = runner.run(ctx)
+		}
 	}
-	turnEnd := &turnEnd{}
+	turnEnd := &turnEnd{isCompaction: isCompaction}
 	switch cause := context.Cause(ctx); {
 	case errors.Is(cause, errLeaseLost), errors.Is(cause, errShuttingDown), errors.Is(err, errShuttingDown):
 		return nil
 	case errors.Is(cause, errTurnCancelled):
 		turnEnd.outcome = agentpb.Turn_OUTCOME_CANCELLED
-		turnEnd.report = "My turn was cancelled."
+		if !isCompaction {
+			turnEnd.report = "My turn was cancelled."
+		}
 	case errors.Is(err, errAwaiting):
 		turnEnd.awaitedToolCalls = runner.awaitedToolCalls
 		return turnEnd
@@ -99,10 +106,12 @@ func (s *Service) runTurn(turn *turn) *turnEnd {
 		s.log.Warn("turn failed", "agent", turn.agent, "error", err)
 		turnEnd.outcome = agentpb.Turn_OUTCOME_FAILED
 		turnEnd.err = err
-		turnEnd.report = fmt.Sprintf("My turn failed: %s", grpcstatus.Convert(err).Message())
+		if !isCompaction {
+			turnEnd.report = fmt.Sprintf("My turn failed: %s", grpcstatus.Convert(err).Message())
+		}
 	default:
 		turnEnd.outcome = agentpb.Turn_OUTCOME_SUCCEEDED
-		if finalMessage != nil {
+		if !isCompaction && finalMessage != nil {
 			turnEnd.report = cmp.Or(messageText(finalMessage), "My turn ended without a reply.")
 		}
 	}
@@ -156,6 +165,9 @@ func (s *Service) endTurn(ctx context.Context, name string, turnEnd *turnEnd) (b
 			agent.State = agentpb.Agent_STATE_AWAITING
 			latestTurn.AwaitedToolCalls = turnEnd.awaitedToolCalls
 		} else {
+			if turnEnd.isCompaction {
+				agent.PendingCompaction = nil
+			}
 			latestTurn.EndTime = timestamppb.New(t.now)
 			latestTurn.Outcome = turnEnd.outcome
 			if turnEnd.err != nil {

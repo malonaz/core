@@ -39,6 +39,7 @@ const (
 	AgentService_ListAgents_FullMethodName            = "/malonaz.ai.agent.agent_service.v1.AgentService/ListAgents"
 	AgentService_SearchAgents_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/SearchAgents"
 	AgentService_CancelAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/CancelAgent"
+	AgentService_CompactAgent_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/CompactAgent"
 	AgentService_ViewAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/ViewAgent"
 	AgentService_StreamAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/StreamAgent"
 	AgentService_ApproveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ApproveToolCall"
@@ -185,6 +186,13 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelAgent(ctx context.Context, in *CancelAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Compact an agent's conversation history into a summary boundary message,
+	// freeing context while preserving earlier messages in storage. Runs
+	// asynchronously on the agent's lease loop; fails with FAILED_PRECONDITION if
+	// the agent is not idle.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CompactAgent(ctx context.Context, in *CompactAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
 	// Record that the agent's owner viewed it, stamping `last_view_time` without
 	// advancing `update_time`.
 	//
@@ -443,6 +451,16 @@ func (c *agentServiceClient) CancelAgent(ctx context.Context, in *CancelAgentReq
 	return out, nil
 }
 
+func (c *agentServiceClient) CompactAgent(ctx context.Context, in *CompactAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Agent)
+	err := c.cc.Invoke(ctx, AgentService_CompactAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentServiceClient) ViewAgent(ctx context.Context, in *ViewAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Agent)
@@ -686,6 +704,13 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	CancelAgent(context.Context, *CancelAgentRequest) (*v1.Agent, error)
+	// Compact an agent's conversation history into a summary boundary message,
+	// freeing context while preserving earlier messages in storage. Runs
+	// asynchronously on the agent's lease loop; fails with FAILED_PRECONDITION if
+	// the agent is not idle.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CompactAgent(context.Context, *CompactAgentRequest) (*v1.Agent, error)
 	// Record that the agent's owner viewed it, stamping `last_view_time` without
 	// advancing `update_time`.
 	//
@@ -809,6 +834,9 @@ func (UnimplementedAgentServiceServer) SearchAgents(context.Context, *SearchAgen
 }
 func (UnimplementedAgentServiceServer) CancelAgent(context.Context, *CancelAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) CompactAgent(context.Context, *CompactAgentRequest) (*v1.Agent, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompactAgent not implemented")
 }
 func (UnimplementedAgentServiceServer) ViewAgent(context.Context, *ViewAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method ViewAgent not implemented")
@@ -1202,6 +1230,24 @@ func _AgentService_CancelAgent_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_CompactAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompactAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).CompactAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_CompactAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).CompactAgent(ctx, req.(*CompactAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentService_ViewAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ViewAgentRequest)
 	if err := dec(in); err != nil {
@@ -1457,6 +1503,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelAgent",
 			Handler:    _AgentService_CancelAgent_Handler,
+		},
+		{
+			MethodName: "CompactAgent",
+			Handler:    _AgentService_CompactAgent_Handler,
 		},
 		{
 			MethodName: "ViewAgent",

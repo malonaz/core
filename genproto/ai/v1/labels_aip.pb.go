@@ -7,14 +7,24 @@ type LabelSuperseded struct {
 	GetKey func() string
 }
 
+type LabelCompactionSummary struct {
+	GetKey func() string
+}
+
 type LabelSet struct {
-	Superseded LabelSuperseded
+	Superseded        LabelSuperseded
+	CompactionSummary LabelCompactionSummary
 }
 
 var Labels = LabelSet{
 	Superseded: LabelSuperseded{
 		GetKey: func() string {
 			return "ai.malonaz.com/superseded"
+		},
+	},
+	CompactionSummary: LabelCompactionSummary{
+		GetKey: func() string {
+			return "ai.malonaz.com/compaction-summary"
 		},
 	},
 }

@@ -30,7 +30,7 @@ var File_malonaz_ai_agent_agent_service_v1_agent_service_proto protoreflect.File
 
 const file_malonaz_ai_agent_agent_service_v1_agent_service_proto_rawDesc = "" +
 	"\n" +
-	"5malonaz/ai/agent/agent_service/v1/agent_service.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a-malonaz/ai/agent/agent_service/v1/agent.proto\x1a2malonaz/ai/agent/agent_service/v1/definition.proto\x1a3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x1a,malonaz/ai/agent/agent_service/v1/tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a\x1emalonaz/ai/agent/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto2\xa7/\n" +
+	"5malonaz/ai/agent/agent_service/v1/agent_service.proto\x12!malonaz.ai.agent.agent_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a-malonaz/ai/agent/agent_service/v1/agent.proto\x1a2malonaz/ai/agent/agent_service/v1/definition.proto\x1a3malonaz/ai/agent/agent_service/v1/spend_limit.proto\x1a,malonaz/ai/agent/agent_service/v1/tool.proto\x1a\x1fmalonaz/ai/agent/v1/agent.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a%malonaz/ai/agent/v1/spend_limit.proto\x1a\x1emalonaz/ai/agent/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto2\xd30\n" +
 	"\fAgentService\x12\xe6\x01\n" +
 	"\x10CreateDefinition\x12:.malonaz.ai.agent.agent_service.v1.CreateDefinitionRequest\x1a\x1f.malonaz.ai.agent.v1.Definition\"u\xdaA\x11parent,definition´-!\n" +
 	"\x1fagent.ai.malonaz.com/Definition\x82\xd3\xe4\x93\x026:\n" +
@@ -68,7 +68,8 @@ const file_malonaz_ai_agent_agent_service_v1_agent_service_proto_rawDesc = "" +
 	"\x1aagent.ai.malonaz.com/Agent\x82\xd3\xe4\x93\x02-\x12+/v1/{parent=organizations/*/users/*}/agents\x90\x02\x01\x12\xed\x01\n" +
 	"\fSearchAgents\x126.malonaz.ai.agent.agent_service.v1.SearchAgentsRequest\x1a7.malonaz.ai.agent.agent_service.v1.SearchAgentsResponse\"l\xdaA\fparent,query´-\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\x82\xd3\xe4\x93\x024\x122/v1/{parent=organizations/*/users/*}/agents:search\x90\x02\x01\x12\xa6\x01\n" +
-	"\vCancelAgent\x125.malonaz.ai.agent.agent_service.v1.CancelAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"D\xdaA\x04name\x82\xd3\xe4\x93\x027:\x01*\"2/v1/{name=organizations/*/users/*/agents/*}:cancel\x12\xa0\x01\n" +
+	"\vCancelAgent\x125.malonaz.ai.agent.agent_service.v1.CancelAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"D\xdaA\x04name\x82\xd3\xe4\x93\x027:\x01*\"2/v1/{name=organizations/*/users/*/agents/*}:cancel\x12\xa9\x01\n" +
+	"\fCompactAgent\x126.malonaz.ai.agent.agent_service.v1.CompactAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"E\xdaA\x04name\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{name=organizations/*/users/*/agents/*}:compact\x12\xa0\x01\n" +
 	"\tViewAgent\x123.malonaz.ai.agent.agent_service.v1.ViewAgentRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"B\xdaA\x04name\x82\xd3\xe4\x93\x025:\x01*\"0/v1/{name=organizations/*/users/*/agents/*}:view\x12\xc4\x01\n" +
 	"\vStreamAgent\x125.malonaz.ai.agent.agent_service.v1.StreamAgentRequest\x1a6.malonaz.ai.agent.agent_service.v1.StreamAgentResponse\"D\xdaA\x04name\x82\xd3\xe4\x93\x024\x122/v1/{name=organizations/*/users/*/agents/*}:stream\x90\x02\x010\x01\x12\xc4\x01\n" +
 	"\x0fApproveToolCall\x129.malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest\x1a\x1a.malonaz.ai.agent.v1.Agent\"Z\xdaA\x11name,tool_call_id\x82\xd3\xe4\x93\x02@:\x01*\";/v1/{name=organizations/*/users/*/agents/*}:approveToolCall\x12\xcb\x01\n" +
@@ -105,30 +106,31 @@ var file_malonaz_ai_agent_agent_service_v1_agent_service_proto_goTypes = []any{
 	(*ListAgentsRequest)(nil),            // 16: malonaz.ai.agent.agent_service.v1.ListAgentsRequest
 	(*SearchAgentsRequest)(nil),          // 17: malonaz.ai.agent.agent_service.v1.SearchAgentsRequest
 	(*CancelAgentRequest)(nil),           // 18: malonaz.ai.agent.agent_service.v1.CancelAgentRequest
-	(*ViewAgentRequest)(nil),             // 19: malonaz.ai.agent.agent_service.v1.ViewAgentRequest
-	(*StreamAgentRequest)(nil),           // 20: malonaz.ai.agent.agent_service.v1.StreamAgentRequest
-	(*ApproveToolCallRequest)(nil),       // 21: malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
-	(*ResolveToolCallRequest)(nil),       // 22: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
-	(*MessageAgentRequest)(nil),          // 23: malonaz.ai.agent.agent_service.v1.MessageAgentRequest
-	(*WakeAgentRequest)(nil),             // 24: malonaz.ai.agent.agent_service.v1.WakeAgentRequest
-	(*GetSpendLimitRequest)(nil),         // 25: malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
-	(*UpdateSpendLimitRequest)(nil),      // 26: malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
-	(*BatchGetSpendLimitsRequest)(nil),   // 27: malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest
-	(*GetSpendLimitDefaultsRequest)(nil), // 28: malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
-	(*v1.Definition)(nil),                // 29: malonaz.ai.agent.v1.Definition
-	(*ListDefinitionsResponse)(nil),      // 30: malonaz.ai.agent.agent_service.v1.ListDefinitionsResponse
-	(*v1.ToolSet)(nil),                   // 31: malonaz.ai.agent.v1.ToolSet
-	(*ListToolSetsResponse)(nil),         // 32: malonaz.ai.agent.agent_service.v1.ListToolSetsResponse
-	(*v1.Tool)(nil),                      // 33: malonaz.ai.agent.v1.Tool
-	(*ListToolsResponse)(nil),            // 34: malonaz.ai.agent.agent_service.v1.ListToolsResponse
-	(*v1.Agent)(nil),                     // 35: malonaz.ai.agent.v1.Agent
-	(*BatchGetAgentsResponse)(nil),       // 36: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse
-	(*ListAgentsResponse)(nil),           // 37: malonaz.ai.agent.agent_service.v1.ListAgentsResponse
-	(*SearchAgentsResponse)(nil),         // 38: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
-	(*StreamAgentResponse)(nil),          // 39: malonaz.ai.agent.agent_service.v1.StreamAgentResponse
-	(*v1.SpendLimit)(nil),                // 40: malonaz.ai.agent.v1.SpendLimit
-	(*BatchGetSpendLimitsResponse)(nil),  // 41: malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
-	(*v1.SpendLimitDefaults)(nil),        // 42: malonaz.ai.agent.v1.SpendLimitDefaults
+	(*CompactAgentRequest)(nil),          // 19: malonaz.ai.agent.agent_service.v1.CompactAgentRequest
+	(*ViewAgentRequest)(nil),             // 20: malonaz.ai.agent.agent_service.v1.ViewAgentRequest
+	(*StreamAgentRequest)(nil),           // 21: malonaz.ai.agent.agent_service.v1.StreamAgentRequest
+	(*ApproveToolCallRequest)(nil),       // 22: malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
+	(*ResolveToolCallRequest)(nil),       // 23: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
+	(*MessageAgentRequest)(nil),          // 24: malonaz.ai.agent.agent_service.v1.MessageAgentRequest
+	(*WakeAgentRequest)(nil),             // 25: malonaz.ai.agent.agent_service.v1.WakeAgentRequest
+	(*GetSpendLimitRequest)(nil),         // 26: malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
+	(*UpdateSpendLimitRequest)(nil),      // 27: malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
+	(*BatchGetSpendLimitsRequest)(nil),   // 28: malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest
+	(*GetSpendLimitDefaultsRequest)(nil), // 29: malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
+	(*v1.Definition)(nil),                // 30: malonaz.ai.agent.v1.Definition
+	(*ListDefinitionsResponse)(nil),      // 31: malonaz.ai.agent.agent_service.v1.ListDefinitionsResponse
+	(*v1.ToolSet)(nil),                   // 32: malonaz.ai.agent.v1.ToolSet
+	(*ListToolSetsResponse)(nil),         // 33: malonaz.ai.agent.agent_service.v1.ListToolSetsResponse
+	(*v1.Tool)(nil),                      // 34: malonaz.ai.agent.v1.Tool
+	(*ListToolsResponse)(nil),            // 35: malonaz.ai.agent.agent_service.v1.ListToolsResponse
+	(*v1.Agent)(nil),                     // 36: malonaz.ai.agent.v1.Agent
+	(*BatchGetAgentsResponse)(nil),       // 37: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse
+	(*ListAgentsResponse)(nil),           // 38: malonaz.ai.agent.agent_service.v1.ListAgentsResponse
+	(*SearchAgentsResponse)(nil),         // 39: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
+	(*StreamAgentResponse)(nil),          // 40: malonaz.ai.agent.agent_service.v1.StreamAgentResponse
+	(*v1.SpendLimit)(nil),                // 41: malonaz.ai.agent.v1.SpendLimit
+	(*BatchGetSpendLimitsResponse)(nil),  // 42: malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
+	(*v1.SpendLimitDefaults)(nil),        // 43: malonaz.ai.agent.v1.SpendLimitDefaults
 }
 var file_malonaz_ai_agent_agent_service_v1_agent_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.ai.agent.agent_service.v1.AgentService.CreateDefinition:input_type -> malonaz.ai.agent.agent_service.v1.CreateDefinitionRequest
@@ -150,47 +152,49 @@ var file_malonaz_ai_agent_agent_service_v1_agent_service_proto_depIdxs = []int32
 	16, // 16: malonaz.ai.agent.agent_service.v1.AgentService.ListAgents:input_type -> malonaz.ai.agent.agent_service.v1.ListAgentsRequest
 	17, // 17: malonaz.ai.agent.agent_service.v1.AgentService.SearchAgents:input_type -> malonaz.ai.agent.agent_service.v1.SearchAgentsRequest
 	18, // 18: malonaz.ai.agent.agent_service.v1.AgentService.CancelAgent:input_type -> malonaz.ai.agent.agent_service.v1.CancelAgentRequest
-	19, // 19: malonaz.ai.agent.agent_service.v1.AgentService.ViewAgent:input_type -> malonaz.ai.agent.agent_service.v1.ViewAgentRequest
-	20, // 20: malonaz.ai.agent.agent_service.v1.AgentService.StreamAgent:input_type -> malonaz.ai.agent.agent_service.v1.StreamAgentRequest
-	21, // 21: malonaz.ai.agent.agent_service.v1.AgentService.ApproveToolCall:input_type -> malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
-	22, // 22: malonaz.ai.agent.agent_service.v1.AgentService.ResolveToolCall:input_type -> malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
-	23, // 23: malonaz.ai.agent.agent_service.v1.AgentService.MessageAgent:input_type -> malonaz.ai.agent.agent_service.v1.MessageAgentRequest
-	24, // 24: malonaz.ai.agent.agent_service.v1.AgentService.WakeAgent:input_type -> malonaz.ai.agent.agent_service.v1.WakeAgentRequest
-	25, // 25: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimit:input_type -> malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
-	26, // 26: malonaz.ai.agent.agent_service.v1.AgentService.UpdateSpendLimit:input_type -> malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
-	27, // 27: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetSpendLimits:input_type -> malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest
-	28, // 28: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimitDefaults:input_type -> malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
-	29, // 29: malonaz.ai.agent.agent_service.v1.AgentService.CreateDefinition:output_type -> malonaz.ai.agent.v1.Definition
-	29, // 30: malonaz.ai.agent.agent_service.v1.AgentService.GetDefinition:output_type -> malonaz.ai.agent.v1.Definition
-	29, // 31: malonaz.ai.agent.agent_service.v1.AgentService.UpdateDefinition:output_type -> malonaz.ai.agent.v1.Definition
-	29, // 32: malonaz.ai.agent.agent_service.v1.AgentService.DeleteDefinition:output_type -> malonaz.ai.agent.v1.Definition
-	29, // 33: malonaz.ai.agent.agent_service.v1.AgentService.UndeleteDefinition:output_type -> malonaz.ai.agent.v1.Definition
-	30, // 34: malonaz.ai.agent.agent_service.v1.AgentService.ListDefinitions:output_type -> malonaz.ai.agent.agent_service.v1.ListDefinitionsResponse
-	31, // 35: malonaz.ai.agent.agent_service.v1.AgentService.GetToolSet:output_type -> malonaz.ai.agent.v1.ToolSet
-	32, // 36: malonaz.ai.agent.agent_service.v1.AgentService.ListToolSets:output_type -> malonaz.ai.agent.agent_service.v1.ListToolSetsResponse
-	33, // 37: malonaz.ai.agent.agent_service.v1.AgentService.GetTool:output_type -> malonaz.ai.agent.v1.Tool
-	34, // 38: malonaz.ai.agent.agent_service.v1.AgentService.ListTools:output_type -> malonaz.ai.agent.agent_service.v1.ListToolsResponse
-	35, // 39: malonaz.ai.agent.agent_service.v1.AgentService.CreateAgent:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 40: malonaz.ai.agent.agent_service.v1.AgentService.GetAgent:output_type -> malonaz.ai.agent.v1.Agent
-	36, // 41: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetAgents:output_type -> malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse
-	35, // 42: malonaz.ai.agent.agent_service.v1.AgentService.UpdateAgent:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 43: malonaz.ai.agent.agent_service.v1.AgentService.DeleteAgent:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 44: malonaz.ai.agent.agent_service.v1.AgentService.UndeleteAgent:output_type -> malonaz.ai.agent.v1.Agent
-	37, // 45: malonaz.ai.agent.agent_service.v1.AgentService.ListAgents:output_type -> malonaz.ai.agent.agent_service.v1.ListAgentsResponse
-	38, // 46: malonaz.ai.agent.agent_service.v1.AgentService.SearchAgents:output_type -> malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
-	35, // 47: malonaz.ai.agent.agent_service.v1.AgentService.CancelAgent:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 48: malonaz.ai.agent.agent_service.v1.AgentService.ViewAgent:output_type -> malonaz.ai.agent.v1.Agent
-	39, // 49: malonaz.ai.agent.agent_service.v1.AgentService.StreamAgent:output_type -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse
-	35, // 50: malonaz.ai.agent.agent_service.v1.AgentService.ApproveToolCall:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 51: malonaz.ai.agent.agent_service.v1.AgentService.ResolveToolCall:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 52: malonaz.ai.agent.agent_service.v1.AgentService.MessageAgent:output_type -> malonaz.ai.agent.v1.Agent
-	35, // 53: malonaz.ai.agent.agent_service.v1.AgentService.WakeAgent:output_type -> malonaz.ai.agent.v1.Agent
-	40, // 54: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimit:output_type -> malonaz.ai.agent.v1.SpendLimit
-	40, // 55: malonaz.ai.agent.agent_service.v1.AgentService.UpdateSpendLimit:output_type -> malonaz.ai.agent.v1.SpendLimit
-	41, // 56: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetSpendLimits:output_type -> malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
-	42, // 57: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimitDefaults:output_type -> malonaz.ai.agent.v1.SpendLimitDefaults
-	29, // [29:58] is the sub-list for method output_type
-	0,  // [0:29] is the sub-list for method input_type
+	19, // 19: malonaz.ai.agent.agent_service.v1.AgentService.CompactAgent:input_type -> malonaz.ai.agent.agent_service.v1.CompactAgentRequest
+	20, // 20: malonaz.ai.agent.agent_service.v1.AgentService.ViewAgent:input_type -> malonaz.ai.agent.agent_service.v1.ViewAgentRequest
+	21, // 21: malonaz.ai.agent.agent_service.v1.AgentService.StreamAgent:input_type -> malonaz.ai.agent.agent_service.v1.StreamAgentRequest
+	22, // 22: malonaz.ai.agent.agent_service.v1.AgentService.ApproveToolCall:input_type -> malonaz.ai.agent.agent_service.v1.ApproveToolCallRequest
+	23, // 23: malonaz.ai.agent.agent_service.v1.AgentService.ResolveToolCall:input_type -> malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest
+	24, // 24: malonaz.ai.agent.agent_service.v1.AgentService.MessageAgent:input_type -> malonaz.ai.agent.agent_service.v1.MessageAgentRequest
+	25, // 25: malonaz.ai.agent.agent_service.v1.AgentService.WakeAgent:input_type -> malonaz.ai.agent.agent_service.v1.WakeAgentRequest
+	26, // 26: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimit:input_type -> malonaz.ai.agent.agent_service.v1.GetSpendLimitRequest
+	27, // 27: malonaz.ai.agent.agent_service.v1.AgentService.UpdateSpendLimit:input_type -> malonaz.ai.agent.agent_service.v1.UpdateSpendLimitRequest
+	28, // 28: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetSpendLimits:input_type -> malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsRequest
+	29, // 29: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimitDefaults:input_type -> malonaz.ai.agent.agent_service.v1.GetSpendLimitDefaultsRequest
+	30, // 30: malonaz.ai.agent.agent_service.v1.AgentService.CreateDefinition:output_type -> malonaz.ai.agent.v1.Definition
+	30, // 31: malonaz.ai.agent.agent_service.v1.AgentService.GetDefinition:output_type -> malonaz.ai.agent.v1.Definition
+	30, // 32: malonaz.ai.agent.agent_service.v1.AgentService.UpdateDefinition:output_type -> malonaz.ai.agent.v1.Definition
+	30, // 33: malonaz.ai.agent.agent_service.v1.AgentService.DeleteDefinition:output_type -> malonaz.ai.agent.v1.Definition
+	30, // 34: malonaz.ai.agent.agent_service.v1.AgentService.UndeleteDefinition:output_type -> malonaz.ai.agent.v1.Definition
+	31, // 35: malonaz.ai.agent.agent_service.v1.AgentService.ListDefinitions:output_type -> malonaz.ai.agent.agent_service.v1.ListDefinitionsResponse
+	32, // 36: malonaz.ai.agent.agent_service.v1.AgentService.GetToolSet:output_type -> malonaz.ai.agent.v1.ToolSet
+	33, // 37: malonaz.ai.agent.agent_service.v1.AgentService.ListToolSets:output_type -> malonaz.ai.agent.agent_service.v1.ListToolSetsResponse
+	34, // 38: malonaz.ai.agent.agent_service.v1.AgentService.GetTool:output_type -> malonaz.ai.agent.v1.Tool
+	35, // 39: malonaz.ai.agent.agent_service.v1.AgentService.ListTools:output_type -> malonaz.ai.agent.agent_service.v1.ListToolsResponse
+	36, // 40: malonaz.ai.agent.agent_service.v1.AgentService.CreateAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 41: malonaz.ai.agent.agent_service.v1.AgentService.GetAgent:output_type -> malonaz.ai.agent.v1.Agent
+	37, // 42: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetAgents:output_type -> malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse
+	36, // 43: malonaz.ai.agent.agent_service.v1.AgentService.UpdateAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 44: malonaz.ai.agent.agent_service.v1.AgentService.DeleteAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 45: malonaz.ai.agent.agent_service.v1.AgentService.UndeleteAgent:output_type -> malonaz.ai.agent.v1.Agent
+	38, // 46: malonaz.ai.agent.agent_service.v1.AgentService.ListAgents:output_type -> malonaz.ai.agent.agent_service.v1.ListAgentsResponse
+	39, // 47: malonaz.ai.agent.agent_service.v1.AgentService.SearchAgents:output_type -> malonaz.ai.agent.agent_service.v1.SearchAgentsResponse
+	36, // 48: malonaz.ai.agent.agent_service.v1.AgentService.CancelAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 49: malonaz.ai.agent.agent_service.v1.AgentService.CompactAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 50: malonaz.ai.agent.agent_service.v1.AgentService.ViewAgent:output_type -> malonaz.ai.agent.v1.Agent
+	40, // 51: malonaz.ai.agent.agent_service.v1.AgentService.StreamAgent:output_type -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse
+	36, // 52: malonaz.ai.agent.agent_service.v1.AgentService.ApproveToolCall:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 53: malonaz.ai.agent.agent_service.v1.AgentService.ResolveToolCall:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 54: malonaz.ai.agent.agent_service.v1.AgentService.MessageAgent:output_type -> malonaz.ai.agent.v1.Agent
+	36, // 55: malonaz.ai.agent.agent_service.v1.AgentService.WakeAgent:output_type -> malonaz.ai.agent.v1.Agent
+	41, // 56: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimit:output_type -> malonaz.ai.agent.v1.SpendLimit
+	41, // 57: malonaz.ai.agent.agent_service.v1.AgentService.UpdateSpendLimit:output_type -> malonaz.ai.agent.v1.SpendLimit
+	42, // 58: malonaz.ai.agent.agent_service.v1.AgentService.BatchGetSpendLimits:output_type -> malonaz.ai.agent.agent_service.v1.BatchGetSpendLimitsResponse
+	43, // 59: malonaz.ai.agent.agent_service.v1.AgentService.GetSpendLimitDefaults:output_type -> malonaz.ai.agent.v1.SpendLimitDefaults
+	30, // [30:60] is the sub-list for method output_type
+	0,  // [0:30] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

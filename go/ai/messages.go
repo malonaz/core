@@ -13,6 +13,30 @@ import (
 // failed nor superseded.
 var HistoryFilter = fmt.Sprintf("-status:* AND -labels.%q:*", aipb.Labels.Superseded.GetKey())
 
+// SinceLatestCompaction slices history to keep only SYSTEM messages plus messages from the latest
+// compaction-summary boundary onward. Earlier messages remain in storage for transcript viewing, spend accounting,
+// and audit.
+func SinceLatestCompaction(history []*aipb.Message) []*aipb.Message {
+	compactionKey := aipb.Labels.CompactionSummary.GetKey()
+	compactionIndex := -1
+	for i := len(history) - 1; i >= 0; i-- {
+		if _, ok := history[i].GetLabels()[compactionKey]; ok {
+			compactionIndex = i
+			break
+		}
+	}
+	if compactionIndex == -1 {
+		return history
+	}
+	compacted := make([]*aipb.Message, 0, len(history)-compactionIndex+1)
+	for _, message := range history[:compactionIndex] {
+		if message.GetRole() == aipb.Role_ROLE_SYSTEM {
+			compacted = append(compacted, message)
+		}
+	}
+	return append(compacted, history[compactionIndex:]...)
+}
+
 type BlockType int
 
 const (

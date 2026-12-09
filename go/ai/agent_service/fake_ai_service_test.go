@@ -55,9 +55,11 @@ type fakeAiService struct {
 	lastCreateTime    time.Time
 	// defaultGeneration, if set, plays when a chat has no scripted generation left.
 	defaultGeneration *fakeGeneration
-	// GenerateMessage plays a user's scripted generations: the AgentService generates only titles with it.
-	userToTitleGenerations map[string][]*fakeGeneration
-	titleRequests          []*aiservicepb.GenerateMessageRequest
+	// GenerateMessage plays a user's scripted generations: titles and overflow compaction scratch chats.
+	userToTitleGenerations   map[string][]*fakeGeneration
+	titleRequests            []*aiservicepb.GenerateMessageRequest
+	userToCompactGenerations map[string][]*fakeGeneration
+	compactRequests          []*aiservicepb.GenerateMessageRequest
 	// nameToSpend maps an organization or user resource name to its monthly AI spend.
 	nameToSpend       map[string]float64
 	computeStatsCalls int
@@ -100,9 +102,30 @@ func newFakeAiService() *fakeAiService {
 		requestIDToMessage: map[string]*aipb.Message{},
 		chatToGenerations:  map[string][]*fakeGeneration{},
 
-		userToTitleGenerations: map[string][]*fakeGeneration{},
-		nameToSpend:            map[string]float64{},
+		userToTitleGenerations:   map[string][]*fakeGeneration{},
+		userToCompactGenerations: map[string][]*fakeGeneration{},
+		nameToSpend:              map[string]float64{},
 	}
+}
+
+// scriptCompactions queues generations for a user's overflow compaction scratch chats.
+func (c *fakeAiService) scriptCompactions(user string, generations ...*fakeGeneration) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.userToCompactGenerations[user] = append(c.userToCompactGenerations[user], generations...)
+}
+
+// compactRequestsOf returns the GenerateMessage requests sent to a user's compaction scratch chats.
+func (c *fakeAiService) compactRequestsOf(user string) []*aiservicepb.GenerateMessageRequest {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	var compactRequests []*aiservicepb.GenerateMessageRequest
+	for _, compactRequest := range c.compactRequests {
+		if strings.HasPrefix(compactRequest.Parent, user+"/") {
+			compactRequests = append(compactRequests, compactRequest)
+		}
+	}
+	return compactRequests
 }
 
 // scriptTitles queues generations for a user, played in order by GenerateMessage calls in their chats.
@@ -398,6 +421,7 @@ func (c *fakeAiService) StreamGenerateMessage(ctx context.Context, request *aise
 	defer c.mutex.Unlock()
 	c.generateRequests = append(c.generateRequests, proto.CloneOf(request))
 	history, _ := filterMessages(c.chatToMessages[request.Parent], ai.HistoryFilter)
+	history = ai.SinceLatestCompaction(history)
 	c.generateHistories = append(c.generateHistories, history)
 	generations := c.chatToGenerations[request.Parent]
 	var generation *fakeGeneration
@@ -416,8 +440,8 @@ func (c *fakeAiService) StreamGenerateMessage(ctx context.Context, request *aise
 	return &fakeGenerationStream{ctx: ctx, service: c, chat: request.Parent, generation: generation}, nil
 }
 
-// GenerateMessage plays the user's next scripted title generation, persisting its input and its message as the
-// AiService does.
+// GenerateMessage plays scripted generations for title scratch chats, compaction scratch chats, or in-chat
+// generations (e.g. fast-path compaction), persisting input and output messages as the AiService does.
 func (c *fakeAiService) GenerateMessage(ctx context.Context, request *aiservicepb.GenerateMessageRequest, _ ...grpc.CallOption) (*aiservicepb.GenerateMessageResponse, error) {
 	if err := authenticateOwner(ctx, request.Parent); err != nil {
 		return nil, err
@@ -428,14 +452,50 @@ func (c *fakeAiService) GenerateMessage(ctx context.Context, request *aiservicep
 	}
 	user := chatRn.UserRn().String()
 	c.mutex.Lock()
-	c.titleRequests = append(c.titleRequests, proto.CloneOf(request))
-	generations := c.userToTitleGenerations[user]
-	if len(generations) == 0 {
-		c.mutex.Unlock()
-		return nil, status.Errorf(codes.FailedPrecondition, "no title generation scripted for user %s", user).Err()
+	var purpose string
+	for _, chat := range c.requestIDToChat {
+		if chat.Name == request.Parent {
+			purpose = chat.GetLabels()["agent.ai.malonaz.com/purpose"]
+			break
+		}
 	}
-	generation := generations[0]
-	c.userToTitleGenerations[user] = generations[1:]
+	var generation *fakeGeneration
+	switch purpose {
+	case "title":
+		c.titleRequests = append(c.titleRequests, proto.CloneOf(request))
+		generations := c.userToTitleGenerations[user]
+		if len(generations) == 0 {
+			c.mutex.Unlock()
+			return nil, status.Errorf(codes.FailedPrecondition, "no title generation scripted for user %s", user).Err()
+		}
+		generation = generations[0]
+		c.userToTitleGenerations[user] = generations[1:]
+	case "compact":
+		c.compactRequests = append(c.compactRequests, proto.CloneOf(request))
+		generations := c.userToCompactGenerations[user]
+		if len(generations) == 0 {
+			c.mutex.Unlock()
+			return nil, status.Errorf(codes.FailedPrecondition, "no compaction generation scripted for user %s", user).Err()
+		}
+		generation = generations[0]
+		c.userToCompactGenerations[user] = generations[1:]
+	default:
+		c.generateRequests = append(c.generateRequests, proto.CloneOf(request))
+		history, _ := filterMessages(c.chatToMessages[request.Parent], ai.HistoryFilter)
+		history = ai.SinceLatestCompaction(history)
+		c.generateHistories = append(c.generateHistories, history)
+		generations := c.chatToGenerations[request.Parent]
+		switch {
+		case len(generations) > 0:
+			generation = generations[0]
+			c.chatToGenerations[request.Parent] = generations[1:]
+		case c.defaultGeneration != nil:
+			generation = c.defaultGeneration
+		default:
+			c.mutex.Unlock()
+			return nil, status.Errorf(codes.FailedPrecondition, "no generation scripted for chat %s", request.Parent).Err()
+		}
+	}
 	c.mutex.Unlock()
 
 	if generation.started != nil {
@@ -459,7 +519,16 @@ func (c *fakeAiService) GenerateMessage(ctx context.Context, request *aiservicep
 			return nil, err
 		}
 	}
-	createMessageRequest := &aiservicepb.CreateMessageRequest{Parent: request.Parent, Message: generation.message}
+	outputMessage := proto.CloneOf(generation.message)
+	if len(request.GetLabels()) > 0 {
+		if outputMessage.Labels == nil {
+			outputMessage.Labels = map[string]string{}
+		}
+		for k, v := range request.GetLabels() {
+			outputMessage.Labels[k] = v
+		}
+	}
+	createMessageRequest := &aiservicepb.CreateMessageRequest{Parent: request.Parent, Message: outputMessage}
 	message, err := c.createMessage(createMessageRequest)
 	if err != nil {
 		return nil, err

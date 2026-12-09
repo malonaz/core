@@ -262,6 +262,27 @@ message CancelAgentRequest {
   ];
 }
 
+// Request message for AgentService.CompactAgent.
+message CompactAgentRequest {
+  // The agent whose conversation to compact.
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
+  ];
+
+  // Optional instructions specifying what to focus on or preserve in the
+  // compaction summary.
+  string instructions = 2 [(buf.validate.field).string.max_len = 4096];
+
+  // A unique identifier for this request. Must be a UUID.
+  string request_id = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
 // Request message for AgentService.StreamAgent.
 message StreamAgentRequest {
   // The agent to stream.

@@ -9,3 +9,7 @@ option (malonaz.codegen.aip.v1.label) = {
   key: "ai.malonaz.com/superseded"
   description: "Set on messages abandoned by a fork: a generation whose previous_message predates them. Superseded messages are excluded from the conversation history."
 };
+option (malonaz.codegen.aip.v1.label) = {
+  key: "ai.malonaz.com/compaction-summary"
+  description: "Set on a conversation's compaction boundary message. When assembling history for generation, only SYSTEM messages and messages from the latest compaction summary onward are sent to the provider; earlier messages remain in storage for transcript viewing, spend accounting, and audit."
+};

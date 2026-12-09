@@ -174,6 +174,7 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 		inputMessages = append(inputMessages, inputMessage)
 	}
 	history = append(history, inputMessages...)
+	history = ai.SinceLatestCompaction(history)
 	history = withoutForeignThoughts(history, providerClient.ProviderId())
 	// A model may legitimately end its turn with no content; providers reject
 	// such turns on replay, so they are persisted but never sent back.

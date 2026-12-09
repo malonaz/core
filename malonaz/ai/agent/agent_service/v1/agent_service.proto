@@ -276,6 +276,20 @@ service AgentService {
     option (google.api.method_signature) = "name";
   }
 
+  // Compact an agent's conversation history into a summary boundary message,
+  // freeing context while preserving earlier messages in storage. Runs
+  // asynchronously on the agent's lease loop; fails with FAILED_PRECONDITION if
+  // the agent is not idle.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc CompactAgent(CompactAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/agents/*}:compact"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
   // Record that the agent's owner viewed it, stamping `last_view_time` without
   // advancing `update_time`.
   //

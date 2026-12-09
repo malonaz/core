@@ -295,4 +295,6 @@ type turnEnd struct {
 	reportRequestID string
 	// The calls a turn paused on, awaiting a user: the turn did not end.
 	awaitedToolCalls []*agentpb.AwaitedToolCall
+	// Whether this turn ran a compaction rather than a normal conversation turn.
+	isCompaction bool
 }

@@ -11,3 +11,5 @@ migrations:
     hash: 42be77d16daec44b6fc479223fd5d49e
   - path: agent/002_add_last_view_time.sql
     hash: 974d953576acf3d870b1ab652ad827eb
+  - path: agent/003_add_pending_compaction.sql
+    hash: f65234065317be32c9802f59635da60f

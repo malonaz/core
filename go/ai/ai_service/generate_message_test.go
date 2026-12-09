@@ -382,3 +382,33 @@ func TestPairToolCalls(t *testing.T) {
 		})
 	}
 }
+
+func TestSinceLatestCompaction(t *testing.T) {
+	t.Parallel()
+
+	sys := ai.NewSystemMessage(ai.NewTextBlock("system"))
+	u1 := ai.NewUserMessage(ai.NewTextBlock("u1"))
+	a1 := ai.NewAssistantMessage(ai.NewTextBlock("a1"))
+	c1 := ai.NewUserMessage(ai.NewTextBlock("summary-1"))
+	c1.Labels = map[string]string{aipb.Labels.CompactionSummary.GetKey(): "true"}
+	u2 := ai.NewUserMessage(ai.NewTextBlock("u2"))
+	a2 := ai.NewAssistantMessage(ai.NewTextBlock("a2"))
+	c2 := ai.NewUserMessage(ai.NewTextBlock("summary-2"))
+	c2.Labels = map[string]string{aipb.Labels.CompactionSummary.GetKey(): "true"}
+	u3 := ai.NewUserMessage(ai.NewTextBlock("u3"))
+
+	t.Run("no compaction returns history unchanged", func(t *testing.T) {
+		history := []*aipb.Message{sys, u1, a1}
+		require.Equal(t, history, ai.SinceLatestCompaction(history))
+	})
+
+	t.Run("single compaction keeps system and boundary onward", func(t *testing.T) {
+		history := []*aipb.Message{sys, u1, a1, c1, u2, a2}
+		require.Equal(t, []*aipb.Message{sys, c1, u2, a2}, ai.SinceLatestCompaction(history))
+	})
+
+	t.Run("multiple compactions keep system and latest boundary onward", func(t *testing.T) {
+		history := []*aipb.Message{sys, u1, a1, c1, u2, a2, c2, u3}
+		require.Equal(t, []*aipb.Message{sys, c2, u3}, ai.SinceLatestCompaction(history))
+	})
+}

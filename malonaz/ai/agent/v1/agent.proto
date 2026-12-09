@@ -191,6 +191,27 @@ message Agent {
     (malonaz.codegen.model.v1.field_opts).nullable = true,
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
+
+  // A compaction request queued on the agent, executed on its next turn and
+  // cleared when it finishes. Unset when no compaction is pending.
+  PendingCompaction pending_compaction = 18 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
+}
+
+// PendingCompaction records a requested conversation compaction to run on the
+// agent's turn under its lease.
+message PendingCompaction {
+  // The request id of the compaction, used to derive deterministic ids for the
+  // persisted compaction summary and any overflow scratch chat so crash replay
+  // is idempotent.
+  string request_id = 1;
+
+  // Optional user instructions specifying what to focus on or preserve during
+  // compaction.
+  string instructions = 2;
 }
 
 // A Turn is one run of an agent: it delivers the agent's queued messages and

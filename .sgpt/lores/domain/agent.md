@@ -193,6 +193,19 @@ snapshots do not carry the chat.
   `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent`, and each turn's `generate` return
   `RESOURCE_EXHAUSTED` once over limit.
 
+## Compaction
+
+`CompactAgent` compacts an idle agent's history into a `ROLE_USER` boundary message labelled
+`ai.malonaz.com/compaction-summary="true"` (rejecting running, awaiting or deleted agents, enforcing spend limits,
+and deduplicating replays by `request_id`). It records `pending_compaction` on the agent row and transitions to
+`STATE_RUNNING` so compaction runs under the lease loop with fencing, skipping parent sub-agent reports and
+immediately continuing into a normal turn if messages arrived while compacting. On the fast path it calls
+`AiService.GenerateMessage` directly on `agent.chat` with the agent's tools, `TOOL_CHOICE_MODE_NONE` and
+`REASONING_EFFORT_LOW` to reuse the prompt cache, marking the prompt and raw reply `ai.malonaz.com/superseded="true"`.
+On context overflow it shrinks history since the latest boundary in memory and summarizes in a scratch chat labelled
+`agent.ai.malonaz.com/purpose=compact`. `AiService.StreamGenerateMessage` (`ai.SinceLatestCompaction`) keeps only
+`ROLE_SYSTEM` messages and messages from the latest compaction summary onward; earlier messages stay in storage.
+
 ## Deletion and cancellation
 
 `CancelAgent` ends the running turn wherever it runs. `DeleteAgent` soft-deletes, cancels the turn and the agent's
@@ -200,5 +213,5 @@ schedules (force takes its live descendants in one transaction, restored togethe
 
 ## Known gaps (2026-11 audit)
 
-Nothing compacts a chat that outgrows the model's context; the workspace server (`cmd/workspace-server`) is
-unauthenticated. Fencing, stranded queued messages, replayed MessageAgent and the caps were fixed 2026-11-24.
+The workspace server (`cmd/workspace-server`) is unauthenticated. Fencing, stranded queued messages, replayed
+MessageAgent and the caps were fixed 2026-11-24.

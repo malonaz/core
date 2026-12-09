@@ -22,25 +22,26 @@ var ErrAgentHasChildren = errors.New("agent has child resources")
 var ErrAgentETagChanged = errors.New("agent etag changed")
 
 type Agent struct {
-	OrganizationID string     `db:"organization_id" schema:"public" table:"agent"`
-	UserID         string     `db:"user_id" schema:"public" table:"agent"`
-	AgentID        string     `db:"agent_id" schema:"public" table:"agent"`
-	CreateTime     time.Time  `db:"create_time" schema:"public" table:"agent"`
-	UpdateTime     time.Time  `db:"update_time" schema:"public" table:"agent"`
-	DeleteTime     *time.Time `db:"delete_time" schema:"public" table:"agent"`
-	Etag           string     `db:"etag" schema:"public" table:"agent"`
-	Labels         []byte     `db:"labels" schema:"public" table:"agent"`
-	Annotations    []byte     `db:"annotations" schema:"public" table:"agent"`
-	Title          string     `db:"title" schema:"public" table:"agent"`
-	Definition     string     `db:"definition" schema:"public" table:"agent"`
-	Spec           []byte     `db:"spec" schema:"public" table:"agent"`
-	ParentAgent    string     `db:"parent_agent" schema:"public" table:"agent"`
-	RootAgent      string     `db:"root_agent" schema:"public" table:"agent"`
-	Chat           string     `db:"chat" schema:"public" table:"agent"`
-	State          int16      `db:"state" schema:"public" table:"agent"`
-	LatestTurn     []byte     `db:"latest_turn" schema:"public" table:"agent"`
-	QueuedMessages []byte     `db:"queued_messages" schema:"public" table:"agent"`
-	LastViewTime   *time.Time `db:"last_view_time" schema:"public" table:"agent"`
+	OrganizationID    string     `db:"organization_id" schema:"public" table:"agent"`
+	UserID            string     `db:"user_id" schema:"public" table:"agent"`
+	AgentID           string     `db:"agent_id" schema:"public" table:"agent"`
+	CreateTime        time.Time  `db:"create_time" schema:"public" table:"agent"`
+	UpdateTime        time.Time  `db:"update_time" schema:"public" table:"agent"`
+	DeleteTime        *time.Time `db:"delete_time" schema:"public" table:"agent"`
+	Etag              string     `db:"etag" schema:"public" table:"agent"`
+	Labels            []byte     `db:"labels" schema:"public" table:"agent"`
+	Annotations       []byte     `db:"annotations" schema:"public" table:"agent"`
+	Title             string     `db:"title" schema:"public" table:"agent"`
+	Definition        string     `db:"definition" schema:"public" table:"agent"`
+	Spec              []byte     `db:"spec" schema:"public" table:"agent"`
+	ParentAgent       string     `db:"parent_agent" schema:"public" table:"agent"`
+	RootAgent         string     `db:"root_agent" schema:"public" table:"agent"`
+	Chat              string     `db:"chat" schema:"public" table:"agent"`
+	State             int16      `db:"state" schema:"public" table:"agent"`
+	LatestTurn        []byte     `db:"latest_turn" schema:"public" table:"agent"`
+	QueuedMessages    []byte     `db:"queued_messages" schema:"public" table:"agent"`
+	LastViewTime      *time.Time `db:"last_view_time" schema:"public" table:"agent"`
+	PendingCompaction []byte     `db:"pending_compaction" schema:"public" table:"agent"`
 }
 
 func AgentFromPb(m *v1.Agent) (*Agent, error) {
@@ -111,26 +112,35 @@ func AgentFromPb(m *v1.Agent) (*Agent, error) {
 		t := m.LastViewTime.AsTime()
 		LastViewTime = &t
 	}
+	var PendingCompactionBytes []byte
+	if m.PendingCompaction != nil {
+		var err error
+		PendingCompactionBytes, err = pbutil.JSONMarshal(m.PendingCompaction)
+		if err != nil {
+			return nil, fmt.Errorf("marshaling PendingCompaction: %w", err)
+		}
+	}
 	return &Agent{
-		OrganizationID: OrganizationID,
-		UserID:         UserID,
-		AgentID:        AgentID,
-		CreateTime:     m.CreateTime.AsTime(),
-		UpdateTime:     m.UpdateTime.AsTime(),
-		DeleteTime:     DeleteTime,
-		Etag:           m.Etag,
-		Labels:         LabelsBytes,
-		Annotations:    AnnotationsBytes,
-		Title:          m.Title,
-		Definition:     m.Definition,
-		Spec:           SpecBytes,
-		ParentAgent:    m.ParentAgent,
-		RootAgent:      m.RootAgent,
-		Chat:           m.Chat,
-		State:          int16(m.State),
-		LatestTurn:     LatestTurnBytes,
-		QueuedMessages: QueuedMessagesBytes,
-		LastViewTime:   LastViewTime,
+		OrganizationID:    OrganizationID,
+		UserID:            UserID,
+		AgentID:           AgentID,
+		CreateTime:        m.CreateTime.AsTime(),
+		UpdateTime:        m.UpdateTime.AsTime(),
+		DeleteTime:        DeleteTime,
+		Etag:              m.Etag,
+		Labels:            LabelsBytes,
+		Annotations:       AnnotationsBytes,
+		Title:             m.Title,
+		Definition:        m.Definition,
+		Spec:              SpecBytes,
+		ParentAgent:       m.ParentAgent,
+		RootAgent:         m.RootAgent,
+		Chat:              m.Chat,
+		State:             int16(m.State),
+		LatestTurn:        LatestTurnBytes,
+		QueuedMessages:    QueuedMessagesBytes,
+		LastViewTime:      LastViewTime,
+		PendingCompaction: PendingCompactionBytes,
 	}, nil
 }
 
@@ -191,28 +201,36 @@ func (m *Agent) ToPb() (*v1.Agent, error) {
 			return nil, fmt.Errorf("validating last_view_time: %w", err)
 		}
 	}
+	var PendingCompaction *v1.PendingCompaction
+	if m.PendingCompaction != nil {
+		PendingCompaction = &v1.PendingCompaction{}
+		if err := pbutil.JSONUnmarshal(m.PendingCompaction, PendingCompaction); err != nil {
+			return nil, fmt.Errorf("unmarshaling PendingCompaction: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/users/{user}/agents/{agent}", m.OrganizationID, m.UserID, m.AgentID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
 	}
 	return &v1.Agent{
-		Name:           name,
-		CreateTime:     CreateTime,
-		UpdateTime:     UpdateTime,
-		DeleteTime:     DeleteTime,
-		Etag:           m.Etag,
-		Labels:         Labels,
-		Annotations:    Annotations,
-		Title:          m.Title,
-		Definition:     m.Definition,
-		Spec:           Spec,
-		ParentAgent:    m.ParentAgent,
-		RootAgent:      m.RootAgent,
-		Chat:           m.Chat,
-		State:          v1.Agent_State(m.State),
-		LatestTurn:     LatestTurn,
-		QueuedMessages: QueuedMessages,
-		LastViewTime:   LastViewTime,
+		Name:              name,
+		CreateTime:        CreateTime,
+		UpdateTime:        UpdateTime,
+		DeleteTime:        DeleteTime,
+		Etag:              m.Etag,
+		Labels:            Labels,
+		Annotations:       Annotations,
+		Title:             m.Title,
+		Definition:        m.Definition,
+		Spec:              Spec,
+		ParentAgent:       m.ParentAgent,
+		RootAgent:         m.RootAgent,
+		Chat:              m.Chat,
+		State:             v1.Agent_State(m.State),
+		LatestTurn:        LatestTurn,
+		QueuedMessages:    QueuedMessages,
+		LastViewTime:      LastViewTime,
+		PendingCompaction: PendingCompaction,
 	}, nil
 }
 
