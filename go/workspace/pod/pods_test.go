@@ -265,4 +265,16 @@ func TestPodStatusHelpers(t *testing.T) {
 	require.ErrorContains(t, err, "OOMKilled")
 	_, err = isReady(crashLoop)
 	require.ErrorContains(t, err, "CrashLoopBackOff")
+
+	require.False(t, IsReady(nil))
+	require.False(t, IsReady(failedOOM))
+	require.False(t, IsReady(crashLoop))
+	require.False(t, IsReady(&corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.0.0.1"}}))
+	require.True(t, IsReady(&corev1.Pod{
+		Status: corev1.PodStatus{
+			Phase:      corev1.PodRunning,
+			PodIP:      "10.0.0.1",
+			Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
+		},
+	}))
 }

@@ -43,6 +43,7 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__cespare__xxhash__v2",
         "github.com__coder__websocket",
         "github.com__container-storage-interface__spec",
+        "github.com__creack__pty",
         "github.com__davecgh__go-spew",
         "github.com__desertbit__timer",
         "github.com__dimuska139__go-email-normalizer__v5",
@@ -388,6 +389,7 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__coder__websocket__internal__errd",
         "github.com__coder__websocket__internal__util",
         "github.com__container-storage-interface__spec__lib__go__csi",
+        "github.com__creack__pty",
         "github.com__davecgh__go-spew__spew",
         "github.com__desertbit__timer",
         "github.com__dimuska139__go-email-normalizer__v5",
@@ -1645,6 +1647,8 @@ else:
     go_module(name = "github.com__coder__websocket__internal__util", download = ":_github.com__coder__websocket#download", install = ["internal/util"], module = "github.com/coder/websocket", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "github.com__container-storage-interface__spec", _tag = "download", module = "github.com/container-storage-interface/spec", version = "v1.12.0", visibility = ["PUBLIC"])
     go_module(name = "github.com__container-storage-interface__spec__lib__go__csi", download = ":_github.com__container-storage-interface__spec#download", install = ["lib/go/csi"], module = "github.com/container-storage-interface/spec", visibility = ["PUBLIC"], deps = [":google.golang.org__grpc", ":google.golang.org__grpc__codes", ":google.golang.org__grpc__status", ":google.golang.org__protobuf__reflect__protoreflect", ":google.golang.org__protobuf__runtime__protoimpl", ":google.golang.org__protobuf__types__descriptorpb", ":google.golang.org__protobuf__types__known__timestamppb", ":google.golang.org__protobuf__types__known__wrapperspb"])
+    go_mod_download(name = "github.com__creack__pty", _tag = "download", module = "github.com/creack/pty", version = "v1.1.24", visibility = ["PUBLIC"])
+    go_module(name = "github.com__creack__pty", download = ":_github.com__creack__pty#download", install = ["."], module = "github.com/creack/pty", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "github.com__davecgh__go-spew", _tag = "download", module = "github.com/davecgh/go-spew", version = "v1.1.2-0.20180830191138-d8f796af33cc", visibility = ["PUBLIC"])
     go_module(name = "github.com__davecgh__go-spew__spew", download = ":_github.com__davecgh__go-spew#download", install = ["spew"], module = "github.com/davecgh/go-spew", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "github.com__desertbit__timer", _tag = "download", module = "github.com/desertbit/timer", version = "v0.0.0-20180107155436-c41aec40b27f", visibility = ["PUBLIC"])

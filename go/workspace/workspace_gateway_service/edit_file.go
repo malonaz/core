@@ -2,7 +2,6 @@ package workspace_gateway_service
 
 import (
 	"context"
-	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -17,25 +16,18 @@ func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservice
 	if request.GetName() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to edit in").Err()
 	}
-	workspacePod, err := s.runningPod(ctx, request.GetName())
+	session, err := s.openPodSession(ctx, request.GetName(), podSessionOpts{start: true, touch: true})
 	if err != nil {
 		return nil, err
 	}
-	if workspacePod, err = s.pods.Touch(ctx, workspacePod, time.Now()); err != nil {
-		return nil, status.Errorf(codes.Internal, "%v", err).Err()
-	}
-	client, closeClient, err := s.dialExec(ctx, workspacePod)
-	if err != nil {
-		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
-	}
-	defer closeClient()
+	defer session.close()
 	editFileRequest := &workspaceservicepb.EditFileRequest{
 		Path:   request.GetPath(),
 		OldStr: request.GetOldStr(),
 		NewStr: request.GetNewStr(),
 	}
 	// The pod's error passes through as is: its message tells the model how to fix the edit.
-	editFileResponse, err := client.EditFile(ctx, editFileRequest)
+	editFileResponse, err := session.client.EditFile(ctx, editFileRequest)
 	if err != nil {
 		return nil, err
 	}

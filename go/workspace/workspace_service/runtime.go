@@ -31,6 +31,13 @@ type runtime struct {
 	// commandRetention once they exited.
 	commandsMutex sync.Mutex
 	nameToCommand map[string]*runningCommand
+	// terminalsMutex guards nameToTerminal, pendingTerminalNameSet, and shuttingDown.
+	terminalsMutex         sync.Mutex
+	nameToTerminal         map[string]*managedTerminal
+	pendingTerminalNameSet map[string]struct{}
+	shuttingDown           bool
+	scrollbackBytes        int
+	subscriberBufferSize   int
 	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
 	editMutex sync.Mutex
 }
@@ -47,11 +54,18 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
-	return &runtime{directory: directory, nameToCommand: map[string]*runningCommand{}}, nil
+	return &runtime{
+		directory:              directory,
+		nameToCommand:          map[string]*runningCommand{},
+		nameToTerminal:         map[string]*managedTerminal{},
+		pendingTerminalNameSet: map[string]struct{}{},
+		scrollbackBytes:        defaultScrollbackBytes,
+		subscriberBufferSize:   defaultSubscriberChannelSize,
+	}, nil
 }
 
 func (s *Service) start(context.Context) (func(), error) {
-	return func() {}, nil
+	return s.shutdownTerminals, nil
 }
 
 // resolvePath resolves a path against the workspace, unless absolute. It

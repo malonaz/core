@@ -22,7 +22,7 @@ import (
 
 // ActivityInterval is how often a pod's last-active annotation is stamped at most, and how often
 // KeepActive stamps it while a call stays open.
-const ActivityInterval = time.Minute
+var ActivityInterval = time.Minute
 
 // Pods reads and writes the workspace pods of one namespace, and nothing else.
 type Pods struct {
@@ -205,6 +205,15 @@ func IsCrashLooping(pod *corev1.Pod) bool {
 		}
 	}
 	return false
+}
+
+// IsReady reports whether a pod is running with an IP and Ready condition.
+func IsReady(pod *corev1.Pod) bool {
+	if pod == nil {
+		return false
+	}
+	ready, err := isReady(pod)
+	return err == nil && ready
 }
 
 // isReady reports whether a pod serves; a pod that ended or is crash-looping will not.

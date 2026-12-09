@@ -1,0 +1,164 @@
+syntax = "proto3";
+
+package malonaz.workspace.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/v1";
+
+// A Terminal is an interactive PTY process held by a workspace pod's sidecar
+// for the lifetime of the pod. Detaching leaves the process running; attaching
+// replays its scrollback buffer (~1 MiB) and streams live output. Multiple
+// clients may attach concurrently, with the last resize winning. Terminals are
+// never persisted outside the pod and end when the pod stops.
+message Terminal {
+  option (google.api.resource) = {
+    type: "workspace.malonaz.com/Terminal"
+    pattern: "organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}"
+    singular: "terminal"
+    plural: "terminals"
+  };
+
+  // State is whether the terminal process is still running.
+  enum State {
+    // Used to detect an unset field.
+    STATE_UNSPECIFIED = 0;
+    // The terminal process is running.
+    STATE_RUNNING = 1;
+    // The terminal process exited or was terminated.
+    STATE_EXITED = 2;
+  }
+
+  // The resource name of the terminal.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // When the terminal was created.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the terminal exited. Unset while running.
+  google.protobuf.Timestamp exit_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The command and arguments to run in the PTY. Empty runs the pod's default
+  // interactive shell.
+  repeated string command = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).repeated = {
+      max_items: 64
+      items: {
+        string: {max_len: 4096}
+      }
+    },
+    (buf.validate.field).cel = {
+      id: "terminal.command_program_non_empty"
+      message: "command[0] must not be empty"
+      expression: "size(this) == 0 || this[0] != ''"
+    }
+  ];
+
+  // The directory to start in, absolute or relative to the workspace. Defaults
+  // to the workspace directory.
+  string working_directory = 5 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 1024
+  ];
+
+  // Extra environment variables added on top of the workspace environment and
+  // secrets. Never returned.
+  map<string, string> env = 6 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {
+          max_len: 128
+          pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      }
+      values: {
+        string: {max_len: 65536}
+      }
+    }
+  ];
+
+  // The TERM value exposed to the process (e.g. `xterm-ghostty` or
+  // `xterm-256color`). Defaults to `xterm-256color`.
+  string term = 7 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.max_len = 128
+  ];
+
+  // The initial size on create and the current effective PTY size on read.
+  // Defaults to 80x24 when omitted on create.
+  TerminalSize size = 8;
+
+  // Whether the terminal process is running or exited.
+  State state = 9 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (buf.validate.field).enum.defined_only = true
+  ];
+
+  // The terminal's exit status once `state` is `STATE_EXITED`.
+  TerminalExit exit_status = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of clients currently attached to this terminal.
+  int32 attached_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// TerminalSize is the dimensions of a terminal window in character cells and
+// optionally in pixels (for Kitty graphics and sixel).
+message TerminalSize {
+  // Number of character columns.
+  uint32 cols = 1 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 10000
+  }];
+
+  // Number of character rows.
+  uint32 rows = 2 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 10000
+  }];
+
+  // Viewport width in pixels, or 0 when unknown.
+  uint32 width_px = 3 [(buf.validate.field).uint32.lte = 65535];
+
+  // Viewport height in pixels, or 0 when unknown.
+  uint32 height_px = 4 [(buf.validate.field).uint32.lte = 65535];
+}
+
+// TerminalExit describes why a terminal process stopped running.
+message TerminalExit {
+  // Reason is the high-level cause of a terminal ending.
+  enum Reason {
+    // Used to detect an unset field.
+    REASON_UNSPECIFIED = 0;
+    // The terminal process exited normally (see `code`).
+    REASON_EXITED = 1;
+    // The terminal process was terminated by a signal (see `signal`).
+    REASON_SIGNALED = 2;
+    // The terminal was deleted through DeleteTerminal.
+    REASON_DELETED = 3;
+    // The workspace pod stopped or shut down.
+    REASON_WORKSPACE_STOPPED = 4;
+  }
+
+  // Why the terminal ended.
+  Reason reason = 1 [(buf.validate.field).enum.defined_only = true];
+
+  // Process exit code when exited normally; -1 when terminated by a signal or
+  // stopped out of band.
+  int32 code = 2;
+
+  // Signal number (e.g. 1 for SIGHUP, 9 for SIGKILL, 15 for SIGTERM) when
+  // terminated by a signal, or 0 otherwise.
+  int32 signal = 3;
+
+  // Signal name (e.g. `SIGHUP`, `SIGKILL`, `SIGTERM`) when terminated by a
+  // signal, or empty otherwise.
+  string signal_name = 4;
+}

@@ -1,2 +1,3 @@
 name: workspace-service
 target: //go/workspace/workspace_service
+stop_before_servers: true

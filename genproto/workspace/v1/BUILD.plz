@@ -8,6 +8,8 @@ go_library(
         "operation.pb.go",
         "snapshot.pb.go",
         "snapshot_aip.pb.go",
+        "terminal.pb.go",
+        "terminal_aip.pb.go",
         "workspace.pb.go",
         "workspace_aip.pb.go",
     ],

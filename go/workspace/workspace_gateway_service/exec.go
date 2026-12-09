@@ -2,17 +2,12 @@ package workspace_gateway_service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path"
 	"time"
 
-	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/durationpb"
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
@@ -65,40 +60,27 @@ func (s *Service) RunExec(ctx context.Context, request *workspacegatewayservicep
 	if err != nil {
 		return nil, err
 	}
-	workspacePod, err := s.runningPod(ctx, request.GetName())
-	if err != nil {
-		return nil, err
-	}
-	if workspacePod, err = s.pods.Touch(ctx, workspacePod, time.Now()); err != nil {
-		return nil, status.Errorf(codes.Internal, "%v", err).Err()
-	}
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	// While the command runs, the reconciler must not take its pod as idle.
-	go func() {
-		if err := s.pods.KeepActive(runCtx, workspacePod); err != nil && !errors.Is(err, context.Canceled) {
-			s.log.WarnContext(ctx, "keeping workspace active", "workspace", request.GetName(), "error", err)
-		}
-	}()
-
-	client, closeClient, err := s.dialExec(ctx, workspacePod)
+	session, err := s.openPodSession(runCtx, request.GetName(), podSessionOpts{start: true, touch: true, keepActive: true})
 	if err != nil {
-		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
+		return nil, err
 	}
-	defer closeClient()
-	go s.watchCancellation(runCtx, cancel, client, jobName, request.GetName(), attempt)
+	defer session.close()
+	go s.watchCancellation(runCtx, cancel, session.client, jobName, request.GetName(), attempt)
 
-	command, attached, err := runCommand(runCtx, client, jobName, request)
+	command, attached, err := runCommand(runCtx, session.client, jobName, request)
 	if err != nil {
 		// The dispatcher cancels the call once the job left RUNNING, which can beat watchCancellation to it.
 		if ctx.Err() != nil {
 			cancelCtx, cancelTimeout := context.WithTimeout(context.WithoutCancel(ctx), cancelCommandTimeout)
 			defer cancelTimeout()
-			s.cancelStoppedCommand(cancelCtx, client, jobName, request.GetName(), attempt)
+			s.cancelStoppedCommand(cancelCtx, session.client, jobName, request.GetName(), attempt)
 			return nil, status.FromError(err, "running command").Err()
 		}
 		if status.HasCode(err, codes.Unavailable) {
-			if oomPod := s.checkOOMKilled(ctx, workspacePod); oomPod != nil {
+			if oomPod := s.checkOOMKilled(ctx, session.pod); oomPod != nil {
 				s.triggerRestartAfterOOM(ctx, request.GetName())
 				return &workspacegatewayservicepb.ExecResponse{
 					ExitCode: 137,
@@ -222,30 +204,6 @@ func (s *Service) cancelStoppedCommand(ctx context.Context, client workspaceserv
 	return true
 }
 
-// runningPod returns the workspace's ready pod, starting the workspace first when it is not running or
-// its pod is gone, within the call's deadline.
-func (s *Service) runningPod(ctx context.Context, name string) (*corev1.Pod, error) {
-	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: name}
-	workspace, err := s.workspaceManagerServiceClient.GetWorkspace(ctx, getWorkspaceRequest)
-	if err != nil {
-		return nil, status.FromError(err, "getting workspace %s", name).Err()
-	}
-	podName := pod.Name(workspace.GetName())
-	if workspace.GetState() == pb.Workspace_STATE_RUNNING {
-		existing, err := s.pods.Get(ctx, podName)
-		switch {
-		case err == nil && existing.DeletionTimestamp == nil && !pod.IsEnded(existing):
-			return s.waitRunning(ctx, podName)
-		case err != nil && !apierrors.IsNotFound(err):
-			return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
-		}
-	}
-	if err := s.startWorkspace(ctx, workspace); err != nil {
-		return nil, err
-	}
-	return s.waitRunning(ctx, podName)
-}
-
 // checkOOMKilled polls the pod briefly after an Unavailable command error so kubelet has time to
 // surface OOMKilled on the container status. Returns the OOM-killed pod, or nil otherwise.
 func (s *Service) checkOOMKilled(ctx context.Context, workspacePod *corev1.Pod) *corev1.Pod {
@@ -298,40 +256,4 @@ func formatOOMMessage(oomPod *corev1.Pod) string {
 		return fmt.Sprintf("workspace pod was OOM-killed (memory limit %s); the next command will run on a fresh pod with higher memory if below the cluster cap. Reduce concurrency or memory usage if this recurs.", limit)
 	}
 	return "workspace pod was OOM-killed; the next command will run on a fresh pod with higher memory if below the cluster cap. Reduce concurrency or memory usage if this recurs."
-}
-
-// startWorkspace starts a workspace and waits for the operation, with no secrets: the proxy sets them.
-func (s *Service) startWorkspace(ctx context.Context, workspace *pb.Workspace) error {
-	startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{
-		Name:      workspace.GetName(),
-		RequestId: uuid.NewV5(workspaceNamespace, workspace.GetName()+"/"+workspace.GetEtag()).String(),
-	}
-	operation, err := s.workspaceManagerServiceClient.StartWorkspace(ctx, startWorkspaceRequest)
-	if err != nil {
-		return status.FromError(err, "starting workspace %s", workspace.GetName()).Err()
-	}
-	for !operation.GetDone() {
-		waitOperationRequest := &longrunningpb.WaitOperationRequest{Name: operation.GetName(), Timeout: durationpb.New(time.Minute)}
-		if operation, err = s.workspaceManagerServiceOperationsClient.WaitOperation(ctx, waitOperationRequest); err != nil {
-			return status.FromError(err, "waiting for workspace %s to start", workspace.GetName()).Err()
-		}
-	}
-	if operation.GetError() != nil {
-		return status.FromError(grpcstatus.FromProto(operation.GetError()).Err(), "starting workspace %s", workspace.GetName()).Err()
-	}
-	return nil
-}
-
-// waitRunning waits for a pod to serve within waitRunningTimeout (bounded by the call's deadline).
-func (s *Service) waitRunning(ctx context.Context, podName string) (*corev1.Pod, error) {
-	waitCtx, cancel := context.WithTimeout(ctx, waitRunningTimeout)
-	defer cancel()
-	workspacePod, err := s.pods.WaitRunning(waitCtx, podName)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, status.FromError(ctx.Err(), "waiting for workspace pod").Err()
-		}
-		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
-	}
-	return workspacePod, nil
 }
