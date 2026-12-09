@@ -1,0 +1,127 @@
+---
+title: Sats — the standard
+description: 'System acceptance tests (sats) in core and its importers: the anatomy of a sat (TestMain is one sat.Main call), the BUILD data keys the harness reads, databases by namespace, NATS streams, mock servers vs fakes, per-test mock scopes and parallel rules, in-process mocks for unit tests, naming, traps.'
+labels:
+    lang: go
+    repo: core
+    topic: testing
+---
+
+# Sats
+
+A sat runs the real binaries (the SUTs) against a real postgres and NATS, with everything they call
+but the sat does not compose replaced by mock servers, and drives them over gRPC. `go/sat` owns the
+environment; a sat's own files hold only what is specific to it.
+
+## Anatomy
+
+```go
+package sats_test // core: package sat, beside the service under go/test/{domain}/{x}_service/sat
+
+const serverPort = 25322
+
+var (
+	userServiceClient userservicepb.UserServiceClient
+	satEnvironment    *sat.SAT                // only if tests read NatsStore or postgres
+	collaborators     = grpcmock.New()       // every gRPC service called but not composed
+)
+
+func TestMain(m *testing.M) {
+	config := &sat.Config{
+		SUTS:         []sat.SUT{{Name: "server", Path: "user/sats/server", Port: serverPort}},
+		Databases:    []sat.Database{{Namespace: "user"}},           // dir defaults to user/migrations
+		NatsStreams:  []*nats.Stream{paymentpb.GetPaymentStream().Get()}, // consumed, owned elsewhere
+		NatsSubjects: []string{userpb.GetOrganizationStream().Get().Subject(">").Name()},
+		GRPCMocks:    []sat.GRPCMock{{Server: collaborators, Clients: []string{"PLATFORM_SERVICE_GRPC"}}},
+		EnvironmentVariables: map[string]string{"ONIKISU_INTERNAL_GRPC_PORT": strconv.Itoa(serverPort)},
+	}
+	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
+		satEnvironment = s
+		userServiceClient = userservicepb.NewUserServiceClient(s.MustConnect(serverPort))
+		return nil
+	})
+}
+```
+
+- `sat.Main` is all of TestMain: data layout, `Start`, `setup`, `m.Run`, teardown in reverse, exit. A
+  failed setup, failed tests or a panic print the last 4 MiB of `sat.log`, then the error. Never write
+  TestMain/run/cleanup-stack plumbing.
+- `Start` order: mocks → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
+  SUTs (ready once they listen on `Port`). Each step registers its teardown; `s.AddCleanup` adds yours
+  (after Start: torn down before the SUTs stop).
+- Anything the config depends on (a fake's URL, a directory, an in-process server the SUTs discover at
+  boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`, `go/test/diff`).
+- `s.MustConnect(port)`: core's client (validation, retry) on localhost without TLS, closed on cleanup.
+  Dialing is lazy, so it only fails on a malformed address. Need a raw client? Dial it and `AddCleanup`.
+- `EnvironmentVariables` are the sat's own settings, applied last: they override anything derived.
+
+## Defaults (never spelled out)
+Postgres on localhost:5432 as postgres/postgres; NATS on 4222; mocks on ephemeral ports. Sats run in
+please's sandbox, each in its own network namespace, so ports never clash between sats: no port
+allocation, no per-sat postgres ports. `Nats` is implied by `NatsStreams`/`NatsSubjects`.
+
+Derived variables: `POSTGRES_*` (superuser), `{NS}_POSTGRES_*` per database (database, user and password
+= the namespace in snake case, `SSLMODE=disable`), `NATS_HOST/PORT`, and for each mock client namespace
+`{X}_HOST`, `{X}_PORT`, `{X}_DISABLE_TLS=true`, each HTTP mock variable = its base URL.
+
+## BUILD: the data keys
+Please exports `DATA_{KEY}` for each key of a go_test's `data` dict; the harness reads:
+
+| key | what | harness |
+|---|---|---|
+| `postgres` | `//third_party/misc/postgres` (`///core//…` in importers) | made absolute for core's test server |
+| `migrator` | `//cmd/postgres-migrator` | runs every `Database`'s jobs |
+| `app` | optional: ONE directory a genrule assembled | the SUTs run from it (chdir in, back at the end) |
+
+Everything else (the binaries, migrations, configs) goes under any other key (core uses `sut`) and
+lands at its repo path in the test root, where the SUTs run: `SUT.Path` and `Database.Directory` are
+repo-relative. Use `app` only when the SUT needs a deployment layout (the full onikisu server); never
+put several entries under `app` (`DATA_APP` would be a list). Keep `test_outputs = ["sat.log"]`.
+
+A sat's binary is a `go_binary` beside it from `onyx_manifest(binary = "server")` (which generates
+`:server_main.go`), or a `cmd/` binary. No wrapping build def: niwa manages `go_test`/`go_binary` srcs
+and deps by rule kind, and would stop managing a macro's.
+
+## Mocks vs fakes
+- **Mock servers** (`go/grpc/mock_server`, `go/http/mock_server`) stand in for collaborators: register
+  them in the Config. One gRPC mock may stand in for every service a sat does not compose.
+- **Fakes**: stateful simulators of a third party (Stripe, PayEngine, a git upstream) live in importable
+  `{thing}fake` packages, never in `_test.go` files, so every sat and unit test shares one.
+- Declare expectations through the typed recorder generated for the service (`go_protoc_gen_core(plugin
+  = "mock")`, opt-in per service); without one, `mockserver.Handle(recorder.Unary(pb.X_Y_FullMethodName),
+  func(ctx, *Req) (*Resp, error))` is typed too. Unary and server-streaming endpoints are served; client
+  and bidi streams are not.
+
+## Parallel rules
+- Every test calls `t.Parallel()` and works in its own tenant (`organizations/{uuid}`), so tests share
+  one environment without sharing data.
+- Server-wide expectations (`server.Expect()`) are defaults every test shares: `AnyTimes()` stubs, set
+  once in TestMain or in the mock's declaration. Never `Reset` or `AssertExpectations` a shared server.
+- A test's own expectations go on a **scope**: `server.Scope(t, mockserver.Prefix(organization))` takes
+  the requests carrying a string with that prefix (any field, any depth), tries its expectations before
+  the defaults, records its own `Requests()`, and asserts them (cardinality, unexpected calls) at the
+  test's cleanup. HTTP: `httpmock.Contains(id)` (path, query, headers, body). A matcher may also read
+  `Request.Metadata`. One line:
+
+```go
+usermock.NewUserServiceMock(collaborators.Scope(t, grpcmock.Prefix(organization))).
+	Expect().GetContact().Return(contact).Times(1)
+```
+
+  No `sync.Map`s keyed by organization in the sat: that is what a scope is.
+
+## Unit tests
+`grpcmock.New().Conn()` is a `grpc.ClientConnInterface` served in process by the same expectations (no
+listener): `pb.NewXServiceClient(server.Conn())`, with `server.Scope(t, nil)` taking every request and
+asserting at cleanup. Use it instead of hand-written `fake*ServiceClient` structs.
+
+## Naming
+`{domain}/sats` (package `sats_test`) in importers; core keeps `go/test/{domain}/{x}_service/sat`. The
+harness file is `sat_test.go`; tests are grouped by resource or flow (`invoice_test.go`).
+
+## Traps
+- `sat.New(config).Start/Cleanup` and `Config.Initializer/Migrator/PostgresServerConfig` are deprecated:
+  they survive until every importer's sat runs through `Main`. They do no data-layout handling.
+- A SUT dies at boot if two replicas share a health or metrics port: give each its own flags.
+- `NatsSubjects` are wire names (`stream.Subject(">").Name()`): dots in a proto stream name become
+  underscores.

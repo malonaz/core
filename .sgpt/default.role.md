@@ -105,6 +105,10 @@ updated whenever a lore is added, renamed, or removed.
   RateLimitService: `AcquirePermits` over Postgres buckets shared by replicas and outliving
   deployments (several buckets taken all or none, opaque keys, GCRA under per-key advisory locks
   in one round trip, why not SERIALIZABLE, the index-free table); adopting both.
+- `lores/testing/sat` — the sat standard: TestMain as one `sat.Main` call, the BUILD data keys
+  (`postgres`, `migrator`, optional `app`), databases by namespace and the fixed defaults, NATS
+  streams, mock servers vs `{thing}fake` packages, per-test mock scopes and the parallel rules,
+  in-process mocks for unit tests, naming, the deprecated lower-level API.
 
 Read the relevant lore before working in an unfamiliar area.
 
