@@ -62,6 +62,14 @@ func TestMappingExpressions(t *testing.T) {
 		require.Equal(t, "users/alice", fields["sub"].GetStringValue())
 		require.Equal(t, "test", fields["iss"].GetStringValue())
 	})
+	t.Run("an empty list the attributes compute stays a list", func(t *testing.T) {
+		f := newFixture(t)
+		f.issuer.AttributesCel = `{"roles": claims.roles.filter(r, r != "")}`
+		f.issuer.GrantsCel = `attributes.roles.map(r, Grant{role: r, scope: "*"}) + [Grant{role: "reader", scope: "*"}]`
+		seen, err := unary(t, f.interceptor(t), getBookMethod, bearer(f.token(t, map[string]any{"roles": []any{}})), getBookRequest)
+		require.NoError(t, err)
+		require.True(t, proto.Equal(mustStruct(map[string]any{"roles": []any{}}), seen.session.GetPrincipal().GetAttributes()), "%v", seen.session.GetPrincipal().GetAttributes())
+	})
 	t.Run("the subject is the token's sub when the attributes drop it", func(t *testing.T) {
 		f := newFixture(t)
 		f.issuer.AttributesCel = `{"role": "admin"}`
