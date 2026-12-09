@@ -8,5 +8,7 @@ _CORE_GO_IMPORT_PATH_PLZ = "github.com" + "/malonaz/core".replace(".", "__").rep
 def plugin_go_lib(target:str):
     if "IS_CORE_REPO" in CONFIG:
         return target
+    if CONFIG.CORE.THIRD_PARTY_GO:
+        return "///core" + target
     path = target.lstrip("/").replace("/", "__")
     return "//third_party/go:" + _CORE_GO_IMPORT_PATH_PLZ + "__" + path
