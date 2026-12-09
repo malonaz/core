@@ -68,7 +68,8 @@ message UpdateScheduleRequest {
       "cron",
       "time_zone",
       "priority",
-      "run_window"
+      "run_window",
+      "payload"
     ]
   };
   option (buf.validate.message).cel = {
@@ -78,7 +79,9 @@ message UpdateScheduleRequest {
   };
 
   // The schedule to update. Changing `cron` or `time_zone` recomputes
-  // `next_schedule_time` from now.
+  // `next_schedule_time` from now. A `payload` must keep its type (its queue):
+  // FAILED_PRECONDITION otherwise. Jobs already created keep the payload they
+  // were created with; the next tick runs the new one.
   scheduler.v1.Schedule schedule = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
 
   // The list of fields to update.

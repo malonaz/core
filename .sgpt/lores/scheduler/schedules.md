@@ -34,8 +34,10 @@ createScheduleRequest := &pb.CreateScheduleRequest{
 
 - The payload type must already have a queue (the dispatcher creates one per
   annotated method): `INVALID_ARGUMENT` otherwise, as for a bad cron or zone.
-  `queue` and `method` are resolved at create and read-only after; `payload` is
-  immutable — a different request is a different schedule.
+  `queue` and `method` are resolved at create and read-only after. `payload` is
+  updatable to a request of the same type (`FAILED_PRECONDITION` for another
+  type: a different queue is a different schedule); jobs already created keep
+  the payload they were created with.
 - The parent is the parent of every job the schedule creates, and what
   authorizes reads of them. Name it as you would for `scheduler.CreateJob`.
 - `Update` may change `labels`, `cron`, `time_zone`, `priority`, `run_window`;

@@ -200,8 +200,25 @@ func TestSchedule_CRUD(t *testing.T) {
 	require.Equal(t, "America/New_York", rezoned.GetTimeZone())
 	require.Equal(t, 4*time.Hour, rezoned.GetNextScheduleTime().AsTime().Sub(updated.GetNextScheduleTime().AsTime()), "midnight New York is 04:00 UTC in July")
 
+	// A payload of the same type replaces the request every tick sends; another type would need another queue.
+	payload := mustAny(t, &processorpb.EchoRequest{Value: "replaced"})
+	updateScheduleRequest = &schedulerservicepb.UpdateScheduleRequest{
+		Schedule:   &schedulerpb.Schedule{Name: created.GetName(), Payload: payload},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"payload"}},
+	}
+	repaid, err := schedulerServiceClient.UpdateSchedule(ctx, updateScheduleRequest)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, payload, repaid.GetPayload())
+	require.Equal(t, rezoned.GetQueue(), repaid.GetQueue())
+	require.Equal(t, rezoned.GetNextScheduleTime().AsTime(), repaid.GetNextScheduleTime().AsTime(), "a payload leaves the recurrence")
+	grpcrequire.Equal(t, repaid, getSchedule(t, created.GetName()))
+	updateScheduleRequest.Schedule.Payload = mustAny(t, &processorpb.SleepRequest{})
+	_, err = schedulerServiceClient.UpdateSchedule(ctx, updateScheduleRequest)
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	grpcrequire.Equal(t, payload, getSchedule(t, created.GetName()).GetPayload())
+
 	// What the scheduler owns is not updatable.
-	for _, path := range []string{"state", "queue", "method", "payload", "next_schedule_time", "last_job", "missed_tick_count", "name"} {
+	for _, path := range []string{"state", "queue", "method", "next_schedule_time", "last_job", "missed_tick_count", "name"} {
 		updateScheduleRequest = &schedulerservicepb.UpdateScheduleRequest{
 			Schedule:   &schedulerpb.Schedule{Name: created.GetName(), State: schedulerpb.ScheduleState_SCHEDULE_STATE_PAUSED, Queue: sleepQueue, Method: "forged", Payload: created.GetPayload(), MissedTickCount: 3, LastJob: "jobs/x"},
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{path}},

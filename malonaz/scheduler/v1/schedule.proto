@@ -76,10 +76,10 @@ message Schedule {
     }
   ];
 
-  // The request enqueued at every tick. Its type URL selects the queue.
+  // The request enqueued at every tick. Its type URL selects the queue, so an
+  // update may change the request but not its type.
   google.protobuf.Any payload = 6 [
     (malonaz.codegen.model.v1.field_opts).as_proto_bytes = true,
-    (google.api.field_behavior) = IMMUTABLE,
     (buf.validate.field).required = true
   ];
 
