@@ -10,6 +10,8 @@ type resolver struct {
 	module string
 	// remap rewrites import path prefixes, longest first.
 	remap map[string]string
+	// subrepoModules maps Go module paths to the Please subrepo names that build them.
+	subrepoModules map[string]string
 	// importPathToTarget resolves the imports built outside the repository's own packages.
 	importPathToTarget map[string]string
 	dirToPkg           map[string]*pkg
@@ -43,6 +45,9 @@ func (r *resolver) target(importPath string) (label, bool) {
 	if dir, ok := r.firstParty(importPath); ok {
 		return r.firstPartyTarget(dir)
 	}
+	if target, ok := r.subrepoTarget(importPath); ok {
+		return target, true
+	}
 	// Module paths start with a domain name: the standard library's do not.
 	if first, _, _ := strings.Cut(importPath, "/"); !strings.Contains(first, ".") {
 		return label{}, true
@@ -54,6 +59,24 @@ func (r *resolver) target(importPath string) (label, bool) {
 		}
 	}
 	return label{}, false
+}
+
+func (r *resolver) subrepoTarget(importPath string) (label, bool) {
+	longest := ""
+	for modPath := range r.subrepoModules {
+		if len(modPath) > len(longest) && hasPathPrefix(importPath, modPath) {
+			longest = modPath
+		}
+	}
+	if longest == "" {
+		return label{}, false
+	}
+	relDir := strings.TrimPrefix(strings.TrimPrefix(importPath, longest), "/")
+	name := path.Base(relDir)
+	if relDir == "" {
+		name = path.Base(longest)
+	}
+	return label{subrepo: r.subrepoModules[longest], pkg: relDir, name: name}, true
 }
 
 func (r *resolver) remapped(importPath string) string {

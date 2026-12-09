@@ -61,6 +61,16 @@ Target = //plugins:core
 [PluginDefinition]
 Name = core
 
+[PluginConfig "third_party_go"]
+ConfigKey = ThirdPartyGo
+Optional = true
+Inherit = true
+
+[PluginConfig "third_party_proto"]
+ConfigKey = ThirdPartyProto
+Optional = true
+Inherit = true
+
 [PluginConfig "protoc_gen_go"]
 ConfigKey = ProtocGenGo
 DefaultValue = //tools/proto:protoc-gen-go

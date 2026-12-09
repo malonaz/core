@@ -157,7 +157,7 @@ func (u *packageUpdate) existingSrcs(rule *build.Rule) ([]string, error) {
 			srcs = append(srcs, src)
 		case !ok:
 			// The file is gone.
-		case target.pkg == u.dir && u.ruleToGenerator[target.name].files != nil:
+		case target.subrepo == "" && target.pkg == u.dir && u.ruleToGenerator[target.name].files != nil:
 			srcs = append(srcs, target.relativeTo(u.dir))
 		default:
 			return nil, fmt.Errorf("srcs: niwa cannot tell which Go files %s generates", src)
@@ -205,7 +205,7 @@ func (u *packageUpdate) packageDeps(rule *build.Rule, srcs []string) ([]string, 
 	var deps []string
 	for _, dep := range rule.AttrStrings("deps") {
 		target, ok := parseLabel(dep, u.dir)
-		if !ok || target.pkg != u.dir {
+		if !ok || target.subrepo != "" || target.pkg != u.dir {
 			continue
 		}
 		owner := target.name

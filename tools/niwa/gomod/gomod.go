@@ -35,7 +35,7 @@ func Step(r *repo.Repo) pipeline.Step {
 				return "", err
 			}
 			modules := resolve(r.Module, platformPackages)
-			content := render(modules, r.Config.Go.Imports, r.Config.Go.Patches)
+			content := render(modules, r.Config.Go)
 			summary := fmt.Sprintf("%d modules", len(modules))
 			written, err := write(buildFile(r), content)
 			if err != nil || !written {
@@ -70,7 +70,7 @@ func Index(r *repo.Repo) (map[string]string, error) {
 	return importPathToTarget, nil
 }
 
-// goModules finds the go_module rules among statements, including those guarded by is_platform.
+// goModules finds the go_module rules among statements, including those guarded by conditionals.
 func goModules(statements []build.Expr) []*build.Rule {
 	var rules []*build.Rule
 	for _, statement := range statements {
@@ -81,6 +81,7 @@ func goModules(statements []build.Expr) []*build.Rule {
 			}
 		case *build.IfStmt:
 			rules = append(rules, goModules(statement.True)...)
+			rules = append(rules, goModules(statement.False)...)
 		}
 	}
 	return rules

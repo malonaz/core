@@ -32,7 +32,7 @@ func TestRender(t *testing.T) {
 	}
 	modules := resolve("example.com/root", platformPackages)
 	patches := map[string][]string{"example.com/c": {"//third_party/go/patches:c.patch"}}
-	content := render(modules, imports, patches)
+	content := render(modules, config.Go{Imports: imports, Patches: patches})
 
 	golden := filepath.Join(testdata, "third_party.golden")
 	if *update {
@@ -61,6 +61,70 @@ func TestIndex(t *testing.T) {
 		"example.com/c":          "//third_party/go:example.com__c",
 		"example.com/proto/p":    "//third_party/proto:p",
 	}, importPathToTarget)
+}
+
+func TestRenderHostRedirectAndIndex(t *testing.T) {
+	platformPackages := make([][]listedPackage, len(platforms))
+	for i, platform := range platforms {
+		output, err := os.ReadFile(filepath.Join(testdata, platform.String()+".json"))
+		require.NoError(t, err)
+		platformPackages[i], err = decode(output)
+		require.NoError(t, err)
+	}
+	modules := resolve("example.com/root", platformPackages)
+	goConfig := config.Go{
+		ThirdParty:         "third_party/go",
+		HostRedirectConfig: "CORE.THIRD_PARTY_GO",
+		Imports:            imports,
+	}
+	content := render(modules, goConfig)
+	rendered := string(content)
+	require.Contains(t, rendered, `if CONFIG.CORE.THIRD_PARTY_GO:`)
+	require.Contains(t, rendered, `exported_deps = ["@//" + CONFIG.CORE.THIRD_PARTY_GO + ":" + _name]`)
+	require.Contains(t, rendered, `"example.com__a"`)
+	require.Contains(t, rendered, `"example.com__a__cpu"`)
+	require.Contains(t, rendered, `"example.com__a__unixonly"`)
+	require.Contains(t, rendered, `"example.com__c"`)
+	require.Contains(t, rendered, "\nelse:\n")
+
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "third_party/go"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "third_party/go/BUILD.plz"), content, 0o644))
+	r := &repo.Repo{Root: root, Config: &config.Config{Go: goConfig}}
+
+	importPathToTarget, err := Index(r)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		"example.com/a":          "//third_party/go:example.com__a",
+		"example.com/a/cpu":      "//third_party/go:example.com__a__cpu",
+		"example.com/a/internal": "//third_party/go:example.com__a__internal",
+		"example.com/a/unixonly": "//third_party/go:example.com__a__unixonly",
+		"example.com/c":          "//third_party/go:example.com__c",
+		"example.com/proto/p":    "//third_party/proto:p",
+	}, importPathToTarget)
+}
+
+func TestRenderSubrepoModules(t *testing.T) {
+	platformPackages := make([][]listedPackage, len(platforms))
+	for i, platform := range platforms {
+		output, err := os.ReadFile(filepath.Join(testdata, platform.String()+".json"))
+		require.NoError(t, err)
+		platformPackages[i], err = decode(output)
+		require.NoError(t, err)
+	}
+	modules := resolve("example.com/root", platformPackages)
+	content := render(modules, config.Go{
+		Imports:        imports,
+		SubrepoModules: map[string]string{"example.com/c": "sub"},
+	})
+	rendered := string(content)
+	require.NotContains(t, rendered, `name = "example.com__c"`)
+	require.Contains(t, rendered, `deps = ["///sub//:c"]`)
+	require.Contains(t, rendered, `":__config_linux_amd64": ["///sub//:c"]`)
+
+	target, ok := subrepoTarget("github.com/malonaz/core/go/aip", map[string]string{"github.com/malonaz/core": "core"})
+	require.True(t, ok)
+	require.Equal(t, "///core//go/aip", target)
 }
 
 func TestWalkMatchesGoList(t *testing.T) {
@@ -142,7 +206,7 @@ ignore ignored_dir
 	ctx := context.Background()
 	walkedPackages, err := list(ctx, r)
 	require.NoError(t, err)
-	walkedRendered := string(render(resolve(r.Module, walkedPackages), nil, nil))
+	walkedRendered := string(render(resolve(r.Module, walkedPackages), config.Go{}))
 
 	goListPackages := make([][]listedPackage, len(platforms))
 	for i, target := range platforms {
@@ -152,7 +216,7 @@ ignore ignored_dir
 		goListPackages[i], err = decode(output)
 		require.NoError(t, err)
 	}
-	goListRendered := string(render(resolve(r.Module, goListPackages), nil, nil))
+	goListRendered := string(render(resolve(r.Module, goListPackages), config.Go{}))
 
 	require.Equal(t, goListRendered, walkedRendered)
 }

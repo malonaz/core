@@ -24,6 +24,12 @@ type Config struct {
 type Go struct {
 	// ThirdParty is the package holding one go_module per imported third-party package.
 	ThirdParty string `yaml:"third_party"`
+	// HostRedirectConfig is a Please CONFIG key (e.g. "CORE.THIRD_PARTY_GO"). When set,
+	// third_party/go/BUILD.plz redirects every go_module target to that package when the config
+	// differs from this repository's third-party package.
+	HostRedirectConfig string `yaml:"host_redirect_config"`
+	// SubrepoModules maps Go module paths to the Please subrepo names that build them.
+	SubrepoModules map[string]string `yaml:"subrepo_modules"`
 	// Remap rewrites an import path prefix before it is resolved, for code imported from where
 	// it is copied rather than where it is built (genproto/, gengo/).
 	Remap map[string]string `yaml:"remap"`
