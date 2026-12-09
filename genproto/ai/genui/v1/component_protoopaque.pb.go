@@ -154,15 +154,6 @@ func (x *Component) GetResourceTree() *ResourceTree {
 	return nil
 }
 
-func (x *Component) GetDiffCard() *DiffCard {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Component.(*component_DiffCard); ok {
-			return x.DiffCard
-		}
-	}
-	return nil
-}
-
 func (x *Component) GetChoice() *Choice {
 	if x != nil {
 		if x, ok := x.xxx_hidden_Component.(*component_Choice); ok {
@@ -221,15 +212,6 @@ func (x *Component) GetDateTimePicker() *DateTimePicker {
 	if x != nil {
 		if x, ok := x.xxx_hidden_Component.(*component_DateTimePicker); ok {
 			return x.DateTimePicker
-		}
-	}
-	return nil
-}
-
-func (x *Component) GetDiffReview() *DiffReview {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Component.(*component_DiffReview); ok {
-			return x.DiffReview
 		}
 	}
 	return nil
@@ -307,14 +289,6 @@ func (x *Component) SetResourceTree(v *ResourceTree) {
 	x.xxx_hidden_Component = &component_ResourceTree{v}
 }
 
-func (x *Component) SetDiffCard(v *DiffCard) {
-	if v == nil {
-		x.xxx_hidden_Component = nil
-		return
-	}
-	x.xxx_hidden_Component = &component_DiffCard{v}
-}
-
 func (x *Component) SetChoice(v *Choice) {
 	if v == nil {
 		x.xxx_hidden_Component = nil
@@ -369,14 +343,6 @@ func (x *Component) SetDateTimePicker(v *DateTimePicker) {
 		return
 	}
 	x.xxx_hidden_Component = &component_DateTimePicker{v}
-}
-
-func (x *Component) SetDiffReview(v *DiffReview) {
-	if v == nil {
-		x.xxx_hidden_Component = nil
-		return
-	}
-	x.xxx_hidden_Component = &component_DiffReview{v}
 }
 
 func (x *Component) HasComponent() bool {
@@ -458,14 +424,6 @@ func (x *Component) HasResourceTree() bool {
 	return ok
 }
 
-func (x *Component) HasDiffCard() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Component.(*component_DiffCard)
-	return ok
-}
-
 func (x *Component) HasChoice() bool {
 	if x == nil {
 		return false
@@ -519,14 +477,6 @@ func (x *Component) HasDateTimePicker() bool {
 		return false
 	}
 	_, ok := x.xxx_hidden_Component.(*component_DateTimePicker)
-	return ok
-}
-
-func (x *Component) HasDiffReview() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Component.(*component_DiffReview)
 	return ok
 }
 
@@ -588,12 +538,6 @@ func (x *Component) ClearResourceTree() {
 	}
 }
 
-func (x *Component) ClearDiffCard() {
-	if _, ok := x.xxx_hidden_Component.(*component_DiffCard); ok {
-		x.xxx_hidden_Component = nil
-	}
-}
-
 func (x *Component) ClearChoice() {
 	if _, ok := x.xxx_hidden_Component.(*component_Choice); ok {
 		x.xxx_hidden_Component = nil
@@ -636,12 +580,6 @@ func (x *Component) ClearDateTimePicker() {
 	}
 }
 
-func (x *Component) ClearDiffReview() {
-	if _, ok := x.xxx_hidden_Component.(*component_DiffReview); ok {
-		x.xxx_hidden_Component = nil
-	}
-}
-
 const Component_Component_not_set_case case_Component_Component = 0
 const Component_KeyValueList_case case_Component_Component = 1
 const Component_Timeline_case case_Component_Component = 2
@@ -652,7 +590,6 @@ const Component_ResourceList_case case_Component_Component = 6
 const Component_Stat_case case_Component_Component = 7
 const Component_ActionRow_case case_Component_Component = 9
 const Component_ResourceTree_case case_Component_Component = 17
-const Component_DiffCard_case case_Component_Component = 18
 const Component_Choice_case case_Component_Component = 10
 const Component_MultiChoice_case case_Component_Component = 11
 const Component_Confirmation_case case_Component_Component = 12
@@ -660,7 +597,6 @@ const Component_Form_case case_Component_Component = 13
 const Component_ResourcePicker_case case_Component_Component = 14
 const Component_Slider_case case_Component_Component = 15
 const Component_DateTimePicker_case case_Component_Component = 16
-const Component_DiffReview_case case_Component_Component = 19
 
 func (x *Component) WhichComponent() case_Component_Component {
 	if x == nil {
@@ -685,8 +621,6 @@ func (x *Component) WhichComponent() case_Component_Component {
 		return Component_ActionRow_case
 	case *component_ResourceTree:
 		return Component_ResourceTree_case
-	case *component_DiffCard:
-		return Component_DiffCard_case
 	case *component_Choice:
 		return Component_Choice_case
 	case *component_MultiChoice:
@@ -701,8 +635,6 @@ func (x *Component) WhichComponent() case_Component_Component {
 		return Component_Slider_case
 	case *component_DateTimePicker:
 		return Component_DateTimePicker_case
-	case *component_DiffReview:
-		return Component_DiffReview_case
 	default:
 		return Component_Component_not_set_case
 	}
@@ -732,8 +664,6 @@ type Component_builder struct {
 	ActionRow *ActionRow
 	// A hierarchy of related resources rendered as an indented tree.
 	ResourceTree *ResourceTree
-	// A display card for a pushed code diff or revision.
-	DiffCard *DiffCard
 	// A question with constrained answers.
 	Choice *Choice
 	// A question allowing several answers.
@@ -748,8 +678,6 @@ type Component_builder struct {
 	Slider *Slider
 	// A calendar/clock input.
 	DateTimePicker *DateTimePicker
-	// An interactive code review gate for a diff.
-	DiffReview *DiffReview
 	// -- end of xxx_hidden_Component
 }
 
@@ -784,9 +712,6 @@ func (b0 Component_builder) Build() *Component {
 	if b.ResourceTree != nil {
 		x.xxx_hidden_Component = &component_ResourceTree{b.ResourceTree}
 	}
-	if b.DiffCard != nil {
-		x.xxx_hidden_Component = &component_DiffCard{b.DiffCard}
-	}
 	if b.Choice != nil {
 		x.xxx_hidden_Component = &component_Choice{b.Choice}
 	}
@@ -807,9 +732,6 @@ func (b0 Component_builder) Build() *Component {
 	}
 	if b.DateTimePicker != nil {
 		x.xxx_hidden_Component = &component_DateTimePicker{b.DateTimePicker}
-	}
-	if b.DiffReview != nil {
-		x.xxx_hidden_Component = &component_DiffReview{b.DiffReview}
 	}
 	return m0
 }
@@ -873,11 +795,6 @@ type component_ResourceTree struct {
 	ResourceTree *ResourceTree `protobuf:"bytes,17,opt,name=resource_tree,json=resourceTree,proto3,oneof"`
 }
 
-type component_DiffCard struct {
-	// A display card for a pushed code diff or revision.
-	DiffCard *DiffCard `protobuf:"bytes,18,opt,name=diff_card,json=diffCard,proto3,oneof"`
-}
-
 type component_Choice struct {
 	// A question with constrained answers.
 	Choice *Choice `protobuf:"bytes,10,opt,name=choice,proto3,oneof"`
@@ -913,11 +830,6 @@ type component_DateTimePicker struct {
 	DateTimePicker *DateTimePicker `protobuf:"bytes,16,opt,name=date_time_picker,json=dateTimePicker,proto3,oneof"`
 }
 
-type component_DiffReview struct {
-	// An interactive code review gate for a diff.
-	DiffReview *DiffReview `protobuf:"bytes,19,opt,name=diff_review,json=diffReview,proto3,oneof"`
-}
-
 func (*component_KeyValueList) isComponent_Component() {}
 
 func (*component_Timeline) isComponent_Component() {}
@@ -936,8 +848,6 @@ func (*component_ActionRow) isComponent_Component() {}
 
 func (*component_ResourceTree) isComponent_Component() {}
 
-func (*component_DiffCard) isComponent_Component() {}
-
 func (*component_Choice) isComponent_Component() {}
 
 func (*component_MultiChoice) isComponent_Component() {}
@@ -952,13 +862,11 @@ func (*component_Slider) isComponent_Component() {}
 
 func (*component_DateTimePicker) isComponent_Component() {}
 
-func (*component_DiffReview) isComponent_Component() {}
-
 var File_malonaz_ai_genui_v1_component_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_genui_v1_component_proto_rawDesc = "" +
 	"\n" +
-	"#malonaz/ai/genui/v1/component.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a!malonaz/ai/genui/v1/content.proto\x1a\x1emalonaz/ai/genui/v1/diff.proto\x1a\x1fmalonaz/ai/genui/v1/input.proto\x1a\"malonaz/ai/genui/v1/resource.proto\"\xb1\t\n" +
+	"#malonaz/ai/genui/v1/component.proto\x12\x13malonaz.ai.genui.v1\x1a\x1bbuf/validate/validate.proto\x1a!malonaz/ai/genui/v1/content.proto\x1a\x1fmalonaz/ai/genui/v1/input.proto\x1a\"malonaz/ai/genui/v1/resource.proto\"\xd3\b\n" +
 	"\tComponent\x12I\n" +
 	"\x0ekey_value_list\x18\x01 \x01(\v2!.malonaz.ai.genui.v1.KeyValueListH\x00R\fkeyValueList\x12;\n" +
 	"\btimeline\x18\x02 \x01(\v2\x1d.malonaz.ai.genui.v1.TimelineH\x00R\btimeline\x122\n" +
@@ -969,8 +877,7 @@ const file_malonaz_ai_genui_v1_component_proto_rawDesc = "" +
 	"\x04stat\x18\a \x01(\v2\x19.malonaz.ai.genui.v1.StatH\x00R\x04stat\x12?\n" +
 	"\n" +
 	"action_row\x18\t \x01(\v2\x1e.malonaz.ai.genui.v1.ActionRowH\x00R\tactionRow\x12H\n" +
-	"\rresource_tree\x18\x11 \x01(\v2!.malonaz.ai.genui.v1.ResourceTreeH\x00R\fresourceTree\x12<\n" +
-	"\tdiff_card\x18\x12 \x01(\v2\x1d.malonaz.ai.genui.v1.DiffCardH\x00R\bdiffCard\x125\n" +
+	"\rresource_tree\x18\x11 \x01(\v2!.malonaz.ai.genui.v1.ResourceTreeH\x00R\fresourceTree\x125\n" +
 	"\x06choice\x18\n" +
 	" \x01(\v2\x1b.malonaz.ai.genui.v1.ChoiceH\x00R\x06choice\x12E\n" +
 	"\fmulti_choice\x18\v \x01(\v2 .malonaz.ai.genui.v1.MultiChoiceH\x00R\vmultiChoice\x12G\n" +
@@ -978,10 +885,8 @@ const file_malonaz_ai_genui_v1_component_proto_rawDesc = "" +
 	"\x04form\x18\r \x01(\v2\x19.malonaz.ai.genui.v1.FormH\x00R\x04form\x12N\n" +
 	"\x0fresource_picker\x18\x0e \x01(\v2#.malonaz.ai.genui.v1.ResourcePickerH\x00R\x0eresourcePicker\x125\n" +
 	"\x06slider\x18\x0f \x01(\v2\x1b.malonaz.ai.genui.v1.SliderH\x00R\x06slider\x12O\n" +
-	"\x10date_time_picker\x18\x10 \x01(\v2#.malonaz.ai.genui.v1.DateTimePickerH\x00R\x0edateTimePicker\x12B\n" +
-	"\vdiff_review\x18\x13 \x01(\v2\x1f.malonaz.ai.genui.v1.DiffReviewH\x00R\n" +
-	"diffReviewB\x12\n" +
-	"\tcomponent\x12\x05\xbaH\x02\b\x01B.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
+	"\x10date_time_picker\x18\x10 \x01(\v2#.malonaz.ai.genui.v1.DateTimePickerH\x00R\x0edateTimePickerB\x12\n" +
+	"\tcomponent\x12\x05\xbaH\x02\b\x01J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14R\tdiff_cardR\vdiff_reviewB.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
 
 var file_malonaz_ai_genui_v1_component_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_malonaz_ai_genui_v1_component_proto_goTypes = []any{
@@ -995,15 +900,13 @@ var file_malonaz_ai_genui_v1_component_proto_goTypes = []any{
 	(*Stat)(nil),           // 7: malonaz.ai.genui.v1.Stat
 	(*ActionRow)(nil),      // 8: malonaz.ai.genui.v1.ActionRow
 	(*ResourceTree)(nil),   // 9: malonaz.ai.genui.v1.ResourceTree
-	(*DiffCard)(nil),       // 10: malonaz.ai.genui.v1.DiffCard
-	(*Choice)(nil),         // 11: malonaz.ai.genui.v1.Choice
-	(*MultiChoice)(nil),    // 12: malonaz.ai.genui.v1.MultiChoice
-	(*Confirmation)(nil),   // 13: malonaz.ai.genui.v1.Confirmation
-	(*Form)(nil),           // 14: malonaz.ai.genui.v1.Form
-	(*ResourcePicker)(nil), // 15: malonaz.ai.genui.v1.ResourcePicker
-	(*Slider)(nil),         // 16: malonaz.ai.genui.v1.Slider
-	(*DateTimePicker)(nil), // 17: malonaz.ai.genui.v1.DateTimePicker
-	(*DiffReview)(nil),     // 18: malonaz.ai.genui.v1.DiffReview
+	(*Choice)(nil),         // 10: malonaz.ai.genui.v1.Choice
+	(*MultiChoice)(nil),    // 11: malonaz.ai.genui.v1.MultiChoice
+	(*Confirmation)(nil),   // 12: malonaz.ai.genui.v1.Confirmation
+	(*Form)(nil),           // 13: malonaz.ai.genui.v1.Form
+	(*ResourcePicker)(nil), // 14: malonaz.ai.genui.v1.ResourcePicker
+	(*Slider)(nil),         // 15: malonaz.ai.genui.v1.Slider
+	(*DateTimePicker)(nil), // 16: malonaz.ai.genui.v1.DateTimePicker
 }
 var file_malonaz_ai_genui_v1_component_proto_depIdxs = []int32{
 	1,  // 0: malonaz.ai.genui.v1.Component.key_value_list:type_name -> malonaz.ai.genui.v1.KeyValueList
@@ -1015,20 +918,18 @@ var file_malonaz_ai_genui_v1_component_proto_depIdxs = []int32{
 	7,  // 6: malonaz.ai.genui.v1.Component.stat:type_name -> malonaz.ai.genui.v1.Stat
 	8,  // 7: malonaz.ai.genui.v1.Component.action_row:type_name -> malonaz.ai.genui.v1.ActionRow
 	9,  // 8: malonaz.ai.genui.v1.Component.resource_tree:type_name -> malonaz.ai.genui.v1.ResourceTree
-	10, // 9: malonaz.ai.genui.v1.Component.diff_card:type_name -> malonaz.ai.genui.v1.DiffCard
-	11, // 10: malonaz.ai.genui.v1.Component.choice:type_name -> malonaz.ai.genui.v1.Choice
-	12, // 11: malonaz.ai.genui.v1.Component.multi_choice:type_name -> malonaz.ai.genui.v1.MultiChoice
-	13, // 12: malonaz.ai.genui.v1.Component.confirmation:type_name -> malonaz.ai.genui.v1.Confirmation
-	14, // 13: malonaz.ai.genui.v1.Component.form:type_name -> malonaz.ai.genui.v1.Form
-	15, // 14: malonaz.ai.genui.v1.Component.resource_picker:type_name -> malonaz.ai.genui.v1.ResourcePicker
-	16, // 15: malonaz.ai.genui.v1.Component.slider:type_name -> malonaz.ai.genui.v1.Slider
-	17, // 16: malonaz.ai.genui.v1.Component.date_time_picker:type_name -> malonaz.ai.genui.v1.DateTimePicker
-	18, // 17: malonaz.ai.genui.v1.Component.diff_review:type_name -> malonaz.ai.genui.v1.DiffReview
-	18, // [18:18] is the sub-list for method output_type
-	18, // [18:18] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	10, // 9: malonaz.ai.genui.v1.Component.choice:type_name -> malonaz.ai.genui.v1.Choice
+	11, // 10: malonaz.ai.genui.v1.Component.multi_choice:type_name -> malonaz.ai.genui.v1.MultiChoice
+	12, // 11: malonaz.ai.genui.v1.Component.confirmation:type_name -> malonaz.ai.genui.v1.Confirmation
+	13, // 12: malonaz.ai.genui.v1.Component.form:type_name -> malonaz.ai.genui.v1.Form
+	14, // 13: malonaz.ai.genui.v1.Component.resource_picker:type_name -> malonaz.ai.genui.v1.ResourcePicker
+	15, // 14: malonaz.ai.genui.v1.Component.slider:type_name -> malonaz.ai.genui.v1.Slider
+	16, // 15: malonaz.ai.genui.v1.Component.date_time_picker:type_name -> malonaz.ai.genui.v1.DateTimePicker
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_genui_v1_component_proto_init() }
@@ -1037,7 +938,6 @@ func file_malonaz_ai_genui_v1_component_proto_init() {
 		return
 	}
 	file_malonaz_ai_genui_v1_content_proto_init()
-	file_malonaz_ai_genui_v1_diff_proto_init()
 	file_malonaz_ai_genui_v1_input_proto_init()
 	file_malonaz_ai_genui_v1_resource_proto_init()
 	file_malonaz_ai_genui_v1_component_proto_msgTypes[0].OneofWrappers = []any{
@@ -1050,7 +950,6 @@ func file_malonaz_ai_genui_v1_component_proto_init() {
 		(*component_Stat)(nil),
 		(*component_ActionRow)(nil),
 		(*component_ResourceTree)(nil),
-		(*component_DiffCard)(nil),
 		(*component_Choice)(nil),
 		(*component_MultiChoice)(nil),
 		(*component_Confirmation)(nil),
@@ -1058,7 +957,6 @@ func file_malonaz_ai_genui_v1_component_proto_init() {
 		(*component_ResourcePicker)(nil),
 		(*component_Slider)(nil),
 		(*component_DateTimePicker)(nil),
-		(*component_DiffReview)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

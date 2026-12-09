@@ -5,7 +5,6 @@ go_library(
         "annotations_aip.pb.go",
         "component.pb.go",
         "content.pb.go",
-        "diff.pb.go",
         "input.pb.go",
         "options.pb.go",
         "resource.pb.go",
