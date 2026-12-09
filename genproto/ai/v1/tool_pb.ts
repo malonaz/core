@@ -9,6 +9,8 @@ import type { FieldMask, Value } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_field_mask, file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
 import type { Status } from "../../../google/rpc/status_pb";
 import { file_google_rpc_status } from "../../../google/rpc/status_pb";
+import type { Image } from "./image_pb";
+import { file_malonaz_ai_v1_image } from "./image_pb";
 import type { Schema, SchemaValid } from "../../json/v1/schema_pb";
 import { file_malonaz_json_v1_schema } from "../../json/v1/schema_pb";
 import type { JsonObject, Message } from "@bufbuild/protobuf";
@@ -17,7 +19,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/v1/tool.proto.
  */
 export const file_malonaz_ai_v1_tool: GenFile = /*@__PURE__*/
-  fileDesc("ChhtYWxvbmF6L2FpL3YxL3Rvb2wucHJvdG8SDW1hbG9uYXouYWkudjEi1gEKBFRvb2wSFAoEbmFtZRgBIAEoCUIGukgDyAEBEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESLAoLanNvbl9zY2hlbWEYAyABKAsyFy5tYWxvbmF6Lmpzb24udjEuU2NoZW1hEjkKC2Fubm90YXRpb25zGAQgAygLMiQubWFsb25hei5haS52MS5Ub29sLkFubm90YXRpb25zRW50cnkaMgoQQW5ub3RhdGlvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIsYCCghUb29sQ2FsbBISCgJpZBgBIAEoCUIGukgDyAEBEhQKBG5hbWUYAiABKAlCBrpIA8gBARIyCglhcmd1bWVudHMYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Qga6SAPIAQESLQoMZXh0cmFfZmllbGRzGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBI9Cgthbm5vdGF0aW9ucxgFIAMoCzIoLm1hbG9uYXouYWkudjEuVG9vbENhbGwuQW5ub3RhdGlvbnNFbnRyeRIPCgdwYXJ0aWFsGAYgASgIEikKBnJlc3VsdBgHIAEoCzIZLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdBoyChBBbm5vdGF0aW9uc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiqQIKClRvb2xSZXN1bHQSEQoJdG9vbF9uYW1lGAEgASgJEhQKDHRvb2xfY2FsbF9pZBgCIAEoCRI/Cgthbm5vdGF0aW9ucxgGIAMoCzIqLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdC5Bbm5vdGF0aW9uc0VudHJ5EhEKB2NvbnRlbnQYAyABKAlIABI0ChJzdHJ1Y3R1cmVkX2NvbnRlbnQYBCABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWVIABIjCgVlcnJvchgFIAEoCzISLmdvb2dsZS5ycGMuU3RhdHVzSAAaMgoQQW5ub3RhdGlvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQg8KBnJlc3VsdBIFukgCCAEi6QEKClRvb2xDaG9pY2USNwoEbW9kZRgBIAEoDjIdLm1hbG9uYXouYWkudjEuVG9vbENob2ljZU1vZGVCCLpIBYIBAhABSAASEwoJdG9vbF9uYW1lGAIgASgJSAA6fLpIeRp3CiVhaS52MS5Ub29sQ2hvaWNlLm1vZGVfbm90X3Vuc3BlY2lmaWVkEittb2RlIGNhbm5vdCBiZSBUT09MX0NIT0lDRV9NT0RFX1VOU1BFQ0lGSUVEGiEhaGFzKHRoaXMubW9kZSkgfHwgdGhpcy5tb2RlICE9IDBCDwoGY2hvaWNlEgW6SAIIASJ4CgdUb29sU2V0EgwKBG5hbWUYASABKAkSMwoOZGlzY292ZXJ5X3Rvb2wYAiABKAsyEy5tYWxvbmF6LmFpLnYxLlRvb2xCBrpIA8gBARIqCgV0b29scxgDIAMoCzITLm1hbG9uYXouYWkudjEuVG9vbEIGukgDyAEBIn4KEVRvb2xDYWxsRGlzY292ZXJ5EhUKDXRvb2xfc2V0X25hbWUYASABKAkSEgoKdG9vbF9uYW1lcxgCIAMoCRIiCgV0b29scxgDIAMoCzITLm1hbG9uYXouYWkudjEuVG9vbBIaChJ1bmtub3duX3Rvb2xfbmFtZXMYBCADKAkiWAoPVG9vbENhbGxFeGVjdXRlEhkKCXRvb2xfbmFtZRgBIAEoCUIGukgDyAEBEioKCWFyZ3VtZW50cxgCIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QimwEKC1Rvb2xDYWxsUnBjEhkKEXNlcnZpY2VfZnVsbF9uYW1lGAEgASgJEhgKEG1ldGhvZF9mdWxsX25hbWUYAiABKAkSKAoHcmVxdWVzdBgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSLQoJcmVhZF9tYXNrGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFzayqHAQoOVG9vbENob2ljZU1vZGUSIAocVE9PTF9DSE9JQ0VfTU9ERV9VTlNQRUNJRklFRBAAEhkKFVRPT0xfQ0hPSUNFX01PREVfTk9ORRABEhkKFVRPT0xfQ0hPSUNFX01PREVfQVVUTxACEh0KGVRPT0xfQ0hPSUNFX01PREVfUkVRVUlSRUQQA0IoWiZnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_field_mask, file_google_protobuf_struct, file_google_rpc_status, file_malonaz_json_v1_schema]);
+  fileDesc("ChhtYWxvbmF6L2FpL3YxL3Rvb2wucHJvdG8SDW1hbG9uYXouYWkudjEi1gEKBFRvb2wSFAoEbmFtZRgBIAEoCUIGukgDyAEBEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESLAoLanNvbl9zY2hlbWEYAyABKAsyFy5tYWxvbmF6Lmpzb24udjEuU2NoZW1hEjkKC2Fubm90YXRpb25zGAQgAygLMiQubWFsb25hei5haS52MS5Ub29sLkFubm90YXRpb25zRW50cnkaMgoQQW5ub3RhdGlvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIsYCCghUb29sQ2FsbBISCgJpZBgBIAEoCUIGukgDyAEBEhQKBG5hbWUYAiABKAlCBrpIA8gBARIyCglhcmd1bWVudHMYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Qga6SAPIAQESLQoMZXh0cmFfZmllbGRzGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBI9Cgthbm5vdGF0aW9ucxgFIAMoCzIoLm1hbG9uYXouYWkudjEuVG9vbENhbGwuQW5ub3RhdGlvbnNFbnRyeRIPCgdwYXJ0aWFsGAYgASgIEikKBnJlc3VsdBgHIAEoCzIZLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdBoyChBBbm5vdGF0aW9uc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEi5QIKClRvb2xSZXN1bHQSEQoJdG9vbF9uYW1lGAEgASgJEhQKDHRvb2xfY2FsbF9pZBgCIAEoCRI/Cgthbm5vdGF0aW9ucxgGIAMoCzIqLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdC5Bbm5vdGF0aW9uc0VudHJ5EhEKB2NvbnRlbnQYAyABKAlIABI0ChJzdHJ1Y3R1cmVkX2NvbnRlbnQYBCABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWVIABIjCgVlcnJvchgFIAEoCzISLmdvb2dsZS5ycGMuU3RhdHVzSAASOgoOY29udGVudF9ibG9ja3MYByABKAsyIC5tYWxvbmF6LmFpLnYxLlRvb2xSZXN1bHRDb250ZW50SAAaMgoQQW5ub3RhdGlvbnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQg8KBnJlc3VsdBIFukgCCAEi4AEKEVRvb2xSZXN1bHRDb250ZW50EjoKBmJsb2NrcxgBIAMoCzIeLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdEJsb2NrQgq6SAeSAQQIARAQOo4BukiKARqHAQoiYWkudjEuVG9vbFJlc3VsdENvbnRlbnQubWF4X2ltYWdlcxIwYSB0b29sIHJlc3VsdCBjYW4gY29udGFpbiBhdCBtb3N0IDggaW1hZ2UgYmxvY2tzGi90aGlzLmJsb2Nrcy5maWx0ZXIoYiwgaGFzKGIuaW1hZ2UpKS5zaXplKCkgPD0gOCLWBwoPVG9vbFJlc3VsdEJsb2NrEg4KBHRleHQYASABKAlIABIlCgVpbWFnZRgCIAEoCzIULm1hbG9uYXouYWkudjEuSW1hZ2VIADr5BrpI9QYalwEKKmFpLnYxLlRvb2xSZXN1bHRCbG9jay5pbWFnZV9kYXRhX25vbl9lbXB0eRIhaW5saW5lIGltYWdlIGRhdGEgY2Fubm90IGJlIGVtcHR5GkYhaGFzKHRoaXMuaW1hZ2UpIHx8ICFoYXModGhpcy5pbWFnZS5kYXRhKSB8fCBzaXplKHRoaXMuaW1hZ2UuZGF0YSkgPiAwGrIBCiphaS52MS5Ub29sUmVzdWx0QmxvY2suaW1hZ2VfZGF0YV9tYXhfYnl0ZXMSNWlubGluZSBpbWFnZSBkYXRhIGNhbm5vdCBleGNlZWQgNTI0Mjg4MCBieXRlcyAoNSBNaUIpGk0haGFzKHRoaXMuaW1hZ2UpIHx8ICFoYXModGhpcy5pbWFnZS5kYXRhKSB8fCBzaXplKHRoaXMuaW1hZ2UuZGF0YSkgPD0gNTI0Mjg4MBqMAQopYWkudjEuVG9vbFJlc3VsdEJsb2NrLmltYWdlX3VybF9ub25fZW1wdHkSGWltYWdlIHVybCBjYW5ub3QgYmUgZW1wdHkaRCFoYXModGhpcy5pbWFnZSkgfHwgIWhhcyh0aGlzLmltYWdlLnVybCkgfHwgc2l6ZSh0aGlzLmltYWdlLnVybCkgPiAwGoUCCjBhaS52MS5Ub29sUmVzdWx0QmxvY2suaW1hZ2Vfc3VwcG9ydGVkX21lZGlhX3R5cGUSTGltYWdlIG1lZGlhX3R5cGUgbXVzdCBiZSBvbmUgb2YgaW1hZ2UvcG5nLCBpbWFnZS9qcGVnLCBpbWFnZS93ZWJwLCBpbWFnZS9naWYaggEhaGFzKHRoaXMuaW1hZ2UpIHx8IHRoaXMuaW1hZ2UubWVkaWFfdHlwZSA9PSAnJyB8fCB0aGlzLmltYWdlLm1lZGlhX3R5cGUgaW4gWydpbWFnZS9wbmcnLCAnaW1hZ2UvanBlZycsICdpbWFnZS93ZWJwJywgJ2ltYWdlL2dpZiddGowBCiRhaS52MS5Ub29sUmVzdWx0QmxvY2sudGV4dF9tYXhfYnl0ZXMSL3RleHQgYmxvY2sgY2Fubm90IGV4Y2VlZCAxMzEwNzIgYnl0ZXMgKDEyOCBLaUIpGjMhaGFzKHRoaXMudGV4dCkgfHwgc2l6ZShieXRlcyh0aGlzLnRleHQpKSA8PSAxMzEwNzJCEAoHY29udGVudBIFukgCCAEi6QEKClRvb2xDaG9pY2USNwoEbW9kZRgBIAEoDjIdLm1hbG9uYXouYWkudjEuVG9vbENob2ljZU1vZGVCCLpIBYIBAhABSAASEwoJdG9vbF9uYW1lGAIgASgJSAA6fLpIeRp3CiVhaS52MS5Ub29sQ2hvaWNlLm1vZGVfbm90X3Vuc3BlY2lmaWVkEittb2RlIGNhbm5vdCBiZSBUT09MX0NIT0lDRV9NT0RFX1VOU1BFQ0lGSUVEGiEhaGFzKHRoaXMubW9kZSkgfHwgdGhpcy5tb2RlICE9IDBCDwoGY2hvaWNlEgW6SAIIASJ4CgdUb29sU2V0EgwKBG5hbWUYASABKAkSMwoOZGlzY292ZXJ5X3Rvb2wYAiABKAsyEy5tYWxvbmF6LmFpLnYxLlRvb2xCBrpIA8gBARIqCgV0b29scxgDIAMoCzITLm1hbG9uYXouYWkudjEuVG9vbEIGukgDyAEBIn4KEVRvb2xDYWxsRGlzY292ZXJ5EhUKDXRvb2xfc2V0X25hbWUYASABKAkSEgoKdG9vbF9uYW1lcxgCIAMoCRIiCgV0b29scxgDIAMoCzITLm1hbG9uYXouYWkudjEuVG9vbBIaChJ1bmtub3duX3Rvb2xfbmFtZXMYBCADKAkiWAoPVG9vbENhbGxFeGVjdXRlEhkKCXRvb2xfbmFtZRgBIAEoCUIGukgDyAEBEioKCWFyZ3VtZW50cxgCIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QimwEKC1Rvb2xDYWxsUnBjEhkKEXNlcnZpY2VfZnVsbF9uYW1lGAEgASgJEhgKEG1ldGhvZF9mdWxsX25hbWUYAiABKAkSKAoHcmVxdWVzdBgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSLQoJcmVhZF9tYXNrGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFzayqHAQoOVG9vbENob2ljZU1vZGUSIAocVE9PTF9DSE9JQ0VfTU9ERV9VTlNQRUNJRklFRBAAEhkKFVRPT0xfQ0hPSUNFX01PREVfTk9ORRABEhkKFVRPT0xfQ0hPSUNFX01PREVfQVVUTxACEh0KGVRPT0xfQ0hPSUNFX01PREVfUkVRVUlSRUQQA0IoWiZnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_field_mask, file_google_protobuf_struct, file_google_rpc_status, file_malonaz_ai_v1_image, file_malonaz_json_v1_schema]);
 
 /**
  * Represents a tool that can be called by the AI model.
@@ -278,6 +280,14 @@ export type ToolResult = Message<"malonaz.ai.v1.ToolResult"> & {
      */
     value: Status;
     case: "error";
+  } | {
+    /**
+     * Multimodal output returned by the tool execution as ordered text and image blocks.
+     *
+     * @generated from field: malonaz.ai.v1.ToolResultContent content_blocks = 7;
+     */
+    value: ToolResultContent;
+    case: "contentBlocks";
   } | { case: undefined; value?: undefined };
 };
 
@@ -289,6 +299,68 @@ export type ToolResultValid = ToolResult;
  */
 export const ToolResultSchema: GenMessage<ToolResult, {validType: ToolResultValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_v1_tool, 2);
+
+/**
+ * Ordered multimodal content blocks returned by a tool execution.
+ *
+ * @generated from message malonaz.ai.v1.ToolResultContent
+ */
+export type ToolResultContent = Message<"malonaz.ai.v1.ToolResultContent"> & {
+  /**
+   * The ordered content blocks (text and/or image).
+   *
+   * @generated from field: repeated malonaz.ai.v1.ToolResultBlock blocks = 1;
+   */
+  blocks: ToolResultBlock[];
+};
+
+export type ToolResultContentValid = ToolResultContent;
+
+/**
+ * Describes the message malonaz.ai.v1.ToolResultContent.
+ * Use `create(ToolResultContentSchema)` to create a new message.
+ */
+export const ToolResultContentSchema: GenMessage<ToolResultContent, {validType: ToolResultContentValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_v1_tool, 3);
+
+/**
+ * A single block of multimodal content inside a [ToolResult][malonaz.ai.v1.ToolResult].
+ *
+ * @generated from message malonaz.ai.v1.ToolResultBlock
+ */
+export type ToolResultBlock = Message<"malonaz.ai.v1.ToolResultBlock"> & {
+  /**
+   * The block content.
+   *
+   * @generated from oneof malonaz.ai.v1.ToolResultBlock.content
+   */
+  content: {
+    /**
+     * Text output.
+     *
+     * @generated from field: string text = 1;
+     */
+    value: string;
+    case: "text";
+  } | {
+    /**
+     * Image output.
+     *
+     * @generated from field: malonaz.ai.v1.Image image = 2;
+     */
+    value: Image;
+    case: "image";
+  } | { case: undefined; value?: undefined };
+};
+
+export type ToolResultBlockValid = ToolResultBlock;
+
+/**
+ * Describes the message malonaz.ai.v1.ToolResultBlock.
+ * Use `create(ToolResultBlockSchema)` to create a new message.
+ */
+export const ToolResultBlockSchema: GenMessage<ToolResultBlock, {validType: ToolResultBlockValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_v1_tool, 4);
 
 /**
  * Controls which tool(s) the model should use.
@@ -327,7 +399,7 @@ export type ToolChoiceValid = ToolChoice;
  * Use `create(ToolChoiceSchema)` to create a new message.
  */
 export const ToolChoiceSchema: GenMessage<ToolChoice, {validType: ToolChoiceValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_tool, 3);
+  messageDesc(file_malonaz_ai_v1_tool, 5);
 
 /**
  * Represents a discoverable set of tools.
@@ -390,7 +462,7 @@ export type ToolSetValid = Message<"malonaz.ai.v1.ToolSet"> & {
  * Use `create(ToolSetSchema)` to create a new message.
  */
 export const ToolSetSchema: GenMessage<ToolSet, {validType: ToolSetValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_tool, 4);
+  messageDesc(file_malonaz_ai_v1_tool, 6);
 
 /**
  * A parsed tool call representing a request to discover tools from a tool set.
@@ -475,7 +547,7 @@ export type ToolCallDiscoveryValid = Message<"malonaz.ai.v1.ToolCallDiscovery"> 
  * Use `create(ToolCallDiscoverySchema)` to create a new message.
  */
 export const ToolCallDiscoverySchema: GenMessage<ToolCallDiscovery, {validType: ToolCallDiscoveryValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_tool, 5);
+  messageDesc(file_malonaz_ai_v1_tool, 7);
 
 /**
  * A parsed tool call representing a request to execute a previously
@@ -526,7 +598,7 @@ export type ToolCallExecuteValid = Message<"malonaz.ai.v1.ToolCallExecute"> & {
  * Use `create(ToolCallExecuteSchema)` to create a new message.
  */
 export const ToolCallExecuteSchema: GenMessage<ToolCallExecute, {validType: ToolCallExecuteValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_tool, 6);
+  messageDesc(file_malonaz_ai_v1_tool, 8);
 
 /**
  * A parsed tool call representing a request to execute a gRPC method.
@@ -570,7 +642,7 @@ export type ToolCallRpcValid = ToolCallRpc;
  * Use `create(ToolCallRpcSchema)` to create a new message.
  */
 export const ToolCallRpcSchema: GenMessage<ToolCallRpc, {validType: ToolCallRpcValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_tool, 7);
+  messageDesc(file_malonaz_ai_v1_tool, 9);
 
 /**
  * Mode for tool choice.

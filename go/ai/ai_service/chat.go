@@ -3,6 +3,7 @@ package ai_service
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -10,6 +11,7 @@ import (
 	"github.com/malonaz/core/gengo/ai/model"
 	pb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
@@ -24,13 +26,37 @@ var roleToMessageCountColumn = map[aipb.Role]string{
 	aipb.Role_ROLE_TOOL:      "tool_message_count",
 }
 
-// CreateMessage keeps the parent chat's per-role live message count in step.
+// CreateMessage validates tool result caps and keeps the parent chat's per-role live message count in step.
 func (s *Service) CreateMessage(ctx context.Context, request *pb.CreateMessageRequest) (*aipb.Message, error) {
+	if err := validateMessageToolResults(request.GetMessage()); err != nil {
+		return nil, err
+	}
 	message, err := s.AiServiceServer.CreateMessage(ctx, request)
 	if err != nil || request.GetValidateOnly() {
 		return message, err
 	}
 	return message, s.incrementChatMessageCount(ctx, message, 1)
+}
+
+// UpdateMessage validates tool result caps when blocks are updated.
+func (s *Service) UpdateMessage(ctx context.Context, request *pb.UpdateMessageRequest) (*aipb.Message, error) {
+	if paths := request.GetUpdateMask().GetPaths(); slices.Contains(paths, "blocks") || slices.Contains(paths, "*") {
+		if err := validateMessageToolResults(request.GetMessage()); err != nil {
+			return nil, err
+		}
+	}
+	return s.AiServiceServer.UpdateMessage(ctx, request)
+}
+
+func validateMessageToolResults(message *aipb.Message) error {
+	for i, block := range message.GetBlocks() {
+		if toolResult := block.GetToolResult(); toolResult != nil {
+			if err := ai.ValidateToolResult(toolResult); err != nil {
+				return status.Errorf(codes.InvalidArgument, "block [%d]: %v", i, err).Err()
+			}
+		}
+	}
+	return nil
 }
 
 // DeleteMessage keeps the parent chat's per-role live message count in step.

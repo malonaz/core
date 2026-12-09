@@ -28,6 +28,16 @@ func parseModels(bytes []byte) (*aipb.ProviderModelConfig, error) {
 
 // Download fetches a URL-sourced attachment for providers that only accept inline data.
 func Download(ctx context.Context, url string) ([]byte, error) {
+	return download(ctx, url, 0)
+}
+
+// DownloadLimited fetches a URL-sourced attachment up to maxBytes, refusing larger payloads
+// without buffering them in memory.
+func DownloadLimited(ctx context.Context, url string, maxBytes int64) ([]byte, error) {
+	return download(ctx, url, maxBytes)
+}
+
+func download(ctx context.Context, url string, maxBytes int64) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("building request: %w", err)
@@ -40,9 +50,16 @@ func Download(ctx context.Context, url string) ([]byte, error) {
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("downloading %s: status %d", url, response.StatusCode)
 	}
-	data, err := io.ReadAll(response.Body)
+	var reader io.Reader = response.Body
+	if maxBytes > 0 {
+		reader = io.LimitReader(response.Body, maxBytes+1)
+	}
+	data, err := io.ReadAll(reader)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", url, err)
+	}
+	if maxBytes > 0 && int64(len(data)) > maxBytes {
+		return nil, fmt.Errorf("downloading %s: response exceeds %d byte maximum", url, maxBytes)
 	}
 	return data, nil
 }

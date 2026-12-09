@@ -1,11 +1,14 @@
 package google
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -327,4 +330,200 @@ func TestAPIErrorCodes(t *testing.T) {
 			require.Equal(t, 1, vertex.requests)
 		})
 	}
+}
+
+func TestVertexMultimodalToolResult(t *testing.T) {
+	type wireInlineData struct {
+		MIMEType string `json:"mimeType"`
+		Data     string `json:"data"`
+	}
+	type wireFunctionResponsePart struct {
+		InlineData *wireInlineData `json:"inlineData,omitempty"`
+	}
+	type wireFunctionResponse struct {
+		ID       string                     `json:"id,omitempty"`
+		Name     string                     `json:"name"`
+		Response map[string]string          `json:"response"`
+		Parts    []wireFunctionResponsePart `json:"parts,omitempty"`
+	}
+	type wirePart struct {
+		Text             string                `json:"text,omitempty"`
+		FunctionResponse *wireFunctionResponse `json:"functionResponse,omitempty"`
+	}
+	type wireContent struct {
+		Role  string     `json:"role"`
+		Parts []wirePart `json:"parts"`
+	}
+	type wireRequest struct {
+		Contents []wireContent `json:"contents"`
+	}
+
+	urlImageBytes := []byte("downloaded-webp-bytes")
+	oversizedImageBytes := bytes.Repeat([]byte{7}, ai.MaxToolResultImageBytes+1)
+	imageServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/shot.webp":
+			writer.WriteHeader(http.StatusOK)
+			_, _ = writer.Write(urlImageBytes)
+		case "/huge.png":
+			writer.WriteHeader(http.StatusOK)
+			_, _ = writer.Write(oversizedImageBytes)
+		default:
+			writer.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer imageServer.Close()
+
+	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
+		t.Helper()
+		ctx := context.Background()
+		modelService, err := provider.NewModelService()
+		require.NoError(t, err)
+		vertex := &fakeVertex{chunks: []string{stopChunk}}
+		client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
+		client.config.HTTPClient = &http.Client{Transport: vertex}
+		require.NoError(t, client.Start(ctx))
+		require.NoError(t, modelService.RegisterProvider(ctx, client))
+
+		request := &aiservicepb.GenerateMessageRequest{Model: testModel}
+		stream := &testMessageStream{ctx: ctx}
+		sender := provider.NewAsyncMessageContentSender(stream, 100)
+		generationErr := client.StreamGenerateMessage(ctx, request, messages, sender)
+		sender.Close()
+		require.NoError(t, sender.Wait(ctx))
+		return vertex, generationErr
+	}
+
+	pngBytes := []byte("\x89PNG\r\n\x1a\npage")
+	messages := []*aipb.Message{
+		ai.NewUserMessage(ai.NewTextBlock("Check screenshots.")),
+		ai.NewToolMessage(
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"take_screenshot", "call_1",
+				ai.NewToolResultTextBlock("viewport 1280x720"),
+				ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+				ai.NewToolResultImageBlock(&aipb.Image{
+					Source:    &aipb.Image_Url{Url: imageServer.URL + "/shot.webp"},
+					MediaType: "image/webp",
+				}),
+			)),
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"image_only", "call_2",
+				ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("jpg"), "image/jpeg")),
+			)),
+			ai.NewToolResultBlock(ai.NewToolResult("echo", "call_3", "ok")),
+		),
+	}
+
+	vertex, err := runWithMessages(t, messages)
+	require.NoError(t, err)
+
+	var actual wireRequest
+	require.NoError(t, json.Unmarshal(vertex.requestBody, &actual))
+	expected := wireRequest{
+		Contents: []wireContent{
+			{
+				Role:  "user",
+				Parts: []wirePart{{Text: "Check screenshots."}},
+			},
+			{
+				Role: "user",
+				Parts: []wirePart{
+					{
+						FunctionResponse: &wireFunctionResponse{
+							ID:       "call_1",
+							Name:     "take_screenshot",
+							Response: map[string]string{"output": "viewport 1280x720"},
+							Parts: []wireFunctionResponsePart{
+								{InlineData: &wireInlineData{MIMEType: "image/png", Data: base64.StdEncoding.EncodeToString(pngBytes)}},
+								{InlineData: &wireInlineData{MIMEType: "image/webp", Data: base64.StdEncoding.EncodeToString(urlImageBytes)}},
+							},
+						},
+					},
+					{
+						FunctionResponse: &wireFunctionResponse{
+							ID:       "call_2",
+							Name:     "image_only",
+							Response: map[string]string{"output": ""},
+							Parts: []wireFunctionResponsePart{
+								{InlineData: &wireInlineData{MIMEType: "image/jpeg", Data: base64.StdEncoding.EncodeToString([]byte("jpg"))}},
+							},
+						},
+					},
+					{
+						FunctionResponse: &wireFunctionResponse{
+							ID:       "call_3",
+							Name:     "echo",
+							Response: map[string]string{"output": "ok"},
+						},
+					},
+				},
+			},
+		},
+	}
+	require.Equal(t, expected, actual)
+
+	t.Run("failure paths", func(t *testing.T) {
+		failureCases := []struct {
+			name          string
+			toolResult    *aipb.ToolResult
+			errorContains string
+		}{
+			{
+				name: "url image missing media_type",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_nomime",
+					ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/shot.webp")),
+				),
+				errorContains: "media_type required",
+			},
+			{
+				name: "downloaded url image exceeds 5 MiB cap",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_huge",
+					ai.NewToolResultImageBlock(&aipb.Image{
+						Source:    &aipb.Image_Url{Url: imageServer.URL + "/huge.png"},
+						MediaType: "image/png",
+					}),
+				),
+				errorContains: "exceeds 5242880 byte maximum",
+			},
+			{
+				name: "downloaded url image 404",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_404",
+					ai.NewToolResultImageBlock(&aipb.Image{
+						Source:    &aipb.Image_Url{Url: imageServer.URL + "/missing.png"},
+						MediaType: "image/png",
+					}),
+				),
+				errorContains: "status 404",
+			},
+			{
+				name: "unsupported media type",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_bmp",
+					ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/bmp")),
+				),
+				errorContains: "unsupported image media_type",
+			},
+			{
+				name: "total inline image data exceeds 10 MiB cap",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_total",
+					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
+					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
+					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
+				),
+				errorContains: "total inline image data",
+			},
+		}
+		for _, testCase := range failureCases {
+			t.Run(testCase.name, func(t *testing.T) {
+				_, err := runWithMessages(t, []*aipb.Message{ai.NewToolMessage(ai.NewToolResultBlock(testCase.toolResult))})
+				require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+				require.ErrorContains(t, err, testCase.errorContains)
+			})
+		}
+	})
 }

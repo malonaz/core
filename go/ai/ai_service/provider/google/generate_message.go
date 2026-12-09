@@ -454,7 +454,7 @@ func (c *Client) buildContents(ctx context.Context, messages []*aipb.Message) ([
 			for j, block := range message.Blocks {
 				switch content := block.Content.(type) {
 				case *aipb.Block_ToolResult:
-					part, err := buildToolResultPart(content.ToolResult)
+					part, err := c.buildToolResultPart(ctx, content.ToolResult)
 					if err != nil {
 						return nil, "", fmt.Errorf("message [%d] block [%d]: %w", i, j, err)
 					}
@@ -624,18 +624,69 @@ func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) 
 
 // buildToolResultPart wraps a tool result into a genai FunctionResponse part.
 // Uses "output" as the key for successful results and "error" for failures.
-func buildToolResultPart(tr *aipb.ToolResult) (*genai.Part, error) {
-	content, err := ai.ParseToolResult(tr)
+// Multimodal tool results carry text under "output" and image blocks as native FunctionResponse.Parts.
+func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolResult) (*genai.Part, error) {
+	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
+		if err := ai.ValidateToolResult(toolResult); err != nil {
+			return nil, fmt.Errorf("validating tool result: %w", err)
+		}
+		var texts []string
+		var parts []*genai.FunctionResponsePart
+		var totalImageBytes int
+		for i, block := range contentBlocks.GetBlocks() {
+			switch content := block.GetContent().(type) {
+			case *aipb.ToolResultBlock_Text:
+				texts = append(texts, content.Text)
+			case *aipb.ToolResultBlock_Image:
+				image := content.Image
+				if image.MediaType == "" {
+					return nil, fmt.Errorf("content block [%d]: media_type required for image", i)
+				}
+				var data []byte
+				switch source := image.GetSource().(type) {
+				case *aipb.Image_Data:
+					data = source.Data
+				case *aipb.Image_Url:
+					downloaded, err := provider.DownloadLimited(ctx, source.Url, ai.MaxToolResultImageBytes)
+					if err != nil {
+						return nil, fmt.Errorf("content block [%d]: downloading image: %w", i, err)
+					}
+					if len(downloaded) == 0 {
+						return nil, fmt.Errorf("content block [%d]: downloaded image is empty", i)
+					}
+					data = downloaded
+				default:
+					return nil, fmt.Errorf("content block [%d]: unknown image source type %T", i, source)
+				}
+				totalImageBytes += len(data)
+				if totalImageBytes > ai.MaxToolResultTotalImageBytes {
+					return nil, fmt.Errorf("content_blocks total image data is %d bytes, over the %d byte maximum", totalImageBytes, ai.MaxToolResultTotalImageBytes)
+				}
+				parts = append(parts, genai.NewFunctionResponsePartFromBytes(data, image.MediaType))
+			default:
+				return nil, fmt.Errorf("content block [%d]: unknown tool result block type %T", i, content)
+			}
+		}
+		functionResponse := &genai.FunctionResponse{
+			ID:       toolResult.ToolCallId,
+			Name:     toolResult.ToolName,
+			Response: map[string]any{"output": strings.Join(texts, "\n")},
+			Parts:    parts,
+		}
+		return &genai.Part{FunctionResponse: functionResponse}, nil
+	}
+
+	content, err := ai.ParseToolResult(toolResult)
 	if err != nil {
 		return nil, fmt.Errorf("parsing tool result: %w", err)
 	}
 	key := "output"
-	if tr.GetError() != nil {
+	if toolResult.GetError() != nil {
 		key = "error"
 	}
 	functionResponse := &genai.FunctionResponse{
-		ID:       tr.ToolCallId,
-		Name:     tr.ToolName,
+		ID:       toolResult.ToolCallId,
+		Name:     toolResult.ToolName,
 		Response: map[string]any{key: content},
 	}
 

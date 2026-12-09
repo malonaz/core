@@ -98,6 +98,9 @@ func (s *Service) ResolveToolCall(ctx context.Context, request *agentservicepb.R
 		toolResult := proto.CloneOf(request.Result)
 		toolResult.ToolName = awaitedToolCall.GetToolName()
 		toolResult.ToolCallId = awaitedToolCall.GetToolCallId()
+		if err := ai.ValidateToolResult(toolResult); err != nil {
+			return false, status.Errorf(codes.InvalidArgument, "invalid tool result: %v", err).Err()
+		}
 		if err := s.genuiComponents.validateInputResponse(awaitedToolCall.GetToolName(), awaitedToolCall.GetToolCallId(), toolResult); err != nil {
 			return false, err
 		}

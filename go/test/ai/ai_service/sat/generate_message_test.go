@@ -1,17 +1,21 @@
 package sat
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/ai/ai_service/provider/mock"
 	aitool "github.com/malonaz/core/go/ai/tool"
 	"github.com/malonaz/core/go/aip"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/pbutil"
 )
 
@@ -185,4 +189,53 @@ func TestGenerateMessageDirectCallToDiscoveredTool(t *testing.T) {
 	require.Equal(t, "bar", toolCall.GetArguments().AsMap()["foo"])
 	require.Equal(t, aitool.ToolTypeGenerateMessage, toolCall.GetAnnotations()[aipb.Annotations.ToolType.Key])
 	require.Equal(t, toolSetName, toolCall.GetAnnotations()[aipb.Annotations.ToolSetName.Key])
+}
+
+func TestGenerateMessageMultimodalToolResultRoundTrip(t *testing.T) {
+	t.Parallel()
+	parent := newChatParent()
+	userMessage := newScriptedUserMessage(t,
+		newAssistantToolCall(t, "call-shot", "ToolA", map[string]any{}),
+		newAssistantText("screenshot inspected"),
+	)
+
+	// Turn 1: model calls ToolA.
+	generateMessageResponse, err := generate(t, parent, newToolSet(), userMessage)
+	require.NoError(t, err)
+	require.Equal(t, aiservicepb.StopReason_STOP_REASON_TOOL_CALL, generateMessageResponse.GetStopReason())
+
+	// Oversized aggregate images (> 10 MiB across three 4 MiB images) are rejected before persistence.
+	oversized := ai.NewContentBlocksToolResult(
+		"ToolA", "call-shot",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
+	)
+	_, err = generate(t, parent, newToolSet(), newToolResultMessage(oversized))
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	// Turn 2: multimodal PNG tool result persists through Postgres and resumes generation.
+	pngBytes := []byte("\x89PNG\r\n\x1a\nsat-screenshot")
+	toolResult := ai.NewContentBlocksToolResult(
+		"ToolA", "call-shot",
+		ai.NewToolResultTextBlock("viewport 1280x720"),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+	)
+	generateMessageResponse, err = generate(t, parent, newToolSet(), newToolResultMessage(toolResult))
+	require.NoError(t, err)
+	require.Equal(t, "screenshot inspected", generateMessageResponse.GetGeneratedMessage().GetBlocks()[0].GetText())
+
+	listMessagesRequest := &aiservicepb.ListMessagesRequest{
+		Parent:  parent,
+		OrderBy: "create_time asc",
+	}
+	listMessagesResponse, err := aiServiceClient.ListMessages(t.Context(), listMessagesRequest)
+	require.NoError(t, err)
+	var persistedToolResult *aipb.ToolResult
+	for _, message := range listMessagesResponse.GetMessages() {
+		if message.GetRole() == aipb.Role_ROLE_TOOL {
+			persistedToolResult = message.GetBlocks()[0].GetToolResult()
+		}
+	}
+	grpcrequire.Equal(t, toolResult, persistedToolResult)
 }

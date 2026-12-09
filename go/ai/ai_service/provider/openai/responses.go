@@ -205,12 +205,10 @@ func pbMessageToResponseItems(message *aipb.Message) ([]responses.ResponseInputI
 		for i, block := range message.Blocks {
 			switch content := block.Content.(type) {
 			case *aipb.Block_ToolResult:
-				output, err := ai.ParseToolResult(content.ToolResult)
+				item, err := pbToolResultToResponseItem(content.ToolResult)
 				if err != nil {
 					return nil, fmt.Errorf("block [%d]: converting tool result: %w", i, err)
 				}
-				item := responses.ResponseInputItemParamOfFunctionCallOutput(output)
-				item.OfFunctionCallOutput.CallID = openai.String(content.ToolResult.ToolCallId)
 				items = append(items, item)
 			default:
 				return nil, fmt.Errorf("block [%d]: unexpected block type %T for TOOL role", i, content)
@@ -221,6 +219,50 @@ func pbMessageToResponseItems(message *aipb.Message) ([]responses.ResponseInputI
 	default:
 		return nil, fmt.Errorf("unexpected role: %v", message.Role)
 	}
+}
+
+func pbToolResultToResponseItem(toolResult *aipb.ToolResult) (responses.ResponseInputItemUnionParam, error) {
+	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
+		if err := ai.ValidateToolResult(toolResult); err != nil {
+			return responses.ResponseInputItemUnionParam{}, err
+		}
+		outputItems := make(responses.ResponseFunctionCallOutputItemListParam, 0, len(contentBlocks.GetBlocks()))
+		for i, block := range contentBlocks.GetBlocks() {
+			switch content := block.GetContent().(type) {
+			case *aipb.ToolResultBlock_Text:
+				outputItems = append(outputItems, responses.ResponseFunctionCallOutputItemParamOfInputText(content.Text))
+			case *aipb.ToolResultBlock_Image:
+				url, detail, err := imageURL(content.Image)
+				if err != nil {
+					return responses.ResponseInputItemUnionParam{}, fmt.Errorf("content block [%d]: %w", i, err)
+				}
+				outputItems = append(outputItems, responses.ResponseFunctionCallOutputItemUnionParam{
+					OfInputImage: &responses.ResponseInputImageContentParam{
+						ImageURL: openai.String(url),
+						Detail:   responses.ResponseInputImageContentDetail(detail),
+					},
+				})
+			default:
+				return responses.ResponseInputItemUnionParam{}, fmt.Errorf("content block [%d]: unexpected block type %T", i, content)
+			}
+		}
+		return responses.ResponseInputItemUnionParam{
+			OfFunctionCallOutput: &responses.ResponseInputItemFunctionCallOutputParam{
+				CallID: openai.String(toolResult.ToolCallId),
+				Output: responses.ResponseInputItemFunctionCallOutputOutputUnionParam{
+					OfResponseFunctionCallOutputItemArray: outputItems,
+				},
+			},
+		}, nil
+	}
+
+	output, err := ai.ParseToolResult(toolResult)
+	if err != nil {
+		return responses.ResponseInputItemUnionParam{}, err
+	}
+	item := responses.ResponseInputItemParamOfFunctionCallOutput(output)
+	item.OfFunctionCallOutput.CallID = openai.String(toolResult.ToolCallId)
+	return item, nil
 }
 
 func pbDocumentToInputFile(document *aipb.Document) (*responses.ResponseInputFileParam, error) {

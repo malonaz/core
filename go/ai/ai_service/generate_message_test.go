@@ -1,10 +1,13 @@
 package ai_service
 
 import (
+	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -13,6 +16,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	aitool "github.com/malonaz/core/go/ai/tool"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 const testToolSetName = "gateway.project.v1.ProjectGateway"
@@ -367,6 +371,33 @@ func TestPairToolCalls(t *testing.T) {
 			history:  []*aipb.Message{newTestToolResultMessage(newTestToolResult("x", "X"))},
 			expected: []*aipb.Message{},
 		},
+		{
+			name: "multimodal tool results with image blocks survive pairing intact",
+			history: []*aipb.Message{
+				userMessage,
+				newTestToolCallMessage(newTestToolCall("a"), newTestToolCall("b")),
+				newTestToolResultMessage(
+					ai.NewContentBlocksToolResult(
+						"tool_b", "b",
+						ai.NewToolResultTextBlock("viewport 1280x720"),
+						ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("\x89PNG\r\n\x1a\nshot"), "image/png")),
+					),
+				),
+				newTestToolResultMessage(newTestToolResult("a", "A")),
+			},
+			expected: []*aipb.Message{
+				userMessage,
+				newTestToolCallMessage(newTestToolCall("a"), newTestToolCall("b")),
+				newTestToolResultMessage(
+					newTestToolResult("a", "A"),
+					ai.NewContentBlocksToolResult(
+						"tool_b", "b",
+						ai.NewToolResultTextBlock("viewport 1280x720"),
+						ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("\x89PNG\r\n\x1a\nshot"), "image/png")),
+					),
+				),
+			},
+		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			historyBefore := make([]*aipb.Message, 0, len(testCase.history))
@@ -381,4 +412,32 @@ func TestPairToolCalls(t *testing.T) {
 			require.Empty(t, diff, diff)
 		})
 	}
+}
+
+func TestValidateMessageToolResults(t *testing.T) {
+	valid := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"take_screenshot", "call-1",
+		ai.NewToolResultTextBlock("ok"),
+		ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("\x89PNG\r\n\x1a\n"), "image/png")),
+	)))
+	require.NoError(t, validateMessageToolResults(valid))
+
+	overTotalImageCap := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"take_screenshot", "call-2",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
+	)))
+	err := validateMessageToolResults(overTotalImageCap)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+	require.ErrorContains(t, err, "total inline image data")
+
+	overTotalTextCap := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"dump", "call-3",
+		ai.NewToolResultTextBlock(strings.Repeat("a", 80<<10)),
+		ai.NewToolResultTextBlock(strings.Repeat("b", 80<<10)),
+	)))
+	err = validateMessageToolResults(overTotalTextCap)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+	require.ErrorContains(t, err, "131072 byte maximum")
 }

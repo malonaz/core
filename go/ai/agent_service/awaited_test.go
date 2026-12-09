@@ -1,6 +1,7 @@
 package agent_service
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	genuipb "github.com/malonaz/core/genproto/ai/genui/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -636,4 +638,46 @@ func genuiToolNames(tools []*aipb.Tool) []string {
 		}
 	}
 	return names
+}
+
+func TestAwaited_ResolveMultimodalToolResult(t *testing.T) {
+	healthServer := &fakeHealthServer{}
+	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
+	agent := createGatedAgent(t, service)
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(healthCheckCall("call-img", "browser")),
+		textGeneration("screenshot looks good"),
+	)
+	sendText(t, service, agent.Name, "verify ui")
+	waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
+
+	// Aggregate inline images over 10 MiB are refused before settling.
+	oversized := ai.NewContentBlocksToolResult(
+		"", "",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
+	)
+	_, err := resolve(t, service, agent.Name, "call-img", oversized)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+
+	// A valid multimodal PNG result is persisted verbatim and resumes the turn.
+	pngBytes := []byte("\x89PNG\r\n\x1a\nui-screenshot")
+	multimodalResult := ai.NewContentBlocksToolResult(
+		"", "",
+		ai.NewToolResultTextBlock("captured 1280x720"),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+	)
+	_, err = resolve(t, service, agent.Name, "call-img", multimodalResult)
+	require.NoError(t, err)
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	persisted := toolResults(service.aiService.messages(agent.Chat))["call-img"]
+	expectedContentBlocks := &aipb.ToolResultContent{
+		Blocks: []*aipb.ToolResultBlock{
+			ai.NewToolResultTextBlock("captured 1280x720"),
+			ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+		},
+	}
+	grpcrequire.Equal(t, expectedContentBlocks, persisted.GetContentBlocks())
 }

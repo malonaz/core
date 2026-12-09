@@ -409,6 +409,7 @@ type ToolResult struct {
 	//	*ToolResult_Content
 	//	*ToolResult_StructuredContent
 	//	*ToolResult_Error
+	//	*ToolResult_ContentBlocks
 	Result        isToolResult_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -494,6 +495,15 @@ func (x *ToolResult) GetError() *status.Status {
 	return nil
 }
 
+func (x *ToolResult) GetContentBlocks() *ToolResultContent {
+	if x != nil {
+		if x, ok := x.Result.(*ToolResult_ContentBlocks); ok {
+			return x.ContentBlocks
+		}
+	}
+	return nil
+}
+
 func (x *ToolResult) SetToolName(v string) {
 	x.ToolName = v
 }
@@ -524,6 +534,14 @@ func (x *ToolResult) SetError(v *status.Status) {
 		return
 	}
 	x.Result = &ToolResult_Error{v}
+}
+
+func (x *ToolResult) SetContentBlocks(v *ToolResultContent) {
+	if v == nil {
+		x.Result = nil
+		return
+	}
+	x.Result = &ToolResult_ContentBlocks{v}
 }
 
 func (x *ToolResult) HasResult() bool {
@@ -557,6 +575,14 @@ func (x *ToolResult) HasError() bool {
 	return ok
 }
 
+func (x *ToolResult) HasContentBlocks() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Result.(*ToolResult_ContentBlocks)
+	return ok
+}
+
 func (x *ToolResult) ClearResult() {
 	x.Result = nil
 }
@@ -579,10 +605,17 @@ func (x *ToolResult) ClearError() {
 	}
 }
 
+func (x *ToolResult) ClearContentBlocks() {
+	if _, ok := x.Result.(*ToolResult_ContentBlocks); ok {
+		x.Result = nil
+	}
+}
+
 const ToolResult_Result_not_set_case case_ToolResult_Result = 0
 const ToolResult_Content_case case_ToolResult_Result = 3
 const ToolResult_StructuredContent_case case_ToolResult_Result = 4
 const ToolResult_Error_case case_ToolResult_Result = 5
+const ToolResult_ContentBlocks_case case_ToolResult_Result = 7
 
 func (x *ToolResult) WhichResult() case_ToolResult_Result {
 	if x == nil {
@@ -595,6 +628,8 @@ func (x *ToolResult) WhichResult() case_ToolResult_Result {
 		return ToolResult_StructuredContent_case
 	case *ToolResult_Error:
 		return ToolResult_Error_case
+	case *ToolResult_ContentBlocks:
+		return ToolResult_ContentBlocks_case
 	default:
 		return ToolResult_Result_not_set_case
 	}
@@ -619,6 +654,8 @@ type ToolResult_builder struct {
 	StructuredContent *structpb.Value
 	// Error if the tool execution failed.
 	Error *status.Status
+	// Multimodal output returned by the tool execution as ordered text and image blocks.
+	ContentBlocks *ToolResultContent
 	// -- end of Result
 }
 
@@ -637,6 +674,9 @@ func (b0 ToolResult_builder) Build() *ToolResult {
 	}
 	if b.Error != nil {
 		x.Result = &ToolResult_Error{b.Error}
+	}
+	if b.ContentBlocks != nil {
+		x.Result = &ToolResult_ContentBlocks{b.ContentBlocks}
 	}
 	return m0
 }
@@ -671,11 +711,265 @@ type ToolResult_Error struct {
 	Error *status.Status `protobuf:"bytes,5,opt,name=error,proto3,oneof"`
 }
 
+type ToolResult_ContentBlocks struct {
+	// Multimodal output returned by the tool execution as ordered text and image blocks.
+	ContentBlocks *ToolResultContent `protobuf:"bytes,7,opt,name=content_blocks,json=contentBlocks,proto3,oneof"`
+}
+
 func (*ToolResult_Content) isToolResult_Result() {}
 
 func (*ToolResult_StructuredContent) isToolResult_Result() {}
 
 func (*ToolResult_Error) isToolResult_Result() {}
+
+func (*ToolResult_ContentBlocks) isToolResult_Result() {}
+
+// Ordered multimodal content blocks returned by a tool execution.
+type ToolResultContent struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The ordered content blocks (text and/or image).
+	Blocks        []*ToolResultBlock `protobuf:"bytes,1,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ToolResultContent) Reset() {
+	*x = ToolResultContent{}
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ToolResultContent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ToolResultContent) ProtoMessage() {}
+
+func (x *ToolResultContent) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ToolResultContent) GetBlocks() []*ToolResultBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+func (x *ToolResultContent) SetBlocks(v []*ToolResultBlock) {
+	x.Blocks = v
+}
+
+type ToolResultContent_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The ordered content blocks (text and/or image).
+	Blocks []*ToolResultBlock
+}
+
+func (b0 ToolResultContent_builder) Build() *ToolResultContent {
+	m0 := &ToolResultContent{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Blocks = b.Blocks
+	return m0
+}
+
+// A single block of multimodal content inside a [ToolResult][malonaz.ai.v1.ToolResult].
+type ToolResultBlock struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The block content.
+	//
+	// Types that are valid to be assigned to Content:
+	//
+	//	*ToolResultBlock_Text
+	//	*ToolResultBlock_Image
+	Content       isToolResultBlock_Content `protobuf_oneof:"content"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ToolResultBlock) Reset() {
+	*x = ToolResultBlock{}
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ToolResultBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ToolResultBlock) ProtoMessage() {}
+
+func (x *ToolResultBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ToolResultBlock) GetContent() isToolResultBlock_Content {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *ToolResultBlock) GetText() string {
+	if x != nil {
+		if x, ok := x.Content.(*ToolResultBlock_Text); ok {
+			return x.Text
+		}
+	}
+	return ""
+}
+
+func (x *ToolResultBlock) GetImage() *Image {
+	if x != nil {
+		if x, ok := x.Content.(*ToolResultBlock_Image); ok {
+			return x.Image
+		}
+	}
+	return nil
+}
+
+func (x *ToolResultBlock) SetText(v string) {
+	x.Content = &ToolResultBlock_Text{v}
+}
+
+func (x *ToolResultBlock) SetImage(v *Image) {
+	if v == nil {
+		x.Content = nil
+		return
+	}
+	x.Content = &ToolResultBlock_Image{v}
+}
+
+func (x *ToolResultBlock) HasContent() bool {
+	if x == nil {
+		return false
+	}
+	return x.Content != nil
+}
+
+func (x *ToolResultBlock) HasText() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Content.(*ToolResultBlock_Text)
+	return ok
+}
+
+func (x *ToolResultBlock) HasImage() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Content.(*ToolResultBlock_Image)
+	return ok
+}
+
+func (x *ToolResultBlock) ClearContent() {
+	x.Content = nil
+}
+
+func (x *ToolResultBlock) ClearText() {
+	if _, ok := x.Content.(*ToolResultBlock_Text); ok {
+		x.Content = nil
+	}
+}
+
+func (x *ToolResultBlock) ClearImage() {
+	if _, ok := x.Content.(*ToolResultBlock_Image); ok {
+		x.Content = nil
+	}
+}
+
+const ToolResultBlock_Content_not_set_case case_ToolResultBlock_Content = 0
+const ToolResultBlock_Text_case case_ToolResultBlock_Content = 1
+const ToolResultBlock_Image_case case_ToolResultBlock_Content = 2
+
+func (x *ToolResultBlock) WhichContent() case_ToolResultBlock_Content {
+	if x == nil {
+		return ToolResultBlock_Content_not_set_case
+	}
+	switch x.Content.(type) {
+	case *ToolResultBlock_Text:
+		return ToolResultBlock_Text_case
+	case *ToolResultBlock_Image:
+		return ToolResultBlock_Image_case
+	default:
+		return ToolResultBlock_Content_not_set_case
+	}
+}
+
+type ToolResultBlock_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The block content.
+
+	// Fields of oneof Content:
+	// Text output.
+	Text *string
+	// Image output.
+	Image *Image
+	// -- end of Content
+}
+
+func (b0 ToolResultBlock_builder) Build() *ToolResultBlock {
+	m0 := &ToolResultBlock{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Text != nil {
+		x.Content = &ToolResultBlock_Text{*b.Text}
+	}
+	if b.Image != nil {
+		x.Content = &ToolResultBlock_Image{b.Image}
+	}
+	return m0
+}
+
+type case_ToolResultBlock_Content protoreflect.FieldNumber
+
+func (x case_ToolResultBlock_Content) String() string {
+	md := file_malonaz_ai_v1_tool_proto_msgTypes[4].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isToolResultBlock_Content interface {
+	isToolResultBlock_Content()
+}
+
+type ToolResultBlock_Text struct {
+	// Text output.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3,oneof"`
+}
+
+type ToolResultBlock_Image struct {
+	// Image output.
+	Image *Image `protobuf:"bytes,2,opt,name=image,proto3,oneof"`
+}
+
+func (*ToolResultBlock_Text) isToolResultBlock_Content() {}
+
+func (*ToolResultBlock_Image) isToolResultBlock_Content() {}
 
 // Controls which tool(s) the model should use.
 type ToolChoice struct {
@@ -693,7 +987,7 @@ type ToolChoice struct {
 
 func (x *ToolChoice) Reset() {
 	*x = ToolChoice{}
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +999,7 @@ func (x *ToolChoice) String() string {
 func (*ToolChoice) ProtoMessage() {}
 
 func (x *ToolChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -835,7 +1129,7 @@ func (b0 ToolChoice_builder) Build() *ToolChoice {
 type case_ToolChoice_Choice protoreflect.FieldNumber
 
 func (x case_ToolChoice_Choice) String() string {
-	md := file_malonaz_ai_v1_tool_proto_msgTypes[3].Descriptor()
+	md := file_malonaz_ai_v1_tool_proto_msgTypes[5].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -875,7 +1169,7 @@ type ToolSet struct {
 
 func (x *ToolSet) Reset() {
 	*x = ToolSet{}
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[4]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -887,7 +1181,7 @@ func (x *ToolSet) String() string {
 func (*ToolSet) ProtoMessage() {}
 
 func (x *ToolSet) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[4]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1278,7 @@ type ToolCallDiscovery struct {
 
 func (x *ToolCallDiscovery) Reset() {
 	*x = ToolCallDiscovery{}
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -996,7 +1290,7 @@ func (x *ToolCallDiscovery) String() string {
 func (*ToolCallDiscovery) ProtoMessage() {}
 
 func (x *ToolCallDiscovery) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1093,7 +1387,7 @@ type ToolCallExecute struct {
 
 func (x *ToolCallExecute) Reset() {
 	*x = ToolCallExecute{}
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +1399,7 @@ func (x *ToolCallExecute) String() string {
 func (*ToolCallExecute) ProtoMessage() {}
 
 func (x *ToolCallExecute) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1184,7 +1478,7 @@ type ToolCallRpc struct {
 
 func (x *ToolCallRpc) Reset() {
 	*x = ToolCallRpc{}
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[7]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +1490,7 @@ func (x *ToolCallRpc) String() string {
 func (*ToolCallRpc) ProtoMessage() {}
 
 func (x *ToolCallRpc) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[7]
+	mi := &file_malonaz_ai_v1_tool_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1301,7 +1595,7 @@ var File_malonaz_ai_v1_tool_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\n" +
-	"\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\x8e\x02\n" +
+	"\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\x8e\x02\n" +
 	"\x04Tool\x12\x1a\n" +
 	"\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04name\x12(\n" +
 	"\vdescription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vdescription\x128\n" +
@@ -1321,7 +1615,7 @@ const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\x06result\x18\a \x01(\v2\x19.malonaz.ai.v1.ToolResultR\x06result\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xfb\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc6\x03\n" +
 	"\n" +
 	"ToolResult\x12\x1b\n" +
 	"\ttool_name\x18\x01 \x01(\tR\btoolName\x12 \n" +
@@ -1330,11 +1624,25 @@ const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\vannotations\x18\x06 \x03(\v2*.malonaz.ai.v1.ToolResult.AnnotationsEntryR\vannotations\x12\x1a\n" +
 	"\acontent\x18\x03 \x01(\tH\x00R\acontent\x12G\n" +
 	"\x12structured_content\x18\x04 \x01(\v2\x16.google.protobuf.ValueH\x00R\x11structuredContent\x12*\n" +
-	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusH\x00R\x05error\x1a>\n" +
+	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusH\x00R\x05error\x12I\n" +
+	"\x0econtent_blocks\x18\a \x01(\v2 .malonaz.ai.v1.ToolResultContentH\x00R\rcontentBlocks\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0f\n" +
-	"\x06result\x12\x05\xbaH\x02\b\x01\"\xf9\x01\n" +
+	"\x06result\x12\x05\xbaH\x02\b\x01\"\xe8\x01\n" +
+	"\x11ToolResultContent\x12B\n" +
+	"\x06blocks\x18\x01 \x03(\v2\x1e.malonaz.ai.v1.ToolResultBlockB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10\x10R\x06blocks:\x8e\x01\xbaH\x8a\x01\x1a\x87\x01\n" +
+	"\"ai.v1.ToolResultContent.max_images\x120a tool result can contain at most 8 image blocks\x1a/this.blocks.filter(b, has(b.image)).size() <= 8\"\xe3\a\n" +
+	"\x0fToolResultBlock\x12\x14\n" +
+	"\x04text\x18\x01 \x01(\tH\x00R\x04text\x12,\n" +
+	"\x05image\x18\x02 \x01(\v2\x14.malonaz.ai.v1.ImageH\x00R\x05image:\xf9\x06\xbaH\xf5\x06\x1a\x97\x01\n" +
+	"*ai.v1.ToolResultBlock.image_data_non_empty\x12!inline image data cannot be empty\x1aF!has(this.image) || !has(this.image.data) || size(this.image.data) > 0\x1a\xb2\x01\n" +
+	"*ai.v1.ToolResultBlock.image_data_max_bytes\x125inline image data cannot exceed 5242880 bytes (5 MiB)\x1aM!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880\x1a\x8c\x01\n" +
+	")ai.v1.ToolResultBlock.image_url_non_empty\x12\x19image url cannot be empty\x1aD!has(this.image) || !has(this.image.url) || size(this.image.url) > 0\x1a\x85\x02\n" +
+	"0ai.v1.ToolResultBlock.image_supported_media_type\x12Limage media_type must be one of image/png, image/jpeg, image/webp, image/gif\x1a\x82\x01!has(this.image) || this.image.media_type == '' || this.image.media_type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']\x1a\x8c\x01\n" +
+	"$ai.v1.ToolResultBlock.text_max_bytes\x12/text block cannot exceed 131072 bytes (128 KiB)\x1a3!has(this.text) || size(bytes(this.text)) <= 131072B\x10\n" +
+	"\acontent\x12\x05\xbaH\x02\b\x01\"\xf9\x01\n" +
 	"\n" +
 	"ToolChoice\x12=\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x1d.malonaz.ai.v1.ToolChoiceModeB\b\xbaH\x05\x82\x01\x02\x10\x01H\x00R\x04mode\x12\x1d\n" +
@@ -1366,48 +1674,54 @@ const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\x19TOOL_CHOICE_MODE_REQUIRED\x10\x03B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
 var file_malonaz_ai_v1_tool_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_malonaz_ai_v1_tool_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_malonaz_ai_v1_tool_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_malonaz_ai_v1_tool_proto_goTypes = []any{
 	(ToolChoiceMode)(0),           // 0: malonaz.ai.v1.ToolChoiceMode
 	(*Tool)(nil),                  // 1: malonaz.ai.v1.Tool
 	(*ToolCall)(nil),              // 2: malonaz.ai.v1.ToolCall
 	(*ToolResult)(nil),            // 3: malonaz.ai.v1.ToolResult
-	(*ToolChoice)(nil),            // 4: malonaz.ai.v1.ToolChoice
-	(*ToolSet)(nil),               // 5: malonaz.ai.v1.ToolSet
-	(*ToolCallDiscovery)(nil),     // 6: malonaz.ai.v1.ToolCallDiscovery
-	(*ToolCallExecute)(nil),       // 7: malonaz.ai.v1.ToolCallExecute
-	(*ToolCallRpc)(nil),           // 8: malonaz.ai.v1.ToolCallRpc
-	nil,                           // 9: malonaz.ai.v1.Tool.AnnotationsEntry
-	nil,                           // 10: malonaz.ai.v1.ToolCall.AnnotationsEntry
-	nil,                           // 11: malonaz.ai.v1.ToolResult.AnnotationsEntry
-	(*v1.Schema)(nil),             // 12: malonaz.json.v1.Schema
-	(*structpb.Struct)(nil),       // 13: google.protobuf.Struct
-	(*structpb.Value)(nil),        // 14: google.protobuf.Value
-	(*status.Status)(nil),         // 15: google.rpc.Status
-	(*fieldmaskpb.FieldMask)(nil), // 16: google.protobuf.FieldMask
+	(*ToolResultContent)(nil),     // 4: malonaz.ai.v1.ToolResultContent
+	(*ToolResultBlock)(nil),       // 5: malonaz.ai.v1.ToolResultBlock
+	(*ToolChoice)(nil),            // 6: malonaz.ai.v1.ToolChoice
+	(*ToolSet)(nil),               // 7: malonaz.ai.v1.ToolSet
+	(*ToolCallDiscovery)(nil),     // 8: malonaz.ai.v1.ToolCallDiscovery
+	(*ToolCallExecute)(nil),       // 9: malonaz.ai.v1.ToolCallExecute
+	(*ToolCallRpc)(nil),           // 10: malonaz.ai.v1.ToolCallRpc
+	nil,                           // 11: malonaz.ai.v1.Tool.AnnotationsEntry
+	nil,                           // 12: malonaz.ai.v1.ToolCall.AnnotationsEntry
+	nil,                           // 13: malonaz.ai.v1.ToolResult.AnnotationsEntry
+	(*v1.Schema)(nil),             // 14: malonaz.json.v1.Schema
+	(*structpb.Struct)(nil),       // 15: google.protobuf.Struct
+	(*structpb.Value)(nil),        // 16: google.protobuf.Value
+	(*status.Status)(nil),         // 17: google.rpc.Status
+	(*Image)(nil),                 // 18: malonaz.ai.v1.Image
+	(*fieldmaskpb.FieldMask)(nil), // 19: google.protobuf.FieldMask
 }
 var file_malonaz_ai_v1_tool_proto_depIdxs = []int32{
-	12, // 0: malonaz.ai.v1.Tool.json_schema:type_name -> malonaz.json.v1.Schema
-	9,  // 1: malonaz.ai.v1.Tool.annotations:type_name -> malonaz.ai.v1.Tool.AnnotationsEntry
-	13, // 2: malonaz.ai.v1.ToolCall.arguments:type_name -> google.protobuf.Struct
-	13, // 3: malonaz.ai.v1.ToolCall.extra_fields:type_name -> google.protobuf.Struct
-	10, // 4: malonaz.ai.v1.ToolCall.annotations:type_name -> malonaz.ai.v1.ToolCall.AnnotationsEntry
+	14, // 0: malonaz.ai.v1.Tool.json_schema:type_name -> malonaz.json.v1.Schema
+	11, // 1: malonaz.ai.v1.Tool.annotations:type_name -> malonaz.ai.v1.Tool.AnnotationsEntry
+	15, // 2: malonaz.ai.v1.ToolCall.arguments:type_name -> google.protobuf.Struct
+	15, // 3: malonaz.ai.v1.ToolCall.extra_fields:type_name -> google.protobuf.Struct
+	12, // 4: malonaz.ai.v1.ToolCall.annotations:type_name -> malonaz.ai.v1.ToolCall.AnnotationsEntry
 	3,  // 5: malonaz.ai.v1.ToolCall.result:type_name -> malonaz.ai.v1.ToolResult
-	11, // 6: malonaz.ai.v1.ToolResult.annotations:type_name -> malonaz.ai.v1.ToolResult.AnnotationsEntry
-	14, // 7: malonaz.ai.v1.ToolResult.structured_content:type_name -> google.protobuf.Value
-	15, // 8: malonaz.ai.v1.ToolResult.error:type_name -> google.rpc.Status
-	0,  // 9: malonaz.ai.v1.ToolChoice.mode:type_name -> malonaz.ai.v1.ToolChoiceMode
-	1,  // 10: malonaz.ai.v1.ToolSet.discovery_tool:type_name -> malonaz.ai.v1.Tool
-	1,  // 11: malonaz.ai.v1.ToolSet.tools:type_name -> malonaz.ai.v1.Tool
-	1,  // 12: malonaz.ai.v1.ToolCallDiscovery.tools:type_name -> malonaz.ai.v1.Tool
-	13, // 13: malonaz.ai.v1.ToolCallExecute.arguments:type_name -> google.protobuf.Struct
-	13, // 14: malonaz.ai.v1.ToolCallRpc.request:type_name -> google.protobuf.Struct
-	16, // 15: malonaz.ai.v1.ToolCallRpc.read_mask:type_name -> google.protobuf.FieldMask
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	13, // 6: malonaz.ai.v1.ToolResult.annotations:type_name -> malonaz.ai.v1.ToolResult.AnnotationsEntry
+	16, // 7: malonaz.ai.v1.ToolResult.structured_content:type_name -> google.protobuf.Value
+	17, // 8: malonaz.ai.v1.ToolResult.error:type_name -> google.rpc.Status
+	4,  // 9: malonaz.ai.v1.ToolResult.content_blocks:type_name -> malonaz.ai.v1.ToolResultContent
+	5,  // 10: malonaz.ai.v1.ToolResultContent.blocks:type_name -> malonaz.ai.v1.ToolResultBlock
+	18, // 11: malonaz.ai.v1.ToolResultBlock.image:type_name -> malonaz.ai.v1.Image
+	0,  // 12: malonaz.ai.v1.ToolChoice.mode:type_name -> malonaz.ai.v1.ToolChoiceMode
+	1,  // 13: malonaz.ai.v1.ToolSet.discovery_tool:type_name -> malonaz.ai.v1.Tool
+	1,  // 14: malonaz.ai.v1.ToolSet.tools:type_name -> malonaz.ai.v1.Tool
+	1,  // 15: malonaz.ai.v1.ToolCallDiscovery.tools:type_name -> malonaz.ai.v1.Tool
+	15, // 16: malonaz.ai.v1.ToolCallExecute.arguments:type_name -> google.protobuf.Struct
+	15, // 17: malonaz.ai.v1.ToolCallRpc.request:type_name -> google.protobuf.Struct
+	19, // 18: malonaz.ai.v1.ToolCallRpc.read_mask:type_name -> google.protobuf.FieldMask
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_tool_proto_init() }
@@ -1415,12 +1729,18 @@ func file_malonaz_ai_v1_tool_proto_init() {
 	if File_malonaz_ai_v1_tool_proto != nil {
 		return
 	}
+	file_malonaz_ai_v1_image_proto_init()
 	file_malonaz_ai_v1_tool_proto_msgTypes[2].OneofWrappers = []any{
 		(*ToolResult_Content)(nil),
 		(*ToolResult_StructuredContent)(nil),
 		(*ToolResult_Error)(nil),
+		(*ToolResult_ContentBlocks)(nil),
 	}
-	file_malonaz_ai_v1_tool_proto_msgTypes[3].OneofWrappers = []any{
+	file_malonaz_ai_v1_tool_proto_msgTypes[4].OneofWrappers = []any{
+		(*ToolResultBlock_Text)(nil),
+		(*ToolResultBlock_Image)(nil),
+	}
+	file_malonaz_ai_v1_tool_proto_msgTypes[5].OneofWrappers = []any{
 		(*ToolChoice_Mode)(nil),
 		(*ToolChoice_ToolName)(nil),
 	}
@@ -1430,7 +1750,7 @@ func file_malonaz_ai_v1_tool_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_tool_proto_rawDesc), len(file_malonaz_ai_v1_tool_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
