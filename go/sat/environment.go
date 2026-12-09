@@ -20,9 +20,6 @@ var defaultEnvironmentVariables = map[string]string{
 func postgresEnvironmentVariables(opts *postgres.Opts, databases []Database) map[string]string {
 	environment := postgresVariables("POSTGRES_", opts.Host, opts.Port, "postgres", opts.User, opts.Password)
 	for _, database := range databases {
-		if database.Namespace == "" {
-			continue
-		}
 		name := databaseName(database.Namespace)
 		prefix := strings.ToUpper(name) + "_POSTGRES_"
 		for key, value := range postgresVariables(prefix, opts.Host, opts.Port, name, name, name) {
@@ -51,9 +48,6 @@ func databaseName(namespace string) string {
 
 // migrationJobs are the initializer and migrator setting up a database.
 func migrationJobs(database Database) ([]SUT, error) {
-	if database.Namespace == "" {
-		return []SUT{database.Initializer, database.Migrator}, nil
-	}
 	migrator := os.Getenv(migratorDataVariable)
 	if migrator == "" {
 		return nil, fmt.Errorf("database %s: the sat's data has no `migrator` (%s)", database.Namespace, migratorDataVariable)

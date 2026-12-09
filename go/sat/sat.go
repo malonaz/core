@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -56,11 +55,6 @@ type Database struct {
 	// SetUpBySUT leaves the database to the SUT, which creates and migrates it at startup as it
 	// does when deployed: the harness only derives its variables.
 	SetUpBySUT bool
-
-	// Deprecated: set Namespace and Directory, and run the sat through Main.
-	Initializer SUT
-	// Deprecated: set Namespace and Directory, and run the sat through Main.
-	Migrator SUT
 }
 
 // GRPCMock stands in for the gRPC services the SUTs call but the sat does not compose. One
@@ -83,10 +77,10 @@ type HTTPServer struct {
 	port int
 }
 
-// URL returns the base URL it is served at, once Start has served it.
+// URL returns the base URL it is served at, once served: in setup and the tests.
 func (h *HTTPServer) URL() string { return h.url }
 
-// Port returns the localhost port it is served on, once Start has served it.
+// Port returns the localhost port it is served on, once served: in setup and the tests.
 func (h *HTTPServer) Port() int { return h.port }
 
 // Config describes a sat's environment. Everything it does not mention has a fixed default: the
@@ -116,41 +110,17 @@ type Config struct {
 	DerivedEnvironmentVariables func() map[string]string
 	// Debug logs to stdout rather than to sat.log.
 	Debug bool
-
-	// Deprecated: set Databases by namespace, and run the sat through Main.
-	Initializer SUT
-	// Deprecated: set Databases by namespace, and run the sat through Main.
-	Migrator SUT
-	// Deprecated: the default server is the only one a sat needs.
-	PostgresServerConfig PostgresServerConfig
 }
 
-// databases returns every database to set up, the single-database fields first.
-func (c *Config) databases() []Database {
-	if c.Migrator.Name == "" {
-		return c.Databases
-	}
-	return append([]Database{{Initializer: c.Initializer, Migrator: c.Migrator}}, c.Databases...)
-}
-
-// PostgresServerConfig holds connection details for the test Postgres instance.
-type PostgresServerConfig struct {
-	Host     string
-	Port     int
-	User     string
-	Password string
-}
-
-// SAT orchestrates the lifecycle of all binaries and the Postgres server
-// required for system acceptance testing.
+// SAT is the running environment Main hands to setup: what a sat registers cleanups and checks
+// on, and reaches its SUTs, NATS and postgres through.
 type SAT struct {
-	log            *slog.Logger
 	config         *Config
-	PostgresServer *postgrestestserver.Server
+	postgresServer *postgrestestserver.Server
 	natsOptions    *natsserver.Options
 	natsClient     *nats.Client
 	natsClientOnce sync.Once
-	// logPath is the absolute path of the log Start writes, empty when Debug sends it to stdout.
+	// logPath is the absolute path of the log start writes, empty when Debug sends it to stdout.
 	logPath string
 
 	// NatsStore buffers everything published to Config.NatsSubjects, or is nil if none were
@@ -165,23 +135,15 @@ type SAT struct {
 	postgresClients      map[string]*postgres.Client
 }
 
-// WithLogger sets this SAT's logger.
-func (s *SAT) WithLogger(logger *slog.Logger) *SAT {
-	s.log = logger
-	return s
-}
-
-// New creates a SAT. Prefer Main, which runs it.
-func New(config *Config) *SAT {
+func newSAT(config *Config) *SAT {
 	return &SAT{
-		log:             slog.Default(),
 		config:          config,
 		postgresClients: map[string]*postgres.Client{},
 	}
 }
 
-// AddCleanup registers a function Cleanup runs, in reverse order of registration: what is
-// registered after Start is torn down before the SUTs stop.
+// AddCleanup registers a function teardown runs, in reverse order of registration: what is
+// registered in setup is torn down before the SUTs stop.
 func (s *SAT) AddCleanup(cleanup func()) {
 	s.cleanupsMutex.Lock()
 	defer s.cleanupsMutex.Unlock()
@@ -194,10 +156,10 @@ func (s *SAT) AddCheck(check func() error) {
 	s.checks = append(s.checks, check)
 }
 
-// Cleanup tears down everything Start brought up and every registered cleanup, in reverse. It is
-// safe to call on a partially started SAT, which is what a failing Start leaves behind, and
+// cleanup tears down everything start brought up and every registered cleanup, in reverse. It is
+// safe to call on a partially started SAT, which is what a failing start leaves behind, and
 // more than once.
-func (s *SAT) Cleanup() {
+func (s *SAT) cleanup() {
 	s.cleanupsMutex.Lock()
 	cleanups := s.cleanups
 	s.cleanups = nil
@@ -256,9 +218,9 @@ func (s *SAT) GetNatsClient(ctx context.Context) (*nats.Client, error) {
 
 // GetPostgresClient returns a started client connected to the given database on this SAT's
 // Postgres server, as its superuser, which can reach any database the migrator created.
-// Clients are cached per database and closed by [SAT.Cleanup], so callers need not close them.
+// Clients are cached per database and closed on teardown, so callers need not close them.
 func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres.Client, error) {
-	if s.PostgresServer == nil {
+	if s.postgresServer == nil {
 		return nil, fmt.Errorf("no postgres server: this SAT was configured without a database")
 	}
 
@@ -269,7 +231,7 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 	}
 
 	// Opts returns a fresh copy holding the server's host, port and superuser credentials.
-	opts := s.PostgresServer.Opts()
+	opts := s.postgresServer.Opts()
 	opts.Database = database
 	opts.SSLMode = "disable"
 	client := postgres.NewClient(opts)
@@ -281,9 +243,9 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 	return client, nil
 }
 
-// Start brings the environment up in order: the mocks, NATS and its streams, postgres and the
-// databases' migrations, then the SUTs. Each step registers its teardown with Cleanup.
-func (s *SAT) Start(ctx context.Context) error {
+// start brings the environment up in order: the stand-ins, NATS and its streams, postgres and the
+// databases' migrations, then the SUTs. Each step registers its teardown.
+func (s *SAT) start(ctx context.Context) error {
 	loggingOpts := &logging.Opts{
 		Level:  logging.LevelDebug,
 		Format: logging.FormatRaw,
@@ -326,7 +288,6 @@ func (s *SAT) Start(ctx context.Context) error {
 	}
 
 	if s.config.Nats || len(s.config.NatsStreams) > 0 || len(s.config.NatsSubjects) > 0 {
-		s.log.InfoContext(ctx, "starting nats server")
 		natsOptions := natstestserver.DefaultTestOptions
 		natsOptions.NoLog = false
 		natsOptions.JetStream = true
@@ -344,16 +305,9 @@ func (s *SAT) Start(ctx context.Context) error {
 		environment["NATS_PORT"] = strconv.Itoa(s.natsOptions.Port)
 	}
 
-	databases := s.config.databases()
-	if len(databases) > 0 {
-		serverConfig := postgrestestserver.Config{
-			Host:     s.config.PostgresServerConfig.Host,
-			Port:     s.config.PostgresServerConfig.Port,
-			User:     s.config.PostgresServerConfig.User,
-			Password: s.config.PostgresServerConfig.Password,
-		}
-		s.PostgresServer = postgrestestserver.NewServer(serverConfig).WithLogger(rawLogger)
-		for key, value := range postgresEnvironmentVariables(s.PostgresServer.Opts(), databases) {
+	if len(s.config.Databases) > 0 {
+		s.postgresServer = postgrestestserver.NewServer(postgrestestserver.Config{}).WithLogger(rawLogger)
+		for key, value := range postgresEnvironmentVariables(s.postgresServer.Opts(), s.config.Databases) {
 			environment[key] = value
 		}
 	}
@@ -396,12 +350,12 @@ func (s *SAT) Start(ctx context.Context) error {
 		s.AddCleanup(s.NatsStore.Close)
 	}
 
-	if s.PostgresServer != nil {
-		if err := s.PostgresServer.Start(ctx); err != nil {
+	if s.postgresServer != nil {
+		if err := s.postgresServer.Start(ctx); err != nil {
 			return fmt.Errorf("running postgres server: %w", err)
 		}
-		s.AddCleanup(func() { s.PostgresServer.Shutdown() })
-		for _, database := range databases {
+		s.AddCleanup(func() { s.postgresServer.Shutdown() })
+		for _, database := range s.config.Databases {
 			if database.SetUpBySUT {
 				continue
 			}
@@ -442,18 +396,12 @@ func (s *SAT) Start(ctx context.Context) error {
 	return nil
 }
 
-// PrintLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to stdout, where Please
-// shows it for a failed run. Please holds a test's whole output in memory, so a full debug log can exhaust a small
-// machine. It reads the log Start wrote wherever the caller now runs, after Cleanup too, and prints nothing for a SAT
-// that is nil, never started or in Debug, whose log went to stdout already.
-func (s *SAT) PrintLog(maxBytes int64) {
-	if err := s.printLog(os.Stdout, maxBytes); err != nil {
-		fmt.Fprintln(os.Stderr, "printing the SAT's log:", err)
-	}
-}
-
+// printLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to w:
+// Please holds a test's whole output in memory, so a full debug log can exhaust a small machine. It
+// reads the log start wrote wherever the caller now runs, after teardown too, and prints nothing
+// for a SAT never started or in Debug, whose log went to stdout already.
 func (s *SAT) printLog(w io.Writer, maxBytes int64) error {
-	if s == nil || s.logPath == "" {
+	if s.logPath == "" {
 		return nil
 	}
 	file, err := os.Open(s.logPath)

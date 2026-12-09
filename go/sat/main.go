@@ -31,7 +31,7 @@ const logTail = 4 << 20
 // Anything the config itself depends on (a fake's URL, a directory) is made in TestMain before
 // calling Main, from the test root.
 func Main(m *testing.M, config *Config, setup func(ctx context.Context, s *SAT) error) {
-	os.Exit(New(config).main(m, setup))
+	os.Exit(newSAT(config).main(m, setup))
 }
 
 func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) (code int) {
@@ -39,9 +39,11 @@ func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) 
 	var err error
 	defer func() {
 		recovered := recover()
-		s.Cleanup()
+		s.cleanup()
 		if recovered != nil || err != nil || code != 0 {
-			s.PrintLog(logTail)
+			if err := s.printLog(os.Stdout, logTail); err != nil {
+				fmt.Fprintln(os.Stderr, "printing the SAT's log:", err)
+			}
 		}
 		// After the log's tail, where it is not buried.
 		if err != nil {
@@ -54,7 +56,7 @@ func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) 
 	if err = s.enterLayout(); err != nil {
 		return 1
 	}
-	if err = s.Start(ctx); err != nil {
+	if err = s.start(ctx); err != nil {
 		return 1
 	}
 	if setup != nil {

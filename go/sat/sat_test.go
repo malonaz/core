@@ -31,7 +31,6 @@ func TestPrintLog(t *testing.T) {
 		{"the whole log within the bound", &SAT{logPath: logPath}, 1 << 20, "first\nsecond\n"},
 		{"its tail past the bound", &SAT{logPath: logPath}, 7, "second\n"},
 		{"nothing in Debug", &SAT{}, 1 << 20, ""},
-		{"nothing for a nil SAT", nil, 1 << 20, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var output bytes.Buffer
@@ -83,11 +82,11 @@ func TestMigrationJobs(t *testing.T) {
 // Cleanup unwinds in reverse, once.
 func TestCleanup(t *testing.T) {
 	var order []int
-	s := New(&Config{})
+	s := newSAT(&Config{})
 	s.AddCleanup(func() { order = append(order, 1) })
 	s.AddCleanup(func() { order = append(order, 2) })
-	s.Cleanup()
-	s.Cleanup()
+	s.cleanup()
+	s.cleanup()
 	require.Equal(t, []int{2, 1}, order)
 }
 
@@ -100,7 +99,7 @@ func TestStart(t *testing.T) {
 	thirdParty.Expect().Get("/ping").Return(`{}`)
 	thirdPartyServer := &HTTPServer{Handler: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL", "OTHER_BASE_URL"}}
 	stream := nats.NewStream(&natspb.StreamOptions{Name: "malonaz.test.sat.v1.event"})
-	s := New(&Config{
+	s := newSAT(&Config{
 		NatsStreams: []*nats.Stream{stream},
 		GRPCMocks:   []GRPCMock{{Server: collaborators, Clients: []string{"USER_SERVICE_GRPC", "AI_SERVICE_GRPC"}}},
 		HTTPServers: []*HTTPServer{thirdPartyServer},
@@ -111,8 +110,8 @@ func TestStart(t *testing.T) {
 			"AI_SERVICE_GRPC_DISABLE_TLS": "false",
 		},
 	})
-	t.Cleanup(s.Cleanup)
-	require.NoError(t, s.Start(context.Background()))
+	t.Cleanup(s.cleanup)
+	require.NoError(t, s.start(context.Background()))
 
 	require.Equal(t, collaborators.Host(), os.Getenv("USER_SERVICE_GRPC_HOST"))
 	require.Equal(t, strconv.Itoa(collaborators.Port()), os.Getenv("AI_SERVICE_GRPC_PORT"))
@@ -137,7 +136,7 @@ func TestStart(t *testing.T) {
 
 // Checks all run, and their errors are the run's.
 func TestCheck(t *testing.T) {
-	s := New(&Config{})
+	s := newSAT(&Config{})
 	require.NoError(t, s.check())
 	var ran []int
 	s.AddCheck(func() error { ran = append(ran, 1); return errors.New("reached example.com") })
@@ -151,9 +150,9 @@ func TestCheck(t *testing.T) {
 
 // A socket connection is made lazily and closed on cleanup, as a port's is.
 func TestMustConnectSocket(t *testing.T) {
-	s := New(&Config{})
+	s := newSAT(&Config{})
 	connection := s.MustConnectSocket(filepath.Join(t.TempDir(), "server.socket"))
 	require.NotNil(t, connection)
-	s.Cleanup()
+	s.cleanup()
 	require.Equal(t, "SHUTDOWN", connection.GetState().String())
 }
