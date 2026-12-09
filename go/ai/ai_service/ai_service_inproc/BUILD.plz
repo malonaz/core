@@ -1,7 +1,7 @@
 go_library(
     name = "ai_service_inproc",
     srcs = ["ai_service_inproc.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/grpcinproc",
         "//malonaz/ai/ai_service/v1",

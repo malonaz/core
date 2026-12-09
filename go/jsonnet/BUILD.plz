@@ -1,7 +1,7 @@
 go_library(
     name = "jsonnet",
     srcs = ["jsonnet.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:github.com__google__go-jsonnet",
         "//third_party/go:github.com__google__go-jsonnet__ast",

@@ -1,7 +1,7 @@
 go_library(
     name = "histogram",
     srcs = ["histogram.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
 )
 
 go_test(

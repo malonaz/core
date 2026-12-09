@@ -19,7 +19,7 @@ go_library(
     srcs = [":codegen"],
     import_path = "github.com/malonaz/core/gengo/test/library/store",
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/nats/outbox",
         "//go/postgres",

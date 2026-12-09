@@ -8,7 +8,7 @@ go_library(
         "execute.go",
         "parse.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/grpc/status",

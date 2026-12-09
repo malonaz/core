@@ -11,7 +11,7 @@ go_library(
         "types.go",
         "wildcard.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:github.com__jackc__pgx__v5__pgtype",
         "//third_party/go:go.einride.tech__aip__filtering",

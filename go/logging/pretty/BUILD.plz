@@ -4,5 +4,5 @@ go_library(
         "handler.go",
         "pretty.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
 )

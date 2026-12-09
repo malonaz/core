@@ -22,7 +22,7 @@ go_library(
         "runtime.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/diff/diff_service/rpc",
         "//go/diff/model",

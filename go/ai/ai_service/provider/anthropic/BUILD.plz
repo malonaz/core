@@ -4,7 +4,7 @@ go_library(
         "anthropic.go",
         "generate_message.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/ai/ai_service/provider",

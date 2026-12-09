@@ -1,7 +1,7 @@
 go_library(
     name = "pbcobra",
     srcs = ["command_builder.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/pbutil",
         "//go/pbutil/pbreflection",

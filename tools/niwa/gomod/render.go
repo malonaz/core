@@ -1,27 +1,118 @@
 package gomod
 
 import (
+	"path"
 	"slices"
 	"strings"
 
 	"github.com/bazelbuild/buildtools/build"
+
+	"github.com/malonaz/core/tools/niwa/config"
 )
 
 // render writes the third-party BUILD file: a config_setting per platform, then each module's
-// go_mod_download and a go_module per package. Imports resolves import paths to targets outside the
-// file; patches holds each module path's patch targets.
-func render(modules []*module, imports map[string]string, patches map[string][]string) []byte {
-	file := &build.File{Type: build.TypeBuild}
+// go_mod_download and a go_module per package. Modules in goConfig.SubrepoModules are skipped
+// because they are built by their Please subrepo. When goConfig.HostRedirectConfig is set, the
+// rules are wrapped so a host repo can redirect every target to its own third-party package.
+func render(modules []*module, goConfig config.Go) []byte {
+	var statements []build.Expr
 	for _, platform := range platforms {
-		file.Stmt = append(file.Stmt, configSetting(platform))
+		statements = append(statements, configSetting(platform))
 	}
+	var downloadNames, targetNames []string
 	for _, module := range modules {
-		file.Stmt = append(file.Stmt, goModDownload(module, patches[module.path]))
+		if _, ok := goConfig.SubrepoModules[module.path]; ok {
+			continue
+		}
+		downloadNames = append(downloadNames, targetName(module.path))
+		statements = append(statements, goModDownload(module, goConfig.Patches[module.path]))
 		for _, pkg := range module.packages {
-			file.Stmt = append(file.Stmt, goModule(module, pkg, imports))
+			targetNames = append(targetNames, targetName(pkg.importPath))
+			statements = append(statements, goModule(module, pkg, goConfig.Imports, goConfig.SubrepoModules))
 		}
 	}
-	return build.Format(file)
+	if goConfig.HostRedirectConfig != "" {
+		statements = []build.Expr{hostRedirect(goConfig.HostRedirectConfig, unique(downloadNames), unique(targetNames), statements)}
+	}
+	return build.Format(&build.File{Type: build.TypeBuild, Stmt: statements})
+}
+
+func hostRedirect(configKey string, downloadNames, targetNames []string, fallback []build.Expr) build.Expr {
+	modIdent := &build.Ident{Name: "_mod"}
+	downloadNameExpr := &build.BinaryExpr{
+		X: &build.BinaryExpr{
+			X:  str("_"),
+			Op: "+",
+			Y:  modIdent,
+		},
+		Op: "+",
+		Y:  str("#download"),
+	}
+	downloadSrcExpr := &build.BinaryExpr{
+		X: &build.BinaryExpr{
+			X: &build.BinaryExpr{
+				X:  str("@//"),
+				Op: "+",
+				Y:  configExpr(configKey),
+			},
+			Op: "+",
+			Y:  str(":"),
+		},
+		Op: "+",
+		Y:  downloadNameExpr,
+	}
+	downloadRule := call("filegroup",
+		argument("name", downloadNameExpr),
+		argument("srcs", &build.ListExpr{List: []build.Expr{downloadSrcExpr}}),
+		argument("visibility", strs("PUBLIC")),
+	)
+	downloadList := strs(downloadNames...)
+	downloadList.ForceMultiLine = true
+	downloadForStmt := &build.ForStmt{
+		Vars: modIdent,
+		X:    downloadList,
+		Body: []build.Expr{downloadRule},
+	}
+
+	nameIdent := &build.Ident{Name: "_name"}
+	depExpr := &build.BinaryExpr{
+		X: &build.BinaryExpr{
+			X: &build.BinaryExpr{
+				X:  str("@//"),
+				Op: "+",
+				Y:  configExpr(configKey),
+			},
+			Op: "+",
+			Y:  str(":"),
+		},
+		Op: "+",
+		Y:  nameIdent,
+	}
+	redirectRule := call("filegroup",
+		argument("name", nameIdent),
+		argument("exported_deps", &build.ListExpr{List: []build.Expr{depExpr}}),
+		argument("visibility", strs("PUBLIC")),
+	)
+	targetList := strs(targetNames...)
+	targetList.ForceMultiLine = true
+	forStmt := &build.ForStmt{
+		Vars: nameIdent,
+		X:    targetList,
+		Body: []build.Expr{redirectRule},
+	}
+	return &build.IfStmt{
+		Cond:  configExpr(configKey),
+		True:  []build.Expr{downloadForStmt, forStmt},
+		False: fallback,
+	}
+}
+
+func configExpr(configKey string) build.Expr {
+	var expr build.Expr = &build.Ident{Name: "CONFIG"}
+	for _, part := range strings.Split(configKey, ".") {
+		expr = &build.DotExpr{X: expr, Name: part}
+	}
+	return expr
 }
 
 func configSetting(platform platform) build.Expr {
@@ -47,13 +138,13 @@ func goModDownload(module *module, patches []string) build.Expr {
 }
 
 // goModule is the package's go_module, guarded by is_platform when some platforms lack it.
-func goModule(module *module, pkg *thirdPartyPackage, imports map[string]string) build.Expr {
+func goModule(module *module, pkg *thirdPartyPackage, imports, subrepoModules map[string]string) build.Expr {
 	rule := call("go_module",
 		argument("name", str(targetName(pkg.importPath))),
 		argument("module", str(module.path)),
 		argument("download", str(":_"+targetName(module.path)+"#download")),
 		argument("install", strs(module.install(pkg))),
-		argument("deps", deps(pkg, imports)),
+		argument("deps", deps(pkg, imports, subrepoModules)),
 		argument("visibility", strs("PUBLIC")),
 	)
 	built := pkg.platforms()
@@ -70,9 +161,12 @@ func goModule(module *module, pkg *thirdPartyPackage, imports map[string]string)
 }
 
 // deps lists the imports every platform shares, plus a select of each platform's own.
-func deps(pkg *thirdPartyPackage, imports map[string]string) build.Expr {
+func deps(pkg *thirdPartyPackage, imports, subrepoModules map[string]string) build.Expr {
 	label := func(importPath string) string {
 		if target, ok := imports[importPath]; ok {
+			return target
+		}
+		if target, ok := subrepoTarget(importPath, subrepoModules); ok {
 			return target
 		}
 		return ":" + targetName(importPath)
@@ -117,6 +211,24 @@ func configName(platform platform) string {
 // targetName names a package's or a module's target after its path.
 func targetName(path string) string {
 	return strings.ReplaceAll(path, "/", "__")
+}
+
+func subrepoTarget(importPath string, subrepoModules map[string]string) (string, bool) {
+	longest := ""
+	for modPath := range subrepoModules {
+		if len(modPath) > len(longest) && (importPath == modPath || strings.HasPrefix(importPath, modPath+"/")) {
+			longest = modPath
+		}
+	}
+	if longest == "" {
+		return "", false
+	}
+	subrepo := subrepoModules[longest]
+	relDir := strings.TrimPrefix(strings.TrimPrefix(importPath, longest), "/")
+	if relDir == "" {
+		return "///" + subrepo + "//:" + path.Base(longest), true
+	}
+	return "///" + subrepo + "//" + relDir, true
 }
 
 func labels(importPaths []string, label func(string) string) *build.ListExpr {

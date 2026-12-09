@@ -25,7 +25,7 @@ go_library(
         "workspaces.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/certs",

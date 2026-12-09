@@ -22,7 +22,7 @@ go_library(
         ":service.tmpl.go",
     ],
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/grpc/middleware",

@@ -20,7 +20,7 @@ go_library(
         "runtime.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai/tool",
         "//go/grpc/status",

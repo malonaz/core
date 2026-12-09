@@ -4,6 +4,6 @@ go_library(
         "close.go",
         "lifecycle.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = ["//third_party/go:golang.org__x__sync__errgroup"],
 )

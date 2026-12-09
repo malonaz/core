@@ -13,6 +13,7 @@ go_library(
         "//third_party/go:golang.org__x__mod__modfile",
         "//third_party/go:golang.org__x__mod__module",
         "//third_party/go:golang.org__x__sync__errgroup",
+        "//tools/niwa/config",
         "//tools/niwa/pipeline",
         "//tools/niwa/repo",
     ],

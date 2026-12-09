@@ -1,7 +1,7 @@
 go_library(
     name = "pbcanonicalize",
     srcs = ["message.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/canonicalize",
         "//go/grpc/status",

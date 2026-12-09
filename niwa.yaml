@@ -1,5 +1,6 @@
 # What niwa cannot derive about this repository (see tools/niwa).
 go:
+  host_redirect_config: CORE.THIRD_PARTY_GO
   # Generated code is imported from where it is copied, but built where it is generated.
   remap:
     github.com/malonaz/core/gengo: github.com/malonaz/core/go

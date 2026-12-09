@@ -9,11 +9,18 @@ import (
 func TestResolve(t *testing.T) {
 	resolver := &resolver{
 		module: "example.com/repo",
-		remap:  map[string]string{"example.com/repo/genproto": "example.com/repo/proto"},
+		remap: map[string]string{
+			"example.com/repo/genproto":        "example.com/repo/proto",
+			"github.com/malonaz/core/genproto": "github.com/malonaz/core/malonaz",
+		},
+		subrepoModules: map[string]string{
+			"github.com/malonaz/core": "core",
+		},
 		importPathToTarget: map[string]string{
-			"example.com/module":         "//third_party/go:example.com__module",
-			"example.com/protos/status":  "//third_party/proto:status",
-			"example.com/module/sub/pkg": "//third_party/go:example.com__module__sub__pkg",
+			"example.com/module":                "//third_party/go:example.com__module",
+			"example.com/protos/status":         "//third_party/proto:status",
+			"example.com/module/sub/pkg":        "//third_party/go:example.com__module__sub__pkg",
+			"github.com/malonaz/core/go/custom": "///core//go/custom:alt",
 		},
 		dirToPkg: map[string]*pkg{
 			"lib":         {targetSet: map[string]bool{"lib": true}},
@@ -40,6 +47,11 @@ func TestResolve(t *testing.T) {
 		{importPath: "example.com/repo/genproto/v1", pkg: "lib", wantDep: "//proto/v1", wantOk: true},
 		{importPath: "example.com/repo/parent/child", pkg: "lib", wantDep: "//parent:child", wantOk: true},
 		{importPath: "example.com/repo/new", pkg: "lib", wantDep: "//new", wantOk: true},
+		{importPath: "github.com/malonaz/core/go/aip", pkg: "lib", wantDep: "///core//go/aip", wantOk: true},
+		{importPath: "github.com/malonaz/core/go/aip", pkg: "go/aip", wantDep: "///core//go/aip", wantOk: true},
+		{importPath: "github.com/malonaz/core/genproto/ai/v1", pkg: "lib", wantDep: "///core//malonaz/ai/v1", wantOk: true},
+		{importPath: "github.com/malonaz/core", pkg: "lib", wantDep: "///core//:core", wantOk: true},
+		{importPath: "github.com/malonaz/core/go/custom", pkg: "lib", wantDep: "///core//go/custom:alt", wantOk: true},
 		{importPath: "example.com/repo/lib/nothing", pkg: "lib"},
 		{importPath: "example.org/unknown", pkg: "lib"},
 	}
@@ -61,6 +73,10 @@ func TestLabel(t *testing.T) {
 		{value: "//x/y:y", pkg: "z", relativeTo: "z", want: "//x/y"},
 		{value: "//x/y", pkg: "z", relativeTo: "x/y", want: ":y"},
 		{value: "//:root", pkg: "z", relativeTo: "z", want: "//:root"},
+		{value: "///core//x:y", pkg: "z", relativeTo: "z", want: "///core//x:y"},
+		{value: "///core//x/y:y", pkg: "z", relativeTo: "z", want: "///core//x/y"},
+		{value: "///core//x/y", pkg: "z", relativeTo: "x/y", want: "///core//x/y"},
+		{value: "///core//:root", pkg: "z", relativeTo: "z", want: "///core//:root"},
 	}
 	for _, test := range tests {
 		t.Run(test.value, func(t *testing.T) {
@@ -69,7 +85,7 @@ func TestLabel(t *testing.T) {
 			require.Equal(t, test.want, parsed.relativeTo(test.relativeTo))
 		})
 	}
-	for _, value := range []string{"file.go", "///core//x:y", "@core//x"} {
+	for _, value := range []string{"file.go", "@core//x", "///core", "////x:y", "///core//"} {
 		_, ok := parseLabel(value, "z")
 		require.False(t, ok, value)
 	}

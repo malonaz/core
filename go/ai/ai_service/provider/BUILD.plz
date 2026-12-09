@@ -9,7 +9,7 @@ go_library(
         "voice_service.go",
     ],
     resources = glob(["configs/*.json"]),
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai",
         "//go/aip",

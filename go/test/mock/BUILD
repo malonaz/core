@@ -14,7 +14,7 @@ go_library(
     srcs = [":codegen"],
     import_path = "github.com/malonaz/core/gengo/test/mock",
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/mock_server",
         "//malonaz/test/mock/v1",

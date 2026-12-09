@@ -16,7 +16,7 @@ go_library(
     name = "user_service",
     srcs = [":service.tmpl.go"],
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/nats",
         "//go/test/user/store",

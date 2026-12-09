@@ -24,7 +24,7 @@ go_library(
         "tick.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/grpc/status",

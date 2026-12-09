@@ -20,7 +20,7 @@ go_library(
         ":service.tmpl.go",
     ],
     test_only = True,
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//malonaz/test/mock/v1",
         "//third_party/go:google.golang.org__grpc",

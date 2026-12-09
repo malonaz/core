@@ -44,6 +44,7 @@ func Step(r *repo.Repo, source func(generated string) string) pipeline.Step {
 		resolver := &resolver{
 			module:             r.Module,
 			remap:              r.Config.Go.Remap,
+			subrepoModules:     r.Config.Go.SubrepoModules,
 			importPathToTarget: importPathToTarget,
 			dirToPkg:           dirToPkg,
 			source:             source,

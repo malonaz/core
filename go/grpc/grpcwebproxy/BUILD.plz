@@ -1,7 +1,7 @@
 go_library(
     name = "grpcwebproxy",
     srcs = ["grpcwebproxy.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/certs",
         "//go/grpc",

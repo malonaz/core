@@ -5,7 +5,7 @@ go_library(
         "update.go",
         "validate.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:github.com__mennanov__fmutils",
         "//third_party/go:google.golang.org__protobuf__proto",

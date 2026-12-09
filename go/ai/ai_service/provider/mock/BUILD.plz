@@ -1,7 +1,7 @@
 go_library(
     name = "mock",
     srcs = ["mock.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/ai/ai_service/provider",
         "//go/grpc/status",

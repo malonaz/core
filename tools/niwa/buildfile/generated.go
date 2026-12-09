@@ -70,15 +70,17 @@ func protos(p *pkg, src string, dirToPkg map[string]*pkg) ([]string, error) {
 	if !ok {
 		return []string{src}, nil
 	}
-	if labelPkg, ok := dirToPkg[target.pkg]; ok && labelPkg.file != nil {
-		if rule := findRule(labelPkg.file, target.name); rule != nil {
-			var protos []string
-			for _, file := range rule.AttrStrings("srcs") {
-				if strings.HasSuffix(file, ".proto") {
-					protos = append(protos, file)
+	if target.subrepo == "" {
+		if labelPkg, ok := dirToPkg[target.pkg]; ok && labelPkg.file != nil {
+			if rule := findRule(labelPkg.file, target.name); rule != nil {
+				var protos []string
+				for _, file := range rule.AttrStrings("srcs") {
+					if strings.HasSuffix(file, ".proto") {
+						protos = append(protos, file)
+					}
 				}
+				return protos, nil
 			}
-			return protos, nil
 		}
 	}
 	return nil, fmt.Errorf("no rule %s lists the protos it compiles", src)

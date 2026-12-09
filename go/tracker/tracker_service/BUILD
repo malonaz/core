@@ -19,7 +19,7 @@ go_library(
         "references.go",
         ":service.tmpl.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/grpc/status",

@@ -5,7 +5,7 @@ go_library(
         "doc.go",
         "server_stream.go",
     ],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__metadata",

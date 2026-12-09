@@ -1,7 +1,7 @@
 go_library(
     name = "transition",
     srcs = ["transition.go"],
-    visibility = ["//..."],
+    visibility = ["PUBLIC"],
     deps = [
         "//go/aip",
         "//go/scheduler/model",
