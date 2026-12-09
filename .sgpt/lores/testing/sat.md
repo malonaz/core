@@ -1,6 +1,6 @@
 ---
 title: Sats — the standard
-description: 'System acceptance tests (sats) in core and its importers: the anatomy of a sat (TestMain is one sat.Main call), the BUILD data keys the harness reads, databases by namespace, NATS streams, mock servers vs fakes, per-test mock scopes and parallel rules, in-process mocks for unit tests, naming, traps.'
+description: 'System acceptance tests (sats) in core and its importers: the anatomy of a sat (TestMain is one sat.Main call), the BUILD data keys the harness reads, a test-only onyx binary (explicit ports), databases by namespace, NATS streams, mock servers vs fakes and how both are served, per-test mock scopes and parallel rules, in-process mocks for unit tests, naming, traps.'
 labels:
     lang: go
     repo: core
@@ -18,12 +18,13 @@ environment; a sat's own files hold only what is specific to it.
 ```go
 package sats_test // core: package sat, beside the service under go/test/{domain}/{x}_service/sat
 
-const serverPort = 25322
+const serverPort = 25322 // the manifest's
 
 var (
 	userServiceClient userservicepb.UserServiceClient
 	satEnvironment    *sat.SAT                // only if tests read NatsStore or postgres
 	collaborators     = grpcmock.New()       // every gRPC service called but not composed
+	thirdParties      = httpmock.New()       // the HTTP APIs, or a {thing}fake's handler
 )
 
 func TestMain(m *testing.M) {
@@ -33,7 +34,8 @@ func TestMain(m *testing.M) {
 		NatsStreams:  []*nats.Stream{paymentpb.GetPaymentStream().Get()}, // consumed, owned elsewhere
 		NatsSubjects: []string{userpb.GetOrganizationStream().Get().Subject(">").Name()},
 		GRPCMocks:    []sat.GRPCMock{{Server: collaborators, Clients: []string{"PLATFORM_SERVICE_GRPC"}}},
-		EnvironmentVariables: map[string]string{"ONIKISU_INTERNAL_GRPC_PORT": strconv.Itoa(serverPort)},
+		HTTPServers:  []sat.HTTPServer{{Handler: thirdParties, Variables: []string{"USER_PROCESSOR_HEARTH_BASE_URL"}}},
+		EnvironmentVariables: map[string]string{"ONIKISU_INTERNAL_GRPC_DISABLE_TLS": "true"},
 	}
 	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
 		satEnvironment = s
@@ -46,11 +48,12 @@ func TestMain(m *testing.M) {
 - `sat.Main` is all of TestMain: data layout, `Start`, `setup`, `m.Run`, teardown in reverse, exit. A
   failed setup, failed tests or a panic print the last 4 MiB of `sat.log`, then the error. Never write
   TestMain/run/cleanup-stack plumbing.
-- `Start` order: mocks → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
+- `Start` order: mocks and HTTP stand-ins → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
   SUTs (ready once they listen on `Port`). Each step registers its teardown; `s.AddCleanup` adds yours
   (after Start: torn down before the SUTs stop).
-- Anything the config depends on (a fake's URL, a directory, an in-process server the SUTs discover at
+- Anything the config depends on (a directory, fixtures, an in-process gRPC server the SUTs discover at
   boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`, `go/test/diff`).
+  HTTP stand-ins are not: register them (below).
 - `s.MustConnect(port)`: core's client (validation, retry) on localhost without TLS, closed on cleanup.
   Dialing is lazy, so it only fails on a malformed address. Need a raw client? Dial it and `AddCleanup`.
 - `EnvironmentVariables` are the sat's own settings, applied last: they override anything derived.
@@ -62,7 +65,7 @@ allocation, no per-sat postgres ports. `Nats` is implied by `NatsStreams`/`NatsS
 
 Derived variables: `POSTGRES_*` (superuser), `{NS}_POSTGRES_*` per database (database, user and password
 = the namespace in snake case, `SSLMODE=disable`), `NATS_HOST/PORT`, and for each mock client namespace
-`{X}_HOST`, `{X}_PORT`, `{X}_DISABLE_TLS=true`, each HTTP mock variable = its base URL.
+`{X}_HOST`, `{X}_PORT`, `{X}_DISABLE_TLS=true`, each `HTTPServer` variable = its base URL.
 
 ## BUILD: the data keys
 Please exports `DATA_{KEY}` for each key of a go_test's `data` dict; the harness reads:
@@ -80,13 +83,26 @@ put several entries under `app` (`DATA_APP` would be a list). Keep `test_outputs
 
 A sat's binary is a `go_binary` beside it from `onyx_manifest(binary = "server")` (which generates
 `:server_main.go`), or a `cmd/` binary. No wrapping build def: niwa manages `go_test`/`go_binary` srcs
-and deps by rule kind, and would stop managing a macro's.
+and deps by rule kind, and would stop managing a macro's. A domain sat needs no layout genrule either:
+`"sut": [":server", "//{domain}/migrations"]` lands both at their repo paths in the test root.
+
+A test-only manifest composing several servers gives each an explicit `port`: every gRPC server
+defaults to 9090, and the generated k8s base refuses two servers on one port. Manifest ports are the
+generated flags' defaults, so the sat sets no `{SERVER}_GRPC_PORT` variables; it names the same port
+once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's ephemeral range
+(32768+), which the sandbox's own outbound sockets take.
 
 ## Mocks vs fakes
 - **Mock servers** (`go/grpc/mock_server`, `go/http/mock_server`) stand in for collaborators: register
   them in the Config. One gRPC mock may stand in for every service a sat does not compose.
 - **Fakes**: stateful simulators of a third party (Stripe, PayEngine, a git upstream) live in importable
-  `{thing}fake` packages, never in `_test.go` files, so every sat and unit test shares one.
+  `{thing}fake` packages, never in `_test.go` files, so every sat and unit test shares one. An HTTP fake
+  is an `http.Handler`.
+- Both are served the same way: `HTTPServers: []sat.HTTPServer{{Handler: stripe, Variables:
+  []string{"STRIPE_SERVICE_API_BASE_URL"}}}` (an `*httpmock.Server` from `httpmock.New()` is a handler
+  too). The harness serves each before the SUTs and closes it after them; a test needing the URL reads
+  it back in setup with `os.Getenv(variable)`. Never `httptest.NewServer` a stand-in by hand. A
+  variable gets the base URL: a fake serves its API's paths under it.
 - Declare expectations through the typed recorder generated for the service (`go_protoc_gen_core(plugin
   = "mock")`, opt-in per service); without one, `mockserver.Handle(recorder.Unary(pb.X_Y_FullMethodName),
   func(ctx, *Req) (*Resp, error))` is typed too. Unary and server-streaming endpoints are served; client
