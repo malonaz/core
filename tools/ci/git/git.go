@@ -230,12 +230,19 @@ func CheckoutFromMirror(ctx context.Context, commandRunner runner.Runner, option
 	// Self-heal any partial-clone mirror left by earlier versions: --shared clones
 	// require full blobs in the mirror object store.
 	if _, err := os.Stat(filepath.Join(mirrorPath, "HEAD")); err == nil {
-		partialCheck := runner.Command{
-			Name: "git",
-			Args: []string{"config", "--get", "extensions.partialclone"},
-			Dir:  mirrorPath,
+		isPartial := false
+		for _, configKey := range []string{"remote.origin.promisor", "extensions.partialclone"} {
+			partialCheck := runner.Command{
+				Name: "git",
+				Args: []string{"config", "--get", configKey},
+				Dir:  mirrorPath,
+			}
+			if partialOut, err := commandRunner.Run(ctx, partialCheck); err == nil && strings.TrimSpace(partialOut) != "" {
+				isPartial = true
+				break
+			}
 		}
-		if partialOut, err := commandRunner.Run(ctx, partialCheck); err == nil && strings.TrimSpace(partialOut) != "" {
+		if isPartial {
 			if err := os.RemoveAll(mirrorPath); err != nil {
 				return fmt.Errorf("removing partial mirror: %w", err)
 			}
