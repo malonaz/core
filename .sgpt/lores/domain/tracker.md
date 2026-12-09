@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an issue with sub-issues), Comment and Link (on an issue or a space), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
+description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an epic, always a root issue), Comment and Link (on an issue or a space), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -26,11 +26,18 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   `…/spaces/eng/issues/42` (keys are standard resource ids: lowercase, digits, single hyphens, ≤ 63). Search's `id`
   field plus the Space ancestor make `eng 42` find it. Moving an issue to another space would renumber it: there is
   no move.
-- **A goal is an issue, not a space**: an issue with sub-issues (`parent_issue`) has an owner (its assignee), a
-  discussion (its comments), progress (`sub_issue_count`) and links, Linear's Project without another resource. A
-  space is named for where work lives, not what it is for. It replaced Initiative (a goal that also numbered its
-  issues, so goals sat at the top and a stream of work had no home) in `005_space.sql`, which rebuilt the tables
-  with nothing kept.
+- **A goal is an issue, not a space**: an epic (`ISSUE_KIND_EPIC`) has an owner (its assignee), a discussion (its
+  comments), progress (`sub_issue_count`) and links, Linear's Project without another resource. A space is named for
+  where work lives, not what it is for. It replaced Initiative (a goal that also numbered its issues, so goals sat at
+  the top and a stream of work had no home) in `005_space.sql`, which rebuilt the tables with nothing kept.
+- **An epic is declared, never inferred from shape**: any issue may have sub-issues whatever its kind (a task with
+  sub-issues stays a task), an epic may have none yet, and a kind may change. The one rule: an epic is always a root
+  issue. It is the `epic_without_parent` CEL on `Issue` itself (`kind != 5 || parent_issue == ''`), not service
+  code: create and batch create validate the request's issue (client and server interceptors), and the generated
+  update validates the *patched* resource, so a masked `kind` or `parent_issue` update is checked against the stored
+  other half. All refuse INVALID_ARGUMENT, the message `an epic cannot have a parent_issue: clear parent_issue or
+  choose another kind` (the update's prefixed `validating patched resource:`). Promoting a child is one update
+  masking both `kind` and `parent_issue`.
 - **Streams map onto the model, not new fields**: an external record synced in (a CRM case) is an issue created
   with a request id derived from the record's id (a replay returns it) and a label to find it again; something an
   agent notices is an `IDEA` in the space that owns the area (its `creator` says an agent raised it), triaged by
@@ -50,9 +57,11 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   `CreateLink` (AIP-133): links are read beside their siblings and made by tools in batches; a batch of one does
   either. Codegen allows it: `CreateLinkRequest` is the batch's sub-request alone and carries `request_id`
   (`lores/aip/codegen/batch-create`).
-- **`Issue.kind`** (`IDEA`, `TASK`, `SPIKE`, `BUG`) is a required enum, not a label: agents pick it from their tool
-  schema and the server refuses anything else. Updatable (an idea becomes a task); a new kind is a core change on
-  purpose. No state rules are tied to it yet.
+- **`Issue.kind`** (`IDEA`, `TASK`, `SPIKE`, `BUG`, `EPIC`) is a required enum, not a label: agents pick it from
+  their tool schema and the server refuses anything else. Updatable (an idea becomes a task); a new kind is a core
+  change on purpose. It is a stored SMALLINT with no CHECK: a new value needs no migration, only `plz codegen`'s
+  committed `genproto/` (and importers whose code is exhaustive over the enum, e.g. a TS `Record<IssueKind, …>`). No
+  state rules are tied to it yet: an epic's state is not derived from its sub-issues.
 - **`Issue.priority`** (`LOW`, `MEDIUM`, `HIGH`, `URGENT`) is an optional, updatable enum (UNSPECIFIED allowed),
   a stored SMALLINT so boards order by it: `order_by: "priority desc, create_time"`.
 - **State and assignee are not stored on the issue.** They are query joins on its latest
