@@ -3,7 +3,6 @@ package sat
 import (
 	"context"
 	"net"
-	"os"
 	"strconv"
 	"testing"
 
@@ -13,8 +12,6 @@ import (
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
-	"github.com/malonaz/core/go/grpc"
-	"github.com/malonaz/core/go/prometheus"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -27,108 +24,40 @@ var (
 	satEnvironment                *sat.SAT
 )
 
-const (
-	trackerServiceName = "tracker-service"
-	trackerServicePath = "cmd/tracker-service/tracker-service"
-	trackerServiceHost = "localhost"
-	trackerServicePort = 9090
-
-	postgresHost = "localhost"
-	postgresPort = 5432
-)
-
-var environmentVariables = map[string]string{
-	"POSTGRES_HOST":     postgresHost,
-	"POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"POSTGRES_DATABASE": "postgres",
-	"POSTGRES_USER":     "postgres",
-	"POSTGRES_PASSWORD": "postgres",
-
-	"TRACKER_POSTGRES_HOST":     postgresHost,
-	"TRACKER_POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"TRACKER_POSTGRES_DATABASE": "tracker",
-	"TRACKER_POSTGRES_USER":     "tracker",
-	"TRACKER_POSTGRES_PASSWORD": "tracker",
-}
-
-// migrationJob returns the postgres-migrator invocation setting up the tracker database.
-func migrationJob(mode string) sat.SUT {
-	return sat.SUT{
-		Name: "tracker-database-" + mode,
-		Path: "cmd/postgres-migrator/postgres-migrator",
-		Args: []string{"--mode", mode, "--dir", "go/tracker/migrations", "--target-namespace", "tracker"},
-	}
-}
+const trackerServicePort = 9090
 
 func TestMain(m *testing.M) {
-	cleanup, err := run(context.Background())
-	if err != nil {
-		panic(err)
-	}
-	defer cleanup()
-	os.Exit(m.Run())
-}
-
-func run(ctx context.Context) (func(), error) {
-	var cleanupFns []func()
-	cleanup := func() {
-		for _, fn := range cleanupFns {
-			fn()
-		}
-	}
-
 	config := &sat.Config{
-		SUTS: []sat.SUT{
-			{
-				Name: trackerServiceName,
-				Path: trackerServicePath,
-				Port: trackerServicePort,
-				Args: []string{
-					"--tracker-service-grpc.port", strconv.Itoa(trackerServicePort),
-					"--tracker-service-grpc.disable-tls",
-				},
+		SUTS: []sat.SUT{{
+			Name: "tracker-service",
+			Path: "cmd/tracker-service/tracker-service",
+			Port: trackerServicePort,
+			Args: []string{
+				"--tracker-service-grpc.port", strconv.Itoa(trackerServicePort),
+				"--tracker-service-grpc.disable-tls",
 			},
-		},
-		PostgresServerConfig: sat.PostgresServerConfig{
-			Host:     postgresHost,
-			Port:     postgresPort,
-			User:     "postgres",
-			Password: "postgres",
-		},
-		Databases: []sat.Database{
-			{Initializer: migrationJob("init"), Migrator: migrationJob("migrate")},
-		},
-		EnvironmentVariables: environmentVariables,
-		Nats:                 true,
+		}},
+		Databases: []sat.Database{{Namespace: "tracker", Directory: "go/tracker/migrations"}},
 		// Buffered by satEnvironment.NatsStore, which the event tests assert on.
 		NatsSubjects: []string{
 			trackerpb.GetTransitionStream().Get().Subject(">").Name(),
 			trackerpb.GetAssignmentStream().Get().Subject(">").Name(),
 		},
 	}
-	satEnvironment = sat.New(config)
-	if err := satEnvironment.Start(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
-
-	connection, err := grpc.NewConnection(&grpc.ClientOpts{Host: trackerServiceHost, Port: trackerServicePort, DisableTLS: true}, nil, &prometheus.Opts{})
-	if err != nil {
-		return cleanup, err
-	}
-	if err := connection.Connect(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { connection.Close() })
-	trackerServiceClient = trackerservicepb.NewTrackerServiceClient(connection.Get())
-
-	uncheckedConnection, err := googlegrpc.NewClient(net.JoinHostPort(trackerServiceHost, strconv.Itoa(trackerServicePort)), googlegrpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { uncheckedConnection.Close() })
-	uncheckedTrackerServiceClient = trackerservicepb.NewTrackerServiceClient(uncheckedConnection)
-	return cleanup, nil
+	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
+		satEnvironment = s
+		trackerServiceClient = trackerservicepb.NewTrackerServiceClient(s.MustConnect(trackerServicePort))
+		uncheckedConnection, err := googlegrpc.NewClient(
+			net.JoinHostPort("localhost", strconv.Itoa(trackerServicePort)),
+			googlegrpc.WithTransportCredentials(insecure.NewCredentials()),
+		)
+		if err != nil {
+			return err
+		}
+		s.AddCleanup(func() { uncheckedConnection.Close() })
+		uncheckedTrackerServiceClient = trackerservicepb.NewTrackerServiceClient(uncheckedConnection)
+		return nil
+	})
 }
 
 // newOrganization returns a fresh organization, so parallel tests share nothing.

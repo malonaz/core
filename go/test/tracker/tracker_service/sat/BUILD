@@ -12,19 +12,17 @@ go_test(
         "transition_test.go",
     ],
     data = {
-        "app": [
-            "//cmd/postgres-migrator",
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/tracker-service",
             "//go/tracker/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",
-        "//go/grpc",
         "//go/grpc/require",
-        "//go/prometheus",
         "//go/sat",
         "//go/uuid",
         "//malonaz/tracker/tracker_service/v1",
