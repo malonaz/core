@@ -101,7 +101,8 @@ func schedulerSUT(name string, port, healthPort, prometheusPort int, endpoints .
 	return sat.SUT{
 		Name: name,
 		Path: schedulerServicePath,
-		Port: port,
+		// Bound last, once the dispatcher has converged its endpoints' queues: open means started.
+		Port: healthPort,
 		Args: append(args,
 			"--scheduler-service-external-grpc.port", strconv.Itoa(port),
 			"--scheduler-service-external-grpc.disable-tls",

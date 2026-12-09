@@ -2,6 +2,7 @@ go_library(
     name = "sat",
     srcs = [
         "environment.go",
+        "log_writer.go",
         "main.go",
         "sat.go",
     ],

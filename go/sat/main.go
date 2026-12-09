@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"testing"
 )
 
@@ -31,6 +32,7 @@ const logTail = 4 << 20
 // Anything the config itself depends on (a fake's URL, a directory) is made in TestMain before
 // calling Main, from the test root.
 func Main(m *testing.M, config *Config, setup func(ctx context.Context, s *SAT) error) {
+	debug.SetGCPercent(gcPercent)
 	os.Exit(newSAT(config).main(m, setup))
 }
 

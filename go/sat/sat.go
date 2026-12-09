@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -246,21 +247,22 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 // start brings the environment up in order: the stand-ins, NATS and its streams, postgres and the
 // databases' migrations, then the SUTs. Each step registers its teardown.
 func (s *SAT) start(ctx context.Context) error {
-	loggingOpts := &logging.Opts{
-		Level:  logging.LevelDebug,
-		Format: logging.FormatRaw,
-	}
+	logWriter := io.Writer(os.Stderr)
 	if !s.config.Debug {
 		logPath, err := filepath.Abs("sat.log")
 		if err != nil {
 			return fmt.Errorf("resolving the log's path: %w", err)
 		}
-		s.logPath, loggingOpts.FilePath = logPath, logPath
+		file, err := os.OpenFile(logPath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o666)
+		if err != nil {
+			return fmt.Errorf("opening the log: %w", err)
+		}
+		bufferedWriter := newBufferedLogWriter(file)
+		// Registered first, so closed last: after the SUTs' final output.
+		s.AddCleanup(bufferedWriter.Close)
+		s.logPath, logWriter = logPath, bufferedWriter
 	}
-	rawLogger, err := logging.NewLogger(loggingOpts)
-	if err != nil {
-		return fmt.Errorf("instantiating raw logger: %w", err)
-	}
+	rawLogger := slog.New(logging.NewRawHandler(logWriter, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	environment := map[string]string{}
 	for key, value := range defaultEnvironmentVariables {

@@ -16,8 +16,12 @@ import (
 )
 
 const (
-	portCheckInterval    = 2 * time.Second
-	portCheckMaxAttempts = 40
+	// Short: a process waited on is what everything after it waits for (a sat's tests).
+	portCheckInterval = 20 * time.Millisecond
+	portCheckTimeout  = 80 * time.Second
+
+	outputBufferSize  = 256 << 10
+	maxOutputLineSize = 64 << 20
 )
 
 // Binary represents an executable subprocess with lifecycle management.
@@ -223,6 +227,9 @@ func (b *Binary) pipeOutput(fn func() (io.ReadCloser, error)) error {
 	go func() {
 		defer b.outputWg.Done()
 		scanner := bufio.NewScanner(reader)
+		// Large: a chatty process's output is read in fewer calls, and a line past the default
+		// 64KiB would stop the scan, leaving the process blocked on a full pipe.
+		scanner.Buffer(make([]byte, outputBufferSize), maxOutputLineSize)
 		for scanner.Scan() {
 			b.log.Info(scanner.Text())
 		}
@@ -237,8 +244,9 @@ func (b *Binary) waitForPort() error {
 	address := fmt.Sprintf("localhost:%d", b.port)
 	ticker := time.NewTicker(portCheckInterval)
 	defer ticker.Stop()
+	deadline := time.Now().Add(portCheckTimeout)
 	var lastErr error
-	for range portCheckMaxAttempts {
+	for time.Now().Before(deadline) {
 		select {
 		case <-b.done:
 			return fmt.Errorf("%s exited before port %d opened", b.name, b.port)
