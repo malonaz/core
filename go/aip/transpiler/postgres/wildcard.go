@@ -6,12 +6,25 @@ import (
 	expr "google.golang.org/genproto/googleapis/api/expr/v1alpha1"
 )
 
-func isWildcardPattern(s string) bool {
-	return strings.Contains(s, "*")
-}
-
-func toLIKEPattern(s string) string {
-	return strings.ReplaceAll(s, "*", "%")
+// wildcardValue is the LIKE pattern for the string constant e, when it starts or ends with `*`. Any
+// other `*` is a literal character.
+func wildcardValue(e *expr.Expr) (like string, ok bool) {
+	value, isString := getStringConstValue(e)
+	if !isString {
+		return "", false
+	}
+	body, leading := strings.CutPrefix(value, "*")
+	body, trailing := strings.CutSuffix(body, "*")
+	if !leading && !trailing {
+		return "", false
+	}
+	if leading {
+		body = "%" + body
+	}
+	if trailing {
+		body += "%"
+	}
+	return body, true
 }
 
 func getStringConstValue(e *expr.Expr) (string, bool) {

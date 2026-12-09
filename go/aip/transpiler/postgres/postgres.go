@@ -318,17 +318,14 @@ func (t *Transpiler) isSubstringMatchExpr(e *expr.Expr) bool {
 	if isDate(t.filter.CheckedExpr.GetTypeMap()[lhs.GetId()]) {
 		return false
 	}
-	val, ok := getStringConstValue(e.GetCallExpr().GetArgs()[1])
-	if !ok {
-		return false
-	}
-	return isWildcardPattern(val)
+	_, ok := wildcardValue(e.GetCallExpr().GetArgs()[1])
+	return ok
 }
 
 func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error) {
 	lhs := e.GetCallExpr().GetArgs()[0]
-	rhsString, _ := getStringConstValue(e.GetCallExpr().GetArgs()[1])
-	if strings.Trim(rhsString, "*") == "" {
+	like, _ := wildcardValue(e.GetCallExpr().GetArgs()[1])
+	if strings.Trim(like, "%") == "" {
 		return nil, fmt.Errorf("wildcard pattern must contain non-wildcard characters")
 	}
 
@@ -349,7 +346,7 @@ func (t *Transpiler) transpileSubstringMatchExpr(e *expr.Expr) (boolExpr, error)
 	return comparisonOp{
 		lhs: lhsExpr,
 		op:  opLike,
-		rhs: t.addParam(toLIKEPattern(rhsString)),
+		rhs: t.addParam(like),
 	}, nil
 }
 

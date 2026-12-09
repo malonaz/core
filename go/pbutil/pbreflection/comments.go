@@ -444,13 +444,13 @@ func formatFilteringDoc(resourceMsg protoreflect.MessageDescriptor, paths []stri
 	if len(examples) == 0 {
 		return fmt.Sprintf(`**Filtering (AIP-160)**
 Filterable fields: %s
-Nested fields via dot notation (a.b = "x"); '*' wildcards in strings; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, strings.Join(paths, ", "))
+Nested fields via dot notation (a.b = "x"); a leading or trailing '*' in a string is a wildcard; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, strings.Join(paths, ", "))
 	}
 
 	exampleStr := "Examples: " + strings.Join(examples, ", ")
 	return fmt.Sprintf(`**Filtering (AIP-160)**
 %s
-Nested fields via dot notation (a.b = "x"); '*' wildcards in strings; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, exampleStr)
+Nested fields via dot notation (a.b = "x"); a leading or trailing '*' in a string is a wildcard; case-sensitive; bools as 'field' / 'NOT field'; enums unquoted; duration("10s"); dates "YYYY-MM-DD".`, exampleStr)
 }
 
 func formatOrderingDoc(paths []string, defaultOrder string) string {
