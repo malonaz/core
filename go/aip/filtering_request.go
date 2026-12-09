@@ -248,19 +248,14 @@ func NewFilterDeclarations(tree *Tree, withFQN bool, correlated *Tree) (declarat
 		if value == "" {
 			return
 		}
-		// Full canonicalization needs the whole value, so wildcard patterns are
-		// only best-effort: emails get lowercased/trimmed (matching the stored
-		// casing), phones are left untouched (users must query in E.164 form).
-		wildcard := strings.Contains(value, "*")
 		switch rule.GetRule().(type) {
 		case *canonicalizepb.Field_EmailAddress:
-			if wildcard {
-				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: strings.ToLower(strings.TrimSpace(value))}
-				return
-			}
+			// The normalizer treats '*' as a literal, so wildcards canonicalize too.
 			constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalize.EmailAddress(value)}
 		case *canonicalizepb.Field_PhoneNumber:
-			if wildcard {
+			// A partial number can't be parsed; strip formatting so it matches E.164.
+			if strings.HasPrefix(value, "*") || strings.HasSuffix(value, "*") {
+				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: strings.Map(keepPhonePatternRune, value)}
 				return
 			}
 			// On parse failure keep the raw value; the filter simply won't match.
@@ -334,6 +329,14 @@ func dateComparisonDeclarations() []filtering.DeclarationOption {
 		))
 	}
 	return declarations
+}
+
+// keepPhonePatternRune keeps '+', digits and '*'.
+func keepPhonePatternRune(r rune) rune {
+	if r == '+' || r == '*' || (r >= '0' && r <= '9') {
+		return r
+	}
+	return -1
 }
 
 // exprPath flattens an ident or select-expression chain into a dotted path
