@@ -1,0 +1,17 @@
+go_library(
+    name = "git",
+    srcs = ["git.go"],
+    visibility = ["//tools/ci/..."],
+    deps = ["//tools/ci/runner"],
+)
+
+go_test(
+    name = "test",
+    srcs = ["git_test.go"],
+    external = True,
+    deps = [
+        ":git",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//tools/ci/runner",
+    ],
+)

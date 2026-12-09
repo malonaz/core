@@ -1,0 +1,12 @@
+go_binary(
+    name = "ci",
+    srcs = ["main.go"],
+    visibility = ["PUBLIC"],
+    deps = [
+        "//go/flags",
+        "//tools/ci/engine",
+        "//tools/ci/git",
+        "//tools/ci/github",
+        "//tools/ci/runner",
+    ],
+)

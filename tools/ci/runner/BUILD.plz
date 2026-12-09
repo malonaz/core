@@ -1,0 +1,5 @@
+go_library(
+    name = "runner",
+    srcs = ["runner.go"],
+    visibility = ["//tools/ci/..."],
+)
