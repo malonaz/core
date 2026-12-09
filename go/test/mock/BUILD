@@ -18,5 +18,6 @@ go_library(
     deps = [
         "//go/grpc/mock_server",
         "//malonaz/test/mock/v1",
+        "//third_party/go:google.golang.org__protobuf__proto",
     ],
 )

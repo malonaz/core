@@ -12,11 +12,12 @@ import (
 
 const (
 	contextPkg    = protogen.GoImportPath("context")
+	protoPkg      = protogen.GoImportPath("google.golang.org/protobuf/proto")
 	mockServerPkg = protogen.GoImportPath("github.com/malonaz/core/go/grpc/mock_server")
 )
 
 // Generate emits a mock for every service in the file. Files declaring no service generate
-// nothing, as do the streaming endpoints of a service that has both, which the mock gRPC server
+// nothing, as do the client- and bidirectional-streaming endpoints, which the mock gRPC server
 // does not serve.
 func Generate(file *protogen.File, g *protogen.GeneratedFile, packageName protogen.GoPackageName, opts *plugin.Opts) error {
 	if len(file.Services) == 0 {
@@ -42,7 +43,7 @@ func Generate(file *protogen.File, g *protogen.GeneratedFile, packageName protog
 type identFunc func(path protogen.GoImportPath, name string) string
 
 // generateService emits the handle a test declares expectations through, and one expectation
-// type per unary endpoint.
+// type per unary or server-streaming endpoint.
 func generateService(
 	g *protogen.GeneratedFile, ident identFunc,
 	pbImportPath protogen.GoImportPath, service *protogen.Service,
@@ -56,10 +57,11 @@ func generateService(
 	g.P("recorder *", ident(mockServerPkg, "Recorder"))
 	g.P("}")
 	g.P()
-	g.P("// New", mockName, " returns a handle for declaring ", serviceFQN, " expectations on server.")
-	g.P("// Several services can be mocked on one server, each through its own handle.")
-	g.P("func New", mockName, "(server *", ident(mockServerPkg, "Server"), ") *", mockName, " {")
-	g.P("return &", mockName, "{recorder: server.Expect()}")
+	g.P("// New", mockName, " returns a handle for declaring ", serviceFQN, " expectations on a server,")
+	g.P("// or on one test's scope of it. Several services can be mocked on one server, each through its")
+	g.P("// own handle.")
+	g.P("func New", mockName, "(expecter ", ident(mockServerPkg, "Expecter"), ") *", mockName, " {")
+	g.P("return &", mockName, "{recorder: expecter.Expect()}")
 	g.P("}")
 	g.P()
 	g.P("// Expect returns a recorder for declaring expectations.")
@@ -72,13 +74,16 @@ func generateService(
 	g.P()
 
 	for _, method := range service.Methods {
-		if streaming := streamingKind(method); streaming != "" {
-			g.P("// ", method.GoName, " is a ", streaming, " endpoint, which the mock gRPC server does not")
-			g.P("// serve, so no expectation can be declared on it.")
+		switch {
+		case method.Desc.IsStreamingClient():
+			g.P("// ", method.GoName, " streams from the client, which the mock gRPC server does not serve, so no")
+			g.P("// expectation can be declared on it.")
 			g.P()
-			continue
+		case method.Desc.IsStreamingServer():
+			generateServerStreamMethod(g, ident, pbImportPath, service, method, recorderName)
+		default:
+			generateUnaryMethod(g, ident, pbImportPath, service, method, recorderName)
 		}
-		generateUnaryMethod(g, ident, pbImportPath, service, method, recorderName)
 	}
 }
 
@@ -159,15 +164,77 @@ func generateUnaryMethod(
 	g.P()
 }
 
-// streamingKind names how a method streams, or returns an empty string for a unary one.
-func streamingKind(method *protogen.Method) string {
-	switch {
-	case method.Desc.IsStreamingClient() && method.Desc.IsStreamingServer():
-		return "bidirectional-streaming"
-	case method.Desc.IsStreamingClient():
-		return "client-streaming"
-	case method.Desc.IsStreamingServer():
-		return "server-streaming"
-	}
-	return ""
+// generateServerStreamMethod emits the expectation type for one server-streaming endpoint,
+// mirroring mock_server.StreamCall as generateUnaryMethod mirrors mock_server.UnaryCall.
+func generateServerStreamMethod(
+	g *protogen.GeneratedFile, ident identFunc, pbImportPath protogen.GoImportPath,
+	service *protogen.Service, method *protogen.Method, recorderName string,
+) {
+	callName := service.GoName + method.GoName + "Call"
+	methodFQN := string(service.Desc.FullName()) + "/" + string(method.Desc.Name())
+	fullMethodName := ident(pbImportPath, service.GoName+"_"+method.GoName+"_FullMethodName")
+	requestType := "*" + g.QualifiedGoIdent(method.Input.GoIdent)
+	responseType := "*" + g.QualifiedGoIdent(method.Output.GoIdent)
+	protoMessage := ident(protoPkg, "Message")
+
+	g.P("// ", method.GoName, " declares an expectation on the server stream ", methodFQN, ".")
+	g.P("func (r *", recorderName, ") ", method.GoName, "() *", callName, " {")
+	g.P("return &", callName, "{streamCall: r.recorder.ServerStream(", fullMethodName, ")}")
+	g.P("}")
+	g.P()
+	g.P("// ", callName, " is an expectation on the server stream ", methodFQN, ".")
+	g.P("type ", callName, " struct {")
+	g.P("streamCall *", ident(mockServerPkg, "StreamCall"))
+	g.P("}")
+	g.P()
+
+	g.P("// WithPayload restricts the expectation to requests equal to payload. Without it, any")
+	g.P("// request to the endpoint matches.")
+	g.P("func (c *", callName, ") WithPayload(payload ", requestType, ") *", callName, " {")
+	g.P("c.streamCall.WithPayload(payload)")
+	g.P("return c")
+	g.P("}")
+	g.P()
+
+	g.P("// Return sets the messages to stream, in order. Without it, the stream ends at once.")
+	g.P("func (c *", callName, ") Return(responses ...", responseType, ") *", callName, " {")
+	g.P("messages := make([]", protoMessage, ", 0, len(responses))")
+	g.P("for _, response := range responses {")
+	g.P("messages = append(messages, response)")
+	g.P("}")
+	g.P("c.streamCall.Return(messages...)")
+	g.P("return c")
+	g.P("}")
+	g.P()
+
+	g.P("// ReturnError sets the error the stream ends with, after the messages set by Return.")
+	g.P("func (c *", callName, ") ReturnError(err error) *", callName, " {")
+	g.P("c.streamCall.ReturnError(err)")
+	g.P("return c")
+	g.P("}")
+	g.P()
+
+	g.P("// Handle computes the stream from the request: the handler sends each message, and the error")
+	g.P("// it returns ends the stream. It takes precedence over Return and ReturnError.")
+	g.P("func (c *", callName, ") Handle(")
+	g.P("handler func(", ident(contextPkg, "Context"), ", ", requestType, ", func(", responseType, ") error) error,")
+	g.P(") *", callName, " {")
+	g.P(ident(mockServerPkg, "HandleStream"), "(c.streamCall, handler)")
+	g.P("return c")
+	g.P("}")
+	g.P()
+
+	g.P("// Times requires the expectation to be matched exactly count times.")
+	g.P("func (c *", callName, ") Times(count int) *", callName, " {")
+	g.P("c.streamCall.Times(count)")
+	g.P("return c")
+	g.P("}")
+	g.P()
+
+	g.P("// AnyTimes lets the expectation match any number of times, including none.")
+	g.P("func (c *", callName, ") AnyTimes() *", callName, " {")
+	g.P("c.streamCall.AnyTimes()")
+	g.P("return c")
+	g.P("}")
+	g.P()
 }

@@ -32,8 +32,7 @@ const (
 type MockServiceClient interface {
 	// Echoes its request back.
 	Echo(ctx context.Context, in *EchoRequest, opts ...grpc.CallOption) (*EchoResponse, error)
-	// Echoes its request back one message at a time. It exists so the generated mocks have a
-	// streaming endpoint to skip; the mock server itself serves only unary calls.
+	// Echoes its request back one message at a time: the server stream the mocks serve.
 	EchoStream(ctx context.Context, in *EchoRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[EchoResponse], error)
 }
 
@@ -83,8 +82,7 @@ type MockService_EchoStreamClient = grpc.ServerStreamingClient[EchoResponse]
 type MockServiceServer interface {
 	// Echoes its request back.
 	Echo(context.Context, *EchoRequest) (*EchoResponse, error)
-	// Echoes its request back one message at a time. It exists so the generated mocks have a
-	// streaming endpoint to skip; the mock server itself serves only unary calls.
+	// Echoes its request back one message at a time: the server stream the mocks serve.
 	EchoStream(*EchoRequest, grpc.ServerStreamingServer[EchoResponse]) error
 }
 

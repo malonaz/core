@@ -2,6 +2,7 @@ package mockserver_test
 
 import (
 	"context"
+	"io"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/metadata"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
@@ -28,6 +30,7 @@ const echoMethodName = mockpb.MockService_Echo_FullMethodName
 // unhappy paths can be asserted on rather than failing the test that exercises them.
 type recorder struct {
 	failures []string
+	cleanups []func()
 }
 
 func (r *recorder) Errorf(format string, arguments ...any) {
@@ -35,6 +38,15 @@ func (r *recorder) Errorf(format string, arguments ...any) {
 }
 
 func (r *recorder) Helper() {}
+
+// Cleanup runs at once: a recorder stands in for a test that has already ended.
+func (r *recorder) Cleanup(cleanup func()) { r.cleanups = append(r.cleanups, cleanup) }
+
+func (r *recorder) end() {
+	for _, cleanup := range r.cleanups {
+		cleanup()
+	}
+}
 
 func newTestServer(t *testing.T) (*mockserver.Server, mockpb.MockServiceClient) {
 	t.Helper()
@@ -329,4 +341,179 @@ func TestHandleWithUntypedMessages(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "EchoRequest", response.Message)
 	require.True(t, server.AssertExpectations(t))
+}
+
+// A scope takes the requests its matcher picks out: its expectations answer them first, and
+// what it took is its own.
+func TestScope(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	testmock.NewMockServiceMock(server).Expect().Echo().Return(&mockpb.EchoResponse{Message: "default"}).AnyTimes()
+	scope := server.Scope(t, mockserver.Prefix("organizations/1"))
+	testmock.NewMockServiceMock(scope).Expect().Echo().Return(&mockpb.EchoResponse{Message: "scoped"}).Times(1)
+
+	scoped := &mockpb.EchoRequest{Message: "organizations/1/users/2"}
+	response, err := mockServiceClient.Echo(context.Background(), scoped)
+	require.NoError(t, err)
+	require.Equal(t, "scoped", response.Message)
+
+	// Once the scope's expectation is exhausted, the server-wide default answers.
+	response, err = mockServiceClient.Echo(context.Background(), scoped)
+	require.NoError(t, err)
+	require.Equal(t, "default", response.Message)
+
+	unscoped := &mockpb.EchoRequest{Message: "organizations/3"}
+	response, err = mockServiceClient.Echo(context.Background(), unscoped)
+	require.NoError(t, err)
+	require.Equal(t, "default", response.Message)
+
+	require.Len(t, scope.Requests(), 2)
+	require.Len(t, server.Requests(), 3)
+}
+
+// A scope's expectations are asserted when its test ends, and the scope stops taking requests.
+func TestScopeAssertsAtCleanup(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	test := &recorder{}
+	scope := server.Scope(test, mockserver.Prefix("organizations/1"))
+	testmock.NewMockServiceMock(scope).Expect().Echo().Times(2)
+
+	echoRequest := &mockpb.EchoRequest{Message: "organizations/1"}
+	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
+	require.NoError(t, err)
+
+	test.end()
+	require.Len(t, test.failures, 1)
+	_, err = mockServiceClient.Echo(context.Background(), echoRequest)
+	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+	// The unmatched call lands server-wide now that the scope is gone.
+	require.False(t, server.AssertExpectations(&recorder{}))
+}
+
+// A call the scope took but nothing matched is the scope's failure, not the server's.
+func TestScopeReportsUnexpectedCall(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	test := &recorder{}
+	server.Scope(test, nil)
+
+	echoRequest := &mockpb.EchoRequest{}
+	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
+	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+
+	require.True(t, server.AssertExpectations(t))
+	test.end()
+	require.Len(t, test.failures, 1)
+}
+
+// A matcher may read the request's metadata, as a tenant header carries it.
+func TestScopeMatchesMetadata(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	scope := server.Scope(t, func(request *mockserver.Request) bool {
+		return len(request.Metadata.Get("x-tenant")) > 0
+	})
+	testmock.NewMockServiceMock(scope).Expect().Echo().Return(&mockpb.EchoResponse{Message: "tenant"})
+
+	ctx := metadata.AppendToOutgoingContext(context.Background(), "x-tenant", "a")
+	echoRequest := &mockpb.EchoRequest{}
+	response, err := mockServiceClient.Echo(ctx, echoRequest)
+	require.NoError(t, err)
+	require.Equal(t, "tenant", response.Message)
+}
+
+// Server streams are served from the messages Return lists, then the error ending them.
+func TestServerStream(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	testmock.NewMockServiceMock(server).Expect().EchoStream().
+		Return(&mockpb.EchoResponse{Count: 1}, &mockpb.EchoResponse{Count: 2}).
+		ReturnError(status.Errorf(codes.Aborted, "cut").Err())
+
+	echoRequest := &mockpb.EchoRequest{}
+	stream, err := mockServiceClient.EchoStream(context.Background(), echoRequest)
+	require.NoError(t, err)
+	counts, err := receiveAll(stream)
+	require.Equal(t, codes.Aborted, grpcstatus.Code(err))
+	require.Equal(t, []int32{1, 2}, counts)
+	require.True(t, server.AssertExpectations(t))
+}
+
+// A stream handler sends what it computes from the request.
+func TestServerStreamHandle(t *testing.T) {
+	server, mockServiceClient := newTestServer(t)
+	testmock.NewMockServiceMock(server).Expect().EchoStream().Handle(
+		func(_ context.Context, echoRequest *mockpb.EchoRequest, send func(*mockpb.EchoResponse) error) error {
+			for count := range echoRequest.Count {
+				if err := send(&mockpb.EchoResponse{Count: count}); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	)
+
+	echoRequest := &mockpb.EchoRequest{Count: 3}
+	stream, err := mockServiceClient.EchoStream(context.Background(), echoRequest)
+	require.NoError(t, err)
+	counts, err := receiveAll(stream)
+	require.NoError(t, err)
+	require.Equal(t, []int32{0, 1, 2}, counts)
+}
+
+// Conn serves the same expectations in process, for unit tests: no listener at all.
+func TestConn(t *testing.T) {
+	server := mockserver.New()
+	scope := server.Scope(t, nil)
+	mockService := testmock.NewMockServiceMock(scope)
+	mockService.Expect().Echo().
+		Handle(func(ctx context.Context, echoRequest *mockpb.EchoRequest) (*mockpb.EchoResponse, error) {
+			incomingMetadata, _ := metadata.FromIncomingContext(ctx)
+			return &mockpb.EchoResponse{Message: incomingMetadata.Get("x-caller")[0], Count: echoRequest.Count}, nil
+		}).
+		Times(1)
+	mockService.Expect().EchoStream().Return(&mockpb.EchoResponse{Count: 7}).Times(1)
+	mockService.Expect().Echo().WithPayload(&mockpb.EchoRequest{Count: 9}).
+		ReturnError(status.Errorf(codes.NotFound, "gone").Err())
+	mockServiceClient := mockpb.NewMockServiceClient(server.Conn())
+
+	ctx := metadata.AppendToOutgoingContext(context.Background(), "x-caller", "unit")
+	echoRequest := &mockpb.EchoRequest{Count: 4}
+	response, err := mockServiceClient.Echo(ctx, echoRequest)
+	require.NoError(t, err)
+	require.Equal(t, "unit", response.Message)
+	require.Equal(t, int32(4), response.Count)
+
+	stream, err := mockServiceClient.EchoStream(ctx, echoRequest)
+	require.NoError(t, err)
+	counts, err := receiveAll(stream)
+	require.NoError(t, err)
+	require.Equal(t, []int32{7}, counts)
+
+	missingRequest := &mockpb.EchoRequest{Count: 9}
+	_, err = mockServiceClient.Echo(ctx, missingRequest)
+	require.Equal(t, codes.NotFound, grpcstatus.Code(err))
+}
+
+// A request is copied on its way in: the caller reusing its message does not rewrite history.
+func TestConnCopiesRequests(t *testing.T) {
+	server := mockserver.New()
+	server.Expect().Unary(echoMethodName).AnyTimes()
+	mockServiceClient := mockpb.NewMockServiceClient(server.Conn())
+
+	echoRequest := &mockpb.EchoRequest{Count: 1}
+	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
+	require.NoError(t, err)
+	echoRequest.Count = 2
+	require.Equal(t, int32(1), server.Requests()[0].Message.(*mockpb.EchoRequest).Count)
+}
+
+func receiveAll(stream grpc.ServerStreamingClient[mockpb.EchoResponse]) ([]int32, error) {
+	var counts []int32
+	for {
+		response, err := stream.Recv()
+		if err == io.EOF {
+			return counts, nil
+		}
+		if err != nil {
+			return counts, err
+		}
+		counts = append(counts, response.Count)
+	}
 }
