@@ -1633,13 +1633,16 @@ const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\x11ToolResultContent\x12B\n" +
 	"\x06blocks\x18\x01 \x03(\v2\x1e.malonaz.ai.v1.ToolResultBlockB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x10R\x06blocks:\x8e\x01\xbaH\x8a\x01\x1a\x87\x01\n" +
-	"\"ai.v1.ToolResultContent.max_images\x120a tool result can contain at most 8 image blocks\x1a/this.blocks.filter(b, has(b.image)).size() <= 8\"\xe3\a\n" +
+	"\"ai.v1.ToolResultContent.max_images\x120a tool result can contain at most 8 image blocks\x1a/this.blocks.filter(b, has(b.image)).size() <= 8\"\xc9\n" +
+	"\n" +
 	"\x0fToolResultBlock\x12\x14\n" +
 	"\x04text\x18\x01 \x01(\tH\x00R\x04text\x12,\n" +
-	"\x05image\x18\x02 \x01(\v2\x14.malonaz.ai.v1.ImageH\x00R\x05image:\xf9\x06\xbaH\xf5\x06\x1a\x97\x01\n" +
+	"\x05image\x18\x02 \x01(\v2\x14.malonaz.ai.v1.ImageH\x00R\x05image:\xdf\t\xbaH\xdb\t\x1a\x97\x01\n" +
 	"*ai.v1.ToolResultBlock.image_data_non_empty\x12!inline image data cannot be empty\x1aF!has(this.image) || !has(this.image.data) || size(this.image.data) > 0\x1a\xb2\x01\n" +
 	"*ai.v1.ToolResultBlock.image_data_max_bytes\x125inline image data cannot exceed 5242880 bytes (5 MiB)\x1aM!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880\x1a\x8c\x01\n" +
-	")ai.v1.ToolResultBlock.image_url_non_empty\x12\x19image url cannot be empty\x1aD!has(this.image) || !has(this.image.url) || size(this.image.url) > 0\x1a\x85\x02\n" +
+	")ai.v1.ToolResultBlock.image_url_non_empty\x12\x19image url cannot be empty\x1aD!has(this.image) || !has(this.image.url) || size(this.image.url) > 0\x1a\xc0\x01\n" +
+	"%ai.v1.ToolResultBlock.image_url_https\x12Dimage url must start with https://; pass inline bytes via image.data\x1aQ!has(this.image) || !has(this.image.url) || this.image.url.startsWith('https://')\x1a\xa0\x01\n" +
+	")ai.v1.ToolResultBlock.image_url_max_bytes\x12\"image url cannot exceed 2048 bytes\x1aO!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048\x1a\x85\x02\n" +
 	"0ai.v1.ToolResultBlock.image_supported_media_type\x12Limage media_type must be one of image/png, image/jpeg, image/webp, image/gif\x1a\x82\x01!has(this.image) || this.image.media_type == '' || this.image.media_type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']\x1a\x8c\x01\n" +
 	"$ai.v1.ToolResultBlock.text_max_bytes\x12/text block cannot exceed 131072 bytes (128 KiB)\x1a3!has(this.text) || size(bytes(this.text)) <= 131072B\x10\n" +
 	"\acontent\x12\x05\xbaH\x02\b\x01\"\xf9\x01\n" +

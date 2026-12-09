@@ -408,6 +408,14 @@ func TestNewResponseParams_MultimodalToolResult(t *testing.T) {
 				toolResult:    ai.NewContentBlocksToolResult("shot", "call_empty"),
 				errorContains: "at least 1 block",
 			},
+			{
+				name: "data url rejected",
+				toolResult: ai.NewContentBlocksToolResult(
+					"shot", "call_data",
+					ai.NewToolResultImageBlock(ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
+				),
+				errorContains: "https://",
+			},
 		}
 		for _, testCase := range failureCases {
 			t.Run(testCase.name, func(t *testing.T) {

@@ -661,6 +661,14 @@ func TestAwaited_ResolveMultimodalToolResult(t *testing.T) {
 	_, err := resolve(t, service, agent.Name, "call-img", oversized)
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
 
+	// Disallowed data: URLs are refused before settling.
+	dataURLResult := ai.NewContentBlocksToolResult(
+		"", "",
+		ai.NewToolResultImageBlock(ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
+	)
+	_, err = resolve(t, service, agent.Name, "call-img", dataURLResult)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+
 	// A valid multimodal PNG result is persisted verbatim and resumes the turn.
 	pngBytes := []byte("\x89PNG\r\n\x1a\nui-screenshot")
 	multimodalResult := ai.NewContentBlocksToolResult(

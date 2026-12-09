@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
@@ -448,13 +449,15 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 	//     int32 width = 2;
 	//     malonaz.ai.v1.Image screenshot = 3;
 	//     repeated malonaz.ai.v1.Image thumbnails = 4;
+	//     malonaz.ai.v1.ToolResultContent extra = 5;
 	//   }
 	imageFile := (&aipb.Image{}).ProtoReflect().Descriptor().ParentFile()
+	toolFile := (&aipb.ToolResultContent{}).ProtoReflect().Descriptor().ParentFile()
 	fileProto := &descriptorpb.FileDescriptorProto{
 		Syntax:     proto.String("proto3"),
 		Name:       proto.String("test/screenshot.proto"),
 		Package:    proto.String("test"),
-		Dependency: []string{imageFile.Path()},
+		Dependency: []string{imageFile.Path(), toolFile.Path()},
 		MessageType: []*descriptorpb.DescriptorProto{{
 			Name: proto.String("ScreenshotResponse"),
 			Field: []*descriptorpb.FieldDescriptorProto{
@@ -462,22 +465,24 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 				{Name: proto.String("width"), Number: proto.Int32(2), Label: descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(), Type: descriptorpb.FieldDescriptorProto_TYPE_INT32.Enum()},
 				{Name: proto.String("screenshot"), Number: proto.Int32(3), Label: descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(), Type: descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".malonaz.ai.v1.Image")},
 				{Name: proto.String("thumbnails"), Number: proto.Int32(4), Label: descriptorpb.FieldDescriptorProto_LABEL_REPEATED.Enum(), Type: descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".malonaz.ai.v1.Image")},
+				{Name: proto.String("extra"), Number: proto.Int32(5), Label: descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(), Type: descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".malonaz.ai.v1.ToolResultContent")},
 			},
 		}},
 	}
 	files := &protoregistry.Files{}
 	require.NoError(t, files.RegisterFile(imageFile))
+	require.NoError(t, files.RegisterFile(toolFile))
 	fileDescriptor, err := protodesc.NewFile(fileProto, files)
 	require.NoError(t, err)
 	responseDescriptor := fileDescriptor.Messages().ByName("ScreenshotResponse")
 	toolCall := &aipb.ToolCall{Id: "call-shot", Name: "Browser_Screenshot"}
 
-	toDynamicImage := func(image *aipb.Image) *dynamicpb.Message {
-		raw, err := proto.Marshal(image)
+	toDynamicMessage := func(message proto.Message) *dynamicpb.Message {
+		raw, err := proto.Marshal(message)
 		require.NoError(t, err)
-		dynamicImage := dynamicpb.NewMessage(image.ProtoReflect().Descriptor())
-		require.NoError(t, proto.Unmarshal(raw, dynamicImage))
-		return dynamicImage
+		dynamicMessage := dynamicpb.NewMessage(message.ProtoReflect().Descriptor())
+		require.NoError(t, proto.Unmarshal(raw, dynamicMessage))
+		return dynamicMessage
 	}
 
 	t.Run("extracts metadata text and large PNG bypassing 128 KiB JSON cap", func(t *testing.T) {
@@ -487,9 +492,9 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 		response := dynamicpb.NewMessage(responseDescriptor)
 		response.Set(responseDescriptor.Fields().ByName("url"), protoreflect.ValueOfString("https://app.local/home"))
 		response.Set(responseDescriptor.Fields().ByName("width"), protoreflect.ValueOfInt32(1280))
-		response.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicImage(ai.NewImageFromData(largePNG, "image/png"))))
+		response.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(ai.NewImageFromData(largePNG, "image/png"))))
 		thumbnails := response.Mutable(responseDescriptor.Fields().ByName("thumbnails")).List()
-		thumbnails.Append(protoreflect.ValueOfMessage(toDynamicImage(ai.NewImageFromData(thumbnail, "image/webp"))))
+		thumbnails.Append(protoreflect.ValueOfMessage(toDynamicMessage(ai.NewImageFromData(thumbnail, "image/webp"))))
 
 		toolResult, err := responseToolResult(toolCall, response)
 		require.NoError(t, err)
@@ -505,7 +510,7 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 	t.Run("image-only response emits no empty metadata text block", func(t *testing.T) {
 		pngBytes := []byte("\x89PNG\r\n\x1a\nonly")
 		response := dynamicpb.NewMessage(responseDescriptor)
-		response.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicImage(ai.NewImageFromData(pngBytes, "image/png"))))
+		response.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(ai.NewImageFromData(pngBytes, "image/png"))))
 
 		toolResult, err := responseToolResult(toolCall, response)
 		require.NoError(t, err)
@@ -516,7 +521,32 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 		grpcrequire.Equal(t, expected, toolResult)
 	})
 
-	t.Run("direct malonaz.ai.v1.ToolResult response passes through validated", func(t *testing.T) {
+	t.Run("populated-but-empty ToolResultContent falls back to structured content", func(t *testing.T) {
+		responseWithMetadata := dynamicpb.NewMessage(responseDescriptor)
+		responseWithMetadata.Set(responseDescriptor.Fields().ByName("url"), protoreflect.ValueOfString("https://app.local/home"))
+		responseWithMetadata.Set(responseDescriptor.Fields().ByName("extra"), protoreflect.ValueOfMessage(toDynamicMessage(&aipb.ToolResultContent{})))
+
+		toolResult, err := responseToolResult(toolCall, responseWithMetadata)
+		require.NoError(t, err)
+		expectedValue, err := structpb.NewValue(map[string]any{
+			"url":   "https://app.local/home",
+			"extra": map[string]any{},
+		})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, ai.NewStructuredToolResult("Browser_Screenshot", "call-shot", expectedValue), toolResult)
+
+		// Even when empty ToolResultContent is the only populated field, it does not fail with "at least 1 block".
+		responseOnlyEmpty := dynamicpb.NewMessage(responseDescriptor)
+		responseOnlyEmpty.Set(responseDescriptor.Fields().ByName("extra"), protoreflect.ValueOfMessage(toDynamicMessage(&aipb.ToolResultContent{})))
+
+		toolResult, err = responseToolResult(toolCall, responseOnlyEmpty)
+		require.NoError(t, err)
+		expectedOnlyEmpty, err := structpb.NewValue(map[string]any{"extra": map[string]any{}})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, ai.NewStructuredToolResult("Browser_Screenshot", "call-shot", expectedOnlyEmpty), toolResult)
+	})
+
+	t.Run("direct malonaz.ai.v1.ToolResult response passes through validated and enforces response byte cap", func(t *testing.T) {
 		pngBytes := []byte("\x89PNG\r\n\x1a\ndirect")
 		direct := ai.NewContentBlocksToolResult(
 			"", "",
@@ -531,12 +561,33 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 			ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
 		)
 		grpcrequire.Equal(t, expected, toolResult)
+
+		// Direct ToolResult_Content within cap succeeds, over cap fails with ResourceExhausted.
+		validContent := ai.NewToolResult("", "", strings.Repeat("a", maxToolResponseBytes))
+		toolResult, err = responseToolResult(toolCall, validContent)
+		require.NoError(t, err)
+		grpcrequire.Equal(t, ai.NewToolResult("Browser_Screenshot", "call-shot", strings.Repeat("a", maxToolResponseBytes)), toolResult)
+
+		oversizedContent := ai.NewToolResult("", "", strings.Repeat("a", maxToolResponseBytes+1))
+		_, err = responseToolResult(toolCall, oversizedContent)
+		require.True(t, status.HasCode(err, codes.ResourceExhausted), "error: %v", err)
+
+		// Direct ToolResult_StructuredContent over cap fails with ResourceExhausted.
+		oversizedStructuredValue, err := structpb.NewValue(map[string]any{"data": strings.Repeat("b", maxToolResponseBytes)})
+		require.NoError(t, err)
+		_, err = responseToolResult(toolCall, ai.NewStructuredToolResult("", "", oversizedStructuredValue))
+		require.True(t, status.HasCode(err, codes.ResourceExhausted), "error: %v", err)
+
+		// Direct ToolResult_Error over cap fails with ResourceExhausted.
+		oversizedError := ai.NewErrorToolResult("", "", status.Errorf(codes.Internal, "%s", strings.Repeat("e", maxToolResponseBytes)).Err())
+		_, err = responseToolResult(toolCall, oversizedError)
+		require.True(t, status.HasCode(err, codes.ResourceExhausted), "error: %v", err)
 	})
 
-	t.Run("enforces image byte, count, metadata, and MIME caps", func(t *testing.T) {
+	t.Run("enforces image byte, count, metadata, URL, and MIME caps", func(t *testing.T) {
 		// Single image over 5 MiB.
 		oversizedSingle := dynamicpb.NewMessage(responseDescriptor)
-		oversizedSingle.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicImage(
+		oversizedSingle.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(
 			ai.NewImageFromData(bytes.Repeat([]byte{1}, ai.MaxToolResultImageBytes+1), "image/png"),
 		)))
 		_, err := responseToolResult(toolCall, oversizedSingle)
@@ -546,7 +597,7 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 		oversizedTotal := dynamicpb.NewMessage(responseDescriptor)
 		thumbs := oversizedTotal.Mutable(responseDescriptor.Fields().ByName("thumbnails")).List()
 		for i := range 3 {
-			thumbs.Append(protoreflect.ValueOfMessage(toDynamicImage(
+			thumbs.Append(protoreflect.ValueOfMessage(toDynamicMessage(
 				ai.NewImageFromData(bytes.Repeat([]byte{byte(i + 1)}, 4<<20), "image/png"),
 			)))
 		}
@@ -555,16 +606,32 @@ func TestResponseToolResult_Multimodal(t *testing.T) {
 
 		// Unsupported MIME type.
 		badMIME := dynamicpb.NewMessage(responseDescriptor)
-		badMIME.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicImage(
+		badMIME.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(
 			ai.NewImageFromData([]byte("bmp"), "image/bmp"),
 		)))
 		_, err = responseToolResult(toolCall, badMIME)
 		require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
 
+		// Disallowed data: URL.
+		dataURL := dynamicpb.NewMessage(responseDescriptor)
+		dataURL.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(
+			ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo="),
+		)))
+		_, err = responseToolResult(toolCall, dataURL)
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+
+		// Oversized https:// URL.
+		oversizedURL := dynamicpb.NewMessage(responseDescriptor)
+		oversizedURL.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(
+			ai.NewImageFromURL("https://example.com/"+strings.Repeat("a", ai.MaxToolResultImageURLBytes)),
+		)))
+		_, err = responseToolResult(toolCall, oversizedURL)
+		require.True(t, status.HasCode(err, codes.ResourceExhausted), "error: %v", err)
+
 		// Remaining metadata over 128 KiB cap.
 		oversizedMeta := dynamicpb.NewMessage(responseDescriptor)
 		oversizedMeta.Set(responseDescriptor.Fields().ByName("url"), protoreflect.ValueOfString(strings.Repeat("x", maxToolResponseBytes)))
-		oversizedMeta.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicImage(
+		oversizedMeta.Set(responseDescriptor.Fields().ByName("screenshot"), protoreflect.ValueOfMessage(toDynamicMessage(
 			ai.NewImageFromData([]byte("png"), "image/png"),
 		)))
 		_, err = responseToolResult(toolCall, oversizedMeta)

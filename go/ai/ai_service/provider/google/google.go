@@ -3,6 +3,7 @@ package google
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"cloud.google.com/go/auth/credentials"
 	"google.golang.org/genai"
@@ -21,10 +22,11 @@ func (o *Opts) Valid() bool {
 }
 
 type Client struct {
-	config         *genai.ClientConfig
-	serviceAccount string
-	client         *genai.Client
-	modelService   *provider.ModelService
+	config             *genai.ClientConfig
+	serviceAccount     string
+	client             *genai.Client
+	modelService       *provider.ModelService
+	downloadHTTPClient *http.Client
 }
 
 func NewClient(apiKey string, modelService *provider.ModelService) *Client {

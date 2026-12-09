@@ -55,6 +55,13 @@ func TestToolResultValidation(t *testing.T) {
 				),
 			},
 			{
+				name: "url image at exact 2048 byte cap",
+				toolResult: NewContentBlocksToolResult(
+					"fetch_preview", "call_4b",
+					NewToolResultImageBlock(NewImageFromURL("https://example.com/"+strings.Repeat("a", MaxToolResultImageURLBytes-len("https://example.com/")))),
+				),
+			},
+			{
 				name: "exact single image cap",
 				toolResult: NewContentBlocksToolResult(
 					"take_screenshot", "call_5",
@@ -150,6 +157,43 @@ func TestToolResultValidation(t *testing.T) {
 				),
 				expectProto:   true,
 				errorContains: "url cannot be empty",
+			},
+			{
+				name: "data url rejected",
+				toolResult: NewContentBlocksToolResult(
+					"tool", "call",
+					NewToolResultImageBlock(NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
+				),
+				expectProto:   true,
+				errorContains: "image.data",
+			},
+			{
+				name: "uppercase DATA url rejected",
+				toolResult: NewContentBlocksToolResult(
+					"tool", "call",
+					NewToolResultImageBlock(NewImageFromURL("DATA:image/svg+xml;base64,PHN2Zz48L3N2Zz4=")),
+				),
+				expectProto:   true,
+				errorContains: "image.data",
+			},
+			{
+				name: "http url rejected",
+				toolResult: NewContentBlocksToolResult(
+					"tool", "call",
+					NewToolResultImageBlock(NewImageFromURL("http://example.com/shot.png")),
+				),
+				expectProto:   true,
+				errorContains: "must use https://",
+			},
+			{
+				name: "oversized https url rejected",
+				toolResult: NewContentBlocksToolResult(
+					"tool", "call",
+					NewToolResultImageBlock(NewImageFromURL("https://example.com/"+strings.Repeat("a", MaxToolResultImageURLBytes))),
+				),
+				expectProto:   true,
+				expectLimit:   true,
+				errorContains: "over the 2048 byte maximum",
 			},
 			{
 				name: "single image over 5 MiB cap",

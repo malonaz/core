@@ -116,6 +116,16 @@ message ToolResultBlock {
     expression: "!has(this.image) || !has(this.image.url) || size(this.image.url) > 0"
   };
   option (buf.validate.message).cel = {
+    id: "ai.v1.ToolResultBlock.image_url_https"
+    message: "image url must start with https://; pass inline bytes via image.data"
+    expression: "!has(this.image) || !has(this.image.url) || this.image.url.startsWith('https://')"
+  };
+  option (buf.validate.message).cel = {
+    id: "ai.v1.ToolResultBlock.image_url_max_bytes"
+    message: "image url cannot exceed 2048 bytes"
+    expression: "!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048"
+  };
+  option (buf.validate.message).cel = {
     id: "ai.v1.ToolResultBlock.image_supported_media_type"
     message: "image media_type must be one of image/png, image/jpeg, image/webp, image/gif"
     expression: "!has(this.image) || this.image.media_type == '' || this.image.media_type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']"

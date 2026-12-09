@@ -26,6 +26,8 @@ const (
 	MaxToolResultTotalImageBytes = 10 << 20
 	// MaxToolResultTextBytes bounds total text bytes across all text blocks in a multimodal tool result.
 	MaxToolResultTextBytes = 128 << 10
+	// MaxToolResultImageURLBytes bounds the length of an HTTPS image URL in a multimodal tool result.
+	MaxToolResultImageURLBytes = 2048
 )
 
 // SupportedToolResultImageMediaTypeSet is the set of image MIME types accepted in multimodal tool results
@@ -223,6 +225,12 @@ func ValidateToolResult(toolResult *aipb.ToolResult) error {
 			case *aipb.Image_Url:
 				if source.Url == "" {
 					return fmt.Errorf("content_blocks[%d]: image url cannot be empty", i)
+				}
+				if !strings.HasPrefix(strings.ToLower(source.Url), "https://") {
+					return fmt.Errorf("content_blocks[%d]: image url must use https:// (pass inline image bytes via image.data)", i)
+				}
+				if len(source.Url) > MaxToolResultImageURLBytes {
+					return fmt.Errorf("%w: content_blocks[%d]: image url is %d bytes, over the %d byte maximum", ErrToolResultLimitExceeded, i, len(source.Url), MaxToolResultImageURLBytes)
 				}
 			default:
 				return fmt.Errorf("content_blocks[%d]: image source is required", i)

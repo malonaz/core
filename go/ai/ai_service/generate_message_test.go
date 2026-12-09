@@ -440,4 +440,20 @@ func TestValidateMessageToolResults(t *testing.T) {
 	err = validateMessageToolResults(overTotalTextCap)
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
 	require.ErrorContains(t, err, "131072 byte maximum")
+
+	dataURL := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"take_screenshot", "call-4",
+		ai.NewToolResultImageBlock(ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
+	)))
+	err = validateMessageToolResults(dataURL)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+	require.ErrorContains(t, err, "https://")
+
+	httpURL := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"take_screenshot", "call-5",
+		ai.NewToolResultImageBlock(ai.NewImageFromURL("http://example.com/shot.png")),
+	)))
+	err = validateMessageToolResults(httpURL)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+	require.ErrorContains(t, err, "https://")
 }

@@ -531,6 +531,9 @@ func responseToolResult(toolCall *aipb.ToolCall, response proto.Message, opts ..
 		if err := validateExtractedToolResult(toolResult); err != nil {
 			return nil, err
 		}
+		if err := validateDirectToolResultSize(toolResult); err != nil {
+			return nil, err
+		}
 		toolResult.ToolName = toolCall.GetName()
 		toolResult.ToolCallId = toolCall.GetId()
 		return toolResult, nil
@@ -571,6 +574,13 @@ func responseToolResult(toolCall *aipb.ToolCall, response proto.Message, opts ..
 		}
 		extractedBlocks = append(extractedBlocks, blocks...)
 		clonedReflect.Clear(field)
+	}
+	if len(extractedBlocks) == 0 {
+		content, err := responseContent(response, opts...)
+		if err != nil {
+			return nil, err
+		}
+		return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
 	}
 
 	var hasRemainingFields bool
@@ -656,6 +666,32 @@ func validateExtractedToolResult(toolResult *aipb.ToolResult) error {
 	}
 	if err := protovalidate.Validate(toolResult); err != nil {
 		return status.Errorf(codes.InvalidArgument, "validating tool result: %v", err).Err()
+	}
+	return nil
+}
+
+func validateDirectToolResultSize(toolResult *aipb.ToolResult) error {
+	switch result := toolResult.GetResult().(type) {
+	case *aipb.ToolResult_Content:
+		if len(result.Content) > maxToolResponseBytes {
+			return status.Errorf(codes.ResourceExhausted, "the tool result content is %d bytes, over the %d a tool result may hold", len(result.Content), maxToolResponseBytes).Err()
+		}
+	case *aipb.ToolResult_StructuredContent:
+		marshaled, err := ai.JSONMarshal(result.StructuredContent)
+		if err != nil {
+			return status.Errorf(codes.Internal, "marshaling tool result structured content: %v", err).Err()
+		}
+		if len(marshaled) > maxToolResponseBytes {
+			return status.Errorf(codes.ResourceExhausted, "the tool result structured content is %d bytes, over the %d a tool result may hold", len(marshaled), maxToolResponseBytes).Err()
+		}
+	case *aipb.ToolResult_Error:
+		marshaled, err := ai.JSONMarshal(result.Error)
+		if err != nil {
+			return status.Errorf(codes.Internal, "marshaling tool result error: %v", err).Err()
+		}
+		if len(marshaled) > maxToolResponseBytes {
+			return status.Errorf(codes.ResourceExhausted, "the tool result error is %d bytes, over the %d a tool result may hold", len(marshaled), maxToolResponseBytes).Err()
+		}
 	}
 	return nil
 }
