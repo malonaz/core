@@ -270,3 +270,45 @@ func TestRunCIFailsFastOnDirtyTree(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "uncommitted changes")
 }
+
+func TestRunSuitesParallelRunsLintInIsolatedWorktreeAndRetriesCASEviction(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	lintDir := ""
+	ciDir := ""
+	testAttempts := 0
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			switch command.Args[0] {
+			case "lint":
+				lintDir = command.Dir
+				return "", nil
+			case "query":
+				return "//pkg/a:test\n", nil
+			case "test":
+				ciDir = command.Dir
+				testAttempts++
+				if testAttempts == 1 {
+					return "", errors.New("rpc error: action input missing from CAS")
+				}
+				return "", nil
+			}
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	results, err := ciEngine.RunSuites(ctx, []string{engine.SuiteLint, engine.SuiteCI}, engine.RunOptions{
+		BaseRef:  "origin/master",
+		Profile:  "ci;pr;remote",
+		Parallel: true,
+	})
+	require.NoError(t, err)
+	require.Len(t, results, 2)
+	require.Equal(t, 2, testAttempts)
+	require.Equal(t, repoDir, ciDir)
+	require.NotEmpty(t, lintDir)
+	require.NotEqual(t, repoDir, lintDir)
+}

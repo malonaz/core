@@ -5,12 +5,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/malonaz/core/tools/ci/git"
@@ -29,6 +31,15 @@ var fullBuildPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`^\.plzconfig`),
 	regexp.MustCompile(`^\.github/workflows/ci\.yaml$`),
 	regexp.MustCompile(`^niwa\.yaml$`),
+}
+
+var terraformPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`^\.plzconfig`),
+	regexp.MustCompile(`^\.github/workflows/ci\.yaml$`),
+	regexp.MustCompile(`(^|/)infra/`),
+	regexp.MustCompile(`^cmd/shared/`),
+	regexp.MustCompile(`^scripts/terraform_(plan|apply)\.sh$`),
+	regexp.MustCompile(`^\.github/workflows/terraform\.yaml$`),
 }
 
 // Engine executes CI suites and coordinates workspace attestations.
@@ -54,7 +65,7 @@ func New(commandRunner runner.Runner, statusClient github.StatusClient, dir stri
 	}
 }
 
-// RunOptions configures execution of a single CI suite.
+// RunOptions configures execution of one or more CI suites.
 type RunOptions struct {
 	Suite           string
 	Owner           string
@@ -62,11 +73,125 @@ type RunOptions struct {
 	BaseRef         string
 	Profile         string
 	Rebase          bool
+	Parallel        bool
 	SkipIfAttested  bool
 	Attest          bool
 	AllowDirty      bool
 	AllowedActorSet map[string]struct{}
 	PrebuildProtos  bool
+	TerraformPlan   bool
+	PRNumber        string
+}
+
+// RunSuites executes the requested suites, running lint concurrently with ci in an
+// isolated detached worktree when Parallel is true and the working tree is clean.
+func (engine *Engine) RunSuites(ctx context.Context, suites []string, options RunOptions) ([]*RunResult, error) {
+	if len(suites) == 0 {
+		return nil, fmt.Errorf("no suites specified")
+	}
+	if len(suites) == 1 || !options.Parallel || options.AllowDirty {
+		results := make([]*RunResult, 0, len(suites))
+		for _, suite := range suites {
+			suiteOptions := options
+			suiteOptions.Suite = suite
+			result, err := engine.RunSuite(ctx, suiteOptions)
+			if err != nil {
+				return results, err
+			}
+			results = append(results, result)
+		}
+		return results, nil
+	}
+
+	// Verify tree cleanliness once before spawning a detached worktree for lint.
+	isClean, err := engine.repository.IsClean(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("checking working tree: %w", err)
+	}
+	if !isClean {
+		return nil, fmt.Errorf("working tree has uncommitted changes (commit first or pass --allow-dirty for local runs)")
+	}
+
+	// Ensure baseRef is fetched once before parallel execution so git object store isn't mutated concurrently.
+	if options.BaseRef == "" {
+		options.BaseRef = "origin/master"
+	}
+	engine.ensureBaseFetched(ctx, options.BaseRef)
+
+	headSHA, err := engine.repository.HeadSHA(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading HEAD: %w", err)
+	}
+
+	results := make([]*RunResult, len(suites))
+	errs := make([]error, len(suites))
+	var waitGroup sync.WaitGroup
+
+	for index, suite := range suites {
+		suiteOptions := options
+		suiteOptions.Suite = suite
+
+		if suite == SuiteLint {
+			waitGroup.Add(1)
+			go func(idx int, opts RunOptions) {
+				defer waitGroup.Done()
+				results[idx], errs[idx] = engine.runLintInIsolatedWorktree(ctx, headSHA, opts)
+			}(index, suiteOptions)
+			continue
+		}
+
+		waitGroup.Add(1)
+		go func(idx int, opts RunOptions) {
+			defer waitGroup.Done()
+			results[idx], errs[idx] = engine.RunSuite(ctx, opts)
+		}(index, suiteOptions)
+	}
+
+	waitGroup.Wait()
+	return results, errors.Join(errs...)
+}
+
+func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA string, options RunOptions) (*RunResult, error) {
+	// Fast-path: check GitHub attestation before paying for a worktree.
+	owner, repo, err := engine.resolveOwnerRepo(ctx, options.Owner, options.Repo)
+	if err != nil {
+		return nil, fmt.Errorf("resolving owner/repo: %w", err)
+	}
+	if options.SkipIfAttested {
+		if match, attestation, ok := engine.checkAttestation(ctx, owner, repo, options); ok {
+			fmt.Fprintf(engine.output, "[tools/ci] skipped %s: attested in workspace by %s on %s (%s)\n",
+				options.Suite, match.Creator, match.SHA[:min(12, len(match.SHA))], match.Description)
+			return &RunResult{
+				Suite:       options.Suite,
+				Skipped:     true,
+				AttestedBy:  match.Creator,
+				Attestation: attestation,
+			}, nil
+		}
+	}
+
+	worktreeDir, err := os.MkdirTemp("", "tools-ci-lint-*")
+	if err != nil {
+		return nil, fmt.Errorf("creating temp dir for lint worktree: %w", err)
+	}
+	// git worktree add expects the target directory not to exist yet.
+	if err := os.Remove(worktreeDir); err != nil {
+		return nil, fmt.Errorf("preparing lint worktree path: %w", err)
+	}
+	if err := engine.repository.AddWorktree(ctx, worktreeDir, headSHA); err != nil {
+		return nil, fmt.Errorf("creating lint worktree: %w", err)
+	}
+	defer func() {
+		_ = engine.repository.RemoveWorktree(context.Background(), worktreeDir)
+		_ = os.RemoveAll(worktreeDir)
+	}()
+
+	worktreeEngine := New(engine.runner, engine.statusClient, worktreeDir, engine.output)
+	// Skip re-checking attestation since we just checked it above.
+	options.SkipIfAttested = false
+	options.Owner = owner
+	options.Repo = repo
+	return worktreeEngine.RunSuite(ctx, options)
 }
 
 // RunResult summarizes the outcome of a suite run.
@@ -159,10 +284,16 @@ func (engine *Engine) RunSuite(ctx context.Context, options RunOptions) (*RunRes
 	}
 
 	// Fast-path check before rebase/plz.
+	engine.ensureBaseFetched(ctx, options.BaseRef)
 	if options.SkipIfAttested && isClean {
 		if match, attestation, ok := engine.checkAttestation(ctx, owner, repo, options); ok {
 			fmt.Fprintf(engine.output, "[tools/ci] skipped %s: attested in workspace by %s on %s (%s)\n",
 				options.Suite, match.Creator, match.SHA[:min(12, len(match.SHA))], match.Description)
+			if options.Suite == SuiteCI && options.TerraformPlan {
+				if err := engine.runTerraformPlan(ctx, options); err != nil {
+					return nil, err
+				}
+			}
 			return &RunResult{
 				Suite:       options.Suite,
 				Skipped:     true,
@@ -245,6 +376,11 @@ func (engine *Engine) runCI(ctx context.Context, owner string, repo string, opti
 				result.Skipped = true
 				result.AttestedBy = match.Creator
 				result.Attestation = attestation
+				if options.TerraformPlan {
+					if err := engine.runTerraformPlan(ctx, options); err != nil {
+						return err
+					}
+				}
 				return nil
 			}
 		}
@@ -257,28 +393,133 @@ func (engine *Engine) runCI(ctx context.Context, owner string, repo string, opti
 	result.Targets = targets
 	result.FullBuild = fullBuild
 
+	// Run terraform plan concurrently with plz test (even if plz test fails, plan still finishes).
+	var terraformErr error
+	var waitGroup sync.WaitGroup
+	if options.TerraformPlan {
+		waitGroup.Add(1)
+		go func() {
+			defer waitGroup.Done()
+			terraformErr = engine.runTerraformPlan(ctx, options)
+		}()
+	}
+
+	var testErr error
 	if len(targets) == 0 {
 		fmt.Fprintf(engine.output, "[tools/ci] no changed targets since %s\n", options.BaseRef)
+	} else {
+		if err := os.RemoveAll(filepath.Join(engine.dir, "plz-out", "tmp")); err != nil {
+			testErr = fmt.Errorf("cleaning plz-out/tmp: %w", err)
+		} else {
+			fmt.Fprintf(engine.output, "[tools/ci] running plz test on %d target(s)\n", len(targets))
+			testCommand := runner.Command{
+				Name:   "plz",
+				Args:   []string{"test", "--keep_workdirs", "-"},
+				Dir:    engine.dir,
+				Env:    plzEnv(options.Profile),
+				Stdin:  strings.Join(targets, "\n") + "\n",
+				Stream: true,
+			}
+			if _, err := engine.runPlzWithCASRetry(ctx, testCommand); err != nil {
+				testErr = fmt.Errorf("plz test failed: %w", err)
+			}
+		}
+	}
+
+	waitGroup.Wait()
+	return errors.Join(testErr, terraformErr)
+}
+
+func (engine *Engine) runTerraformPlan(ctx context.Context, options RunOptions) error {
+	scriptPath := filepath.Join(engine.dir, "scripts", "terraform_plan.sh")
+	if _, err := os.Stat(scriptPath); os.IsNotExist(err) {
 		return nil
 	}
 
-	if err := os.RemoveAll(filepath.Join(engine.dir, "plz-out", "tmp")); err != nil {
-		return fmt.Errorf("cleaning plz-out/tmp: %w", err)
+	needsPlan := !engine.repository.CommitExists(ctx, options.BaseRef)
+	if !needsPlan {
+		changedFiles, err := engine.repository.ChangedFiles(ctx, options.BaseRef, "HEAD")
+		if err != nil {
+			return fmt.Errorf("listing changed files for terraform plan: %w", err)
+		}
+		for _, changedFile := range changedFiles {
+			for _, pattern := range terraformPatterns {
+				if pattern.MatchString(changedFile) {
+					needsPlan = true
+					break
+				}
+			}
+			if needsPlan {
+				break
+			}
+		}
 	}
 
-	fmt.Fprintf(engine.output, "[tools/ci] running plz test on %d target(s)\n", len(targets))
-	testCommand := runner.Command{
-		Name:   "plz",
-		Args:   []string{"test", "--keep_workdirs", "-"},
-		Dir:    engine.dir,
-		Env:    plzEnv(options.Profile),
-		Stdin:  strings.Join(targets, "\n") + "\n",
-		Stream: true,
+	planFile, err := os.CreateTemp("", "tools-ci-tfplan-*.md")
+	if err != nil {
+		return fmt.Errorf("creating terraform plan file: %w", err)
 	}
-	if _, err := engine.runner.Run(ctx, testCommand); err != nil {
-		return fmt.Errorf("plz test failed: %w", err)
+	planPath := planFile.Name()
+	_ = planFile.Close()
+	defer os.Remove(planPath)
+
+	affected := false
+	var planErr error
+	if needsPlan {
+		planCommand := runner.Command{
+			Name:   "bash",
+			Args:   []string{scriptPath, "--since", options.BaseRef, "--markdown", planPath},
+			Dir:    engine.dir,
+			Stream: true,
+		}
+		if _, err := engine.runner.Run(ctx, planCommand); err != nil {
+			planErr = fmt.Errorf("terraform_plan.sh failed: %w", err)
+		}
+		if info, err := os.Stat(planPath); err == nil && info.Size() > 0 {
+			affected = true
+		}
 	}
-	return nil
+
+	if options.PRNumber != "" {
+		commentScript := filepath.Join(engine.dir, "scripts", "preview_comment.sh")
+		if _, err := os.Stat(commentScript); err == nil {
+			if !affected {
+				_ = os.WriteFile(planPath, []byte("### Terraform plan\n\nNo terraform changes.\n"), 0o644)
+			}
+			mode := "update"
+			if affected {
+				mode = "replace"
+			}
+			commentCommand := runner.Command{
+				Name:   "bash",
+				Args:   []string{commentScript, mode, options.PRNumber, planPath},
+				Dir:    engine.dir,
+				Env:    []string{"COMMENT_MARKER=<!-- terraform-plan -->"},
+				Stream: true,
+			}
+			if _, err := engine.runner.Run(ctx, commentCommand); err != nil {
+				fmt.Fprintf(engine.output, "[tools/ci] warning: updating terraform plan comment: %v\n", err)
+			}
+		}
+	}
+	return planErr
+}
+
+func (engine *Engine) runPlzWithCASRetry(ctx context.Context, command runner.Command) (string, error) {
+	output, err := engine.runner.Run(ctx, command)
+	if err != nil && strings.Contains(err.Error(), "action input missing from CAS") {
+		fmt.Fprintf(engine.output, "[tools/ci] transient NativeLink CAS eviction detected, retrying once...\n")
+		return engine.runner.Run(ctx, command)
+	}
+	return output, err
+}
+
+func (engine *Engine) ensureBaseFetched(ctx context.Context, baseRef string) {
+	if !strings.HasPrefix(baseRef, "origin/") || engine.repository.CommitExists(ctx, baseRef) {
+		return
+	}
+	remote, branch := splitRemoteBranch(baseRef)
+	_ = engine.repository.Fetch(ctx, remote, branch)
 }
 
 func (engine *Engine) runLint(ctx context.Context, options RunOptions) error {
@@ -308,7 +549,7 @@ func (engine *Engine) runLint(ctx context.Context, options RunOptions) error {
 		Env:    plzEnv(options.Profile),
 		Stream: true,
 	}
-	if _, err := engine.runner.Run(ctx, lintCommand); err != nil {
+	if _, err := engine.runPlzWithCASRetry(ctx, lintCommand); err != nil {
 		return fmt.Errorf("plz lint failed: %w", err)
 	}
 	if err := engine.repository.DiffExitCode(ctx); err != nil {

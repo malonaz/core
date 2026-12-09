@@ -126,6 +126,18 @@ func (repository *Repository) Push(ctx context.Context) error {
 	return err
 }
 
+// AddWorktree creates a detached worktree at path pointing to ref.
+func (repository *Repository) AddWorktree(ctx context.Context, path string, ref string) error {
+	_, err := repository.run(ctx, false, "worktree", "add", "--detach", path, ref)
+	return err
+}
+
+// RemoveWorktree forcefully removes the worktree at path.
+func (repository *Repository) RemoveWorktree(ctx context.Context, path string) error {
+	_, err := repository.run(ctx, false, "worktree", "remove", "--force", path)
+	return err
+}
+
 // SecondParentIfSameTree returns HEAD^2's SHA when HEAD is a merge commit whose
 // tree matches HEAD^2's tree (GitHub Merge Queue fast-path when a PR is already
 // up to date with master). Returns "" otherwise.
@@ -225,6 +237,15 @@ func CheckoutFromMirror(ctx context.Context, commandRunner runner.Runner, option
 			return fmt.Errorf("cloning bare mirror: %w", err)
 		}
 	} else {
+		// Refresh origin URL so warm mirrors never reuse an expired GITHUB_TOKEN from a prior job.
+		setMirrorURLCommand := runner.Command{
+			Name: "git",
+			Args: []string{"remote", "set-url", "origin", options.RepoURL},
+			Dir:  mirrorPath,
+		}
+		if _, err := commandRunner.Run(ctx, setMirrorURLCommand); err != nil {
+			return fmt.Errorf("updating mirror origin url: %w", err)
+		}
 		fetchCommand := runner.Command{
 			Name:   "git",
 			Args:   []string{"fetch", "--prune", "origin", "+refs/heads/*:refs/heads/*"},
