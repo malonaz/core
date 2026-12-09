@@ -9,25 +9,35 @@ GOOGLEAPI_REVISION = "9a477cd3c26a704130e2a2fb44a40281d9312e4c"
 
 if CONFIG.CORE.THIRD_PARTY_PROTO:
     _HOST_PROTOS = {
-        "validate": "buf/validate:validate",
-        "google__api": "google/api:google__api",
-        "google__api__annotations": "google/api:google__api__annotations",
-        "google__api__expr__v1alpha1": "google/api/expr/v1alpha1:google__api__expr__v1alpha1",
-        "google__longrunning__operations": "google/longrunning:google__longrunning__operations",
-        "google__rpc__code": "google/rpc:google__rpc__code",
-        "google__rpc__status": "google/rpc:google__rpc__status",
-        "google__type__postaladdress": "google/type:google__type__postaladdress",
-        "google__type__money": "google/type:google__type__money",
-        "google__type__decimal": "google/type:google__type__decimal",
-        "google__type__date": "google/type:google__type__date",
-        "google__type__interval": "google/type:google__type__interval",
-        "google__type__timeofday": "google/type:google__type__timeofday",
-        "grpc__reflection__v1": "grpc/reflection/v1:grpc__reflection__v1",
+        "validate": ("buf/validate", "validate"),
+        "google__api": ("google/api", "google__api"),
+        "google__api__annotations": ("google/api", "google__api__annotations"),
+        "google__api__expr__v1alpha1": ("google/api/expr/v1alpha1", "google__api__expr__v1alpha1"),
+        "google__longrunning__operations": ("google/longrunning", "google__longrunning__operations"),
+        "google__rpc__code": ("google/rpc", "google__rpc__code"),
+        "google__rpc__status": ("google/rpc", "google__rpc__status"),
+        "google__type__postaladdress": ("google/type", "google__type__postaladdress"),
+        "google__type__money": ("google/type", "google__type__money"),
+        "google__type__decimal": ("google/type", "google__type__decimal"),
+        "google__type__date": ("google/type", "google__type__date"),
+        "google__type__interval": ("google/type", "google__type__interval"),
+        "google__type__timeofday": ("google/type", "google__type__timeofday"),
+        "grpc__reflection__v1": ("grpc/reflection/v1", "grpc__reflection__v1"),
     }
-    for _name, _target in _HOST_PROTOS.items():
+    for _name, _spec in _HOST_PROTOS.items():
+        _pkg, _target = _spec
+        _base = "@//" + CONFIG.CORE.THIRD_PARTY_PROTO + "/" + _pkg
         filegroup(
             name = _name,
-            exported_deps = ["@//" + CONFIG.CORE.THIRD_PARTY_PROTO + "/" + _target],
+            srcs = [f"{_base}:{_target}"],
+            provides = {
+                "go": f"{_base}:_{_target}#go",
+                "go_src": f"{_base}:_{_target}#go_srcs",
+                "js": f"{_base}:_{_target}#js",
+                "modinfo": f"{_base}:_{_target}#go_modinfo",
+                "proto": f"{_base}:_{_target}#proto",
+                "py": f"{_base}:_{_target}#py",
+            },
             visibility = ["PUBLIC"],
         )
 else:

@@ -19,11 +19,12 @@ func render(modules []*module, goConfig config.Go) []byte {
 	for _, platform := range platforms {
 		statements = append(statements, configSetting(platform))
 	}
-	var targetNames []string
+	var downloadNames, targetNames []string
 	for _, module := range modules {
 		if _, ok := goConfig.SubrepoModules[module.path]; ok {
 			continue
 		}
+		downloadNames = append(downloadNames, targetName(module.path))
 		statements = append(statements, goModDownload(module, goConfig.Patches[module.path]))
 		for _, pkg := range module.packages {
 			targetNames = append(targetNames, targetName(pkg.importPath))
@@ -31,12 +32,48 @@ func render(modules []*module, goConfig config.Go) []byte {
 		}
 	}
 	if goConfig.HostRedirectConfig != "" {
-		statements = []build.Expr{hostRedirect(goConfig.HostRedirectConfig, unique(targetNames), statements)}
+		statements = []build.Expr{hostRedirect(goConfig.HostRedirectConfig, unique(downloadNames), unique(targetNames), statements)}
 	}
 	return build.Format(&build.File{Type: build.TypeBuild, Stmt: statements})
 }
 
-func hostRedirect(configKey string, targetNames []string, fallback []build.Expr) build.Expr {
+func hostRedirect(configKey string, downloadNames, targetNames []string, fallback []build.Expr) build.Expr {
+	modIdent := &build.Ident{Name: "_mod"}
+	downloadNameExpr := &build.BinaryExpr{
+		X: &build.BinaryExpr{
+			X:  str("_"),
+			Op: "+",
+			Y:  modIdent,
+		},
+		Op: "+",
+		Y:  str("#download"),
+	}
+	downloadSrcExpr := &build.BinaryExpr{
+		X: &build.BinaryExpr{
+			X: &build.BinaryExpr{
+				X:  str("@//"),
+				Op: "+",
+				Y:  configExpr(configKey),
+			},
+			Op: "+",
+			Y:  str(":"),
+		},
+		Op: "+",
+		Y:  downloadNameExpr,
+	}
+	downloadRule := call("filegroup",
+		argument("name", downloadNameExpr),
+		argument("srcs", &build.ListExpr{List: []build.Expr{downloadSrcExpr}}),
+		argument("visibility", strs("PUBLIC")),
+	)
+	downloadList := strs(downloadNames...)
+	downloadList.ForceMultiLine = true
+	downloadForStmt := &build.ForStmt{
+		Vars: modIdent,
+		X:    downloadList,
+		Body: []build.Expr{downloadRule},
+	}
+
 	nameIdent := &build.Ident{Name: "_name"}
 	depExpr := &build.BinaryExpr{
 		X: &build.BinaryExpr{
@@ -65,7 +102,7 @@ func hostRedirect(configKey string, targetNames []string, fallback []build.Expr)
 	}
 	return &build.IfStmt{
 		Cond:  configExpr(configKey),
-		True:  []build.Expr{forStmt},
+		True:  []build.Expr{downloadForStmt, forStmt},
 		False: fallback,
 	}
 }
