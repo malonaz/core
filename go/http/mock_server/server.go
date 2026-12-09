@@ -1,5 +1,6 @@
 // Package mockserver provides an HTTP server that stands in for a third party in tests. It is
-// configured through an Expect() recorder and verified with AssertExpectations.
+// configured through an Expect() recorder, server-wide or on a Scope bound to one test, and
+// verified with AssertExpectations or at the scope's test's end.
 package mockserver
 
 import (
@@ -11,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 
@@ -22,10 +24,11 @@ import (
 
 // Server serves canned responses, matched on method and path.
 //
-// Requests that match no expectation get the fallback response when one is registered, and
-// otherwise fail with 501 and are reported by AssertExpectations. A fallback turns the mock into
-// a catch-all sink, which is what a dependency that makes unpredictable calls of its own during
-// startup needs.
+// A request goes to the first Scope matching it, whose expectations are tried before the
+// server-wide ones. Requests that match no expectation get the fallback response when one is
+// registered, and otherwise fail with 501 and are reported by their scope, or by
+// AssertExpectations when no scope took them. A fallback turns the mock into a catch-all sink,
+// which is what a dependency that makes unpredictable calls of its own during startup needs.
 type Server struct {
 	server *httptest.Server
 
@@ -34,6 +37,7 @@ type Server struct {
 	requests           []*Request
 	unexpectedRequests []string
 	fallback           *response
+	scopes             []*Scope
 }
 
 // Request is a single request the server received.
@@ -51,21 +55,31 @@ type response struct {
 	body        []byte
 }
 
-// NewServer starts a mock HTTP server on an ephemeral port.
-func NewServer() *Server {
+// New returns a mock HTTP server bound to an ephemeral port, serving once Start is called.
+func New() *Server {
 	server := &Server{}
-	server.server = httptest.NewServer(http.HandlerFunc(server.handle))
+	server.server = httptest.NewUnstartedServer(http.HandlerFunc(server.handle))
 	return server
 }
 
-// URL returns the base URL clients should be pointed at.
+// NewServer starts a mock HTTP server on an ephemeral port.
+func NewServer() *Server {
+	server := New()
+	server.Start()
+	return server
+}
+
+// Start serves the mock.
+func (s *Server) Start() { s.server.Start() }
+
+// URL returns the base URL clients should be pointed at, once started.
 func (s *Server) URL() string { return s.server.URL }
 
 // Close shuts the server down.
 func (s *Server) Close() { s.server.Close() }
 
 // Expect returns a recorder for declaring expectations.
-func (s *Server) Expect() *Recorder { return &Recorder{server: s} }
+func (s *Server) Expect() *Recorder { return &Recorder{server: s, calls: &s.calls} }
 
 // SetFallback registers the response for requests matching no expectation. Those requests are
 // still recorded by Requests, but no longer reported by AssertExpectations. Passing a nil body
@@ -104,19 +118,23 @@ func (s *Server) AssertExpectations(t mock.TestingT) bool {
 	t.Helper()
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	return assertExpectations(t, "mock HTTP", s.calls, s.unexpectedRequests)
+}
 
+func assertExpectations(t mock.TestingT, prefix string, calls []*Call, unexpectedRequests []string) bool {
+	t.Helper()
 	ok := true
-	for _, call := range s.calls {
+	for _, call := range calls {
 		reason := call.Verify()
 		if reason == "" {
 			continue
 		}
 		ok = false
-		t.Errorf("mock HTTP: %s %s: %s", call.method, call.path, reason)
+		t.Errorf("%s: %s %s: %s", prefix, call.method, call.path, reason)
 	}
-	for _, request := range s.unexpectedRequests {
+	for _, request := range unexpectedRequests {
 		ok = false
-		t.Errorf("mock HTTP: unexpected request %s", request)
+		t.Errorf("%s: unexpected request %s", prefix, request)
 	}
 	return ok
 }
@@ -162,26 +180,46 @@ func (s *Server) match(request *Request) (*Call, *response, error) {
 	defer s.mutex.Unlock()
 	s.requests = append(s.requests, request)
 
-	for _, call := range s.calls {
-		if call.Exhausted() || !call.matches(request) {
-			continue
+	unexpectedRequests := &s.unexpectedRequests
+	if index := slices.IndexFunc(s.scopes, func(scope *Scope) bool { return scope.takes(request) }); index >= 0 {
+		scope := s.scopes[index]
+		scope.requests = append(scope.requests, request)
+		unexpectedRequests = &scope.unexpectedRequests
+		if call := firstMatch(scope.calls, request); call != nil {
+			return call.take()
 		}
-		if call.err != nil {
-			return nil, nil, call.err
-		}
-		call.Record()
-		return call, nil, nil
+	}
+	if call := firstMatch(s.calls, request); call != nil {
+		return call.take()
 	}
 
 	if s.fallback != nil {
 		return nil, s.fallback, nil
 	}
-	s.unexpectedRequests = append(s.unexpectedRequests, describeRequest(request))
+	*unexpectedRequests = append(*unexpectedRequests, describeRequest(request))
 	return nil, &response{
 		statusCode:  http.StatusNotImplemented,
 		contentType: "text/plain; charset=utf-8",
 		body:        []byte(fmt.Sprintf("no expectation matched %s %s\n", request.Method, request.Path)),
 	}, nil
+}
+
+func firstMatch(calls []*Call, request *Request) *Call {
+	for _, call := range calls {
+		if !call.Exhausted() && call.matches(request) {
+			return call
+		}
+	}
+	return nil
+}
+
+// take records a match, failing it when the expectation could not be built.
+func (c *Call) take() (*Call, *response, error) {
+	if c.err != nil {
+		return nil, nil, c.err
+	}
+	c.Record()
+	return c, nil, nil
 }
 
 func newResponse(statusCode int, body any) (*response, error) {
