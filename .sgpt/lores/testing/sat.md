@@ -106,8 +106,17 @@ once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's 
   too). The harness serves each before the SUTs and closes it after them. Keep the `*sat.HTTPServer` in
   a variable when the sat or a test needs its address: `URL()` returns it once served (setup onward),
   e.g. for a fake issuing presigned URLs to itself. `Variables` lists only what the SUTs read: never
-  invent one to read back with `os.Getenv`, nor `httptest.NewServer` a stand-in by hand. A variable gets
-  the base URL: a fake serves its API's paths under it.
+  invent one to read back with `os.Getenv`, nor `httptest.NewServer` a stand-in by hand.
+- `Variables` get the bare base URL. A setting built from a stand-in's address otherwise (a versioned
+  path, a bare port) goes in `DerivedEnvironmentVariables`, a function Start evaluates once the stand-ins
+  are served (applied last), reading `URL()` / `Port()`:
+
+```go
+graph := &sat.HTTPServer{Handler: satGraph}
+config.DerivedEnvironmentVariables = func() map[string]string {
+	return map[string]string{"META_SERVICE_GRAPH_BASE_URL": graph.URL() + "/v26.0"}
+}
+```
 - Declare expectations through the typed recorder generated for the service (`go_protoc_gen_core(plugin
   = "mock")`, opt-in per service); without one, `mockserver.Handle(recorder.Unary(pb.X_Y_FullMethodName),
   func(ctx, *Req) (*Resp, error))` is typed too. Unary and server-streaming endpoints are served; client

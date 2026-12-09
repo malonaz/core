@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -75,11 +76,15 @@ type HTTPServer struct {
 	// Variables are the SUTs' settings pointed at its base URL.
 	Variables []string
 
-	url string
+	url  string
+	port int
 }
 
-// URL returns the base URL it is served at, once Start has served it: in setup and the tests.
+// URL returns the base URL it is served at, once Start has served it.
 func (h *HTTPServer) URL() string { return h.url }
+
+// Port returns the localhost port it is served on, once Start has served it.
+func (h *HTTPServer) Port() int { return h.port }
 
 // Config describes a sat's environment. Everything it does not mention has a fixed default: the
 // postgres server on localhost:5432 as postgres/postgres, NATS on localhost:4222, mocks and fakes
@@ -100,9 +105,12 @@ type Config struct {
 	// clients pointed at them.
 	GRPCMocks   []GRPCMock
 	HTTPServers []*HTTPServer
-	// EnvironmentVariables are the SUTs' own settings. They are applied last, so they override
-	// anything derived.
+	// EnvironmentVariables are the SUTs' own settings. They override anything the harness derives.
 	EnvironmentVariables map[string]string
+	// DerivedEnvironmentVariables are the SUTs' settings built from a stand-in's address but not
+	// its bare base URL (a versioned path, a port), evaluated once the stand-ins are served and
+	// applied last.
+	DerivedEnvironmentVariables func() map[string]string
 	// Debug logs to stdout rather than to sat.log.
 	Debug bool
 
@@ -299,7 +307,7 @@ func (s *SAT) Start(ctx context.Context) error {
 	for _, httpServer := range s.config.HTTPServers {
 		server := httptest.NewServer(httpServer.Handler)
 		s.AddCleanup(server.Close)
-		httpServer.url = server.URL
+		httpServer.url, httpServer.port = server.URL, server.Listener.Addr().(*net.TCPAddr).Port
 		for _, variable := range httpServer.Variables {
 			environment[variable] = server.URL
 		}
@@ -340,6 +348,11 @@ func (s *SAT) Start(ctx context.Context) error {
 
 	for key, value := range s.config.EnvironmentVariables {
 		environment[key] = value
+	}
+	if s.config.DerivedEnvironmentVariables != nil {
+		for key, value := range s.config.DerivedEnvironmentVariables() {
+			environment[key] = value
+		}
 	}
 	for key, value := range environment {
 		os.Setenv(key, value)
