@@ -74,9 +74,32 @@ MODE="${MODE:-auto}"
 REVISION="${REVISION:-master}"
 
 echo "Resolving $MODULE@$REVISION on GitHub..."
-# GOPROXY=direct asks GitHub itself: the proxy caches a branch's head for a while.
-read -r VERSION COMMIT < <(GOPROXY=direct GOFLAGS=-mod=mod go list -m -f '{{.Version}} {{.Origin.Hash}}' "$MODULE@$REVISION")
-if [[ -z "$COMMIT" ]]; then
+# Resolve the immutable commit SHA via git ls-remote first so we can query the Go proxy by SHA
+# (never stale like a branch name, and avoids GOPROXY=direct's brittle $GOMODCACHE/cache/vcs shallow git clone).
+TARGET_SHA="$(git ls-remote "https://github.com/malonaz/core.git" "refs/heads/$REVISION" | awk 'NR==1 {print $1}')"
+if [[ -z "$TARGET_SHA" ]]; then
+    TARGET_SHA="$(git ls-remote "https://github.com/malonaz/core.git" "refs/tags/${REVISION}^{}" "refs/tags/$REVISION" | awk '{sha=$1} END {print sha}')"
+fi
+if [[ -z "$TARGET_SHA" && "$REVISION" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+    TARGET_SHA="$(printf '%s' "$REVISION" | tr '[:upper:]' '[:lower:]')"
+fi
+
+QUERY_REF="${TARGET_SHA:-$REVISION}"
+VERSION=""
+COMMIT=""
+if read -r VERSION RESOLVED_COMMIT < <(GOFLAGS=-mod=mod go list -m -f '{{.Version}} {{if .Origin}}{{.Origin.Hash}}{{end}}' "$MODULE@$QUERY_REF" 2>/dev/null); then
+    COMMIT="${RESOLVED_COMMIT:-$TARGET_SHA}"
+fi
+if [[ -z "$VERSION" || -z "$COMMIT" ]]; then
+    if ! read -r VERSION RESOLVED_COMMIT < <(GOPROXY=direct GOFLAGS=-mod=mod go list -m -f '{{.Version}} {{if .Origin}}{{.Origin.Hash}}{{end}}' "$MODULE@$QUERY_REF" 2>/dev/null); then
+        # Retry with a clean GOMODCACHE when $GOMODCACHE/cache/vcs has a corrupted shallow repo.
+        TMP_MODCACHE="$(mktemp -d)"
+        trap 'rm -rf "$TMP_MODCACHE"' EXIT
+        read -r VERSION RESOLVED_COMMIT < <(GOMODCACHE="$TMP_MODCACHE" GOPROXY=direct GOFLAGS=-mod=mod go list -m -f '{{.Version}} {{if .Origin}}{{.Origin.Hash}}{{end}}' "$MODULE@$QUERY_REF")
+    fi
+    COMMIT="${RESOLVED_COMMIT:-$TARGET_SHA}"
+fi
+if [[ -z "$VERSION" || -z "$COMMIT" ]]; then
     echo "Error: could not resolve $MODULE@$REVISION" >&2
     exit 1
 fi
