@@ -172,6 +172,10 @@ cmd = run //tools/niwa:lint
 desc = Build the generated code and sync its committed copies.
 cmd = run //tools/niwa:codegen
 
+[alias "ci"]
+desc = Run CI suites (ci, lint) locally or in GitHub Actions with workspace attestation.
+cmd = run //tools/ci:ci --
+
 [alias "bump"]
 desc = Tidy generates build targets for dependencies and makes sure that BUILD files are up-to-date.
 cmd = run //scripts:bump_core_dep
