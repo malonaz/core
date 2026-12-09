@@ -55,36 +55,18 @@ def postgres_migrations(
         visibility=visibility,
     )
 
-    # System acceptance test: run the migrations against a real postgres instance.
-    # The migrator and the postgres distribution are copied into this package so their paths
-    # are the same whether these build defs are used from core itself or from a repo consuming
-    # core as a plugin, where they resolve to the ///core subrepo instead.
-    genrule(
-        name = "_postgres_migrator",
-        srcs = [plugin_target("//cmd/postgres-migrator")],
-        outs = ["postgres-migrator"],
-        cmd = "mv $SRCS $OUT",
-        binary = True,
-        test_only = True,
-    )
-
-    genrule(
-        name = "_postgres_distribution",
-        srcs = [plugin_target("//third_party/misc/postgres:postgres")],
-        outs = ["postgres_distribution"],
-        cmd = "mv $SRCS $OUT",
-        test_only = True,
-    )
-
+    # System acceptance test: run the migrations against a real postgres instance. The migrator
+    # and postgres are the sat harness's named data, which resolves them from core itself or from
+    # the ///core subrepo alike.
     go_test(
         name = "migration_sat_test",
         srcs = [":_migrations_sat_test"],
-        data = [":" + name, ":_postgres_migrator", ":_postgres_distribution"],
-        env = {
-            "MIGRATIONS_ROOT_DIR": package_name(),
-            "MIGRATOR_PATH": package_name() + "/postgres-migrator",
-            "POSTGRES_BINARY_DIR": package_name() + "/postgres_distribution/bin",
+        data = {
+            "migrations": [":" + name],
+            "migrator": [plugin_target("//cmd/postgres-migrator")],
+            "postgres": [plugin_target("//third_party/misc/postgres:postgres")],
         },
+        env = {"MIGRATIONS_ROOT_DIR": package_name()},
         test_outputs = ["sat.log"],
         deps = [
             plugin_go_lib("//go/postgres/migrator/migrations"),
