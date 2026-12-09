@@ -114,11 +114,8 @@ func (t *Transpiler) transpileHasOnMap(lhsExpr, rhsExpr *expr.Expr) (boolExpr, e
 }
 
 // transpileHasOnSelect renders `path:value` on a singular JSONB field, which
-// is `=`, wildcards and NULL semantics included.
+// is equality with the same NULL semantics as `=`.
 func (t *Transpiler) transpileHasOnSelect(lhsExpr, rhsExpr *expr.Expr) (boolExpr, error) {
-	if _, ok := wildcardValue(rhsExpr); ok {
-		return t.transpileWildcardMatch(lhsExpr, rhsExpr)
-	}
 	if containment, ok := t.mapEntryContainment(lhsExpr, rhsExpr); ok {
 		return containment, nil
 	}

@@ -638,12 +638,6 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 			expectedParams: []any{"United%"},
 		},
 		{
-			name:           "nested string starts with, by has",
-			filter:         `metadata.country:"United*"`,
-			expectedClause: "WHERE (author.metadata->>'country' LIKE $1)",
-			expectedParams: []any{"United%"},
-		},
-		{
 			name:           "nested string ends with",
 			filter:         `metadata.country = "*Kingdom"`,
 			expectedClause: "WHERE (author.metadata->>'country' LIKE $1)",
@@ -666,18 +660,6 @@ func TestFilteringRequestParser_WildcardStringMatching(t *testing.T) {
 			filter:         `metadata.email_addresses:"a*b"`,
 			expectedClause: "WHERE (EXISTS(SELECT 1 FROM jsonb_array_elements_text(author.metadata->'email_addresses') AS _elem WHERE _elem = $1::text))",
 			expectedParams: []any{"a*b"},
-		},
-		{
-			name:           "star in middle is literal by has",
-			filter:         `metadata.country:"a*b"`,
-			expectedClause: "WHERE (author.metadata->>'country' = $1)",
-			expectedParams: []any{"a*b"},
-		},
-		{
-			name:           "map entry starts with, by has",
-			filter:         `labels.era:"modern*"`,
-			expectedClause: "WHERE (author.labels->>'era' LIKE $1)",
-			expectedParams: []any{"modern%"},
 		},
 		{
 			name:           "native array starts with",
