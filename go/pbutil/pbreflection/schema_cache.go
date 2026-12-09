@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
@@ -16,6 +17,8 @@ import (
 var (
 	memCache   = make(map[string]*cacheEntry)
 	memCacheMu sync.RWMutex
+	// resolveGroup collapses concurrent resolutions of one memory-cached schema.
+	resolveGroup singleflight.Group
 )
 
 type cacheEntry struct {
