@@ -88,7 +88,8 @@ func (e *expectations) assert(t mock.TestingT, prefix string) bool {
 	return ok
 }
 
-// New returns a server serving nothing until Start, or in process through Conn.
+// New returns a server serving nothing until Start, or in process through Conn: the sat harness
+// starts the ones a sat registers.
 func New() *Server {
 	server := &Server{}
 	server.server = grpc.NewServer(
@@ -101,24 +102,12 @@ func New() *Server {
 	return server
 }
 
-// NewServer starts a mock gRPC server on the given port. A port of 0 binds an ephemeral one,
-// which Address reports. The listener is bound before returning, so a port clash surfaces here
-// rather than asynchronously.
-func NewServer(host string, port int) (*Server, error) {
-	server := New()
-	if err := server.listen(host, port); err != nil {
-		return nil, err
-	}
-	return server, nil
-}
-
-// Start serves the mock on an ephemeral localhost port, bound before it returns.
-func (s *Server) Start() error { return s.listen("localhost", 0) }
-
-func (s *Server) listen(host string, port int) error {
-	listener, err := net.Listen("tcp", net.JoinHostPort(host, fmt.Sprint(port)))
+// Start serves the mock on an ephemeral localhost port, bound before it returns, so a client
+// dialing it next is never refused.
+func (s *Server) Start() error {
+	listener, err := net.Listen("tcp", "localhost:0")
 	if err != nil {
-		return fmt.Errorf("listening on %s:%d: %w", host, port, err)
+		return fmt.Errorf("listening: %w", err)
 	}
 	s.listener = listener
 	go s.server.Serve(listener)

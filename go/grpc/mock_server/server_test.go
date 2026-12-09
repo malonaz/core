@@ -50,8 +50,8 @@ func (r *recorder) end() {
 
 func newTestServer(t *testing.T) (*mockserver.Server, mockpb.MockServiceClient) {
 	t.Helper()
-	server, err := mockserver.NewServer("localhost", 0)
-	require.NoError(t, err)
+	server := mockserver.New()
+	require.NoError(t, server.Start())
 	t.Cleanup(server.Close)
 
 	connection, err := grpc.NewClient(server.Address(), grpc.WithTransportCredentials(insecure.NewCredentials()))
