@@ -29,6 +29,7 @@ const (
 
 var fullBuildPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`^\.plzconfig`),
+	regexp.MustCompile(`^plugins/`),
 	regexp.MustCompile(`^\.github/workflows/ci\.yaml$`),
 	regexp.MustCompile(`^niwa\.yaml$`),
 }
@@ -554,6 +555,13 @@ func (engine *Engine) runLint(ctx context.Context, options RunOptions) error {
 	}
 	if err := engine.repository.DiffExitCode(ctx); err != nil {
 		return fmt.Errorf("plz lint rewrote tracked files; run 'plz lint' locally and commit the result: %w", err)
+	}
+	isClean, err := engine.repository.IsClean(ctx)
+	if err != nil {
+		return fmt.Errorf("checking working tree after lint: %w", err)
+	}
+	if !isClean {
+		return fmt.Errorf("plz lint created untracked files; run 'plz lint' locally and commit the result")
 	}
 	return nil
 }
