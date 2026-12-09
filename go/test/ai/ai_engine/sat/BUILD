@@ -11,8 +11,6 @@ go_test(
     deps = [
         "//go/ai/tool",
         "//go/aip",
-        "//go/grpc",
-        "//go/prometheus",
         "//go/sat",
         "//malonaz/ai/ai_engine/v1",
         "//malonaz/ai/v1",
