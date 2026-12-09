@@ -237,6 +237,15 @@ func CheckoutFromMirror(ctx context.Context, commandRunner runner.Runner, option
 			return fmt.Errorf("cloning bare mirror: %w", err)
 		}
 	} else {
+		// Refresh origin URL so warm mirrors never reuse an expired GITHUB_TOKEN from a prior job.
+		setMirrorURLCommand := runner.Command{
+			Name: "git",
+			Args: []string{"remote", "set-url", "origin", options.RepoURL},
+			Dir:  mirrorPath,
+		}
+		if _, err := commandRunner.Run(ctx, setMirrorURLCommand); err != nil {
+			return fmt.Errorf("updating mirror origin url: %w", err)
+		}
 		fetchCommand := runner.Command{
 			Name:   "git",
 			Args:   []string{"fetch", "--prune", "origin", "+refs/heads/*:refs/heads/*"},

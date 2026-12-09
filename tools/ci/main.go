@@ -42,7 +42,7 @@ type runCommand struct {
 }
 
 type checkoutCommand struct {
-	MirrorDir string `long:"mirror-dir" default:"/var/lib/github-runner/git" description:"Shared directory holding bare git mirrors."`
+	MirrorDir string `long:"mirror-dir" default:"/home/runner/.cache/git" description:"Shared directory holding bare git mirrors."`
 	RepoURL   string `long:"repo-url" required:"true" description:"Upstream git clone URL."`
 	OwnerRepo string `long:"repo" env:"GITHUB_REPOSITORY" required:"true" description:"owner/repo identifier."`
 	Ref       string `long:"ref" required:"true" description:"Commit SHA or ref to check out."`
