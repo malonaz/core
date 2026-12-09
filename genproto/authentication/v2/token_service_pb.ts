@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/authentication/v2/token_service.proto.
  */
 export const file_malonaz_authentication_v2_token_service: GenFile = /*@__PURE__*/
-  fileDesc("Ci1tYWxvbmF6L2F1dGhlbnRpY2F0aW9uL3YyL3Rva2VuX3NlcnZpY2UucHJvdG8SGW1hbG9uYXouYXV0aGVudGljYXRpb24udjIimAEKFEV4Y2hhbmdlVG9rZW5SZXF1ZXN0EhcKBmlzc3VlchgBIAEoCUIHukgEcgIQARIYCgdzdWJqZWN0GAIgASgJQge6SARyAhABEhYKBWFjdG9yGAMgASgJQge6SARyAhABEjUKCGxpZmV0aW1lGAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqACJeChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEi8KC2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDKCAQoMVG9rZW5TZXJ2aWNlEnIKDUV4Y2hhbmdlVG9rZW4SLy5tYWxvbmF6LmF1dGhlbnRpY2F0aW9uLnYyLkV4Y2hhbmdlVG9rZW5SZXF1ZXN0GjAubWFsb25hei5hdXRoZW50aWNhdGlvbi52Mi5FeGNoYW5nZVRva2VuUmVzcG9uc2VCNFoyZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYXV0aGVudGljYXRpb24vdjJiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("Ci1tYWxvbmF6L2F1dGhlbnRpY2F0aW9uL3YyL3Rva2VuX3NlcnZpY2UucHJvdG8SGW1hbG9uYXouYXV0aGVudGljYXRpb24udjIijwEKFEV4Y2hhbmdlVG9rZW5SZXF1ZXN0EhcKBmlzc3VlchgBIAEoCUIHukgEcgIQARIYCgdzdWJqZWN0GAIgASgJQge6SARyAhABEg0KBWFjdG9yGAMgASgJEjUKCGxpZmV0aW1lGAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqACJeChVFeGNoYW5nZVRva2VuUmVzcG9uc2USFAoMYWNjZXNzX3Rva2VuGAEgASgJEi8KC2V4cGlyZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDKCAQoMVG9rZW5TZXJ2aWNlEnIKDUV4Y2hhbmdlVG9rZW4SLy5tYWxvbmF6LmF1dGhlbnRpY2F0aW9uLnYyLkV4Y2hhbmdlVG9rZW5SZXF1ZXN0GjAubWFsb25hei5hdXRoZW50aWNhdGlvbi52Mi5FeGNoYW5nZVRva2VuUmVzcG9uc2VCNFoyZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYXV0aGVudGljYXRpb24vdjJiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * Request message for TokenService.ExchangeToken.
@@ -36,7 +36,8 @@ export type ExchangeTokenRequest = Message<"malonaz.authentication.v2.ExchangeTo
   subject: string;
 
   /**
-   * Subject making the calls for the principal: their actor.
+   * Subject making the calls for the principal: their actor. Empty: the subject makes the calls itself, and
+   * the token carries no `act`. A host's rule that expects an actor pins one (`request.actor != ""`).
    *
    * @generated from field: string actor = 3;
    */
@@ -98,10 +99,10 @@ export const ExchangeTokenResponseSchema: GenMessage<ExchangeTokenResponse, {val
 export const TokenService: GenService<{
   /**
    * Issues a short-lived token of one of the host's issuers for a subject, made by the actor the caller
-   * names: how a service working for a user calls the platform as them while they are away. The token
-   * carries the subject's claims as the host knows them now, so the subject's own grants decide every
-   * call made with it. A call made by an actor never exchanges: no token obtained by exchange is
-   * exchanged again.
+   * names, if any: how a service working for a user calls the platform as them while they are away, or
+   * signs them in. The token carries the subject's claims as the host knows them now, so the subject's
+   * own grants decide every call made with it. Only a service calling as itself exchanges: no token
+   * obtained by exchange is exchanged again.
    * See: https://google.aip.dev/136 (Custom methods).
    *
    * @generated from rpc malonaz.authentication.v2.TokenService.ExchangeToken

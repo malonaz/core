@@ -27,7 +27,7 @@ from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb
 from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n-malonaz/authentication/v2/token_service.proto\x12\x19malonaz.authentication.v2\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x98\x01\n\x14\x45xchangeTokenRequest\x12\x17\n\x06issuer\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x18\n\x07subject\x18\x02 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x16\n\x05\x61\x63tor\x18\x03 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x35\n\x08lifetime\x18\x04 \x01(\x0b\x32\x19.google.protobuf.DurationB\x08\xbaH\x05\xaa\x01\x02*\x00\"^\n\x15\x45xchangeTokenResponse\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\x12/\n\x0b\x65xpire_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp2\x82\x01\n\x0cTokenService\x12r\n\rExchangeToken\x12/.malonaz.authentication.v2.ExchangeTokenRequest\x1a\x30.malonaz.authentication.v2.ExchangeTokenResponseB4Z2github.com/malonaz/core/genproto/authentication/v2b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n-malonaz/authentication/v2/token_service.proto\x12\x19malonaz.authentication.v2\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8f\x01\n\x14\x45xchangeTokenRequest\x12\x17\n\x06issuer\x18\x01 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x18\n\x07subject\x18\x02 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\r\n\x05\x61\x63tor\x18\x03 \x01(\t\x12\x35\n\x08lifetime\x18\x04 \x01(\x0b\x32\x19.google.protobuf.DurationB\x08\xbaH\x05\xaa\x01\x02*\x00\"^\n\x15\x45xchangeTokenResponse\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\x12/\n\x0b\x65xpire_time\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp2\x82\x01\n\x0cTokenService\x12r\n\rExchangeToken\x12/.malonaz.authentication.v2.ExchangeTokenRequest\x1a\x30.malonaz.authentication.v2.ExchangeTokenResponseB4Z2github.com/malonaz/core/genproto/authentication/v2b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,14 +39,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_EXCHANGETOKENREQUEST'].fields_by_name['issuer']._serialized_options = b'\272H\004r\002\020\001'
   _globals['_EXCHANGETOKENREQUEST'].fields_by_name['subject']._loaded_options = None
   _globals['_EXCHANGETOKENREQUEST'].fields_by_name['subject']._serialized_options = b'\272H\004r\002\020\001'
-  _globals['_EXCHANGETOKENREQUEST'].fields_by_name['actor']._loaded_options = None
-  _globals['_EXCHANGETOKENREQUEST'].fields_by_name['actor']._serialized_options = b'\272H\004r\002\020\001'
   _globals['_EXCHANGETOKENREQUEST'].fields_by_name['lifetime']._loaded_options = None
   _globals['_EXCHANGETOKENREQUEST'].fields_by_name['lifetime']._serialized_options = b'\272H\005\252\001\002*\000'
   _globals['_EXCHANGETOKENREQUEST']._serialized_start=171
-  _globals['_EXCHANGETOKENREQUEST']._serialized_end=323
-  _globals['_EXCHANGETOKENRESPONSE']._serialized_start=325
-  _globals['_EXCHANGETOKENRESPONSE']._serialized_end=419
-  _globals['_TOKENSERVICE']._serialized_start=422
-  _globals['_TOKENSERVICE']._serialized_end=552
+  _globals['_EXCHANGETOKENREQUEST']._serialized_end=314
+  _globals['_EXCHANGETOKENRESPONSE']._serialized_start=316
+  _globals['_EXCHANGETOKENRESPONSE']._serialized_end=410
+  _globals['_TOKENSERVICE']._serialized_start=413
+  _globals['_TOKENSERVICE']._serialized_end=543
 # @@protoc_insertion_point(module_scope)

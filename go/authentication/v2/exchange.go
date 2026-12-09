@@ -68,15 +68,15 @@ func NewTokenService(ctx context.Context, configuration *authenticationpb.Config
 	return service, nil
 }
 
-// ExchangeToken issues a token of the issuer for the subject, made by the actor, carrying the host's claims for the
-// subject now.
+// ExchangeToken issues a token of the issuer for the subject, made by the actor (none: by the subject itself), carrying
+// the host's claims for the subject now.
 func (s *TokenService) ExchangeToken(ctx context.Context, request *authenticationpb.ExchangeTokenRequest) (*authenticationpb.ExchangeTokenResponse, error) {
 	session, err := GetSession(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "the token service is served without the authentication interceptor").Err()
 	}
-	// Only a service calling as itself: never a session carried for another principal, an outside credential, or an
-	// actor, which every exchanged token has (no chains).
+	// Only a service calling as itself: never a session carried for another principal, an outside credential (every
+	// exchanged token is one: no chains), or an actor.
 	principal, actor, caller := session.GetPrincipal().GetSubject(), session.GetActor().GetSubject(), session.GetCaller().GetSubject()
 	if caller == "" || principal != caller || actor != "" {
 		return nil, status.Errorf(codes.PermissionDenied, "only a service calling as itself exchanges, not principal %q acted for by %q through caller %q", principal, actor, caller).Err()

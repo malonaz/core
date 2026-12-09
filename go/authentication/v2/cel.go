@@ -1,7 +1,6 @@
 package authentication
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 
@@ -83,25 +82,19 @@ func evaluateString(program cel.Program, activation map[string]any) (string, err
 	return result, nil
 }
 
-// evaluateStruct runs a program that must yield a map, converted through JSON so attributes read as the claims do.
+// evaluateStruct runs a program that must yield a map, converted to JSON values so attributes read as the claims do.
+// Converted directly: through encoding/json, an empty list a macro builds (`filter`, `map`) became null.
+// An int beyond ±2^53 becomes a string (CEL's JSON conversion), where encoding/json kept a number.
 func evaluateStruct(program cel.Program, activation map[string]any) (*structpb.Struct, error) {
 	value, _, err := program.Eval(activation)
 	if err != nil {
 		return nil, err
 	}
-	native, err := value.ConvertToNative(reflect.TypeOf(map[string]any{}))
+	native, err := value.ConvertToNative(reflect.TypeOf(&structpb.Struct{}))
 	if err != nil {
 		return nil, fmt.Errorf("converting to a map: %w", err)
 	}
-	bytes, err := json.Marshal(native)
-	if err != nil {
-		return nil, fmt.Errorf("marshaling: %w", err)
-	}
-	result := &structpb.Struct{}
-	if err := result.UnmarshalJSON(bytes); err != nil {
-		return nil, fmt.Errorf("unmarshaling: %w", err)
-	}
-	return result, nil
+	return native.(*structpb.Struct), nil
 }
 
 // evaluateGrants runs a program that must yield a list of grants.

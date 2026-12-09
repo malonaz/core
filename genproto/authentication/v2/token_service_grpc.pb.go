@@ -30,10 +30,10 @@ const (
 // one outside the platform has a use for it.
 type TokenServiceClient interface {
 	// Issues a short-lived token of one of the host's issuers for a subject, made by the actor the caller
-	// names: how a service working for a user calls the platform as them while they are away. The token
-	// carries the subject's claims as the host knows them now, so the subject's own grants decide every
-	// call made with it. A call made by an actor never exchanges: no token obtained by exchange is
-	// exchanged again.
+	// names, if any: how a service working for a user calls the platform as them while they are away, or
+	// signs them in. The token carries the subject's claims as the host knows them now, so the subject's
+	// own grants decide every call made with it. Only a service calling as itself exchanges: no token
+	// obtained by exchange is exchanged again.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ExchangeToken(ctx context.Context, in *ExchangeTokenRequest, opts ...grpc.CallOption) (*ExchangeTokenResponse, error)
 }
@@ -64,10 +64,10 @@ func (c *tokenServiceClient) ExchangeToken(ctx context.Context, in *ExchangeToke
 // one outside the platform has a use for it.
 type TokenServiceServer interface {
 	// Issues a short-lived token of one of the host's issuers for a subject, made by the actor the caller
-	// names: how a service working for a user calls the platform as them while they are away. The token
-	// carries the subject's claims as the host knows them now, so the subject's own grants decide every
-	// call made with it. A call made by an actor never exchanges: no token obtained by exchange is
-	// exchanged again.
+	// names, if any: how a service working for a user calls the platform as them while they are away, or
+	// signs them in. The token carries the subject's claims as the host knows them now, so the subject's
+	// own grants decide every call made with it. Only a service calling as itself exchanges: no token
+	// obtained by exchange is exchanged again.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ExchangeToken(context.Context, *ExchangeTokenRequest) (*ExchangeTokenResponse, error)
 }
