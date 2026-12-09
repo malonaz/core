@@ -97,11 +97,9 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 		s.log.Warn("starting without TLS")
 	}
 
-	// Instantiate validator.
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, fmt.Errorf("instantiating proto validator: %w", err)
-	}
+	// Shared by every server and client in the process: a validator compiles each message's rules
+	// once (CEL environments, the costliest work of a warm-up), which one per server would repeat.
+	validator := protovalidate.GlobalValidator
 
 	var preUnaryInterceptors, postUnaryInterceptors []grpc.UnaryServerInterceptor
 	var preStreamInterceptors, postStreamInterceptors []grpc.StreamServerInterceptor

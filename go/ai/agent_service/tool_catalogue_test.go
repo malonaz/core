@@ -150,7 +150,7 @@ func TestToolCatalogue_SpecsGrantWhatItLists(t *testing.T) {
 	require.NoError(t, service.validateTools(&agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{toolGrant("toolSets/genui")}}))
 	// A tool or set is granted at most once.
 	twice := &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{toolGrant("toolSets/genui"), toolGrant("toolSets/genui")}}
-	require.ErrorContains(t, protovalidate.Validate(twice), "agent_spec.unique_tools")
+	require.ErrorContains(t, protovalidate.Validate(twice), "a tool or tool set is granted at most once")
 }
 
 // toolSetNames returns the names of tool sets, in order.

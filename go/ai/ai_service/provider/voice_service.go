@@ -22,12 +22,8 @@ type VoiceService struct {
 }
 
 func NewVoiceService() (*VoiceService, error) {
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, err
-	}
 	return &VoiceService{
-		validator:      validator,
+		validator:      protovalidate.GlobalValidator,
 		voiceIdToVoice: map[string]*aipb.Voice{},
 	}, nil
 }

@@ -47,7 +47,7 @@ else:
         dir = "proto/protovalidate/buf/validate",
         files = ["validate.proto"],
         repo = "bufbuild/protovalidate",
-        revision = "v1.0.0",
+        revision = "v1.2.0",
         root_dir = "proto/protovalidate",
     )
 

@@ -74,11 +74,6 @@ func NewConnection(opts *ClientOpts, certsOpts *certs.Opts, prometheusOpts *prom
 		opts: opts,
 	}
 
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, fmt.Errorf("instantiating proto validator: %w", err)
-	}
-
 	// Default options.
 	client.options = append(client.options, grpc.WithMaxMsgSize(MaximumMessageSize))
 	if !opts.useSocket() {
@@ -105,7 +100,8 @@ func NewConnection(opts *ClientOpts, certsOpts *certs.Opts, prometheusOpts *prom
 	// Post interceptors.
 	client.postUnaryInterceptors = append(
 		client.postUnaryInterceptors,
-		middleware.UnaryClientValidate(validator),
+		// Shared: a validator compiles each message's rules once, which a validator per connection repeats.
+		middleware.UnaryClientValidate(protovalidate.GlobalValidator),
 		middleware.UnaryClientTimeout(),
 		middleware.UnaryClientRetry(),
 	)

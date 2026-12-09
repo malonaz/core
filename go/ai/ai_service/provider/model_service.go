@@ -51,12 +51,8 @@ type ModelService struct {
 }
 
 func NewModelService() (*ModelService, error) {
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, err
-	}
 	return &ModelService{
-		validator:                  validator,
+		validator:                  protovalidate.GlobalValidator,
 		providerIdToProvider:       map[string]Provider{},
 		providerIdToModelIdToModel: map[string]map[string]*aipb.Model{},
 	}, nil

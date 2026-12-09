@@ -410,7 +410,7 @@ func TestEdge_FaultyConfigurationRefusesToStart(t *testing.T) {
 		}, "resources"},
 		"duplicate role id": {func(f *fixture) {
 			f.configuration.Roles = append(f.configuration.Roles, &authenticationpb.Role{Id: "reader"})
-		}, "unique_role_ids"},
+		}, "role ids must be unique"},
 		"grants_cel not a list": {func(f *fixture) {
 			f.issuer.GrantsCel = `Grant{role: "reader", scope: "*"}`
 		}, "must evaluate to a list"},
