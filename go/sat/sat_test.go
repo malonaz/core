@@ -3,6 +3,7 @@ package sat
 import (
 	"bytes"
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -91,11 +92,12 @@ func TestStart(t *testing.T) {
 	t.Chdir(t.TempDir())
 	collaborators := grpcmock.New()
 	thirdParty := httpmock.New()
+	thirdParty.Expect().Get("/ping").Return(`{}`)
 	stream := nats.NewStream(&natspb.StreamOptions{Name: "malonaz.test.sat.v1.event"})
 	s := New(&Config{
 		NatsStreams: []*nats.Stream{stream},
 		GRPCMocks:   []GRPCMock{{Server: collaborators, Clients: []string{"USER_SERVICE_GRPC", "AI_SERVICE_GRPC"}}},
-		HTTPMocks:   []HTTPMock{{Server: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL"}}},
+		HTTPServers: []HTTPServer{{Handler: thirdParty, Variables: []string{"THIRD_PARTY_BASE_URL", "OTHER_BASE_URL"}}},
 		EnvironmentVariables: map[string]string{
 			"AI_SERVICE_GRPC_DISABLE_TLS": "false",
 		},
@@ -108,7 +110,11 @@ func TestStart(t *testing.T) {
 	require.Equal(t, "true", os.Getenv("USER_SERVICE_GRPC_DISABLE_TLS"))
 	// The sat's own variables win over derived ones.
 	require.Equal(t, "false", os.Getenv("AI_SERVICE_GRPC_DISABLE_TLS"))
-	require.Equal(t, thirdParty.URL(), os.Getenv("THIRD_PARTY_BASE_URL"))
+	require.Equal(t, os.Getenv("THIRD_PARTY_BASE_URL"), os.Getenv("OTHER_BASE_URL"))
+	response, err := http.Get(os.Getenv("THIRD_PARTY_BASE_URL") + "/ping")
+	require.NoError(t, err)
+	response.Body.Close()
+	require.Equal(t, http.StatusOK, response.StatusCode)
 
 	natsClient, err := s.GetNatsClient(context.Background())
 	require.NoError(t, err)

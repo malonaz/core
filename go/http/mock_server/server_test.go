@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -324,12 +325,16 @@ func TestScope(t *testing.T) {
 	require.Len(t, test.failures, 2)
 }
 
-// New binds a port but serves nothing until Start, which is how the sat harness owns the mocks
-// a sat declares.
-func TestNewThenStart(t *testing.T) {
-	server := mockserver.New()
+// A Server is an http.Handler, which is how the sat harness serves the mocks a sat declares.
+func TestServeHTTP(t *testing.T) {
+	mock := mockserver.New()
+	mock.Expect().Get("/ping").Return(`{}`)
+	server := httptest.NewServer(mock)
 	t.Cleanup(server.Close)
-	server.Start()
-	server.Expect().Get("/ping").Return(`{}`)
-	require.Equal(t, http.StatusOK, get(t, server, "/ping").StatusCode)
+
+	response, err := http.Get(server.URL + "/ping")
+	require.NoError(t, err)
+	defer response.Body.Close()
+	require.Equal(t, http.StatusOK, response.StatusCode)
+	require.True(t, mock.AssertExpectations(t))
 }

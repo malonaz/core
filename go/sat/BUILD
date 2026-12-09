@@ -11,7 +11,6 @@ go_library(
         "//go/binary",
         "//go/grpc",
         "//go/grpc/mock_server",
-        "//go/http/mock_server",
         "//go/logging",
         "//go/nats",
         "//go/nats/test_store",

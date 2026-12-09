@@ -55,27 +55,20 @@ type response struct {
 	body        []byte
 }
 
-// New returns a mock HTTP server bound to an ephemeral port, serving once Start is called.
-func New() *Server {
-	server := &Server{}
-	server.server = httptest.NewUnstartedServer(http.HandlerFunc(server.handle))
-	return server
-}
+// New returns a mock to serve as an http.Handler: through the sat harness, or httptest.
+func New() *Server { return &Server{} }
 
 // NewServer starts a mock HTTP server on an ephemeral port.
 func NewServer() *Server {
 	server := New()
-	server.Start()
+	server.server = httptest.NewServer(server)
 	return server
 }
 
-// Start serves the mock.
-func (s *Server) Start() { s.server.Start() }
-
-// URL returns the base URL clients should be pointed at, once started.
+// URL returns the base URL clients should be pointed at, for a server NewServer started.
 func (s *Server) URL() string { return s.server.URL }
 
-// Close shuts the server down.
+// Close shuts down the server NewServer started.
 func (s *Server) Close() { s.server.Close() }
 
 // Expect returns a recorder for declaring expectations.
@@ -139,7 +132,9 @@ func assertExpectations(t mock.TestingT, prefix string, calls []*Call, unexpecte
 	return ok
 }
 
-func (s *Server) handle(responseWriter http.ResponseWriter, httpRequest *http.Request) {
+// ServeHTTP serves the request from the expectations: a Server is an http.Handler, which NewServer
+// or the sat harness serves.
+func (s *Server) ServeHTTP(responseWriter http.ResponseWriter, httpRequest *http.Request) {
 	body, _ := io.ReadAll(httpRequest.Body)
 	request := &Request{
 		Method: httpRequest.Method,

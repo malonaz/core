@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,7 +24,6 @@ import (
 	"github.com/malonaz/core/go/binary"
 	"github.com/malonaz/core/go/grpc"
 	grpcmock "github.com/malonaz/core/go/grpc/mock_server"
-	httpmock "github.com/malonaz/core/go/http/mock_server"
 	"github.com/malonaz/core/go/logging"
 	"github.com/malonaz/core/go/nats"
 	natsteststore "github.com/malonaz/core/go/nats/test_store"
@@ -67,16 +68,17 @@ type GRPCMock struct {
 	Clients []string
 }
 
-// HTTPMock stands in for the HTTP APIs the SUTs call.
-type HTTPMock struct {
-	Server *httpmock.Server
-	// Variables are set to its base URL.
+// HTTPServer stands in for an HTTP API the SUTs call: a mock (an *httpmock.Server) or a
+// stateful fake, served from before the SUTs start until after they stop.
+type HTTPServer struct {
+	Handler http.Handler
+	// Variables are set to its base URL, which a test reads back with os.Getenv.
 	Variables []string
 }
 
 // Config describes a sat's environment. Everything it does not mention has a fixed default: the
-// postgres server on localhost:5432 as postgres/postgres, NATS on localhost:4222, mocks on
-// ephemeral ports. Ports never clash: each sat runs in its own network namespace.
+// postgres server on localhost:5432 as postgres/postgres, NATS on localhost:4222, mocks and fakes
+// on ephemeral ports. Ports never clash: each sat runs in its own network namespace.
 type Config struct {
 	SUTS      []SUT
 	Databases []Database
@@ -89,10 +91,10 @@ type Config struct {
 	// can assert on events the RPCs triggering them do not wait for. They may contain the NATS
 	// wildcards `*` and `>`.
 	NatsSubjects []string
-	// GRPCMocks and HTTPMocks are started before the SUTs, closed after them, and the SUTs'
+	// GRPCMocks and HTTPServers are started before the SUTs, closed after them, and the SUTs'
 	// clients pointed at them.
-	GRPCMocks []GRPCMock
-	HTTPMocks []HTTPMock
+	GRPCMocks   []GRPCMock
+	HTTPServers []HTTPServer
 	// EnvironmentVariables are the SUTs' own settings. They are applied last, so they override
 	// anything derived.
 	EnvironmentVariables map[string]string
@@ -282,11 +284,11 @@ func (s *SAT) Start(ctx context.Context) error {
 			environment[client+"_DISABLE_TLS"] = "true"
 		}
 	}
-	for _, mock := range s.config.HTTPMocks {
-		mock.Server.Start()
-		s.AddCleanup(mock.Server.Close)
-		for _, variable := range mock.Variables {
-			environment[variable] = mock.Server.URL()
+	for _, httpServer := range s.config.HTTPServers {
+		server := httptest.NewServer(httpServer.Handler)
+		s.AddCleanup(server.Close)
+		for _, variable := range httpServer.Variables {
+			environment[variable] = server.URL
 		}
 	}
 
