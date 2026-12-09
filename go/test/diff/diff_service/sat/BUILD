@@ -8,18 +8,16 @@ go_test(
         "sat_test.go",
     ],
     data = {
-        "app": [
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/diff-service",
-            "//cmd/postgres-migrator",
             "//go/diff/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
-        "//go/grpc",
         "//go/grpc/require",
-        "//go/prometheus",
         "//go/sat",
         "//go/uuid",
         "//malonaz/diff/diff_service/v1",

@@ -14,8 +14,6 @@ import (
 
 	diffservicepb "github.com/malonaz/core/genproto/diff/diff_service/v1"
 	diffpb "github.com/malonaz/core/genproto/diff/v1"
-	"github.com/malonaz/core/go/grpc"
-	"github.com/malonaz/core/go/prometheus"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -23,7 +21,6 @@ import (
 var (
 	ctx               = context.Background()
 	diffServiceClient diffservicepb.DiffServiceClient
-	satEnvironment    *sat.SAT
 	gitUpstreamRoot   string
 
 	sampleRepoSlug = "hearth/sat-shared"
@@ -32,113 +29,40 @@ var (
 	sampleRev2SHA  string
 )
 
-const (
-	diffServiceName = "diff-service"
-	diffServicePath = "cmd/diff-service/diff-service"
-	diffServiceHost = "localhost"
-	diffServicePort = 9091
-
-	postgresHost = "localhost"
-	postgresPort = 5432
-)
-
-var environmentVariables = map[string]string{
-	"POSTGRES_HOST":     postgresHost,
-	"POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"POSTGRES_DATABASE": "postgres",
-	"POSTGRES_USER":     "postgres",
-	"POSTGRES_PASSWORD": "postgres",
-
-	"DIFF_POSTGRES_HOST":     postgresHost,
-	"DIFF_POSTGRES_PORT":     strconv.Itoa(postgresPort),
-	"DIFF_POSTGRES_DATABASE": "diff",
-	"DIFF_POSTGRES_USER":     "diff",
-	"DIFF_POSTGRES_PASSWORD": "diff",
-}
-
-func migrationJob(mode string) sat.SUT {
-	return sat.SUT{
-		Name: "diff-database-" + mode,
-		Path: "cmd/postgres-migrator/postgres-migrator",
-		Args: []string{"--mode", mode, "--dir", "go/diff/migrations", "--target-namespace", "diff"},
-	}
-}
+const diffServicePort = 9091
 
 func TestMain(m *testing.M) {
-	cleanup, err := run(context.Background())
+	// Made before Main, since the service is pointed at them; the sandbox removes them.
+	var err error
+	if gitUpstreamRoot, err = os.MkdirTemp("", "diff-sat-upstream-*"); err != nil {
+		panic(err)
+	}
+	if err := seedSharedRepo(gitUpstreamRoot); err != nil {
+		panic(err)
+	}
+	gitCacheDir, err := os.MkdirTemp("", "diff-sat-cache-*")
 	if err != nil {
 		panic(err)
 	}
-	defer cleanup()
-	os.Exit(m.Run())
-}
-
-func run(ctx context.Context) (func(), error) {
-	var cleanupFns []func()
-	cleanup := func() {
-		for _, fn := range cleanupFns {
-			fn()
-		}
-	}
-
-	var err error
-	gitUpstreamRoot, err = os.MkdirTemp("", "diff-sat-upstream-*")
-	if err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { _ = os.RemoveAll(gitUpstreamRoot) })
-
-	if err := seedSharedRepo(gitUpstreamRoot); err != nil {
-		return cleanup, err
-	}
-
-	gitCacheDir, err := os.MkdirTemp("", "diff-sat-cache-*")
-	if err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { _ = os.RemoveAll(gitCacheDir) })
 
 	config := &sat.Config{
-		SUTS: []sat.SUT{
-			{
-				Name: diffServiceName,
-				Path: diffServicePath,
-				Port: diffServicePort,
-				Args: []string{
-					"--diff-service-grpc.port", strconv.Itoa(diffServicePort),
-					"--diff-service-grpc.disable-tls",
-					"--diff-service.git-cache-dir", gitCacheDir,
-					"--diff-service.git-upstream-base-url", "file://" + gitUpstreamRoot,
-				},
+		SUTS: []sat.SUT{{
+			Name: "diff-service",
+			Path: "cmd/diff-service/diff-service",
+			Port: diffServicePort,
+			Args: []string{
+				"--diff-service-grpc.port", strconv.Itoa(diffServicePort),
+				"--diff-service-grpc.disable-tls",
+				"--diff-service.git-cache-dir", gitCacheDir,
+				"--diff-service.git-upstream-base-url", "file://" + gitUpstreamRoot,
 			},
-		},
-		PostgresServerConfig: sat.PostgresServerConfig{
-			Host:     postgresHost,
-			Port:     postgresPort,
-			User:     "postgres",
-			Password: "postgres",
-		},
-		Databases: []sat.Database{
-			{Initializer: migrationJob("init"), Migrator: migrationJob("migrate")},
-		},
-		EnvironmentVariables: environmentVariables,
+		}},
+		Databases: []sat.Database{{Namespace: "diff", Directory: "go/diff/migrations"}},
 	}
-	satEnvironment = sat.New(config)
-	if err := satEnvironment.Start(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, satEnvironment.Cleanup)
-
-	connection, err := grpc.NewConnection(&grpc.ClientOpts{Host: diffServiceHost, Port: diffServicePort, DisableTLS: true}, nil, &prometheus.Opts{})
-	if err != nil {
-		return cleanup, err
-	}
-	if err := connection.Connect(ctx); err != nil {
-		return cleanup, err
-	}
-	cleanupFns = append(cleanupFns, func() { connection.Close() })
-	diffServiceClient = diffservicepb.NewDiffServiceClient(connection.Get())
-	return cleanup, nil
+	sat.Main(m, config, func(ctx context.Context, s *sat.SAT) error {
+		diffServiceClient = diffservicepb.NewDiffServiceClient(s.MustConnect(diffServicePort))
+		return nil
+	})
 }
 
 func seedSharedRepo(upstreamRoot string) error {
