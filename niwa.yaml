@@ -22,3 +22,9 @@ go:
   patches:
     github.com/pseudomuto/protoc-gen-doc: ["//third_party/go/patches:protoc-gen-doc.patch"]
     github.com/sashabaranov/go-openai: ["//third_party/go/patches:go-openai.patch"]
+
+lint:
+  # Lints the protos against the AIPs, over niwa's defaults.
+  api_linter:
+    config: api-linter.yaml
+    exclude: [tools/onyx/binary/testdata]

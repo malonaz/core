@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/malonaz/core/go/flags"
+	"github.com/malonaz/core/tools/niwa/apilint"
 	"github.com/malonaz/core/tools/niwa/buildfile"
 	"github.com/malonaz/core/tools/niwa/codegen"
 	"github.com/malonaz/core/tools/niwa/format"
@@ -61,7 +62,11 @@ func run(ctx context.Context) error {
 	// Codegen builds the formatted protos; everything after it reads its outputs.
 	generated := codegen.New(r, opts.ChangedCodegen)
 	formatProto, generate := format.Proto(r), generated.Step()
-	maintain := pipeline.Parallel(buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r))
+	checks := []pipeline.Step{buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r)}
+	if r.Config.Lint.APILinter != nil {
+		checks = append(checks, apilint.Step(r))
+	}
+	maintain := pipeline.Parallel(checks...)
 	nameToCommand := map[string]pipeline.Step{
 		"lint": lint(r, formatProto, generate, maintain),
 		// Modules come after codegen: committed generated code (onyx mains) imports packages too.

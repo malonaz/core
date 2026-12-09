@@ -34,6 +34,7 @@ github_proto_library(
         "annotations.proto",
         "client.proto",
         "field_behavior.proto",
+        "field_info.proto",
         "http.proto",
         "resource.proto",
     ],
