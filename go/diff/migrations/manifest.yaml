@@ -5,3 +5,5 @@ migrations:
     hash: b83394775cd53c41d4392c07c768d535
   - path: diff/002_drop_revision_patch.sql
     hash: 2c0da0caf6a25cfe39ed0d66e8766735
+  - path: diff/003_comments_and_reviews.sql
+    hash: cefcd477490eb62a9f256974dfb20329

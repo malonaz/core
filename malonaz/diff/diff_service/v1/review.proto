@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package malonaz.diff.diff_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/diff/v1/review.proto";
+
+option go_package = "github.com/malonaz/core/genproto/diff/diff_service/v1";
+
+// Request message for DiffService.CreateReview.
+message CreateReviewRequest {
+  // The diff to record the review on.
+  // Format: organizations/{organization}/diffs/{diff}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // The review to create. Server assigns sequential `name` and `number`.
+  malonaz.diff.v1.Review review = 2 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // A unique identifier for this request. Must be a UUID. Repeating a request
+  // with the same ID returns the review it created instead of creating another.
+  string request_id = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // If set, validate the request and preview the response, but do not actually create the review.
+  bool validate_only = 4;
+}
+
+// Request message for DiffService.GetReview.
+message GetReviewRequest {
+  // The resource name of the review to retrieve.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Review"
+  ];
+}
+
+// Request message for DiffService.ListReviews.
+message ListReviewsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "number",
+      "create_time"
+    ]
+    default: "number desc"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The diff to list reviews of. `-` lists across the organization's diffs.
+  // Format: organizations/{organization}/diffs/{diff}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "diff.malonaz.com/Diff"
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // @autogen.
+  string order_by = 3;
+
+  // The maximum number of reviews to return (at most 1000).
+  int32 page_size = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1000
+  }];
+
+  // A page token, received from a previous `ListReviews` call.
+  string page_token = 5;
+}
+
+// Response message for DiffService.ListReviews.
+message ListReviewsResponse {
+  // The reviews.
+  repeated malonaz.diff.v1.Review reviews = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
+}

@@ -8,6 +8,7 @@ import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
+import "malonaz/diff/v1/review.proto";
 
 option go_package = "github.com/malonaz/core/genproto/diff/v1";
 option (google.api.resource_definition) = {
@@ -231,6 +232,95 @@ message Diff {
         resource_type: "diff.malonaz.com/Revision"
         reference: "latest_revision"
         field: "create_time"
+      }
+    }
+  ];
+
+  // Latest submitted review verdict, ordered by number descending.
+  // Format: organizations/{organization}/diffs/{diff}/reviews/{review}
+  string latest_review = 22 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Review",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        field: "name"
+        query: {order_by: "number desc"}
+      }
+    }
+  ];
+
+  // Verdict of `latest_review`.
+  ReviewVerdict latest_verdict = 23 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (buf.validate.field).enum.defined_only = true,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        reference: "latest_review"
+        field: "verdict"
+      }
+    }
+  ];
+
+  // The revision `latest_review` evaluated; compare against `latest_revision` to detect stale verdicts.
+  // Format: organizations/{organization}/diffs/{diff}/revisions/{revision}
+  string latest_review_revision = 24 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "diff.malonaz.com/Revision",
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Review"
+        reference: "latest_review"
+        field: "revision"
+      }
+    }
+  ];
+
+  // Number of unresolved root comment threads.
+  int64 open_comment_count = 25 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = COMMENT_STATE_OPEN AND parent_comment = \"\""
+        }
+      }
+    }
+  ];
+
+  // Number of pending draft comments awaiting accept, edit, or delete.
+  int64 draft_comment_count = 26 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {
+          function: FUNCTION_COUNT
+          filter: "state = COMMENT_STATE_DRAFT"
+        }
+      }
+    }
+  ];
+
+  // Total number of comments on this diff.
+  int64 comment_count = 27 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts) = {
+      nullable: true
+      join: {
+        resource_type: "diff.malonaz.com/Comment"
+        field: "name"
+        aggregate: {function: FUNCTION_COUNT}
       }
     }
   ];

@@ -42,6 +42,12 @@ type Diff struct {
 	RevisionCount        *int64     `db:"revision_count" external:"true" join_schema:"diff" join_table:"revision_count" join_column:"value"`
 	ExternalUrl          string     `db:"external_url" schema:"diff" table:"diff"`
 	LatestRevisionTime   *time.Time `db:"latest_revision_time" external:"true" join_schema:"diff" join_table:"latest_revision" join_column:"create_time"`
+	LatestReview         *string    `db:"latest_review" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"name"`
+	LatestVerdict        *int16     `db:"latest_verdict" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"verdict"`
+	LatestReviewRevision *string    `db:"latest_review_revision" external:"true" join_schema:"diff" join_table:"latest_review" join_column:"revision"`
+	OpenCommentCount     *int64     `db:"open_comment_count" external:"true" join_schema:"diff" join_table:"open_comment_count" join_column:"value"`
+	DraftCommentCount    *int64     `db:"draft_comment_count" external:"true" join_schema:"diff" join_table:"draft_comment_count" join_column:"value"`
+	CommentCount         *int64     `db:"comment_count" external:"true" join_schema:"diff" join_table:"comment_count" join_column:"value"`
 }
 
 func DiffFromPb(m *v1.Diff) (*Diff, error) {
@@ -108,6 +114,31 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 		t := m.LatestRevisionTime.AsTime()
 		LatestRevisionTime = &t
 	}
+	var LatestReview *string
+	if m.LatestReview != "" {
+		LatestReview = &m.LatestReview
+	}
+	var LatestVerdict *int16
+	if m.LatestVerdict != 0 {
+		LatestVerdictInt := int16(m.LatestVerdict)
+		LatestVerdict = &LatestVerdictInt
+	}
+	var LatestReviewRevision *string
+	if m.LatestReviewRevision != "" {
+		LatestReviewRevision = &m.LatestReviewRevision
+	}
+	var OpenCommentCount *int64
+	if m.OpenCommentCount != 0 {
+		OpenCommentCount = &m.OpenCommentCount
+	}
+	var DraftCommentCount *int64
+	if m.DraftCommentCount != 0 {
+		DraftCommentCount = &m.DraftCommentCount
+	}
+	var CommentCount *int64
+	if m.CommentCount != 0 {
+		CommentCount = &m.CommentCount
+	}
 	return &Diff{
 		OrganizationID:       OrganizationID,
 		DiffID:               DiffID,
@@ -131,6 +162,12 @@ func DiffFromPb(m *v1.Diff) (*Diff, error) {
 		RevisionCount:        RevisionCount,
 		ExternalUrl:          m.ExternalUrl,
 		LatestRevisionTime:   LatestRevisionTime,
+		LatestReview:         LatestReview,
+		LatestVerdict:        LatestVerdict,
+		LatestReviewRevision: LatestReviewRevision,
+		OpenCommentCount:     OpenCommentCount,
+		DraftCommentCount:    DraftCommentCount,
+		CommentCount:         CommentCount,
 	}, nil
 }
 
@@ -190,6 +227,30 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 			return nil, fmt.Errorf("validating latest_revision_time: %w", err)
 		}
 	}
+	var LatestReview string
+	if m.LatestReview != nil {
+		LatestReview = *m.LatestReview
+	}
+	var LatestVerdict int16
+	if m.LatestVerdict != nil {
+		LatestVerdict = *m.LatestVerdict
+	}
+	var LatestReviewRevision string
+	if m.LatestReviewRevision != nil {
+		LatestReviewRevision = *m.LatestReviewRevision
+	}
+	var OpenCommentCount int64
+	if m.OpenCommentCount != nil {
+		OpenCommentCount = *m.OpenCommentCount
+	}
+	var DraftCommentCount int64
+	if m.DraftCommentCount != nil {
+		DraftCommentCount = *m.DraftCommentCount
+	}
+	var CommentCount int64
+	if m.CommentCount != nil {
+		CommentCount = *m.CommentCount
+	}
 	name := resourcename.Sprint("organizations/{organization}/diffs/{diff}", m.OrganizationID, m.DiffID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -216,6 +277,12 @@ func (m *Diff) ToPb() (*v1.Diff, error) {
 		RevisionCount:        RevisionCount,
 		ExternalUrl:          m.ExternalUrl,
 		LatestRevisionTime:   LatestRevisionTime,
+		LatestReview:         LatestReview,
+		LatestVerdict:        v1.ReviewVerdict(LatestVerdict),
+		LatestReviewRevision: LatestReviewRevision,
+		OpenCommentCount:     OpenCommentCount,
+		DraftCommentCount:    DraftCommentCount,
+		CommentCount:         CommentCount,
 	}, nil
 }
 

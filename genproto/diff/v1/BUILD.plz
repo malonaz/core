@@ -3,8 +3,12 @@ go_library(
     srcs = [
         "check.pb.go",
         "check_aip.pb.go",
+        "comment.pb.go",
+        "comment_aip.pb.go",
         "diff.pb.go",
         "diff_aip.pb.go",
+        "review.pb.go",
+        "review_aip.pb.go",
         "revision.pb.go",
         "revision_aip.pb.go",
     ],

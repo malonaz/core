@@ -2,7 +2,9 @@ go_library(
     name = "store",
     srcs = [
         "check_postgres.pb.go",
+        "comment_postgres.pb.go",
         "diff_postgres.pb.go",
+        "review_postgres.pb.go",
         "revision_postgres.pb.go",
         "sequence.go",
     ],
