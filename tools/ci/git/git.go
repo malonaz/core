@@ -126,6 +126,18 @@ func (repository *Repository) Push(ctx context.Context) error {
 	return err
 }
 
+// AddWorktree creates a detached worktree at path pointing to ref.
+func (repository *Repository) AddWorktree(ctx context.Context, path string, ref string) error {
+	_, err := repository.run(ctx, false, "worktree", "add", "--detach", path, ref)
+	return err
+}
+
+// RemoveWorktree forcefully removes the worktree at path.
+func (repository *Repository) RemoveWorktree(ctx context.Context, path string) error {
+	_, err := repository.run(ctx, false, "worktree", "remove", "--force", path)
+	return err
+}
+
 // SecondParentIfSameTree returns HEAD^2's SHA when HEAD is a merge commit whose
 // tree matches HEAD^2's tree (GitHub Merge Queue fast-path when a PR is already
 // up to date with master). Returns "" otherwise.

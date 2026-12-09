@@ -28,12 +28,15 @@ type runCommand struct {
 	Profile        string   `long:"profile" env:"PLZ_CONFIG_PROFILE" description:"PLZ_CONFIG_PROFILE value."`
 	Repo           string   `long:"repo" env:"GITHUB_REPOSITORY" description:"GitHub owner/repo (inferred from origin if empty)."`
 	Rebase         bool     `long:"rebase" description:"Rebase onto --base before running ci."`
+	NoParallel     bool     `long:"no-parallel" description:"Run multiple suites sequentially instead of in parallel."`
 	Push           bool     `long:"push" description:"Run git push after suites pass, then attest on GitHub."`
 	Attest         bool     `long:"attest" description:"Post passing workspace attestation to GitHub Commit Statuses."`
 	SkipIfAttested bool     `long:"skip-if-attested" description:"Skip running a suite if a matching passing GitHub workspace attestation exists."`
 	AllowDirty     bool     `long:"allow-dirty" description:"Allow running with uncommitted changes (never attests)."`
 	AllowedActors  []string `long:"allowed-actor" description:"Restrict accepted workspace attestation creators to these GitHub logins."`
 	PrebuildProtos bool     `long:"prebuild-protos" description:"Build //third_party/proto/... before lint when missing from plz-out."`
+	TerraformPlan  bool     `long:"terraform-plan" description:"Run scripts/terraform_plan.sh in parallel with ci when infra paths changed."`
+	PRNumber       string   `long:"pr-number" description:"GitHub PR number for posting the terraform plan comment."`
 	GitHubToken    string   `long:"github-token" env:"GITHUB_TOKEN" description:"GitHub token for reading/writing commit statuses."`
 	GitHubAPIURL   string   `long:"github-api-url" env:"GITHUB_API_URL" description:"Override GitHub REST API base URL."`
 }
@@ -89,23 +92,23 @@ func (command *runCommand) Execute(_ []string) error {
 
 	// Defer GitHub status posting until after --push so the commit exists on GitHub first.
 	attestDuringRun := command.Attest && !command.Push
-	for _, suite := range suites {
-		runOptions := engine.RunOptions{
-			Suite:           suite,
-			Owner:           owner,
-			Repo:            repo,
-			BaseRef:         command.BaseRef,
-			Profile:         command.Profile,
-			Rebase:          command.Rebase,
-			SkipIfAttested:  command.SkipIfAttested,
-			Attest:          attestDuringRun,
-			AllowDirty:      command.AllowDirty,
-			AllowedActorSet: allowedActorSet,
-			PrebuildProtos:  command.PrebuildProtos,
-		}
-		if _, err := ciEngine.RunSuite(ctx, runOptions); err != nil {
-			return err
-		}
+	runOptions := engine.RunOptions{
+		Owner:           owner,
+		Repo:            repo,
+		BaseRef:         command.BaseRef,
+		Profile:         command.Profile,
+		Rebase:          command.Rebase,
+		Parallel:        !command.NoParallel,
+		SkipIfAttested:  command.SkipIfAttested,
+		Attest:          attestDuringRun,
+		AllowDirty:      command.AllowDirty,
+		AllowedActorSet: allowedActorSet,
+		PrebuildProtos:  command.PrebuildProtos,
+		TerraformPlan:   command.TerraformPlan,
+		PRNumber:        command.PRNumber,
+	}
+	if _, err := ciEngine.RunSuites(ctx, suites, runOptions); err != nil {
+		return err
 	}
 
 	if command.Push {
