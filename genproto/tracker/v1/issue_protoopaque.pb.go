@@ -107,6 +107,9 @@ const (
 	IssueKind_ISSUE_KIND_SPIKE IssueKind = 3
 	// Something broken to fix: ends in a change, like a task.
 	IssueKind_ISSUE_KIND_BUG IssueKind = 4
+	// An outcome delivered through its sub-issues, which ends when they close.
+	// Always a root issue: it has no `parent_issue`.
+	IssueKind_ISSUE_KIND_EPIC IssueKind = 5
 )
 
 // Enum value maps for IssueKind.
@@ -117,6 +120,7 @@ var (
 		2: "ISSUE_KIND_TASK",
 		3: "ISSUE_KIND_SPIKE",
 		4: "ISSUE_KIND_BUG",
+		5: "ISSUE_KIND_EPIC",
 	}
 	IssueKind_value = map[string]int32{
 		"ISSUE_KIND_UNSPECIFIED": 0,
@@ -124,6 +128,7 @@ var (
 		"ISSUE_KIND_TASK":        2,
 		"ISSUE_KIND_SPIKE":       3,
 		"ISSUE_KIND_BUG":         4,
+		"ISSUE_KIND_EPIC":        5,
 	}
 )
 
@@ -209,10 +214,10 @@ func (x IssuePriority) Number() protoreflect.EnumNumber {
 // Its id is its number in the space, allocated by the server in sequence and
 // never reused: ENG-42 is `organizations/{organization}/spaces/eng/issues/42`.
 //
-// Work splits along `parent_issue`: an agent that hands parts of an issue to
-// sub-agents files one sub-issue for each, so the tree of issues mirrors the
-// tree of agents. `depends_on` orders issues that cannot start before others
-// close.
+// An epic groups the issues that deliver an outcome: they name it as their
+// `parent_issue`. Any issue splits into parts the same way, but an epic is
+// never a part: it has no `parent_issue`. `depends_on` orders issues that
+// cannot start before others close.
 //
 // Its state and assignee are not stored on it: they are read off its latest
 // [Transition][malonaz.tracker.v1.Transition] and
@@ -647,8 +652,9 @@ type Issue_builder struct {
 	// issue's progress, are a ListIssues away: `parent_issue = "{name}"`.
 	SubIssueCount int64
 	// What kind of work the issue is, which says how it ends: an idea is
-	// accepted or dropped, a task or a bug ends in a change, a spike in findings.
-	// An idea becomes a task once accepted.
+	// accepted or dropped, a task or a bug ends in a change, a spike in findings,
+	// an epic when its sub-issues close. An idea becomes a task once accepted.
+	// An epic has no `parent_issue`.
 	Kind IssueKind
 	// The links on this issue: its pull requests, branches, chats and documents.
 	LinkCount int64
@@ -691,7 +697,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xf7\x15\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x8d\x17\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -747,8 +753,9 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xb5\x02\xeaAf\n" +
-	"\x19tracker.malonaz.com/Issue\x12:organizations/{organization}/spaces/{space}/issues/{issue}*\x06issues2\x05issueҦ\x04\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xcb\x03\xeaAf\n" +
+	"\x19tracker.malonaz.com/Issue\x12:organizations/{organization}/spaces/{space}/issues/{issue}*\x06issues2\x05issue\xbaH\x92\x01\x1a\x8f\x01\n" +
+	"\x13epic_without_parent\x12Man epic cannot have a parent_issue: clear parent_issue or choose another kind\x1a)this.kind != 5 || this.parent_issue == ''Ҧ\x04\t\n" +
 	"\atracker\x8a\x91$R\n" +
 	"\x18malonaz.tracker.v1.issue\x12\forganization\x12\x05space\x1a\t\n" +
 	"\acreated\"\t\n" +
@@ -767,13 +774,14 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x13ISSUE_STATE_BLOCKED\x10\x03\x12\x19\n" +
 	"\x15ISSUE_STATE_IN_REVIEW\x10\x04\x12\x14\n" +
 	"\x10ISSUE_STATE_DONE\x10\x05\x12\x18\n" +
-	"\x14ISSUE_STATE_CANCELED\x10\x06*{\n" +
+	"\x14ISSUE_STATE_CANCELED\x10\x06*\x90\x01\n" +
 	"\tIssueKind\x12\x1a\n" +
 	"\x16ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fISSUE_KIND_IDEA\x10\x01\x12\x13\n" +
 	"\x0fISSUE_KIND_TASK\x10\x02\x12\x14\n" +
 	"\x10ISSUE_KIND_SPIKE\x10\x03\x12\x12\n" +
-	"\x0eISSUE_KIND_BUG\x10\x04*\x96\x01\n" +
+	"\x0eISSUE_KIND_BUG\x10\x04\x12\x13\n" +
+	"\x0fISSUE_KIND_EPIC\x10\x05*\x96\x01\n" +
 	"\rIssuePriority\x12\x1e\n" +
 	"\x1aISSUE_PRIORITY_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ISSUE_PRIORITY_LOW\x10\x01\x12\x19\n" +

@@ -2,11 +2,14 @@ package sat
 
 import (
 	"context"
+	"net"
 	"os"
 	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	googlegrpc "google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
@@ -19,7 +22,9 @@ import (
 var (
 	ctx                  = context.Background()
 	trackerServiceClient trackerservicepb.TrackerServiceClient
-	satEnvironment       *sat.SAT
+	// uncheckedTrackerServiceClient skips client-side validation, to prove the server refuses on its own.
+	uncheckedTrackerServiceClient trackerservicepb.TrackerServiceClient
+	satEnvironment                *sat.SAT
 )
 
 const (
@@ -116,6 +121,13 @@ func run(ctx context.Context) (func(), error) {
 	}
 	cleanupFns = append(cleanupFns, func() { connection.Close() })
 	trackerServiceClient = trackerservicepb.NewTrackerServiceClient(connection.Get())
+
+	uncheckedConnection, err := googlegrpc.NewClient(net.JoinHostPort(trackerServiceHost, strconv.Itoa(trackerServicePort)), googlegrpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return cleanup, err
+	}
+	cleanupFns = append(cleanupFns, func() { uncheckedConnection.Close() })
+	uncheckedTrackerServiceClient = trackerservicepb.NewTrackerServiceClient(uncheckedConnection)
 	return cleanup, nil
 }
 

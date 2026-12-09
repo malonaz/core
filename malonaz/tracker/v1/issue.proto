@@ -16,10 +16,10 @@ option go_package = "github.com/malonaz/core/genproto/tracker/v1";
 // Its id is its number in the space, allocated by the server in sequence and
 // never reused: ENG-42 is `organizations/{organization}/spaces/eng/issues/42`.
 //
-// Work splits along `parent_issue`: an agent that hands parts of an issue to
-// sub-agents files one sub-issue for each, so the tree of issues mirrors the
-// tree of agents. `depends_on` orders issues that cannot start before others
-// close.
+// An epic groups the issues that deliver an outcome: they name it as their
+// `parent_issue`. Any issue splits into parts the same way, but an epic is
+// never a part: it has no `parent_issue`. `depends_on` orders issues that
+// cannot start before others close.
 //
 // Its state and assignee are not stored on it: they are read off its latest
 // [Transition][malonaz.tracker.v1.Transition] and
@@ -61,6 +61,12 @@ message Issue {
     ]
     // The space's key joins the issue's number: `eng 42` finds ENG-42.
     ancestor: "tracker.malonaz.com/Space"
+  };
+  // 5 is ISSUE_KIND_EPIC: an epic is always a root issue.
+  option (buf.validate.message).cel = {
+    id: "epic_without_parent"
+    message: "an epic cannot have a parent_issue: clear parent_issue or choose another kind"
+    expression: "this.kind != 5 || this.parent_issue == ''"
   };
 
   // The resource name of the issue.
@@ -299,8 +305,9 @@ message Issue {
   ];
 
   // What kind of work the issue is, which says how it ends: an idea is
-  // accepted or dropped, a task or a bug ends in a change, a spike in findings.
-  // An idea becomes a task once accepted.
+  // accepted or dropped, a task or a bug ends in a change, a spike in findings,
+  // an epic when its sub-issues close. An idea becomes a task once accepted.
+  // An epic has no `parent_issue`.
   IssueKind kind = 22 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -364,6 +371,10 @@ enum IssueKind {
 
   // Something broken to fix: ends in a change, like a task.
   ISSUE_KIND_BUG = 4;
+
+  // An outcome delivered through its sub-issues, which ends when they close.
+  // Always a root issue: it has no `parent_issue`.
+  ISSUE_KIND_EPIC = 5;
 }
 
 // An issue's priority.
