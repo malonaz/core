@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 // paths can be asserted on rather than failing the test that exercises them.
 type recorder struct {
 	failures []string
+	cleanups []func()
 }
 
 func (r *recorder) Errorf(format string, arguments ...any) {
@@ -24,6 +26,15 @@ func (r *recorder) Errorf(format string, arguments ...any) {
 }
 
 func (r *recorder) Helper() {}
+
+func (r *recorder) Cleanup(cleanup func()) { r.cleanups = append(r.cleanups, cleanup) }
+
+// end runs the cleanups, as the end of the test the recorder stands in for would.
+func (r *recorder) end() {
+	for _, cleanup := range r.cleanups {
+		cleanup()
+	}
+}
 
 func newTestServer(t *testing.T) *mockserver.Server {
 	t.Helper()
@@ -290,4 +301,40 @@ func TestHandle(t *testing.T) {
 		require.Less(t, time.Since(started), 100*time.Millisecond)
 		<-slowDone
 	})
+}
+
+// A scope's expectations answer the requests it takes before the server-wide ones, and are
+// asserted when its test ends.
+func TestScope(t *testing.T) {
+	server := newTestServer(t)
+	server.Expect().Get("/accounts/*").Return(`{"from":"default"}`).AnyTimes()
+	test := &recorder{}
+	scope := server.Scope(test, mockserver.Contains("acct_1"))
+	scope.Expect().Get("/accounts/acct_1").Return(`{"from":"scope"}`).Times(1)
+	scope.Expect().Get("/never-called")
+
+	require.JSONEq(t, `{"from":"scope"}`, body(t, get(t, server, "/accounts/acct_1")))
+	require.JSONEq(t, `{"from":"default"}`, body(t, get(t, server, "/accounts/acct_1")))
+	require.JSONEq(t, `{"from":"default"}`, body(t, get(t, server, "/accounts/acct_2")))
+	require.Equal(t, http.StatusNotImplemented, get(t, server, "/other?account=acct_1").StatusCode)
+	require.Len(t, scope.Requests(), 3)
+
+	// The unexpected request is the scope's to report, alongside its unmet expectation.
+	require.True(t, server.AssertExpectations(t))
+	test.end()
+	require.Len(t, test.failures, 2)
+}
+
+// A Server is an http.Handler, which is how the sat harness serves the mocks a sat declares.
+func TestServeHTTP(t *testing.T) {
+	mock := mockserver.New()
+	mock.Expect().Get("/ping").Return(`{}`)
+	server := httptest.NewServer(mock)
+	t.Cleanup(server.Close)
+
+	response, err := http.Get(server.URL + "/ping")
+	require.NoError(t, err)
+	defer response.Body.Close()
+	require.Equal(t, http.StatusOK, response.StatusCode)
+	require.True(t, mock.AssertExpectations(t))
 }

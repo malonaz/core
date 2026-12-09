@@ -11,19 +11,16 @@ go_test(
         "update_test.go",
     ],
     data = {
-        "app": [
-            "//cmd/postgres-migrator",
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/user-service",
             "//go/test/user/migrations",
-            "//go/test/user/user_service",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
-        "//go/grpc",
         "//go/grpc/require",
-        "//go/prometheus",
         "//go/sat",
         "//go/uuid",
         "//malonaz/test/user/user_service/v1",

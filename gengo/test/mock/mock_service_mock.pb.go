@@ -6,6 +6,7 @@ import (
 	context "context"
 	v1 "github.com/malonaz/core/genproto/test/mock/v1"
 	mock_server "github.com/malonaz/core/go/grpc/mock_server"
+	proto "google.golang.org/protobuf/proto"
 )
 
 // MockServiceMock declares expectations on a mock gRPC server standing in for malonaz.test.mock.v1.MockService.
@@ -13,10 +14,11 @@ type MockServiceMock struct {
 	recorder *mock_server.Recorder
 }
 
-// NewMockServiceMock returns a handle for declaring malonaz.test.mock.v1.MockService expectations on server.
-// Several services can be mocked on one server, each through its own handle.
-func NewMockServiceMock(server *mock_server.Server) *MockServiceMock {
-	return &MockServiceMock{recorder: server.Expect()}
+// NewMockServiceMock returns a handle for declaring malonaz.test.mock.v1.MockService expectations on a server,
+// or on one test's scope of it. Several services can be mocked on one server, each through its
+// own handle.
+func NewMockServiceMock(expecter mock_server.Expecter) *MockServiceMock {
+	return &MockServiceMock{recorder: expecter.Expect()}
 }
 
 // Expect returns a recorder for declaring expectations.
@@ -80,5 +82,56 @@ func (c *MockServiceEchoCall) AnyTimes() *MockServiceEchoCall {
 	return c
 }
 
-// EchoStream is a server-streaming endpoint, which the mock gRPC server does not
-// serve, so no expectation can be declared on it.
+// EchoStream declares an expectation on the server stream malonaz.test.mock.v1.MockService/EchoStream.
+func (r *MockServiceMockRecorder) EchoStream() *MockServiceEchoStreamCall {
+	return &MockServiceEchoStreamCall{streamCall: r.recorder.ServerStream(v1.MockService_EchoStream_FullMethodName)}
+}
+
+// MockServiceEchoStreamCall is an expectation on the server stream malonaz.test.mock.v1.MockService/EchoStream.
+type MockServiceEchoStreamCall struct {
+	streamCall *mock_server.StreamCall
+}
+
+// WithPayload restricts the expectation to requests equal to payload. Without it, any
+// request to the endpoint matches.
+func (c *MockServiceEchoStreamCall) WithPayload(payload *v1.EchoRequest) *MockServiceEchoStreamCall {
+	c.streamCall.WithPayload(payload)
+	return c
+}
+
+// Return sets the messages to stream, in order. Without it, the stream ends at once.
+func (c *MockServiceEchoStreamCall) Return(responses ...*v1.EchoResponse) *MockServiceEchoStreamCall {
+	messages := make([]proto.Message, 0, len(responses))
+	for _, response := range responses {
+		messages = append(messages, response)
+	}
+	c.streamCall.Return(messages...)
+	return c
+}
+
+// ReturnError sets the error the stream ends with, after the messages set by Return.
+func (c *MockServiceEchoStreamCall) ReturnError(err error) *MockServiceEchoStreamCall {
+	c.streamCall.ReturnError(err)
+	return c
+}
+
+// Handle computes the stream from the request: the handler sends each message, and the error
+// it returns ends the stream. It takes precedence over Return and ReturnError.
+func (c *MockServiceEchoStreamCall) Handle(
+	handler func(context.Context, *v1.EchoRequest, func(*v1.EchoResponse) error) error,
+) *MockServiceEchoStreamCall {
+	mock_server.HandleStream(c.streamCall, handler)
+	return c
+}
+
+// Times requires the expectation to be matched exactly count times.
+func (c *MockServiceEchoStreamCall) Times(count int) *MockServiceEchoStreamCall {
+	c.streamCall.Times(count)
+	return c
+}
+
+// AnyTimes lets the expectation match any number of times, including none.
+func (c *MockServiceEchoStreamCall) AnyTimes() *MockServiceEchoStreamCall {
+	c.streamCall.AnyTimes()
+	return c
+}

@@ -10,8 +10,7 @@ service MockService {
   // Echoes its request back.
   rpc Echo(EchoRequest) returns (EchoResponse);
 
-  // Echoes its request back one message at a time. It exists so the generated mocks have a
-  // streaming endpoint to skip; the mock server itself serves only unary calls.
+  // Echoes its request back one message at a time: the server stream the mocks serve.
   rpc EchoStream(EchoRequest) returns (stream EchoResponse);
 }
 

@@ -90,8 +90,7 @@ export const MockService: GenService<{
     output: typeof EchoResponseSchema;
   },
   /**
-   * Echoes its request back one message at a time. It exists so the generated mocks have a
-   * streaming endpoint to skip; the mock server itself serves only unary calls.
+   * Echoes its request back one message at a time: the server stream the mocks serve.
    *
    * @generated from rpc malonaz.test.mock.v1.MockService.EchoStream
    */

@@ -13,6 +13,13 @@ type TestingT interface {
 	Helper()
 }
 
+// TB is what a scope needs of a test: to report failures, and to verify its expectations once
+// the test ends.
+type TB interface {
+	TestingT
+	Cleanup(cleanup func())
+}
+
 // Cardinality tracks how many times an expectation may and must be matched. The zero value is
 // not usable; construct it with NewCardinality, which matches an unlimited number of times and
 // requires at least one match.

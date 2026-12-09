@@ -8,12 +8,12 @@ go_test(
         "stats_test.go",
     ],
     data = {
-        "app": [
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/ai-service",
-            "//cmd/postgres-migrator",
             "//go/ai/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
@@ -21,10 +21,8 @@ go_test(
         "//go/ai/ai_service/provider/mock",
         "//go/ai/tool",
         "//go/aip",
-        "//go/grpc",
         "//go/grpc/require",
         "//go/pbutil",
-        "//go/prometheus",
         "//go/sat",
         "//go/uuid",
         "//malonaz/ai/ai_service/v1",

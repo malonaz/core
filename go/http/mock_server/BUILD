@@ -2,6 +2,7 @@ go_library(
     name = "mock_server",
     srcs = [
         "recorder.go",
+        "scope.go",
         "server.go",
     ],
     test_only = True,

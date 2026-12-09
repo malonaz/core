@@ -9,9 +9,10 @@ import (
 	"github.com/malonaz/core/go/mock"
 )
 
-// Recorder declares expectations on a Server.
+// Recorder declares expectations on a Server or a Scope.
 type Recorder struct {
 	server *Server
+	calls  *[]*Call
 }
 
 // Get registers an expectation for a GET of the exact path.
@@ -48,7 +49,7 @@ func (r *Recorder) Method(method, path string) *Call {
 	}
 	r.server.mutex.Lock()
 	defer r.server.mutex.Unlock()
-	r.server.calls = append(r.server.calls, call)
+	*r.calls = append(*r.calls, call)
 	return call
 }
 

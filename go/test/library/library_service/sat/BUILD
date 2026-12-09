@@ -42,24 +42,21 @@ go_test(
         "zero_value_test.go",
     ],
     data = {
-        "app": [
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
+        "sut": [
             "//cmd/library-service",
-            "//cmd/postgres-migrator",
             "//cmd/scheduler-service",
             "//go/scheduler/migrations",
-            "//go/test/library/library_service",
             "//go/test/library/migrations",
         ],
-        "postgres": ["//third_party/misc/postgres"],
     },
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",
-        "//go/grpc",
         "//go/grpc/middleware",
         "//go/grpc/require",
         "//go/nats",
-        "//go/prometheus",
         "//go/sat",
         "//go/scheduler",
         "//go/scheduler/longrunning",

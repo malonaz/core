@@ -1,118 +1,196 @@
-// Package sat provides a System Acceptance Test framework that orchestrates
-// postgres, database migrations, and services under test (SUTs).
+// Package sat provides a System Acceptance Test framework that orchestrates postgres, NATS,
+// database migrations, mock servers and the services under test (SUTs). A sat's TestMain is one
+// call to Main (lores/testing/sat).
 package sat
 
 import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	natsserver "github.com/nats-io/nats-server/v2/server"
 	natstestserver "github.com/nats-io/nats-server/v2/test"
+	googlegrpc "google.golang.org/grpc"
 
 	"github.com/malonaz/core/go/binary"
+	"github.com/malonaz/core/go/grpc"
+	grpcmock "github.com/malonaz/core/go/grpc/mock_server"
 	"github.com/malonaz/core/go/logging"
 	"github.com/malonaz/core/go/nats"
 	natsteststore "github.com/malonaz/core/go/nats/test_store"
 	"github.com/malonaz/core/go/postgres"
 	postgrestestserver "github.com/malonaz/core/go/postgres/test_server"
+	"github.com/malonaz/core/go/prometheus"
 )
 
 // SUT represents a Service Under Test, i.e. a binary that will be started
 // and monitored during the acceptance test run.
 type SUT struct {
 	Name string
+	// Path is the binary, relative to where the SUTs run: the test root, or DATA_APP.
 	Path string
+	// Port is the port the SUT is ready once it listens on.
 	Port int
 	Args []string
 }
 
-// Database is a database the SUTs use: the initializer creates its role and
-// database, the migrator applies its migrations. Both run before any SUT starts.
+// Database is a database the SUTs use, set up before any SUT starts.
 type Database struct {
-	Initializer SUT
-	Migrator    SUT
+	// Namespace is its migration namespace: postgres-migrator's --target-namespace, and the
+	// SUTs' {NAMESPACE}_POSTGRES_* variables. Its database, user and password are the namespace
+	// in snake case.
+	Namespace string
+	// Directory holds its migrations, relative to where the SUTs run: {Namespace}/migrations
+	// when empty.
+	Directory string
+	// SetUpBySUT leaves the database to the SUT, which creates and migrates it at startup as it
+	// does when deployed: the harness only derives its variables.
+	SetUpBySUT bool
 }
 
-// Config holds all configuration needed to set up a SAT environment,
-// including the services to test, database setup binaries, and environment variables.
-type Config struct {
-	SUTS []SUT
-	// Initializer and Migrator set up a single database; Databases sets up
-	// several. Either form brings up the Postgres server.
-	Initializer          SUT
-	Migrator             SUT
-	Databases            []Database
-	PostgresServerConfig PostgresServerConfig
-	EnvironmentVariables map[string]string
-	Nats                 bool
-	Debug                bool
+// GRPCMock stands in for the gRPC services the SUTs call but the sat does not compose. One
+// server may stand in for many.
+type GRPCMock struct {
+	Server *grpcmock.Server
+	// Clients are the flag namespaces of the SUTs' clients pointed at it: "USER_SERVICE_GRPC"
+	// sets USER_SERVICE_GRPC_HOST, _PORT and _DISABLE_TLS.
+	Clients []string
+}
 
+// HTTPServer stands in for an HTTP API the SUTs call: a mock (an *httpmock.Server) or a
+// stateful fake, served from before the SUTs start until after they stop.
+type HTTPServer struct {
+	Handler http.Handler
+	// Variables are the SUTs' settings pointed at its base URL.
+	Variables []string
+
+	url  string
+	port int
+}
+
+// URL returns the base URL it is served at, once served: in setup and the tests.
+func (h *HTTPServer) URL() string { return h.url }
+
+// Port returns the localhost port it is served on, once served: in setup and the tests.
+func (h *HTTPServer) Port() int { return h.port }
+
+// Config describes a sat's environment. Everything it does not mention has a fixed default: the
+// postgres server on localhost:5432 as postgres/postgres, NATS on localhost:4222, mocks and fakes
+// on ephemeral ports. Ports never clash: each sat runs in its own network namespace.
+type Config struct {
+	SUTS      []SUT
+	Databases []Database
+	// Nats runs a NATS server, which NatsStreams and NatsSubjects imply.
+	Nats bool
+	// NatsStreams are created once NATS is up and before the SUTs start: the streams the SUTs
+	// consume that only a service the sat does not compose would create.
+	NatsStreams []*nats.Stream
 	// NatsSubjects are buffered by [SAT.NatsStore] for the lifetime of the run, so that a test
 	// can assert on events the RPCs triggering them do not wait for. They may contain the NATS
-	// wildcards `*` and `>`. Requires Nats.
+	// wildcards `*` and `>`.
 	NatsSubjects []string
+	// GRPCMocks and HTTPServers are started before the SUTs, closed after them, and the SUTs'
+	// clients pointed at them.
+	GRPCMocks   []GRPCMock
+	HTTPServers []*HTTPServer
+	// EnvironmentVariables are the SUTs' own settings. They override anything the harness derives.
+	EnvironmentVariables map[string]string
+	// DerivedEnvironmentVariables are the SUTs' settings built from a stand-in's address but not
+	// its bare base URL (a versioned path, a port), evaluated once the stand-ins are served and
+	// applied last.
+	DerivedEnvironmentVariables func() map[string]string
+	// Debug logs to stdout rather than to sat.log.
+	Debug bool
 }
 
-// databases returns every database to set up, the single-database fields first.
-func (c *Config) databases() []Database {
-	if c.Migrator.Name == "" {
-		return c.Databases
-	}
-	return append([]Database{{Initializer: c.Initializer, Migrator: c.Migrator}}, c.Databases...)
-}
-
-// PostgresServerConfig holds connection details for the test Postgres instance.
-type PostgresServerConfig struct {
-	Host     string
-	Port     int
-	User     string
-	Password string
-}
-
-// SAT orchestrates the lifecycle of all binaries and the Postgres server
-// required for system acceptance testing.
+// SAT is the running environment Main hands to setup: what a sat registers cleanups and checks
+// on, and reaches its SUTs, NATS and postgres through.
 type SAT struct {
-	log            *slog.Logger
 	config         *Config
-	sutsWorker     *binary.Worker
-	PostgresServer *postgrestestserver.Server
-	natsServer     *natsserver.Server
+	postgresServer *postgrestestserver.Server
 	natsOptions    *natsserver.Options
-	natsStoreDir   string
 	natsClient     *nats.Client
 	natsClientOnce sync.Once
-	// logPath is the absolute path of the log Start writes, empty when Debug sends it to stdout.
+	// logPath is the absolute path of the log start writes, empty when Debug sends it to stdout.
 	logPath string
 
 	// NatsStore buffers everything published to Config.NatsSubjects, or is nil if none were
 	// given. It subscribes before any SUT starts, so events emitted during boot are caught too.
 	NatsStore *natsteststore.Nats
 
+	cleanupsMutex sync.Mutex
+	cleanups      []func()
+	checks        []func() error
+
 	postgresClientsMutex sync.Mutex
 	postgresClients      map[string]*postgres.Client
 }
 
-// WithLogger sets this SAT's logger.
-func (s *SAT) WithLogger(logger *slog.Logger) *SAT {
-	s.log = logger
-	return s
-}
-
-// New creates a SAT instance. It starts Postgres (if a migrator is configured),
-// runs the database initializer and migrator jobs, then starts all SUTs.
-func New(config *Config) *SAT {
+func newSAT(config *Config) *SAT {
 	return &SAT{
-		log:             slog.Default(),
 		config:          config,
 		postgresClients: map[string]*postgres.Client{},
 	}
+}
+
+// AddCleanup registers a function teardown runs, in reverse order of registration: what is
+// registered in setup is torn down before the SUTs stop.
+func (s *SAT) AddCleanup(cleanup func()) {
+	s.cleanupsMutex.Lock()
+	defer s.cleanupsMutex.Unlock()
+	s.cleanups = append(s.cleanups, cleanup)
+}
+
+// AddCheck registers a run-wide assertion Main runs after the tests and before teardown, in
+// registration order: an error fails the run as a failed test does.
+func (s *SAT) AddCheck(check func() error) {
+	s.checks = append(s.checks, check)
+}
+
+// cleanup tears down everything start brought up and every registered cleanup, in reverse. It is
+// safe to call on a partially started SAT, which is what a failing start leaves behind, and
+// more than once.
+func (s *SAT) cleanup() {
+	s.cleanupsMutex.Lock()
+	cleanups := s.cleanups
+	s.cleanups = nil
+	s.cleanupsMutex.Unlock()
+	for _, cleanup := range slices.Backward(cleanups) {
+		cleanup()
+	}
+}
+
+// MustConnect returns a connection to a SUT's gRPC server on localhost without TLS, through
+// core's client interceptors, closed on cleanup. Connecting is lazy, so only a malformed address
+// fails, which panics.
+func (s *SAT) MustConnect(port int) *googlegrpc.ClientConn {
+	return s.mustConnect(&grpc.ClientOpts{Host: "localhost", Port: port, DisableTLS: true})
+}
+
+// MustConnectSocket is MustConnect for a SUT's gRPC server on a unix socket.
+func (s *SAT) MustConnectSocket(socketPath string) *googlegrpc.ClientConn {
+	return s.mustConnect(&grpc.ClientOpts{SocketPath: socketPath, DisableTLS: true})
+}
+
+func (s *SAT) mustConnect(clientOpts *grpc.ClientOpts) *googlegrpc.ClientConn {
+	connection, err := grpc.NewConnection(clientOpts, nil, &prometheus.Opts{})
+	if err != nil {
+		panic(fmt.Errorf("connecting to %s: %w", clientOpts.Endpoint(), err))
+	}
+	if err := connection.Connect(context.Background()); err != nil {
+		panic(fmt.Errorf("connecting to %s: %w", clientOpts.Endpoint(), err))
+	}
+	s.AddCleanup(func() { connection.Close() })
+	return connection.Get()
 }
 
 func (s *SAT) GetNatsClient(ctx context.Context) (*nats.Client, error) {
@@ -133,15 +211,16 @@ func (s *SAT) GetNatsClient(ctx context.Context) (*nats.Client, error) {
 			err = fmt.Errorf("starting nats client: %w", err)
 			return
 		}
+		s.AddCleanup(s.natsClient.Close)
 	})
 	return s.natsClient, err
 }
 
 // GetPostgresClient returns a started client connected to the given database on this SAT's
 // Postgres server, as its superuser, which can reach any database the migrator created.
-// Clients are cached per database and closed by [SAT.Cleanup], so callers need not close them.
+// Clients are cached per database and closed on teardown, so callers need not close them.
 func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres.Client, error) {
-	if s.PostgresServer == nil {
+	if s.postgresServer == nil {
 		return nil, fmt.Errorf("no postgres server: this SAT was configured without a database")
 	}
 
@@ -152,7 +231,7 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 	}
 
 	// Opts returns a fresh copy holding the server's host, port and superuser credentials.
-	opts := s.PostgresServer.Opts()
+	opts := s.postgresServer.Opts()
 	opts.Database = database
 	opts.SSLMode = "disable"
 	client := postgres.NewClient(opts)
@@ -160,11 +239,13 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 		return nil, fmt.Errorf("starting postgres client for database %s: %w", database, err)
 	}
 	s.postgresClients[database] = client
+	s.AddCleanup(client.Close)
 	return client, nil
 }
 
-func (s *SAT) Start(ctx context.Context) error {
-	// Instantiate raw logger.
+// start brings the environment up in order: the stand-ins, NATS and its streams, postgres and the
+// databases' migrations, then the SUTs. Each step registers its teardown.
+func (s *SAT) start(ctx context.Context) error {
 	loggingOpts := &logging.Opts{
 		Level:  logging.LevelDebug,
 		Format: logging.FormatRaw,
@@ -181,10 +262,32 @@ func (s *SAT) Start(ctx context.Context) error {
 		return fmt.Errorf("instantiating raw logger: %w", err)
 	}
 
-	s.log.Info("instantiating SAT", "PATH", os.Getenv("PATH"))
+	environment := map[string]string{}
+	for key, value := range defaultEnvironmentVariables {
+		environment[key] = value
+	}
 
-	if s.config.Nats {
-		s.log.InfoContext(ctx, "starting nats server")
+	for _, mock := range s.config.GRPCMocks {
+		if err := mock.Server.Start(); err != nil {
+			return fmt.Errorf("starting a gRPC mock: %w", err)
+		}
+		s.AddCleanup(mock.Server.Close)
+		for _, client := range mock.Clients {
+			environment[client+"_HOST"] = mock.Server.Host()
+			environment[client+"_PORT"] = strconv.Itoa(mock.Server.Port())
+			environment[client+"_DISABLE_TLS"] = "true"
+		}
+	}
+	for _, httpServer := range s.config.HTTPServers {
+		server := httptest.NewServer(httpServer.Handler)
+		s.AddCleanup(server.Close)
+		httpServer.url, httpServer.port = server.URL, server.Listener.Addr().(*net.TCPAddr).Port
+		for _, variable := range httpServer.Variables {
+			environment[variable] = server.URL
+		}
+	}
+
+	if s.config.Nats || len(s.config.NatsStreams) > 0 || len(s.config.NatsSubjects) > 0 {
 		natsOptions := natstestserver.DefaultTestOptions
 		natsOptions.NoLog = false
 		natsOptions.JetStream = true
@@ -193,28 +296,49 @@ func (s *SAT) Start(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("creating nats store directory: %w", err)
 		}
-		s.natsStoreDir = storeDir
+		s.AddCleanup(func() { os.RemoveAll(storeDir) })
 		natsOptions.StoreDir = storeDir
 		s.natsOptions = &natsOptions
-		s.natsServer = natstestserver.RunServer(s.natsOptions)
-		environmentVariables["NATS_HOST"] = s.natsOptions.Host
-		environmentVariables["NATS_PORT"] = strconv.Itoa(s.natsOptions.Port)
+		natsServer := natstestserver.RunServer(s.natsOptions)
+		s.AddCleanup(natsServer.Shutdown)
+		environment["NATS_HOST"] = s.natsOptions.Host
+		environment["NATS_PORT"] = strconv.Itoa(s.natsOptions.Port)
 	}
 
-	// Merge caller-provided env vars into the global set, then export them all.
-	for k, v := range s.config.EnvironmentVariables {
-		environmentVariables[k] = v
+	if len(s.config.Databases) > 0 {
+		s.postgresServer = postgrestestserver.NewServer(postgrestestserver.Config{}).WithLogger(rawLogger)
+		for key, value := range postgresEnvironmentVariables(s.postgresServer.Opts(), s.config.Databases) {
+			environment[key] = value
+		}
 	}
-	for k, v := range environmentVariables {
-		os.Setenv(k, v)
+
+	for key, value := range s.config.EnvironmentVariables {
+		environment[key] = value
+	}
+	if s.config.DerivedEnvironmentVariables != nil {
+		for key, value := range s.config.DerivedEnvironmentVariables() {
+			environment[key] = value
+		}
+	}
+	for key, value := range environment {
+		os.Setenv(key, value)
+	}
+
+	if len(s.config.NatsStreams) > 0 {
+		natsClient, err := s.GetNatsClient(ctx)
+		if err != nil {
+			return fmt.Errorf("connecting to nats: %w", err)
+		}
+		for _, stream := range s.config.NatsStreams {
+			if _, err := natsClient.CreateOrUpdateStream(ctx, stream); err != nil {
+				return err
+			}
+		}
 	}
 
 	// Subscribed before the SUTs start, so that nothing they publish while booting is missed.
 	// These are plain NATS subscriptions, so the streams need not exist yet.
 	if len(s.config.NatsSubjects) > 0 {
-		if !s.config.Nats {
-			return fmt.Errorf("nats subjects were configured without nats")
-		}
 		natsClient, err := s.GetNatsClient(ctx)
 		if err != nil {
 			return fmt.Errorf("connecting to nats: %w", err)
@@ -223,22 +347,23 @@ func (s *SAT) Start(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("subscribing to nats: %w", err)
 		}
+		s.AddCleanup(s.NatsStore.Close)
 	}
 
-	// Any database needs the Postgres server, then its initializer and migrator in turn.
-	if databases := s.config.databases(); len(databases) > 0 {
-		serverConfig := postgrestestserver.Config{
-			Host:     s.config.PostgresServerConfig.Host,
-			Port:     s.config.PostgresServerConfig.Port,
-			User:     s.config.PostgresServerConfig.User,
-			Password: s.config.PostgresServerConfig.Password,
-		}
-		s.PostgresServer = postgrestestserver.NewServer(serverConfig).WithLogger(rawLogger)
-		if err := s.PostgresServer.Start(ctx); err != nil {
+	if s.postgresServer != nil {
+		if err := s.postgresServer.Start(ctx); err != nil {
 			return fmt.Errorf("running postgres server: %w", err)
 		}
-		for _, database := range databases {
-			for _, job := range []SUT{database.Initializer, database.Migrator} {
+		s.AddCleanup(func() { s.postgresServer.Shutdown() })
+		for _, database := range s.config.Databases {
+			if database.SetUpBySUT {
+				continue
+			}
+			jobs, err := migrationJobs(database)
+			if err != nil {
+				return err
+			}
+			for _, job := range jobs {
 				jobBinary, err := binary.New(job.Path, job.Args...)
 				if err != nil {
 					return fmt.Errorf("instantiating %s: %w", job.Name, err)
@@ -259,56 +384,24 @@ func (s *SAT) Start(ctx context.Context) error {
 		}
 		sutBinaries = append(sutBinaries, sutBinary.WithName(sut.Name).WithPort(sut.Port))
 	}
-
-	s.sutsWorker = binary.NewWorker("suts", sutBinaries).WithLogger(rawLogger).OnExit(func(err error) {
+	sutsWorker := binary.NewWorker("suts", sutBinaries).WithLogger(rawLogger).OnExit(func(err error) {
 		if err != nil {
 			panic(fmt.Errorf("SUTs worker errored out: %w", err))
 		}
 	})
-	if err := s.sutsWorker.RunAsync(); err != nil {
+	if err := sutsWorker.RunAsync(); err != nil {
 		return fmt.Errorf("running SUTs worker: %w", err)
 	}
+	s.AddCleanup(sutsWorker.Stop)
 	return nil
 }
 
-// Cleanup tears down everything Start brought up. It is safe to call on a partially started
-// SAT, which is what a failing Start leaves behind.
-func (s *SAT) Cleanup() {
-	if s.sutsWorker != nil {
-		s.sutsWorker.Stop()
-	}
-	s.postgresClientsMutex.Lock()
-	for _, client := range s.postgresClients {
-		client.Close()
-	}
-	clear(s.postgresClients)
-	s.postgresClientsMutex.Unlock()
-	if s.PostgresServer != nil {
-		s.PostgresServer.Shutdown()
-	}
-	if s.NatsStore != nil {
-		s.NatsStore.Close()
-	}
-	if s.natsServer != nil {
-		s.natsServer.Shutdown()
-	}
-	if s.natsStoreDir != "" {
-		os.RemoveAll(s.natsStoreDir)
-	}
-}
-
-// PrintLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to stdout, where Please
-// shows it for a failed run. Please holds a test's whole output in memory, so a full debug log can exhaust a small
-// machine. It reads the log Start wrote wherever the caller now runs, after Cleanup too, and prints nothing for a SAT
-// that is nil, never started or in Debug, whose log went to stdout already.
-func (s *SAT) PrintLog(maxBytes int64) {
-	if err := s.printLog(os.Stdout, maxBytes); err != nil {
-		fmt.Fprintln(os.Stderr, "printing the SAT's log:", err)
-	}
-}
-
+// printLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to w:
+// Please holds a test's whole output in memory, so a full debug log can exhaust a small machine. It
+// reads the log start wrote wherever the caller now runs, after teardown too, and prints nothing
+// for a SAT never started or in Debug, whose log went to stdout already.
 func (s *SAT) printLog(w io.Writer, maxBytes int64) error {
-	if s == nil || s.logPath == "" {
+	if s.logPath == "" {
 		return nil
 	}
 	file, err := os.Open(s.logPath)
