@@ -16,7 +16,7 @@ message CreateTerminalRequest {
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
+    (google.api.resource_reference).child_type = "workspace.malonaz.com/Terminal"
   ];
 
   // Initial configuration for the terminal. Optional: defaults to an
@@ -53,7 +53,7 @@ message ListTerminalsRequest {
   string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
+    (google.api.resource_reference).child_type = "workspace.malonaz.com/Terminal"
   ];
 }
 

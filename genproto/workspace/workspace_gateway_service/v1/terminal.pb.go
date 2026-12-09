@@ -1067,19 +1067,17 @@ var File_malonaz_workspace_workspace_gateway_service_v1_terminal_proto protorefl
 
 const file_malonaz_workspace_workspace_gateway_service_v1_terminal_proto_rawDesc = "" +
 	"\n" +
-	"=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a#malonaz/workspace/v1/terminal.proto\"\xe2\x01\n" +
-	"\x15CreateTerminalRequest\x12E\n" +
-	"\x06parent\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\x06parent\x12:\n" +
+	"=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a#malonaz/workspace/v1/terminal.proto\"\xe1\x01\n" +
+	"\x15CreateTerminalRequest\x12D\n" +
+	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \x12\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x06parent\x12:\n" +
 	"\bterminal\x18\x02 \x01(\v2\x1e.malonaz.workspace.v1.TerminalR\bterminal\x12F\n" +
 	"\vterminal_id\x18\x03 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\n" +
 	"terminalId\"V\n" +
 	"\x12GetTerminalRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x04name\"]\n" +
-	"\x14ListTerminalsRequest\x12E\n" +
-	"\x06parent\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\x06parent\"U\n" +
+	"\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x04name\"\\\n" +
+	"\x14ListTerminalsRequest\x12D\n" +
+	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \x12\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x06parent\"U\n" +
 	"\x15ListTerminalsResponse\x12<\n" +
 	"\tterminals\x18\x01 \x03(\v2\x1e.malonaz.workspace.v1.TerminalR\tterminals\"~\n" +
 	"\x15DeleteTerminalRequest\x12@\n" +
