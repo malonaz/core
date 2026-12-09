@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -259,6 +260,14 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	grpcrequire.Error(t, codes.NotFound, err)
 	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: missingWorkspace + "/terminals/t-1"})
 	grpcrequire.Error(t, codes.NotFound, err)
+	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingWorkspace + "/terminals/t-1"})
+	grpcrequire.Error(t, codes.NotFound, err)
+	deleteMissingWorkspaceResponse, err := environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{
+		Name:         missingWorkspace + "/terminals/t-1",
+		AllowMissing: true,
+	})
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &emptypb.Empty{}, deleteMissingWorkspaceResponse)
 
 	// Dial failure maps to Unavailable.
 	fakePod.dialErr = errors.New("connection refused")
@@ -324,10 +333,6 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 }
 
 func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
-	origInterval := pod.ActivityInterval
-	pod.ActivityInterval = 1100 * time.Millisecond
-	t.Cleanup(func() { pod.ActivityInterval = origInterval })
-
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
@@ -352,6 +357,7 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 
 	// Wire gateway -> real pod sidecar.
 	environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+	environment.service.pods.SetActivityInterval(1100 * time.Millisecond)
 	_, err = environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 	environment.service.dialExec = func(dialCtx context.Context, _ *corev1.Pod) (workspaceservicepb.WorkspaceServiceClient, func() error, error) {
@@ -480,4 +486,209 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	}))
 	_, err = missingStream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)
+}
+
+type fakeClientBidiStream struct {
+	grpc.ServerStream
+	ctx  context.Context
+	recv func() (*string, error)
+	send func(*string) error
+}
+
+func (f *fakeClientBidiStream) Context() context.Context { return f.ctx }
+func (f *fakeClientBidiStream) Recv() (*string, error)   { return f.recv() }
+func (f *fakeClientBidiStream) Send(message *string) error {
+	if f.send != nil {
+		return f.send(message)
+	}
+	return nil
+}
+
+type fakePodBidiStream struct {
+	grpc.ClientStream
+	ctx       context.Context
+	recv      func() (*string, error)
+	send      func(*string) error
+	closeSend func() error
+}
+
+func (f *fakePodBidiStream) Context() context.Context { return f.ctx }
+func (f *fakePodBidiStream) Recv() (*string, error)   { return f.recv() }
+func (f *fakePodBidiStream) Send(message *string) error {
+	if f.send != nil {
+		return f.send(message)
+	}
+	return nil
+}
+func (f *fakePodBidiStream) CloseSend() error {
+	if f.closeSend != nil {
+		return f.closeSend()
+	}
+	return nil
+}
+
+func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
+	t.Run("toPod error preserved when pod Recv returns io.EOF on cancel", func(t *testing.T) {
+		clientCtx := context.Background()
+		podCtx, cancelPod := context.WithCancel(clientCtx)
+		defer cancelPod()
+
+		invalidErr := grpcstatus.Error(codes.InvalidArgument, "bad client frame")
+		clientMsg := "invalid"
+		clientStream := &fakeClientBidiStream{
+			ctx:  clientCtx,
+			recv: func() (*string, error) { return &clientMsg, nil },
+		}
+		podStream := &fakePodBidiStream{
+			ctx: podCtx,
+			recv: func() (*string, error) {
+				<-podCtx.Done()
+				return nil, io.EOF
+			},
+		}
+
+		err := relayBidiStream(
+			cancelPod,
+			clientStream,
+			podStream,
+			func(*string) (*string, error) { return nil, invalidErr },
+			func(message *string) (*string, error) { return message, nil },
+		)
+		grpcrequire.Error(t, codes.InvalidArgument, err)
+	})
+
+	t.Run("client Recv error preserved when pod Recv returns io.EOF on cancel", func(t *testing.T) {
+		clientCtx := context.Background()
+		podCtx, cancelPod := context.WithCancel(clientCtx)
+		defer cancelPod()
+
+		recvErr := grpcstatus.Error(codes.Aborted, "client stream broken")
+		clientStream := &fakeClientBidiStream{
+			ctx:  clientCtx,
+			recv: func() (*string, error) { return nil, recvErr },
+		}
+		podStream := &fakePodBidiStream{
+			ctx: podCtx,
+			recv: func() (*string, error) {
+				<-podCtx.Done()
+				return nil, io.EOF
+			},
+		}
+
+		err := relayBidiStream(
+			cancelPod,
+			clientStream,
+			podStream,
+			func(message *string) (*string, error) { return message, nil },
+			func(message *string) (*string, error) { return message, nil },
+		)
+		grpcrequire.Error(t, codes.Aborted, err)
+	})
+
+	t.Run("silent client returns promptly on pod EOF and never touches podStream afterward", func(t *testing.T) {
+		clientCtx := context.Background()
+		podCtx, cancelPod := context.WithCancel(clientCtx)
+		defer cancelPod()
+
+		releaseClientRecv := make(chan struct{})
+		clientRecvExited := make(chan struct{})
+		var podSendOrCloseCalled atomic.Bool
+
+		lateMessage := "late"
+		clientStream := &fakeClientBidiStream{
+			ctx: clientCtx,
+			recv: func() (*string, error) {
+				<-releaseClientRecv
+				return &lateMessage, nil
+			},
+		}
+		podStream := &fakePodBidiStream{
+			ctx:  podCtx,
+			recv: func() (*string, error) { return nil, io.EOF },
+			send: func(*string) error {
+				podSendOrCloseCalled.Store(true)
+				return nil
+			},
+			closeSend: func() error {
+				podSendOrCloseCalled.Store(true)
+				return nil
+			},
+		}
+
+		done := make(chan error, 1)
+		go func() {
+			done <- relayBidiStream(
+				cancelPod,
+				clientStream,
+				podStream,
+				func(message *string) (*string, error) {
+					close(clientRecvExited)
+					return message, nil
+				},
+				func(message *string) (*string, error) { return message, nil },
+			)
+		}()
+
+		select {
+		case err := <-done:
+			require.NoError(t, err)
+		case <-time.After(time.Second):
+			t.Fatal("relayBidiStream blocked waiting for silent clientStream.Recv")
+		}
+
+		// Simulate late message arriving after relayBidiStream returned and session.close() ran.
+		close(releaseClientRecv)
+		time.Sleep(30 * time.Millisecond)
+		require.False(t, podSendOrCloseCalled.Load(), "podStream must not be touched after relayBidiStream returns")
+		select {
+		case <-clientRecvExited:
+			t.Fatal("toPod must not run after relayBidiStream returns")
+		default:
+		}
+	})
+
+	t.Run("waits for in-flight podStream.Send to finish before returning", func(t *testing.T) {
+		clientCtx := context.Background()
+		podCtx, cancelPod := context.WithCancel(clientCtx)
+		defer cancelPod()
+
+		sendStarted := make(chan struct{})
+		var sendCompleted atomic.Bool
+		clientMsg := "hello"
+		var sentOnce atomic.Bool
+
+		clientStream := &fakeClientBidiStream{
+			ctx: clientCtx,
+			recv: func() (*string, error) {
+				if sentOnce.CompareAndSwap(false, true) {
+					return &clientMsg, nil
+				}
+				return nil, io.EOF
+			},
+		}
+		podStream := &fakePodBidiStream{
+			ctx: podCtx,
+			recv: func() (*string, error) {
+				<-sendStarted
+				return nil, io.EOF
+			},
+			send: func(*string) error {
+				close(sendStarted)
+				<-podCtx.Done()
+				time.Sleep(25 * time.Millisecond)
+				sendCompleted.Store(true)
+				return podCtx.Err()
+			},
+		}
+
+		err := relayBidiStream(
+			cancelPod,
+			clientStream,
+			podStream,
+			func(message *string) (*string, error) { return message, nil },
+			func(message *string) (*string, error) { return message, nil },
+		)
+		require.NoError(t, err)
+		require.True(t, sendCompleted.Load(), "relayBidiStream returned while podStream.Send was still running")
+	})
 }

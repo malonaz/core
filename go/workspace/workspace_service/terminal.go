@@ -45,6 +45,8 @@ const (
 	defaultTerm         = "xterm-256color"
 	defaultTerminalCols = 80
 	defaultTerminalRows = 24
+	maxTerminalColsRows = 10000
+	maxTerminalPixels   = 65535
 	maxTerminals        = 64
 	terminalNamePrefix  = "terminals/"
 )
@@ -127,8 +129,8 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 
 	size := &workspacepb.TerminalSize{Cols: defaultTerminalCols, Rows: defaultTerminalRows}
 	if requestedSize := terminalConfig.GetSize(); requestedSize != nil {
-		if requestedSize.GetCols() == 0 || requestedSize.GetRows() == 0 {
-			return nil, status.Errorf(codes.InvalidArgument, "size cols and rows must be positive").Err()
+		if err := validateTerminalSize(requestedSize); err != nil {
+			return nil, err
 		}
 		size = proto.CloneOf(requestedSize)
 	}
@@ -159,6 +161,7 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 		return nil, status.Errorf(codes.ResourceExhausted, "maximum number of terminals (%d) reached", maxTerminals).Err()
 	}
 	s.pendingTerminalNameSet[name] = struct{}{}
+	s.pendingCreates.Add(1)
 	s.terminalsMutex.Unlock()
 
 	releasePending := true
@@ -168,6 +171,7 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 			delete(s.pendingTerminalNameSet, name)
 			s.terminalsMutex.Unlock()
 		}
+		s.pendingCreates.Done()
 	}()
 
 	command := exec.Command(commandArgs[0], commandArgs[1:]...)
@@ -207,6 +211,10 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 	s.terminalsMutex.Unlock()
 
 	terminal.startLifecycle(command, func() {
+		if terminal.isDeleted() {
+			s.removeTerminal(name, terminal)
+			return
+		}
 		s.scheduleTerminalEviction(name, terminal)
 	})
 	return terminal.proto(), nil
@@ -264,11 +272,7 @@ func (s *Service) DeleteTerminal(ctx context.Context, request *pb.DeleteTerminal
 		return nil, status.FromError(ctx.Err(), "waiting for terminal %s to exit", request.GetName()).Err()
 	}
 
-	s.terminalsMutex.Lock()
-	if s.nameToTerminal[request.GetName()] == terminal {
-		delete(s.nameToTerminal, request.GetName())
-	}
-	s.terminalsMutex.Unlock()
+	s.removeTerminal(request.GetName(), terminal)
 	return &emptypb.Empty{}, nil
 }
 
@@ -284,6 +288,12 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 	attach := first.GetAttach()
 	if attach == nil {
 		return status.Errorf(codes.InvalidArgument, "first message must be attach").Err()
+	}
+	initialSize := attach.GetSize()
+	if initialSize != nil {
+		if err := validateTerminalSize(initialSize); err != nil {
+			return err
+		}
 	}
 
 	terminal, err := s.getTerminal(attach.GetName())
@@ -306,8 +316,8 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 	}
 	defer terminal.unsubscribe(subscriber)
 
-	if initialSize := attach.GetSize(); initialSize != nil {
-		if err := terminal.resize(initialSize); err != nil && !terminal.isClosed() {
+	if initialSize != nil {
+		if err := terminal.resize(initialSize); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 			return status.Errorf(codes.Internal, "resizing terminal: %v", err).Err()
 		}
 	}
@@ -331,17 +341,17 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 			switch payload := request.GetPayload().(type) {
 			case *pb.AttachTerminalRequest_Stdin:
 				if len(payload.Stdin) > 0 {
-					if err := terminal.writeStdin(payload.Stdin); err != nil && !terminal.isClosed() {
+					if err := terminal.writeStdin(payload.Stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 						clientDone <- status.Errorf(codes.Internal, "writing terminal stdin: %v", err).Err()
 						return
 					}
 				}
 			case *pb.AttachTerminalRequest_Resize:
-				if payload.Resize == nil || payload.Resize.GetCols() == 0 || payload.Resize.GetRows() == 0 {
-					clientDone <- status.Errorf(codes.InvalidArgument, "resize cols and rows must be positive").Err()
+				if err := validateTerminalSize(payload.Resize); err != nil {
+					clientDone <- err
 					return
 				}
-				if err := terminal.resize(payload.Resize); err != nil && !terminal.isClosed() {
+				if err := terminal.resize(payload.Resize); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 					clientDone <- status.Errorf(codes.Internal, "resizing terminal: %v", err).Err()
 					return
 				}
@@ -412,27 +422,25 @@ func (s *Service) shutdownTerminals() {
 			_ = syscall.Kill(-terminal.pid, syscall.SIGHUP)
 		}
 	}
-	if len(running) == 0 {
-		return
-	}
+	if len(running) > 0 {
+		allDone := make(chan struct{})
+		go func() {
+			for _, terminal := range running {
+				<-terminal.done
+			}
+			close(allDone)
+		}()
 
-	allDone := make(chan struct{})
-	go func() {
-		for _, terminal := range running {
-			<-terminal.done
+		select {
+		case <-allDone:
+		case <-time.After(shutdownGracePeriod):
+			for _, terminal := range running {
+				_ = syscall.Kill(-terminal.pid, syscall.SIGKILL)
+			}
+			<-allDone
 		}
-		close(allDone)
-	}()
-
-	select {
-	case <-allDone:
-		return
-	case <-time.After(shutdownGracePeriod):
 	}
-	for _, terminal := range running {
-		_ = syscall.Kill(-terminal.pid, syscall.SIGKILL)
-	}
-	<-allDone
+	s.pendingCreates.Wait()
 }
 
 func (s *Service) getTerminal(name string) (*managedTerminal, error) {
@@ -445,13 +453,17 @@ func (s *Service) getTerminal(name string) (*managedTerminal, error) {
 	return terminal, nil
 }
 
+func (s *Service) removeTerminal(name string, terminal *managedTerminal) {
+	s.terminalsMutex.Lock()
+	defer s.terminalsMutex.Unlock()
+	if s.nameToTerminal[name] == terminal {
+		delete(s.nameToTerminal, name)
+	}
+}
+
 func (s *Service) scheduleTerminalEviction(name string, terminal *managedTerminal) {
 	time.AfterFunc(terminalRetention, func() {
-		s.terminalsMutex.Lock()
-		defer s.terminalsMutex.Unlock()
-		if s.nameToTerminal[name] == terminal {
-			delete(s.nameToTerminal, name)
-		}
+		s.removeTerminal(name, terminal)
 	})
 }
 
@@ -588,7 +600,7 @@ func (t *managedTerminal) resize(size *workspacepb.TerminalSize) error {
 	if t.closed {
 		return os.ErrClosed
 	}
-	if err := pty.Setsize(t.ptmx, toWinsize(size)); err != nil {
+	if err := setPTYSize(t.ptmx, size); err != nil {
 		return err
 	}
 	t.size = proto.CloneOf(size)
@@ -632,6 +644,12 @@ func (t *managedTerminal) isClosed() bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.closed
+}
+
+func (t *managedTerminal) isDeleted() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.deleted
 }
 
 func (t *managedTerminal) exit() *workspacepb.TerminalExit {
@@ -708,6 +726,53 @@ func buildTerminalExit(waitErr error, deleted, stopped bool) *workspacepb.Termin
 		exit.Reason = workspacepb.TerminalExit_REASON_DELETED
 	}
 	return exit
+}
+
+func isPTYClosedError(err error) bool {
+	return errors.Is(err, os.ErrClosed) || errors.Is(err, syscall.EIO) || errors.Is(err, syscall.EBADF)
+}
+
+func validateTerminalSize(size *workspacepb.TerminalSize) error {
+	if size == nil {
+		return status.Errorf(codes.InvalidArgument, "terminal size is required").Err()
+	}
+	if size.GetCols() < 1 || size.GetCols() > maxTerminalColsRows {
+		return status.Errorf(codes.InvalidArgument, "terminal cols must be between 1 and %d", maxTerminalColsRows).Err()
+	}
+	if size.GetRows() < 1 || size.GetRows() > maxTerminalColsRows {
+		return status.Errorf(codes.InvalidArgument, "terminal rows must be between 1 and %d", maxTerminalColsRows).Err()
+	}
+	if size.GetWidthPx() > maxTerminalPixels || size.GetHeightPx() > maxTerminalPixels {
+		return status.Errorf(codes.InvalidArgument, "terminal pixel dimensions must be at most %d", maxTerminalPixels).Err()
+	}
+	return nil
+}
+
+// setPTYSize applies TIOCSWINSZ via SyscallConn.Control so the underlying poll.FD stays
+// pinned across the ioctl instead of calling os.File.Fd(), which races with ptmx.Close().
+func setPTYSize(ptmx *os.File, size *workspacepb.TerminalSize) error {
+	rawConn, err := ptmx.SyscallConn()
+	if err != nil {
+		return err
+	}
+	winsize := &unix.Winsize{
+		Col:    uint16(size.GetCols()),
+		Row:    uint16(size.GetRows()),
+		Xpixel: uint16(size.GetWidthPx()),
+		Ypixel: uint16(size.GetHeightPx()),
+	}
+	var ioctlErr error
+	if err := rawConn.Control(func(fd uintptr) {
+		ioctlErr = unix.IoctlSetWinsize(int(fd), unix.TIOCSWINSZ, winsize)
+	}); err != nil {
+		if errors.Is(err, os.ErrInvalid) {
+			return err
+		}
+		// os.File's rawConn.Control returns unexported internal/poll.ErrFileClosing
+		// when the file is already closed without wrapping it as os.ErrClosed.
+		return os.ErrClosed
+	}
+	return ioctlErr
 }
 
 func toWinsize(size *workspacepb.TerminalSize) *pty.Winsize {

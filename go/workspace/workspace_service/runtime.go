@@ -35,6 +35,7 @@ type runtime struct {
 	terminalsMutex         sync.Mutex
 	nameToTerminal         map[string]*managedTerminal
 	pendingTerminalNameSet map[string]struct{}
+	pendingCreates         sync.WaitGroup
 	shuttingDown           bool
 	scrollbackBytes        int
 	subscriberBufferSize   int

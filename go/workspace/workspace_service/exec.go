@@ -126,11 +126,12 @@ func (s *Service) startCommand(name string, command *pb.Command) (*runningComman
 	started.ExitCode, started.Output, started.TimedOut = 0, "", false
 	running := &runningCommand{cancel: cancel, started: started, output: newCappedBuffer(outputLimit / 2), done: make(chan struct{})}
 	s.nameToCommand[name] = running
+	retention := commandRetention
 	go func() {
 		defer cancel()
 		running.exited, running.err = s.runCommand(ctx, name, command, running.output)
 		close(running.done)
-		time.AfterFunc(commandRetention, func() {
+		time.AfterFunc(retention, func() {
 			s.commandsMutex.Lock()
 			defer s.commandsMutex.Unlock()
 			delete(s.nameToCommand, name)

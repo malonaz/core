@@ -163,6 +163,14 @@ func TestTouch(t *testing.T) {
 		AnnotationMounts:     MountsHash(testWorkspace().GetMounts()),
 		AnnotationLastActive: "2026-11-27T10:01:00Z",
 	}, stored.Annotations)
+
+	// Per-instance SetActivityInterval overrides ActivityInterval without mutating globals.
+	pods.SetActivityInterval(5 * time.Second)
+	customLater, err := pods.Touch(ctx, stored, now.Add(ActivityInterval+5*time.Second))
+	require.NoError(t, err)
+	customTime, ok := LastActiveTime(customLater)
+	require.True(t, ok)
+	require.Equal(t, now.Add(ActivityInterval+5*time.Second), customTime)
 }
 
 func TestWaitDeleted(t *testing.T) {

@@ -102,6 +102,9 @@ func (s *Service) DeleteTerminal(ctx context.Context, request *workspacegateways
 	}
 	session, err := s.openPodSession(ctx, terminalRn.WorkspaceRn().String(), podSessionOpts{})
 	if err != nil {
+		if request.GetAllowMissing() && status.HasCode(err, codes.NotFound) {
+			return &emptypb.Empty{}, nil
+		}
 		return nil, err
 	}
 	if session == nil {

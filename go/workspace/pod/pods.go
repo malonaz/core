@@ -22,16 +22,32 @@ import (
 
 // ActivityInterval is how often a pod's last-active annotation is stamped at most, and how often
 // KeepActive stamps it while a call stays open.
-var ActivityInterval = time.Minute
+const ActivityInterval = time.Minute
 
 // Pods reads and writes the workspace pods of one namespace, and nothing else.
 type Pods struct {
-	pods typedcorev1.PodInterface
+	pods             typedcorev1.PodInterface
+	activityInterval time.Duration
 }
 
 // NewPods scopes a clientset to the pods of a namespace.
 func NewPods(clientset kubernetes.Interface, namespace string) *Pods {
-	return &Pods{pods: clientset.CoreV1().Pods(namespace)}
+	return &Pods{
+		pods:             clientset.CoreV1().Pods(namespace),
+		activityInterval: ActivityInterval,
+	}
+}
+
+// SetActivityInterval overrides how often Touch and KeepActive stamp the last-active annotation.
+func (p *Pods) SetActivityInterval(interval time.Duration) {
+	p.activityInterval = interval
+}
+
+func (p *Pods) effectiveActivityInterval() time.Duration {
+	if p.activityInterval > 0 {
+		return p.activityInterval
+	}
+	return ActivityInterval
 }
 
 // Get returns a pod: a NotFound error if it does not exist.
@@ -264,7 +280,7 @@ func LastActiveTime(pod *corev1.Pod) (time.Time, bool) {
 // Touch stamps a pod as used at now, at most once per ActivityInterval: it returns the pod as is
 // when it was stamped more recently.
 func (p *Pods) Touch(ctx context.Context, pod *corev1.Pod, now time.Time) (*corev1.Pod, error) {
-	if lastActive, ok := LastActiveTime(pod); ok && now.Sub(lastActive) < ActivityInterval {
+	if lastActive, ok := LastActiveTime(pod); ok && now.Sub(lastActive) < p.effectiveActivityInterval() {
 		return pod, nil
 	}
 	patch := map[string]any{
@@ -286,7 +302,7 @@ func (p *Pods) Touch(ctx context.Context, pod *corev1.Pod, now time.Time) (*core
 // KeepActive stamps a pod every ActivityInterval until ctx is done: while an Exec or a terminal
 // stays open, the reaper must not take its pod. It returns ctx's error, or the first failed stamp.
 func (p *Pods) KeepActive(ctx context.Context, pod *corev1.Pod) error {
-	ticker := time.NewTicker(ActivityInterval)
+	ticker := time.NewTicker(p.effectiveActivityInterval())
 	defer ticker.Stop()
 	for {
 		select {

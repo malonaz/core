@@ -3,11 +3,13 @@ package workspace_service
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -568,4 +570,279 @@ func TestTerminalAttachErrors(t *testing.T) {
 		}
 	}
 	grpcrequire.Error(t, codes.ResourceExhausted, gotErr)
+}
+
+func TestTerminalExitRaceWithStdinAndResize(t *testing.T) {
+	service, client, _, _ := newTestGRPCClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	// Exercise real short-lived terminals under concurrent stdin and resize writes:
+	// PTY close races must never surface as codes.Internal.
+	for iteration := range 15 {
+		terminalID := fmt.Sprintf("short-%d", iteration)
+		createRequest := &pb.CreateTerminalRequest{
+			TerminalId: terminalID,
+			Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo SHORT; exit 0"}},
+		}
+		_, err := client.CreateTerminal(ctx, createRequest)
+		require.NoError(t, err)
+
+		stream := attachStream(t, ctx, client, "terminals/"+terminalID, &workspacepb.TerminalSize{Cols: 90, Rows: 25})
+		var sendWG sync.WaitGroup
+		sendWG.Add(1)
+		go func() {
+			defer sendWG.Done()
+			for step := range 20 {
+				if err := stream.Send(&pb.AttachTerminalRequest{
+					Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("x")},
+				}); err != nil {
+					return
+				}
+				if err := stream.Send(&pb.AttachTerminalRequest{
+					Payload: &pb.AttachTerminalRequest_Resize{
+						Resize: &workspacepb.TerminalSize{Cols: uint32(80 + step), Rows: 24},
+					},
+				}); err != nil {
+					return
+				}
+			}
+		}()
+
+		_, _, exitStatus := readUntilExit(t, stream)
+		sendWG.Wait()
+		grpcrequire.Equal(t, &workspacepb.TerminalExit{
+			Reason: workspacepb.TerminalExit_REASON_EXITED,
+			Code:   0,
+		}, exitStatus)
+	}
+
+	// Deterministic window: PTY closed before finish() marks terminal closed.
+	// Trapping HUP keeps the child alive after closePTY() so terminal.isClosed() stays false
+	// while stdin and resize hit os.ErrClosed / syscall.EBADF.
+	createRequest := &pb.CreateTerminalRequest{
+		TerminalId: "preclosed-pty",
+		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", `trap "" HUP; echo READY; sleep 30`}},
+	}
+	_, err := client.CreateTerminal(ctx, createRequest)
+	require.NoError(t, err)
+
+	managed, err := service.getTerminal("terminals/preclosed-pty")
+	require.NoError(t, err)
+
+	// Wait for process startup, then close the PTY master before finish() runs.
+	stream := attachStream(t, ctx, client, "terminals/preclosed-pty", nil)
+	readUntilContains(t, stream, "READY")
+
+	managed.closePTY()
+	require.False(t, managed.isClosed())
+
+	// Mid-stream stdin and resize on the closed PTY must not abort with codes.Internal;
+	// instead the stream delivers the authoritative TerminalExit once the process exits.
+	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("ignored\n")},
+	}))
+	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+		Payload: &pb.AttachTerminalRequest_Resize{
+			Resize: &workspacepb.TerminalSize{Cols: 100, Rows: 30},
+		},
+	}))
+
+	// Initial resize during attach while PTY is already closed must also ignore PTY-closed errors.
+	lateStream := attachStream(t, ctx, client, "terminals/preclosed-pty", &workspacepb.TerminalSize{Cols: 110, Rows: 35})
+	readUntilContains(t, lateStream, "READY")
+
+	managed.terminate(150*time.Millisecond, true, false)
+
+	expectedDeletedExit := &workspacepb.TerminalExit{
+		Reason:     workspacepb.TerminalExit_REASON_DELETED,
+		Code:       -1,
+		Signal:     9,
+		SignalName: "SIGKILL",
+	}
+	_, _, exitStatus := readUntilExit(t, stream)
+	grpcrequire.Equal(t, expectedDeletedExit, exitStatus)
+
+	_, _, lateExitStatus := readUntilExit(t, lateStream)
+	grpcrequire.Equal(t, expectedDeletedExit, lateExitStatus)
+}
+
+func TestTerminalSizeValidation(t *testing.T) {
+	_, client, _, _ := newTestGRPCClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	invalidSizes := []struct {
+		name string
+		size *workspacepb.TerminalSize
+	}{
+		{name: "zero_cols", size: &workspacepb.TerminalSize{Cols: 0, Rows: 24}},
+		{name: "zero_rows", size: &workspacepb.TerminalSize{Cols: 80, Rows: 0}},
+		{name: "overflow_cols", size: &workspacepb.TerminalSize{Cols: 65536, Rows: 24}},
+		{name: "too_many_rows", size: &workspacepb.TerminalSize{Cols: 80, Rows: 10001}},
+		{name: "overflow_width_px", size: &workspacepb.TerminalSize{Cols: 80, Rows: 24, WidthPx: 70000}},
+		{name: "overflow_height_px", size: &workspacepb.TerminalSize{Cols: 80, Rows: 24, HeightPx: 70000}},
+	}
+
+	// 1. CreateTerminal rejects invalid sizes.
+	for _, testCase := range invalidSizes {
+		t.Run("create/"+testCase.name, func(t *testing.T) {
+			createRequest := &pb.CreateTerminalRequest{
+				Terminal: &workspacepb.Terminal{
+					Command: []string{"sh"},
+					Size:    testCase.size,
+				},
+			}
+			_, err := client.CreateTerminal(ctx, createRequest)
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+		})
+	}
+
+	// Create a valid running terminal to test AttachTerminal initial size and mid-stream resize.
+	createRequest := &pb.CreateTerminalRequest{
+		TerminalId: "size-target",
+		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo READY_SIZE; sleep 30"}},
+	}
+	_, err := client.CreateTerminal(ctx, createRequest)
+	require.NoError(t, err)
+
+	// 2. AttachTerminal rejects invalid initial attach.size before subscribing/resizing.
+	for _, testCase := range invalidSizes {
+		t.Run("attach/"+testCase.name, func(t *testing.T) {
+			stream := attachStream(t, ctx, client, "terminals/size-target", testCase.size)
+			_, err := stream.Recv()
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+		})
+	}
+
+	// 3. AttachTerminal rejects invalid mid-stream resize frames (including nil).
+	resizeCases := append(invalidSizes, struct {
+		name string
+		size *workspacepb.TerminalSize
+	}{name: "nil_resize", size: nil})
+	for _, testCase := range resizeCases {
+		t.Run("resize/"+testCase.name, func(t *testing.T) {
+			stream := attachStream(t, ctx, client, "terminals/size-target", nil)
+			_, err := stream.Recv()
+			require.NoError(t, err)
+
+			resizeRequest := &pb.AttachTerminalRequest{
+				Payload: &pb.AttachTerminalRequest_Resize{Resize: testCase.size},
+			}
+			require.NoError(t, stream.Send(resizeRequest))
+			_, err = stream.Recv()
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+		})
+	}
+
+	// Verify maximum valid dimensions pass validation and convert cleanly without uint16 overflow.
+	maxSize := &workspacepb.TerminalSize{Cols: 10000, Rows: 10000, WidthPx: 65535, HeightPx: 65535}
+	require.NoError(t, validateTerminalSize(maxSize))
+	require.Equal(t, &pty.Winsize{Cols: 10000, Rows: 10000, X: 65535, Y: 65535}, toWinsize(maxSize))
+}
+
+func TestTerminalShutdownWaitsForPendingCreates(t *testing.T) {
+	service, client, _, stopService := newTestGRPCClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Deterministically hold an in-flight create and verify shutdownTerminals waits for it.
+	service.terminalsMutex.Lock()
+	service.pendingCreates.Add(1)
+	service.terminalsMutex.Unlock()
+
+	shutdownDone := make(chan struct{})
+	go func() {
+		defer close(shutdownDone)
+		stopService()
+	}()
+
+	select {
+	case <-shutdownDone:
+		t.Fatal("shutdownTerminals returned before in-flight CreateTerminal completed")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	// Once shuttingDown is set, new CreateTerminal calls are rejected immediately.
+	createRequest := &pb.CreateTerminalRequest{
+		Terminal: &workspacepb.Terminal{Command: []string{"sh"}},
+	}
+	_, err := client.CreateTerminal(ctx, createRequest)
+	grpcrequire.Error(t, codes.Unavailable, err)
+
+	service.pendingCreates.Done()
+	select {
+	case <-shutdownDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("shutdownTerminals did not return after pendingCreates completed")
+	}
+
+	// Concurrent CreateTerminal calls racing with shutdown must cleanly finish without leaking.
+	_, raceClient, _, stopRaceService := newTestGRPCClient(t)
+	var createWG sync.WaitGroup
+	for index := range 8 {
+		createWG.Add(1)
+		go func() {
+			defer createWG.Done()
+			raceCreateRequest := &pb.CreateTerminalRequest{
+				TerminalId: fmt.Sprintf("race-%d", index),
+				Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "sleep 30"}},
+			}
+			_, createErr := raceClient.CreateTerminal(ctx, raceCreateRequest)
+			if createErr != nil {
+				grpcrequire.Error(t, codes.Unavailable, createErr)
+			}
+		}()
+	}
+	time.Sleep(10 * time.Millisecond)
+	stopRaceService()
+	createWG.Wait()
+}
+
+func TestTerminalDeleteTimeoutStillEvictsOnExit(t *testing.T) {
+	origGrace := deleteGracePeriod
+	deleteGracePeriod = 200 * time.Millisecond
+	t.Cleanup(func() { deleteGracePeriod = origGrace })
+
+	_, client, _, _ := newTestGRPCClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	createRequest := &pb.CreateTerminalRequest{
+		TerminalId: "evict-on-timeout",
+		Terminal: &workspacepb.Terminal{
+			Command: []string{"sh", "-c", `trap "" HUP; echo READY_EVICT; sleep 30`},
+		},
+	}
+	_, err := client.CreateTerminal(ctx, createRequest)
+	require.NoError(t, err)
+
+	stream := attachStream(t, ctx, client, "terminals/evict-on-timeout", nil)
+	readUntilContains(t, stream, "READY_EVICT")
+
+	// Time out DeleteTerminal before deleteGracePeriod elapses.
+	shortCtx, shortCancel := context.WithTimeout(ctx, 40*time.Millisecond)
+	defer shortCancel()
+	deleteRequest := &pb.DeleteTerminalRequest{Name: "terminals/evict-on-timeout"}
+	_, err = client.DeleteTerminal(shortCtx, deleteRequest)
+	grpcrequire.Error(t, codes.DeadlineExceeded, err)
+
+	// Once the SIGKILL terminates the process, onExit must evict the terminal immediately
+	// rather than keeping it for terminalRetention.
+	_, _, exitStatus := readUntilExit(t, stream)
+	grpcrequire.Equal(t, &workspacepb.TerminalExit{
+		Reason:     workspacepb.TerminalExit_REASON_DELETED,
+		Code:       -1,
+		Signal:     9,
+		SignalName: "SIGKILL",
+	}, exitStatus)
+
+	require.Eventually(t, func() bool {
+		listResponse, listErr := client.ListTerminals(ctx, &pb.ListTerminalsRequest{})
+		return listErr == nil && len(listResponse.GetTerminals()) == 0
+	}, 2*time.Second, 20*time.Millisecond)
+
+	getRequest := &pb.GetTerminalRequest{Name: "terminals/evict-on-timeout"}
+	_, err = client.GetTerminal(ctx, getRequest)
+	grpcrequire.Error(t, codes.NotFound, err)
 }

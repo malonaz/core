@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"sync"
 	"time"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
@@ -190,31 +191,48 @@ func relayBidiStream[ClientReq, ClientResp, PodReq, PodResp any](
 	toPod func(*ClientReq) (*PodReq, error),
 	toClient func(*PodResp) (*ClientResp, error),
 ) error {
-	clientErrCh := make(chan error, 1)
+	var (
+		podSendMu sync.Mutex
+		podClosed bool
+		clientErr error
+	)
 	go func() {
 		for {
 			clientMessage, err := clientStream.Recv()
+			podSendMu.Lock()
 			if err != nil {
 				if errors.Is(err, io.EOF) {
-					_ = podStream.CloseSend()
-					clientErrCh <- nil
+					if !podClosed {
+						_ = podStream.CloseSend()
+					}
+					podSendMu.Unlock()
 					return
 				}
-				clientErrCh <- err
+				if !podClosed {
+					clientErr = err
+				}
+				podSendMu.Unlock()
 				cancelPod()
+				return
+			}
+			if podClosed {
+				podSendMu.Unlock()
 				return
 			}
 			podMessage, err := toPod(clientMessage)
 			if err != nil {
-				clientErrCh <- err
+				clientErr = err
+				podSendMu.Unlock()
 				cancelPod()
 				return
 			}
 			if podMessage == nil {
+				podSendMu.Unlock()
 				continue
 			}
-			if err := podStream.Send(podMessage); err != nil {
-				clientErrCh <- nil
+			sendErr := podStream.Send(podMessage)
+			podSendMu.Unlock()
+			if sendErr != nil {
 				return
 			}
 		}
@@ -244,12 +262,19 @@ func relayBidiStream[ClientReq, ClientResp, PodReq, PodResp any](
 	}
 
 	cancelPod()
-	select {
-	case clientErr := <-clientErrCh:
-		if clientErr != nil {
-			return clientErr
-		}
-	default:
+	podSendMu.Lock()
+	podClosed = true
+	recordedClientErr := clientErr
+	podSendMu.Unlock()
+
+	if recordedClientErr != nil {
+		return recordedClientErr
 	}
-	return podErr
+	if podErr != nil {
+		return podErr
+	}
+	if ctxErr := clientStream.Context().Err(); ctxErr != nil {
+		return ctxErr
+	}
+	return nil
 }

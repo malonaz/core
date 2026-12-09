@@ -68,7 +68,15 @@ func (s *Service) RunExec(ctx context.Context, request *workspacegatewayservicep
 		return nil, err
 	}
 	defer session.close()
-	go s.watchCancellation(runCtx, cancel, session.client, jobName, request.GetName(), attempt)
+	watchDone := make(chan struct{})
+	go func() {
+		defer close(watchDone)
+		s.watchCancellation(runCtx, cancel, session.client, jobName, request.GetName(), attempt)
+	}()
+	defer func() {
+		cancel()
+		<-watchDone
+	}()
 
 	command, attached, err := runCommand(runCtx, session.client, jobName, request)
 	if err != nil {
