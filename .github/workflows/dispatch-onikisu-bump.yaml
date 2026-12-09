@@ -1,0 +1,29 @@
+name: dispatch-onikisu-bump
+
+# Immediately triggers shogun-hearth/onikisu's bump-core workflow when master advances.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Mochimochi token for shogun-hearth/onikisu
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.MOCHIMOCHI_BOT_APP_ID }}
+          private-key: ${{ secrets.MOCHIMOCHI_BOT_APP_PRIVATE_KEY }}
+          owner: shogun-hearth
+          repositories: onikisu
+          permission-contents: write
+
+      - name: Dispatch bump-core in shogun-hearth/onikisu
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh api repos/shogun-hearth/onikisu/dispatches \
+            -f event_type=bump-core \
+            -f "client_payload[revision]=${{ github.sha }}"
