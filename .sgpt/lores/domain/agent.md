@@ -98,7 +98,10 @@ sub-agent's turn ends by sending its report to its parent as a message that wake
 `list_agents`, `update_labels` (unprefixed keys only: a prefixed key, `*.malonaz.com` or a host's such as
 `kantoku.onikisu.com/...`, belongs to whoever declares it, and refuses PERMISSION_DENIED), and `schedule` / `list_schedules` / `cancel_schedule` (scheduler schedules and
 one-offs under the owner, labelled with the agent). `WakeAgent` runs a schedule's tick: it queues its message
-or launches its sub-agent, and runs only when the caller is `--scheduler-dispatcher-account`.
+or launches its sub-agent, and runs only when the caller is `--scheduler-dispatcher-account`. `LaunchAgent` is the
+payload of a schedule no agent owns (a host's catalogue of root schedules): each run creates a fresh root agent from a
+definition (required) under the payload's owner and sends it the task, as the agent itself; same dispatcher-only rule,
+request ids derived from the job. Whoever writes such a schedule launches agents as their owner: only trusted writers.
 
 ## Streaming
 

@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
@@ -16,6 +18,7 @@ import (
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/scheduler"
 )
 
 // scheduleCall returns a call of the schedule tool.
@@ -522,4 +525,83 @@ func TestDeleteAgent_CancellationFailureDeletesNothing(t *testing.T) {
 		require.NotNil(t, getAgent(t, service, deletedAgent.Name).DeleteTime, deletedAgent.Name)
 		requireScheduled(t, service, deletedAgent, jobs[i], false)
 	}
+}
+
+// launchAgentRequest is a schedule's LaunchAgent payload: an agent of definition for user, with a task.
+func launchAgentRequest(user, definition string) *agentservicepb.LaunchAgentRequest {
+	return &agentservicepb.LaunchAgentRequest{
+		Parent: user,
+		Agent:  &agentpb.Agent{Title: "monitor", Definition: definition, Spec: &agentpb.AgentSpec{Model: testModel}},
+		Task:   "check production",
+	}
+}
+
+// listRootAgents lists a user's root agents.
+func listRootAgents(t *testing.T, service *testReplica, user string) []*agentpb.Agent {
+	t.Helper()
+	listAgentsRequest := &agentservicepb.ListAgentsRequest{Parent: user, Filter: "NOT parent_agent:*"}
+	listAgentsResponse, err := service.ListAgents(context.Background(), listAgentsRequest)
+	require.NoError(t, err)
+	return listAgentsResponse.Agents
+}
+
+func TestLaunchAgent_LaunchesOncePerJob(t *testing.T) {
+	service := newTestService(t)
+	service.aiService.setDefaultGeneration(textGeneration("production is fine"))
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You monitor."})
+	request := launchAgentRequest(user, definition.Name)
+
+	// A replayed run launches one agent and sends its task once.
+	var launched *agentpb.Agent
+	for range 2 {
+		agent, err := service.LaunchAgent(dispatcherContext("schedules/monitor/jobs/1"), request)
+		require.NoError(t, err)
+		launched = agent
+	}
+	waitForIdle(t, service, launched.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	agents := listRootAgents(t, service, user)
+	require.Len(t, agents, 1)
+	require.Equal(t, definition.Name, agents[0].Definition)
+	require.Equal(t, "You monitor.", agents[0].Spec.Instructions)
+	messages := sentMessages(t, service, launched.Name)
+	require.Len(t, messages, 1)
+	sender, _ := agentpb.Annotations.Sender.Get(messages[0])
+	require.Equal(t, launched.Name, sender)
+	require.Equal(t, "check production", lastText(messages[0]))
+
+	// Another run launches a fresh agent.
+	next, err := service.LaunchAgent(dispatcherContext("schedules/monitor/jobs/2"), request)
+	require.NoError(t, err)
+	require.NotEqual(t, launched.Name, next.Name)
+	waitForIdle(t, service, next.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Len(t, listRootAgents(t, service, user), 2)
+}
+
+func TestLaunchAgent_RunsOnlyAsTheDispatchersJob(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+	definition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "You monitor."})
+	request := launchAgentRequest(user, definition.Name)
+
+	// The owner themselves, with a job: only the dispatcher runs it.
+	ownerCtx := metadata.NewIncomingContext(sessionContext(user, "", ""), metadata.Pairs(scheduler.JobMetadataKey, "schedules/monitor/jobs/1"))
+	_, err := service.LaunchAgent(ownerCtx, request)
+	require.True(t, status.HasCode(err, codes.PermissionDenied), err)
+
+	// The dispatcher, but no job.
+	_, err = service.LaunchAgent(sessionContext(dispatcherAccount, "", dispatcherAccount), request)
+	require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
+
+	require.Empty(t, listRootAgents(t, service, user))
+}
+
+// A launched agent runs a definition: an ad-hoc spec is refused before anything is created.
+func TestLaunchAgent_RequiresADefinition(t *testing.T) {
+	request := &agentservicepb.LaunchAgentRequest{
+		Parent: "organizations/o/users/u",
+		Agent:  &agentpb.Agent{Title: "monitor", Spec: &agentpb.AgentSpec{Instructions: "You monitor.", Model: testModel}},
+		Task:   "check production",
+	}
+	require.ErrorContains(t, protovalidate.Validate(request), "a launched agent runs a definition")
 }

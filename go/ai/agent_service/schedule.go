@@ -69,6 +69,37 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	}
 }
 
+// LaunchAgent runs a schedule launching a new agent on each run: it creates the agent from its definition under its
+// owner and sends it the run's task. Only the scheduler's dispatcher calls it: whoever writes such a schedule launches
+// agents as their owner, so the schedule's writers are the trusted ones.
+func (s *Service) LaunchAgent(ctx context.Context, request *agentservicepb.LaunchAgentRequest) (*agentpb.Agent, error) {
+	if session, err := authentication.GetSession(ctx); err != nil || session.GetCaller().GetSubject() != s.opts.SchedulerDispatcherAccount {
+		return nil, status.Errorf(codes.PermissionDenied, "LaunchAgent runs only when the scheduler dispatcher calls").Err()
+	}
+	job, ok := scheduler.JobFromIncomingContext(ctx)
+	if !ok {
+		return nil, status.Errorf(codes.FailedPrecondition, "LaunchAgent runs only as a scheduler job").Err()
+	}
+	requestID := func(part string) string { return uuid.NewV5(wakeNamespace, job+"/"+part).String() }
+	// A run acts as the service, as turns do.
+	ctx = s.asService(ctx)
+	createAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent:    request.GetParent(),
+		Agent:     request.GetAgent(),
+		RequestId: requestID("launch-agent"),
+	}
+	if err := protovalidate.Validate(createAgentRequest); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
+	}
+	agent, err := s.CreateAgent(ctx, createAgentRequest)
+	if err != nil {
+		return nil, err
+	}
+	// Sent by the agent itself, as a schedule's message is: it is the schedule's, written for the agent.
+	message := ai.NewUserMessage(ai.NewTextBlock(request.GetTask()))
+	return s.messageAgent(ctx, agent.GetName(), message, requester{principal: agent.GetName()}, requestID("launch-task"))
+}
+
 // launchSubAgent creates a validated sub-agent of an agent and sends it its task, returning it.
 func (s *Service) launchSubAgent(ctx context.Context, agent, subAgent *agentpb.Agent, task, agentRequestID, taskRequestID string) (*agentpb.Agent, error) {
 	agentRn, err := agentpb.ParseAgentRn(agent.GetName())

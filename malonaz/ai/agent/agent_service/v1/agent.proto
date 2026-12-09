@@ -435,6 +435,36 @@ message WakeAgentRequest {
   }
 }
 
+// Request message for AgentService.LaunchAgent: the payload of a schedule
+// launching a new agent on every run, kept where only trusted writers reach
+// it (a repository's catalogue of schedules).
+message LaunchAgentRequest {
+  // The user owning each agent launched: its tool calls carry their grants,
+  // and its spend counts against their limit.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/User"
+  ];
+
+  // The agent to launch, from a definition: its title, labels, and the model
+  // and reasoning effort the definition leaves open. Its instructions and
+  // tools are the definition's, read at each run.
+  malonaz.ai.agent.v1.Agent agent = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "launch_agent_definition"
+      message: "a launched agent runs a definition"
+      expression: "this.definition != ''"
+    }
+  ];
+
+  // The agent's first message: what to do on this run, and for whom. Each
+  // run starts from a fresh context.
+  string task = 3 [(buf.validate.field).string.min_len = 1];
+}
+
 // Request message for AgentService.ViewAgent.
 message ViewAgentRequest {
   // The agent being viewed.

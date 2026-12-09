@@ -45,6 +45,7 @@ const (
 	AgentService_ResolveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ResolveToolCall"
 	AgentService_MessageAgent_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/MessageAgent"
 	AgentService_WakeAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent"
+	AgentService_LaunchAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/LaunchAgent"
 	AgentService_GetSpendLimit_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit"
 	AgentService_UpdateSpendLimit_FullMethodName      = "/malonaz.ai.agent.agent_service.v1.AgentService/UpdateSpendLimit"
 	AgentService_BatchGetSpendLimits_FullMethodName   = "/malonaz.ai.agent.agent_service.v1.AgentService/BatchGetSpendLimits"
@@ -223,6 +224,14 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WakeAgent(ctx context.Context, in *WakeAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Launch a new agent on a run of a schedule: create it from the run's
+	// definition under its owner and send it the run's task. Run only by the
+	// scheduler's dispatcher, its caller, as the job of a Schedule's tick or of a
+	// one-off: the job derives every request id, so a replayed or retried run
+	// launches once.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	LaunchAgent(ctx context.Context, in *LaunchAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
 	// Get an organization's or user's AI spend limit. A lazy singleton:
 	// unwritten, it reads with an unset cap and the applicable default applies.
 	//
@@ -512,6 +521,16 @@ func (c *agentServiceClient) WakeAgent(ctx context.Context, in *WakeAgentRequest
 	return out, nil
 }
 
+func (c *agentServiceClient) LaunchAgent(ctx context.Context, in *LaunchAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Agent)
+	err := c.cc.Invoke(ctx, AgentService_LaunchAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentServiceClient) GetSpendLimit(ctx context.Context, in *GetSpendLimitRequest, opts ...grpc.CallOption) (*v1.SpendLimit, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.SpendLimit)
@@ -724,6 +743,14 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	WakeAgent(context.Context, *WakeAgentRequest) (*v1.Agent, error)
+	// Launch a new agent on a run of a schedule: create it from the run's
+	// definition under its owner and send it the run's task. Run only by the
+	// scheduler's dispatcher, its caller, as the job of a Schedule's tick or of a
+	// one-off: the job derives every request id, so a replayed or retried run
+	// launches once.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	LaunchAgent(context.Context, *LaunchAgentRequest) (*v1.Agent, error)
 	// Get an organization's or user's AI spend limit. A lazy singleton:
 	// unwritten, it reads with an unset cap and the applicable default applies.
 	//
@@ -827,6 +854,9 @@ func (UnimplementedAgentServiceServer) MessageAgent(context.Context, *MessageAge
 }
 func (UnimplementedAgentServiceServer) WakeAgent(context.Context, *WakeAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method WakeAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) LaunchAgent(context.Context, *LaunchAgentRequest) (*v1.Agent, error) {
+	return nil, status.Error(codes.Unimplemented, "method LaunchAgent not implemented")
 }
 func (UnimplementedAgentServiceServer) GetSpendLimit(context.Context, *GetSpendLimitRequest) (*v1.SpendLimit, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSpendLimit not implemented")
@@ -1303,6 +1333,24 @@ func _AgentService_WakeAgent_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_LaunchAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LaunchAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).LaunchAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_LaunchAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).LaunchAgent(ctx, req.(*LaunchAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentService_GetSpendLimit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetSpendLimitRequest)
 	if err := dec(in); err != nil {
@@ -1477,6 +1525,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "WakeAgent",
 			Handler:    _AgentService_WakeAgent_Handler,
+		},
+		{
+			MethodName: "LaunchAgent",
+			Handler:    _AgentService_LaunchAgent_Handler,
 		},
 		{
 			MethodName: "GetSpendLimit",

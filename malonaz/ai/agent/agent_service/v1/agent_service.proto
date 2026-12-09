@@ -359,6 +359,20 @@ service AgentService {
     };
   }
 
+  // Launch a new agent on a run of a schedule: create it from the run's
+  // definition under its owner and send it the run's task. Run only by the
+  // scheduler's dispatcher, its caller, as the job of a Schedule's tick or of a
+  // one-off: the job derives every request id, so a replayed or retried run
+  // launches once.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc LaunchAgent(LaunchAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (malonaz.codegen.scheduler.v1.method).policy = {
+      attempt_timeout: {seconds: 30}
+      max_attempts: 5
+    };
+  }
+
   // ===================== Spend Limits =====================
 
   // Get an organization's or user's AI spend limit. A lazy singleton:
