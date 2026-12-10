@@ -131,6 +131,7 @@ stays). A stream is authenticated before its first message is read. The tests in
 | Situation | Outcome |
 |---|---|
 | token malformed, unknown `iss`+`aud`, bad signature, expired, algorithm its key does not name, no `exp`, matching two issuers | UNAUTHENTICATED |
+| `iat`, `nbf`, `exp` within 5 seconds of the verifier's clock (issuer and server tokens) | accepted (`jwt.WithAcceptableSkew`) |
 | invalid token in the cookie | ignored: anonymous |
 | cookie beside an explicit credential or a server's token | the other credential is used |
 | two explicit credentials, or two of one kind | UNAUTHENTICATED |
@@ -281,8 +282,4 @@ A declaration of resources for methods outside the standard shapes (open:
 a request message option was recommended, not added); the `resources` condition
 variable; narrowing an exchange to fewer grants than the subject holds; keys per service
 account that this process can sign with (an account with its own keys can be
-verified, not `As`'d or `Serve`'d); clock skew. Signer and verifier share a
-process today; once they are different machines, verification needs
-`jwt.WithAcceptableSkew` of a few seconds: jwx v2.1.6 checks `exp`, `iat` and
-`nbf` with no skew, so a token whose `iat` is a second ahead of the verifier's
-clock is refused (`"iat" not satisfied`, UNAUTHENTICATED).
+verified, not `As`'d or `Serve`'d).

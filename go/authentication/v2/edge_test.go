@@ -196,7 +196,7 @@ func TestEdge_InvalidServerTokenIsUnauthenticated(t *testing.T) {
 	interceptor := f.interceptor(t)
 	tests := map[string]string{
 		"bad signature":                            sign(t, "wrong-secret-0123456789abcdef0123", jwa.HS256, serverClaims()),
-		"expired":                                  sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), map[string]any{"exp": time.Now().Add(-time.Second).Unix()})),
+		"expired":                                  sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), map[string]any{"exp": time.Now().Add(-time.Minute).Unix()})),
 		"addressed to another service":             sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), map[string]any{"aud": []string{mockService}})),
 		"no exp":                                   sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), map[string]any{"exp": nil})),
 		"unknown service account":                  sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), map[string]any{"iss": "serviceAccounts/ghost"})),
@@ -222,6 +222,50 @@ func TestEdge_InvalidServerTokenIsUnauthenticated(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "serviceAccounts/outsider", seen.session.GetCaller().GetSubject())
 	})
+}
+
+func TestEdge_ClockSkew(t *testing.T) {
+	f := newFixture(t)
+	interceptor := f.interceptor(t)
+	now := time.Now()
+	withinSkew := 2 * time.Second
+	beyondSkew := 10 * time.Second
+
+	cases := []struct {
+		name     string
+		override map[string]any
+		wantCode codes.Code
+	}{
+		{"iat and nbf within skew", map[string]any{"iat": now.Add(withinSkew).Unix(), "nbf": now.Add(withinSkew).Unix()}, codes.OK},
+		{"exp within skew", map[string]any{"exp": now.Add(-withinSkew).Unix()}, codes.OK},
+		{"iat beyond skew", map[string]any{"iat": now.Add(beyondSkew).Unix()}, codes.Unauthenticated},
+		{"nbf beyond skew", map[string]any{"nbf": now.Add(beyondSkew).Unix()}, codes.Unauthenticated},
+		{"exp beyond skew", map[string]any{"exp": now.Add(-beyondSkew).Unix()}, codes.Unauthenticated},
+	}
+
+	for _, testCase := range cases {
+		t.Run("issuer/"+testCase.name, func(t *testing.T) {
+			token := sign(t, issuerSecret, jwa.HS256, withClaims(issuerClaims(), testCase.override))
+			seen, err := unary(t, interceptor, getBookMethod, bearer(token), getBookRequest)
+			if testCase.wantCode == codes.OK {
+				require.NoError(t, err)
+				require.Equal(t, "users/alice", seen.session.GetPrincipal().GetSubject())
+				return
+			}
+			require.True(t, status.HasCode(err, testCase.wantCode), "%v", err)
+		})
+		t.Run("server/"+testCase.name, func(t *testing.T) {
+			token := sign(t, serverSecret, jwa.HS256, withClaims(serverClaims(), testCase.override))
+			seen, err := unary(t, interceptor, getBookMethod, serverToken(token), getBookRequest)
+			if testCase.wantCode == codes.OK {
+				require.NoError(t, err)
+				require.Equal(t, "users/alice", seen.session.GetPrincipal().GetSubject())
+				require.Equal(t, "serviceAccounts/gateway", seen.session.GetCaller().GetSubject())
+				return
+			}
+			require.True(t, status.HasCode(err, testCase.wantCode), "%v", err)
+		})
+	}
 }
 
 // Row 9: a scoped grant, and the call names no resource: that grant does not allow. Beside a grant over "*", the call
