@@ -56,3 +56,15 @@ go_library(
         "//third_party/proto:google__rpc__code",
     ],
 )
+
+go_test(
+    name = "test",
+    srcs = ["worker_test.go"],
+    deps = [
+        ":scheduler_dispatcher",
+        "//go/scheduler/model",
+        "//go/scheduler/store",
+        "//malonaz/scheduler/v1",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)
