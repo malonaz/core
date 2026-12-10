@@ -204,7 +204,7 @@ ignore ignored_dir
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	walkedPackages, err := list(ctx, r)
+	walkedPackages, err := list(ctx, r, nil)
 	require.NoError(t, err)
 	walkedRendered := string(render(resolve(r.Module, walkedPackages), config.Go{}))
 
@@ -244,6 +244,34 @@ func TestWalkErrors(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/root\n"), 0o644))
 	r, err := repo.Open(root, filepath.Join(root, "missing-go"), "gofmt", "buf")
 	require.NoError(t, err)
-	_, err = list(context.Background(), r)
+	_, err = list(context.Background(), r, nil)
 	require.Error(t, err)
+}
+
+func TestCollectRepoFilesExtra(t *testing.T) {
+	root := t.TempDir()
+	write := func(file, content string) {
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(root, file)), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, file), []byte(content), 0o644))
+	}
+	write("go.mod", "module example.com/root\n")
+	write(".gitignore", "/genproto/\n*.tmpl.go\n")
+	write("svc/svc.go", "package svc\n")
+	write("svc/service.tmpl.go", "package svc\n")
+	write("genproto/v1/a.pb.go", "package v1\n")
+
+	r, err := repo.Open(root, "go", "gofmt", "buf")
+	require.NoError(t, err)
+	ctx := context.Background()
+	_, err = r.Git(ctx, "init")
+	require.NoError(t, err)
+	_, err = r.Git(ctx, "add", "go.mod", ".gitignore", "svc/svc.go")
+	require.NoError(t, err)
+
+	dirToFiles, err := collectRepoFiles(ctx, r, nil, []string{"svc/service.tmpl.go", "genproto/v1/a.pb.go", "svc/svc.go"})
+	require.NoError(t, err)
+	require.Equal(t, map[string][]string{
+		filepath.Join(root, "svc"):         {"svc.go", "service.tmpl.go"},
+		filepath.Join(root, "genproto/v1"): {"a.pb.go"},
+	}, dirToFiles)
 }

@@ -62,9 +62,13 @@ type tally struct {
 	deleted int
 }
 
+// inPlaceManifest records the repository-relative paths copied into the repo root (`.`),
+// so a later full sync can prune orphaned in-place copies (e.g. after switching branches).
+const inPlaceManifest = "plz-out/.niwa-in-place-copies"
+
 // sync writes the copies that changed then, with deleteStale set, deletes from each destination directory
 // what is no longer copied there. A directory nested in another is tallied and cleaned as part of it;
-// the repository root (.) is never cleaned.
+// in-place copies (.) are cleaned through inPlaceManifest.
 func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource map[string]source, deleteStale bool) (string, error) {
 	directoryToRoot := roots(directories)
 	rootToTally := map[string]*tally{}
@@ -97,7 +101,15 @@ func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource 
 		activeDirectorySet[path.Dir(file)] = true
 	}
 	for root, tally := range rootToTally {
-		if root == "." || !deleteStale {
+		if !deleteStale {
+			continue
+		}
+		if root == "." {
+			deleted, err := cleanInPlace(r, directoryToRoot, fileToSource)
+			if err != nil {
+				return "", err
+			}
+			tally.deleted = deleted
 			continue
 		}
 		deleted, err := clean(r, root, fileToSource, activeDirectorySet)
@@ -107,6 +119,59 @@ func sync(ctx context.Context, r *repo.Repo, directories []string, fileToSource 
 		tally.deleted = deleted
 	}
 	return summary(rootToTally), nil
+}
+
+// cleanInPlace removes files previously copied into the repo root that are no longer in
+// fileToSource, then updates inPlaceManifest with the current set.
+func cleanInPlace(r *repo.Repo, directoryToRoot map[string]string, fileToSource map[string]source) (int, error) {
+	var current []string
+	for file, source := range fileToSource {
+		if directoryToRoot[source.directory] == "." {
+			current = append(current, file)
+		}
+	}
+	slices.Sort(current)
+
+	manifestPath := r.Path(inPlaceManifest)
+	deleted := 0
+	if previous, err := os.ReadFile(manifestPath); err == nil {
+		for _, file := range strings.Split(strings.TrimSpace(string(previous)), "\n") {
+			if file == "" {
+				continue
+			}
+			if _, ok := fileToSource[file]; ok {
+				continue
+			}
+			absolute := r.Path(file)
+			if err := os.Remove(absolute); err != nil {
+				if errors.Is(err, fs.ErrNotExist) {
+					continue
+				}
+				return deleted, err
+			}
+			deleted++
+			for dir := filepath.Dir(absolute); dir != r.Root && strings.HasPrefix(dir, r.Root+string(filepath.Separator)); dir = filepath.Dir(dir) {
+				entries, err := os.ReadDir(dir)
+				if err != nil || len(entries) > 0 {
+					break
+				}
+				if err := os.Remove(dir); err != nil {
+					break
+				}
+			}
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return 0, err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(manifestPath), 0o755); err != nil {
+		return deleted, err
+	}
+	content := strings.Join(current, "\n")
+	if content != "" {
+		content += "\n"
+	}
+	return deleted, os.WriteFile(manifestPath, []byte(content), 0o644)
 }
 
 // roots maps each destination directory to the outermost one containing it.

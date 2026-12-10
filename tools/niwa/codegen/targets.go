@@ -152,19 +152,24 @@ func attribute(index *index, outputs []string) map[string]destination {
 	return outputToDestination
 }
 
-// changed narrows nameToTarget to the targets changed since the merge-base, and those uncopied
-// targets lint actually reads from plz-out (proto source imports when protos changed, and missing
-// first-party generated Go). It keeps them all without a merge-base, when files were deleted or
-// renamed since (only a full build tells which copies are stale), or when a change may reach any
-// target (rebuildsEverything).
-func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target) (map[string]*target, error) {
+// changed narrows nameToTarget to the targets changed since the merge-base, and those targets lint
+// actually reads from plz-out (proto source imports when protos changed, and missing first-party
+// generated Go). When lintOnly is set, non-lint targets are dropped even when changed or on a full
+// fallback.
+func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target, lintOnly bool) (map[string]*target, error) {
+	full := func() map[string]*target {
+		if lintOnly {
+			return lintTargets(nameToTarget, true)
+		}
+		return nameToTarget
+	}
 	base := r.MergeBase(ctx)
 	if base == "" {
-		return nameToTarget, nil
+		return full(), nil
 	}
 	removed, err := r.Git(ctx, "diff", "--name-only", "--diff-filter=DR", base)
 	if err != nil || len(strings.TrimSpace(string(removed))) > 0 {
-		return nameToTarget, err
+		return full(), err
 	}
 	diff, err := r.Git(ctx, "diff", "--name-only", "-z", base)
 	if err != nil {
@@ -180,7 +185,7 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 	var packageLabels []string
 	for _, file := range files {
 		if rebuildsEverything(file) {
-			return nameToTarget, nil
+			return full(), nil
 		}
 		if strings.HasSuffix(file, ".proto") {
 			hasChangedProtos = true
@@ -221,6 +226,12 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 
 	narrowed := map[string]*target{}
 	for name, target := range nameToTarget {
+		if lintOnly {
+			if (changedSet[name] && isLintTarget(name, target, hasChangedProtos)) || neededByLint(r, name, target, hasChangedProtos) {
+				narrowed[name] = target
+			}
+			continue
+		}
 		if _, copied := target.destination(); changedSet[name] || (!copied && neededByLint(r, name, target, hasChangedProtos)) {
 			narrowed[name] = target
 		}
@@ -228,21 +239,40 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target)
 	return narrowed, nil
 }
 
-// neededByLint reports whether an unchanged, uncopied codegen target must be built for lint:
-// proto source imports (#srcs) when proto files changed, or first-party generated Go whose outputs
-// are not yet present under plz-out/gen. Targets lint never reads (k8s manifests, third-party
-// protoc outputs, descriptor sets, frontend codegen) are skipped.
-func neededByLint(r *repo.Repo, name string, target *target, hasChangedProtos bool) bool {
+// lintTargets returns the subset of nameToTarget that lint reads (proto source imports and
+// first-party generated Go).
+func lintTargets(nameToTarget map[string]*target, hasChangedProtos bool) map[string]*target {
+	narrowed := map[string]*target{}
+	for name, target := range nameToTarget {
+		if isLintTarget(name, target, hasChangedProtos) {
+			narrowed[name] = target
+		}
+	}
+	return narrowed
+}
+
+// isLintTarget reports whether lint reads target from plz-out: proto source imports (#srcs) when
+// protos are being linted, or first-party generated Go.
+func isLintTarget(name string, target *target, hasChangedProtos bool) bool {
 	if strings.HasSuffix(name, "#srcs") {
 		return hasChangedProtos
 	}
 	if strings.HasPrefix(name, "//third_party/") {
 		return false
 	}
-	isGo := slices.Contains(target.Labels, "go") || strings.HasSuffix(name, "#protoc_go") ||
+	return slices.Contains(target.Labels, "go") || strings.HasSuffix(name, "#protoc_go") ||
 		slices.ContainsFunc(target.Outs, func(out string) bool { return strings.HasSuffix(out, ".go") })
-	if !isGo {
+}
+
+// neededByLint reports whether an unchanged codegen target must be built for lint: proto source
+// imports (#srcs) when proto files changed, or first-party generated Go whose outputs are not yet
+// present under plz-out/gen.
+func neededByLint(r *repo.Repo, name string, target *target, hasChangedProtos bool) bool {
+	if !isLintTarget(name, target, hasChangedProtos) {
 		return false
+	}
+	if strings.HasSuffix(name, "#srcs") {
+		return true
 	}
 	if len(target.OutputDirs) == 0 && len(target.Outs) > 0 {
 		return !outputsExist(r, name, target)

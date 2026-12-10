@@ -17,7 +17,9 @@ import (
 )
 
 // Step tidies go.mod then regenerates the third-party BUILD file from it.
-func Step(r *repo.Repo) pipeline.Step {
+// extraGoFiles, when non-nil, supplies repository-relative .go paths not tracked by git
+// (e.g. gitignored generated code materialized by codegen).
+func Step(r *repo.Repo, extraGoFiles func() []string) pipeline.Step {
 	return pipeline.Sequence(
 		pipeline.Task("go mod tidy", func(ctx context.Context) (string, error) {
 			before := read(r.Path("go.mod"), r.Path("go.sum"))
@@ -30,7 +32,11 @@ func Step(r *repo.Repo) pipeline.Step {
 			return "updated", nil
 		}),
 		pipeline.Task("go modules", func(ctx context.Context) (string, error) {
-			platformPackages, err := list(ctx, r)
+			var extra []string
+			if extraGoFiles != nil {
+				extra = extraGoFiles()
+			}
+			platformPackages, err := list(ctx, r, extra)
 			if err != nil {
 				return "", err
 			}

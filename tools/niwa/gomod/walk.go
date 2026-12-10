@@ -80,7 +80,7 @@ type ignorePattern struct {
 
 // list walks the repository's packages (including tests) and their transitive third-party imports
 // in a single pass across all target platforms, returning packages indexed like platforms.
-func list(ctx context.Context, r *repo.Repo) ([][]listedPackage, error) {
+func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedPackage, error) {
 	pathToModule, env, err := loadModules(ctx, r)
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func list(ctx context.Context, r *repo.Repo) ([][]listedPackage, error) {
 	}
 	contexts := platformContexts(env.GOROOT, env.GOVERSION)
 
-	dirToFiles, err := collectRepoFiles(ctx, r, ignores)
+	dirToFiles, err := collectRepoFiles(ctx, r, ignores, extraGoFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -415,28 +415,40 @@ func ignoredByGoMod(relSlash string, patterns []ignorePattern) bool {
 }
 
 // collectRepoFiles groups every non-ignored Go file in the repository by its absolute directory.
-// Uses git ls-files when available (skipping gitignored trees like plz-out), else walks r.Root.
-func collectRepoFiles(ctx context.Context, r *repo.Repo, ignores []ignorePattern) (map[string][]string, error) {
+// Uses git ls-files when available (skipping gitignored trees like plz-out), else walks r.Root,
+// then merges any extraGoFiles (e.g. gitignored generated Go materialized on disk).
+func collectRepoFiles(ctx context.Context, r *repo.Repo, ignores []ignorePattern, extraGoFiles []string) (map[string][]string, error) {
 	files, err := r.Files(ctx, "*.go")
 	if err != nil {
 		return walkRepoFiles(r.Root, ignores)
 	}
 	submoduleCache := map[string]bool{}
 	dirToFiles := map[string][]string{}
-	for _, relPath := range files {
+	seenSet := map[string]bool{}
+	add := func(relPath string) {
 		relSlash := filepath.ToSlash(relPath)
+		if seenSet[relSlash] {
+			return
+		}
+		seenSet[relSlash] = true
 		if skipRepoRelPath(relSlash, ignores) {
-			continue
+			return
 		}
 		relDir := path.Dir(relSlash)
 		if inNestedModule(r.Root, relDir, submoduleCache) {
-			continue
+			return
 		}
 		absDir := r.Root
 		if relDir != "." {
 			absDir = filepath.Join(r.Root, filepath.FromSlash(relDir))
 		}
 		dirToFiles[absDir] = append(dirToFiles[absDir], path.Base(relSlash))
+	}
+	for _, relPath := range files {
+		add(relPath)
+	}
+	for _, relPath := range extraGoFiles {
+		add(relPath)
 	}
 	return dirToFiles, nil
 }

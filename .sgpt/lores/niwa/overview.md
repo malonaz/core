@@ -32,6 +32,10 @@ Only what niwa cannot derive:
   committed copy (`…/genproto` → where it is built).
 - `go.imports`: import paths no go.mod module builds (protos compiled under `third_party/proto`).
 - `go.patches`: module path → patch targets.
+- `codegen.uncommitted`: when `true`, generated copies are gitignored rather than committed. `plz lint`
+  builds only what lint reads (proto `#srcs` and first-party generated Go) without copying into the
+  tree and reads generated Go directly from `plz-out/gen`; `plz codegen` and `plz tidy` still
+  materialize copies on demand (with `plz tidy` feeding the copied `.go` files to `go modules`).
 - `lint.commands`: name → shell command, run alongside the lint (e.g. biome).
 
 ## Rules worth knowing
