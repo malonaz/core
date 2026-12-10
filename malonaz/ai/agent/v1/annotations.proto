@@ -25,3 +25,7 @@ option (malonaz.codegen.aip.v1.annotation) = {
   key: "agent.ai.malonaz.com/operation"
   description: "On a call to a long-running tool: the resource name of the operation it started, stamped by the AgentService as soon as the tool's target returned it pending, so clients follow its metadata and cancel it while the call runs."
 };
+option (malonaz.codegen.aip.v1.annotation) = {
+  key: "agent.ai.malonaz.com/forked-from"
+  description: "On an agent forked from another by ForkAgent: the resource name of the source agent it was forked from. Set by the AgentService."
+};

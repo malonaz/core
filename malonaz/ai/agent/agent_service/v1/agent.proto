@@ -387,6 +387,54 @@ message MessageAgentRequest {
   ];
 }
 
+// Request message for AgentService.ForkAgent.
+message ForkAgentRequest {
+  // The agent to fork.
+  // Format: organizations/{organization}/users/{user}/agents/{agent}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
+  ];
+
+  // The ID to use for the forked agent, which becomes the final component of its name.
+  string agent_id = 2 [
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // A unique identifier for this request. Must be a UUID.
+  string request_id = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+
+  // Optional title for the forked agent. When omitted, defaults to "Fork of {source.title}"
+  // when the source is titled, or left blank to be auto-titled from the first message.
+  string title = 4 [(buf.validate.field).string.max_len = 512];
+
+  // Optional message in the source agent's chat to compact up to (inclusive).
+  // When omitted, compacts the full live transcript.
+  // Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
+  string up_to_message = 5 [(google.api.resource_reference).type = "ai.malonaz.com/Message"];
+
+  // Optional model override for the forked agent. Refused if the source's definition
+  // fixes a different model.
+  // Format: providers/{provider}/models/{model}
+  string model = 6 [(google.api.resource_reference).type = "ai.malonaz.com/Model"];
+
+  // Optional reasoning effort override for the forked agent. Refused if the source's
+  // definition fixes a different reasoning effort.
+  malonaz.ai.v1.ReasoningEffort reasoning_effort = 7 [(buf.validate.field).enum.defined_only = true];
+
+  // Optional initial USER message to queue on the forked agent, starting its first turn.
+  malonaz.ai.v1.Message message = 8;
+}
+
 // Request message for AgentService.ApproveToolCall.
 message ApproveToolCallRequest {
   // The agent awaiting the call.

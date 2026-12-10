@@ -18,6 +18,8 @@ type AnnotationSet struct {
 	Actor aip.StringAnnotation
 	// On a call to a long-running tool: the resource name of the operation it started, stamped by the AgentService as soon as the tool's target returned it pending, so clients follow its metadata and cancel it while the call runs.
 	Operation aip.StringAnnotation
+	// On an agent forked from another by ForkAgent: the resource name of the source agent it was forked from. Set by the AgentService.
+	ForkedFrom aip.StringAnnotation
 }
 
 var Annotations = AnnotationSet{
@@ -26,4 +28,5 @@ var Annotations = AnnotationSet{
 	ResolvedBy: aip.StringAnnotation{Key: "agent.ai.malonaz.com/resolved-by"},
 	Actor:      aip.StringAnnotation{Key: "agent.ai.malonaz.com/actor"},
 	Operation:  aip.StringAnnotation{Key: "agent.ai.malonaz.com/operation"},
+	ForkedFrom: aip.StringAnnotation{Key: "agent.ai.malonaz.com/forked-from"},
 }
