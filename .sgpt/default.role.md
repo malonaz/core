@@ -78,7 +78,8 @@ updated whenever a lore is added, renamed, or removed.
   call carries (the service's own; the owner's exchanged token on tool calls).
 - `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): spaces keyed
   by id where issues live (a goal is an epic, always a root issue), issues numbered from a hidden sequence, state and assignee joined from their Transition and
-  Assignment history, TransitionIssue/AssignIssue guarded by the history's count, people and agents as
+  Assignment history, triage (a space's issues starting in TRIAGE, left only by a user),
+  TransitionIssue/AssignIssue guarded by the history's count, people and agents as
   plain names (no authentication).
 - `lores/domain/genui` — generative-UI protocol: proto components exposed as AI
   tools, streamed as tool calls, rendered by client surfaces.

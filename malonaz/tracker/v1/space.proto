@@ -136,4 +136,9 @@ message Space {
       }
     }
   ];
+
+  // Whether issues filed here start in TRIAGE, awaiting a person's decision,
+  // rather than TODO: for spaces anyone files into but only some work is
+  // accepted from.
+  bool triage = 12;
 }

@@ -46,6 +46,9 @@ const (
 	IssueState_ISSUE_STATE_DONE IssueState = 5
 	// The work will not be done. Closed.
 	IssueState_ISSUE_STATE_CANCELED IssueState = 6
+	// Filed in a space that triages, awaiting a person's decision: accepted
+	// into TODO or CANCELED. Only a user moves an issue out of it.
+	IssueState_ISSUE_STATE_TRIAGE IssueState = 7
 )
 
 // Enum value maps for IssueState.
@@ -58,6 +61,7 @@ var (
 		4: "ISSUE_STATE_IN_REVIEW",
 		5: "ISSUE_STATE_DONE",
 		6: "ISSUE_STATE_CANCELED",
+		7: "ISSUE_STATE_TRIAGE",
 	}
 	IssueState_value = map[string]int32{
 		"ISSUE_STATE_UNSPECIFIED": 0,
@@ -67,6 +71,7 @@ var (
 		"ISSUE_STATE_IN_REVIEW":   4,
 		"ISSUE_STATE_DONE":        5,
 		"ISSUE_STATE_CANCELED":    6,
+		"ISSUE_STATE_TRIAGE":      7,
 	}
 )
 
@@ -246,8 +251,8 @@ type Issue struct {
 	// The issue's latest transition: where its state comes from.
 	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	LatestTransition string `protobuf:"bytes,9,opt,name=latest_transition,json=latestTransition,proto3" json:"latest_transition,omitempty"`
-	// Where the work stands: the latest transition's state. TODO on creation;
-	// moved by TransitionIssue.
+	// Where the work stands: the latest transition's state. TODO on creation,
+	// TRIAGE in a space that triages; moved by TransitionIssue.
 	State IssueState `protobuf:"varint,10,opt,name=state,proto3,enum=malonaz.tracker.v1.IssueState" json:"state,omitempty"`
 	// When the issue entered its state: the latest transition's time.
 	TransitionTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=transition_time,json=transitionTime,proto3" json:"transition_time,omitempty"`
@@ -658,8 +663,8 @@ type Issue_builder struct {
 	// The issue's latest transition: where its state comes from.
 	// Format: organizations/{organization}/spaces/{space}/issues/{issue}/transitions/{transition}
 	LatestTransition string
-	// Where the work stands: the latest transition's state. TODO on creation;
-	// moved by TransitionIssue.
+	// Where the work stands: the latest transition's state. TODO on creation,
+	// TRIAGE in a space that triages; moved by TransitionIssue.
 	State IssueState
 	// When the issue entered its state: the latest transition's time.
 	TransitionTime *timestamppb.Timestamp
@@ -813,7 +818,7 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\t\x10\x01\n" +
 	"\x05title\n" +
 	"\x0f\x10\x03\n" +
-	"\vdescription\x12\x19tracker.malonaz.com/Space*\xc0\x01\n" +
+	"\vdescription\x12\x19tracker.malonaz.com/Space*\xd8\x01\n" +
 	"\n" +
 	"IssueState\x12\x1b\n" +
 	"\x17ISSUE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -822,7 +827,8 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x13ISSUE_STATE_BLOCKED\x10\x03\x12\x19\n" +
 	"\x15ISSUE_STATE_IN_REVIEW\x10\x04\x12\x14\n" +
 	"\x10ISSUE_STATE_DONE\x10\x05\x12\x18\n" +
-	"\x14ISSUE_STATE_CANCELED\x10\x06*\x90\x01\n" +
+	"\x14ISSUE_STATE_CANCELED\x10\x06\x12\x16\n" +
+	"\x12ISSUE_STATE_TRIAGE\x10\a*\x90\x01\n" +
 	"\tIssueKind\x12\x1a\n" +
 	"\x16ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fISSUE_KIND_IDEA\x10\x01\x12\x13\n" +

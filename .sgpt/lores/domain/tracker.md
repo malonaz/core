@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an epic, always a root issue), Comment and Link (on an issue or a space), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
+description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an epic, always a root issue), Comment and Link (on an issue or a space), triage (a space''s issues starting in TRIAGE, left only by a user), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -39,9 +39,14 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   choose another kind` (the update's prefixed `validating patched resource:`). Promoting a child is one update
   masking both `kind` and `parent_issue`.
 - **Streams map onto the model, not new fields**: an external record synced in (a CRM case) is an issue created
-  with a request id derived from the record's id (a replay returns it) and a label to find it again; something an
-  agent notices is an `IDEA` in the space that owns the area (its `creator` says an agent raised it), triaged by
-  `kind = ISSUE_KIND_IDEA AND state = ISSUE_STATE_TODO`.
+  with a request id derived from the record's id (a replay returns it) and a label to find it again.
+- **Triage is a state, set by the space**: `ISSUE_STATE_TRIAGE` (7, appended) is where an issue filed in a space with
+  `Space.triage` starts (transition 1), awaiting a person's decision: accepted into TODO or CANCELED. Only a user moves
+  an issue out of it (`TransitionIssue` refuses any other `actor`, empty included, with PERMISSION_DENIED; a host
+  stamping the actor from the session makes it the caller's); anyone may move one back into it. The flag sits on the
+  space, not the request, so a filer cannot skip triage; changing it affects only issues filed after. Agents looking
+  for work (`state = ISSUE_STATE_TODO`) never see an untriaged issue. It replaced triaging ideas by
+  `kind = ISSUE_KIND_IDEA AND state = ISSUE_STATE_TODO`, which nothing kept an agent from claiming.
 - **Comment has two patterns**: `organizations/{organization}/spaces/{space}/comments/{comment}` (the
   space's discussion) and `organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}`
   (an issue's log), one table with a nullable `issue_id`.
@@ -83,7 +88,7 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
   `store.ReserveIssueNumbers` (`UPDATE … RETURNING`). Never decremented, so a deleted issue's number is not
   reused; a replayed or failed create burns one (gaps, never reuse). `validate_only` peeks.
   `CreateIssueRequest.issue_id` is rejected by CEL and set by the service before delegating.
-- **Transition 1** (TODO, actor = creator) is written right after the issue, with a request id derived
+- **Transition 1** (TODO, or TRIAGE in a space that triages; actor = creator) is written right after the issue, with a request id derived
   from its name, so a retried create replays it: the onikisu quote/first-revision pattern.
 - **TransitionIssue / AssignIssue** insert the next numbered child through the generated
   `BatchInsert{Transitions,Assignments}`, journaling its created event (subject `…created.{STATE}` for

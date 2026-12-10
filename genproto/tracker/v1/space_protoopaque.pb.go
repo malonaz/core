@@ -45,6 +45,7 @@ type Space struct {
 	xxx_hidden_Owner        string                 `protobuf:"bytes,9,opt,name=owner,proto3"`
 	xxx_hidden_CommentCount int64                  `protobuf:"varint,10,opt,name=comment_count,json=commentCount,proto3"`
 	xxx_hidden_LinkCount    int64                  `protobuf:"varint,11,opt,name=link_count,json=linkCount,proto3"`
+	xxx_hidden_Triage       bool                   `protobuf:"varint,12,opt,name=triage,proto3"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -151,6 +152,13 @@ func (x *Space) GetLinkCount() int64 {
 	return 0
 }
 
+func (x *Space) GetTriage() bool {
+	if x != nil {
+		return x.xxx_hidden_Triage
+	}
+	return false
+}
+
 func (x *Space) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -193,6 +201,10 @@ func (x *Space) SetCommentCount(v int64) {
 
 func (x *Space) SetLinkCount(v int64) {
 	x.xxx_hidden_LinkCount = v
+}
+
+func (x *Space) SetTriage(v bool) {
+	x.xxx_hidden_Triage = v
 }
 
 func (x *Space) HasCreateTime() bool {
@@ -248,6 +260,10 @@ type Space_builder struct {
 	CommentCount int64
 	// The space's own links, not its issues'.
 	LinkCount int64
+	// Whether issues filed here start in TRIAGE, awaiting a person's decision,
+	// rather than TODO: for spaces anyone files into but only some work is
+	// accepted from.
+	Triage bool
 }
 
 func (b0 Space_builder) Build() *Space {
@@ -265,6 +281,7 @@ func (b0 Space_builder) Build() *Space {
 	x.xxx_hidden_Owner = b.Owner
 	x.xxx_hidden_CommentCount = b.CommentCount
 	x.xxx_hidden_LinkCount = b.LinkCount
+	x.xxx_hidden_Triage = b.Triage
 	return m0
 }
 
@@ -272,7 +289,7 @@ var File_malonaz_tracker_v1_space_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_space_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/space.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xbf\t\n" +
+	"\x1emalonaz/tracker/v1/space.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xd7\t\n" +
 	"\x05Space\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -292,7 +309,8 @@ const file_malonaz_tracker_v1_space_proto_rawDesc = "" +
 	"\x1btracker.malonaz.com/Comment\x12\x04name*\x02\b\x02R\fcommentCount\x12N\n" +
 	"\n" +
 	"link_count\x18\v \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
-	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x1a9\n" +
+	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x12\x16\n" +
+	"\x06triage\x18\f \x01(\bR\x06triage\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +

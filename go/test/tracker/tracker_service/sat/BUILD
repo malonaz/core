@@ -10,6 +10,7 @@ go_test(
         "sat_test.go",
         "space_test.go",
         "transition_test.go",
+        "triage_test.go",
     ],
     data = {
         "migrator": ["//cmd/postgres-migrator"],

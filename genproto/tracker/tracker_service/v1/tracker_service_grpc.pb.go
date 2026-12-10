@@ -116,12 +116,13 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteSpace(ctx context.Context, in *DeleteSpaceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Files an issue under the space's next number, with its first
-	// transition, to TODO.
+	// transition, to TODO, or TRIAGE in a space that triages.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateIssue(ctx context.Context, in *CreateIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
 	// Files issues in one transaction, numbered in request order: a whole
-	// breakdown lands, or none of it. Each starts TODO.
+	// breakdown lands, or none of it. Each starts TODO, or TRIAGE in a space
+	// that triages.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateIssues(ctx context.Context, in *BatchCreateIssuesRequest, opts ...grpc.CallOption) (*BatchCreateIssuesResponse, error)
@@ -148,8 +149,9 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(ctx context.Context, in *UpdateIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
 	// Moves an issue to another state by writing its next transition. Moving
-	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
-	// a transition landing first is ABORTED.
+	// it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
+	// with an `actor` that is not a user is PERMISSION_DENIED; with
+	// `transition_count`, a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(ctx context.Context, in *TransitionIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
@@ -589,12 +591,13 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteSpace(context.Context, *DeleteSpaceRequest) (*emptypb.Empty, error)
 	// Files an issue under the space's next number, with its first
-	// transition, to TODO.
+	// transition, to TODO, or TRIAGE in a space that triages.
 	//
 	// See: https://google.aip.dev/133 (Standard methods: Create).
 	CreateIssue(context.Context, *CreateIssueRequest) (*v1.Issue, error)
 	// Files issues in one transaction, numbered in request order: a whole
-	// breakdown lands, or none of it. Each starts TODO.
+	// breakdown lands, or none of it. Each starts TODO, or TRIAGE in a space
+	// that triages.
 	//
 	// See: https://google.aip.dev/233 (Batch methods: Create).
 	BatchCreateIssues(context.Context, *BatchCreateIssuesRequest) (*BatchCreateIssuesResponse, error)
@@ -621,8 +624,9 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(context.Context, *UpdateIssueRequest) (*v1.Issue, error)
 	// Moves an issue to another state by writing its next transition. Moving
-	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
-	// a transition landing first is ABORTED.
+	// it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
+	// with an `actor` that is not a user is PERMISSION_DENIED; with
+	// `transition_count`, a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(context.Context, *TransitionIssueRequest) (*v1.Issue, error)

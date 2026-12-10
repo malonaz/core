@@ -141,8 +141,8 @@ message Issue {
     }
   ];
 
-  // Where the work stands: the latest transition's state. TODO on creation;
-  // moved by TransitionIssue.
+  // Where the work stands: the latest transition's state. TODO on creation,
+  // TRIAGE in a space that triages; moved by TransitionIssue.
   IssueState state = 10 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (buf.validate.field).enum.defined_only = true,
@@ -352,6 +352,10 @@ enum IssueState {
 
   // The work will not be done. Closed.
   ISSUE_STATE_CANCELED = 6;
+
+  // Filed in a space that triages, awaiting a person's decision: accepted
+  // into TODO or CANCELED. Only a user moves an issue out of it.
+  ISSUE_STATE_TRIAGE = 7;
 }
 
 // What kind of work an issue is.

@@ -32,6 +32,7 @@ type Space struct {
 	Owner          string    `db:"owner" schema:"tracker" table:"space"`
 	CommentCount   *int64    `db:"comment_count" external:"true" join_schema:"tracker" join_table:"comment_count" join_column:"value"`
 	LinkCount      *int64    `db:"link_count" external:"true" join_schema:"tracker" join_table:"link_count" join_column:"value"`
+	Triage         bool      `db:"triage" schema:"tracker" table:"space"`
 }
 
 func SpaceFromPb(m *v1.Space) (*Space, error) {
@@ -87,6 +88,7 @@ func SpaceFromPb(m *v1.Space) (*Space, error) {
 		Owner:          m.Owner,
 		CommentCount:   CommentCount,
 		LinkCount:      LinkCount,
+		Triage:         m.Triage,
 	}, nil
 }
 
@@ -139,6 +141,7 @@ func (m *Space) ToPb() (*v1.Space, error) {
 		Owner:        m.Owner,
 		CommentCount: CommentCount,
 		LinkCount:    LinkCount,
+		Triage:       m.Triage,
 	}, nil
 }
 

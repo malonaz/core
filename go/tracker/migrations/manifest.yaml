@@ -13,3 +13,5 @@ migrations:
     hash: e22a7f519dddf926dee5cae0d00a7cd2
   - path: tracker/005_space.sql
     hash: 55352cf6f4ccd2d228fea3aeefd1cea3
+  - path: tracker/006_space_triage.sql
+    hash: 244e2126a89e7089d7427def6df23462
