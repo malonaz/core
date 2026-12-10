@@ -2,15 +2,19 @@ package agent_service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // testStream is a StreamAgent call through a replica's gRPC server, its responses read in the background.
@@ -231,5 +235,64 @@ func TestStream_QueuedMessagesReachEveryReplica(t *testing.T) {
 
 	stream.until(t, func(response *agentservicepb.StreamAgentResponse) bool {
 		return len(response.GetSnapshot().GetQueuedMessages()) == 2
+	})
+}
+
+type fakeStreamAgentServer struct {
+	grpc.ServerStream
+	ctx  context.Context
+	send func(*agentservicepb.StreamAgentResponse) error
+}
+
+func (f *fakeStreamAgentServer) Context() context.Context {
+	return f.ctx
+}
+
+func (f *fakeStreamAgentServer) Send(response *agentservicepb.StreamAgentResponse) error {
+	if f.send != nil {
+		return f.send(response)
+	}
+	return nil
+}
+
+func TestStream_CancelMidPollClosesCleanly(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgent(t, service)
+
+	t.Run("canceled before poll returns nil", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name}
+		fakeServer := &fakeStreamAgentServer{ctx: ctx}
+		require.NoError(t, service.StreamAgent(streamAgentRequest, fakeServer))
+	})
+
+	t.Run("non-context error with canceled context returns nil", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name}
+		fakeServer := &fakeStreamAgentServer{
+			ctx: ctx,
+			send: func(*agentservicepb.StreamAgentResponse) error {
+				cancel()
+				return errors.New("write failed: i/o timeout")
+			},
+		}
+		require.NoError(t, service.StreamAgent(streamAgentRequest, fakeServer))
+	})
+
+	t.Run("active stream still surfaces errors", func(t *testing.T) {
+		sendError := errors.New("broken transport")
+		streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name}
+		fakeServer := &fakeStreamAgentServer{
+			ctx: context.Background(),
+			send: func(*agentservicepb.StreamAgentResponse) error {
+				return sendError
+			},
+		}
+		require.ErrorIs(t, service.StreamAgent(streamAgentRequest, fakeServer), sendError)
+
+		missingAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name + "-missing"}
+		err := service.StreamAgent(missingAgentRequest, &fakeStreamAgentServer{ctx: context.Background()})
+		require.True(t, status.HasCode(err, codes.NotFound), "expected NotFound, got %v", err)
 	})
 }

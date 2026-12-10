@@ -25,7 +25,10 @@ func (s *Service) StreamAgent(request *agentservicepb.StreamAgentRequest, srv ag
 		return status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
 	}
 	if isForwarded(srv.Context()) {
-		return s.streamLocalAgent(request, srv)
+		if err := s.streamLocalAgent(request, srv); err != nil && srv.Context().Err() == nil {
+			return err
+		}
+		return nil
 	}
 	agentStream := &agentStream{
 		service:         s,
@@ -36,7 +39,11 @@ func (s *Service) StreamAgent(request *agentservicepb.StreamAgentRequest, srv ag
 		agentToStreamed: map[string]*streamedAgent{},
 	}
 	defer agentStream.close()
-	return agentStream.run(srv.Context())
+	// A cancelled stream closes cleanly even if an in-flight poll or send failed with a non-context error (e.g. pgx i/o timeout).
+	if err := agentStream.run(srv.Context()); err != nil && srv.Context().Err() == nil {
+		return err
+	}
+	return nil
 }
 
 // streamLocalAgent serves another replica proxying this one: the agent's activity on this replica's hub only.
