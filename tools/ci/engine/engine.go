@@ -415,7 +415,7 @@ func (engine *Engine) runCI(ctx context.Context, owner string, repo string, opti
 			fmt.Fprintf(engine.output, "[tools/ci] running plz test on %d target(s)\n", len(targets))
 			testCommand := runner.Command{
 				Name:   "plz",
-				Args:   []string{"test", "--keep_workdirs", "-"},
+				Args:   []string{"test", "-p", "-v", "notice", "--keep_workdirs", "-"},
 				Dir:    engine.dir,
 				Env:    plzEnv(options.Profile),
 				Stdin:  strings.Join(targets, "\n") + "\n",
@@ -531,7 +531,7 @@ func (engine *Engine) runLint(ctx context.Context, options RunOptions) error {
 			if _, err := os.Stat(protoOutputDir); os.IsNotExist(err) {
 				prebuildCommand := runner.Command{
 					Name:   "plz",
-					Args:   []string{"build", "--download", "//third_party/proto/..."},
+					Args:   []string{"build", "-p", "-v", "notice", "--download", "//third_party/proto/..."},
 					Dir:    engine.dir,
 					Env:    plzEnv(options.Profile),
 					Stream: true,
@@ -578,6 +578,10 @@ func (engine *Engine) FindChangedTargets(ctx context.Context, baseRef string, pr
 		return nil, false, fmt.Errorf("listing changed files: %w", err)
 	}
 	for _, changedFile := range changedFiles {
+		// core_version.build_defs stays incremental via plz query changes --include_subrepos.
+		if changedFile == "plugins/core_version.build_defs" {
+			continue
+		}
 		for _, pattern := range fullBuildPatterns {
 			if pattern.MatchString(changedFile) {
 				fmt.Fprintf(engine.output, "[tools/ci] full build: %s changed\n", changedFile)

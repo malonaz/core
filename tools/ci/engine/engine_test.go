@@ -182,7 +182,7 @@ func TestRunCIExecutesAndAttestsOnMissAndFallbackOnLookupError(t *testing.T) {
 	require.Equal(t, []string{"//pkg/a:test"}, result.Targets)
 	require.Equal(t, []string{
 		"query changes --since origin/master --level -1 --include_subrepos -p",
-		"test --keep_workdirs -",
+		"test -p -v notice --keep_workdirs -",
 	}, plzCommands)
 	require.Len(t, statusClient.posted, 1)
 	require.Equal(t, "ci", statusClient.posted[0].suite)
@@ -253,6 +253,45 @@ func TestFindChangedTargetsFullBuildOnPlzconfigChange(t *testing.T) {
 
 	ciEngine := engine.New(execRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
 	targets, fullBuild, err := ciEngine.FindChangedTargets(ctx, "origin/master", "ci;pr;remote")
+	require.NoError(t, err)
+	require.True(t, fullBuild)
+	require.Equal(t, []string{"//..."}, targets)
+}
+
+func TestFindChangedTargetsCoreVersionBumpStaysIncremental(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	pluginsDir := filepath.Join(repoDir, "plugins")
+	require.NoError(t, os.MkdirAll(pluginsDir, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(pluginsDir, "core_version.build_defs"), []byte("CORE_PLUGIN_REVISION = \"abc\"\n"), 0o644))
+	_, err := execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"add", "plugins/core_version.build_defs"}, Dir: repoDir})
+	require.NoError(t, err)
+	_, err = execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"commit", "-m", "bump core"}, Dir: repoDir})
+	require.NoError(t, err)
+
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			return "//pkg/a:test\n", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	targets, fullBuild, err := ciEngine.FindChangedTargets(ctx, "origin/master", "ci;pr;remote")
+	require.NoError(t, err)
+	require.False(t, fullBuild)
+	require.Equal(t, []string{"//pkg/a:test"}, targets)
+
+	// Other files under plugins/ (such as plugins/BUILD) still trigger a full build.
+	require.NoError(t, os.WriteFile(filepath.Join(pluginsDir, "BUILD"), []byte("plugin_repo(name = \"core\")\n"), 0o644))
+	_, err = execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"add", "plugins/BUILD"}, Dir: repoDir})
+	require.NoError(t, err)
+	_, err = execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"commit", "-m", "update plugins/BUILD"}, Dir: repoDir})
+	require.NoError(t, err)
+
+	targets, fullBuild, err = ciEngine.FindChangedTargets(ctx, "origin/master", "ci;pr;remote")
 	require.NoError(t, err)
 	require.True(t, fullBuild)
 	require.Equal(t, []string{"//..."}, targets)
