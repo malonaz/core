@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/agent_limits.proto.
  */
 export const file_malonaz_ai_agent_v1_agent_limits: GenFile = /*@__PURE__*/
-  fileDesc("CiZtYWxvbmF6L2FpL2FnZW50L3YxL2FnZW50X2xpbWl0cy5wcm90bxITbWFsb25hei5haS5hZ2VudC52MSKZAQoLQWdlbnRMaW1pdHMSLAoWbWF4X3Nlc3Npb25fc3ViX2FnZW50cxgBIAEoBUIHukgEGgIoAEgAiAEBEikKE21heF9zdWJfYWdlbnRfZGVwdGgYAiABKAVCB7pIBBoCKABIAYgBAUIZChdfbWF4X3Nlc3Npb25fc3ViX2FnZW50c0IWChRfbWF4X3N1Yl9hZ2VudF9kZXB0aCKHAgodT3duZXJBZ2VudExpbWl0c0NvbmZpZ3VyYXRpb24SjQEKD293bmVyX3RvX2xpbWl0cxgBIAMoCzJFLm1hbG9uYXouYWkuYWdlbnQudjEuT3duZXJBZ2VudExpbWl0c0NvbmZpZ3VyYXRpb24uT3duZXJUb0xpbWl0c0VudHJ5Qi26SCqaASciJXIjMiFeb3JnYW5pemF0aW9ucy9bXi9dKy91c2Vycy9bXi9dKyQaVgoST3duZXJUb0xpbWl0c0VudHJ5EgsKA2tleRgBIAEoCRIvCgV2YWx1ZRgCIAEoCzIgLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRMaW1pdHM6AjgBQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("CiZtYWxvbmF6L2FpL2FnZW50L3YxL2FnZW50X2xpbWl0cy5wcm90bxITbWFsb25hei5haS5hZ2VudC52MSKZAQoLQWdlbnRMaW1pdHMSLAoWbWF4X3Nlc3Npb25fc3ViX2FnZW50cxgBIAEoBUIHukgEGgIoAEgAiAEBEikKE21heF9zdWJfYWdlbnRfZGVwdGgYAiABKAVCB7pIBBoCKABIAYgBAUIZChdfbWF4X3Nlc3Npb25fc3ViX2FnZW50c0IWChRfbWF4X3N1Yl9hZ2VudF9kZXB0aCKKAgodT3duZXJBZ2VudExpbWl0c0NvbmZpZ3VyYXRpb24SkAEKD293bmVyX3RvX2xpbWl0cxgBIAMoCzJFLm1hbG9uYXouYWkuYWdlbnQudjEuT3duZXJBZ2VudExpbWl0c0NvbmZpZ3VyYXRpb24uT3duZXJUb0xpbWl0c0VudHJ5QjC6SC2aASoiKHImMiReb3JnYW5pemF0aW9ucy9bXi9dKygvdXNlcnMvW14vXSspPyQaVgoST3duZXJUb0xpbWl0c0VudHJ5EgsKA2tleRgBIAEoCRIvCgV2YWx1ZRgCIAEoCzIgLm1hbG9uYXouYWkuYWdlbnQudjEuQWdlbnRMaW1pdHM6AjgBQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate]);
 
 /**
  * AgentLimits caps the sub-agents of an owner's agents, below the AgentService's own caps. An unset field keeps them.
@@ -50,7 +50,9 @@ export const AgentLimitsSchema: GenMessage<AgentLimits, {validType: AgentLimitsV
  */
 export type OwnerAgentLimitsConfiguration = Message<"malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration"> & {
   /**
-   * The limits of each listed owner, by user name. Format: organizations/{organization}/users/{user}
+   * The limits of each listed organization or user, by name. An organization's apply to its every user; a user's own
+   * fields win over its organization's, field by field. Format: organizations/{organization} or
+   * organizations/{organization}/users/{user}
    *
    * @generated from field: map<string, malonaz.ai.agent.v1.AgentLimits> owner_to_limits = 1;
    */

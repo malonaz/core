@@ -85,7 +85,7 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 	if agent.Spec != nil {
 		// The service bounds every tree's depth, and a sub-agent launches sub-agents one level less deep than its parent may.
 		agent.Spec = proto.CloneOf(agent.Spec)
-		depth := min(agent.Spec.GetMaxSubAgentDepth(), s.maxSubAgentDepth(userRn.String()))
+		depth := min(agent.Spec.GetMaxSubAgentDepth(), s.maxSubAgentDepth(userRn))
 		if parentAgent != nil {
 			depth = min(depth, parentAgent.GetSpec().GetMaxSubAgentDepth()-1)
 		}
@@ -177,7 +177,7 @@ func (t *txn) checkSessionSubAgents(ctx context.Context, agent *agentpb.Agent) e
 	if err != nil {
 		return status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 	}
-	maxSessionSubAgents, ok := t.service.maxSessionSubAgents(agentRn.Parent())
+	maxSessionSubAgents, ok := t.service.maxSessionSubAgents(agentRn.UserRn())
 	if !ok {
 		return nil
 	}

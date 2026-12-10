@@ -124,7 +124,9 @@ func (b0 AgentLimits_builder) Build() *AgentLimits {
 // OwnerAgentLimitsConfiguration is the AgentService's limits per agent owner.
 type OwnerAgentLimitsConfiguration struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The limits of each listed owner, by user name. Format: organizations/{organization}/users/{user}
+	// The limits of each listed organization or user, by name. An organization's apply to its every user; a user's own
+	// fields win over its organization's, field by field. Format: organizations/{organization} or
+	// organizations/{organization}/users/{user}
 	OwnerToLimits map[string]*AgentLimits `protobuf:"bytes,1,rep,name=owner_to_limits,json=ownerToLimits,proto3" json:"owner_to_limits,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -169,7 +171,9 @@ func (x *OwnerAgentLimitsConfiguration) SetOwnerToLimits(v map[string]*AgentLimi
 type OwnerAgentLimitsConfiguration_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The limits of each listed owner, by user name. Format: organizations/{organization}/users/{user}
+	// The limits of each listed organization or user, by name. An organization's apply to its every user; a user's own
+	// fields win over its organization's, field by field. Format: organizations/{organization} or
+	// organizations/{organization}/users/{user}
 	OwnerToLimits map[string]*AgentLimits
 }
 
@@ -190,9 +194,9 @@ const file_malonaz_ai_agent_v1_agent_limits_proto_rawDesc = "" +
 	"\x16max_session_sub_agents\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x00R\x13maxSessionSubAgents\x88\x01\x01\x12;\n" +
 	"\x13max_sub_agent_depth\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x01R\x10maxSubAgentDepth\x88\x01\x01B\x19\n" +
 	"\x17_max_session_sub_agentsB\x16\n" +
-	"\x14_max_sub_agent_depth\"\xa2\x02\n" +
-	"\x1dOwnerAgentLimitsConfiguration\x12\x9c\x01\n" +
-	"\x0fowner_to_limits\x18\x01 \x03(\v2E.malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration.OwnerToLimitsEntryB-\xbaH*\x9a\x01'\"%r#2!^organizations/[^/]+/users/[^/]+$R\rownerToLimits\x1ab\n" +
+	"\x14_max_sub_agent_depth\"\xa5\x02\n" +
+	"\x1dOwnerAgentLimitsConfiguration\x12\x9f\x01\n" +
+	"\x0fowner_to_limits\x18\x01 \x03(\v2E.malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration.OwnerToLimitsEntryB0\xbaH-\x9a\x01*\"(r&2$^organizations/[^/]+(/users/[^/]+)?$R\rownerToLimits\x1ab\n" +
 	"\x12OwnerToLimitsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x126\n" +
 	"\x05value\x18\x02 \x01(\v2 .malonaz.ai.agent.v1.AgentLimitsR\x05value:\x028\x01B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"

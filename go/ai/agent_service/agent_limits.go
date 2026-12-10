@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"buf.build/go/protovalidate"
+	"google.golang.org/protobuf/proto"
 
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	"github.com/malonaz/core/go/jsonnet"
@@ -26,19 +27,31 @@ func loadOwnerAgentLimits(path string) (*agentpb.OwnerAgentLimitsConfiguration, 
 	return configuration, nil
 }
 
+// ownerAgentLimits merges the limits of an owner's organization and, field by field over them, its own.
+func (s *Service) ownerAgentLimits(owner *agentpb.UserRn) *agentpb.AgentLimits {
+	limits := &agentpb.AgentLimits{}
+	if organizationLimits := s.ownerToAgentLimits[owner.OrganizationRn().String()]; organizationLimits != nil {
+		proto.Merge(limits, organizationLimits)
+	}
+	if userLimits := s.ownerToAgentLimits[owner.String()]; userLimits != nil {
+		proto.Merge(limits, userLimits)
+	}
+	return limits
+}
+
 // maxSubAgentDepth is how many levels of sub-agents an agent of the owner may launch.
-func (s *Service) maxSubAgentDepth(owner string) int32 {
+func (s *Service) maxSubAgentDepth(owner *agentpb.UserRn) int32 {
 	depth := int32(s.opts.MaxSubAgentDepth)
-	if limits := s.ownerToAgentLimits[owner]; limits != nil && limits.MaxSubAgentDepth != nil {
+	if limits := s.ownerAgentLimits(owner); limits.MaxSubAgentDepth != nil {
 		depth = min(depth, limits.GetMaxSubAgentDepth())
 	}
 	return depth
 }
 
 // maxSessionSubAgents is how many live sub-agents a session of the owner may hold, if the owner is capped.
-func (s *Service) maxSessionSubAgents(owner string) (int, bool) {
-	limits := s.ownerToAgentLimits[owner]
-	if limits == nil || limits.MaxSessionSubAgents == nil {
+func (s *Service) maxSessionSubAgents(owner *agentpb.UserRn) (int, bool) {
+	limits := s.ownerAgentLimits(owner)
+	if limits.MaxSessionSubAgents == nil {
 		return 0, false
 	}
 	return int(limits.GetMaxSessionSubAgents()), true

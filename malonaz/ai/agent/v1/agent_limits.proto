@@ -16,6 +16,8 @@ message AgentLimits {
 
 // OwnerAgentLimitsConfiguration is the AgentService's limits per agent owner.
 message OwnerAgentLimitsConfiguration {
-  // The limits of each listed owner, by user name. Format: organizations/{organization}/users/{user}
-  map<string, AgentLimits> owner_to_limits = 1 [(buf.validate.field).map.keys.string.pattern = "^organizations/[^/]+/users/[^/]+$"];
+  // The limits of each listed organization or user, by name. An organization's apply to its every user; a user's own
+  // fields win over its organization's, field by field. Format: organizations/{organization} or
+  // organizations/{organization}/users/{user}
+  map<string, AgentLimits> owner_to_limits = 1 [(buf.validate.field).map.keys.string.pattern = "^organizations/[^/]+(/users/[^/]+)?$"];
 }
