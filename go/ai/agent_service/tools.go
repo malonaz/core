@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"buf.build/go/protovalidate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -499,6 +500,9 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 			return nil, err
 		}
 	}
+	if response.ProtoReflect().Descriptor().FullName() == toolResultFullName {
+		return responseToolResult(toolCall, response)
+	}
 	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))
 	if err != nil {
 		return nil, err
@@ -508,6 +512,34 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 
 // maxToolResponseBytes bounds a method tool's response: one result must not fill the model's context.
 const maxToolResponseBytes = 128 << 10
+
+// toolResultFullName names the response of a method returning its tool result itself, images included.
+var toolResultFullName = (&aipb.ToolResult{}).ProtoReflect().Descriptor().FullName()
+
+// responseToolResult is a method's ToolResult response as the call's result, refused over the caps a tool result may hold:
+// its images count toward their own caps, never maxToolResponseBytes.
+func responseToolResult(toolCall *aipb.ToolCall, response proto.Message) (*aipb.ToolResult, error) {
+	responseBytes, err := proto.Marshal(response)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
+	}
+	toolResult := &aipb.ToolResult{}
+	if err := proto.Unmarshal(responseBytes, toolResult); err != nil {
+		return nil, status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
+	}
+	toolResult.ToolName = toolCall.GetName()
+	toolResult.ToolCallId = toolCall.GetId()
+	if err := protovalidate.Validate(toolResult); err != nil {
+		return nil, status.Errorf(codes.Internal, "validating tool result: %v", err).Err()
+	}
+	if toolResult.GetContentBlocks() == nil && len(responseBytes) > maxToolResponseBytes {
+		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold", len(responseBytes), maxToolResponseBytes).Err()
+	}
+	if err := ai.ValidateToolResult(toolResult); err != nil {
+		return nil, status.Errorf(codes.ResourceExhausted, "%v", err).Err()
+	}
+	return toolResult, nil
+}
 
 // responseContent is a method's response as a tool result's content, refused over maxToolResponseBytes.
 func responseContent(response proto.Message, opts ...pbutil.JSONOption) (*structpb.Value, error) {

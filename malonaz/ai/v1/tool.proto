@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/struct.proto";
 import "google/rpc/status.proto";
+import "malonaz/ai/v1/image.proto";
 import "malonaz/json/v1/schema.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/v1";
@@ -76,6 +77,74 @@ message ToolResult {
 
     // Error if the tool execution failed.
     google.rpc.Status error = 5;
+
+    // Multimodal output returned by the tool execution as ordered text and image blocks.
+    ToolResultContent content_blocks = 7;
+  }
+}
+
+// Ordered multimodal content blocks returned by a tool execution.
+message ToolResultContent {
+  option (buf.validate.message).cel = {
+    id: "tool_result_content_max_images"
+    message: "a tool result can contain at most 8 image blocks"
+    expression: "this.blocks.filter(b, has(b.image)).size() <= 8"
+  };
+
+  // The ordered content blocks (text and/or image).
+  repeated ToolResultBlock blocks = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+}
+
+// A single block of multimodal content inside a [ToolResult][malonaz.ai.v1.ToolResult].
+message ToolResultBlock {
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_data_non_empty"
+    message: "inline image data cannot be empty"
+    expression: "!has(this.image) || !has(this.image.data) || size(this.image.data) > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_data_max_bytes"
+    message: "inline image data cannot exceed 5242880 bytes (5 MiB)"
+    expression: "!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_url_non_empty"
+    message: "image url cannot be empty"
+    expression: "!has(this.image) || !has(this.image.url) || size(this.image.url) > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_url_https"
+    message: "image url must start with https://; pass inline bytes via image.data"
+    expression: "!has(this.image) || !has(this.image.url) || this.image.url.startsWith('https://')"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_url_max_bytes"
+    message: "image url cannot exceed 2048 bytes"
+    expression: "!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_image_supported_media_type"
+    message: "image media_type must be one of image/png, image/jpeg, image/webp, image/gif"
+    expression: "!has(this.image) || this.image.media_type == '' || this.image.media_type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']"
+  };
+  option (buf.validate.message).cel = {
+    id: "tool_result_block_text_max_bytes"
+    message: "text block cannot exceed 131072 bytes (128 KiB)"
+    expression: "!has(this.text) || size(bytes(this.text)) <= 131072"
+  };
+
+  // The block content.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Text output.
+    string text = 1;
+
+    // Image output.
+    Image image = 2;
   }
 }
 

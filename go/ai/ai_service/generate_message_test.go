@@ -367,6 +367,33 @@ func TestPairToolCalls(t *testing.T) {
 			history:  []*aipb.Message{newTestToolResultMessage(newTestToolResult("x", "X"))},
 			expected: []*aipb.Message{},
 		},
+		{
+			name: "multimodal tool results with image blocks survive pairing intact",
+			history: []*aipb.Message{
+				userMessage,
+				newTestToolCallMessage(newTestToolCall("a"), newTestToolCall("b")),
+				newTestToolResultMessage(
+					ai.NewContentBlocksToolResult(
+						"tool_b", "b",
+						ai.NewToolResultTextBlock("viewport 1280x720"),
+						ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("\x89PNG\r\n\x1a\nshot"), "image/png")),
+					),
+				),
+				newTestToolResultMessage(newTestToolResult("a", "A")),
+			},
+			expected: []*aipb.Message{
+				userMessage,
+				newTestToolCallMessage(newTestToolCall("a"), newTestToolCall("b")),
+				newTestToolResultMessage(
+					newTestToolResult("a", "A"),
+					ai.NewContentBlocksToolResult(
+						"tool_b", "b",
+						ai.NewToolResultTextBlock("viewport 1280x720"),
+						ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("\x89PNG\r\n\x1a\nshot"), "image/png")),
+					),
+				),
+			},
+		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			historyBefore := make([]*aipb.Message, 0, len(testCase.history))

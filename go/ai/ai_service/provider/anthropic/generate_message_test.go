@@ -1,16 +1,20 @@
 package anthropic
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
+	"github.com/malonaz/core/go/ai"
 )
 
 func TestToolSchemaKeywords(t *testing.T) {
@@ -110,4 +114,142 @@ func TestCacheWriteConsumption(t *testing.T) {
 		},
 	}
 	require.Equal(t, &aipb.ResourceConsumption{Quantity: 1_000_000, Price: 6.5}, cacheWriteConsumption(blendedUsage, pricing))
+}
+
+func TestBuildMessages_MultimodalToolResult(t *testing.T) {
+	type wireImageSource struct {
+		Type      string `json:"type"`
+		MediaType string `json:"media_type,omitempty"`
+		Data      string `json:"data,omitempty"`
+		URL       string `json:"url,omitempty"`
+	}
+	type wireToolResultContent struct {
+		Type   string           `json:"type"`
+		Text   string           `json:"text,omitempty"`
+		Source *wireImageSource `json:"source,omitempty"`
+	}
+	type wireContentBlock struct {
+		Type      string                  `json:"type"`
+		Text      string                  `json:"text,omitempty"`
+		ToolUseID string                  `json:"tool_use_id,omitempty"`
+		IsError   bool                    `json:"is_error,omitempty"`
+		Content   []wireToolResultContent `json:"content,omitempty"`
+	}
+	type wireMessage struct {
+		Role    string             `json:"role"`
+		Content []wireContentBlock `json:"content"`
+	}
+
+	pngBytes := []byte("\x89PNG\r\n\x1a\nscreenshot")
+	requestMessages := []*aipb.Message{
+		ai.NewUserMessage(ai.NewTextBlock("Inspect the page.")),
+		ai.NewToolMessage(
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"take_screenshot", "toolu_1",
+				ai.NewToolResultTextBlock("captured 1280x720"),
+				ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+				ai.NewToolResultImageBlock(ai.NewImageFromURL("https://example.com/diff.png")),
+			)),
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"image_only", "toolu_2",
+				ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("jpg"), "image/jpeg")),
+			)),
+			ai.NewToolResultBlock(ai.NewToolResult("echo", "toolu_3", "plain text")),
+			ai.NewToolResultBlock(ai.NewErrorToolResult("fail", "toolu_4", grpcstatus.Error(codes.NotFound, "missing"))),
+		),
+	}
+
+	systemBlocks, messages, err := buildMessages(requestMessages)
+	require.NoError(t, err)
+	require.Empty(t, systemBlocks)
+
+	raw, err := json.Marshal(messages)
+	require.NoError(t, err)
+	var actual []wireMessage
+	require.NoError(t, json.Unmarshal(raw, &actual))
+
+	expected := []wireMessage{
+		{
+			Role: "user",
+			Content: []wireContentBlock{
+				{Type: "text", Text: "Inspect the page."},
+			},
+		},
+		{
+			Role: "user",
+			Content: []wireContentBlock{
+				{
+					Type:      "tool_result",
+					ToolUseID: "toolu_1",
+					Content: []wireToolResultContent{
+						{Type: "text", Text: "captured 1280x720"},
+						{
+							Type: "image",
+							Source: &wireImageSource{
+								Type:      "base64",
+								MediaType: "image/png",
+								Data:      base64.StdEncoding.EncodeToString(pngBytes),
+							},
+						},
+						{
+							Type: "image",
+							Source: &wireImageSource{
+								Type: "url",
+								URL:  "https://example.com/diff.png",
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			Role: "user",
+			Content: []wireContentBlock{
+				{
+					Type:      "tool_result",
+					ToolUseID: "toolu_2",
+					Content: []wireToolResultContent{
+						{
+							Type: "image",
+							Source: &wireImageSource{
+								Type:      "base64",
+								MediaType: "image/jpeg",
+								Data:      base64.StdEncoding.EncodeToString([]byte("jpg")),
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			Role: "user",
+			Content: []wireContentBlock{
+				{
+					Type:      "tool_result",
+					ToolUseID: "toolu_3",
+					Content:   []wireToolResultContent{{Type: "text", Text: "plain text"}},
+				},
+			},
+		},
+		{
+			Role: "user",
+			Content: []wireContentBlock{
+				{
+					Type:      "tool_result",
+					ToolUseID: "toolu_4",
+					IsError:   true,
+					Content:   []wireToolResultContent{{Type: "text", Text: `{"code":5,"message":"missing"}`}},
+				},
+			},
+		},
+	}
+	require.Equal(t, expected, actual)
+
+	// Anthropic takes only its own image media types.
+	unsupported := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"shot", "toolu_bad",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/bmp")),
+	)))
+	_, _, err = buildMessages([]*aipb.Message{unsupported})
+	require.ErrorContains(t, err, "unsupported media type image/bmp")
 }

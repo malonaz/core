@@ -454,7 +454,7 @@ func (c *Client) buildContents(ctx context.Context, messages []*aipb.Message) ([
 			for j, block := range message.Blocks {
 				switch content := block.Content.(type) {
 				case *aipb.Block_ToolResult:
-					part, err := buildToolResultPart(content.ToolResult)
+					part, err := c.buildToolResultPart(ctx, content.ToolResult)
 					if err != nil {
 						return nil, "", fmt.Errorf("message [%d] block [%d]: %w", i, j, err)
 					}
@@ -624,18 +624,49 @@ func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) 
 
 // buildToolResultPart wraps a tool result into a genai FunctionResponse part.
 // Uses "output" as the key for successful results and "error" for failures.
-func buildToolResultPart(tr *aipb.ToolResult) (*genai.Part, error) {
-	content, err := ai.ParseToolResult(tr)
+// Multimodal tool results carry text under "output" and image blocks as native FunctionResponse.Parts.
+func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolResult) (*genai.Part, error) {
+	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
+		var texts []string
+		var parts []*genai.FunctionResponsePart
+		for i, block := range contentBlocks.GetBlocks() {
+			switch content := block.GetContent().(type) {
+			case *aipb.ToolResultBlock_Text:
+				texts = append(texts, content.Text)
+			case *aipb.ToolResultBlock_Image:
+				imagePart, err := c.buildImagePart(ctx, content.Image)
+				if err != nil {
+					return nil, fmt.Errorf("content block [%d]: %w", i, err)
+				}
+				// A URL-sourced image is only sized once downloaded.
+				if len(imagePart.InlineData.Data) > ai.MaxToolResultImageBytes {
+					return nil, fmt.Errorf("content block [%d]: image is %d bytes, over the %d a tool result image may hold", i, len(imagePart.InlineData.Data), ai.MaxToolResultImageBytes)
+				}
+				parts = append(parts, genai.NewFunctionResponsePartFromBytes(imagePart.InlineData.Data, imagePart.InlineData.MIMEType))
+			default:
+				return nil, fmt.Errorf("content block [%d]: unknown tool result block type %T", i, content)
+			}
+		}
+		functionResponse := &genai.FunctionResponse{
+			ID:       toolResult.ToolCallId,
+			Name:     toolResult.ToolName,
+			Response: map[string]any{"output": strings.Join(texts, "\n")},
+			Parts:    parts,
+		}
+		return &genai.Part{FunctionResponse: functionResponse}, nil
+	}
+
+	content, err := ai.ParseToolResult(toolResult)
 	if err != nil {
 		return nil, fmt.Errorf("parsing tool result: %w", err)
 	}
 	key := "output"
-	if tr.GetError() != nil {
+	if toolResult.GetError() != nil {
 		key = "error"
 	}
 	functionResponse := &genai.FunctionResponse{
-		ID:       tr.ToolCallId,
-		Name:     tr.ToolName,
+		ID:       toolResult.ToolCallId,
+		Name:     toolResult.ToolName,
 		Response: map[string]any{key: content},
 	}
 

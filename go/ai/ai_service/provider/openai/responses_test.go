@@ -2,6 +2,7 @@ package openai
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"testing"
 
@@ -299,4 +300,83 @@ func TestResponseReaderEnd(t *testing.T) {
 	_, err = readResponse(t, request, `{"type": "error", "code": "rate_limit_exceeded", "message": "Slow down."}`)
 	grpcrequire.Error(t, codes.Unknown, err)
 	require.ErrorContains(t, err, "rate_limit_exceeded: Slow down.")
+}
+
+func TestNewResponseParams_MultimodalToolResult(t *testing.T) {
+	type wireOutputPart struct {
+		Type     string `json:"type"`
+		Text     string `json:"text,omitempty"`
+		ImageURL string `json:"image_url,omitempty"`
+		Detail   string `json:"detail,omitempty"`
+	}
+	type wireFunctionCallOutput struct {
+		Type   string           `json:"type"`
+		CallID string           `json:"call_id"`
+		Output []wireOutputPart `json:"output"`
+	}
+	type wireRequest struct {
+		Input []wireFunctionCallOutput `json:"input"`
+	}
+
+	pngBytes := []byte("\x89PNG\r\n\x1a\nshot")
+	model := &aipb.Model{ProviderModelId: "gpt-6-sol", Ttt: &aipb.TttModelConfig{ToolCall: true}}
+	messages := []*aipb.Message{
+		ai.NewToolMessage(
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"take_screenshot", "call_1",
+				ai.NewToolResultTextBlock("captured 1280x720"),
+				ai.NewToolResultImageBlock(&aipb.Image{
+					Source:    &aipb.Image_Data{Data: pngBytes},
+					MediaType: "image/png",
+					Quality:   aipb.ImageQuality_IMAGE_QUALITY_HIGH,
+				}),
+				ai.NewToolResultImageBlock(ai.NewImageFromURL("https://example.com/diff.png")),
+			)),
+			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"image_only", "call_2",
+				ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("webp"), "image/webp")),
+			)),
+		),
+	}
+
+	params, err := newResponseParams(model, &aiservicepb.GenerateMessageRequest{}, messages)
+	require.NoError(t, err)
+	raw, err := json.Marshal(params)
+	require.NoError(t, err)
+	var actual wireRequest
+	require.NoError(t, json.Unmarshal(raw, &actual))
+
+	expected := wireRequest{
+		Input: []wireFunctionCallOutput{
+			{
+				Type:   "function_call_output",
+				CallID: "call_1",
+				Output: []wireOutputPart{
+					{Type: "input_text", Text: "captured 1280x720"},
+					{
+						Type:     "input_image",
+						ImageURL: "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes),
+						Detail:   "high",
+					},
+					{
+						Type:     "input_image",
+						ImageURL: "https://example.com/diff.png",
+						Detail:   "auto",
+					},
+				},
+			},
+			{
+				Type:   "function_call_output",
+				CallID: "call_2",
+				Output: []wireOutputPart{
+					{
+						Type:     "input_image",
+						ImageURL: "data:image/webp;base64," + base64.StdEncoding.EncodeToString([]byte("webp")),
+						Detail:   "auto",
+					},
+				},
+			},
+		},
+	}
+	require.Equal(t, expected, actual)
 }

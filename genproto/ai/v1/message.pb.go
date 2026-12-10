@@ -163,58 +163,6 @@ func (x Role) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Controls the fidelity level for image processing in vision requests.
-type ImageQuality int32
-
-const (
-	// Unspecified quality. The provider will use its default setting.
-	ImageQuality_IMAGE_QUALITY_UNSPECIFIED ImageQuality = 0
-	// Automatic quality selection based on image size and content.
-	ImageQuality_IMAGE_QUALITY_AUTO ImageQuality = 1
-	// Low fidelity processing for faster, cheaper responses.
-	ImageQuality_IMAGE_QUALITY_LOW ImageQuality = 2
-	// High fidelity processing for detailed image analysis.
-	ImageQuality_IMAGE_QUALITY_HIGH ImageQuality = 3
-)
-
-// Enum value maps for ImageQuality.
-var (
-	ImageQuality_name = map[int32]string{
-		0: "IMAGE_QUALITY_UNSPECIFIED",
-		1: "IMAGE_QUALITY_AUTO",
-		2: "IMAGE_QUALITY_LOW",
-		3: "IMAGE_QUALITY_HIGH",
-	}
-	ImageQuality_value = map[string]int32{
-		"IMAGE_QUALITY_UNSPECIFIED": 0,
-		"IMAGE_QUALITY_AUTO":        1,
-		"IMAGE_QUALITY_LOW":         2,
-		"IMAGE_QUALITY_HIGH":        3,
-	}
-)
-
-func (x ImageQuality) Enum() *ImageQuality {
-	p := new(ImageQuality)
-	*p = x
-	return p
-}
-
-func (x ImageQuality) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ImageQuality) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_v1_message_proto_enumTypes[2].Descriptor()
-}
-
-func (ImageQuality) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_v1_message_proto_enumTypes[2]
-}
-
-func (x ImageQuality) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
 // A Message is a single turn within a [Chat][malonaz.ai.v1.Chat].
 // It carries the content blocks produced by one participant (system, user,
 // assistant or tool), along with the model usage incurred when the message
@@ -1030,228 +978,6 @@ func (*Block_Image) isBlock_Content() {}
 
 func (*Block_Document) isBlock_Content() {}
 
-// An image block.
-type Image struct {
-	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The image source.
-	//
-	// Types that are valid to be assigned to Source:
-	//
-	//	*Image_Data
-	//	*Image_Url
-	Source isImage_Source `protobuf_oneof:"source"`
-	// MIME type of the image (e.g., "image/png", "image/jpeg", "image/webp", "image/gif").
-	// Required when using `data`, optional when using `url`.
-	MediaType string `protobuf:"bytes,3,opt,name=media_type,json=mediaType,proto3" json:"media_type,omitempty"`
-	// Quality of the image.
-	Quality       ImageQuality `protobuf:"varint,4,opt,name=quality,proto3,enum=malonaz.ai.v1.ImageQuality" json:"quality,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Image) Reset() {
-	*x = Image{}
-	mi := &file_malonaz_ai_v1_message_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Image) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Image) ProtoMessage() {}
-
-func (x *Image) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_message_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *Image) GetSource() isImage_Source {
-	if x != nil {
-		return x.Source
-	}
-	return nil
-}
-
-func (x *Image) GetData() []byte {
-	if x != nil {
-		if x, ok := x.Source.(*Image_Data); ok {
-			return x.Data
-		}
-	}
-	return nil
-}
-
-func (x *Image) GetUrl() string {
-	if x != nil {
-		if x, ok := x.Source.(*Image_Url); ok {
-			return x.Url
-		}
-	}
-	return ""
-}
-
-func (x *Image) GetMediaType() string {
-	if x != nil {
-		return x.MediaType
-	}
-	return ""
-}
-
-func (x *Image) GetQuality() ImageQuality {
-	if x != nil {
-		return x.Quality
-	}
-	return ImageQuality_IMAGE_QUALITY_UNSPECIFIED
-}
-
-func (x *Image) SetData(v []byte) {
-	if v == nil {
-		v = []byte{}
-	}
-	x.Source = &Image_Data{v}
-}
-
-func (x *Image) SetUrl(v string) {
-	x.Source = &Image_Url{v}
-}
-
-func (x *Image) SetMediaType(v string) {
-	x.MediaType = v
-}
-
-func (x *Image) SetQuality(v ImageQuality) {
-	x.Quality = v
-}
-
-func (x *Image) HasSource() bool {
-	if x == nil {
-		return false
-	}
-	return x.Source != nil
-}
-
-func (x *Image) HasData() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Source.(*Image_Data)
-	return ok
-}
-
-func (x *Image) HasUrl() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Source.(*Image_Url)
-	return ok
-}
-
-func (x *Image) ClearSource() {
-	x.Source = nil
-}
-
-func (x *Image) ClearData() {
-	if _, ok := x.Source.(*Image_Data); ok {
-		x.Source = nil
-	}
-}
-
-func (x *Image) ClearUrl() {
-	if _, ok := x.Source.(*Image_Url); ok {
-		x.Source = nil
-	}
-}
-
-const Image_Source_not_set_case case_Image_Source = 0
-const Image_Data_case case_Image_Source = 1
-const Image_Url_case case_Image_Source = 2
-
-func (x *Image) WhichSource() case_Image_Source {
-	if x == nil {
-		return Image_Source_not_set_case
-	}
-	switch x.Source.(type) {
-	case *Image_Data:
-		return Image_Data_case
-	case *Image_Url:
-		return Image_Url_case
-	default:
-		return Image_Source_not_set_case
-	}
-}
-
-type Image_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The image source.
-
-	// Fields of oneof Source:
-	// Raw image bytes.
-	Data []byte
-	// URL to the image. Supports both HTTPS URLs and data URLs
-	// (e.g., "data:image/png;base64,...").
-	Url *string
-	// -- end of Source
-	// MIME type of the image (e.g., "image/png", "image/jpeg", "image/webp", "image/gif").
-	// Required when using `data`, optional when using `url`.
-	MediaType string
-	// Quality of the image.
-	Quality ImageQuality
-}
-
-func (b0 Image_builder) Build() *Image {
-	m0 := &Image{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.Data != nil {
-		x.Source = &Image_Data{b.Data}
-	}
-	if b.Url != nil {
-		x.Source = &Image_Url{*b.Url}
-	}
-	x.MediaType = b.MediaType
-	x.Quality = b.Quality
-	return m0
-}
-
-type case_Image_Source protoreflect.FieldNumber
-
-func (x case_Image_Source) String() string {
-	md := file_malonaz_ai_v1_message_proto_msgTypes[2].Descriptor()
-	if x == 0 {
-		return "not set"
-	}
-	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
-}
-
-type isImage_Source interface {
-	isImage_Source()
-}
-
-type Image_Data struct {
-	// Raw image bytes.
-	Data []byte `protobuf:"bytes,1,opt,name=data,proto3,oneof"`
-}
-
-type Image_Url struct {
-	// URL to the image. Supports both HTTPS URLs and data URLs
-	// (e.g., "data:image/png;base64,...").
-	Url string `protobuf:"bytes,2,opt,name=url,proto3,oneof"`
-}
-
-func (*Image_Data) isImage_Source() {}
-
-func (*Image_Url) isImage_Source() {}
-
 // A document block (e.g. a PDF) supplied as model input.
 type Document struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
@@ -1273,7 +999,7 @@ type Document struct {
 
 func (x *Document) Reset() {
 	*x = Document{}
-	mi := &file_malonaz_ai_v1_message_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_message_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1285,7 +1011,7 @@ func (x *Document) String() string {
 func (*Document) ProtoMessage() {}
 
 func (x *Document) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_message_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_message_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1447,7 +1173,7 @@ func (b0 Document_builder) Build() *Document {
 type case_Document_Source protoreflect.FieldNumber
 
 func (x case_Document_Source) String() string {
-	md := file_malonaz_ai_v1_message_proto_msgTypes[3].Descriptor()
+	md := file_malonaz_ai_v1_message_proto_msgTypes[2].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -1476,7 +1202,7 @@ var File_malonaz_ai_v1_message_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfb\r\n" +
+	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfb\r\n" +
 	"\aMessage\x12\x17\n" +
 	"\x04name\x18\a \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1523,15 +1249,7 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\bdocument\x18\n" +
 	" \x01(\v2\x17.malonaz.ai.v1.DocumentH\x00R\bdocument:\x93\x02\xbaH\x8f\x02\x1a\x8c\x02\n" +
 	")block_content_required_when_signature_set\x12)content is required when signature is set\x1a\xb3\x01this.signature == '' || has(this.thought) || has(this.text) || has(this.tool_call) || has(this.partial_tool_call) || has(this.tool_result) || has(this.image) || has(this.document)B\t\n" +
-	"\acontent\"\x9f\x02\n" +
-	"\x05Image\x12\x14\n" +
-	"\x04data\x18\x01 \x01(\fH\x00R\x04data\x12\x12\n" +
-	"\x03url\x18\x02 \x01(\tH\x00R\x03url\x12\x1d\n" +
-	"\n" +
-	"media_type\x18\x03 \x01(\tR\tmediaType\x12?\n" +
-	"\aquality\x18\x04 \x01(\x0e2\x1b.malonaz.ai.v1.ImageQualityB\b\xbaH\x05\x82\x01\x02\x10\x01R\aquality:{\xbaHx\x1av\n" +
-	"\"image_requires_media_type_for_data\x12&media_type is required when using data\x1a(!has(this.data) || this.media_type != ''B\x0f\n" +
-	"\x06source\x12\x05\xbaH\x02\b\x01\"\xfa\x01\n" +
+	"\acontent\"\xfa\x01\n" +
 	"\bDocument\x12\x14\n" +
 	"\x04data\x18\x01 \x01(\fH\x00R\x04data\x12\x12\n" +
 	"\x03url\x18\x02 \x01(\tH\x00R\x03url\x12\x1d\n" +
@@ -1553,54 +1271,47 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\vROLE_SYSTEM\x10\x01\x12\x12\n" +
 	"\x0eROLE_ASSISTANT\x10\x02\x12\r\n" +
 	"\tROLE_USER\x10\x03\x12\r\n" +
-	"\tROLE_TOOL\x10\x04*t\n" +
-	"\fImageQuality\x12\x1d\n" +
-	"\x19IMAGE_QUALITY_UNSPECIFIED\x10\x00\x12\x16\n" +
-	"\x12IMAGE_QUALITY_AUTO\x10\x01\x12\x15\n" +
-	"\x11IMAGE_QUALITY_LOW\x10\x02\x12\x16\n" +
-	"\x12IMAGE_QUALITY_HIGH\x10\x03B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
+	"\tROLE_TOOL\x10\x04B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
-var file_malonaz_ai_v1_message_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_malonaz_ai_v1_message_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_malonaz_ai_v1_message_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_malonaz_ai_v1_message_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_ai_v1_message_proto_goTypes = []any{
 	(ReasoningEffort)(0),          // 0: malonaz.ai.v1.ReasoningEffort
 	(Role)(0),                     // 1: malonaz.ai.v1.Role
-	(ImageQuality)(0),             // 2: malonaz.ai.v1.ImageQuality
-	(*Message)(nil),               // 3: malonaz.ai.v1.Message
-	(*Block)(nil),                 // 4: malonaz.ai.v1.Block
-	(*Image)(nil),                 // 5: malonaz.ai.v1.Image
-	(*Document)(nil),              // 6: malonaz.ai.v1.Document
-	nil,                           // 7: malonaz.ai.v1.Message.LabelsEntry
-	nil,                           // 8: malonaz.ai.v1.Message.AnnotationsEntry
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
-	(*ModelUsage)(nil),            // 10: malonaz.ai.v1.ModelUsage
-	(*status.Status)(nil),         // 11: google.rpc.Status
-	(*structpb.Struct)(nil),       // 12: google.protobuf.Struct
-	(*ToolCall)(nil),              // 13: malonaz.ai.v1.ToolCall
-	(*ToolResult)(nil),            // 14: malonaz.ai.v1.ToolResult
+	(*Message)(nil),               // 2: malonaz.ai.v1.Message
+	(*Block)(nil),                 // 3: malonaz.ai.v1.Block
+	(*Document)(nil),              // 4: malonaz.ai.v1.Document
+	nil,                           // 5: malonaz.ai.v1.Message.LabelsEntry
+	nil,                           // 6: malonaz.ai.v1.Message.AnnotationsEntry
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(*ModelUsage)(nil),            // 8: malonaz.ai.v1.ModelUsage
+	(*status.Status)(nil),         // 9: google.rpc.Status
+	(*structpb.Struct)(nil),       // 10: google.protobuf.Struct
+	(*ToolCall)(nil),              // 11: malonaz.ai.v1.ToolCall
+	(*ToolResult)(nil),            // 12: malonaz.ai.v1.ToolResult
+	(*Image)(nil),                 // 13: malonaz.ai.v1.Image
 }
 var file_malonaz_ai_v1_message_proto_depIdxs = []int32{
-	9,  // 0: malonaz.ai.v1.Message.create_time:type_name -> google.protobuf.Timestamp
-	9,  // 1: malonaz.ai.v1.Message.update_time:type_name -> google.protobuf.Timestamp
-	9,  // 2: malonaz.ai.v1.Message.delete_time:type_name -> google.protobuf.Timestamp
-	7,  // 3: malonaz.ai.v1.Message.labels:type_name -> malonaz.ai.v1.Message.LabelsEntry
-	8,  // 4: malonaz.ai.v1.Message.annotations:type_name -> malonaz.ai.v1.Message.AnnotationsEntry
+	7,  // 0: malonaz.ai.v1.Message.create_time:type_name -> google.protobuf.Timestamp
+	7,  // 1: malonaz.ai.v1.Message.update_time:type_name -> google.protobuf.Timestamp
+	7,  // 2: malonaz.ai.v1.Message.delete_time:type_name -> google.protobuf.Timestamp
+	5,  // 3: malonaz.ai.v1.Message.labels:type_name -> malonaz.ai.v1.Message.LabelsEntry
+	6,  // 4: malonaz.ai.v1.Message.annotations:type_name -> malonaz.ai.v1.Message.AnnotationsEntry
 	1,  // 5: malonaz.ai.v1.Message.role:type_name -> malonaz.ai.v1.Role
-	4,  // 6: malonaz.ai.v1.Message.blocks:type_name -> malonaz.ai.v1.Block
-	10, // 7: malonaz.ai.v1.Message.model_usage:type_name -> malonaz.ai.v1.ModelUsage
-	11, // 8: malonaz.ai.v1.Message.status:type_name -> google.rpc.Status
-	12, // 9: malonaz.ai.v1.Block.extra_fields:type_name -> google.protobuf.Struct
-	13, // 10: malonaz.ai.v1.Block.tool_call:type_name -> malonaz.ai.v1.ToolCall
-	13, // 11: malonaz.ai.v1.Block.partial_tool_call:type_name -> malonaz.ai.v1.ToolCall
-	14, // 12: malonaz.ai.v1.Block.tool_result:type_name -> malonaz.ai.v1.ToolResult
-	5,  // 13: malonaz.ai.v1.Block.image:type_name -> malonaz.ai.v1.Image
-	6,  // 14: malonaz.ai.v1.Block.document:type_name -> malonaz.ai.v1.Document
-	2,  // 15: malonaz.ai.v1.Image.quality:type_name -> malonaz.ai.v1.ImageQuality
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	3,  // 6: malonaz.ai.v1.Message.blocks:type_name -> malonaz.ai.v1.Block
+	8,  // 7: malonaz.ai.v1.Message.model_usage:type_name -> malonaz.ai.v1.ModelUsage
+	9,  // 8: malonaz.ai.v1.Message.status:type_name -> google.rpc.Status
+	10, // 9: malonaz.ai.v1.Block.extra_fields:type_name -> google.protobuf.Struct
+	11, // 10: malonaz.ai.v1.Block.tool_call:type_name -> malonaz.ai.v1.ToolCall
+	11, // 11: malonaz.ai.v1.Block.partial_tool_call:type_name -> malonaz.ai.v1.ToolCall
+	12, // 12: malonaz.ai.v1.Block.tool_result:type_name -> malonaz.ai.v1.ToolResult
+	13, // 13: malonaz.ai.v1.Block.image:type_name -> malonaz.ai.v1.Image
+	4,  // 14: malonaz.ai.v1.Block.document:type_name -> malonaz.ai.v1.Document
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_message_proto_init() }
@@ -1608,6 +1319,7 @@ func file_malonaz_ai_v1_message_proto_init() {
 	if File_malonaz_ai_v1_message_proto != nil {
 		return
 	}
+	file_malonaz_ai_v1_image_proto_init()
 	file_malonaz_ai_v1_metrics_proto_init()
 	file_malonaz_ai_v1_tool_proto_init()
 	file_malonaz_ai_v1_message_proto_msgTypes[1].OneofWrappers = []any{
@@ -1620,10 +1332,6 @@ func file_malonaz_ai_v1_message_proto_init() {
 		(*Block_Document)(nil),
 	}
 	file_malonaz_ai_v1_message_proto_msgTypes[2].OneofWrappers = []any{
-		(*Image_Data)(nil),
-		(*Image_Url)(nil),
-	}
-	file_malonaz_ai_v1_message_proto_msgTypes[3].OneofWrappers = []any{
 		(*Document_Data)(nil),
 		(*Document_Url)(nil),
 	}
@@ -1632,8 +1340,8 @@ func file_malonaz_ai_v1_message_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_message_proto_rawDesc), len(file_malonaz_ai_v1_message_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   6,
+			NumEnums:      2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

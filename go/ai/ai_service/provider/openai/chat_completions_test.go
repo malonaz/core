@@ -1,6 +1,7 @@
 package openai
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
+	"github.com/malonaz/core/go/ai"
 )
 
 // toolWithSchemaKeywords declares a tool whose schema uses keywords that the proto and JSON Schema spell differently.
@@ -49,4 +51,37 @@ func TestToolSchemaKeywords(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(bytes, &wire))
 	require.Equal(t, schemaKeywordsProperties, wire.Function.Parameters["properties"])
+}
+
+func TestPbMessageToOpenAI_MultimodalToolResult(t *testing.T) {
+	type wireToolMessage struct {
+		Role       string `json:"role"`
+		ToolCallID string `json:"tool_call_id"`
+		Content    string `json:"content"`
+	}
+
+	// A text-only model sees a placeholder where an image was, never a failed request.
+	message := ai.NewToolMessage(
+		ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+			"inspect", "call_1",
+			ai.NewToolResultTextBlock("first"),
+			ai.NewToolResultTextBlock("second"),
+		)),
+		ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+			"take_screenshot", "call_2",
+			ai.NewToolResultTextBlock("captured"),
+			ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("png"), "image/png")),
+		)),
+	)
+	converted, err := pbMessageToOpenAI(context.Background(), message)
+	require.NoError(t, err)
+	raw, err := json.Marshal(converted)
+	require.NoError(t, err)
+	var actual []wireToolMessage
+	require.NoError(t, json.Unmarshal(raw, &actual))
+	expected := []wireToolMessage{
+		{Role: "tool", ToolCallID: "call_1", Content: "first\nsecond"},
+		{Role: "tool", ToolCallID: "call_2", Content: "captured\n[image omitted]"},
+	}
+	require.Equal(t, expected, actual)
 }

@@ -31,98 +31,9 @@ func (c *Client) StreamGenerateMessage(
 		return err
 	}
 
-	var systemBlocks []anthropic.TextBlockParam
-	messages := make([]anthropic.MessageParam, 0, len(requestMessages))
-
-	for i, msg := range requestMessages {
-		switch msg.Role {
-		case aipb.Role_ROLE_SYSTEM:
-			for j, block := range msg.Blocks {
-				switch content := block.Content.(type) {
-				case *aipb.Block_Text:
-					systemBlocks = append(systemBlocks, anthropic.TextBlockParam{Text: content.Text})
-				default:
-					return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unexpected block type %T for SYSTEM role", i, j, content).Err()
-				}
-			}
-
-		case aipb.Role_ROLE_USER:
-			var contentBlocks []anthropic.ContentBlockParamUnion
-			for j, block := range msg.Blocks {
-				switch content := block.Content.(type) {
-				case *aipb.Block_Text:
-					contentBlocks = append(contentBlocks, anthropic.NewTextBlock(content.Text))
-				case *aipb.Block_Image:
-					img := content.Image
-					switch source := img.Source.(type) {
-					case *aipb.Image_Url:
-						contentBlocks = append(contentBlocks, anthropic.NewImageBlock(anthropic.URLImageSourceParam{
-							URL: source.Url,
-						}))
-					case *aipb.Image_Data:
-						mediaType := anthropic.Base64ImageSourceMediaType(img.MediaType)
-						if _, ok := imageSourceMediaTypeSet[mediaType]; !ok {
-							return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unsupported media type %s", i, j, img.MediaType).Err()
-						}
-						contentBlocks = append(contentBlocks, anthropic.NewImageBlock(anthropic.Base64ImageSourceParam{
-							Data:      base64.StdEncoding.EncodeToString(source.Data),
-							MediaType: mediaType,
-						}))
-					default:
-						return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unexpected image source type %T", i, j, source).Err()
-					}
-				case *aipb.Block_Document:
-					documentBlock, err := buildDocumentBlock(content.Document)
-					if err != nil {
-						return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: %v", i, j, err).Err()
-					}
-					contentBlocks = append(contentBlocks, documentBlock)
-				default:
-					return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unexpected block type %T for USER role", i, j, content).Err()
-				}
-			}
-			messages = append(messages, anthropic.NewUserMessage(contentBlocks...))
-
-		case aipb.Role_ROLE_ASSISTANT:
-			var contentBlocks []anthropic.ContentBlockParamUnion
-			for j, block := range msg.Blocks {
-				switch content := block.Content.(type) {
-				case *aipb.Block_Text:
-					contentBlocks = append(contentBlocks, anthropic.NewTextBlock(content.Text))
-				case *aipb.Block_Thought:
-					contentBlocks = append(contentBlocks, anthropic.NewThinkingBlock(block.Signature, content.Thought))
-				case *aipb.Block_ToolCall:
-					tc := content.ToolCall
-					bytes, err := ai.JSONMarshal(tc.Arguments)
-					if err != nil {
-						return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: marshaling tool call arguments: %v", i, j, err).Err()
-					}
-					contentBlocks = append(contentBlocks, anthropic.NewToolUseBlock(tc.Id, json.RawMessage(bytes), tc.Name))
-				default:
-					return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unexpected block type %T for ASSISTANT role", i, j, content).Err()
-				}
-			}
-			messages = append(messages, anthropic.NewAssistantMessage(contentBlocks...))
-
-		case aipb.Role_ROLE_TOOL:
-			for j, block := range msg.Blocks {
-				switch content := block.Content.(type) {
-				case *aipb.Block_ToolResult:
-					tr := content.ToolResult
-					text, err := ai.ParseToolResult(tr)
-					if err != nil {
-						return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: converting tool result: %v", i, j, err).Err()
-					}
-					toolResultBlock := anthropic.NewToolResultBlock(tr.ToolCallId, text, tr.GetError() != nil)
-					messages = append(messages, anthropic.NewUserMessage(toolResultBlock))
-				default:
-					return status.Errorf(codes.InvalidArgument, "message [%d] block [%d]: unexpected block type %T for TOOL role", i, j, content).Err()
-				}
-			}
-
-		default:
-			return status.Errorf(codes.InvalidArgument, "message [%d]: unexpected role %v", i, msg.Role).Err()
-		}
+	systemBlocks, messages, err := buildMessages(requestMessages)
+	if err != nil {
+		return status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 
 	messageParams := anthropic.MessageNewParams{
@@ -317,6 +228,150 @@ func (c *Client) StreamGenerateMessage(
 		return status.FromError(err, "streaming from anthropic").Err()
 	}
 	return nil
+}
+
+// buildMessages converts proto messages to Anthropic system blocks and conversation messages.
+func buildMessages(requestMessages []*aipb.Message) ([]anthropic.TextBlockParam, []anthropic.MessageParam, error) {
+	var systemBlocks []anthropic.TextBlockParam
+	messages := make([]anthropic.MessageParam, 0, len(requestMessages))
+
+	for i, message := range requestMessages {
+		switch message.Role {
+		case aipb.Role_ROLE_SYSTEM:
+			for j, block := range message.Blocks {
+				switch content := block.Content.(type) {
+				case *aipb.Block_Text:
+					systemBlocks = append(systemBlocks, anthropic.TextBlockParam{Text: content.Text})
+				default:
+					return nil, nil, fmt.Errorf("message [%d] block [%d]: unexpected block type %T for SYSTEM role", i, j, content)
+				}
+			}
+
+		case aipb.Role_ROLE_USER:
+			var contentBlocks []anthropic.ContentBlockParamUnion
+			for j, block := range message.Blocks {
+				switch content := block.Content.(type) {
+				case *aipb.Block_Text:
+					contentBlocks = append(contentBlocks, anthropic.NewTextBlock(content.Text))
+				case *aipb.Block_Image:
+					imageBlock, err := buildImageBlockParam(content.Image)
+					if err != nil {
+						return nil, nil, fmt.Errorf("message [%d] block [%d]: %w", i, j, err)
+					}
+					contentBlocks = append(contentBlocks, anthropic.ContentBlockParamUnion{OfImage: imageBlock})
+				case *aipb.Block_Document:
+					documentBlock, err := buildDocumentBlock(content.Document)
+					if err != nil {
+						return nil, nil, fmt.Errorf("message [%d] block [%d]: %w", i, j, err)
+					}
+					contentBlocks = append(contentBlocks, documentBlock)
+				default:
+					return nil, nil, fmt.Errorf("message [%d] block [%d]: unexpected block type %T for USER role", i, j, content)
+				}
+			}
+			messages = append(messages, anthropic.NewUserMessage(contentBlocks...))
+
+		case aipb.Role_ROLE_ASSISTANT:
+			var contentBlocks []anthropic.ContentBlockParamUnion
+			for j, block := range message.Blocks {
+				switch content := block.Content.(type) {
+				case *aipb.Block_Text:
+					contentBlocks = append(contentBlocks, anthropic.NewTextBlock(content.Text))
+				case *aipb.Block_Thought:
+					contentBlocks = append(contentBlocks, anthropic.NewThinkingBlock(block.Signature, content.Thought))
+				case *aipb.Block_ToolCall:
+					toolCall := content.ToolCall
+					bytes, err := ai.JSONMarshal(toolCall.Arguments)
+					if err != nil {
+						return nil, nil, fmt.Errorf("message [%d] block [%d]: marshaling tool call arguments: %w", i, j, err)
+					}
+					contentBlocks = append(contentBlocks, anthropic.NewToolUseBlock(toolCall.Id, json.RawMessage(bytes), toolCall.Name))
+				default:
+					return nil, nil, fmt.Errorf("message [%d] block [%d]: unexpected block type %T for ASSISTANT role", i, j, content)
+				}
+			}
+			messages = append(messages, anthropic.NewAssistantMessage(contentBlocks...))
+
+		case aipb.Role_ROLE_TOOL:
+			for j, block := range message.Blocks {
+				switch content := block.Content.(type) {
+				case *aipb.Block_ToolResult:
+					toolResultBlock, err := buildToolResultBlock(content.ToolResult)
+					if err != nil {
+						return nil, nil, fmt.Errorf("message [%d] block [%d]: converting tool result: %w", i, j, err)
+					}
+					messages = append(messages, anthropic.NewUserMessage(toolResultBlock))
+				default:
+					return nil, nil, fmt.Errorf("message [%d] block [%d]: unexpected block type %T for TOOL role", i, j, content)
+				}
+			}
+
+		default:
+			return nil, nil, fmt.Errorf("message [%d]: unexpected role %v", i, message.Role)
+		}
+	}
+
+	return systemBlocks, messages, nil
+}
+
+func buildImageBlockParam(image *aipb.Image) (*anthropic.ImageBlockParam, error) {
+	switch source := image.GetSource().(type) {
+	case *aipb.Image_Url:
+		return &anthropic.ImageBlockParam{
+			Source: anthropic.ImageBlockParamSourceUnion{
+				OfURL: &anthropic.URLImageSourceParam{URL: source.Url},
+			},
+		}, nil
+	case *aipb.Image_Data:
+		mediaType := anthropic.Base64ImageSourceMediaType(image.MediaType)
+		if _, ok := imageSourceMediaTypeSet[mediaType]; !ok {
+			return nil, fmt.Errorf("unsupported media type %s", image.MediaType)
+		}
+		return &anthropic.ImageBlockParam{
+			Source: anthropic.ImageBlockParamSourceUnion{
+				OfBase64: &anthropic.Base64ImageSourceParam{
+					Data:      base64.StdEncoding.EncodeToString(source.Data),
+					MediaType: mediaType,
+				},
+			},
+		}, nil
+	default:
+		return nil, fmt.Errorf("unexpected image source type %T", source)
+	}
+}
+
+func buildToolResultBlock(toolResult *aipb.ToolResult) (anthropic.ContentBlockParamUnion, error) {
+	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
+		blocks := make([]anthropic.ToolResultBlockParamContentUnion, 0, len(contentBlocks.GetBlocks()))
+		for i, block := range contentBlocks.GetBlocks() {
+			switch content := block.GetContent().(type) {
+			case *aipb.ToolResultBlock_Text:
+				blocks = append(blocks, anthropic.ToolResultBlockParamContentUnion{
+					OfText: &anthropic.TextBlockParam{Text: content.Text},
+				})
+			case *aipb.ToolResultBlock_Image:
+				imageBlock, err := buildImageBlockParam(content.Image)
+				if err != nil {
+					return anthropic.ContentBlockParamUnion{}, fmt.Errorf("content block [%d]: %w", i, err)
+				}
+				blocks = append(blocks, anthropic.ToolResultBlockParamContentUnion{OfImage: imageBlock})
+			default:
+				return anthropic.ContentBlockParamUnion{}, fmt.Errorf("content block [%d]: unexpected block type %T", i, content)
+			}
+		}
+		return anthropic.ContentBlockParamUnion{
+			OfToolResult: &anthropic.ToolResultBlockParam{
+				ToolUseID: toolResult.ToolCallId,
+				Content:   blocks,
+			},
+		}, nil
+	}
+
+	text, err := ai.ParseToolResult(toolResult)
+	if err != nil {
+		return anthropic.ContentBlockParamUnion{}, err
+	}
+	return anthropic.NewToolResultBlock(toolResult.ToolCallId, text, toolResult.GetError() != nil), nil
 }
 
 func pbToolChoiceToAnthropic(toolChoice *aipb.ToolChoice) (anthropic.ToolChoiceUnionParam, error) {

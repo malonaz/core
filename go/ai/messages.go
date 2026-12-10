@@ -2,11 +2,21 @@ package ai
 
 import (
 	"fmt"
+	"strings"
 
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+)
+
+const (
+	// MaxToolResultImageBytes bounds one inline image in a tool result, as its CEL rule does (Anthropic's 5 MiB limit).
+	MaxToolResultImageBytes = 5 << 20
+	// MaxToolResultTotalImageBytes bounds a tool result's inline image bytes across its blocks.
+	MaxToolResultTotalImageBytes = 10 << 20
+	// MaxToolResultTextBytes bounds a tool result's text bytes across its blocks.
+	MaxToolResultTextBytes = 128 << 10
 )
 
 // HistoryFilter is the AIP-160 filter of the messages of a chat making up its conversation history: those neither
@@ -122,6 +132,39 @@ func NewErrorToolResult(toolName, toolCallID string, err error) *aipb.ToolResult
 	}
 }
 
+func NewToolResultTextBlock(text string) *aipb.ToolResultBlock {
+	return &aipb.ToolResultBlock{Content: &aipb.ToolResultBlock_Text{Text: text}}
+}
+
+func NewToolResultImageBlock(image *aipb.Image) *aipb.ToolResultBlock {
+	return &aipb.ToolResultBlock{Content: &aipb.ToolResultBlock_Image{Image: image}}
+}
+
+func NewContentBlocksToolResult(toolName, toolCallID string, blocks ...*aipb.ToolResultBlock) *aipb.ToolResult {
+	return &aipb.ToolResult{
+		ToolName:   toolName,
+		ToolCallId: toolCallID,
+		Result:     &aipb.ToolResult_ContentBlocks{ContentBlocks: &aipb.ToolResultContent{Blocks: blocks}},
+	}
+}
+
+// ValidateToolResult enforces the totals across a tool result's content blocks that CEL cannot sum: its
+// per-block limits are protovalidate's.
+func ValidateToolResult(toolResult *aipb.ToolResult) error {
+	var totalTextBytes, totalImageBytes int
+	for _, block := range toolResult.GetContentBlocks().GetBlocks() {
+		totalTextBytes += len(block.GetText())
+		totalImageBytes += len(block.GetImage().GetData())
+	}
+	if totalTextBytes > MaxToolResultTextBytes {
+		return fmt.Errorf("the tool result text is %d bytes, over the %d a tool result may hold", totalTextBytes, MaxToolResultTextBytes)
+	}
+	if totalImageBytes > MaxToolResultTotalImageBytes {
+		return fmt.Errorf("the tool result inline images are %d bytes, over the %d a tool result may hold", totalImageBytes, MaxToolResultTotalImageBytes)
+	}
+	return nil
+}
+
 func ParseToolResult(toolResult *aipb.ToolResult) (string, error) {
 	switch r := toolResult.GetResult().(type) {
 	case *aipb.ToolResult_Content:
@@ -138,6 +181,20 @@ func ParseToolResult(toolResult *aipb.ToolResult) (string, error) {
 			return "", fmt.Errorf("marshaling tool result error content: %v", err)
 		}
 		return string(bytes), nil
+	case *aipb.ToolResult_ContentBlocks:
+		texts := make([]string, 0, len(r.ContentBlocks.GetBlocks()))
+		for _, block := range r.ContentBlocks.GetBlocks() {
+			switch content := block.GetContent().(type) {
+			case *aipb.ToolResultBlock_Text:
+				texts = append(texts, content.Text)
+			case *aipb.ToolResultBlock_Image:
+				// A text-only model sees where an image was: failing would fail every later turn of the chat.
+				texts = append(texts, "[image omitted]")
+			default:
+				return "", fmt.Errorf("unknown tool result block type: %T", content)
+			}
+		}
+		return strings.Join(texts, "\n"), nil
 	default:
 		return "", fmt.Errorf("unknown tool result type: %T", r)
 	}

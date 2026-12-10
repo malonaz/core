@@ -26,10 +26,11 @@ from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from google.protobuf import field_mask_pb2 as google_dot_protobuf_dot_field__mask__pb2
 from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 from google.rpc import status_pb2 as google_dot_rpc_dot_status__pb2
+from malonaz.ai.v1 import image_pb2 as malonaz_dot_ai_dot_v1_dot_image__pb2
 from malonaz.json.v1 import schema_pb2 as malonaz_dot_json_dot_v1_dot_schema__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1b\x62uf/validate/validate.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\xd6\x01\n\x04Tool\x12\x14\n\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x1b\n\x0b\x64\x65scription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12,\n\x0bjson_schema\x18\x03 \x01(\x0b\x32\x17.malonaz.json.v1.Schema\x12\x39\n\x0b\x61nnotations\x18\x04 \x03(\x0b\x32$.malonaz.ai.v1.Tool.AnnotationsEntry\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xc6\x02\n\x08ToolCall\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x14\n\x04name\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x32\n\targuments\x18\x03 \x01(\x0b\x32\x17.google.protobuf.StructB\x06\xbaH\x03\xc8\x01\x01\x12-\n\x0c\x65xtra_fields\x18\x04 \x01(\x0b\x32\x17.google.protobuf.Struct\x12=\n\x0b\x61nnotations\x18\x05 \x03(\x0b\x32(.malonaz.ai.v1.ToolCall.AnnotationsEntry\x12\x0f\n\x07partial\x18\x06 \x01(\x08\x12)\n\x06result\x18\x07 \x01(\x0b\x32\x19.malonaz.ai.v1.ToolResult\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xa9\x02\n\nToolResult\x12\x11\n\ttool_name\x18\x01 \x01(\t\x12\x14\n\x0ctool_call_id\x18\x02 \x01(\t\x12?\n\x0b\x61nnotations\x18\x06 \x03(\x0b\x32*.malonaz.ai.v1.ToolResult.AnnotationsEntry\x12\x11\n\x07\x63ontent\x18\x03 \x01(\tH\x00\x12\x34\n\x12structured_content\x18\x04 \x01(\x0b\x32\x16.google.protobuf.ValueH\x00\x12#\n\x05\x65rror\x18\x05 \x01(\x0b\x32\x12.google.rpc.StatusH\x00\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\x42\x0f\n\x06result\x12\x05\xbaH\x02\x08\x01\"\xe9\x01\n\nToolChoice\x12\x37\n\x04mode\x18\x01 \x01(\x0e\x32\x1d.malonaz.ai.v1.ToolChoiceModeB\x08\xbaH\x05\x82\x01\x02\x10\x01H\x00\x12\x13\n\ttool_name\x18\x02 \x01(\tH\x00:|\xbaHy\x1aw\n%ai.v1.ToolChoice.mode_not_unspecified\x12+mode cannot be TOOL_CHOICE_MODE_UNSPECIFIED\x1a!!has(this.mode) || this.mode != 0B\x0f\n\x06\x63hoice\x12\x05\xbaH\x02\x08\x01\"x\n\x07ToolSet\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x33\n\x0e\x64iscovery_tool\x18\x02 \x01(\x0b\x32\x13.malonaz.ai.v1.ToolB\x06\xbaH\x03\xc8\x01\x01\x12*\n\x05tools\x18\x03 \x03(\x0b\x32\x13.malonaz.ai.v1.ToolB\x06\xbaH\x03\xc8\x01\x01\"~\n\x11ToolCallDiscovery\x12\x15\n\rtool_set_name\x18\x01 \x01(\t\x12\x12\n\ntool_names\x18\x02 \x03(\t\x12\"\n\x05tools\x18\x03 \x03(\x0b\x32\x13.malonaz.ai.v1.Tool\x12\x1a\n\x12unknown_tool_names\x18\x04 \x03(\t\"X\n\x0fToolCallExecute\x12\x19\n\ttool_name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12*\n\targuments\x18\x02 \x01(\x0b\x32\x17.google.protobuf.Struct\"\x9b\x01\n\x0bToolCallRpc\x12\x19\n\x11service_full_name\x18\x01 \x01(\t\x12\x18\n\x10method_full_name\x18\x02 \x01(\t\x12(\n\x07request\x18\x03 \x01(\x0b\x32\x17.google.protobuf.Struct\x12-\n\tread_mask\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.FieldMask*\x87\x01\n\x0eToolChoiceMode\x12 \n\x1cTOOL_CHOICE_MODE_UNSPECIFIED\x10\x00\x12\x19\n\x15TOOL_CHOICE_MODE_NONE\x10\x01\x12\x19\n\x15TOOL_CHOICE_MODE_AUTO\x10\x02\x12\x1d\n\x19TOOL_CHOICE_MODE_REQUIRED\x10\x03\x42(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1b\x62uf/validate/validate.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\xd6\x01\n\x04Tool\x12\x14\n\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x1b\n\x0b\x64\x65scription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12,\n\x0bjson_schema\x18\x03 \x01(\x0b\x32\x17.malonaz.json.v1.Schema\x12\x39\n\x0b\x61nnotations\x18\x04 \x03(\x0b\x32$.malonaz.ai.v1.Tool.AnnotationsEntry\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xc6\x02\n\x08ToolCall\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x14\n\x04name\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x32\n\targuments\x18\x03 \x01(\x0b\x32\x17.google.protobuf.StructB\x06\xbaH\x03\xc8\x01\x01\x12-\n\x0c\x65xtra_fields\x18\x04 \x01(\x0b\x32\x17.google.protobuf.Struct\x12=\n\x0b\x61nnotations\x18\x05 \x03(\x0b\x32(.malonaz.ai.v1.ToolCall.AnnotationsEntry\x12\x0f\n\x07partial\x18\x06 \x01(\x08\x12)\n\x06result\x18\x07 \x01(\x0b\x32\x19.malonaz.ai.v1.ToolResult\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xe5\x02\n\nToolResult\x12\x11\n\ttool_name\x18\x01 \x01(\t\x12\x14\n\x0ctool_call_id\x18\x02 \x01(\t\x12?\n\x0b\x61nnotations\x18\x06 \x03(\x0b\x32*.malonaz.ai.v1.ToolResult.AnnotationsEntry\x12\x11\n\x07\x63ontent\x18\x03 \x01(\tH\x00\x12\x34\n\x12structured_content\x18\x04 \x01(\x0b\x32\x16.google.protobuf.ValueH\x00\x12#\n\x05\x65rror\x18\x05 \x01(\x0b\x32\x12.google.rpc.StatusH\x00\x12:\n\x0e\x63ontent_blocks\x18\x07 \x01(\x0b\x32 .malonaz.ai.v1.ToolResultContentH\x00\x1a\x32\n\x10\x41nnotationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\x42\x0f\n\x06result\x12\x05\xbaH\x02\x08\x01\"\xdc\x01\n\x11ToolResultContent\x12:\n\x06\x62locks\x18\x01 \x03(\x0b\x32\x1e.malonaz.ai.v1.ToolResultBlockB\n\xbaH\x07\x92\x01\x04\x08\x01\x10\x10:\x8a\x01\xbaH\x86\x01\x1a\x83\x01\n\x1etool_result_content_max_images\x12\x30\x61 tool result can contain at most 8 image blocks\x1a/this.blocks.filter(b, has(b.image)).size() <= 8\"\xa0\n\n\x0fToolResultBlock\x12\x0e\n\x04text\x18\x01 \x01(\tH\x00\x12%\n\x05image\x18\x02 \x01(\x0b\x32\x14.malonaz.ai.v1.ImageH\x00:\xc3\t\xbaH\xbf\t\x1a\x93\x01\n&tool_result_block_image_data_non_empty\x12!inline image data cannot be empty\x1a\x46!has(this.image) || !has(this.image.data) || size(this.image.data) > 0\x1a\xae\x01\n&tool_result_block_image_data_max_bytes\x12\x35inline image data cannot exceed 5242880 bytes (5 MiB)\x1aM!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880\x1a\x88\x01\n%tool_result_block_image_url_non_empty\x12\x19image url cannot be empty\x1a\x44!has(this.image) || !has(this.image.url) || size(this.image.url) > 0\x1a\xbc\x01\n!tool_result_block_image_url_https\x12\x44image url must start with https://; pass inline bytes via image.data\x1aQ!has(this.image) || !has(this.image.url) || this.image.url.startsWith(\'https://\')\x1a\x9c\x01\n%tool_result_block_image_url_max_bytes\x12\"image url cannot exceed 2048 bytes\x1aO!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048\x1a\x81\x02\n,tool_result_block_image_supported_media_type\x12Limage media_type must be one of image/png, image/jpeg, image/webp, image/gif\x1a\x82\x01!has(this.image) || this.image.media_type == \'\' || this.image.media_type in [\'image/png\', \'image/jpeg\', \'image/webp\', \'image/gif\']\x1a\x88\x01\n tool_result_block_text_max_bytes\x12/text block cannot exceed 131072 bytes (128 KiB)\x1a\x33!has(this.text) || size(bytes(this.text)) <= 131072B\x10\n\x07\x63ontent\x12\x05\xbaH\x02\x08\x01\"\xe9\x01\n\nToolChoice\x12\x37\n\x04mode\x18\x01 \x01(\x0e\x32\x1d.malonaz.ai.v1.ToolChoiceModeB\x08\xbaH\x05\x82\x01\x02\x10\x01H\x00\x12\x13\n\ttool_name\x18\x02 \x01(\tH\x00:|\xbaHy\x1aw\n%ai.v1.ToolChoice.mode_not_unspecified\x12+mode cannot be TOOL_CHOICE_MODE_UNSPECIFIED\x1a!!has(this.mode) || this.mode != 0B\x0f\n\x06\x63hoice\x12\x05\xbaH\x02\x08\x01\"x\n\x07ToolSet\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x33\n\x0e\x64iscovery_tool\x18\x02 \x01(\x0b\x32\x13.malonaz.ai.v1.ToolB\x06\xbaH\x03\xc8\x01\x01\x12*\n\x05tools\x18\x03 \x03(\x0b\x32\x13.malonaz.ai.v1.ToolB\x06\xbaH\x03\xc8\x01\x01\"~\n\x11ToolCallDiscovery\x12\x15\n\rtool_set_name\x18\x01 \x01(\t\x12\x12\n\ntool_names\x18\x02 \x03(\t\x12\"\n\x05tools\x18\x03 \x03(\x0b\x32\x13.malonaz.ai.v1.Tool\x12\x1a\n\x12unknown_tool_names\x18\x04 \x03(\t\"X\n\x0fToolCallExecute\x12\x19\n\ttool_name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12*\n\targuments\x18\x02 \x01(\x0b\x32\x17.google.protobuf.Struct\"\x9b\x01\n\x0bToolCallRpc\x12\x19\n\x11service_full_name\x18\x01 \x01(\t\x12\x18\n\x10method_full_name\x18\x02 \x01(\t\x12(\n\x07request\x18\x03 \x01(\x0b\x32\x17.google.protobuf.Struct\x12-\n\tread_mask\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.FieldMask*\x87\x01\n\x0eToolChoiceMode\x12 \n\x1cTOOL_CHOICE_MODE_UNSPECIFIED\x10\x00\x12\x19\n\x15TOOL_CHOICE_MODE_NONE\x10\x01\x12\x19\n\x15TOOL_CHOICE_MODE_AUTO\x10\x02\x12\x1d\n\x19TOOL_CHOICE_MODE_REQUIRED\x10\x03\x42(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -55,6 +56,14 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TOOLRESULT_ANNOTATIONSENTRY']._serialized_options = b'8\001'
   _globals['_TOOLRESULT'].oneofs_by_name['result']._loaded_options = None
   _globals['_TOOLRESULT'].oneofs_by_name['result']._serialized_options = b'\272H\002\010\001'
+  _globals['_TOOLRESULTCONTENT'].fields_by_name['blocks']._loaded_options = None
+  _globals['_TOOLRESULTCONTENT'].fields_by_name['blocks']._serialized_options = b'\272H\007\222\001\004\010\001\020\020'
+  _globals['_TOOLRESULTCONTENT']._loaded_options = None
+  _globals['_TOOLRESULTCONTENT']._serialized_options = b'\272H\206\001\032\203\001\n\036tool_result_content_max_images\0220a tool result can contain at most 8 image blocks\032/this.blocks.filter(b, has(b.image)).size() <= 8'
+  _globals['_TOOLRESULTBLOCK'].oneofs_by_name['content']._loaded_options = None
+  _globals['_TOOLRESULTBLOCK'].oneofs_by_name['content']._serialized_options = b'\272H\002\010\001'
+  _globals['_TOOLRESULTBLOCK']._loaded_options = None
+  _globals['_TOOLRESULTBLOCK']._serialized_options = b'\272H\277\t\032\223\001\n&tool_result_block_image_data_non_empty\022!inline image data cannot be empty\032F!has(this.image) || !has(this.image.data) || size(this.image.data) > 0\032\256\001\n&tool_result_block_image_data_max_bytes\0225inline image data cannot exceed 5242880 bytes (5 MiB)\032M!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880\032\210\001\n%tool_result_block_image_url_non_empty\022\031image url cannot be empty\032D!has(this.image) || !has(this.image.url) || size(this.image.url) > 0\032\274\001\n!tool_result_block_image_url_https\022Dimage url must start with https://; pass inline bytes via image.data\032Q!has(this.image) || !has(this.image.url) || this.image.url.startsWith(\'https://\')\032\234\001\n%tool_result_block_image_url_max_bytes\022\"image url cannot exceed 2048 bytes\032O!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048\032\201\002\n,tool_result_block_image_supported_media_type\022Limage media_type must be one of image/png, image/jpeg, image/webp, image/gif\032\202\001!has(this.image) || this.image.media_type == \'\' || this.image.media_type in [\'image/png\', \'image/jpeg\', \'image/webp\', \'image/gif\']\032\210\001\n tool_result_block_text_max_bytes\022/text block cannot exceed 131072 bytes (128 KiB)\0323!has(this.text) || size(bytes(this.text)) <= 131072'
   _globals['_TOOLCHOICE'].oneofs_by_name['choice']._loaded_options = None
   _globals['_TOOLCHOICE'].oneofs_by_name['choice']._serialized_options = b'\272H\002\010\001'
   _globals['_TOOLCHOICE'].fields_by_name['mode']._loaded_options = None
@@ -67,28 +76,32 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TOOLSET'].fields_by_name['tools']._serialized_options = b'\272H\003\310\001\001'
   _globals['_TOOLCALLEXECUTE'].fields_by_name['tool_name']._loaded_options = None
   _globals['_TOOLCALLEXECUTE'].fields_by_name['tool_name']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_TOOLCHOICEMODE']._serialized_start=1772
-  _globals['_TOOLCHOICEMODE']._serialized_end=1907
-  _globals['_TOOL']._serialized_start=192
-  _globals['_TOOL']._serialized_end=406
-  _globals['_TOOL_ANNOTATIONSENTRY']._serialized_start=356
-  _globals['_TOOL_ANNOTATIONSENTRY']._serialized_end=406
-  _globals['_TOOLCALL']._serialized_start=409
-  _globals['_TOOLCALL']._serialized_end=735
-  _globals['_TOOLCALL_ANNOTATIONSENTRY']._serialized_start=356
-  _globals['_TOOLCALL_ANNOTATIONSENTRY']._serialized_end=406
-  _globals['_TOOLRESULT']._serialized_start=738
-  _globals['_TOOLRESULT']._serialized_end=1035
-  _globals['_TOOLRESULT_ANNOTATIONSENTRY']._serialized_start=356
-  _globals['_TOOLRESULT_ANNOTATIONSENTRY']._serialized_end=406
-  _globals['_TOOLCHOICE']._serialized_start=1038
-  _globals['_TOOLCHOICE']._serialized_end=1271
-  _globals['_TOOLSET']._serialized_start=1273
-  _globals['_TOOLSET']._serialized_end=1393
-  _globals['_TOOLCALLDISCOVERY']._serialized_start=1395
-  _globals['_TOOLCALLDISCOVERY']._serialized_end=1521
-  _globals['_TOOLCALLEXECUTE']._serialized_start=1523
-  _globals['_TOOLCALLEXECUTE']._serialized_end=1611
-  _globals['_TOOLCALLRPC']._serialized_start=1614
-  _globals['_TOOLCALLRPC']._serialized_end=1769
+  _globals['_TOOLCHOICEMODE']._serialized_start=3397
+  _globals['_TOOLCHOICEMODE']._serialized_end=3532
+  _globals['_TOOL']._serialized_start=219
+  _globals['_TOOL']._serialized_end=433
+  _globals['_TOOL_ANNOTATIONSENTRY']._serialized_start=383
+  _globals['_TOOL_ANNOTATIONSENTRY']._serialized_end=433
+  _globals['_TOOLCALL']._serialized_start=436
+  _globals['_TOOLCALL']._serialized_end=762
+  _globals['_TOOLCALL_ANNOTATIONSENTRY']._serialized_start=383
+  _globals['_TOOLCALL_ANNOTATIONSENTRY']._serialized_end=433
+  _globals['_TOOLRESULT']._serialized_start=765
+  _globals['_TOOLRESULT']._serialized_end=1122
+  _globals['_TOOLRESULT_ANNOTATIONSENTRY']._serialized_start=383
+  _globals['_TOOLRESULT_ANNOTATIONSENTRY']._serialized_end=433
+  _globals['_TOOLRESULTCONTENT']._serialized_start=1125
+  _globals['_TOOLRESULTCONTENT']._serialized_end=1345
+  _globals['_TOOLRESULTBLOCK']._serialized_start=1348
+  _globals['_TOOLRESULTBLOCK']._serialized_end=2660
+  _globals['_TOOLCHOICE']._serialized_start=2663
+  _globals['_TOOLCHOICE']._serialized_end=2896
+  _globals['_TOOLSET']._serialized_start=2898
+  _globals['_TOOLSET']._serialized_end=3018
+  _globals['_TOOLCALLDISCOVERY']._serialized_start=3020
+  _globals['_TOOLCALLDISCOVERY']._serialized_end=3146
+  _globals['_TOOLCALLEXECUTE']._serialized_start=3148
+  _globals['_TOOLCALLEXECUTE']._serialized_end=3236
+  _globals['_TOOLCALLRPC']._serialized_start=3239
+  _globals['_TOOLCALLRPC']._serialized_end=3394
 # @@protoc_insertion_point(module_scope)

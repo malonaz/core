@@ -1,6 +1,7 @@
 package agent_service
 
 import (
+	"bytes"
 	"context"
 	"maps"
 	"net"
@@ -433,4 +434,38 @@ func TestTools_OversizedResponsesAreRefused(t *testing.T) {
 	content, err := responseContent(wrapperspb.String("small"))
 	require.NoError(t, err)
 	require.Equal(t, "small", content.GetStringValue())
+}
+
+func TestTools_ToolResultResponsesAreReturnedDirectly(t *testing.T) {
+	toolCall := &aipb.ToolCall{Id: "call-shot", Name: "Browser_Screenshot"}
+	pngBytes := []byte("\x89PNG\r\n\x1a\nshot")
+	response := ai.NewContentBlocksToolResult(
+		"", "",
+		ai.NewToolResultTextBlock("captured 1280x720"),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+	)
+	toolResult, err := responseToolResult(toolCall, response)
+	require.NoError(t, err)
+	expected := ai.NewContentBlocksToolResult(
+		"Browser_Screenshot", "call-shot",
+		ai.NewToolResultTextBlock("captured 1280x720"),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+	)
+	grpcrequire.Equal(t, expected, toolResult)
+
+	// Images count toward their own caps, never the text response's.
+	oversizedImages := ai.NewContentBlocksToolResult(
+		"", "",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
+		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
+	)
+	_, err = responseToolResult(toolCall, oversizedImages)
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
+
+	_, err = responseToolResult(toolCall, ai.NewToolResult("", "", strings.Repeat("a", maxToolResponseBytes)))
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
+
+	_, err = responseToolResult(toolCall, ai.NewContentBlocksToolResult("", ""))
+	require.True(t, status.HasCode(err, codes.Internal), err)
 }
