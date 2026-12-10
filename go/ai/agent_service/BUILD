@@ -20,6 +20,7 @@ go_library(
     name = "agent_service",
     srcs = [
         "agent.go",
+        "agent_limits.go",
         "awaited.go",
         "builtin_tools.go",
         "cancel.go",
@@ -57,6 +58,7 @@ go_library(
         "//go/grpc",
         "//go/grpc/middleware",
         "//go/grpc/status",
+        "//go/jsonnet",
         "//go/pbutil",
         "//go/pbutil/pbfieldmask",
         "//go/pbutil/pbjson",
@@ -98,6 +100,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "agent_limits_test.go",
         "agent_test.go",
         "authentication_test.go",
         "awaited_test.go",
@@ -157,6 +160,7 @@ go_test(
         "//malonaz/test/mock/v1",
         "//malonaz/workspace/workspace_gateway_service/v1",
         "//third_party/go:buf.build__go__protovalidate",
+        "//third_party/go:github.com__google__go-cmp__cmp",
         "//third_party/go:github.com__lestrrat-go__jwx__v2__jwt",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc",
@@ -166,6 +170,7 @@ go_test(
         "//third_party/go:google.golang.org__grpc__reflection",
         "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
+        "//third_party/go:google.golang.org__protobuf__testing__protocmp",
         "//third_party/go:google.golang.org__protobuf__types__known__anypb",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",

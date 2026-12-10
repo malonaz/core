@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package malonaz.ai.agent.v1;
+
+import "buf/validate/validate.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
+
+// AgentLimits caps the sub-agents of an owner's agents, below the AgentService's own caps. An unset field keeps them.
+message AgentLimits {
+  // How many live sub-agents one session (the tree under a root agent) may hold.
+  optional int32 max_session_sub_agents = 1 [(buf.validate.field).int32.gte = 0];
+  // How many levels of sub-agents below it any agent may launch.
+  optional int32 max_sub_agent_depth = 2 [(buf.validate.field).int32.gte = 0];
+}
+
+// OwnerAgentLimitsConfiguration is the AgentService's limits per agent owner.
+message OwnerAgentLimitsConfiguration {
+  // The limits of each listed owner, by user name. Format: organizations/{organization}/users/{user}
+  map<string, AgentLimits> owner_to_limits = 1 [(buf.validate.field).map.keys.string.pattern = "^organizations/[^/]+/users/[^/]+$"];
+}

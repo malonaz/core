@@ -76,6 +76,16 @@ func (s *Store) ListChildAgents(ctx context.Context, parentAgent string) ([]*mod
 	return collectAgents(ctx, s.client, query, parentAgent)
 }
 
+// CountSessionSubAgents counts the live sub-agents of the tree rooted at rootAgent, the root excluded.
+func (s *Store) CountSessionSubAgents(ctx context.Context, rootAgent string) (int, error) {
+	query := "SELECT COUNT(*) FROM agent WHERE delete_time IS NULL AND root_agent = $1 AND parent_agent <> ''"
+	var count int
+	if err := s.client.QueryRow(ctx, query, rootAgent).Scan(&count); err != nil {
+		return 0, fmt.Errorf("counting session sub-agents: %w", err)
+	}
+	return count, nil
+}
+
 // ListTreeAgents lists every agent of the tree rooted at rootAgent, deleted ones included, oldest first.
 func (s *Store) ListTreeAgents(ctx context.Context, rootAgent string) ([]*model.Agent, error) {
 	query := agentSelectQuery + "WHERE root_agent = $1 ORDER BY create_time, agent_id"

@@ -85,7 +85,7 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 	if agent.Spec != nil {
 		// The service bounds every tree's depth, and a sub-agent launches sub-agents one level less deep than its parent may.
 		agent.Spec = proto.CloneOf(agent.Spec)
-		depth := min(agent.Spec.GetMaxSubAgentDepth(), int32(s.opts.MaxSubAgentDepth))
+		depth := min(agent.Spec.GetMaxSubAgentDepth(), s.maxSubAgentDepth(userRn.String()))
 		if parentAgent != nil {
 			depth = min(depth, parentAgent.GetSpec().GetMaxSubAgentDepth()-1)
 		}
@@ -160,11 +160,41 @@ func (t *txn) createAgent(ctx context.Context, requestID string, agent *agentpb.
 			return nil, status.Errorf(codes.ResourceExhausted, "agent %s already has the %d live sub-agents an agent may have: give the task to one of them with message_agent",
 				agent.ParentAgent, maxSubAgents).Err()
 		}
+		if err := t.checkSessionSubAgents(ctx, agent); err != nil {
+			return nil, err
+		}
 	}
 	if inserted {
 		t.snapshots = append(t.snapshots, proto.CloneOf(agent))
 	}
 	return agent, nil
+}
+
+// checkSessionSubAgents refuses a new sub-agent past its owner's cap on a session's sub-agents. Like the cap on
+// children, it counts after the insert, under the root's lock (taken after the parent's: deletes lock deepest first).
+func (t *txn) checkSessionSubAgents(ctx context.Context, agent *agentpb.Agent) error {
+	agentRn, err := agentpb.ParseAgentRn(agent.Name)
+	if err != nil {
+		return status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+	}
+	maxSessionSubAgents, ok := t.service.maxSessionSubAgents(agentRn.Parent())
+	if !ok {
+		return nil
+	}
+	if agent.RootAgent != agent.ParentAgent {
+		if _, err := t.getAgent(ctx, agent.RootAgent); err != nil {
+			return err
+		}
+	}
+	sessionSubAgents, err := t.service.agentPostgresStore.CountSessionSubAgents(ctx, agent.RootAgent)
+	if err != nil {
+		return fmt.Errorf("counting session sub-agents: %w", err)
+	}
+	if sessionSubAgents >= maxSessionSubAgents {
+		return status.Errorf(codes.ResourceExhausted, "session %s already has the %d live sub-agents it may have: give the task to one of them with message_agent",
+			agent.RootAgent, maxSessionSubAgents).Err()
+	}
+	return nil
 }
 
 // getLiveParentAgent reads the parent of a new agent, which must be a live agent of the same user.

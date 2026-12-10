@@ -3,6 +3,7 @@ go_library(
     srcs = [
         "agent.pb.go",
         "agent_aip.pb.go",
+        "agent_limits.pb.go",
         "annotations.pb.go",
         "annotations_aip.pb.go",
         "definition.pb.go",
