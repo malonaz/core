@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package malonaz.test.library.library_service.v1;
+
+import "malonaz/aip/v1/extensions.proto";
+
+option go_package = "github.com/malonaz/core/genproto/test/library/library_service/v1";
+
+// ErrorReason is the `reason` of the google.rpc.ErrorInfo (domain "library.test") a LibraryService refusal carries,
+// as the value's external name.
+enum ErrorReason {
+  // Used to detect an unset field.
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // FAILED_PRECONDITION: the book is checked out.
+  ERROR_REASON_BOOK_CHECKED_OUT = 1 [(malonaz.aip.v1.external) = "BOOK_CHECKED_OUT"];
+
+  // FAILED_PRECONDITION: the shelf is full.
+  ERROR_REASON_SHELF_FULL = 2 [(malonaz.aip.v1.external) = "SHELF_FULL"];
+}
