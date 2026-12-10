@@ -151,6 +151,7 @@ func (b0 CreateAgentRequest_builder) Build() *CreateAgentRequest {
 type GetAgentRequest struct {
 	state           protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_View v1.AgentView           `protobuf:"varint,2,opt,name=view,proto3,enum=malonaz.ai.agent.v1.AgentView"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -187,8 +188,19 @@ func (x *GetAgentRequest) GetName() string {
 	return ""
 }
 
+func (x *GetAgentRequest) GetView() v1.AgentView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.AgentView(0)
+}
+
 func (x *GetAgentRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
+}
+
+func (x *GetAgentRequest) SetView(v v1.AgentView) {
+	x.xxx_hidden_View = v
 }
 
 type GetAgentRequest_builder struct {
@@ -197,6 +209,8 @@ type GetAgentRequest_builder struct {
 	// The agent to retrieve.
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Name string
+	// Controls how much detail is returned. Defaults to AGENT_VIEW_FULL.
+	View v1.AgentView
 }
 
 func (b0 GetAgentRequest_builder) Build() *GetAgentRequest {
@@ -204,6 +218,7 @@ func (b0 GetAgentRequest_builder) Build() *GetAgentRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -212,6 +227,7 @@ type BatchGetAgentsRequest struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
 	xxx_hidden_Names  []string               `protobuf:"bytes,2,rep,name=names,proto3"`
+	xxx_hidden_View   v1.AgentView           `protobuf:"varint,3,opt,name=view,proto3,enum=malonaz.ai.agent.v1.AgentView"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -255,12 +271,23 @@ func (x *BatchGetAgentsRequest) GetNames() []string {
 	return nil
 }
 
+func (x *BatchGetAgentsRequest) GetView() v1.AgentView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.AgentView(0)
+}
+
 func (x *BatchGetAgentsRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
 
 func (x *BatchGetAgentsRequest) SetNames(v []string) {
 	x.xxx_hidden_Names = v
+}
+
+func (x *BatchGetAgentsRequest) SetView(v v1.AgentView) {
+	x.xxx_hidden_View = v
 }
 
 type BatchGetAgentsRequest_builder struct {
@@ -273,6 +300,8 @@ type BatchGetAgentsRequest_builder struct {
 	// The resource names of the agents to retrieve, at most 1000.
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
 	Names []string
+	// Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+	View v1.AgentView
 }
 
 func (b0 BatchGetAgentsRequest_builder) Build() *BatchGetAgentsRequest {
@@ -281,6 +310,7 @@ func (b0 BatchGetAgentsRequest_builder) Build() *BatchGetAgentsRequest {
 	_, _ = b, x
 	x.xxx_hidden_Parent = b.Parent
 	x.xxx_hidden_Names = b.Names
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -631,6 +661,7 @@ type ListAgentsRequest struct {
 	xxx_hidden_OrderBy     string                 `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3"`
 	xxx_hidden_PageSize    int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3"`
 	xxx_hidden_PageToken   string                 `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3"`
+	xxx_hidden_View        v1.AgentView           `protobuf:"varint,7,opt,name=view,proto3,enum=malonaz.ai.agent.v1.AgentView"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -702,6 +733,13 @@ func (x *ListAgentsRequest) GetPageToken() string {
 	return ""
 }
 
+func (x *ListAgentsRequest) GetView() v1.AgentView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.AgentView(0)
+}
+
 func (x *ListAgentsRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
@@ -726,6 +764,10 @@ func (x *ListAgentsRequest) SetPageToken(v string) {
 	x.xxx_hidden_PageToken = v
 }
 
+func (x *ListAgentsRequest) SetView(v v1.AgentView) {
+	x.xxx_hidden_View = v
+}
+
 type ListAgentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -743,6 +785,8 @@ type ListAgentsRequest_builder struct {
 	PageSize int32
 	// A page token, received from a previous `ListAgents` call.
 	PageToken string
+	// Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+	View v1.AgentView
 }
 
 func (b0 ListAgentsRequest_builder) Build() *ListAgentsRequest {
@@ -755,6 +799,7 @@ func (b0 ListAgentsRequest_builder) Build() *ListAgentsRequest {
 	x.xxx_hidden_OrderBy = b.OrderBy
 	x.xxx_hidden_PageSize = b.PageSize
 	x.xxx_hidden_PageToken = b.PageToken
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -844,6 +889,7 @@ type SearchAgentsRequest struct {
 	xxx_hidden_PageSize        int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3"`
 	xxx_hidden_PageToken       string                 `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3"`
 	xxx_hidden_IncludeSnippets bool                   `protobuf:"varint,7,opt,name=include_snippets,json=includeSnippets,proto3"`
+	xxx_hidden_View            v1.AgentView           `protobuf:"varint,8,opt,name=view,proto3,enum=malonaz.ai.agent.v1.AgentView"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -922,6 +968,13 @@ func (x *SearchAgentsRequest) GetIncludeSnippets() bool {
 	return false
 }
 
+func (x *SearchAgentsRequest) GetView() v1.AgentView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.AgentView(0)
+}
+
 func (x *SearchAgentsRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
@@ -950,6 +1003,10 @@ func (x *SearchAgentsRequest) SetIncludeSnippets(v bool) {
 	x.xxx_hidden_IncludeSnippets = v
 }
 
+func (x *SearchAgentsRequest) SetView(v v1.AgentView) {
+	x.xxx_hidden_View = v
+}
+
 type SearchAgentsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -971,6 +1028,8 @@ type SearchAgentsRequest_builder struct {
 	PageToken string
 	// If true, highlighted snippets are computed and returned for each result.
 	IncludeSnippets bool
+	// Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+	View v1.AgentView
 }
 
 func (b0 SearchAgentsRequest_builder) Build() *SearchAgentsRequest {
@@ -984,6 +1043,7 @@ func (b0 SearchAgentsRequest_builder) Build() *SearchAgentsRequest {
 	x.xxx_hidden_PageSize = b.PageSize
 	x.xxx_hidden_PageToken = b.PageToken
 	x.xxx_hidden_IncludeSnippets = b.IncludeSnippets
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -2513,15 +2573,17 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x05agent\x18\x02 \x01(\v2\x1a.malonaz.ai.agent.v1.AgentB\x06\xbaH\x03\xc8\x01\x01R\x05agent\x12@\n" +
 	"\bagent_id\x18\x03 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\aagentId\x12*\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"O\n" +
+	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\"\x90\x01\n" +
 	"\x0fGetAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
-	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\"\x9c\x01\n" +
+	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12?\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x1e.malonaz.ai.agent.v1.AgentViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view\"\xdd\x01\n" +
 	"\x15BatchGetAgentsRequest\x126\n" +
 	"\x06parent\x18\x01 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/UserR\x06parent\x12K\n" +
 	"\x05names\x18\x02 \x03(\tB5\xe0A\x02\xfaA\x1c\n" +
-	"\x1aagent.ai.malonaz.com/Agent\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"L\n" +
+	"\x1aagent.ai.malonaz.com/Agent\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\x12?\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x1e.malonaz.ai.agent.v1.AgentViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view\"L\n" +
 	"\x16BatchGetAgentsResponse\x122\n" +
 	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\"\x8a\x02\n" +
 	"\x12UpdateAgentRequest\x128\n" +
@@ -2543,7 +2605,7 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x14UndeleteAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12\x12\n" +
-	"\x04etag\x18\x02 \x01(\tR\x04etag\"\xb0\x02\n" +
+	"\x04etag\x18\x02 \x01(\tR\x04etag\"\xf1\x02\n" +
 	"\x11ListAgentsRequest\x12?\n" +
 	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
@@ -2552,13 +2614,14 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\border_by\x18\x04 \x01(\tR\aorderBy\x12&\n" +
 	"\tpage_size\x18\x05 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x06 \x01(\tR\tpageToken:=\x82\xf3-\x02\bd\x8a\xf3-,\n" +
+	"page_token\x18\x06 \x01(\tR\tpageToken\x12?\n" +
+	"\x04view\x18\a \x01(\x0e2\x1e.malonaz.ai.agent.v1.AgentViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:=\x82\xf3-\x02\bd\x8a\xf3-,\n" +
 	"\vcreate_time\n" +
 	"\vupdate_time\x12\x10create_time desc\x92\xf3-\x03\n" +
 	"\x01*\"p\n" +
 	"\x12ListAgentsResponse\x122\n" +
 	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb5\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xf6\x02\n" +
 	"\x13SearchAgentsRequest\x12?\n" +
 	"\x06parent\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/User\xbaH\x03\xc8\x01\x01R\x06parent\x12!\n" +
@@ -2568,7 +2631,8 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\tpage_size\x18\x05 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x06 \x01(\tR\tpageToken\x12)\n" +
-	"\x10include_snippets\x18\a \x01(\bR\x0fincludeSnippets:\r\x82\xf3-\x02\bd\x92\xf3-\x03\n" +
+	"\x10include_snippets\x18\a \x01(\bR\x0fincludeSnippets\x12?\n" +
+	"\x04view\x18\b \x01(\x0e2\x1e.malonaz.ai.agent.v1.AgentViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:\r\x82\xf3-\x02\bd\x92\xf3-\x03\n" +
 	"\x01*\"\xad\x01\n" +
 	"\x14SearchAgentsResponse\x122\n" +
 	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\x129\n" +
@@ -2665,37 +2729,42 @@ var file_malonaz_ai_agent_agent_service_v1_agent_proto_goTypes = []any{
 	(*StreamAgentResponse_ToolCallEnded)(nil),   // 21: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
 	(*StreamAgentResponse_GenerationReset)(nil), // 22: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
 	(*v1.Agent)(nil),                            // 23: malonaz.ai.agent.v1.Agent
-	(*fieldmaskpb.FieldMask)(nil),               // 24: google.protobuf.FieldMask
-	(*v11.SearchSnippet)(nil),                   // 25: malonaz.aip.v1.SearchSnippet
-	(*v12.Block)(nil),                           // 26: malonaz.ai.v1.Block
-	(*v12.Message)(nil),                         // 27: malonaz.ai.v1.Message
-	(*v12.ToolResult)(nil),                      // 28: malonaz.ai.v1.ToolResult
-	(*CreateAgentsToolArguments_SubAgent)(nil),  // 29: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	(v12.ReasoningEffort)(0),                    // 30: malonaz.ai.v1.ReasoningEffort
+	(v1.AgentView)(0),                           // 24: malonaz.ai.agent.v1.AgentView
+	(*fieldmaskpb.FieldMask)(nil),               // 25: google.protobuf.FieldMask
+	(*v11.SearchSnippet)(nil),                   // 26: malonaz.aip.v1.SearchSnippet
+	(*v12.Block)(nil),                           // 27: malonaz.ai.v1.Block
+	(*v12.Message)(nil),                         // 28: malonaz.ai.v1.Message
+	(*v12.ToolResult)(nil),                      // 29: malonaz.ai.v1.ToolResult
+	(*CreateAgentsToolArguments_SubAgent)(nil),  // 30: malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	(v12.ReasoningEffort)(0),                    // 31: malonaz.ai.v1.ReasoningEffort
 }
 var file_malonaz_ai_agent_agent_service_v1_agent_proto_depIdxs = []int32{
 	23, // 0: malonaz.ai.agent.agent_service.v1.CreateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	23, // 1: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	23, // 2: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
-	24, // 3: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
-	23, // 4: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	23, // 5: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
-	25, // 6: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	23, // 7: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
-	20, // 8: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
-	21, // 9: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call_ended:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
-	26, // 10: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
-	27, // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
-	22, // 12: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.generation_reset:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
-	27, // 13: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
-	28, // 14: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
-	29, // 15: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
-	30, // 16: malonaz.ai.agent.agent_service.v1.LaunchAgentRequest.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	24, // 1: malonaz.ai.agent.agent_service.v1.GetAgentRequest.view:type_name -> malonaz.ai.agent.v1.AgentView
+	24, // 2: malonaz.ai.agent.agent_service.v1.BatchGetAgentsRequest.view:type_name -> malonaz.ai.agent.v1.AgentView
+	23, // 3: malonaz.ai.agent.agent_service.v1.BatchGetAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	23, // 4: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.agent:type_name -> malonaz.ai.agent.v1.Agent
+	25, // 5: malonaz.ai.agent.agent_service.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	24, // 6: malonaz.ai.agent.agent_service.v1.ListAgentsRequest.view:type_name -> malonaz.ai.agent.v1.AgentView
+	23, // 7: malonaz.ai.agent.agent_service.v1.ListAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	24, // 8: malonaz.ai.agent.agent_service.v1.SearchAgentsRequest.view:type_name -> malonaz.ai.agent.v1.AgentView
+	23, // 9: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.agents:type_name -> malonaz.ai.agent.v1.Agent
+	26, // 10: malonaz.ai.agent.agent_service.v1.SearchAgentsResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	23, // 11: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.snapshot:type_name -> malonaz.ai.agent.v1.Agent
+	20, // 12: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCall
+	21, // 13: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.tool_call_ended:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.ToolCallEnded
+	27, // 14: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.delta:type_name -> malonaz.ai.v1.Block
+	28, // 15: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.message:type_name -> malonaz.ai.v1.Message
+	22, // 16: malonaz.ai.agent.agent_service.v1.StreamAgentResponse.generation_reset:type_name -> malonaz.ai.agent.agent_service.v1.StreamAgentResponse.GenerationReset
+	28, // 17: malonaz.ai.agent.agent_service.v1.MessageAgentRequest.message:type_name -> malonaz.ai.v1.Message
+	29, // 18: malonaz.ai.agent.agent_service.v1.ResolveToolCallRequest.result:type_name -> malonaz.ai.v1.ToolResult
+	30, // 19: malonaz.ai.agent.agent_service.v1.WakeAgentRequest.sub_agent:type_name -> malonaz.ai.agent.agent_service.v1.CreateAgentsToolArguments.SubAgent
+	31, // 20: malonaz.ai.agent.agent_service.v1.LaunchAgentRequest.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_agent_service_v1_agent_proto_init() }

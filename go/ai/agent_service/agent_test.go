@@ -15,6 +15,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -377,4 +378,59 @@ func TestAgent_ViewAgentStampsLastViewTimeWithoutAdvancingUpdateTime(t *testing.
 
 	_, err = service.ViewAgent(context.Background(), &agentservicepb.ViewAgentRequest{Name: newTestUser(t) + "/agents/missing"})
 	require.True(t, status.HasCode(err, codes.NotFound), err)
+}
+
+func TestAgent_View(t *testing.T) {
+	service := newTestService(t)
+	full := createTestAgent(t, service)
+	require.NotEmpty(t, full.GetSpec().GetInstructions())
+	basic := basicAgent(full)
+
+	agentRn, err := agentpb.ParseAgentRn(full.Name)
+	require.NoError(t, err)
+	user := agentRn.UserRn().String()
+
+	t.Run("GetAgent", func(t *testing.T) {
+		got, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, full, got)
+
+		gotBasic, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_BASIC})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, basic, gotBasic)
+
+		gotFull, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, full, gotFull)
+	})
+
+	t.Run("BatchGetAgents", func(t *testing.T) {
+		got, err := service.BatchGetAgents(context.Background(), &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.BatchGetAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
+
+		gotFull, err := service.BatchGetAgents(context.Background(), &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.BatchGetAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
+	})
+
+	t.Run("ListAgents", func(t *testing.T) {
+		got, err := service.ListAgents(context.Background(), &agentservicepb.ListAgentsRequest{Parent: user})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.ListAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
+
+		gotFull, err := service.ListAgents(context.Background(), &agentservicepb.ListAgentsRequest{Parent: user, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.ListAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
+	})
+
+	t.Run("SearchAgents", func(t *testing.T) {
+		got, err := service.SearchAgents(context.Background(), &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful"})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.SearchAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
+
+		gotFull, err := service.SearchAgents(context.Background(), &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful", View: agentpb.AgentView_AGENT_VIEW_FULL})
+		require.NoError(t, err)
+		grpcrequire.Equal(t, &agentservicepb.SearchAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
+	})
 }
