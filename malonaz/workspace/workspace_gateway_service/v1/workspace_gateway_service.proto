@@ -11,6 +11,7 @@ import "google/protobuf/empty.proto";
 import "malonaz/ai/v1/options.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
 import "malonaz/workspace/v1/terminal.proto";
+import "malonaz/workspace/workspace_gateway_service/v1/dial.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/terminal.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
@@ -144,6 +145,30 @@ service WorkspaceGatewayService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc AttachTerminal(stream AttachTerminalRequest) returns (stream AttachTerminalResponse);
+
+  // ===================== Networking =====================
+
+  // Open a bidirectional TCP stream to a loopback port inside a workspace's
+  // running pod. The first request must be `open` specifying the workspace and
+  // port; subsequent requests carry `data` bytes or `half_close`. While the
+  // stream is active, the gateway heartbeats the workspace's `last_active_time`
+  // so the idle reaper does not stop the pod. Fails FAILED_PRECONDITION if the
+  // workspace is stopped.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc Dial(stream DialRequest) returns (stream DialResponse);
+
+  // List TCP ports currently listening on loopback or wildcard addresses
+  // inside a workspace's running pod, deduplicated by port and ordered
+  // ascending. Returns an empty list without starting the workspace when it is
+  // stopped.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ListListeningPorts(ListListeningPortsRequest) returns (ListListeningPortsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{workspace=organizations/*/users/*/workspaces/*}:listListeningPorts"};
+    option (google.api.method_signature) = "workspace";
+  }
 }
 
 // Request message for WorkspaceGatewayService.Exec.

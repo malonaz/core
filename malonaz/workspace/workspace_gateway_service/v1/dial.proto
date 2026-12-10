@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_gateway_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "malonaz/workspace/v1/port.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
+
+// Request message for WorkspaceGatewayService.Dial.
+message DialRequest {
+  // Open initiates a TCP connection to a loopback port in a workspace's pod.
+  message Open {
+    // The workspace whose pod to dial into.
+    // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+    string workspace = 1 [
+      (buf.validate.field).required = true,
+      (google.api.field_behavior) = REQUIRED,
+      (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
+    ];
+
+    // The loopback TCP port to connect to (1..65535).
+    uint32 port = 2 [
+      (google.api.field_behavior) = REQUIRED,
+      (buf.validate.field).uint32 = {
+        gte: 1
+        lte: 65535
+      }
+    ];
+  }
+
+  // HalfClose closes the write side of the TCP connection (TCP FIN), while
+  // continuing to read remaining response bytes from the server.
+  message HalfClose {}
+
+  // The first message on the stream must be `open`; subsequent messages carry
+  // raw TCP payload bytes or an optional `half_close`.
+  oneof payload {
+    option (buf.validate.oneof).required = true;
+
+    // Open a TCP connection to the target workspace and port. Must be the first
+    // message on the stream.
+    Open open = 1;
+
+    // Raw bytes written to the TCP connection.
+    bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
+
+    // Close the write side of the TCP connection while still reading responses.
+    HalfClose half_close = 3;
+  }
+}
+
+// Response message for WorkspaceGatewayService.Dial.
+message DialResponse {
+  // Raw bytes read from the TCP connection. An initial empty response is sent
+  // once the loopback TCP connection is established, confirming the dial
+  // succeeded before any payload bytes arrive.
+  bytes data = 1;
+}
+
+// Request message for WorkspaceGatewayService.ListListeningPorts.
+message ListListeningPortsRequest {
+  // The workspace whose listening ports to list.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string workspace = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
+  ];
+}
+
+// Response message for WorkspaceGatewayService.ListListeningPorts.
+message ListListeningPortsResponse {
+  // Loopback-reachable TCP listening ports inside the workspace's running pod,
+  // deduplicated by port and ordered ascending. Empty when the workspace is
+  // stopped.
+  repeated malonaz.workspace.v1.ListeningPort listening_ports = 1;
+}

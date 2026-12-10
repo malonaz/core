@@ -6,6 +6,7 @@ go_library(
         "labels.pb.go",
         "labels_aip.pb.go",
         "operation.pb.go",
+        "port.pb.go",
         "snapshot.pb.go",
         "snapshot_aip.pb.go",
         "terminal.pb.go",

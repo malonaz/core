@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package malonaz.workspace.v1;
+
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/v1";
+
+// ListeningPort describes a loopback-reachable TCP listening socket inside a
+// workspace pod.
+message ListeningPort {
+  // The TCP port number listening on loopback or wildcard (1..65535).
+  uint32 port = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The bound IP address (e.g. `127.0.0.1`, `::1`, `0.0.0.0`, `::`).
+  string address = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The listening process name if discoverable from `/proc`, or empty.
+  string process_name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

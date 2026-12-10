@@ -41,6 +41,8 @@ type runtime struct {
 	subscriberBufferSize   int
 	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
 	editMutex sync.Mutex
+	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
+	procRoot string
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -62,6 +64,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		pendingTerminalNameSet: map[string]struct{}{},
 		scrollbackBytes:        defaultScrollbackBytes,
 		subscriberBufferSize:   defaultSubscriberChannelSize,
+		procRoot:               "/proc",
 	}, nil
 }
 
