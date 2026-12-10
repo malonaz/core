@@ -364,15 +364,12 @@ func pbMessageToOpenAI(ctx context.Context, msg *aipb.Message) ([]openai.ChatCom
 		for i, block := range msg.Blocks {
 			switch content := block.Content.(type) {
 			case *aipb.Block_ToolResult:
-				toolResult := content.ToolResult
-				if err := ai.ValidateToolResult(toolResult); err != nil {
-					return nil, fmt.Errorf("block [%d]: validating tool result: %w", i, err)
-				}
-				text, err := ai.ParseToolResult(toolResult)
+				tr := content.ToolResult
+				text, err := ai.ParseToolResult(tr)
 				if err != nil {
 					return nil, fmt.Errorf("block [%d]: converting tool result: %w", i, err)
 				}
-				messages = append(messages, openai.ToolMessage(text, toolResult.ToolCallId))
+				messages = append(messages, openai.ToolMessage(text, tr.ToolCallId))
 			default:
 				return nil, fmt.Errorf("block [%d]: unexpected block type %T for TOOL role", i, content)
 			}

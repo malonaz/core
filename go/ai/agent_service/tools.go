@@ -1,9 +1,7 @@
 package agent_service
 
 import (
-	"cmp"
 	"context"
-	"errors"
 	"slices"
 	"strings"
 
@@ -502,198 +500,45 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 			return nil, err
 		}
 	}
-	return responseToolResult(toolCall, response, pbutil.WithResolver(methodTool.schema.Types()))
-}
-
-// maxToolResponseBytes bounds a method tool's text/structured response: one result must not fill the model's context.
-const maxToolResponseBytes = 128 << 10
-
-var (
-	toolResultMessageName        = (&aipb.ToolResult{}).ProtoReflect().Descriptor().FullName()
-	imageMessageName             = (&aipb.Image{}).ProtoReflect().Descriptor().FullName()
-	toolResultBlockMessageName   = (&aipb.ToolResultBlock{}).ProtoReflect().Descriptor().FullName()
-	toolResultContentMessageName = (&aipb.ToolResultContent{}).ProtoReflect().Descriptor().FullName()
-)
-
-// responseToolResult converts a method tool's proto response into a ToolResult.
-// Responses of type malonaz.ai.v1.ToolResult are returned directly after validation.
-// Responses carrying populated malonaz.ai.v1.Image, ToolResultBlock, or ToolResultContent fields
-// are converted into multimodal content_blocks (remaining metadata fields as deterministic JSON text
-// followed by extracted blocks) so image bytes bypass the 128 KiB text response cap while enforcing
-// tool result image/text caps. All other responses become StructuredContent as before.
-func responseToolResult(toolCall *aipb.ToolCall, response proto.Message, opts ...pbutil.JSONOption) (*aipb.ToolResult, error) {
-	descriptor := response.ProtoReflect().Descriptor()
-	if descriptor.FullName() == toolResultMessageName {
-		toolResult := &aipb.ToolResult{}
-		if err := unmarshalProtoMessage(response, toolResult); err != nil {
-			return nil, status.Errorf(codes.Internal, "decoding tool result response: %v", err).Err()
-		}
-		if err := validateExtractedToolResult(toolResult); err != nil {
-			return nil, err
-		}
-		if err := validateDirectToolResultSize(toolResult); err != nil {
-			return nil, err
-		}
-		toolResult.ToolName = toolCall.GetName()
-		toolResult.ToolCallId = toolCall.GetId()
-		return toolResult, nil
+	if response.ProtoReflect().Descriptor().FullName() == toolResultFullName {
+		return responseToolResult(toolCall, response)
 	}
-
-	var mediaFields []protoreflect.FieldDescriptor
-	fields := descriptor.Fields()
-	for i := 0; i < fields.Len(); i++ {
-		field := fields.Get(i)
-		if field.Kind() != protoreflect.MessageKind || field.IsMap() {
-			continue
-		}
-		switch field.Message().FullName() {
-		case imageMessageName, toolResultBlockMessageName, toolResultContentMessageName:
-			if response.ProtoReflect().Has(field) {
-				mediaFields = append(mediaFields, field)
-			}
-		}
-	}
-	if len(mediaFields) == 0 {
-		content, err := responseContent(response, opts...)
-		if err != nil {
-			return nil, err
-		}
-		return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
-	}
-
-	slices.SortFunc(mediaFields, func(a, b protoreflect.FieldDescriptor) int {
-		return cmp.Compare(a.Number(), b.Number())
-	})
-	cloned := proto.Clone(response)
-	clonedReflect := cloned.ProtoReflect()
-	var extractedBlocks []*aipb.ToolResultBlock
-	for _, field := range mediaFields {
-		blocks, err := extractToolResultBlocks(clonedReflect, field)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "extracting field %s: %v", field.Name(), err).Err()
-		}
-		extractedBlocks = append(extractedBlocks, blocks...)
-		clonedReflect.Clear(field)
-	}
-	if len(extractedBlocks) == 0 {
-		content, err := responseContent(response, opts...)
-		if err != nil {
-			return nil, err
-		}
-		return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
-	}
-
-	var hasRemainingFields bool
-	clonedReflect.Range(func(protoreflect.FieldDescriptor, protoreflect.Value) bool {
-		hasRemainingFields = true
-		return false
-	})
-	var contentBlocks []*aipb.ToolResultBlock
-	if hasRemainingFields {
-		remainingBytes, err := ai.JSONMarshal(cloned, opts...)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "marshaling response metadata: %v", err).Err()
-		}
-		if len(remainingBytes) > maxToolResponseBytes {
-			return nil, status.Errorf(codes.ResourceExhausted, "the response metadata is %d bytes, over the %d a tool result may hold: narrow the request (a response_read_mask of the fields you need, a filter, a smaller page_size, a Get of one resource)", len(remainingBytes), maxToolResponseBytes).Err()
-		}
-		contentBlocks = append(contentBlocks, ai.NewToolResultTextBlock(string(remainingBytes)))
-	}
-	contentBlocks = append(contentBlocks, extractedBlocks...)
-
-	toolResult := ai.NewContentBlocksToolResult(toolCall.GetName(), toolCall.GetId(), contentBlocks...)
-	if err := validateExtractedToolResult(toolResult); err != nil {
+	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))
+	if err != nil {
 		return nil, err
 	}
-	return toolResult, nil
+	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
 }
 
-func extractToolResultBlocks(message protoreflect.Message, field protoreflect.FieldDescriptor) ([]*aipb.ToolResultBlock, error) {
-	extractOne := func(element protoreflect.Message) ([]*aipb.ToolResultBlock, error) {
-		switch field.Message().FullName() {
-		case imageMessageName:
-			image := &aipb.Image{}
-			if err := unmarshalProtoMessage(element.Interface(), image); err != nil {
-				return nil, err
-			}
-			return []*aipb.ToolResultBlock{ai.NewToolResultImageBlock(image)}, nil
-		case toolResultBlockMessageName:
-			block := &aipb.ToolResultBlock{}
-			if err := unmarshalProtoMessage(element.Interface(), block); err != nil {
-				return nil, err
-			}
-			return []*aipb.ToolResultBlock{block}, nil
-		case toolResultContentMessageName:
-			content := &aipb.ToolResultContent{}
-			if err := unmarshalProtoMessage(element.Interface(), content); err != nil {
-				return nil, err
-			}
-			return content.GetBlocks(), nil
-		default:
-			return nil, nil
-		}
-	}
+// maxToolResponseBytes bounds a method tool's response: one result must not fill the model's context.
+const maxToolResponseBytes = 128 << 10
 
-	if field.IsList() {
-		list := message.Get(field).List()
-		var blocks []*aipb.ToolResultBlock
-		for i := 0; i < list.Len(); i++ {
-			elementBlocks, err := extractOne(list.Get(i).Message())
-			if err != nil {
-				return nil, err
-			}
-			blocks = append(blocks, elementBlocks...)
-		}
-		return blocks, nil
-	}
-	return extractOne(message.Get(field).Message())
-}
+// toolResultFullName names the response of a method returning its tool result itself, images included.
+var toolResultFullName = (&aipb.ToolResult{}).ProtoReflect().Descriptor().FullName()
 
-func unmarshalProtoMessage(src proto.Message, dst proto.Message) error {
-	bytes, err := proto.Marshal(src)
+// responseToolResult is a method's ToolResult response as the call's result, refused over the caps a tool result may hold:
+// its images count toward their own caps, never maxToolResponseBytes.
+func responseToolResult(toolCall *aipb.ToolCall, response proto.Message) (*aipb.ToolResult, error) {
+	responseBytes, err := proto.Marshal(response)
 	if err != nil {
-		return err
+		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
 	}
-	return proto.Unmarshal(bytes, dst)
-}
-
-func validateExtractedToolResult(toolResult *aipb.ToolResult) error {
-	if err := ai.ValidateToolResult(toolResult); err != nil {
-		if errors.Is(err, ai.ErrToolResultLimitExceeded) {
-			return status.Errorf(codes.ResourceExhausted, "%v", err).Err()
-		}
-		return status.Errorf(codes.InvalidArgument, "%v", err).Err()
+	toolResult := &aipb.ToolResult{}
+	if err := proto.Unmarshal(responseBytes, toolResult); err != nil {
+		return nil, status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
 	}
+	toolResult.ToolName = toolCall.GetName()
+	toolResult.ToolCallId = toolCall.GetId()
 	if err := protovalidate.Validate(toolResult); err != nil {
-		return status.Errorf(codes.InvalidArgument, "validating tool result: %v", err).Err()
+		return nil, status.Errorf(codes.Internal, "validating tool result: %v", err).Err()
 	}
-	return nil
-}
-
-func validateDirectToolResultSize(toolResult *aipb.ToolResult) error {
-	switch result := toolResult.GetResult().(type) {
-	case *aipb.ToolResult_Content:
-		if len(result.Content) > maxToolResponseBytes {
-			return status.Errorf(codes.ResourceExhausted, "the tool result content is %d bytes, over the %d a tool result may hold", len(result.Content), maxToolResponseBytes).Err()
-		}
-	case *aipb.ToolResult_StructuredContent:
-		marshaled, err := ai.JSONMarshal(result.StructuredContent)
-		if err != nil {
-			return status.Errorf(codes.Internal, "marshaling tool result structured content: %v", err).Err()
-		}
-		if len(marshaled) > maxToolResponseBytes {
-			return status.Errorf(codes.ResourceExhausted, "the tool result structured content is %d bytes, over the %d a tool result may hold", len(marshaled), maxToolResponseBytes).Err()
-		}
-	case *aipb.ToolResult_Error:
-		marshaled, err := ai.JSONMarshal(result.Error)
-		if err != nil {
-			return status.Errorf(codes.Internal, "marshaling tool result error: %v", err).Err()
-		}
-		if len(marshaled) > maxToolResponseBytes {
-			return status.Errorf(codes.ResourceExhausted, "the tool result error is %d bytes, over the %d a tool result may hold", len(marshaled), maxToolResponseBytes).Err()
-		}
+	if toolResult.GetContentBlocks() == nil && len(responseBytes) > maxToolResponseBytes {
+		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold", len(responseBytes), maxToolResponseBytes).Err()
 	}
-	return nil
+	if err := ai.ValidateToolResult(toolResult); err != nil {
+		return nil, status.Errorf(codes.ResourceExhausted, "%v", err).Err()
+	}
+	return toolResult, nil
 }
 
 // responseContent is a method's response as a tool result's content, refused over maxToolResponseBytes.

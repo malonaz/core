@@ -1,7 +1,6 @@
 package anthropic
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"testing"
@@ -246,47 +245,11 @@ func TestBuildMessages_MultimodalToolResult(t *testing.T) {
 	}
 	require.Equal(t, expected, actual)
 
-	t.Run("failure paths", func(t *testing.T) {
-		failureCases := []struct {
-			name          string
-			toolResult    *aipb.ToolResult
-			errorContains string
-		}{
-			{
-				name: "unsupported media type",
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "toolu_bad",
-					ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/bmp")),
-				),
-				errorContains: "unsupported image media_type",
-			},
-			{
-				name: "oversized inline image",
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "toolu_big",
-					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, ai.MaxToolResultImageBytes+1), "image/png")),
-				),
-				errorContains: "over the 5242880 byte maximum",
-			},
-			{
-				name:          "empty content blocks",
-				toolResult:    ai.NewContentBlocksToolResult("shot", "toolu_empty"),
-				errorContains: "at least 1 block",
-			},
-			{
-				name: "data url rejected",
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "toolu_data",
-					ai.NewToolResultImageBlock(ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
-				),
-				errorContains: "https://",
-			},
-		}
-		for _, testCase := range failureCases {
-			t.Run(testCase.name, func(t *testing.T) {
-				_, _, err := buildMessages([]*aipb.Message{ai.NewToolMessage(ai.NewToolResultBlock(testCase.toolResult))})
-				require.ErrorContains(t, err, testCase.errorContains)
-			})
-		}
-	})
+	// Anthropic takes only its own image media types.
+	unsupported := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+		"shot", "toolu_bad",
+		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/bmp")),
+	)))
+	_, _, err = buildMessages([]*aipb.Message{unsupported})
+	require.ErrorContains(t, err, "unsupported media type image/bmp")
 }

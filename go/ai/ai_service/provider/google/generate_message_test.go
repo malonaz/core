@@ -359,44 +359,19 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	}
 
 	urlImageBytes := []byte("downloaded-webp-bytes")
-	inferredHeaderBytes := []byte("header-declared-png-bytes")
-	sniffedPNGBytes := []byte("\x89PNG\r\n\x1a\nsniffed-png-bytes")
-	oversizedImageBytes := bytes.Repeat([]byte{7}, ai.MaxToolResultImageBytes+1)
-	imageServer := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	imageServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/shot.webp":
-			writer.Header().Set("Content-Type", "image/webp")
-			writer.WriteHeader(http.StatusOK)
 			_, _ = writer.Write(urlImageBytes)
-		case "/header.png":
-			writer.Header().Set("Content-Type", "image/png; charset=binary")
-			writer.WriteHeader(http.StatusOK)
-			_, _ = writer.Write(inferredHeaderBytes)
-		case "/sniffed":
-			writer.Header().Set("Content-Type", "application/octet-stream")
-			writer.WriteHeader(http.StatusOK)
-			_, _ = writer.Write(sniffedPNGBytes)
-		case "/bad.html":
-			writer.Header().Set("Content-Type", "text/html; charset=utf-8")
-			writer.WriteHeader(http.StatusOK)
-			_, _ = writer.Write([]byte("<html>not an image</html>"))
-		case "/bad.svg":
-			writer.Header().Set("Content-Type", "image/svg+xml")
-			writer.WriteHeader(http.StatusOK)
-			_, _ = writer.Write([]byte("<svg></svg>"))
 		case "/huge.png":
-			writer.Header().Set("Content-Type", "image/png")
-			writer.WriteHeader(http.StatusOK)
-			_, _ = writer.Write(oversizedImageBytes)
-		case "/unavailable.png":
-			writer.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = writer.Write(bytes.Repeat([]byte{7}, ai.MaxToolResultImageBytes+1))
 		default:
 			writer.WriteHeader(http.StatusNotFound)
 		}
 	}))
 	defer imageServer.Close()
 
-	runWithMessages := func(t *testing.T, downloadClient *http.Client, messages []*aipb.Message) (*fakeVertex, error) {
+	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
 		t.Helper()
 		ctx := context.Background()
 		modelService, err := provider.NewModelService()
@@ -404,7 +379,6 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 		vertex := &fakeVertex{chunks: []string{stopChunk}}
 		client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
 		client.config.HTTPClient = &http.Client{Transport: vertex}
-		client.downloadHTTPClient = downloadClient
 		require.NoError(t, client.Start(ctx))
 		require.NoError(t, modelService.RegisterProvider(ctx, client))
 
@@ -429,8 +403,6 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 					Source:    &aipb.Image_Url{Url: imageServer.URL + "/shot.webp"},
 					MediaType: "image/webp",
 				}),
-				ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/header.png")),
-				ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/sniffed")),
 			)),
 			ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
 				"image_only", "call_2",
@@ -440,7 +412,7 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 		),
 	}
 
-	vertex, err := runWithMessages(t, imageServer.Client(), messages)
+	vertex, err := runWithMessages(t, messages)
 	require.NoError(t, err)
 
 	var actual wireRequest
@@ -462,8 +434,6 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 							Parts: []wireFunctionResponsePart{
 								{InlineData: &wireInlineData{MIMEType: "image/png", Data: base64.StdEncoding.EncodeToString(pngBytes)}},
 								{InlineData: &wireInlineData{MIMEType: "image/webp", Data: base64.StdEncoding.EncodeToString(urlImageBytes)}},
-								{InlineData: &wireInlineData{MIMEType: "image/png", Data: base64.StdEncoding.EncodeToString(inferredHeaderBytes)}},
-								{InlineData: &wireInlineData{MIMEType: "image/png", Data: base64.StdEncoding.EncodeToString(sniffedPNGBytes)}},
 							},
 						},
 					},
@@ -490,122 +460,32 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	}
 	require.Equal(t, expected, actual)
 
-	t.Run("failure paths", func(t *testing.T) {
-		failureCases := []struct {
-			name           string
-			downloadClient *http.Client
-			toolResult     *aipb.ToolResult
-			expectedCode   codes.Code
-			errorContains  string
-		}{
-			{
-				name:           "production default client blocks loopback url (SSRF)",
-				downloadClient: nil,
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_ssrf",
-					ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/header.png")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "address is blocked",
-			},
-			{
-				name:           "data url rejected",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_data",
-					ai.NewToolResultImageBlock(ai.NewImageFromURL("data:image/png;base64,iVBORw0KGgo=")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "https://",
-			},
-			{
-				name:           "url image with unsupported inferred html media_type",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_html",
-					ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/bad.html")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: `unsupported inferred image media_type "text/html"`,
-			},
-			{
-				name:           "url image with unsupported inferred svg media_type",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_svg",
-					ai.NewToolResultImageBlock(ai.NewImageFromURL(imageServer.URL+"/bad.svg")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: `unsupported inferred image media_type "image/svg+xml"`,
-			},
-			{
-				name:           "downloaded url image exceeds 5 MiB cap",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_huge",
-					ai.NewToolResultImageBlock(&aipb.Image{
-						Source:    &aipb.Image_Url{Url: imageServer.URL + "/huge.png"},
-						MediaType: "image/png",
-					}),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "exceeds 5242880 byte maximum",
-			},
-			{
-				name:           "downloaded url image 404 maps to InvalidArgument",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_404",
-					ai.NewToolResultImageBlock(&aipb.Image{
-						Source:    &aipb.Image_Url{Url: imageServer.URL + "/missing.png"},
-						MediaType: "image/png",
-					}),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "status 404",
-			},
-			{
-				name:           "downloaded url image 503 preserves Unavailable",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_503",
-					ai.NewToolResultImageBlock(&aipb.Image{
-						Source:    &aipb.Image_Url{Url: imageServer.URL + "/unavailable.png"},
-						MediaType: "image/png",
-					}),
-				),
-				expectedCode:  codes.Unavailable,
-				errorContains: "status 503",
-			},
-			{
-				name:           "unsupported media type",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_bmp",
-					ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/bmp")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "unsupported image media_type",
-			},
-			{
-				name:           "total inline image data exceeds 10 MiB cap",
-				downloadClient: imageServer.Client(),
-				toolResult: ai.NewContentBlocksToolResult(
-					"shot", "call_total",
-					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
-					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
-					ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
-				),
-				expectedCode:  codes.InvalidArgument,
-				errorContains: "total inline image data",
-			},
-		}
-		for _, testCase := range failureCases {
-			t.Run(testCase.name, func(t *testing.T) {
-				_, err := runWithMessages(t, testCase.downloadClient, []*aipb.Message{ai.NewToolMessage(ai.NewToolResultBlock(testCase.toolResult))})
-				require.True(t, status.HasCode(err, testCase.expectedCode), "expected %v, got error: %v", testCase.expectedCode, err)
-				require.ErrorContains(t, err, testCase.errorContains)
-			})
-		}
-	})
+	for _, testCase := range []struct {
+		name          string
+		image         *aipb.Image
+		errorContains string
+	}{
+		{
+			name:          "url image without media type",
+			image:         ai.NewImageFromURL(imageServer.URL + "/shot.webp"),
+			errorContains: "media_type required",
+		},
+		{
+			name:          "downloaded image over its byte cap",
+			image:         &aipb.Image{Source: &aipb.Image_Url{Url: imageServer.URL + "/huge.png"}, MediaType: "image/png"},
+			errorContains: "over the 5242880 a tool result image may hold",
+		},
+		{
+			name:          "failed download",
+			image:         &aipb.Image{Source: &aipb.Image_Url{Url: imageServer.URL + "/missing.png"}, MediaType: "image/png"},
+			errorContains: "status 404",
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			toolResult := ai.NewContentBlocksToolResult("shot", "call", ai.NewToolResultImageBlock(testCase.image))
+			_, err := runWithMessages(t, []*aipb.Message{ai.NewToolMessage(ai.NewToolResultBlock(toolResult))})
+			require.True(t, status.HasCode(err, codes.InvalidArgument), err)
+			require.ErrorContains(t, err, testCase.errorContains)
+		})
+	}
 }

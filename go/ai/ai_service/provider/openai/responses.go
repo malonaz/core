@@ -223,9 +223,6 @@ func pbMessageToResponseItems(message *aipb.Message) ([]responses.ResponseInputI
 
 func pbToolResultToResponseItem(toolResult *aipb.ToolResult) (responses.ResponseInputItemUnionParam, error) {
 	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
-		if err := ai.ValidateToolResult(toolResult); err != nil {
-			return responses.ResponseInputItemUnionParam{}, err
-		}
 		outputItems := make(responses.ResponseFunctionCallOutputItemListParam, 0, len(contentBlocks.GetBlocks()))
 		for i, block := range contentBlocks.GetBlocks() {
 			switch content := block.GetContent().(type) {

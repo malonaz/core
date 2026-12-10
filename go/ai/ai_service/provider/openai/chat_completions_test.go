@@ -60,30 +60,28 @@ func TestPbMessageToOpenAI_MultimodalToolResult(t *testing.T) {
 		Content    string `json:"content"`
 	}
 
-	textOnly := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
-		"inspect", "call_1",
-		ai.NewToolResultTextBlock("first"),
-		ai.NewToolResultTextBlock("second"),
-	)))
-	converted, err := pbMessageToOpenAI(context.Background(), textOnly)
+	// A text-only model sees a placeholder where an image was, never a failed request.
+	message := ai.NewToolMessage(
+		ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+			"inspect", "call_1",
+			ai.NewToolResultTextBlock("first"),
+			ai.NewToolResultTextBlock("second"),
+		)),
+		ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+			"take_screenshot", "call_2",
+			ai.NewToolResultTextBlock("captured"),
+			ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("png"), "image/png")),
+		)),
+	)
+	converted, err := pbMessageToOpenAI(context.Background(), message)
 	require.NoError(t, err)
 	raw, err := json.Marshal(converted)
 	require.NoError(t, err)
 	var actual []wireToolMessage
 	require.NoError(t, json.Unmarshal(raw, &actual))
-	require.Equal(t, []wireToolMessage{
+	expected := []wireToolMessage{
 		{Role: "tool", ToolCallID: "call_1", Content: "first\nsecond"},
-	}, actual)
-
-	withImage := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
-		"take_screenshot", "call_2",
-		ai.NewToolResultTextBlock("captured"),
-		ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("png"), "image/png")),
-	)))
-	_, err = pbMessageToOpenAI(context.Background(), withImage)
-	require.ErrorContains(t, err, "image blocks")
-
-	invalid := ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult("empty", "call_3")))
-	_, err = pbMessageToOpenAI(context.Background(), invalid)
-	require.ErrorContains(t, err, "at least 1 block")
+		{Role: "tool", ToolCallID: "call_2", Content: "captured\n[image omitted]"},
+	}
+	require.Equal(t, expected, actual)
 }

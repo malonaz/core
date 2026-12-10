@@ -1,7 +1,6 @@
 package ai
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -11,33 +10,14 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 )
 
-// ErrToolResultLimitExceeded is returned by ValidateToolResult when a multimodal tool result
-// exceeds block count, image count, text byte, or inline image byte caps.
-var ErrToolResultLimitExceeded = errors.New("tool result limit exceeded")
-
 const (
-	// MaxToolResultBlocks bounds the number of blocks in a multimodal tool result.
-	MaxToolResultBlocks = 16
-	// MaxToolResultImages bounds the number of image blocks in a multimodal tool result.
-	MaxToolResultImages = 8
-	// MaxToolResultImageBytes bounds a single inline image in a tool result (matches Anthropic's 5 MiB limit).
+	// MaxToolResultImageBytes bounds one inline image in a tool result, as its CEL rule does (Anthropic's 5 MiB limit).
 	MaxToolResultImageBytes = 5 << 20
-	// MaxToolResultTotalImageBytes bounds total inline image data across all image blocks in a tool result.
+	// MaxToolResultTotalImageBytes bounds a tool result's inline image bytes across its blocks.
 	MaxToolResultTotalImageBytes = 10 << 20
-	// MaxToolResultTextBytes bounds total text bytes across all text blocks in a multimodal tool result.
+	// MaxToolResultTextBytes bounds a tool result's text bytes across its blocks.
 	MaxToolResultTextBytes = 128 << 10
-	// MaxToolResultImageURLBytes bounds the length of an HTTPS image URL in a multimodal tool result.
-	MaxToolResultImageURLBytes = 2048
 )
-
-// SupportedToolResultImageMediaTypeSet is the set of image MIME types accepted in multimodal tool results
-// (the intersection supported by Anthropic, Google/Vertex, and OpenAI).
-var SupportedToolResultImageMediaTypeSet = map[string]struct{}{
-	"image/png":  {},
-	"image/jpeg": {},
-	"image/webp": {},
-	"image/gif":  {},
-}
 
 // HistoryFilter is the AIP-160 filter of the messages of a chat making up its conversation history: those neither
 // failed nor superseded.
@@ -168,76 +148,19 @@ func NewContentBlocksToolResult(toolName, toolCallID string, blocks ...*aipb.Too
 	}
 }
 
-// ValidateToolResult enforces the per-block and aggregate byte/count/MIME limits on a tool result.
-// Protobuf validation enforces per-block bounds; this also checks aggregate text and image totals
-// across blocks that CEL cannot sum.
+// ValidateToolResult enforces the totals across a tool result's content blocks that CEL cannot sum: its
+// per-block limits are protovalidate's.
 func ValidateToolResult(toolResult *aipb.ToolResult) error {
-	contentBlocks := toolResult.GetContentBlocks()
-	if contentBlocks == nil {
-		return nil
+	var totalTextBytes, totalImageBytes int
+	for _, block := range toolResult.GetContentBlocks().GetBlocks() {
+		totalTextBytes += len(block.GetText())
+		totalImageBytes += len(block.GetImage().GetData())
 	}
-	blocks := contentBlocks.GetBlocks()
-	if len(blocks) == 0 {
-		return fmt.Errorf("content_blocks must contain at least 1 block")
+	if totalTextBytes > MaxToolResultTextBytes {
+		return fmt.Errorf("the tool result text is %d bytes, over the %d a tool result may hold", totalTextBytes, MaxToolResultTextBytes)
 	}
-	if len(blocks) > MaxToolResultBlocks {
-		return fmt.Errorf("%w: content_blocks has %d blocks, over the %d maximum", ErrToolResultLimitExceeded, len(blocks), MaxToolResultBlocks)
-	}
-	var imageCount int
-	var totalImageBytes int
-	var totalTextBytes int
-	for i, block := range blocks {
-		switch content := block.GetContent().(type) {
-		case *aipb.ToolResultBlock_Text:
-			totalTextBytes += len(content.Text)
-			if totalTextBytes > MaxToolResultTextBytes {
-				return fmt.Errorf("%w: content_blocks text is %d bytes, over the %d byte maximum", ErrToolResultLimitExceeded, totalTextBytes, MaxToolResultTextBytes)
-			}
-		case *aipb.ToolResultBlock_Image:
-			image := content.Image
-			if image == nil {
-				return fmt.Errorf("content_blocks[%d]: image is required", i)
-			}
-			imageCount++
-			if imageCount > MaxToolResultImages {
-				return fmt.Errorf("%w: content_blocks has %d images, over the %d maximum", ErrToolResultLimitExceeded, imageCount, MaxToolResultImages)
-			}
-			if image.MediaType != "" {
-				if _, ok := SupportedToolResultImageMediaTypeSet[image.MediaType]; !ok {
-					return fmt.Errorf("content_blocks[%d]: unsupported image media_type %q", i, image.MediaType)
-				}
-			}
-			switch source := image.GetSource().(type) {
-			case *aipb.Image_Data:
-				if image.MediaType == "" {
-					return fmt.Errorf("content_blocks[%d]: media_type is required for inline image data", i)
-				}
-				if len(source.Data) == 0 {
-					return fmt.Errorf("content_blocks[%d]: inline image data cannot be empty", i)
-				}
-				if len(source.Data) > MaxToolResultImageBytes {
-					return fmt.Errorf("%w: content_blocks[%d]: inline image is %d bytes, over the %d byte maximum", ErrToolResultLimitExceeded, i, len(source.Data), MaxToolResultImageBytes)
-				}
-				totalImageBytes += len(source.Data)
-				if totalImageBytes > MaxToolResultTotalImageBytes {
-					return fmt.Errorf("%w: content_blocks total inline image data is %d bytes, over the %d byte maximum", ErrToolResultLimitExceeded, totalImageBytes, MaxToolResultTotalImageBytes)
-				}
-			case *aipb.Image_Url:
-				if source.Url == "" {
-					return fmt.Errorf("content_blocks[%d]: image url cannot be empty", i)
-				}
-				if !strings.HasPrefix(strings.ToLower(source.Url), "https://") {
-					return fmt.Errorf("content_blocks[%d]: image url must use https:// (pass inline image bytes via image.data)", i)
-				}
-				if len(source.Url) > MaxToolResultImageURLBytes {
-					return fmt.Errorf("%w: content_blocks[%d]: image url is %d bytes, over the %d byte maximum", ErrToolResultLimitExceeded, i, len(source.Url), MaxToolResultImageURLBytes)
-				}
-			default:
-				return fmt.Errorf("content_blocks[%d]: image source is required", i)
-			}
-		default:
-			return fmt.Errorf("content_blocks[%d]: content is required", i)
-		}
+	if totalImageBytes > MaxToolResultTotalImageBytes {
+		return fmt.Errorf("the tool result inline images are %d bytes, over the %d a tool result may hold", totalImageBytes, MaxToolResultTotalImageBytes)
 	}
 	return nil
 }
@@ -265,7 +188,8 @@ func ParseToolResult(toolResult *aipb.ToolResult) (string, error) {
 			case *aipb.ToolResultBlock_Text:
 				texts = append(texts, content.Text)
 			case *aipb.ToolResultBlock_Image:
-				return "", fmt.Errorf("tool result contains image blocks")
+				// A text-only model sees where an image was: failing would fail every later turn of the chat.
+				texts = append(texts, "[image omitted]")
 			default:
 				return "", fmt.Errorf("unknown tool result block type: %T", content)
 			}

@@ -342,9 +342,6 @@ func buildImageBlockParam(image *aipb.Image) (*anthropic.ImageBlockParam, error)
 
 func buildToolResultBlock(toolResult *aipb.ToolResult) (anthropic.ContentBlockParamUnion, error) {
 	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
-		if err := ai.ValidateToolResult(toolResult); err != nil {
-			return anthropic.ContentBlockParamUnion{}, err
-		}
 		blocks := make([]anthropic.ToolResultBlockParamContentUnion, 0, len(contentBlocks.GetBlocks()))
 		for i, block := range contentBlocks.GetBlocks() {
 			switch content := block.GetContent().(type) {

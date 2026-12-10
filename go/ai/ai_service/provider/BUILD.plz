@@ -45,16 +45,13 @@ go_test(
     srcs = [
         "async_message_content_sender_test.go",
         "model_service_test.go",
-        "utils_test.go",
     ],
     resources = glob(["configs/*.json"]),
     deps = [
         ":provider",
-        "//go/grpc/status",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
         "//third_party/go:github.com__stretchr__testify__require",
-        "//third_party/go:google.golang.org__grpc__codes",
     ],
 )
 

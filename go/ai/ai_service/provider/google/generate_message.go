@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"mime"
 	"net/http"
 	"regexp"
 	"slices"
@@ -46,10 +45,7 @@ func (c *Client) StreamGenerateMessage(
 
 	contents, systemInstruction, err := c.buildContents(ctx, requestMessages)
 	if err != nil {
-		if status.HasCode(err, codes.Unknown) && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-			return status.Errorf(codes.InvalidArgument, "building contents: %v", err).Err()
-		}
-		return status.FromError(err, "building contents").Err()
+		return status.Errorf(codes.InvalidArgument, "building contents: %v", err).Err()
 	}
 
 	config := &genai.GenerateContentConfig{}
@@ -631,50 +627,22 @@ func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) 
 // Multimodal tool results carry text under "output" and image blocks as native FunctionResponse.Parts.
 func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolResult) (*genai.Part, error) {
 	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
-		if err := ai.ValidateToolResult(toolResult); err != nil {
-			return nil, fmt.Errorf("validating tool result: %w", err)
-		}
 		var texts []string
 		var parts []*genai.FunctionResponsePart
-		var totalImageBytes int
 		for i, block := range contentBlocks.GetBlocks() {
 			switch content := block.GetContent().(type) {
 			case *aipb.ToolResultBlock_Text:
 				texts = append(texts, content.Text)
 			case *aipb.ToolResultBlock_Image:
-				image := content.Image
-				mediaType := image.MediaType
-				var data []byte
-				switch source := image.GetSource().(type) {
-				case *aipb.Image_Data:
-					if mediaType == "" {
-						return nil, fmt.Errorf("content block [%d]: media_type required for image", i)
-					}
-					data = source.Data
-				case *aipb.Image_Url:
-					downloaded, contentType, err := provider.DownloadLimitedWithClient(ctx, c.downloadHTTPClient, source.Url, ai.MaxToolResultImageBytes)
-					if err != nil {
-						return nil, fmt.Errorf("content block [%d]: downloading image: %w", i, err)
-					}
-					if len(downloaded) == 0 {
-						return nil, fmt.Errorf("content block [%d]: downloaded image is empty", i)
-					}
-					if mediaType == "" {
-						inferred, err := inferToolResultImageMediaType(contentType, downloaded)
-						if err != nil {
-							return nil, fmt.Errorf("content block [%d]: %w", i, err)
-						}
-						mediaType = inferred
-					}
-					data = downloaded
-				default:
-					return nil, fmt.Errorf("content block [%d]: unknown image source type %T", i, source)
+				imagePart, err := c.buildImagePart(ctx, content.Image)
+				if err != nil {
+					return nil, fmt.Errorf("content block [%d]: %w", i, err)
 				}
-				totalImageBytes += len(data)
-				if totalImageBytes > ai.MaxToolResultTotalImageBytes {
-					return nil, fmt.Errorf("content_blocks total image data is %d bytes, over the %d byte maximum", totalImageBytes, ai.MaxToolResultTotalImageBytes)
+				// A URL-sourced image is only sized once downloaded.
+				if len(imagePart.InlineData.Data) > ai.MaxToolResultImageBytes {
+					return nil, fmt.Errorf("content block [%d]: image is %d bytes, over the %d a tool result image may hold", i, len(imagePart.InlineData.Data), ai.MaxToolResultImageBytes)
 				}
-				parts = append(parts, genai.NewFunctionResponsePartFromBytes(data, mediaType))
+				parts = append(parts, genai.NewFunctionResponsePartFromBytes(imagePart.InlineData.Data, imagePart.InlineData.MIMEType))
 			default:
 				return nil, fmt.Errorf("content block [%d]: unknown tool result block type %T", i, content)
 			}
@@ -703,30 +671,6 @@ func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolR
 	}
 
 	return &genai.Part{FunctionResponse: functionResponse}, nil
-}
-
-// inferToolResultImageMediaType resolves a URL-sourced tool result image's MIME type from the
-// HTTP Content-Type header, falling back to content sniffing when missing or generic, and
-// validates it against SupportedToolResultImageMediaTypeSet.
-func inferToolResultImageMediaType(contentTypeHeader string, data []byte) (string, error) {
-	var mediaType string
-	if contentTypeHeader != "" {
-		if parsedType, _, err := mime.ParseMediaType(contentTypeHeader); err == nil {
-			mediaType = parsedType
-		}
-	}
-	if mediaType == "" || mediaType == "application/octet-stream" {
-		detected := http.DetectContentType(data)
-		if parsedType, _, err := mime.ParseMediaType(detected); err == nil {
-			mediaType = parsedType
-		} else {
-			mediaType = detected
-		}
-	}
-	if _, ok := ai.SupportedToolResultImageMediaTypeSet[mediaType]; !ok {
-		return "", fmt.Errorf("unsupported inferred image media_type %q", mediaType)
-	}
-	return mediaType, nil
 }
 
 // buildTools converts proto tool definitions to genai function declarations.

@@ -86,7 +86,7 @@ message ToolResult {
 // Ordered multimodal content blocks returned by a tool execution.
 message ToolResultContent {
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultContent.max_images"
+    id: "tool_result_content_max_images"
     message: "a tool result can contain at most 8 image blocks"
     expression: "this.blocks.filter(b, has(b.image)).size() <= 8"
   };
@@ -101,37 +101,37 @@ message ToolResultContent {
 // A single block of multimodal content inside a [ToolResult][malonaz.ai.v1.ToolResult].
 message ToolResultBlock {
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_data_non_empty"
+    id: "tool_result_block_image_data_non_empty"
     message: "inline image data cannot be empty"
     expression: "!has(this.image) || !has(this.image.data) || size(this.image.data) > 0"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_data_max_bytes"
+    id: "tool_result_block_image_data_max_bytes"
     message: "inline image data cannot exceed 5242880 bytes (5 MiB)"
     expression: "!has(this.image) || !has(this.image.data) || size(this.image.data) <= 5242880"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_url_non_empty"
+    id: "tool_result_block_image_url_non_empty"
     message: "image url cannot be empty"
     expression: "!has(this.image) || !has(this.image.url) || size(this.image.url) > 0"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_url_https"
+    id: "tool_result_block_image_url_https"
     message: "image url must start with https://; pass inline bytes via image.data"
     expression: "!has(this.image) || !has(this.image.url) || this.image.url.startsWith('https://')"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_url_max_bytes"
+    id: "tool_result_block_image_url_max_bytes"
     message: "image url cannot exceed 2048 bytes"
     expression: "!has(this.image) || !has(this.image.url) || size(bytes(this.image.url)) <= 2048"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.image_supported_media_type"
+    id: "tool_result_block_image_supported_media_type"
     message: "image media_type must be one of image/png, image/jpeg, image/webp, image/gif"
     expression: "!has(this.image) || this.image.media_type == '' || this.image.media_type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']"
   };
   option (buf.validate.message).cel = {
-    id: "ai.v1.ToolResultBlock.text_max_bytes"
+    id: "tool_result_block_text_max_bytes"
     message: "text block cannot exceed 131072 bytes (128 KiB)"
     expression: "!has(this.text) || size(bytes(this.text)) <= 131072"
   };

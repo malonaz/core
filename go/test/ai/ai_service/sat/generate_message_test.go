@@ -1,11 +1,9 @@
 package sat
 
 import (
-	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
@@ -203,16 +201,6 @@ func TestGenerateMessageMultimodalToolResultRoundTrip(t *testing.T) {
 	generateMessageResponse, err := generate(t, parent, newToolSet(), userMessage)
 	require.NoError(t, err)
 	require.Equal(t, aiservicepb.StopReason_STOP_REASON_TOOL_CALL, generateMessageResponse.GetStopReason())
-
-	// Oversized aggregate images (> 10 MiB across three 4 MiB images) are rejected before persistence.
-	oversized := ai.NewContentBlocksToolResult(
-		"ToolA", "call-shot",
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
-	)
-	_, err = generate(t, parent, newToolSet(), newToolResultMessage(oversized))
-	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Turn 2: multimodal PNG tool result persists through Postgres and resumes generation.
 	pngBytes := []byte("\x89PNG\r\n\x1a\nsat-screenshot")
