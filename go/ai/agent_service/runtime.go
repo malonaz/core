@@ -8,6 +8,7 @@ import (
 
 	"google.golang.org/grpc/metadata"
 
+	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -21,6 +22,7 @@ type Opts struct {
 	MaxToolRounds                 int               `long:"max-tool-rounds" env:"MAX_TOOL_ROUNDS" default:"100" description:"How many rounds of tool calls a turn runs: the next round's calls are refused, telling the model to answer, and a round after that fails the turn"`
 	MaxSubAgents                  int               `long:"max-sub-agents" env:"MAX_SUB_AGENTS" default:"20" description:"How many live sub-agents an agent may have: launching another is refused"`
 	MaxSubAgentDepth              int               `long:"max-sub-agent-depth" env:"MAX_SUB_AGENT_DEPTH" default:"3" description:"How many levels of sub-agents below it any agent may launch, whatever its spec allows"`
+	OwnerAgentLimits              string            `long:"owner-agent-limits" env:"OWNER_AGENT_LIMITS" description:"Path to the sub-agent limits of some organizations and users (jsonnet, malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration), within the service's own: a user's fields win over its organization's, unlisted owners keep the service's"`
 	MaxSchedules                  int               `long:"max-schedules" env:"MAX_SCHEDULES" default:"20" description:"How many schedules and pending one-off runs an agent may have: scheduling another is refused"`
 	ToolCallTimeout               time.Duration     `long:"tool-call-timeout" env:"TOOL_CALL_TIMEOUT" default:"15m" description:"How long a call to a tool target may run, its deadline carried to the target's own calls: without one, the gRPC client gives each call 10s"`
 	ShutdownGrace                 time.Duration     `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
@@ -48,6 +50,8 @@ type runtime struct {
 	turns           *turns
 	spendLimits     *spendLimitCache
 	monthlySpends   *monthlySpendCache
+	// ownerToAgentLimits holds the --owner-agent-limits of each listed organization and user, by name.
+	ownerToAgentLimits map[string]*agentpb.AgentLimits
 	// runCtx spans the replica's life, with the service's identity: turns run on it.
 	runCtx context.Context
 }
@@ -77,6 +81,14 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.MonthlySpendCacheTTL < 0 {
 		return nil, fmt.Errorf("monthly spend cache TTL must be non-negative")
 	}
+	var ownerToAgentLimits map[string]*agentpb.AgentLimits
+	if opts.OwnerAgentLimits != "" {
+		configuration, err := loadOwnerAgentLimits(opts.OwnerAgentLimits)
+		if err != nil {
+			return nil, fmt.Errorf("loading owner agent limits: %w", err)
+		}
+		ownerToAgentLimits = configuration.OwnerToLimits
+	}
 	connections := newConnections()
 	toolRouter, err := newToolRouter(opts.ToolTargets, opts.ToolCallTimeout, connections)
 	if err != nil {
@@ -91,16 +103,17 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		return nil, fmt.Errorf("instantiating genui components: %w", err)
 	}
 	return &runtime{
-		replica:         uuid.MustNewV7().String(),
-		builtinTools:    builtinTools,
-		genuiComponents: genuiComponents,
-		address:         opts.AdvertisedAddress,
-		connections:     connections,
-		toolRouter:      toolRouter,
-		hub:             newHub(),
-		turns:           newTurns(),
-		spendLimits:     newSpendLimitCache(opts.SpendLimitCacheTTL, nil),
-		monthlySpends:   newMonthlySpendCache(opts.MonthlySpendCacheTTL, nil),
+		replica:            uuid.MustNewV7().String(),
+		builtinTools:       builtinTools,
+		genuiComponents:    genuiComponents,
+		address:            opts.AdvertisedAddress,
+		connections:        connections,
+		toolRouter:         toolRouter,
+		hub:                newHub(),
+		turns:              newTurns(),
+		spendLimits:        newSpendLimitCache(opts.SpendLimitCacheTTL, nil),
+		monthlySpends:      newMonthlySpendCache(opts.MonthlySpendCacheTTL, nil),
+		ownerToAgentLimits: ownerToAgentLimits,
 	}, nil
 }
 

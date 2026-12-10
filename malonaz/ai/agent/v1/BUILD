@@ -2,6 +2,7 @@ filegroup(
     name = "proto",
     srcs = [
         "agent.proto",
+        "agent_limits.proto",
         "annotations.proto",
         "definition.proto",
         "labels.proto",
@@ -15,6 +16,7 @@ proto_library(
     name = "v1",
     srcs = [
         "agent.proto",
+        "agent_limits.proto",
         "annotations.proto",
         "definition.proto",
         "labels.proto",

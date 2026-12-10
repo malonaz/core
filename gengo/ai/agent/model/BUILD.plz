@@ -1,6 +1,7 @@
 go_library(
     name = "model",
     srcs = [
+        "agent_limits_model.pb.go",
         "agent_model.pb.go",
         "annotations_model.pb.go",
         "definition_model.pb.go",
