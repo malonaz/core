@@ -262,14 +262,34 @@ func TestBuiltinTools_CreateAgentsFillsWhatTheDefinitionLeavesOpen(t *testing.T)
 func TestBuiltinTools_CreateAgentsRejectsToolsTheCallerLacks(t *testing.T) {
 	service := newTestReplica(t, newFakeAiService(), targetSelf, (&fakeHealthServer{}).register)
 	agent := createTestAgent(t, service, healthCheckGrant)
-	createAgentsCall := newToolCall("call-1", createAgentsToolName, map[string]any{
-		"tool_call_title": "Launch",
-		"agents":          []any{map[string]any{"title": "one", "task": "task", "instructions": "One.", "tools": []any{map[string]any{"tool_set": "toolSets/other.Service"}}}},
-	})
+	launchWithTools := func(id string, tools ...any) *aipb.ToolCall {
+		return newToolCall(id, createAgentsToolName, map[string]any{
+			"tool_call_title": "Launch",
+			"agents":          []any{map[string]any{"title": "one", "task": "task", "instructions": "One.", "tools": tools}},
+		})
+	}
 
-	toolResult := callBuiltinTool(t, service, agent, createAgentsCall)
-	require.Contains(t, toolResult.GetError().GetMessage(), "you do not hold tool set toolSets/other.Service")
+	toolResult := callBuiltinTool(t, service, agent, launchWithTools("call-1", map[string]any{"tool_set": "toolSets/other.Service"}))
+	require.Equal(t,
+		`agent 1 ("one"): you do not hold tool set toolSets/other.Service (held: `+healthCheckGrant+`)`,
+		toolResult.GetError().GetMessage(),
+	)
+
+	toolResult = callBuiltinTool(t, service, agent, launchWithTools("call-2", map[string]any{"tool": "toolSets/other.Service/tools/Call"}))
+	require.Equal(t,
+		`agent 1 ("one"): you do not hold tool toolSets/other.Service/tools/Call (held: `+healthCheckGrant+`)`,
+		toolResult.GetError().GetMessage(),
+	)
+
+	bareAgent := createTestAgent(t, service)
+	toolResult = callBuiltinTool(t, service, bareAgent, launchWithTools("call-3", map[string]any{"tool": "toolSets/other.Service/tools/Call"}))
+	require.Equal(t,
+		`agent 1 ("one"): you do not hold tool toolSets/other.Service/tools/Call (you hold no tools)`,
+		toolResult.GetError().GetMessage(),
+	)
+
 	require.Empty(t, listChildAgents(t, service, agent))
+	require.Empty(t, listChildAgents(t, service, bareAgent))
 }
 
 func TestBuiltinTools_MessageAgentStaysInTheTree(t *testing.T) {

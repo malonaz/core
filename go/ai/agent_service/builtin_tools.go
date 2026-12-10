@@ -368,7 +368,7 @@ func heldApproval(parent *toolGrants, grant *agentpb.AgentSpec_ToolGrant) (agent
 	if grant.GetToolSet() != "" {
 		parentGrant, ok := parent.toolSetToGrant[grant.GetToolSet()]
 		if !ok {
-			return 0, fmt.Errorf("you do not hold tool set %s", grant.GetToolSet())
+			return 0, unheldGrantError("tool set", grant.GetToolSet(), parent)
 		}
 		return parentGrant.GetApproval(), nil
 	}
@@ -377,9 +377,16 @@ func heldApproval(parent *toolGrants, grant *agentpb.AgentSpec_ToolGrant) (agent
 		return 0, fmt.Errorf("parsing tool %q: %w", grant.GetTool(), err)
 	}
 	if _, ok := parent.toolToGrant[grant.GetTool()]; !ok && parent.toolSetToGrant[toolSetOf(toolRn)] == nil {
-		return 0, fmt.Errorf("you do not hold tool %s", grant.GetTool())
+		return 0, unheldGrantError("tool", grant.GetTool(), parent)
 	}
 	return parent.approval(toolRn), nil
+}
+
+func unheldGrantError(kind, name string, parent *toolGrants) error {
+	if held := parent.names(); len(held) > 0 {
+		return fmt.Errorf("you do not hold %s %s (held: %s)", kind, name, strings.Join(held, ", "))
+	}
+	return fmt.Errorf("you do not hold %s %s (you hold no tools)", kind, name)
 }
 
 // grantName returns what a grant grants.
