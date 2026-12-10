@@ -375,7 +375,7 @@ export const AgentService: GenService<{
    * Send an agent a message, queued on the agent for its turn to deliver.
    * Wakes an idle agent. A client's message to an awaiting agent resolves the
    * calls it awaits with CANCELLED, its sender replying instead, and resumes
-   * its turn, unless awaiting_behavior is AWAITING_BEHAVIOR_QUEUE. Returns
+   * its turn. Returns
    * the agent, the message in its queue.
    *
    * See: https://google.aip.dev/136 (Custom methods).

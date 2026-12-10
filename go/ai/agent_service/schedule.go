@@ -51,7 +51,7 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	case *agentservicepb.WakeAgentRequest_Message:
 		// Sent by the agent itself, which scheduled it.
 		message := ai.NewUserMessage(ai.NewTextBlock(wake.Message))
-		return s.messageAgent(ctx, request.Name, message, requester{principal: request.Name}, requestID("message"), messageOptions{})
+		return s.messageAgent(ctx, request.Name, message, requester{principal: request.Name}, requestID("message"), false)
 	case *agentservicepb.WakeAgentRequest_SubAgent:
 		getAgentRequest := &agentservicepb.GetAgentRequest{Name: request.Name}
 		agent, err := s.GetAgent(ctx, getAgentRequest)
@@ -106,7 +106,7 @@ func (s *Service) LaunchAgent(ctx context.Context, request *agentservicepb.Launc
 	}
 	// Sent by the agent itself, as a schedule's message is: it is the schedule's, written for the agent.
 	message := ai.NewUserMessage(ai.NewTextBlock(request.GetTask()))
-	return s.messageAgent(ctx, launched.GetName(), message, requester{principal: launched.GetName()}, requestID("launch-task"), messageOptions{})
+	return s.messageAgent(ctx, launched.GetName(), message, requester{principal: launched.GetName()}, requestID("launch-task"), false)
 }
 
 // launchSubAgent creates a validated sub-agent of an agent and sends it its task, returning it.
@@ -129,7 +129,7 @@ func (s *Service) launchSubAgent(ctx context.Context, agent, subAgent *agentpb.A
 	}
 	message := ai.NewUserMessage(ai.NewTextBlock(task))
 	// Sending the task starts it running: at the session's running cap it stays idle, and the run fails.
-	return s.messageAgent(ctx, createdAgent.GetName(), message, requester{principal: agent.GetName()}, taskRequestID, messageOptions{capWake: true})
+	return s.messageAgent(ctx, createdAgent.GetName(), message, requester{principal: agent.GetName()}, taskRequestID, true)
 }
 
 // agentScheduleFilter selects the schedules and jobs waking an agent, under its user.

@@ -362,7 +362,7 @@ func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
 
 	// Another agent's message only queues.
-	_, err := service.messageAgent(context.Background(), agent.Name, ai.NewUserMessage(ai.NewTextBlock("a report")), requester{principal: sibling.Name}, uuid.MustNewV7().String(), messageOptions{})
+	_, err := service.messageAgent(context.Background(), agent.Name, ai.NewUserMessage(ai.NewTextBlock("a report")), requester{principal: sibling.Name}, uuid.MustNewV7().String(), false)
 	require.NoError(t, err)
 	time.Sleep(3 * service.opts.ClaimInterval)
 	require.Equal(t, agentpb.Agent_STATE_AWAITING, getAgent(t, service, agent.Name).State)
@@ -380,130 +380,6 @@ func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	require.Equal(t, []aipb.Role{aipb.Role_ROLE_SYSTEM, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT, aipb.Role_ROLE_TOOL, aipb.Role_ROLE_USER, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT}, roles(messages))
 	history := service.aiService.generateMessageHistories(agent.Chat)[1]
 	require.Equal(t, "stop, do something else", lastText(history[len(history)-1]))
-}
-
-func TestAwaited_AwaitingBehaviorQueuePreservesAwaitedCalls(t *testing.T) {
-	healthServer := &fakeHealthServer{}
-	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
-	agent := createGatedAgent(t, service)
-	service.aiService.script(agent.Chat, toolCallGeneration(healthCheckCall("call-1", "x")), textGeneration("handled"))
-	sendText(t, service, agent.Name, "check")
-	waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
-
-	messageAgentRequest := &agentservicepb.MessageAgentRequest{
-		Name:             agent.Name,
-		Message:          ai.NewUserMessage(ai.NewTextBlock("background notice")),
-		AwaitingBehavior: agentservicepb.MessageAgentRequest_AWAITING_BEHAVIOR_QUEUE,
-	}
-	queuedAgent, err := service.MessageAgent(ownerContext(t, agent.Name), messageAgentRequest)
-	require.NoError(t, err)
-	time.Sleep(3 * service.opts.ClaimInterval)
-	awaitingAgent := getAgent(t, service, agent.Name)
-
-	type awaitingState struct {
-		returnedState      agentpb.Agent_State
-		persistedState     agentpb.Agent_State
-		awaitedToolCallIDs []string
-		settled            bool
-		queuedCount        int
-		checkedServices    []string
-	}
-	actualAwaiting := awaitingState{
-		returnedState:   queuedAgent.State,
-		persistedState:  awaitingAgent.State,
-		queuedCount:     len(awaitingAgent.GetQueuedMessages()),
-		checkedServices: healthServer.checkedServices(),
-	}
-	for _, awaitedToolCall := range awaitingAgent.GetLatestTurn().GetAwaitedToolCalls() {
-		actualAwaiting.awaitedToolCallIDs = append(actualAwaiting.awaitedToolCallIDs, awaitedToolCall.GetToolCallId())
-		if awaitedToolCall.GetResolution() != nil {
-			actualAwaiting.settled = true
-		}
-	}
-	expectedAwaiting := awaitingState{
-		returnedState:      agentpb.Agent_STATE_AWAITING,
-		persistedState:     agentpb.Agent_STATE_AWAITING,
-		awaitedToolCallIDs: []string{"call-1"},
-		queuedCount:        1,
-	}
-	require.Equal(t, expectedAwaiting, actualAwaiting)
-
-	_, err = approve(t, service, agent.Name, "call-1")
-	require.NoError(t, err)
-
-	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
-	messages := service.aiService.messages(agent.Chat)
-	history := service.aiService.generateMessageHistories(agent.Chat)[1]
-	type resumedState struct {
-		checkedServices []string
-		toolError       bool
-		roles           []aipb.Role
-		deliveredText   string
-	}
-	require.Equal(t, resumedState{
-		checkedServices: []string{"x"},
-		roles:           []aipb.Role{aipb.Role_ROLE_SYSTEM, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT, aipb.Role_ROLE_TOOL, aipb.Role_ROLE_USER, aipb.Role_ROLE_ASSISTANT},
-		deliveredText:   "background notice",
-	}, resumedState{
-		checkedServices: healthServer.checkedServices(),
-		toolError:       toolResults(messages)["call-1"].GetError() != nil,
-		roles:           roles(messages),
-		deliveredText:   lastText(history[len(history)-1]),
-	})
-}
-
-func TestAwaited_AwaitingBehaviorCancelResolvesAndResumes(t *testing.T) {
-	for _, tc := range []struct {
-		name             string
-		awaitingBehavior agentservicepb.MessageAgentRequest_AwaitingBehavior
-	}{
-		{
-			name:             "unspecified defaults to cancel",
-			awaitingBehavior: agentservicepb.MessageAgentRequest_AWAITING_BEHAVIOR_UNSPECIFIED,
-		},
-		{
-			name:             "explicit cancel",
-			awaitingBehavior: agentservicepb.MessageAgentRequest_AWAITING_BEHAVIOR_CANCEL,
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			healthServer := &fakeHealthServer{}
-			service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
-			agent := createGatedAgent(t, service)
-			service.aiService.script(agent.Chat, toolCallGeneration(healthCheckCall("call-1", "x")), textGeneration("cancelled"))
-			sendText(t, service, agent.Name, "check")
-			waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
-
-			messageAgentRequest := &agentservicepb.MessageAgentRequest{
-				Name:             agent.Name,
-				Message:          ai.NewUserMessage(ai.NewTextBlock("stop, do something else")),
-				AwaitingBehavior: tc.awaitingBehavior,
-			}
-			_, err := service.MessageAgent(ownerContext(t, agent.Name), messageAgentRequest)
-			require.NoError(t, err)
-
-			waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
-			messages := service.aiService.messages(agent.Chat)
-			toolResult := toolResults(messages)["call-1"]
-			history := service.aiService.generateMessageHistories(agent.Chat)[1]
-			type cancelledState struct {
-				checkedServices []string
-				errorCode       int32
-				resolvedBy      bool
-				deliveredText   string
-			}
-			require.Equal(t, cancelledState{
-				errorCode:     int32(codes.Canceled),
-				resolvedBy:    true,
-				deliveredText: "stop, do something else",
-			}, cancelledState{
-				checkedServices: healthServer.checkedServices(),
-				errorCode:       toolResult.GetError().GetCode(),
-				resolvedBy:      agentpb.Annotations.ResolvedBy.Has(toolResult),
-				deliveredText:   lastText(history[len(history)-1]),
-			})
-		})
-	}
 }
 
 func TestAwaited_CancelWhileAwaiting(t *testing.T) {
