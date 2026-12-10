@@ -66,6 +66,7 @@ func (c *Client) Speak(ctx context.Context, opts *SpeakOptions) (*SpeakConnectio
 	if err != nil {
 		return nil, fmt.Errorf("dialing deepgram speak: %w", err)
 	}
+	conn.SetReadLimit(readLimitBytes)
 	return &SpeakConnection{conn: conn}, nil
 }
 

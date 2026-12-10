@@ -85,6 +85,8 @@ func writeMessage(ctx context.Context, conn *websocket.Conn, message *ServerMess
 
 var updateMessage = &ServerMessage{Type: MessageTypeTurnInfo, Event: EventUpdate, TurnIndex: 1, Transcript: "hello there"}
 
+var longTranscript = strings.Repeat("word ", 10_000)
+
 var updateResponse = &aiservicepb.SpeechToTextStreamResponse{
 	Content: &aiservicepb.SpeechToTextStreamResponse_TurnUpdate{
 		TurnUpdate: &aiservicepb.SpeechToTextStreamTurnEvent{TurnIndex: 1, Transcript: "hello there"},
@@ -127,6 +129,22 @@ func TestSpeechToTextStream(t *testing.T) {
 			clientCloses:      true,
 			expectedCode:      codes.OK,
 			expectedResponses: []*aiservicepb.SpeechToTextStreamResponse{updateResponse},
+		},
+		{
+			name: "a turn update past 32 KiB is forwarded",
+			deepgram: func(ctx context.Context, conn *websocket.Conn, _ context.CancelFunc) {
+				if readUntilCloseStream(ctx, conn) == nil {
+					writeMessage(ctx, conn, &ServerMessage{Type: MessageTypeTurnInfo, Event: EventUpdate, TurnIndex: 1, Transcript: longTranscript})
+					_ = conn.CloseNow()
+				}
+			},
+			clientCloses: true,
+			expectedCode: codes.OK,
+			expectedResponses: []*aiservicepb.SpeechToTextStreamResponse{{
+				Content: &aiservicepb.SpeechToTextStreamResponse_TurnUpdate{
+					TurnUpdate: &aiservicepb.SpeechToTextStreamTurnEvent{TurnIndex: 1, Transcript: longTranscript},
+				},
+			}},
 		},
 		{
 			name: "deepgram closing normally while the client streams is unavailable",
