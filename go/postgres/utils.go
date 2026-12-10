@@ -12,6 +12,7 @@ type exceptTagMatch struct {
 type GetDBColumnsOpts struct {
 	except           map[string]struct{}
 	exceptTagMatches []exceptTagMatch
+	columnToExpr     map[string]string
 }
 
 type GetDBColumnsOption func(*GetDBColumnsOpts)
@@ -27,6 +28,14 @@ func ExceptColumns(columns ...string) GetDBColumnsOption {
 func ExceptTagMatch(key, value string) GetDBColumnsOption {
 	return func(o *GetDBColumnsOpts) {
 		o.exceptTagMatches = append(o.exceptTagMatches, exceptTagMatch{key: key, value: value})
+	}
+}
+
+// WithColumnExpressions replaces matching column names with SQL projection
+// expressions (e.g. "spec" -> "spec #- '{instructions}' AS spec").
+func WithColumnExpressions(columnToExpr map[string]string) GetDBColumnsOption {
+	return func(o *GetDBColumnsOpts) {
+		o.columnToExpr = columnToExpr
 	}
 }
 
@@ -66,7 +75,11 @@ func GetDBColumns(object any, opts ...GetDBColumnsOption) []string {
 		if _, ok := o.except[tag]; ok {
 			continue
 		}
-		tags = append(tags, tag)
+		if expr, ok := o.columnToExpr[tag]; ok {
+			tags = append(tags, expr)
+		} else {
+			tags = append(tags, tag)
+		}
 	}
 	return tags
 }

@@ -75,6 +75,14 @@ message Agent {
       }
     ]
   };
+  option (malonaz.codegen.aip.v1.view) = {
+    views: [
+      {
+        name: "AGENT_VIEW_BASIC"
+        exclude_paths: ["spec.instructions"]
+      }
+    ]
+  };
 
   // State is where the agent is in its lifecycle.
   enum State {

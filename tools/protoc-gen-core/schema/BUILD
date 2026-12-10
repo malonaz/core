@@ -4,6 +4,7 @@ go_library(
         "descendants.go",
         "schema.go",
         "search.go",
+        "view.go",
     ],
     visibility = ["//..."],
     deps = [
@@ -31,6 +32,7 @@ go_test(
         "correlated_filter_test.go",
         "lazy_singleton_test.go",
         "search_test.go",
+        "view_test.go",
     ],
     external = True,
     deps = [

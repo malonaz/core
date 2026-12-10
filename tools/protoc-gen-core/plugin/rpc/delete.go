@@ -62,8 +62,8 @@ func (mc *methodCtx) generateSoftDeleteBody(method *protogen.Method) {
 
 	if mc.hasEtag {
 		g.P("// Compute the new Etag.")
-		g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.Name }",
-			resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request")))
+		g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.Name%s }",
+			resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request"), mc.getFullViewField()))
 		g.P(fmt.Sprintf("  existing%s, err := s.Get%s(ctx, get%sRequest)",
 			resourceGoName, resourceGoName, resourceGoName))
 		g.P("  if err != nil {")
@@ -104,8 +104,8 @@ func (mc *methodCtx) generateSoftDeleteBody(method *protogen.Method) {
 	}
 	g.P(fmt.Sprintf("    if %s(err, %s) {", mc.errorsIs(), mc.errAlreadyDeleted))
 	g.P("      if request.AllowMissing {")
-	g.P(fmt.Sprintf("        get%sRequest := &%s{ Name: request.Name }",
-		resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request")))
+	g.P(fmt.Sprintf("        get%sRequest := &%s{ Name: request.Name%s }",
+		resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request"), mc.getFullViewField()))
 	g.P(fmt.Sprintf("        %s, err := s.Get%s(ctx, get%sRequest)",
 		goident.Var(resourceGoName), resourceGoName, resourceGoName))
 	g.P("        if err != nil {")

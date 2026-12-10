@@ -15,6 +15,7 @@ go_library(
         "search.go",
         "undelete.go",
         "update.go",
+        "view.go",
     ],
     visibility = ["//..."],
     deps = [

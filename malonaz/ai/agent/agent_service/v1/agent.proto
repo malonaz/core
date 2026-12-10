@@ -49,6 +49,8 @@ message CreateAgentRequest {
 
 // Request message for AgentService.GetAgent.
 message GetAgentRequest {
+  option (malonaz.codegen.aip.v1.default_view) = "AGENT_VIEW_FULL";
+
   // The agent to retrieve.
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string name = 1 [
@@ -66,6 +68,8 @@ message GetAgentRequest {
 
 // Request message for AgentService.BatchGetAgents.
 message BatchGetAgentsRequest {
+  option (malonaz.codegen.aip.v1.default_view) = "AGENT_VIEW_BASIC";
+
   // The user owning every requested agent. Optional; empty or
   // "organizations/{organization}/users/-" accepts agents of any user.
   // Format: organizations/{organization}/users/{user}
@@ -170,6 +174,7 @@ message ListAgentsRequest {
   option (malonaz.codegen.aip.v1.filtering) = {
     paths: ["*"]
   };
+  option (malonaz.codegen.aip.v1.default_view) = "AGENT_VIEW_BASIC";
 
   // The user owning the agents. Use "organizations/{organization}/users/-" to
   // list across users.
@@ -220,6 +225,7 @@ message SearchAgentsRequest {
   option (malonaz.codegen.aip.v1.filtering) = {
     paths: ["*"]
   };
+  option (malonaz.codegen.aip.v1.default_view) = "AGENT_VIEW_BASIC";
 
   // The user owning the agents. Use "organizations/{organization}/users/-" to
   // search across users.

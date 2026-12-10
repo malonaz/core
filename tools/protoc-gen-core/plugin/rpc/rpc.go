@@ -443,8 +443,12 @@ func (gen *generator) generateResourceLevel(si *serviceInfo, mi *methodInfo) err
 	}
 
 	// Get
-	g.P(fmt.Sprintf("  Get%s(ctx %s, %s string) (*%s, error)",
-		resourceGoName, gen.ident(contextPkg, "Context"), mc.idParams(), goTypeQgi))
+	getColumnsParam := ""
+	if mc.views.hasViews() {
+		getColumnsParam = ", columns []string"
+	}
+	g.P(fmt.Sprintf("  Get%s(ctx %s, %s string%s) (*%s, error)",
+		resourceGoName, gen.ident(contextPkg, "Context"), mc.idParams(), getColumnsParam, goTypeQgi))
 
 	// Journal, for events about rows that are already committed.
 	if mc.outbox {
@@ -455,6 +459,9 @@ func (gen *generator) generateResourceLevel(si *serviceInfo, mi *methodInfo) err
 	batchGetSig := fmt.Sprintf("  BatchGet%s(ctx %s", pr.PluralGoName(), gen.ident(contextPkg, "Context"))
 	for _, varName := range mc.varNames() {
 		batchGetSig += fmt.Sprintf(", %sIds []string", varName)
+	}
+	if mc.views.hasViews() {
+		batchGetSig += ", columns []string"
 	}
 	batchGetSig += fmt.Sprintf(") ([]*%s, error)", goTypeQgi)
 	g.P(batchGetSig)
@@ -539,6 +546,7 @@ func (gen *generator) generateResourceLevel(si *serviceInfo, mi *methodInfo) err
 	g.P()
 
 	mc.generateOutboxResourceLevel()
+	mc.generateViewHelpers()
 
 	if mc.lazy {
 		mc.generateDefault()
@@ -706,6 +714,8 @@ type methodCtx struct {
 	// pagesBeforeJoins is true when the store's List selects its page before
 	// the LEFT joins, so it must be told whether the request reads them.
 	pagesBeforeJoins bool
+	// views holds the resource's resolved AIP-157 views across read RPCs.
+	views *resourceViews
 
 	singletonChildren []schema.SingletonChild
 	natsStreamGoName  string
@@ -749,6 +759,10 @@ func (gen *generator) newMethodCtx(si *serviceInfo, mi *methodInfo) (*methodCtx,
 		return nil, err
 	}
 	joins, err := schema.ParseJoins(mi.rpc.Message)
+	if err != nil {
+		return nil, err
+	}
+	views, err := parseResourceViews(si, pr, mi.rpc.Message)
 	if err != nil {
 		return nil, err
 	}
@@ -806,6 +820,7 @@ func (gen *generator) newMethodCtx(si *serviceInfo, mi *methodInfo) (*methodCtx,
 		gated:         schema.AnyGating(descendants),
 
 		pagesBeforeJoins: schema.PagesBeforeJoins(joins),
+		views:            views,
 
 		singletonChildren: singletonChildren,
 		outbox:            outbox,

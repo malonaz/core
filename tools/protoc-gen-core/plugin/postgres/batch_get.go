@@ -23,8 +23,22 @@ func (mc *msgCtx) generateBatchGet() {
 		params[i] = untitle(xstrings.ToCamelCase(binding.Variable)) + "Ids []string"
 	}
 
-	g.P(fmt.Sprintf("func (s *Store) BatchGet%s(ctx context.Context, %s) ([]*%s, error) {",
-		mc.pr.PluralGoName(), strings.Join(params, ", "), mc.goTypeFqi))
+	columnsParam := ""
+	columnsExpr := mc.writeColumns()
+	if mc.hasViews {
+		columnsParam = ", columns []string"
+		columnsExpr = "columns"
+	}
+
+	g.P(fmt.Sprintf("func (s *Store) BatchGet%s(ctx context.Context, %s%s) ([]*%s, error) {",
+		mc.pr.PluralGoName(), strings.Join(params, ", "), columnsParam, mc.goTypeFqi))
+
+	if mc.hasViews {
+		g.P("  if columns == nil {")
+		g.P(fmt.Sprintf("    columns = %s", mc.writeColumns()))
+		g.P("  }")
+		g.P()
+	}
 
 	firstName := untitle(xstrings.ToCamelCase(bindings[0].Variable)) + "Ids"
 	g.P(fmt.Sprintf("  n := len(%s)", firstName))
@@ -61,7 +75,7 @@ func (mc *msgCtx) generateBatchGet() {
 	g.P(fmt.Sprintf("  whereClause := \"WHERE \" + %s(orClauses, \" OR \")", mc.stringsI("Join")))
 	g.P()
 
-	g.P(fmt.Sprintf("  query := %s + \" \" + whereClause", mc.selectExpr(mc.writeColumns())))
+	g.P(fmt.Sprintf("  query := %s + \" \" + whereClause", mc.selectExpr(columnsExpr)))
 	g.P()
 
 	g.P("  rows, err := s.client.Query(ctx, query, params...)")
@@ -84,8 +98,22 @@ func (mc *msgCtx) generateMultiPatternBatchGet() {
 		params[i] = untitle(xstrings.ToCamelCase(binding.Variable)) + "Ids []string"
 	}
 
-	g.P(fmt.Sprintf("func (s *Store) BatchGet%s(ctx context.Context, %s) ([]*%s, error) {",
-		mc.pr.PluralGoName(), strings.Join(params, ", "), mc.goTypeFqi))
+	columnsParam := ""
+	columnsExpr := mc.writeColumns()
+	if mc.hasViews {
+		columnsParam = ", columns []string"
+		columnsExpr = "columns"
+	}
+
+	g.P(fmt.Sprintf("func (s *Store) BatchGet%s(ctx context.Context, %s%s) ([]*%s, error) {",
+		mc.pr.PluralGoName(), strings.Join(params, ", "), columnsParam, mc.goTypeFqi))
+
+	if mc.hasViews {
+		g.P("  if columns == nil {")
+		g.P(fmt.Sprintf("    columns = %s", mc.writeColumns()))
+		g.P("  }")
+		g.P()
+	}
 
 	firstName := untitle(xstrings.ToCamelCase(bindings[0].Variable)) + "Ids"
 	g.P(fmt.Sprintf("  n := len(%s)", firstName))
@@ -113,7 +141,7 @@ func (mc *msgCtx) generateMultiPatternBatchGet() {
 	g.P(fmt.Sprintf("  whereClause := \"WHERE \" + %s(orClauses, \" OR \")", mc.stringsI("Join")))
 	g.P()
 
-	g.P(fmt.Sprintf("  query := %s + \" \" + whereClause", mc.selectExpr(mc.writeColumns())))
+	g.P(fmt.Sprintf("  query := %s + \" \" + whereClause", mc.selectExpr(columnsExpr)))
 	g.P()
 
 	g.P("  rows, err := s.client.Query(ctx, query, params...)")

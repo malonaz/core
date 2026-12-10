@@ -236,8 +236,12 @@ func (s *Store) UndeleteAgent(ctx context.Context, organizationId, userId, agent
 	return row, nil
 }
 
-func (s *Store) GetAgent(ctx context.Context, organizationId, userId, agentId string) (*model.Agent, error) {
-	query := "SELECT " + postgres.QualifyColumns(AgentPostgresColumns, "agent") + " FROM agent" + ` WHERE agent.organization_id = $1 AND agent.user_id = $2 AND agent.agent_id = $3`
+func (s *Store) GetAgent(ctx context.Context, organizationId, userId, agentId string, columns []string) (*model.Agent, error) {
+	if columns == nil {
+		columns = AgentPostgresColumns
+	}
+
+	query := "SELECT " + postgres.QualifyColumns(columns, "agent") + " FROM agent" + ` WHERE agent.organization_id = $1 AND agent.user_id = $2 AND agent.agent_id = $3`
 	rows, err := s.client.Query(ctx, query, organizationId, userId, agentId)
 	if err != nil {
 		return nil, fmt.Errorf("getting agent: %w", err)
@@ -252,7 +256,11 @@ func (s *Store) GetAgent(ctx context.Context, organizationId, userId, agentId st
 	return row, nil
 }
 
-func (s *Store) BatchGetAgents(ctx context.Context, organizationIds []string, userIds []string, agentIds []string) ([]*model.Agent, error) {
+func (s *Store) BatchGetAgents(ctx context.Context, organizationIds []string, userIds []string, agentIds []string, columns []string) ([]*model.Agent, error) {
+	if columns == nil {
+		columns = AgentPostgresColumns
+	}
+
 	n := len(organizationIds)
 	if len(userIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -279,7 +287,7 @@ func (s *Store) BatchGetAgents(ctx context.Context, organizationIds []string, us
 	}
 	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
 
-	query := "SELECT " + postgres.QualifyColumns(AgentPostgresColumns, "agent") + " FROM agent" + " " + whereClause
+	query := "SELECT " + postgres.QualifyColumns(columns, "agent") + " FROM agent" + " " + whereClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {

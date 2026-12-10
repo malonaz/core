@@ -17,6 +17,15 @@ func TestGetDBColumns(t *testing.T) {
 	}
 	tags := GetDBColumns(sample{})
 	require.Equal(t, []string{"ya", "yo", "bla"}, tags)
+
+	exprTags := GetDBColumns(
+		sample{},
+		ExceptColumns("ya"),
+		WithColumnExpressions(map[string]string{
+			"bla": "bla #- '{secret}' AS bla",
+		}),
+	)
+	require.Equal(t, []string{"yo", "bla #- '{secret}' AS bla"}, exprTags)
 }
 
 func GetNewNullString(t *testing.T) {

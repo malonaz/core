@@ -91,10 +91,20 @@ func (mc *methodCtx) generateBatchGet() error {
 	g.P("  }")
 	g.P()
 
+	requestView := mc.requestView()
 	var storeArgs []string
 	storeArgs = append(storeArgs, "ctx")
 	for _, varName := range mc.varNames() {
 		storeArgs = append(storeArgs, varName+"Ids")
+	}
+	if mc.views.hasViews() {
+		if requestView != nil {
+			g.P(fmt.Sprintf("  dbColumns := %s(request.GetView(), %s)",
+				mc.viewColumnsFuncName(), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+			storeArgs = append(storeArgs, "dbColumns")
+		} else {
+			storeArgs = append(storeArgs, "nil")
+		}
 	}
 	g.P(fmt.Sprintf("  db%s, err := s.store.BatchGet%s(%s)",
 		pr.PluralGoName(), pr.PluralGoName(), strings.Join(storeArgs, ", ")))
@@ -139,6 +149,10 @@ func (mc *methodCtx) generateBatchGet() error {
 			mc.statusErrorf(), mc.codes("NotFound")))
 	}
 	g.P("    }")
+	if requestView != nil && mc.views.anyGoExcludes() {
+		g.P(fmt.Sprintf("    %s(%s, request.GetView(), %s)",
+			mc.applyViewFuncName(), goident.Var(resourceGoName), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+	}
 	g.P(fmt.Sprintf("    %s = append(%s, %s)",
 		goident.Var(pr.PluralGoName()), goident.Var(pr.PluralGoName()), goident.Var(resourceGoName)))
 	g.P("  }")

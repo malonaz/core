@@ -12,6 +12,7 @@ import (
 	v12 "github.com/malonaz/core/genproto/aip/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	postgres "github.com/malonaz/core/go/postgres"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -423,8 +424,8 @@ type agentService_AgentStore interface {
 	UpdateAgent(ctx context.Context, agent *model.Agent, updateClause string, columns []string, etag string) (*model.Agent, error)
 	SoftDeleteAgent(ctx context.Context, organizationId, userId, agentId string, etag, newEtag string, deleteTime time.Time) (*model.Agent, error)
 	UndeleteAgent(ctx context.Context, organizationId, userId, agentId string, etag, newEtag string) (*model.Agent, error)
-	GetAgent(ctx context.Context, organizationId, userId, agentId string) (*model.Agent, error)
-	BatchGetAgents(ctx context.Context, organizationIds []string, userIds []string, agentIds []string) ([]*model.Agent, error)
+	GetAgent(ctx context.Context, organizationId, userId, agentId string, columns []string) (*model.Agent, error)
+	BatchGetAgents(ctx context.Context, organizationIds []string, userIds []string, agentIds []string, columns []string) ([]*model.Agent, error)
 	ListAgents(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Agent, error)
 	SearchAgents(ctx context.Context, organizationId, userId string, showDeleted bool, includeSnippets bool, tsQuery, whereClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Agent, []map[string]string, error)
 }
@@ -436,6 +437,26 @@ type agentService_AgentServer struct {
 func newAgentService_AgentServer(store agentService_AgentStore) *agentService_AgentServer {
 	return &agentService_AgentServer{
 		store: store,
+	}
+}
+
+var agent_AgentView_AGENT_VIEW_BASICColumns = postgres.GetDBColumns(
+	model.Agent{},
+	postgres.ExceptTagMatch("external", "true"),
+	postgres.WithColumnExpressions(map[string]string{
+		"spec": "spec #- '{instructions}' AS spec",
+	}),
+)
+
+func agentViewColumns(view v11.AgentView, defaultView v11.AgentView) []string {
+	if view == 0 {
+		view = defaultView
+	}
+	switch view {
+	case v11.AgentView_AGENT_VIEW_BASIC:
+		return agent_AgentView_AGENT_VIEW_BASICColumns
+	default:
+		return nil
 	}
 }
 
@@ -525,8 +546,9 @@ func (s *agentService_AgentServer) GetAgent(ctx context.Context, request *v1.Get
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
+	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_FULL)
 	// Retrieve from the database.
-	dbAgentModel, err := s.store.GetAgent(ctx, organizationId, userId, agentId)
+	dbAgentModel, err := s.store.GetAgent(ctx, organizationId, userId, agentId, dbColumns)
 	if err != nil {
 		if errors.Is(err, model.ErrAgentNotExist) {
 			return nil, status.Errorf(codes.NotFound, "agent does not exist").Err()
@@ -569,7 +591,8 @@ func (s *agentService_AgentServer) BatchGetAgents(ctx context.Context, request *
 		agentIds[i] = agentId
 	}
 
-	dbAgents, err := s.store.BatchGetAgents(ctx, organizationIds, userIds, agentIds)
+	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_BASIC)
+	dbAgents, err := s.store.BatchGetAgents(ctx, organizationIds, userIds, agentIds, dbColumns)
 	if err != nil {
 		return nil, status.FromError(err, "batch getting agent").Err()
 	}
@@ -644,7 +667,7 @@ func (s *agentService_AgentServer) updateAgent(ctx context.Context, request *v1.
 	}
 
 	// STEP 2: retrieve existing resource.
-	getAgentRequest := &v1.GetAgentRequest{Name: request.Agent.Name}
+	getAgentRequest := &v1.GetAgentRequest{Name: request.Agent.Name, View: v11.AgentView_AGENT_VIEW_FULL}
 	existingAgent, err := s.GetAgent(ctx, getAgentRequest)
 	if err != nil {
 		return nil, err
@@ -713,7 +736,7 @@ func (s *agentService_AgentServer) DeleteAgent(ctx context.Context, request *v1.
 
 	deleteTime := time.Now().UTC()
 	// Compute the new Etag.
-	getAgentRequest := &v1.GetAgentRequest{Name: request.Name}
+	getAgentRequest := &v1.GetAgentRequest{Name: request.Name, View: v11.AgentView_AGENT_VIEW_FULL}
 	existingAgent, err := s.GetAgent(ctx, getAgentRequest)
 	if err != nil {
 		return nil, err
@@ -735,7 +758,7 @@ func (s *agentService_AgentServer) DeleteAgent(ctx context.Context, request *v1.
 		}
 		if errors.Is(err, model.ErrAgentAlreadyDeleted) {
 			if request.AllowMissing {
-				getAgentRequest := &v1.GetAgentRequest{Name: request.Name}
+				getAgentRequest := &v1.GetAgentRequest{Name: request.Name, View: v11.AgentView_AGENT_VIEW_FULL}
 				agent, err := s.GetAgent(ctx, getAgentRequest)
 				if err != nil {
 					return nil, err
@@ -768,7 +791,7 @@ func (s *agentService_AgentServer) UndeleteAgent(ctx context.Context, request *v
 	}
 
 	// Compute the new etag.
-	getAgentRequest := &v1.GetAgentRequest{Name: request.Name}
+	getAgentRequest := &v1.GetAgentRequest{Name: request.Name, View: v11.AgentView_AGENT_VIEW_FULL}
 	existingAgent, err := s.GetAgent(ctx, getAgentRequest)
 	if err != nil {
 		return nil, err
@@ -818,7 +841,7 @@ func (s *agentService_AgentServer) ListAgents(ctx context.Context, request *v1.L
 		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
-	var dbColumns []string
+	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_BASIC)
 
 	// Retrieve from the database.
 	dbAgents, err := s.store.ListAgents(ctx, organizationId, userId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
@@ -862,7 +885,7 @@ func (s *agentService_AgentServer) SearchAgents(ctx context.Context, request *v1
 		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
-	var dbColumns []string
+	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_BASIC)
 
 	// Retrieve from the database.
 	dbAgents, dbSnippets, err := s.store.SearchAgents(ctx, organizationId, userId, request.ShowDeleted, request.IncludeSnippets, parsedRequest.GetTSQuery(), whereClause, parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)

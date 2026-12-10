@@ -245,6 +245,9 @@ type msgCtx struct {
 
 	hasEtag       bool
 	hasDeleteTime bool
+	// hasViews is true when the resource declares AIP-157 views, so Get and
+	// BatchGet accept a projection column list alongside List and Search.
+	hasViews bool
 
 	// outbox is true when the resource's events are journaled in the
 	// transaction of the write that caused them, rather than published inline.
@@ -367,6 +370,11 @@ func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.Mo
 		innerJoinClause = buildJoinClause(innerJoins, table.Name)
 	}
 
+	views, err := schema.ParseViews(message)
+	if err != nil {
+		return nil, err
+	}
+
 	return &msgCtx{
 		gen:     gen,
 		g:       gen.g,
@@ -399,6 +407,7 @@ func (gen *generator) newMsgCtx(message *protogen.Message, modelOpts *modelpb.Mo
 
 		hasEtag:       message.Desc.Fields().ByName("etag") != nil,
 		hasDeleteTime: message.Desc.Fields().ByName("delete_time") != nil,
+		hasViews:      views != nil,
 
 		outbox: outbox,
 
