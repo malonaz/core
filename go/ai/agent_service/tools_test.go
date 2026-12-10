@@ -469,3 +469,25 @@ func TestTools_ToolResultResponsesAreReturnedDirectly(t *testing.T) {
 	_, err = responseToolResult(toolCall, ai.NewContentBlocksToolResult("", ""))
 	require.True(t, status.HasCode(err, codes.Internal), err)
 }
+
+func TestTools_SubAgentToolDescriptionsListDefinitionsAndHeldTools(t *testing.T) {
+	service := newTestReplica(t, newFakeAiService(), targetSelf, (&fakeHealthServer{}).register)
+
+	bareAgent := createTestAgent(t, service)
+	bareToolbox, err := service.newToolbox(context.Background(), bareAgent)
+	require.NoError(t, err)
+	require.Equal(t, createAgentsToolDescription, findTool(bareToolbox.tools, createAgentsToolName).GetDescription())
+	require.Equal(t, scheduleToolDescription, findTool(bareToolbox.tools, scheduleToolName).GetDescription())
+
+	definition := createTestDefinition(t, service, "organizations/o/users/u", &agentpb.AgentSpec{Instructions: "Review."})
+	agent := createTestAgent(t, service, healthCheckGrant, healthToolSet)
+	agent.Spec.SubAgentDefinitions = []string{definition.Name}
+	toolbox, err := service.newToolbox(context.Background(), agent)
+	require.NoError(t, err)
+
+	expectedSuffix := "\n\nThe definitions you may launch: " + definition.Name + "." +
+		"\n\nThe tools you hold (pass as `tool_set` or `tool`, or narrow a set to `toolSets/{set}/tools/{method}`): " +
+		healthToolSet + ", " + healthCheckGrant + "."
+	require.Equal(t, createAgentsToolDescription+expectedSuffix, findTool(toolbox.tools, createAgentsToolName).GetDescription())
+	require.Equal(t, scheduleToolDescription+expectedSuffix, findTool(toolbox.tools, scheduleToolName).GetDescription())
+}

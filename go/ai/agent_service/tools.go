@@ -125,6 +125,36 @@ func (g *toolGrants) approval(toolRn *agentpb.ToolRn) agentpb.AgentSpec_ToolGran
 	return g.toolSetToGrant[toolSetOf(toolRn)].GetApproval()
 }
 
+// names returns every held grant name in sorted order.
+func (g *toolGrants) names() []string {
+	names := make([]string, 0, len(g.toolSetToGrant)+len(g.toolToGrant))
+	for name := range g.toolSetToGrant {
+		names = append(names, name)
+	}
+	for name := range g.toolToGrant {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// subAgentToolDescriptionSuffix returns the dynamic lines appended to tools that launch sub-agents:
+// the definitions and tool grants the agent may delegate.
+func subAgentToolDescriptionSuffix(spec *agentpb.AgentSpec, grants *toolGrants) string {
+	var suffix strings.Builder
+	if definitions := spec.GetSubAgentDefinitions(); len(definitions) > 0 {
+		suffix.WriteString("\n\nThe definitions you may launch: ")
+		suffix.WriteString(strings.Join(definitions, ", "))
+		suffix.WriteString(".")
+	}
+	if held := grants.names(); len(held) > 0 {
+		suffix.WriteString("\n\nThe tools you hold (pass as `tool_set` or `tool`, or narrow a set to `toolSets/{set}/tools/{method}`): ")
+		suffix.WriteString(strings.Join(held, ", "))
+		suffix.WriteString(".")
+	}
+	return suffix.String()
+}
+
 // toolSetOf returns the resource name of a tool's set.
 func toolSetOf(toolRn *agentpb.ToolRn) string {
 	return (&agentpb.ToolSetRn{ToolSet: toolRn.ToolSet}).String()
@@ -177,11 +207,12 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 		toolNameToGenuiComponent: map[string]*genuiComponent{},
 		toolSetToReachable:       map[string][]string{},
 	}
-	if definitions := agent.GetSpec().GetSubAgentDefinitions(); len(definitions) > 0 {
+	grants := newToolGrants(agent.GetSpec().GetTools())
+	if suffix := subAgentToolDescriptionSuffix(agent.GetSpec(), grants); suffix != "" {
 		for i, tool := range toolbox.tools {
-			if tool.GetName() == createAgentsToolName {
+			if tool.GetName() == createAgentsToolName || tool.GetName() == scheduleToolName {
 				tool = proto.CloneOf(tool)
-				tool.Description += "\n\nThe definitions you may launch: " + strings.Join(definitions, ", ") + "."
+				tool.Description += suffix
 				toolbox.tools[i] = tool
 			}
 		}
@@ -211,7 +242,6 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 		return nil
 	}
 
-	grants := newToolGrants(agent.GetSpec().GetTools())
 	schemaConfiguration := aitool.NewSchemaConfiguration(aitool.WithTitle(toolCallTitleDescription), aitool.WithResponseReadMask(), aitool.WithRunInBackground(runInBackgroundDescription))
 	for _, grant := range agent.GetSpec().GetTools() {
 		toolSet, toolID := grant.GetToolSet(), ""
