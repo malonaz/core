@@ -15,6 +15,9 @@ import (
 	"github.com/malonaz/core/go/ai/ai_service/provider"
 )
 
+// readLimitBytes replaces coder/websocket's 32 KiB default: a long turn's TurnInfo lists every word of it.
+const readLimitBytes = 1 << 20
+
 const (
 	pingIntervalDuration   = 30 * time.Second
 	defaultBaseURL         = "wss://api.deepgram.com"
@@ -84,6 +87,7 @@ func (c *Client) Listen(ctx context.Context, opts *ListenOptions) (*ListenConnec
 	if err != nil {
 		return nil, fmt.Errorf("dialing deepgram: %w", err)
 	}
+	conn.SetReadLimit(readLimitBytes)
 	return &ListenConnection{conn: conn}, nil
 }
 
