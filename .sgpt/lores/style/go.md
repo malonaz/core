@@ -86,6 +86,20 @@ if status.HasCode(err, codes.NotFound, codes.PermissionDenied) {}
 for errorInfo := range status.ErrorDetails[*errdetails.ErrorInfo](err) {}
 ```
 
+**Refusals clients branch on** (AIP-193): declare the API's `ErrorReason` enum (every value but UNSPECIFIED with a
+`(malonaz.aip.v1.external)` name) and one `errorinfo.Domain` per enum at package level
+(`"github.com/malonaz/core/go/grpc/status/errorinfo"`), never a hand-rolled mapping + `WithErrorInfo`:
+
+```go
+var Errors = errorinfo.NewDomain[pb.ErrorReason]("library.example.com")
+
+return nil, Errors.Errorf(codes.FailedPrecondition, pb.ErrorReason_ERROR_REASON_SHELF_FULL, metadata, "shelf %s is full", name).Err()
+if Errors.Is(err, pb.ErrorReason_ERROR_REASON_SHELF_FULL) {}
+reason := Errors.Reason(err) // UNSPECIFIED when err carries none
+// A status built by hand (stored on a resource, no DebugInfo): Errors.ErrorInfo(reason, metadata).
+```
+A reason without an external name panics: only code passes one.
+
 ### 2. Protobuf Marshaling (`go/pbutil`)
 **Import**: `"github.com/malonaz/core/go/pbutil"`
 **Key files**: `go/pbutil/marshaller.go`, `go/pbutil/pretty.go`.
