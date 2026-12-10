@@ -165,6 +165,7 @@ func (i *Interceptor) authenticateServer(ctx context.Context, rawToken, fullMeth
 		jwt.WithIssuer(account.subject),
 		jwt.WithAudience(serviceName(fullMethod)),
 		jwt.WithRequiredClaim(jwt.ExpirationKey),
+		jwt.WithAcceptableSkew(acceptableClockSkew),
 	)
 	if err != nil {
 		return nil, nil, status.Errorf(codes.Unauthenticated, "verifying server token: %v", err).Err()

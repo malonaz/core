@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/google/cel-go/cel"
 	"github.com/google/cel-go/common/types"
@@ -16,7 +17,11 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-const actorClaim = "act"
+const (
+	actorClaim = "act"
+	// acceptableClockSkew tolerates small clock differences between the pod that signs a token and the pod that verifies it.
+	acceptableClockSkew = 5 * time.Second
+)
 
 // issuer verifies one issuer's tokens and maps their claims to a session.
 type issuer struct {
@@ -108,6 +113,7 @@ func (a *tokenAuthenticator) authenticate(ctx context.Context, rawToken string) 
 		jwt.WithIssuer(issuer.config.GetIssuer()),
 		jwt.WithAudience(issuer.config.GetAudience()),
 		jwt.WithRequiredClaim(jwt.ExpirationKey),
+		jwt.WithAcceptableSkew(acceptableClockSkew),
 	)
 	if err != nil {
 		return nil, "", status.Errorf(codes.Unauthenticated, "verifying token: %v", err).Err()
