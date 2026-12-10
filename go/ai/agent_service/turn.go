@@ -200,7 +200,7 @@ func (s *Service) report(ctx context.Context, name string, turnEnd *turnEnd) err
 	}
 	message := ai.NewUserMessage(ai.NewTextBlock(turnEnd.report))
 	// A deleted parent awaits no report.
-	if _, err := s.messageAgent(ctx, agent.ParentAgent, message, requester{principal: agent.Name}, turnEnd.reportRequestID, false); err != nil && !status.HasCode(err, codes.NotFound) {
+	if _, err := s.messageAgent(ctx, agent.ParentAgent, message, requester{principal: agent.Name}, turnEnd.reportRequestID, messageOptions{}); err != nil && !status.HasCode(err, codes.NotFound) {
 		return status.FromError(err, "sending the turn's report").Err()
 	}
 	return nil

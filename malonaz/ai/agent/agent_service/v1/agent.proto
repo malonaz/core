@@ -363,6 +363,17 @@ message StreamAgentResponse {
 
 // Request message for AgentService.MessageAgent.
 message MessageAgentRequest {
+  // AwaitingBehavior controls what happens when messaging an agent in STATE_AWAITING.
+  enum AwaitingBehavior {
+    // Used to detect an unset field. Defaults to AWAITING_BEHAVIOR_CANCEL
+    // (or AWAITING_BEHAVIOR_QUEUE for agent-to-agent messages).
+    AWAITING_BEHAVIOR_UNSPECIFIED = 0;
+    // Resolve unsettled awaited tool calls with CANCELLED and resume the turn.
+    AWAITING_BEHAVIOR_CANCEL = 1;
+    // Leave pending awaited tool calls intact and deliver the queued message once they settle.
+    AWAITING_BEHAVIOR_QUEUE = 2;
+  }
+
   // The agent to message.
   // Format: organizations/{organization}/users/{user}/agents/{agent}
   string name = 1 [
@@ -385,6 +396,9 @@ message MessageAgentRequest {
     (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.uuid = true
   ];
+
+  // Behavior when the agent is in STATE_AWAITING.
+  AwaitingBehavior awaiting_behavior = 4 [(buf.validate.field).enum.defined_only = true];
 }
 
 // Request message for AgentService.ApproveToolCall.
