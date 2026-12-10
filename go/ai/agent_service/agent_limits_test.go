@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -116,19 +117,25 @@ func TestAgentLimits_CapsTheSubAgentsASessionRunsAtOnce(t *testing.T) {
 }
 
 // newRunningCapReplica serves a replica capping the user's sessions at one running sub-agent, through its organization.
-func newRunningCapReplica(t *testing.T) (*testReplica, string) {
+// configure, if set, adjusts its opts.
+func newRunningCapReplica(t *testing.T, configure func(*Opts)) (*testReplica, string) {
 	t.Helper()
 	user := newTestUser(t)
 	userRn, err := agentpb.ParseUserRn(user)
 	require.NoError(t, err)
 	path := writeOwnerAgentLimits(t, map[string]*agentpb.AgentLimits{userRn.OrganizationRn().String(): {MaxRunningSubAgents: new(int32(1))}})
-	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.OwnerAgentLimits = path })
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
+		opts.OwnerAgentLimits = path
+		if configure != nil {
+			configure(opts)
+		}
+	})
 	service.aiService.setDefaultGeneration(textGeneration("done"))
 	return service, user
 }
 
 func TestAgentLimits_MessageAgentWakesNoIdleSubAgentPastTheRunningCap(t *testing.T) {
-	service, user := newRunningCapReplica(t)
+	service, user := newRunningCapReplica(t, nil)
 	ctx := context.Background()
 	rootAgent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
 	idleSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
@@ -165,8 +172,34 @@ func TestAgentLimits_MessageAgentWakesNoIdleSubAgentPastTheRunningCap(t *testing
 	require.Len(t, sentMessages(t, service, idleSubAgent.Name), 1)
 }
 
+func TestAgentLimits_CreateAgentsStartsNoTaskPastTheRunningCap(t *testing.T) {
+	// Claims no turn, so a launched sub-agent stays RUNNING.
+	service, user := newRunningCapReplica(t, func(opts *Opts) { opts.MaxConcurrentTurns = 0 })
+	rootAgent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
+	createAgentsCall := newToolCall("call-1", createAgentsToolName, map[string]any{
+		"tool_call_title": "Launch three",
+		"agents": []any{
+			map[string]any{"title": "one", "task": "task one", "instructions": "One."},
+			map[string]any{"title": "two", "task": "task two", "instructions": "Two."},
+			map[string]any{"title": "three", "task": "task three", "instructions": "Three."},
+		},
+	})
+
+	toolResult := callBuiltinTool(t, service, rootAgent, createAgentsCall)
+
+	require.Nil(t, toolResult.GetError())
+	stateToCount := map[agentpb.Agent_State]int{}
+	for _, subAgent := range listChildAgents(t, service, rootAgent) {
+		stateToCount[subAgent.State]++
+	}
+	require.Equal(t, map[agentpb.Agent_State]int{agentpb.Agent_STATE_RUNNING: 1, agentpb.Agent_STATE_IDLE: 2}, stateToCount)
+	require.Equal(t, 1, strings.Count(toolResult.GetContent(), ": launched"), toolResult.GetContent())
+	idleLine := "created but idle, without its task (session " + rootAgent.Name + " already has the 1 sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent): give it the task with message_agent once a running sub-agent reports"
+	require.Equal(t, 2, strings.Count(toolResult.GetContent(), idleLine), toolResult.GetContent())
+}
+
 func TestAgentLimits_ReportsAndPeopleWakeSubAgentsPastTheRunningCap(t *testing.T) {
-	service, user := newRunningCapReplica(t)
+	service, user := newRunningCapReplica(t, nil)
 	ctx := context.Background()
 	rootAgent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
 	parentSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))

@@ -128,7 +128,8 @@ func (s *Service) launchSubAgent(ctx context.Context, agent, subAgent *agentpb.A
 		return nil, err
 	}
 	message := ai.NewUserMessage(ai.NewTextBlock(task))
-	return s.messageAgent(ctx, createdAgent.GetName(), message, requester{principal: agent.GetName()}, taskRequestID, false)
+	// Sending the task starts it running: at the session's running cap it stays idle, and the run fails.
+	return s.messageAgent(ctx, createdAgent.GetName(), message, requester{principal: agent.GetName()}, taskRequestID, true)
 }
 
 // agentScheduleFilter selects the schedules and jobs waking an agent, under its user.
