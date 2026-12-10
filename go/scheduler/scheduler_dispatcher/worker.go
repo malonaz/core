@@ -165,11 +165,25 @@ func routing(claimed *store.ClaimedJob) (*route, error) {
 // heartbeat renews the lease every third of its duration until stopped. Losing
 // the RUNNING state (cancelled, or reaped) cancels the in-flight call.
 func (s *Service) heartbeat(ctx context.Context, cancel context.CancelFunc, log *slog.Logger, job *model.Job) func() {
+	return runHeartbeat(ctx, cancel, log, job, s.opts.LeaseDuration, func(ctx context.Context, lease *model.Job) error {
+		_, err := s.schedulerPostgresStore.UpdateRunningJob(ctx, lease, "lock_time", "update_time", "etag")
+		return err
+	})
+}
+
+func runHeartbeat(
+	ctx context.Context,
+	cancel context.CancelFunc,
+	log *slog.Logger,
+	job *model.Job,
+	leaseDuration time.Duration,
+	renew func(context.Context, *model.Job) error,
+) func() {
 	done := make(chan struct{})
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)
-		ticker := time.NewTicker(s.opts.LeaseDuration / 3)
+		ticker := time.NewTicker(leaseDuration / 3)
 		defer ticker.Stop()
 		for {
 			select {
@@ -179,23 +193,30 @@ func (s *Service) heartbeat(ctx context.Context, cancel context.CancelFunc, log 
 				return
 			case <-ticker.C:
 			}
+			// Guard against select picking ticker.C when ctx expired on the same tick.
+			if ctx.Err() != nil {
+				return
+			}
 			// Work on a copy: the worker still reads its own model.
 			now := transition.Now()
 			lease := *job
 			if err := transition.Mutate(&lease, now, func(job *schedulerpb.Job) error {
-				job.LockTime = timestamppb.New(now.Add(s.opts.LeaseDuration))
+				job.LockTime = timestamppb.New(now.Add(leaseDuration))
 				return nil
 			}); err != nil {
 				log.ErrorContext(ctx, "computing lease", "error", err)
 				continue
 			}
-			_, err := s.schedulerPostgresStore.UpdateRunningJob(ctx, &lease, "lock_time", "update_time", "etag")
+			err := renew(ctx, &lease)
 			if errors.Is(err, store.ErrJobNotRunning) {
 				log.InfoContext(ctx, "job no longer running, cancelling handler call")
 				cancel()
 				return
 			}
 			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
 				log.ErrorContext(ctx, "renewing lease", "error", err)
 			}
 		}
