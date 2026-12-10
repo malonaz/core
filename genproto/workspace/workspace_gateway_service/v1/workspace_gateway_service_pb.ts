@@ -10,15 +10,21 @@ import { file_google_api_client } from "../../../../google/api/client_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
 import type { OperationSchema } from "../../../../google/longrunning/operations_pb";
 import { file_google_longrunning_operations } from "../../../../google/longrunning/operations_pb";
+import type { EmptySchema } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_empty } from "@bufbuild/protobuf/wkt";
 import { file_malonaz_ai_v1_options } from "../../../ai/v1/options_pb";
 import { file_malonaz_codegen_scheduler_v1_scheduler } from "../../../codegen/scheduler/v1/scheduler_pb";
+import type { TerminalSchema } from "../../v1/terminal_pb";
+import { file_malonaz_workspace_v1_terminal } from "../../v1/terminal_pb";
+import type { AttachTerminalRequestSchema, AttachTerminalResponseSchema, CreateTerminalRequestSchema, DeleteTerminalRequestSchema, GetTerminalRequestSchema, ListTerminalsRequestSchema, ListTerminalsResponseSchema } from "./terminal_pb";
+import { file_malonaz_workspace_workspace_gateway_service_v1_terminal } from "./terminal_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service: GenFile = /*@__PURE__*/
-  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCSKLAQoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIXCgdvbGRfc3RyGAIgASgJQga6SAPIAQESDwoHbmV3X3N0chgDIAEoCRI4CgRuYW1lGAQgASgJQir6QSEKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2WKjiUCCAEiNwoQRWRpdEZpbGVSZXNwb25zZRISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkyoAMKF1dvcmtzcGFjZUdhdGV3YXlTZXJ2aWNlErcBCgRFeGVjEjsubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FeGVjUmVxdWVzdBodLmdvb2dsZS5sb25ncnVubmluZy5PcGVyYXRpb24iU8pBHAoMRXhlY1Jlc3BvbnNlEgxFeGVjTWV0YWRhdGHCzyQTChEKAwi8HhADKgIOCjIECICjBYLT5JMCFyISL3YxL3dvcmtzcGFjZTpleGVjOgEqErABCghFZGl0RmlsZRI/Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdEZpbGVSZXF1ZXN0GkAubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FZGl0RmlsZVJlc3BvbnNlIiGC0+STAhsiFi92MS93b3Jrc3BhY2U6ZWRpdEZpbGU6ASoaGMpBFXdvcmtzcGFjZS5tYWxvbmF6LmNvbUJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler]);
+  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCSKLAQoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIXCgdvbGRfc3RyGAIgASgJQga6SAPIAQESDwoHbmV3X3N0chgDIAEoCRI4CgRuYW1lGAQgASgJQir6QSEKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2WKjiUCCAEiNwoQRWRpdEZpbGVSZXNwb25zZRISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkykgsKF1dvcmtzcGFjZUdhdGV3YXlTZXJ2aWNlErcBCgRFeGVjEjsubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FeGVjUmVxdWVzdBodLmdvb2dsZS5sb25ncnVubmluZy5PcGVyYXRpb24iU8pBHAoMRXhlY1Jlc3BvbnNlEgxFeGVjTWV0YWRhdGHCzyQTChEKAwi8HhADKgIOCjIECICjBYLT5JMCFyISL3YxL3dvcmtzcGFjZTpleGVjOgEqErABCghFZGl0RmlsZRI/Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdEZpbGVSZXF1ZXN0GkAubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FZGl0RmlsZVJlc3BvbnNlIiGC0+STAhsiFi92MS93b3Jrc3BhY2U6ZWRpdEZpbGU6ASoS2AEKDkNyZWF0ZVRlcm1pbmFsEkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5DcmVhdGVUZXJtaW5hbFJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJf2kEPcGFyZW50LHRlcm1pbmFsgtPkkwJHIjsvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyp9L3Rlcm1pbmFsczoIdGVybWluYWwSwAEKC0dldFRlcm1pbmFsEkIubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5HZXRUZXJtaW5hbFJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJNkAIB2kEEbmFtZYLT5JMCPRI7L3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi91c2Vycy8qL3dvcmtzcGFjZXMvKi90ZXJtaW5hbHMvKn0S7QEKDUxpc3RUZXJtaW5hbHMSRC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkxpc3RUZXJtaW5hbHNSZXF1ZXN0GkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5MaXN0VGVybWluYWxzUmVzcG9uc2UiT5ACAdpBBnBhcmVudILT5JMCPRI7L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovd29ya3NwYWNlcy8qfS90ZXJtaW5hbHMSuwEKDkRlbGV0ZVRlcm1pbmFsEkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5EZWxldGVUZXJtaW5hbFJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiStpBBG5hbWWC0+STAj0qOy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyovdGVybWluYWxzLyp9EqMBCg5BdHRhY2hUZXJtaW5hbBJFLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuQXR0YWNoVGVybWluYWxSZXF1ZXN0GkYubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5BdHRhY2hUZXJtaW5hbFJlc3BvbnNlKAEwARoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQklaR2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_google_protobuf_empty, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler, file_malonaz_workspace_v1_terminal, file_malonaz_workspace_workspace_gateway_service_v1_terminal]);
 
 /**
  * Request message for WorkspaceGatewayService.Exec.
@@ -377,6 +383,76 @@ export const WorkspaceGatewayService: GenService<{
     methodKind: "unary";
     input: typeof EditFileRequestSchema;
     output: typeof EditFileResponseSchema;
+  },
+  /**
+   * Create a persistent PTY terminal in a workspace's pod, starting the
+   * workspace first if it is stopped. Detaching leaves the terminal running
+   * for the lifetime of the pod.
+   *
+   * See: https://google.aip.dev/133 (Standard methods: Create).
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.CreateTerminal
+   */
+  createTerminal: {
+    methodKind: "unary";
+    input: typeof CreateTerminalRequestSchema;
+    output: typeof TerminalSchema;
+  },
+  /**
+   * Get a terminal in a running workspace. Returns NOT_FOUND when the
+   * workspace is stopped or holds no terminal by that name.
+   *
+   * See: https://google.aip.dev/131 (Standard methods: Get).
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.GetTerminal
+   */
+  getTerminal: {
+    methodKind: "unary";
+    input: typeof GetTerminalRequestSchema;
+    output: typeof TerminalSchema;
+  },
+  /**
+   * List terminals held by a workspace's pod. Returns an empty list without
+   * starting the workspace when it is stopped.
+   *
+   * See: https://google.aip.dev/132 (Standard methods: List).
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals
+   */
+  listTerminals: {
+    methodKind: "unary";
+    input: typeof ListTerminalsRequestSchema;
+    output: typeof ListTerminalsResponseSchema;
+  },
+  /**
+   * Terminate a terminal's process group (SIGHUP, then SIGKILL after a grace
+   * period) and remove it. Returns NOT_FOUND (or succeeds when `allow_missing`
+   * is true) if the workspace is stopped or the terminal does not exist.
+   *
+   * See: https://google.aip.dev/135 (Standard methods: Delete).
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DeleteTerminal
+   */
+  deleteTerminal: {
+    methodKind: "unary";
+    input: typeof DeleteTerminalRequestSchema;
+    output: typeof EmptySchema;
+  },
+  /**
+   * Attach to a terminal's bidirectional I/O stream. The first request must be
+   * `attach`; the gateway relays scrollback replay, live output, stdin,
+   * resizes, and exit events while heartbeating the workspace's
+   * `last_active_time` so the idle reaper does not stop the pod. Detaching or
+   * closing the stream leaves the terminal running.
+   *
+   * See: https://google.aip.dev/136 (Custom methods).
+   *
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.AttachTerminal
+   */
+  attachTerminal: {
+    methodKind: "bidi_streaming";
+    input: typeof AttachTerminalRequestSchema;
+    output: typeof AttachTerminalResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 0);

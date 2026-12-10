@@ -11,9 +11,12 @@ if typing.TYPE_CHECKING:
 
 import google.api.annotations_pb2
 import google.api.client_pb2
+import google.protobuf.empty_pb2
+import malonaz.workspace.v1.terminal_pb2
 import malonaz.workspace.workspace_service.v1.command_pb2
 import malonaz.workspace.workspace_service.v1.environment_pb2
 import malonaz.workspace.workspace_service.v1.file_pb2
+import malonaz.workspace.workspace_service.v1.terminal_pb2
 import malonaz.workspace.workspace_service.v1.workspace_service_pb2
 
 
@@ -45,6 +48,26 @@ class WorkspaceServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def EditFile(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest, malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def CreateTerminal(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.terminal_pb2.CreateTerminalRequest, malonaz.workspace.v1.terminal_pb2.Terminal]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetTerminal(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.terminal_pb2.GetTerminalRequest, malonaz.workspace.v1.terminal_pb2.Terminal]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ListTerminals(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsRequest, malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def DeleteTerminal(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.terminal_pb2.DeleteTerminalRequest, google.protobuf.empty_pb2.Empty]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def AttachTerminal(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalRequest, malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -90,6 +113,36 @@ class WorkspaceServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest,
                 malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal': grpclib.const.Handler(
+                self.CreateTerminal,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.CreateTerminalRequest,
+                malonaz.workspace.v1.terminal_pb2.Terminal,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal': grpclib.const.Handler(
+                self.GetTerminal,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.GetTerminalRequest,
+                malonaz.workspace.v1.terminal_pb2.Terminal,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals': grpclib.const.Handler(
+                self.ListTerminals,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsRequest,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsResponse,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal': grpclib.const.Handler(
+                self.DeleteTerminal,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.DeleteTerminalRequest,
+                google.protobuf.empty_pb2.Empty,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal': grpclib.const.Handler(
+                self.AttachTerminal,
+                grpclib.const.Cardinality.STREAM_STREAM,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalRequest,
+                malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalResponse,
             ),
         }
 
@@ -138,4 +191,34 @@ class WorkspaceServiceStub:
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile',
             malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest,
             malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse,
+        )
+        self.CreateTerminal = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal',
+            malonaz.workspace.workspace_service.v1.terminal_pb2.CreateTerminalRequest,
+            malonaz.workspace.v1.terminal_pb2.Terminal,
+        )
+        self.GetTerminal = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal',
+            malonaz.workspace.workspace_service.v1.terminal_pb2.GetTerminalRequest,
+            malonaz.workspace.v1.terminal_pb2.Terminal,
+        )
+        self.ListTerminals = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals',
+            malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsRequest,
+            malonaz.workspace.workspace_service.v1.terminal_pb2.ListTerminalsResponse,
+        )
+        self.DeleteTerminal = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal',
+            malonaz.workspace.workspace_service.v1.terminal_pb2.DeleteTerminalRequest,
+            google.protobuf.empty_pb2.Empty,
+        )
+        self.AttachTerminal = grpclib.client.StreamStreamMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal',
+            malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalRequest,
+            malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalResponse,
         )

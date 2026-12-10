@@ -163,6 +163,14 @@ func TestTouch(t *testing.T) {
 		AnnotationMounts:     MountsHash(testWorkspace().GetMounts()),
 		AnnotationLastActive: "2026-11-27T10:01:00Z",
 	}, stored.Annotations)
+
+	// Per-instance SetActivityInterval overrides ActivityInterval without mutating globals.
+	pods.SetActivityInterval(5 * time.Second)
+	customLater, err := pods.Touch(ctx, stored, now.Add(ActivityInterval+5*time.Second))
+	require.NoError(t, err)
+	customTime, ok := LastActiveTime(customLater)
+	require.True(t, ok)
+	require.Equal(t, now.Add(ActivityInterval+5*time.Second), customTime)
 }
 
 func TestWaitDeleted(t *testing.T) {
@@ -265,4 +273,16 @@ func TestPodStatusHelpers(t *testing.T) {
 	require.ErrorContains(t, err, "OOMKilled")
 	_, err = isReady(crashLoop)
 	require.ErrorContains(t, err, "CrashLoopBackOff")
+
+	require.False(t, IsReady(nil))
+	require.False(t, IsReady(failedOOM))
+	require.False(t, IsReady(crashLoop))
+	require.False(t, IsReady(&corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.0.0.1"}}))
+	require.True(t, IsReady(&corev1.Pod{
+		Status: corev1.PodStatus{
+			Phase:      corev1.PodRunning,
+			PodIP:      "10.0.0.1",
+			Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
+		},
+	}))
 }

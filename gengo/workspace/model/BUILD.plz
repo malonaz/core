@@ -5,6 +5,7 @@ go_library(
         "labels_model.pb.go",
         "operation_model.pb.go",
         "snapshot_model.pb.go",
+        "terminal_model.pb.go",
         "workspace_model.pb.go",
     ],
     visibility = ["//..."],

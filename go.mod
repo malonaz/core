@@ -22,6 +22,7 @@ require (
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/coder/websocket v1.8.15
 	github.com/container-storage-interface/spec v1.12.0
+	github.com/creack/pty v1.1.24
 	github.com/dimuska139/go-email-normalizer/v5 v5.0.0
 	github.com/gen2brain/malgo v0.11.28
 	github.com/getsentry/sentry-go v0.46.0

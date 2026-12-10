@@ -5,6 +5,7 @@ filegroup(
         "environment.proto",
         "file.proto",
         "secret.proto",
+        "terminal.proto",
         "workspace_service.proto",
     ],
     visibility = ["PUBLIC"],
@@ -17,6 +18,7 @@ grpc_library(
         "environment.proto",
         "file.proto",
         "secret.proto",
+        "terminal.proto",
         "workspace_service.proto",
     ],
     additional_context = {
@@ -25,6 +27,7 @@ grpc_library(
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],
     deps = [
+        "//malonaz/workspace/v1",
         "//third_party/proto:google__api__annotations",
         "//third_party/proto:validate",
     ],

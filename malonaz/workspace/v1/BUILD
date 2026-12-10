@@ -5,6 +5,7 @@ filegroup(
         "labels.proto",
         "operation.proto",
         "snapshot.proto",
+        "terminal.proto",
         "workspace.proto",
     ],
     visibility = ["PUBLIC"],
@@ -17,6 +18,7 @@ proto_library(
         "labels.proto",
         "operation.proto",
         "snapshot.proto",
+        "terminal.proto",
         "workspace.proto",
     ],
     additional_context = {

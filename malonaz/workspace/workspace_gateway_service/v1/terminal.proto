@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_gateway_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/workspace/v1/terminal.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
+
+// Request message for WorkspaceGatewayService.CreateTerminal.
+message CreateTerminalRequest {
+  // The workspace to open the terminal in.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "workspace.malonaz.com/Terminal"
+  ];
+
+  // Initial configuration for the terminal. Optional: defaults to an
+  // interactive shell in the workspace directory with `xterm-256color` and 80x24.
+  malonaz.workspace.v1.Terminal terminal = 2;
+
+  // Optional ID for the terminal, becoming the final component of its resource
+  // name. When empty, the pod generates one.
+  string terminal_id = 3 [
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+}
+
+// Request message for WorkspaceGatewayService.GetTerminal.
+message GetTerminalRequest {
+  // The terminal to retrieve.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Terminal"
+  ];
+}
+
+// Request message for WorkspaceGatewayService.ListTerminals.
+message ListTerminalsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+
+  // The workspace whose terminals to list.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "workspace.malonaz.com/Terminal"
+  ];
+
+  // Maximum number of terminals to return (max 100).
+  int32 page_size = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+
+  // A page token, received from a previous `ListTerminals` call.
+  string page_token = 3;
+}
+
+// Response message for WorkspaceGatewayService.ListTerminals.
+message ListTerminalsResponse {
+  // The terminals held by the workspace's running pod, ordered by creation time
+  // ascending. Empty when the workspace is stopped.
+  repeated malonaz.workspace.v1.Terminal terminals = 1;
+
+  // A token to retrieve the next page. Omitted when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request message for WorkspaceGatewayService.DeleteTerminal.
+message DeleteTerminalRequest {
+  // The terminal to terminate and remove.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Terminal"
+  ];
+
+  // If true, and the terminal does not exist (including when the workspace is
+  // stopped), the request succeeds without action.
+  bool allow_missing = 2;
+}
+
+// Request message for WorkspaceGatewayService.AttachTerminal.
+message AttachTerminalRequest {
+  // Attach opens an attachment to a terminal.
+  message Attach {
+    // The terminal to attach to.
+    // Format: organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}
+    string name = 1 [
+      (buf.validate.field).required = true,
+      (google.api.field_behavior) = REQUIRED,
+      (google.api.resource_reference).type = "workspace.malonaz.com/Terminal"
+    ];
+
+    // Optional initial size applied upon attaching.
+    malonaz.workspace.v1.TerminalSize size = 2;
+  }
+
+  // Detach signals a clean client-initiated detach leaving the terminal running.
+  message Detach {}
+
+  // The first message on the stream must be `attach`; subsequent messages carry
+  // input, resizes, or an explicit detach.
+  oneof payload {
+    option (buf.validate.oneof).required = true;
+
+    // Attach to a terminal. Must be the first message on the stream.
+    Attach attach = 1;
+
+    // Raw bytes written to the terminal PTY's stdin.
+    bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
+
+    // Resize the terminal PTY. Last resize wins across all attachments.
+    malonaz.workspace.v1.TerminalSize resize = 3;
+
+    // Cleanly detach from the terminal, leaving its process running.
+    Detach detach = 4;
+  }
+}
+
+// Response message for WorkspaceGatewayService.AttachTerminal.
+message AttachTerminalResponse {
+  // A message emitted from the terminal to an attached client.
+  oneof payload {
+    // Buffered scrollback output replayed immediately on attach (up to ~1 MiB),
+    // split into chunks (at most 64 KiB each) sent before any live `stdout`
+    // chunks. An empty `replay` is sent when no output has been buffered yet,
+    // confirming the attachment is active.
+    bytes replay = 1;
+
+    // Live output bytes read from the terminal PTY.
+    bytes stdout = 2;
+
+    // Emitted once when the terminal exits or the workspace stops, after all
+    // output has been flushed, just before the stream closes.
+    malonaz.workspace.v1.TerminalExit exit = 3;
+  }
+}

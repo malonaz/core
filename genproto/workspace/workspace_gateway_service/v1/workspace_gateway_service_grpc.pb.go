@@ -9,9 +9,11 @@ package v1
 import (
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
+	v1 "github.com/malonaz/core/genproto/workspace/v1"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,8 +22,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WorkspaceGatewayService_Exec_FullMethodName     = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec"
-	WorkspaceGatewayService_EditFile_FullMethodName = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile"
+	WorkspaceGatewayService_Exec_FullMethodName           = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec"
+	WorkspaceGatewayService_EditFile_FullMethodName       = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile"
+	WorkspaceGatewayService_CreateTerminal_FullMethodName = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/CreateTerminal"
+	WorkspaceGatewayService_GetTerminal_FullMethodName    = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/GetTerminal"
+	WorkspaceGatewayService_ListTerminals_FullMethodName  = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ListTerminals"
+	WorkspaceGatewayService_DeleteTerminal_FullMethodName = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/DeleteTerminal"
+	WorkspaceGatewayService_AttachTerminal_FullMethodName = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/AttachTerminal"
 )
 
 // WorkspaceGatewayServiceClient is the client API for WorkspaceGatewayService service.
@@ -75,6 +82,36 @@ type WorkspaceGatewayServiceClient interface {
 	// occurs zero or several times the call fails and changes nothing. Make
 	// several edits to one file as several calls.
 	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
+	// Create a persistent PTY terminal in a workspace's pod, starting the
+	// workspace first if it is stopped. Detaching leaves the terminal running
+	// for the lifetime of the pod.
+	//
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateTerminal(ctx context.Context, in *CreateTerminalRequest, opts ...grpc.CallOption) (*v1.Terminal, error)
+	// Get a terminal in a running workspace. Returns NOT_FOUND when the
+	// workspace is stopped or holds no terminal by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetTerminal(ctx context.Context, in *GetTerminalRequest, opts ...grpc.CallOption) (*v1.Terminal, error)
+	// List terminals held by a workspace's pod. Returns an empty list without
+	// starting the workspace when it is stopped.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListTerminals(ctx context.Context, in *ListTerminalsRequest, opts ...grpc.CallOption) (*ListTerminalsResponse, error)
+	// Terminate a terminal's process group (SIGHUP, then SIGKILL after a grace
+	// period) and remove it. Returns NOT_FOUND (or succeeds when `allow_missing`
+	// is true) if the workspace is stopped or the terminal does not exist.
+	//
+	// See: https://google.aip.dev/135 (Standard methods: Delete).
+	DeleteTerminal(ctx context.Context, in *DeleteTerminalRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Attach to a terminal's bidirectional I/O stream. The first request must be
+	// `attach`; the gateway relays scrollback replay, live output, stdin,
+	// resizes, and exit events while heartbeating the workspace's
+	// `last_active_time` so the idle reaper does not stop the pod. Detaching or
+	// closing the stream leaves the terminal running.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	AttachTerminal(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse], error)
 }
 
 type workspaceGatewayServiceClient struct {
@@ -104,6 +141,59 @@ func (c *workspaceGatewayServiceClient) EditFile(ctx context.Context, in *EditFi
 	}
 	return out, nil
 }
+
+func (c *workspaceGatewayServiceClient) CreateTerminal(ctx context.Context, in *CreateTerminalRequest, opts ...grpc.CallOption) (*v1.Terminal, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Terminal)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_CreateTerminal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) GetTerminal(ctx context.Context, in *GetTerminalRequest, opts ...grpc.CallOption) (*v1.Terminal, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Terminal)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_GetTerminal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) ListTerminals(ctx context.Context, in *ListTerminalsRequest, opts ...grpc.CallOption) (*ListTerminalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTerminalsResponse)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_ListTerminals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) DeleteTerminal(ctx context.Context, in *DeleteTerminalRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_DeleteTerminal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) AttachTerminal(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &WorkspaceGatewayService_ServiceDesc.Streams[0], WorkspaceGatewayService_AttachTerminal_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[AttachTerminalRequest, AttachTerminalResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkspaceGatewayService_AttachTerminalClient = grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse]
 
 // WorkspaceGatewayServiceServer is the server API for WorkspaceGatewayService service.
 // All implementations should embed UnimplementedWorkspaceGatewayServiceServer
@@ -156,6 +246,36 @@ type WorkspaceGatewayServiceServer interface {
 	// occurs zero or several times the call fails and changes nothing. Make
 	// several edits to one file as several calls.
 	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
+	// Create a persistent PTY terminal in a workspace's pod, starting the
+	// workspace first if it is stopped. Detaching leaves the terminal running
+	// for the lifetime of the pod.
+	//
+	// See: https://google.aip.dev/133 (Standard methods: Create).
+	CreateTerminal(context.Context, *CreateTerminalRequest) (*v1.Terminal, error)
+	// Get a terminal in a running workspace. Returns NOT_FOUND when the
+	// workspace is stopped or holds no terminal by that name.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetTerminal(context.Context, *GetTerminalRequest) (*v1.Terminal, error)
+	// List terminals held by a workspace's pod. Returns an empty list without
+	// starting the workspace when it is stopped.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListTerminals(context.Context, *ListTerminalsRequest) (*ListTerminalsResponse, error)
+	// Terminate a terminal's process group (SIGHUP, then SIGKILL after a grace
+	// period) and remove it. Returns NOT_FOUND (or succeeds when `allow_missing`
+	// is true) if the workspace is stopped or the terminal does not exist.
+	//
+	// See: https://google.aip.dev/135 (Standard methods: Delete).
+	DeleteTerminal(context.Context, *DeleteTerminalRequest) (*emptypb.Empty, error)
+	// Attach to a terminal's bidirectional I/O stream. The first request must be
+	// `attach`; the gateway relays scrollback replay, live output, stdin,
+	// resizes, and exit events while heartbeating the workspace's
+	// `last_active_time` so the idle reaper does not stop the pod. Detaching or
+	// closing the stream leaves the terminal running.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error
 }
 
 // UnimplementedWorkspaceGatewayServiceServer should be embedded to have
@@ -170,6 +290,21 @@ func (UnimplementedWorkspaceGatewayServiceServer) Exec(context.Context, *ExecReq
 }
 func (UnimplementedWorkspaceGatewayServiceServer) EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EditFile not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) CreateTerminal(context.Context, *CreateTerminalRequest) (*v1.Terminal, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateTerminal not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) GetTerminal(context.Context, *GetTerminalRequest) (*v1.Terminal, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTerminal not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) ListTerminals(context.Context, *ListTerminalsRequest) (*ListTerminalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTerminals not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) DeleteTerminal(context.Context, *DeleteTerminalRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTerminal not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error {
+	return status.Error(codes.Unimplemented, "method AttachTerminal not implemented")
 }
 func (UnimplementedWorkspaceGatewayServiceServer) testEmbeddedByValue() {}
 
@@ -227,6 +362,85 @@ func _WorkspaceGatewayService_EditFile_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceGatewayService_CreateTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateTerminalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).CreateTerminal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_CreateTerminal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).CreateTerminal(ctx, req.(*CreateTerminalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceGatewayService_GetTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTerminalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).GetTerminal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_GetTerminal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).GetTerminal(ctx, req.(*GetTerminalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceGatewayService_ListTerminals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTerminalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).ListTerminals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_ListTerminals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).ListTerminals(ctx, req.(*ListTerminalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceGatewayService_DeleteTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTerminalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).DeleteTerminal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_DeleteTerminal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).DeleteTerminal(ctx, req.(*DeleteTerminalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceGatewayService_AttachTerminal_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(WorkspaceGatewayServiceServer).AttachTerminal(&grpc.GenericServerStream[AttachTerminalRequest, AttachTerminalResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkspaceGatewayService_AttachTerminalServer = grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]
+
 // WorkspaceGatewayService_ServiceDesc is the grpc.ServiceDesc for WorkspaceGatewayService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -242,7 +456,30 @@ var WorkspaceGatewayService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "EditFile",
 			Handler:    _WorkspaceGatewayService_EditFile_Handler,
 		},
+		{
+			MethodName: "CreateTerminal",
+			Handler:    _WorkspaceGatewayService_CreateTerminal_Handler,
+		},
+		{
+			MethodName: "GetTerminal",
+			Handler:    _WorkspaceGatewayService_GetTerminal_Handler,
+		},
+		{
+			MethodName: "ListTerminals",
+			Handler:    _WorkspaceGatewayService_ListTerminals_Handler,
+		},
+		{
+			MethodName: "DeleteTerminal",
+			Handler:    _WorkspaceGatewayService_DeleteTerminal_Handler,
+		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "AttachTerminal",
+			Handler:       _WorkspaceGatewayService_AttachTerminal_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto",
 }
