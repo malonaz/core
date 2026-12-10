@@ -179,6 +179,7 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
         "//third_party/proto:google__longrunning__operations",
+        "//third_party/proto:google__rpc__status",
         "//third_party/proto:google__type__decimal",
     ],
 )

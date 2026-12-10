@@ -76,9 +76,11 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   `--max-schedules` (20 schedules + pending one-offs per agent; a replayed schedule call at the cap is refused).
   `--owner-agent-limits` (optional jsonnet, `malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration`, loaded at start)
   caps owners below the flags, keyed `organizations/{o}` (its every user) or `organizations/{o}/users/{u}` (wins over
-  its organization's, field by field): `max_sub_agent_depth` (min with the global) and `max_session_sub_agents` (live
-  sub-agents under one `root_agent`, root excluded; checked like the per-parent cap, under the root's lock taken after
-  the parent's). Unset everywhere, a field keeps the flags.
+  its organization's, field by field): `max_sub_agent_depth` (min with the global) and `max_running_sub_agents` (RUNNING
+  or AWAITING sub-agents under one `root_agent`, root excluded; checked when one is created, like the per-parent cap,
+  and when an agent's own `message_agent` wakes an idle sub-agent, both under the root's lock taken after the agent's
+  or parent's; replays pass). People's MessageAgent and reports to parents wake freely. Unset everywhere, a field
+  keeps the flags.
 - A turn pauses AWAITING on calls only a user can settle, each naming its `tool` (resource name): a gated method
   (`REASON_APPROVAL`) and input genui components (`REASON_RESULT`). Two orthogonal verbs settle them:
   `ApproveToolCall` (the service runs it; only for approval) and `ResolveToolCall` (the caller supplies the outcome, a

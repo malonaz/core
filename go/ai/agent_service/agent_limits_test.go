@@ -8,12 +8,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	rpcstatuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/pbutil"
@@ -47,49 +49,142 @@ func createSubAgentRequest(t *testing.T, parent *agentpb.Agent, requestID string
 	}
 }
 
-func TestAgentLimits_CapsTheSubAgentsOfAnOwnersSession(t *testing.T) {
+// setAgentState moves an agent to a state as its turns would.
+func setAgentState(t *testing.T, service *testReplica, agent string, state agentpb.Agent_State) {
+	t.Helper()
+	require.NoError(t, service.transact(context.Background(), func(ctx context.Context, tx *txn) error {
+		lockedAgent, err := tx.getAgent(ctx, agent)
+		if err != nil {
+			return err
+		}
+		lockedAgent.State = state
+		return tx.saveAgent(ctx, lockedAgent)
+	}))
+}
+
+func TestAgentLimits_CapsTheSubAgentsASessionRunsAtOnce(t *testing.T) {
 	cappedUser, otherUser := newTestUser(t), newTestUser(t)
 	cappedUserRn, err := agentpb.ParseUserRn(cappedUser)
 	require.NoError(t, err)
-	// The user's own entry leaves the session cap to its organization's.
+	// The user's own entry leaves the running cap to its organization's.
 	path := writeOwnerAgentLimits(t, map[string]*agentpb.AgentLimits{
-		cappedUserRn.OrganizationRn().String(): {MaxSessionSubAgents: new(int32(2))},
+		cappedUserRn.OrganizationRn().String(): {MaxRunningSubAgents: new(int32(2))},
 		cappedUser:                             {MaxSubAgentDepth: new(int32(2))},
 	})
-	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.OwnerAgentLimits = path })
+	// Claims no turn, so states stay as set.
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
+		opts.OwnerAgentLimits = path
+		opts.MaxConcurrentTurns = 0
+	})
 	ctx := context.Background()
 	replayedRequestID := uuid.MustNewV7().String()
 
 	rootAgent := createTestAgentWithSpec(t, service, cappedUser, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
 	subAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
 	require.NoError(t, err)
-	// In another subtree, the session's second.
+	setAgentState(t, service, subAgent.Name, agentpb.Agent_STATE_RUNNING)
+	// In another subtree.
 	grandchildAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, subAgent, replayedRequestID))
 	require.NoError(t, err)
+	setAgentState(t, service, grandchildAgent.Name, agentpb.Agent_STATE_AWAITING)
 
 	_, err = service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
 	grpcrequire.Error(t, codes.ResourceExhausted, err)
-	require.Equal(t, "session "+rootAgent.Name+" already has the 2 live sub-agents it may have: give the task to one of them with message_agent", grpcstatus.Convert(err).Message())
+	require.Equal(t, "session "+rootAgent.Name+" already has the 2 sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent", grpcstatus.Convert(err).Message())
 
 	// A replay at the cap returns the agent it created.
 	replayedAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, subAgent, replayedRequestID))
 	require.NoError(t, err)
-	grpcrequire.Equal(t, grandchildAgent, replayedAgent)
+	grpcrequire.Equal(t, getAgent(t, service, grandchildAgent.Name), replayedAgent)
 
-	// A deleted sub-agent frees its place.
-	deleteAgentRequest := &agentservicepb.DeleteAgentRequest{Name: grandchildAgent.Name}
-	_, err = service.DeleteAgent(ownerContext(t, grandchildAgent.Name), deleteAgentRequest)
-	require.NoError(t, err)
-	_, err = service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
-	require.NoError(t, err)
+	// A finished sub-agent frees its place; idle ones never take one.
+	setAgentState(t, service, grandchildAgent.Name, agentpb.Agent_STATE_IDLE)
+	for range 2 {
+		_, err = service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
+		require.NoError(t, err)
+	}
 
 	// An unlisted owner keeps the service's caps.
 	otherRootAgent := createTestAgentWithSpec(t, service, otherUser, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
 	for range 3 {
-		_, err := service.CreateAgent(ctx, createSubAgentRequest(t, otherRootAgent, uuid.MustNewV7().String()))
+		otherSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, otherRootAgent, uuid.MustNewV7().String()))
 		require.NoError(t, err)
+		setAgentState(t, service, otherSubAgent.Name, agentpb.Agent_STATE_RUNNING)
 	}
-	require.Len(t, listChildAgents(t, service, otherRootAgent), 3)
+	_, err = service.CreateAgent(ctx, createSubAgentRequest(t, otherRootAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+}
+
+// newRunningCapReplica serves a replica capping the user's sessions at one running sub-agent, through its organization.
+func newRunningCapReplica(t *testing.T) (*testReplica, string) {
+	t.Helper()
+	user := newTestUser(t)
+	userRn, err := agentpb.ParseUserRn(user)
+	require.NoError(t, err)
+	path := writeOwnerAgentLimits(t, map[string]*agentpb.AgentLimits{userRn.OrganizationRn().String(): {MaxRunningSubAgents: new(int32(1))}})
+	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.OwnerAgentLimits = path })
+	service.aiService.setDefaultGeneration(textGeneration("done"))
+	return service, user
+}
+
+func TestAgentLimits_MessageAgentWakesNoIdleSubAgentPastTheRunningCap(t *testing.T) {
+	service, user := newRunningCapReplica(t)
+	ctx := context.Background()
+	rootAgent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
+	idleSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+	awaitingSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+	// Awaiting a user, so no replica runs it.
+	setAgentState(t, service, awaitingSubAgent.Name, agentpb.Agent_STATE_AWAITING)
+	messageAgentCall := func(id, recipient string) *aipb.ToolCall {
+		return newToolCall(id, messageAgentToolName, map[string]any{"tool_call_title": "Follow up", "agent": recipient, "message": "more"})
+	}
+
+	toolResult := callBuiltinTool(t, service, rootAgent, messageAgentCall("call-1", idleSubAgent.Name))
+	expectedError := &rpcstatuspb.Status{
+		Code:    int32(codes.ResourceExhausted),
+		Message: "session " + rootAgent.Name + " already has the 1 sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent",
+	}
+	grpcrequire.Equal(t, expectedError, toolResult.GetError(), protocmp.IgnoreFields(&rpcstatuspb.Status{}, "details"))
+	grpcrequire.Equal(t, getAgent(t, service, idleSubAgent.Name), idleSubAgent)
+
+	// A running or awaiting recipient takes the message as before.
+	toolResult = callBuiltinTool(t, service, rootAgent, messageAgentCall("call-2", awaitingSubAgent.Name))
+	require.Nil(t, toolResult.GetError())
+
+	// Under the cap, the idle sub-agent wakes.
+	setAgentState(t, service, awaitingSubAgent.Name, agentpb.Agent_STATE_IDLE)
+	toolResult = callBuiltinTool(t, service, rootAgent, messageAgentCall("call-3", idleSubAgent.Name))
+	require.Nil(t, toolResult.GetError())
+
+	// Back at the cap, a replay is not refused, nor queued again.
+	setAgentState(t, service, awaitingSubAgent.Name, agentpb.Agent_STATE_AWAITING)
+	toolResult = callBuiltinTool(t, service, rootAgent, messageAgentCall("call-3", idleSubAgent.Name))
+	require.Nil(t, toolResult.GetError())
+	require.Len(t, sentMessages(t, service, idleSubAgent.Name), 1)
+}
+
+func TestAgentLimits_ReportsAndPeopleWakeSubAgentsPastTheRunningCap(t *testing.T) {
+	service, user := newRunningCapReplica(t)
+	ctx := context.Background()
+	rootAgent := createTestAgentWithSpec(t, service, user, &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 2})
+	parentSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+	grandchildAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, parentSubAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+	awaitingSubAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
+	require.NoError(t, err)
+	setAgentState(t, service, awaitingSubAgent.Name, agentpb.Agent_STATE_AWAITING)
+
+	// A person wakes the grandchild, whose report wakes its idle parent: both past the cap.
+	sendText(t, service, grandchildAgent.Name, "go")
+	waitForIdle(t, service, grandchildAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	waitForIdle(t, service, parentSubAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	reportMessages := deliveredMessages(t, service, parentSubAgent.Name)
+	require.Len(t, reportMessages, 1)
+	sender, _ := agentpb.Annotations.Sender.Get(reportMessages[0])
+	require.Equal(t, grandchildAgent.Name, sender)
 }
 
 func TestAgentLimits_ClampsTheSubAgentDepthPerOwner(t *testing.T) {
@@ -100,7 +195,7 @@ func TestAgentLimits_ClampsTheSubAgentDepthPerOwner(t *testing.T) {
 		organizationRn.String(): {MaxSubAgentDepth: new(int32(2))},
 		cappedUser:              {MaxSubAgentDepth: new(int32(1))},
 		uncappedUser:            {MaxSubAgentDepth: new(int32(5))},
-		otherUser:               {MaxSessionSubAgents: new(int32(10))},
+		otherUser:               {MaxRunningSubAgents: new(int32(10))},
 	})
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.OwnerAgentLimits = path })
 	spec := &agentpb.AgentSpec{Model: testModel, MaxSubAgentDepth: 4}

@@ -218,7 +218,7 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 				return nil
 			}
 			task := arguments.GetAgents()[i].GetTask()
-			if err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task")); err != nil {
+			if err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), false); err != nil {
 				lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), subAgent.GetTitle(), err)
 				return nil
 			}
@@ -401,7 +401,7 @@ func messageAgent(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 	if recipient.GetRootAgent() != agent.GetRootAgent() {
 		return nil, status.Errorf(codes.PermissionDenied, "agent %q is not in your agent tree", arguments.GetAgent()).Err()
 	}
-	if err := s.sendAgentMessage(ctx, agent, recipient.GetName(), arguments.GetMessage(), builtinRequestID(agent, toolCall)); err != nil {
+	if err := s.sendAgentMessage(ctx, agent, recipient.GetName(), arguments.GetMessage(), builtinRequestID(agent, toolCall), true); err != nil {
 		return nil, err
 	}
 	content := fmt.Sprintf("Sent to %s. %s", recipient.GetName(), endTurnHint)

@@ -360,7 +360,7 @@ func TestAwaited_UserMessageResolvesAndResumes(t *testing.T) {
 	waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
 
 	// Another agent's message only queues.
-	_, err := service.messageAgent(context.Background(), agent.Name, ai.NewUserMessage(ai.NewTextBlock("a report")), requester{principal: sibling.Name}, uuid.MustNewV7().String())
+	_, err := service.messageAgent(context.Background(), agent.Name, ai.NewUserMessage(ai.NewTextBlock("a report")), requester{principal: sibling.Name}, uuid.MustNewV7().String(), false)
 	require.NoError(t, err)
 	time.Sleep(3 * service.opts.ClaimInterval)
 	require.Equal(t, agentpb.Agent_STATE_AWAITING, getAgent(t, service, agent.Name).State)
