@@ -343,6 +343,19 @@ service AgentService {
     option (google.api.method_signature) = "name,message";
   }
 
+  // Fork an agent into a new root agent seeded with a compacted summary of the
+  // source agent's transcript. The source agent is untouched. When `message` is
+  // set, it is queued on the forked agent, starting its first turn immediately.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ForkAgent(ForkAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/agents/*}:fork"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
   // ===================== Schedules =====================
 
   // Wake an agent on a run of one of its schedules: queue the run's message on

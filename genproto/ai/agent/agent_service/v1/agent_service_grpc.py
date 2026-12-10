@@ -123,6 +123,10 @@ class AgentServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def ForkAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.ForkAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def WakeAgent(self, stream: 'grpclib.server.Stream[malonaz.ai.agent.agent_service.v1.agent_pb2.WakeAgentRequest, malonaz.ai.agent.v1.agent_pb2.Agent]') -> None:
         pass
 
@@ -290,6 +294,12 @@ class AgentServiceBase(abc.ABC):
                 self.MessageAgent,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.agent.agent_service.v1.agent_pb2.MessageAgentRequest,
+                malonaz.ai.agent.v1.agent_pb2.Agent,
+            ),
+            '/malonaz.ai.agent.agent_service.v1.AgentService/ForkAgent': grpclib.const.Handler(
+                self.ForkAgent,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.agent.agent_service.v1.agent_pb2.ForkAgentRequest,
                 malonaz.ai.agent.v1.agent_pb2.Agent,
             ),
             '/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent': grpclib.const.Handler(
@@ -476,6 +486,12 @@ class AgentServiceStub:
             channel,
             '/malonaz.ai.agent.agent_service.v1.AgentService/MessageAgent',
             malonaz.ai.agent.agent_service.v1.agent_pb2.MessageAgentRequest,
+            malonaz.ai.agent.v1.agent_pb2.Agent,
+        )
+        self.ForkAgent = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.agent.agent_service.v1.AgentService/ForkAgent',
+            malonaz.ai.agent.agent_service.v1.agent_pb2.ForkAgentRequest,
             malonaz.ai.agent.v1.agent_pb2.Agent,
         )
         self.WakeAgent = grpclib.client.UnaryUnaryMethod(

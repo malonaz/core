@@ -44,6 +44,7 @@ const (
 	AgentService_ApproveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ApproveToolCall"
 	AgentService_ResolveToolCall_FullMethodName       = "/malonaz.ai.agent.agent_service.v1.AgentService/ResolveToolCall"
 	AgentService_MessageAgent_FullMethodName          = "/malonaz.ai.agent.agent_service.v1.AgentService/MessageAgent"
+	AgentService_ForkAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/ForkAgent"
 	AgentService_WakeAgent_FullMethodName             = "/malonaz.ai.agent.agent_service.v1.AgentService/WakeAgent"
 	AgentService_LaunchAgent_FullMethodName           = "/malonaz.ai.agent.agent_service.v1.AgentService/LaunchAgent"
 	AgentService_GetSpendLimit_FullMethodName         = "/malonaz.ai.agent.agent_service.v1.AgentService/GetSpendLimit"
@@ -216,6 +217,12 @@ type AgentServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	MessageAgent(ctx context.Context, in *MessageAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
+	// Fork an agent into a new root agent seeded with a compacted summary of the
+	// source agent's transcript. The source agent is untouched. When `message` is
+	// set, it is queued on the forked agent, starting its first turn immediately.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ForkAgent(ctx context.Context, in *ForkAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error)
 	// Wake an agent on a run of one of its schedules: queue the run's message on
 	// it, or launch its sub-agent with the run's task. Run only by the
 	// scheduler's dispatcher, its caller, as the job of a Schedule's tick or of a
@@ -511,6 +518,16 @@ func (c *agentServiceClient) MessageAgent(ctx context.Context, in *MessageAgentR
 	return out, nil
 }
 
+func (c *agentServiceClient) ForkAgent(ctx context.Context, in *ForkAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Agent)
+	err := c.cc.Invoke(ctx, AgentService_ForkAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentServiceClient) WakeAgent(ctx context.Context, in *WakeAgentRequest, opts ...grpc.CallOption) (*v1.Agent, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Agent)
@@ -735,6 +752,12 @@ type AgentServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	MessageAgent(context.Context, *MessageAgentRequest) (*v1.Agent, error)
+	// Fork an agent into a new root agent seeded with a compacted summary of the
+	// source agent's transcript. The source agent is untouched. When `message` is
+	// set, it is queued on the forked agent, starting its first turn immediately.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ForkAgent(context.Context, *ForkAgentRequest) (*v1.Agent, error)
 	// Wake an agent on a run of one of its schedules: queue the run's message on
 	// it, or launch its sub-agent with the run's task. Run only by the
 	// scheduler's dispatcher, its caller, as the job of a Schedule's tick or of a
@@ -851,6 +874,9 @@ func (UnimplementedAgentServiceServer) ResolveToolCall(context.Context, *Resolve
 }
 func (UnimplementedAgentServiceServer) MessageAgent(context.Context, *MessageAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method MessageAgent not implemented")
+}
+func (UnimplementedAgentServiceServer) ForkAgent(context.Context, *ForkAgentRequest) (*v1.Agent, error) {
+	return nil, status.Error(codes.Unimplemented, "method ForkAgent not implemented")
 }
 func (UnimplementedAgentServiceServer) WakeAgent(context.Context, *WakeAgentRequest) (*v1.Agent, error) {
 	return nil, status.Error(codes.Unimplemented, "method WakeAgent not implemented")
@@ -1315,6 +1341,24 @@ func _AgentService_MessageAgent_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_ForkAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForkAgentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).ForkAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_ForkAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).ForkAgent(ctx, req.(*ForkAgentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentService_WakeAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(WakeAgentRequest)
 	if err := dec(in); err != nil {
@@ -1521,6 +1565,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MessageAgent",
 			Handler:    _AgentService_MessageAgent_Handler,
+		},
+		{
+			MethodName: "ForkAgent",
+			Handler:    _AgentService_ForkAgent_Handler,
 		},
 		{
 			MethodName: "WakeAgent",

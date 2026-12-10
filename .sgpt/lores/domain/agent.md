@@ -205,10 +205,14 @@ snapshots do not carry the chat.
   `MessageAgent`, `ApproveToolCall`, `ResolveToolCall`, `WakeAgent`, and each turn's `generate` return
   `RESOURCE_EXHAUSTED` once over limit.
 
-## Deletion and cancellation
+## Deletion, forking, and cancellation
 
 `CancelAgent` ends the running turn wherever it runs. `DeleteAgent` soft-deletes, cancels the turn and the agent's
 schedules (force takes its live descendants in one transaction, restored together by `UndeleteAgent`); chats stay.
+`ForkAgent` compacts a source agent's live transcript (up to optional `up_to_message`) via `AiService.GenerateMessage`
+as the owner at `REASONING_EFFORT_LOW` in a scratch chat labelled `agent.ai.malonaz.com/purpose=fork`, creates a new
+root agent annotated with `agent.ai.malonaz.com/forked-from`, seeds its chat with its own `instructions` and the
+`fork-context` handoff message, and optionally queues an initial `USER` message to start turn 1.
 
 ## Known gaps (2026-11 audit)
 
