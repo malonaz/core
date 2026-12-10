@@ -12,6 +12,7 @@ import (
 	"buf.build/go/protovalidate"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -218,7 +219,13 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 				return nil
 			}
 			task := arguments.GetAgents()[i].GetTask()
-			if err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task")); err != nil {
+			// Sending the task starts it running, so the session's running cap applies here too.
+			err = s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
+			if status.HasCode(err, codes.ResourceExhausted) {
+				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), subAgent.GetTitle(), grpcstatus.Convert(err).Message())
+				return nil
+			}
+			if err != nil {
 				lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), subAgent.GetTitle(), err)
 				return nil
 			}
@@ -401,7 +408,7 @@ func messageAgent(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 	if recipient.GetRootAgent() != agent.GetRootAgent() {
 		return nil, status.Errorf(codes.PermissionDenied, "agent %q is not in your agent tree", arguments.GetAgent()).Err()
 	}
-	if err := s.sendAgentMessage(ctx, agent, recipient.GetName(), arguments.GetMessage(), builtinRequestID(agent, toolCall)); err != nil {
+	if err := s.sendAgentMessage(ctx, agent, recipient.GetName(), arguments.GetMessage(), builtinRequestID(agent, toolCall), true); err != nil {
 		return nil, err
 	}
 	content := fmt.Sprintf("Sent to %s. %s", recipient.GetName(), endTurnHint)

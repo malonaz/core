@@ -160,7 +160,7 @@ func (t *txn) createAgent(ctx context.Context, requestID string, agent *agentpb.
 			return nil, status.Errorf(codes.ResourceExhausted, "agent %s already has the %d live sub-agents an agent may have: give the task to one of them with message_agent",
 				agent.ParentAgent, maxSubAgents).Err()
 		}
-		if err := t.checkSessionSubAgents(ctx, agent); err != nil {
+		if err := t.checkRunningSubAgents(ctx, agent); err != nil {
 			return nil, err
 		}
 	}
@@ -170,29 +170,28 @@ func (t *txn) createAgent(ctx context.Context, requestID string, agent *agentpb.
 	return agent, nil
 }
 
-// checkSessionSubAgents refuses a new sub-agent past its owner's cap on a session's sub-agents. Like the cap on
-// children, it counts after the insert, under the root's lock (taken after the parent's: deletes lock deepest first).
-func (t *txn) checkSessionSubAgents(ctx context.Context, agent *agentpb.Agent) error {
+// checkRunningSubAgents refuses a new or woken sub-agent past its owner's cap on a session's sub-agents running at once
+// (RUNNING or AWAITING), the agent itself not counted. It counts under the root's lock, taken after the agent's or its
+// parent's (deletes lock deepest first): creates and wakes across the session wait for each other.
+func (t *txn) checkRunningSubAgents(ctx context.Context, agent *agentpb.Agent) error {
 	agentRn, err := agentpb.ParseAgentRn(agent.Name)
 	if err != nil {
 		return status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 	}
-	maxSessionSubAgents, ok := t.service.maxSessionSubAgents(agentRn.UserRn())
+	maxRunningSubAgents, ok := t.service.maxRunningSubAgents(agentRn.UserRn())
 	if !ok {
 		return nil
 	}
-	if agent.RootAgent != agent.ParentAgent {
-		if _, err := t.getAgent(ctx, agent.RootAgent); err != nil {
-			return err
-		}
+	if _, err := t.getAgent(ctx, agent.RootAgent); err != nil {
+		return err
 	}
-	sessionSubAgents, err := t.service.agentPostgresStore.CountSessionSubAgents(ctx, agent.RootAgent)
+	runningSubAgents, err := t.service.agentPostgresStore.CountRunningSessionSubAgents(ctx, agent.RootAgent)
 	if err != nil {
-		return fmt.Errorf("counting session sub-agents: %w", err)
+		return fmt.Errorf("counting running session sub-agents: %w", err)
 	}
-	if sessionSubAgents >= maxSessionSubAgents {
-		return status.Errorf(codes.ResourceExhausted, "session %s already has the %d live sub-agents it may have: give the task to one of them with message_agent",
-			agent.RootAgent, maxSessionSubAgents).Err()
+	if runningSubAgents >= maxRunningSubAgents {
+		return status.Errorf(codes.ResourceExhausted, "session %s already has the %d sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent",
+			agent.RootAgent, maxRunningSubAgents).Err()
 	}
 	return nil
 }

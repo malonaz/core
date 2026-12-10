@@ -76,12 +76,13 @@ func (s *Store) ListChildAgents(ctx context.Context, parentAgent string) ([]*mod
 	return collectAgents(ctx, s.client, query, parentAgent)
 }
 
-// CountSessionSubAgents counts the live sub-agents of the tree rooted at rootAgent, the root excluded.
-func (s *Store) CountSessionSubAgents(ctx context.Context, rootAgent string) (int, error) {
-	query := "SELECT COUNT(*) FROM agent WHERE delete_time IS NULL AND root_agent = $1 AND parent_agent <> ''"
+// CountRunningSessionSubAgents counts the live RUNNING or AWAITING sub-agents of the tree rooted at rootAgent, the root
+// excluded.
+func (s *Store) CountRunningSessionSubAgents(ctx context.Context, rootAgent string) (int, error) {
+	query := "SELECT COUNT(*) FROM agent WHERE delete_time IS NULL AND root_agent = $1 AND parent_agent <> '' AND state IN ($2, $3)"
 	var count int
-	if err := s.client.QueryRow(ctx, query, rootAgent).Scan(&count); err != nil {
-		return 0, fmt.Errorf("counting session sub-agents: %w", err)
+	if err := s.client.QueryRow(ctx, query, rootAgent, agentStateRunning, agentStateAwaiting).Scan(&count); err != nil {
+		return 0, fmt.Errorf("counting running session sub-agents: %w", err)
 	}
 	return count, nil
 }

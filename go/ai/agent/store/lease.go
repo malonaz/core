@@ -16,8 +16,9 @@ import (
 const now = "(NOW() AT TIME ZONE 'UTC')"
 
 var (
-	agentStateRunning = int16(agentpb.Agent_STATE_RUNNING)
-	leaseSelectQuery  = "SELECT agent_lease.replica::TEXT, agent_lease.address, agent_lease.expire_time, agent_lease.expire_time <= " +
+	agentStateRunning  = int16(agentpb.Agent_STATE_RUNNING)
+	agentStateAwaiting = int16(agentpb.Agent_STATE_AWAITING)
+	leaseSelectQuery   = "SELECT agent_lease.replica::TEXT, agent_lease.address, agent_lease.expire_time, agent_lease.expire_time <= " +
 		now + " AS expired FROM agent_lease "
 )
 

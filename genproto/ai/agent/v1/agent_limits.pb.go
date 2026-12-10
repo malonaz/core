@@ -26,8 +26,8 @@ const (
 // AgentLimits caps the sub-agents of an owner's agents, below the AgentService's own caps. An unset field keeps them.
 type AgentLimits struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// How many live sub-agents one session (the tree under a root agent) may hold.
-	MaxSessionSubAgents *int32 `protobuf:"varint,1,opt,name=max_session_sub_agents,json=maxSessionSubAgents,proto3,oneof" json:"max_session_sub_agents,omitempty"`
+	// How many sub-agents of one session (the tree under a root agent) may be running at once.
+	MaxRunningSubAgents *int32 `protobuf:"varint,1,opt,name=max_running_sub_agents,json=maxRunningSubAgents,proto3,oneof" json:"max_running_sub_agents,omitempty"`
 	// How many levels of sub-agents below it any agent may launch.
 	MaxSubAgentDepth *int32 `protobuf:"varint,2,opt,name=max_sub_agent_depth,json=maxSubAgentDepth,proto3,oneof" json:"max_sub_agent_depth,omitempty"`
 	unknownFields    protoimpl.UnknownFields
@@ -59,9 +59,9 @@ func (x *AgentLimits) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *AgentLimits) GetMaxSessionSubAgents() int32 {
-	if x != nil && x.MaxSessionSubAgents != nil {
-		return *x.MaxSessionSubAgents
+func (x *AgentLimits) GetMaxRunningSubAgents() int32 {
+	if x != nil && x.MaxRunningSubAgents != nil {
+		return *x.MaxRunningSubAgents
 	}
 	return 0
 }
@@ -73,19 +73,19 @@ func (x *AgentLimits) GetMaxSubAgentDepth() int32 {
 	return 0
 }
 
-func (x *AgentLimits) SetMaxSessionSubAgents(v int32) {
-	x.MaxSessionSubAgents = &v
+func (x *AgentLimits) SetMaxRunningSubAgents(v int32) {
+	x.MaxRunningSubAgents = &v
 }
 
 func (x *AgentLimits) SetMaxSubAgentDepth(v int32) {
 	x.MaxSubAgentDepth = &v
 }
 
-func (x *AgentLimits) HasMaxSessionSubAgents() bool {
+func (x *AgentLimits) HasMaxRunningSubAgents() bool {
 	if x == nil {
 		return false
 	}
-	return x.MaxSessionSubAgents != nil
+	return x.MaxRunningSubAgents != nil
 }
 
 func (x *AgentLimits) HasMaxSubAgentDepth() bool {
@@ -95,8 +95,8 @@ func (x *AgentLimits) HasMaxSubAgentDepth() bool {
 	return x.MaxSubAgentDepth != nil
 }
 
-func (x *AgentLimits) ClearMaxSessionSubAgents() {
-	x.MaxSessionSubAgents = nil
+func (x *AgentLimits) ClearMaxRunningSubAgents() {
+	x.MaxRunningSubAgents = nil
 }
 
 func (x *AgentLimits) ClearMaxSubAgentDepth() {
@@ -106,8 +106,8 @@ func (x *AgentLimits) ClearMaxSubAgentDepth() {
 type AgentLimits_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// How many live sub-agents one session (the tree under a root agent) may hold.
-	MaxSessionSubAgents *int32
+	// How many sub-agents of one session (the tree under a root agent) may be running at once.
+	MaxRunningSubAgents *int32
 	// How many levels of sub-agents below it any agent may launch.
 	MaxSubAgentDepth *int32
 }
@@ -116,7 +116,7 @@ func (b0 AgentLimits_builder) Build() *AgentLimits {
 	m0 := &AgentLimits{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.MaxSessionSubAgents = b.MaxSessionSubAgents
+	x.MaxRunningSubAgents = b.MaxRunningSubAgents
 	x.MaxSubAgentDepth = b.MaxSubAgentDepth
 	return m0
 }
@@ -191,9 +191,9 @@ const file_malonaz_ai_agent_v1_agent_limits_proto_rawDesc = "" +
 	"\n" +
 	"&malonaz/ai/agent/v1/agent_limits.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\"\xc0\x01\n" +
 	"\vAgentLimits\x12A\n" +
-	"\x16max_session_sub_agents\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x00R\x13maxSessionSubAgents\x88\x01\x01\x12;\n" +
+	"\x16max_running_sub_agents\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x00R\x13maxRunningSubAgents\x88\x01\x01\x12;\n" +
 	"\x13max_sub_agent_depth\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x01R\x10maxSubAgentDepth\x88\x01\x01B\x19\n" +
-	"\x17_max_session_sub_agentsB\x16\n" +
+	"\x17_max_running_sub_agentsB\x16\n" +
 	"\x14_max_sub_agent_depth\"\xa5\x02\n" +
 	"\x1dOwnerAgentLimitsConfiguration\x12\x9f\x01\n" +
 	"\x0fowner_to_limits\x18\x01 \x03(\v2E.malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration.OwnerToLimitsEntryB0\xbaH-\x9a\x01*\"(r&2$^organizations/[^/]+(/users/[^/]+)?$R\rownerToLimits\x1ab\n" +

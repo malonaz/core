@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n&malonaz/ai/agent/v1/agent_limits.proto\x12\x13malonaz.ai.agent.v1\x1a\x1b\x62uf/validate/validate.proto\"\x99\x01\n\x0b\x41gentLimits\x12,\n\x16max_session_sub_agents\x18\x01 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00H\x00\x88\x01\x01\x12)\n\x13max_sub_agent_depth\x18\x02 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00H\x01\x88\x01\x01\x42\x19\n\x17_max_session_sub_agentsB\x16\n\x14_max_sub_agent_depth\"\x8a\x02\n\x1dOwnerAgentLimitsConfiguration\x12\x90\x01\n\x0fowner_to_limits\x18\x01 \x03(\x0b\x32\x45.malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration.OwnerToLimitsEntryB0\xbaH-\x9a\x01*\"(r&2$^organizations/[^/]+(/users/[^/]+)?$\x1aV\n\x12OwnerToLimitsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12/\n\x05value\x18\x02 \x01(\x0b\x32 .malonaz.ai.agent.v1.AgentLimits:\x02\x38\x01\x42.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n&malonaz/ai/agent/v1/agent_limits.proto\x12\x13malonaz.ai.agent.v1\x1a\x1b\x62uf/validate/validate.proto\"\x99\x01\n\x0b\x41gentLimits\x12,\n\x16max_running_sub_agents\x18\x01 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00H\x00\x88\x01\x01\x12)\n\x13max_sub_agent_depth\x18\x02 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00H\x01\x88\x01\x01\x42\x19\n\x17_max_running_sub_agentsB\x16\n\x14_max_sub_agent_depth\"\x8a\x02\n\x1dOwnerAgentLimitsConfiguration\x12\x90\x01\n\x0fowner_to_limits\x18\x01 \x03(\x0b\x32\x45.malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration.OwnerToLimitsEntryB0\xbaH-\x9a\x01*\"(r&2$^organizations/[^/]+(/users/[^/]+)?$\x1aV\n\x12OwnerToLimitsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12/\n\x05value\x18\x02 \x01(\x0b\x32 .malonaz.ai.agent.v1.AgentLimits:\x02\x38\x01\x42.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,8 +33,8 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.ai.agent.v1.agent_l
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z,github.com/malonaz/core/genproto/ai/agent/v1'
-  _globals['_AGENTLIMITS'].fields_by_name['max_session_sub_agents']._loaded_options = None
-  _globals['_AGENTLIMITS'].fields_by_name['max_session_sub_agents']._serialized_options = b'\272H\004\032\002(\000'
+  _globals['_AGENTLIMITS'].fields_by_name['max_running_sub_agents']._loaded_options = None
+  _globals['_AGENTLIMITS'].fields_by_name['max_running_sub_agents']._serialized_options = b'\272H\004\032\002(\000'
   _globals['_AGENTLIMITS'].fields_by_name['max_sub_agent_depth']._loaded_options = None
   _globals['_AGENTLIMITS'].fields_by_name['max_sub_agent_depth']._serialized_options = b'\272H\004\032\002(\000'
   _globals['_OWNERAGENTLIMITSCONFIGURATION_OWNERTOLIMITSENTRY']._loaded_options = None

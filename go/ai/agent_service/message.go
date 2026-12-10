@@ -53,12 +53,13 @@ func (s *Service) MessageAgent(ctx context.Context, request *agentservicepb.Mess
 	if requestID == "" {
 		requestID = uuid.MustNewV7().String()
 	}
-	return s.messageAgent(ctx, request.Name, request.Message, sender, requestID)
+	return s.messageAgent(ctx, request.Name, request.Message, sender, requestID, false)
 }
 
 // messageAgent queues a message from a sender on an agent, claiming its turn if idle. A replayed request id finds the
-// message already queued, or already delivered, and queues nothing.
-func (s *Service) messageAgent(ctx context.Context, name string, message *aipb.Message, sender requester, requestID string) (*agentpb.Agent, error) {
+// message already queued, or already delivered, and queues nothing. capWake refuses waking an idle sub-agent of a session
+// already running its owner's max_running_sub_agents: only an agent's own message_agent sets it.
+func (s *Service) messageAgent(ctx context.Context, name string, message *aipb.Message, sender requester, requestID string, capWake bool) (*agentpb.Agent, error) {
 	message = proto.CloneOf(message)
 	sender.stamp(message, agentpb.Annotations.Sender)
 	if size := proto.Size(message); size > maxQueuedMessageBytes {
@@ -70,7 +71,7 @@ func (s *Service) messageAgent(ctx context.Context, name string, message *aipb.M
 		if agent, err = t.getLiveAgent(ctx, name); err != nil {
 			return err
 		}
-		return t.queueMessage(ctx, agent, message, requestID)
+		return t.queueMessage(ctx, agent, message, requestID, capWake)
 	}); err != nil {
 		return nil, err
 	}
@@ -78,8 +79,9 @@ func (s *Service) messageAgent(ctx context.Context, name string, message *aipb.M
 }
 
 // queueMessage appends a message to the queue of an agent locked by getAgent, named after the chat message its
-// delivery writes, and claims the agent's turn if idle. A message already queued, or delivered, is not queued again.
-func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *aipb.Message, requestID string) error {
+// delivery writes, and claims the agent's turn if idle, past the running cap only without capWake. A message already
+// queued, or delivered, is not queued again.
+func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *aipb.Message, requestID string, capWake bool) error {
 	chatRn, err := aipb.ParseChatRn(agent.Chat)
 	if err != nil {
 		return status.Errorf(codes.Internal, "parsing chat name: %v", err).Err()
@@ -111,6 +113,11 @@ func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *a
 	agent.QueuedMessages = append(agent.QueuedMessages, message)
 	switch sender := senderOf(message); {
 	case agent.State == agentpb.Agent_STATE_IDLE:
+		if capWake && agent.ParentAgent != "" {
+			if err := t.checkRunningSubAgents(ctx, agent); err != nil {
+				return err
+			}
+		}
 		return t.claimTurn(ctx, agent)
 	case agent.State == agentpb.Agent_STATE_AWAITING && !agentpb.MatchAgentRn(sender.principal):
 		// A client replied instead of settling the awaited calls: they are denied, and the turn resumes.
@@ -124,7 +131,7 @@ func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *a
 }
 
 // sendAgentMessage queues a text message from an agent on another.
-func (s *Service) sendAgentMessage(ctx context.Context, sender *agentpb.Agent, recipient, text, requestID string) error {
-	_, err := s.messageAgent(ctx, recipient, ai.NewUserMessage(ai.NewTextBlock(text)), requester{principal: sender.GetName()}, requestID)
+func (s *Service) sendAgentMessage(ctx context.Context, sender *agentpb.Agent, recipient, text, requestID string, capWake bool) error {
+	_, err := s.messageAgent(ctx, recipient, ai.NewUserMessage(ai.NewTextBlock(text)), requester{principal: sender.GetName()}, requestID, capWake)
 	return err
 }

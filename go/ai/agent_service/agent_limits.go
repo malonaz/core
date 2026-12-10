@@ -48,11 +48,11 @@ func (s *Service) maxSubAgentDepth(owner *agentpb.UserRn) int32 {
 	return depth
 }
 
-// maxSessionSubAgents is how many live sub-agents a session of the owner may hold, if the owner is capped.
-func (s *Service) maxSessionSubAgents(owner *agentpb.UserRn) (int, bool) {
+// maxRunningSubAgents is how many sub-agents of a session of the owner may be running at once, if the owner is capped.
+func (s *Service) maxRunningSubAgents(owner *agentpb.UserRn) (int, bool) {
 	limits := s.ownerAgentLimits(owner)
-	if limits.MaxSessionSubAgents == nil {
+	if limits.MaxRunningSubAgents == nil {
 		return 0, false
 	}
-	return int(limits.GetMaxSessionSubAgents()), true
+	return int(limits.GetMaxRunningSubAgents()), true
 }
