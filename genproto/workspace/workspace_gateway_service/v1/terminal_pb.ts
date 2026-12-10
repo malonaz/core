@@ -7,6 +7,7 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
+import { file_malonaz_codegen_aip_v1_aip } from "../../../codegen/aip/v1/aip_pb";
 import type { Terminal, TerminalExit, TerminalSize, TerminalSizeValid, TerminalValid } from "../../v1/terminal_pb";
 import { file_malonaz_workspace_v1_terminal } from "../../v1/terminal_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -15,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/terminal.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_terminal: GenFile = /*@__PURE__*/
-  fileDesc("Cj1tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3Rlcm1pbmFsLnByb3RvEi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxIsMBChVDcmVhdGVUZXJtaW5hbFJlcXVlc3QSPAoGcGFyZW50GAEgASgJQizgQQL6QSASHndvcmtzcGFjZS5tYWxvbmF6LmNvbS9UZXJtaW5hbLpIA8gBARIwCgh0ZXJtaW5hbBgCIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsEjoKC3Rlcm1pbmFsX2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBIlAKEkdldFRlcm1pbmFsUmVxdWVzdBI6CgRuYW1lGAEgASgJQizgQQL6QSAKHndvcmtzcGFjZS5tYWxvbmF6LmNvbS9UZXJtaW5hbLpIA8gBASJUChRMaXN0VGVybWluYWxzUmVxdWVzdBI8CgZwYXJlbnQYASABKAlCLOBBAvpBIBIed29ya3NwYWNlLm1hbG9uYXouY29tL1Rlcm1pbmFsukgDyAEBIkoKFUxpc3RUZXJtaW5hbHNSZXNwb25zZRIxCgl0ZXJtaW5hbHMYASADKAsyHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJqChVEZWxldGVUZXJtaW5hbFJlcXVlc3QSOgoEbmFtZRgBIAEoCUIs4EEC+kEgCh53b3Jrc3BhY2UubWFsb25hei5jb20vVGVybWluYWy6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCCK9AwoVQXR0YWNoVGVybWluYWxSZXF1ZXN0El4KBmF0dGFjaBgBIAEoCzJMLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuQXR0YWNoVGVybWluYWxSZXF1ZXN0LkF0dGFjaEgAEhoKBXN0ZGluGAIgASgMQgm6SAZ6BBiAgARIABI0CgZyZXNpemUYAyABKAsyIi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbFNpemVIABJeCgZkZXRhY2gYBCABKAsyTC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkF0dGFjaFRlcm1pbmFsUmVxdWVzdC5EZXRhY2hIABp2CgZBdHRhY2gSOgoEbmFtZRgBIAEoCUIs4EEC+kEgCh53b3Jrc3BhY2UubWFsb25hei5jb20vVGVybWluYWy6SAPIAQESMAoEc2l6ZRgCIAEoCzIiLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsU2l6ZRoICgZEZXRhY2hCEAoHcGF5bG9hZBIFukgCCAEiewoWQXR0YWNoVGVybWluYWxSZXNwb25zZRIQCgZyZXBsYXkYASABKAxIABIQCgZzdGRvdXQYAiABKAxIABIyCgRleGl0GAMgASgLMiIubWFsb25hei53b3Jrc3BhY2UudjEuVGVybWluYWxFeGl0SABCCQoHcGF5bG9hZEJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_workspace_v1_terminal]);
+  fileDesc("Cj1tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3Rlcm1pbmFsLnByb3RvEi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxIsMBChVDcmVhdGVUZXJtaW5hbFJlcXVlc3QSPAoGcGFyZW50GAEgASgJQizgQQL6QSASHndvcmtzcGFjZS5tYWxvbmF6LmNvbS9UZXJtaW5hbLpIA8gBARIwCgh0ZXJtaW5hbBgCIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsEjoKC3Rlcm1pbmFsX2lkGAMgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBIlAKEkdldFRlcm1pbmFsUmVxdWVzdBI6CgRuYW1lGAEgASgJQizgQQL6QSAKHndvcmtzcGFjZS5tYWxvbmF6LmNvbS9UZXJtaW5hbLpIA8gBASKOAQoUTGlzdFRlcm1pbmFsc1JlcXVlc3QSPAoGcGFyZW50GAEgASgJQizgQQL6QSASHndvcmtzcGFjZS5tYWxvbmF6LmNvbS9UZXJtaW5hbLpIA8gBARIcCglwYWdlX3NpemUYAiABKAVCCbpIBhoEGGQoABISCgpwYWdlX3Rva2VuGAMgASgJOgaC8y0CCGQiYwoVTGlzdFRlcm1pbmFsc1Jlc3BvbnNlEjEKCXRlcm1pbmFscxgBIAMoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJqChVEZWxldGVUZXJtaW5hbFJlcXVlc3QSOgoEbmFtZRgBIAEoCUIs4EEC+kEgCh53b3Jrc3BhY2UubWFsb25hei5jb20vVGVybWluYWy6SAPIAQESFQoNYWxsb3dfbWlzc2luZxgCIAEoCCK9AwoVQXR0YWNoVGVybWluYWxSZXF1ZXN0El4KBmF0dGFjaBgBIAEoCzJMLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuQXR0YWNoVGVybWluYWxSZXF1ZXN0LkF0dGFjaEgAEhoKBXN0ZGluGAIgASgMQgm6SAZ6BBiAgARIABI0CgZyZXNpemUYAyABKAsyIi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbFNpemVIABJeCgZkZXRhY2gYBCABKAsyTC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkF0dGFjaFRlcm1pbmFsUmVxdWVzdC5EZXRhY2hIABp2CgZBdHRhY2gSOgoEbmFtZRgBIAEoCUIs4EEC+kEgCh53b3Jrc3BhY2UubWFsb25hei5jb20vVGVybWluYWy6SAPIAQESMAoEc2l6ZRgCIAEoCzIiLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsU2l6ZRoICgZEZXRhY2hCEAoHcGF5bG9hZBIFukgCCAEiewoWQXR0YWNoVGVybWluYWxSZXNwb25zZRIQCgZyZXBsYXkYASABKAxIABIQCgZzdGRvdXQYAiABKAxIABIyCgRleGl0GAMgASgLMiIubWFsb25hei53b3Jrc3BhY2UudjEuVGVybWluYWxFeGl0SABCCQoHcGF5bG9hZEJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_codegen_aip_v1_aip, file_malonaz_workspace_v1_terminal]);
 
 /**
  * Request message for WorkspaceGatewayService.CreateTerminal.
@@ -136,6 +137,20 @@ export type ListTerminalsRequest = Message<"malonaz.workspace.workspace_gateway_
    * @generated from field: string parent = 1;
    */
   parent: string;
+
+  /**
+   * Maximum number of terminals to return (max 100).
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * A page token, received from a previous `ListTerminals` call.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
 };
 
 /**
@@ -151,6 +166,20 @@ export type ListTerminalsRequestValid = Message<"malonaz.workspace.workspace_gat
    * @generated from field: string parent = 1;
    */
   parent: string;
+
+  /**
+   * Maximum number of terminals to return (max 100).
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * A page token, received from a previous `ListTerminals` call.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
 };
 
 /**
@@ -173,6 +202,13 @@ export type ListTerminalsResponse = Message<"malonaz.workspace.workspace_gateway
    * @generated from field: repeated malonaz.workspace.v1.Terminal terminals = 1;
    */
   terminals: Terminal[];
+
+  /**
+   * A token to retrieve the next page. Omitted when there are no more pages.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 export type ListTerminalsResponseValid = ListTerminalsResponse;

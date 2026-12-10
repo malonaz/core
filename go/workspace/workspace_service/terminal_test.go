@@ -846,3 +846,58 @@ func TestTerminalDeleteTimeoutStillEvictsOnExit(t *testing.T) {
 	_, err = client.GetTerminal(ctx, getRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
+
+func TestTerminalCreateCommandErrorsAndStdinTimeout(t *testing.T) {
+	_, client, _, _ := newTestGRPCClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Missing bare command name in $PATH returns NotFound, not Internal.
+	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+		Terminal: &workspacepb.Terminal{Command: []string{"nonexistent-binary-for-terminal-test"}},
+	})
+	grpcrequire.Error(t, codes.NotFound, err)
+
+	// NUL byte in command args returns InvalidArgument.
+	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+		Terminal: &workspacepb.Terminal{Command: []string{"sh", "-c", "echo hi\x00there"}},
+	})
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	// Blocked PTY stdin write times out with DeadlineExceeded instead of stalling forever.
+	origTimeout := stdinWriteTimeout
+	stdinWriteTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { stdinWriteTimeout = origTimeout })
+
+	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+		TerminalId: "stdin-timeout",
+		Terminal: &workspacepb.Terminal{
+			Command: []string{"sh", "-c", "stty -echo raw; echo READY_RAW; sleep 30"},
+		},
+	})
+	require.NoError(t, err)
+	defer func() {
+		_, _ = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/stdin-timeout", AllowMissing: true})
+	}()
+
+	stream := attachStream(t, ctx, client, "terminals/stdin-timeout", nil)
+	readUntilContains(t, stream, "READY_RAW")
+
+	// Fill the kernel PTY input buffer while the process never reads stdin.
+	chunk := bytes.Repeat([]byte("a"), 8192)
+	for range 32 {
+		if sendErr := stream.Send(&pb.AttachTerminalRequest{
+			Payload: &pb.AttachTerminalRequest_Stdin{Stdin: chunk},
+		}); sendErr != nil {
+			break
+		}
+	}
+	var recvErr error
+	for {
+		_, recvErr = stream.Recv()
+		if recvErr != nil {
+			break
+		}
+	}
+	grpcrequire.Error(t, codes.DeadlineExceeded, recvErr)
+}

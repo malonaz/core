@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	_ "github.com/malonaz/core/genproto/codegen/aip/v1"
 	v1 "github.com/malonaz/core/genproto/workspace/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -190,10 +191,12 @@ func (b0 GetTerminalRequest_builder) Build() *GetTerminalRequest {
 
 // Request message for WorkspaceGatewayService.ListTerminals.
 type ListTerminalsRequest struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Parent    string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
+	xxx_hidden_PageSize  int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3"`
+	xxx_hidden_PageToken string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ListTerminalsRequest) Reset() {
@@ -228,8 +231,30 @@ func (x *ListTerminalsRequest) GetParent() string {
 	return ""
 }
 
+func (x *ListTerminalsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.xxx_hidden_PageSize
+	}
+	return 0
+}
+
+func (x *ListTerminalsRequest) GetPageToken() string {
+	if x != nil {
+		return x.xxx_hidden_PageToken
+	}
+	return ""
+}
+
 func (x *ListTerminalsRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
+}
+
+func (x *ListTerminalsRequest) SetPageSize(v int32) {
+	x.xxx_hidden_PageSize = v
+}
+
+func (x *ListTerminalsRequest) SetPageToken(v string) {
+	x.xxx_hidden_PageToken = v
 }
 
 type ListTerminalsRequest_builder struct {
@@ -238,6 +263,10 @@ type ListTerminalsRequest_builder struct {
 	// The workspace whose terminals to list.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
 	Parent string
+	// Maximum number of terminals to return (max 100).
+	PageSize int32
+	// A page token, received from a previous `ListTerminals` call.
+	PageToken string
 }
 
 func (b0 ListTerminalsRequest_builder) Build() *ListTerminalsRequest {
@@ -245,15 +274,18 @@ func (b0 ListTerminalsRequest_builder) Build() *ListTerminalsRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Parent = b.Parent
+	x.xxx_hidden_PageSize = b.PageSize
+	x.xxx_hidden_PageToken = b.PageToken
 	return m0
 }
 
 // Response message for WorkspaceGatewayService.ListTerminals.
 type ListTerminalsResponse struct {
-	state                protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Terminals *[]*v1.Terminal        `protobuf:"bytes,1,rep,name=terminals,proto3"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Terminals     *[]*v1.Terminal        `protobuf:"bytes,1,rep,name=terminals,proto3"`
+	xxx_hidden_NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *ListTerminalsResponse) Reset() {
@@ -290,8 +322,19 @@ func (x *ListTerminalsResponse) GetTerminals() []*v1.Terminal {
 	return nil
 }
 
+func (x *ListTerminalsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.xxx_hidden_NextPageToken
+	}
+	return ""
+}
+
 func (x *ListTerminalsResponse) SetTerminals(v []*v1.Terminal) {
 	x.xxx_hidden_Terminals = &v
+}
+
+func (x *ListTerminalsResponse) SetNextPageToken(v string) {
+	x.xxx_hidden_NextPageToken = v
 }
 
 type ListTerminalsResponse_builder struct {
@@ -300,6 +343,8 @@ type ListTerminalsResponse_builder struct {
 	// The terminals held by the workspace's running pod, ordered by creation time
 	// ascending. Empty when the workspace is stopped.
 	Terminals []*v1.Terminal
+	// A token to retrieve the next page. Omitted when there are no more pages.
+	NextPageToken string
 }
 
 func (b0 ListTerminalsResponse_builder) Build() *ListTerminalsResponse {
@@ -307,6 +352,7 @@ func (b0 ListTerminalsResponse_builder) Build() *ListTerminalsResponse {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Terminals = &b.Terminals
+	x.xxx_hidden_NextPageToken = b.NextPageToken
 	return m0
 }
 
@@ -1020,7 +1066,7 @@ var File_malonaz_workspace_workspace_gateway_service_v1_terminal_proto protorefl
 
 const file_malonaz_workspace_workspace_gateway_service_v1_terminal_proto_rawDesc = "" +
 	"\n" +
-	"=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a#malonaz/workspace/v1/terminal.proto\"\xe1\x01\n" +
+	"=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a#malonaz/workspace/v1/terminal.proto\"\xe1\x01\n" +
 	"\x15CreateTerminalRequest\x12D\n" +
 	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \x12\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x06parent\x12:\n" +
 	"\bterminal\x18\x02 \x01(\v2\x1e.malonaz.workspace.v1.TerminalR\bterminal\x12F\n" +
@@ -1028,11 +1074,15 @@ const file_malonaz_workspace_workspace_gateway_service_v1_terminal_proto_rawDesc
 	"terminalId\"V\n" +
 	"\x12GetTerminalRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
-	"\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x04name\"\\\n" +
+	"\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x04name\"\xab\x01\n" +
 	"\x14ListTerminalsRequest\x12D\n" +
-	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \x12\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x06parent\"U\n" +
+	"\x06parent\x18\x01 \x01(\tB,\xe0A\x02\xfaA \x12\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x06parent\x12&\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken:\x06\x82\xf3-\x02\bd\"}\n" +
 	"\x15ListTerminalsResponse\x12<\n" +
-	"\tterminals\x18\x01 \x03(\v2\x1e.malonaz.workspace.v1.TerminalR\tterminals\"~\n" +
+	"\tterminals\x18\x01 \x03(\v2\x1e.malonaz.workspace.v1.TerminalR\tterminals\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"~\n" +
 	"\x15DeleteTerminalRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe0A\x02\xfaA \n" +
 	"\x1eworkspace.malonaz.com/Terminal\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +

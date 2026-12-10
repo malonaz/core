@@ -13,10 +13,13 @@ import (
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
+	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
 const podTerminalPrefix = "terminals/"
+
+var listTerminalsPaginationParser = aip.MustNewPaginationRequestParser[*workspacegatewayservicepb.ListTerminalsRequest]()
 
 // CreateTerminal implements the interface. Starts a stopped workspace lazily and stamps its
 // last-active annotation.
@@ -61,6 +64,9 @@ func (s *Service) GetTerminal(ctx context.Context, request *workspacegatewayserv
 	getTerminalRequest := &workspaceservicepb.GetTerminalRequest{Name: podTerminalName(terminalRn.Terminal)}
 	terminal, err := session.client.GetTerminal(ctx, getTerminalRequest)
 	if err != nil {
+		if status.HasCode(err, codes.NotFound) {
+			return nil, status.Errorf(codes.NotFound, "terminal %s does not exist", request.GetName()).Err()
+		}
 		return nil, err
 	}
 	return rewriteTerminalName(terminalRn.WorkspaceRn(), terminal), nil
@@ -72,6 +78,10 @@ func (s *Service) ListTerminals(ctx context.Context, request *workspacegatewayse
 	workspaceRn, err := pb.ParseWorkspaceRn(request.GetParent())
 	if err != nil || workspaceRn.ContainsWildcard() {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid workspace parent %q", request.GetParent()).Err()
+	}
+	paginatedRequest, err := listTerminalsPaginationParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid pagination: %v", err).Err()
 	}
 	session, err := s.openPodSession(ctx, workspaceRn.String(), podSessionOpts{})
 	if err != nil {
@@ -87,11 +97,23 @@ func (s *Service) ListTerminals(ctx context.Context, request *workspacegatewayse
 	if err != nil {
 		return nil, err
 	}
-	terminals := make([]*pb.Terminal, len(listTerminalsResponse.GetTerminals()))
-	for i, terminal := range listTerminalsResponse.GetTerminals() {
+	allTerminals := listTerminalsResponse.GetTerminals()
+	offset := int(paginatedRequest.GetOffset())
+	if offset >= len(allTerminals) {
+		return &workspacegatewayservicepb.ListTerminalsResponse{}, nil
+	}
+	remaining := allTerminals[offset:]
+	pageSize := int(paginatedRequest.GetPageSize())
+	nextPageToken := paginatedRequest.GetNextPageToken(len(remaining))
+	page := remaining[:min(len(remaining), pageSize)]
+	terminals := make([]*pb.Terminal, len(page))
+	for i, terminal := range page {
 		terminals[i] = rewriteTerminalName(workspaceRn, terminal)
 	}
-	return &workspacegatewayservicepb.ListTerminalsResponse{Terminals: terminals}, nil
+	return &workspacegatewayservicepb.ListTerminalsResponse{
+		Terminals:     terminals,
+		NextPageToken: nextPageToken,
+	}, nil
 }
 
 // DeleteTerminal implements the interface. Never starts a stopped workspace.
@@ -119,7 +141,14 @@ func (s *Service) DeleteTerminal(ctx context.Context, request *workspacegateways
 		Name:         podTerminalName(terminalRn.Terminal),
 		AllowMissing: request.GetAllowMissing(),
 	}
-	return session.client.DeleteTerminal(ctx, deleteTerminalRequest)
+	response, err := session.client.DeleteTerminal(ctx, deleteTerminalRequest)
+	if err != nil {
+		if status.HasCode(err, codes.NotFound) {
+			return nil, status.Errorf(codes.NotFound, "terminal %s does not exist", request.GetName()).Err()
+		}
+		return nil, err
+	}
+	return response, nil
 }
 
 // AttachTerminal implements the interface. Relays bidirectional I/O between the caller and the
@@ -172,13 +201,22 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 	if err := podStream.Send(initialPodRequest); err != nil {
 		if errors.Is(err, io.EOF) {
 			if _, recvErr := podStream.Recv(); recvErr != nil {
+				if status.HasCode(recvErr, codes.NotFound) {
+					return status.Errorf(codes.NotFound, "terminal %s does not exist", attach.GetName()).Err()
+				}
 				return recvErr
 			}
 		}
 		return status.FromError(err, "sending attach request to pod").Err()
 	}
 
-	return relayBidiStream(cancelPod, stream, podStream, toPodAttachRequest, toGatewayAttachResponse)
+	if err := relayBidiStream(cancelPod, stream, podStream, toPodAttachRequest, toGatewayAttachResponse); err != nil {
+		if status.HasCode(err, codes.NotFound) {
+			return status.Errorf(codes.NotFound, "terminal %s does not exist", attach.GetName()).Err()
+		}
+		return err
+	}
+	return nil
 }
 
 func toPodAttachRequest(request *workspacegatewayservicepb.AttachTerminalRequest) (*workspaceservicepb.AttachTerminalRequest, error) {

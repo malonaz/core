@@ -57,6 +57,7 @@ var (
 	shutdownGracePeriod = 2 * time.Second
 	ptyDrainTimeout     = 200 * time.Millisecond
 	terminalRetention   = time.Hour
+	stdinWriteTimeout   = 5 * time.Second
 )
 
 type terminalSubscriber struct {
@@ -123,8 +124,15 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 	commandArgs := slices.Clone(terminalConfig.GetCommand())
 	if len(commandArgs) == 0 {
 		commandArgs = []string{defaultShell()}
-	} else if commandArgs[0] == "" {
-		return nil, status.Errorf(codes.InvalidArgument, "command[0] must not be empty").Err()
+	} else {
+		if commandArgs[0] == "" {
+			return nil, status.Errorf(codes.InvalidArgument, "command[0] must not be empty").Err()
+		}
+		for i, arg := range commandArgs {
+			if strings.IndexByte(arg, 0) >= 0 {
+				return nil, status.Errorf(codes.InvalidArgument, "command[%d] contains a NUL byte", i).Err()
+			}
+		}
 	}
 
 	size := &workspacepb.TerminalSize{Cols: defaultTerminalCols, Rows: defaultTerminalRows}
@@ -179,6 +187,9 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 	command.Env = s.terminalEnv(term, terminalConfig.GetEnv())
 	ptmx, err := pty.StartWithSize(command, toWinsize(size))
 	if err != nil {
+		if errors.Is(err, exec.ErrNotFound) {
+			return nil, status.Errorf(codes.NotFound, "%v", err).Err()
+		}
 		return nil, fileError(err)
 	}
 
@@ -210,12 +221,13 @@ func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminal
 	s.nameToTerminal[name] = terminal
 	s.terminalsMutex.Unlock()
 
+	retention := terminalRetention
 	terminal.startLifecycle(command, func() {
 		if terminal.isDeleted() {
 			s.removeTerminal(name, terminal)
 			return
 		}
-		s.scheduleTerminalEviction(name, terminal)
+		s.scheduleTerminalEviction(name, terminal, retention)
 	})
 	return terminal.proto(), nil
 }
@@ -342,6 +354,10 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 			case *pb.AttachTerminalRequest_Stdin:
 				if len(payload.Stdin) > 0 {
 					if err := terminal.writeStdin(payload.Stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
+						if errors.Is(err, os.ErrDeadlineExceeded) {
+							clientDone <- status.Errorf(codes.DeadlineExceeded, "writing terminal stdin: terminal input buffer full").Err()
+							return
+						}
 						clientDone <- status.Errorf(codes.Internal, "writing terminal stdin: %v", err).Err()
 						return
 					}
@@ -435,7 +451,9 @@ func (s *Service) shutdownTerminals() {
 		case <-allDone:
 		case <-time.After(shutdownGracePeriod):
 			for _, terminal := range running {
-				_ = syscall.Kill(-terminal.pid, syscall.SIGKILL)
+				if !terminal.isClosed() {
+					_ = syscall.Kill(-terminal.pid, syscall.SIGKILL)
+				}
 			}
 			<-allDone
 		}
@@ -461,8 +479,8 @@ func (s *Service) removeTerminal(name string, terminal *managedTerminal) {
 	}
 }
 
-func (s *Service) scheduleTerminalEviction(name string, terminal *managedTerminal) {
-	time.AfterFunc(terminalRetention, func() {
+func (s *Service) scheduleTerminalEviction(name string, terminal *managedTerminal, retention time.Duration) {
+	time.AfterFunc(retention, func() {
 		s.removeTerminal(name, terminal)
 	})
 }
@@ -498,6 +516,7 @@ func (s *Service) terminalEnv(term string, extraEnv map[string]string) []string 
 }
 
 func (t *managedTerminal) startLifecycle(command *exec.Cmd, onExit func()) {
+	drainTimeout := ptyDrainTimeout
 	processDone := make(chan struct{})
 	var waitErr error
 	go func() {
@@ -524,7 +543,7 @@ func (t *managedTerminal) startLifecycle(command *exec.Cmd, onExit func()) {
 		<-processDone
 		select {
 		case <-readDone:
-		case <-time.After(ptyDrainTimeout):
+		case <-time.After(drainTimeout):
 			t.closePTY()
 			<-readDone
 		}
@@ -608,8 +627,15 @@ func (t *managedTerminal) resize(size *workspacepb.TerminalSize) error {
 }
 
 func (t *managedTerminal) writeStdin(data []byte) error {
+	timeout := stdinWriteTimeout
 	t.stdinMu.Lock()
 	defer t.stdinMu.Unlock()
+	if timeout > 0 {
+		_ = t.ptmx.SetWriteDeadline(time.Now().Add(timeout))
+		defer func() {
+			_ = t.ptmx.SetWriteDeadline(time.Time{})
+		}()
+	}
 	_, err := t.ptmx.Write(data)
 	return err
 }

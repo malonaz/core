@@ -692,3 +692,65 @@ func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
 		require.True(t, sendCompleted.Load(), "relayBidiStream returned while podStream.Send was still running")
 	})
 }
+
+func TestGatewayListTerminalsPaginationAndNotFoundRewriting(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	fakePod := &fakeTerminalPod{
+		terminalsToReturn: []*pb.Terminal{
+			{Name: "terminals/a", State: pb.Terminal_STATE_RUNNING},
+			{Name: "terminals/b", State: pb.Terminal_STATE_RUNNING},
+			{Name: "terminals/c", State: pb.Terminal_STATE_EXITED},
+		},
+		getErr:    grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
+		deleteErr: grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
+	}
+	environment.service.dialExec = fakePod.dial
+
+	// Paginate 3 terminals with page_size=2, then page_size=2 for the final page.
+	page1, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+		Parent:   testWorkspace,
+		PageSize: 2,
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, page1.GetNextPageToken())
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{
+		Terminals: []*pb.Terminal{
+			{Name: testWorkspace + "/terminals/a", State: pb.Terminal_STATE_RUNNING},
+			{Name: testWorkspace + "/terminals/b", State: pb.Terminal_STATE_RUNNING},
+		},
+		NextPageToken: page1.GetNextPageToken(),
+	}, page1)
+
+	page2, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+		Parent:    testWorkspace,
+		PageSize:  2,
+		PageToken: page1.GetNextPageToken(),
+	})
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{
+		Terminals: []*pb.Terminal{
+			{Name: testWorkspace + "/terminals/c", State: pb.Terminal_STATE_EXITED},
+		},
+	}, page2)
+
+	// Invalid page_token returns InvalidArgument.
+	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+		Parent:    testWorkspace,
+		PageToken: "not-a-valid-page-token",
+	})
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	// Proxied NotFound errors report the full gateway terminal resource name.
+	missingName := testWorkspace + "/terminals/missing"
+	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: missingName})
+	grpcrequire.Error(t, codes.NotFound, err)
+	require.ErrorContains(t, err, missingName)
+
+	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingName})
+	grpcrequire.Error(t, codes.NotFound, err)
+	require.ErrorContains(t, err, missingName)
+}
