@@ -20,6 +20,10 @@ func (s *Service) CreateIssue(ctx context.Context, request *pb.CreateIssueReques
 	if err := s.checkNewIssue(ctx, request.GetParent(), request.GetIssue()); err != nil {
 		return nil, err
 	}
+	state, err := s.firstState(ctx, request.GetParent())
+	if err != nil {
+		return nil, err
+	}
 	number, err := s.issueNumbers(ctx, request.GetParent(), 1, request.GetValidateOnly())
 	if err != nil {
 		return nil, err
@@ -30,9 +34,9 @@ func (s *Service) CreateIssue(ctx context.Context, request *pb.CreateIssueReques
 		return nil, err
 	}
 	if request.GetValidateOnly() {
-		return previewNewIssue(issue), nil
+		return previewNewIssue(issue, state), nil
 	}
-	if err := s.firstTransitions(ctx, []*trackerpb.Issue{issue}); err != nil {
+	if err := s.firstTransitions(ctx, state, []*trackerpb.Issue{issue}); err != nil {
 		return nil, err
 	}
 	getIssueRequest := &pb.GetIssueRequest{Name: issue.GetName()}
@@ -49,6 +53,10 @@ func (s *Service) BatchCreateIssues(ctx context.Context, request *pb.BatchCreate
 			return nil, status.FromError(err, "requests[%d]", i).Err()
 		}
 	}
+	state, err := s.firstState(ctx, request.GetParent())
+	if err != nil {
+		return nil, err
+	}
 	first, err := s.issueNumbers(ctx, request.GetParent(), len(request.GetRequests()), request.GetValidateOnly())
 	if err != nil {
 		return nil, err
@@ -62,11 +70,11 @@ func (s *Service) BatchCreateIssues(ctx context.Context, request *pb.BatchCreate
 	}
 	if request.GetValidateOnly() {
 		for i, issue := range response.GetIssues() {
-			response.Issues[i] = previewNewIssue(issue)
+			response.Issues[i] = previewNewIssue(issue, state)
 		}
 		return response, nil
 	}
-	if err := s.firstTransitions(ctx, response.GetIssues()); err != nil {
+	if err := s.firstTransitions(ctx, state, response.GetIssues()); err != nil {
 		return nil, err
 	}
 	names := make([]string, len(response.GetIssues()))
@@ -133,9 +141,22 @@ func (s *Service) checkNewIssue(ctx context.Context, space string, issue *tracke
 	return s.checkReferences(ctx, organizationID, "", issue.GetParentIssue(), issue.GetDependsOn())
 }
 
+// firstState is the state the space's new issues start in: TRIAGE where it triages, else TODO.
+func (s *Service) firstState(ctx context.Context, space string) (trackerpb.IssueState, error) {
+	getSpaceRequest := &pb.GetSpaceRequest{Name: space}
+	spacePb, err := s.GetSpace(ctx, getSpaceRequest)
+	if err != nil {
+		return 0, err
+	}
+	if spacePb.GetTriage() {
+		return trackerpb.IssueState_ISSUE_STATE_TRIAGE, nil
+	}
+	return trackerpb.IssueState_ISSUE_STATE_TODO, nil
+}
+
 // previewNewIssue shows a dry-run issue as its first transition would leave it.
-func previewNewIssue(issue *trackerpb.Issue) *trackerpb.Issue {
-	issue.State = trackerpb.IssueState_ISSUE_STATE_TODO
+func previewNewIssue(issue *trackerpb.Issue, state trackerpb.IssueState) *trackerpb.Issue {
+	issue.State = state
 	issue.TransitionCount = 1
 	return issue
 }

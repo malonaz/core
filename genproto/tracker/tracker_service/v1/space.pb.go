@@ -824,15 +824,16 @@ const file_malonaz_tracker_tracker_service_v1_space_proto_rawDesc = "" +
 	"\x01*\"o\n" +
 	"\x12ListSpacesResponse\x121\n" +
 	"\x06spaces\x18\x01 \x03(\v2\x19.malonaz.tracker.v1.SpaceR\x06spaces\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x91\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x9a\x02\n" +
 	"\x12UpdateSpaceRequest\x127\n" +
 	"\x05space\x18\x01 \x01(\v2\x19.malonaz.tracker.v1.SpaceB\x06\xbaH\x03\xd8\x01\x03R\x05space\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"updateMask:}\xbaHE\x1aC\n" +
-	"\x13space.name_required\x12\x16space.name must be set\x1a\x14has(this.space.name)\xea\x9c\xc1\x030\n" +
+	"updateMask:\x85\x01\xbaHE\x1aC\n" +
+	"\x13space.name_required\x12\x16space.name must be set\x1a\x14has(this.space.name)\xea\x9c\xc1\x038\n" +
 	"\x05title\n" +
 	"\vdescription\n" +
 	"\x05owner\n" +
+	"\x06triage\n" +
 	"\x06labels\n" +
 	"\vannotations\"\xa0\x01\n" +
 	"\x12DeleteSpaceRequest\x12;\n" +

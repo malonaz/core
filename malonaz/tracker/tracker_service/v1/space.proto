@@ -142,6 +142,7 @@ message UpdateSpaceRequest {
       "title",
       "description",
       "owner",
+      "triage",
       "labels",
       "annotations"
     ]

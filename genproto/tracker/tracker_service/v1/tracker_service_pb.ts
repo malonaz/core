@@ -152,7 +152,7 @@ export const TrackerService: GenService<{
   },
   /**
    * Files an issue under the space's next number, with its first
-   * transition, to TODO.
+   * transition, to TODO, or TRIAGE in a space that triages.
    *
    * See: https://google.aip.dev/133 (Standard methods: Create).
    *
@@ -165,7 +165,8 @@ export const TrackerService: GenService<{
   },
   /**
    * Files issues in one transaction, numbered in request order: a whole
-   * breakdown lands, or none of it. Each starts TODO.
+   * breakdown lands, or none of it. Each starts TODO, or TRIAGE in a space
+   * that triages.
    *
    * See: https://google.aip.dev/233 (Batch methods: Create).
    *
@@ -240,8 +241,9 @@ export const TrackerService: GenService<{
   },
   /**
    * Moves an issue to another state by writing its next transition. Moving
-   * it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
-   * a transition landing first is ABORTED.
+   * it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
+   * with an `actor` that is not a user is PERMISSION_DENIED; with
+   * `transition_count`, a transition landing first is ABORTED.
    *
    * See: https://google.aip.dev/216 (States).
    *

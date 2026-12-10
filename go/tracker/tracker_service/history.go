@@ -3,6 +3,7 @@ package tracker_service
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strconv"
 
 	"google.golang.org/grpc/codes"
@@ -17,7 +18,11 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-var transitionNamespace = aip.MustGetUUIDNamespace(&trackerpb.Transition{})
+var (
+	transitionNamespace = aip.MustGetUUIDNamespace(&trackerpb.Transition{})
+	// userPattern matches a user's name, never one of their agents'.
+	userPattern = regexp.MustCompile(`^organizations/[^/]+/users/[^/]+$`)
+)
 
 // TransitionIssue moves an issue to another state by writing its next transition.
 func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIssueRequest) (*trackerpb.Issue, error) {
@@ -32,6 +37,9 @@ func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIss
 		}
 		if issue.GetState() == request.GetState() {
 			return nil, status.Errorf(codes.FailedPrecondition, "issue is already %s", request.GetState()).Err()
+		}
+		if issue.GetState() == trackerpb.IssueState_ISSUE_STATE_TRIAGE && !userPattern.MatchString(request.GetActor()) {
+			return nil, status.Errorf(codes.PermissionDenied, "only a user moves an issue out of triage, not actor %q", request.GetActor()).Err()
 		}
 		name, err := transitionName(issue.GetName(), issue.GetTransitionCount()+1)
 		if err != nil {
@@ -121,9 +129,9 @@ func (s *Service) writeTransitions(ctx context.Context, requestIDs []string, tra
 	return nil
 }
 
-// firstTransitions writes each new issue's transition 1, to TODO by its creator. Its
-// request id derives from the issue's name, so a replayed create replays it too.
-func (s *Service) firstTransitions(ctx context.Context, issues []*trackerpb.Issue) error {
+// firstTransitions writes each new issue's transition 1, to the space's first state by its
+// creator. Its request id derives from the issue's name, so a replayed create replays it too.
+func (s *Service) firstTransitions(ctx context.Context, state trackerpb.IssueState, issues []*trackerpb.Issue) error {
 	requestIDs := make([]string, len(issues))
 	transitions := make([]*trackerpb.Transition, len(issues))
 	for i, issue := range issues {
@@ -133,7 +141,7 @@ func (s *Service) firstTransitions(ctx context.Context, issues []*trackerpb.Issu
 		}
 		transitions[i] = &trackerpb.Transition{
 			Name:  name,
-			State: trackerpb.IssueState_ISSUE_STATE_TODO,
+			State: state,
 			Actor: issue.GetCreator(),
 		}
 		requestIDs[i] = uuid.NewV5(transitionNamespace, transitions[i].GetName()).String()
