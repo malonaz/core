@@ -2,9 +2,12 @@ package deepgram
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 
+	"github.com/coder/websocket"
 	"google.golang.org/grpc/codes"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
@@ -58,7 +61,7 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 		EotTimeoutMs:      eotTimeoutMs,
 	})
 	if err != nil {
-		return status.FromError(err, "connecting to deepgram").Err()
+		return streamError(ctx, err, "connecting to deepgram")
 	}
 	defer conn.Close()
 
@@ -68,30 +71,49 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 			LanguageHints: configuration.LanguageCodes,
 		}
 		if err := conn.Configure(ctx, configureOptions); err != nil {
-			return status.FromError(err, "configuring language hints").Err()
+			return streamError(ctx, err, "configuring language hints")
 		}
 	}
 
-	// Run audio ingestion and event forwarding concurrently.
-	// Cancel propagation ensures the other goroutine unblocks when one exits.
-	ctx, cancel := context.WithCancel(ctx)
+	streamCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	go conn.keepAlive(streamCtx)
 
-	errChan := make(chan error, 2)
-	go func() {
-		err := c.recvAudio(ctx, srv, conn)
-		errChan <- err
-	}()
-	go func() {
-		err := c.sendEvents(ctx, srv, conn)
-		errChan <- err
-	}()
-	go conn.keepAlive(ctx)
+	// Not an errgroup: srv.Recv ignores streamCtx, so recvAudio is never awaited; sendEvents always is.
+	audioErrChan := make(chan error, 1)
+	go func() { audioErrChan <- c.recvAudio(streamCtx, srv, conn) }()
+	eventsErrChan := make(chan error, 1)
+	go func() { eventsErrChan <- c.sendEvents(streamCtx, srv, conn) }()
 
-	if err := <-errChan; err != nil {
-		return status.FromError(err, "streaming speech to text").Err()
+	select {
+	case err := <-eventsErrChan:
+		return streamError(ctx, err, "forwarding events")
+	case err := <-audioErrChan:
+		// The client is done: Deepgram sends what it still holds, then closes.
+		if err == nil {
+			return streamError(ctx, <-eventsErrChan, "forwarding events")
+		}
+		cancel()
+		<-eventsErrChan
+		return streamError(ctx, err, "forwarding audio")
 	}
-	return nil
+}
+
+// streamError maps a stream error to a gRPC status. The caller's context ending takes precedence: coder/websocket
+// then closes the socket under any pending read or write.
+func streamError(ctx context.Context, err error, message string) error {
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return status.FromError(ctx.Err(), "%s", message).Err()
+	}
+	var netError net.Error
+	if websocket.CloseStatus(err) != -1 || errors.Is(err, net.ErrClosed) || errors.Is(err, io.EOF) ||
+		errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &netError) {
+		return status.Errorf(codes.Unavailable, "%s: %v", message, err).Err()
+	}
+	return status.FromError(err, "%s", message).Err()
 }
 
 // recvAudio reads audio chunks and reconfigurations from the gRPC stream and forwards them to Deepgram.
@@ -99,8 +121,7 @@ func (c *Client) recvAudio(ctx context.Context, srv aiservicepb.AiService_Speech
 	for {
 		speechToTextStreamRequest, err := srv.Recv()
 		if err == io.EOF {
-			// Client closed the stream; finalize to flush any pending transcription.
-			return conn.Finalize(ctx)
+			return conn.CloseStream(ctx)
 		}
 		if err != nil {
 			return err
@@ -147,6 +168,9 @@ func (c *Client) applyReconfiguration(ctx context.Context, conn *ListenConnectio
 func (c *Client) sendEvents(ctx context.Context, srv aiservicepb.AiService_SpeechToTextStreamServer, conn *ListenConnection) error {
 	for {
 		message, err := conn.ReceiveMessage(ctx)
+		if err == io.EOF {
+			return nil
+		}
 		if err != nil {
 			return err
 		}

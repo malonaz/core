@@ -25,16 +25,22 @@ go_library(
 
 go_test(
     name = "deepgram_test",
-    srcs = ["speech_to_text_test.go"],
+    srcs = [
+        "speech_to_text_stream_test.go",
+        "speech_to_text_test.go",
+    ],
     deps = [
         ":deepgram",
         "//go/ai/ai_service/provider",
         "//go/audio",
         "//go/grpc/require",
+        "//go/grpc/status",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
         "//malonaz/audio/v1",
         "//third_party/go:buf.build__go__protovalidate",
+        "//third_party/go:github.com__coder__websocket",
+        "//third_party/go:github.com__google__go-cmp__cmp",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",

@@ -3,9 +3,12 @@ package deepgram
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -13,20 +16,20 @@ import (
 )
 
 const (
-	pingIntervalDuration = 30 * time.Second
-	defaultBaseURL       = "wss://api.deepgram.com"
-	EncodingLinear16     = "linear16"
-	EncodingLinear32     = "linear32"
-	MessageTypeConnected = "Connected"
-	MessageTypeTurnInfo  = "TurnInfo"
-	MessageTypeError     = "Error"
-	MessageTypeFinalize  = "Finalize"
-	MessageTypeConfigure = "Configure"
-	EventUpdate          = "Update"
-	EventStartOfTurn     = "StartOfTurn"
-	EventEagerEndOfTurn  = "EagerEndOfTurn"
-	EventTurnResumed     = "TurnResumed"
-	EventEndOfTurn       = "EndOfTurn"
+	pingIntervalDuration   = 30 * time.Second
+	defaultBaseURL         = "wss://api.deepgram.com"
+	EncodingLinear16       = "linear16"
+	EncodingLinear32       = "linear32"
+	MessageTypeConnected   = "Connected"
+	MessageTypeTurnInfo    = "TurnInfo"
+	MessageTypeError       = "Error"
+	MessageTypeCloseStream = "CloseStream"
+	MessageTypeConfigure   = "Configure"
+	EventUpdate            = "Update"
+	EventStartOfTurn       = "StartOfTurn"
+	EventEagerEndOfTurn    = "EagerEndOfTurn"
+	EventTurnResumed       = "TurnResumed"
+	EventEndOfTurn         = "EndOfTurn"
 )
 
 type Client struct {
@@ -54,7 +57,8 @@ type ListenOptions struct {
 }
 
 type ListenConnection struct {
-	conn *websocket.Conn
+	conn    *websocket.Conn
+	closing atomic.Bool
 }
 
 func (c *Client) Listen(ctx context.Context, opts *ListenOptions) (*ListenConnection, error) {
@@ -87,8 +91,10 @@ func (lc *ListenConnection) SendAudio(ctx context.Context, audio []byte) error {
 	return lc.conn.Write(ctx, websocket.MessageBinary, audio)
 }
 
-func (lc *ListenConnection) Finalize(ctx context.Context) error {
-	data, err := json.Marshal(map[string]string{"type": MessageTypeFinalize})
+// CloseStream asks Deepgram to transcribe the audio it holds, then close the socket.
+func (lc *ListenConnection) CloseStream(ctx context.Context) error {
+	lc.closing.Store(true)
+	data, err := json.Marshal(map[string]string{"type": MessageTypeCloseStream})
 	if err != nil {
 		return err
 	}
@@ -135,9 +141,13 @@ type ServerMessage struct {
 	LanguagesHinted     []string `json:"languages_hinted"`
 }
 
+// ReceiveMessage returns io.EOF once Deepgram has closed the socket CloseStream asked it to.
 func (lc *ListenConnection) ReceiveMessage(ctx context.Context) (*ServerMessage, error) {
 	_, data, err := lc.conn.Read(ctx)
 	if err != nil {
+		if lc.closing.Load() && closedCleanly(err) {
+			return nil, io.EOF
+		}
 		return nil, err
 	}
 	var msg ServerMessage
@@ -145,6 +155,16 @@ func (lc *ListenConnection) ReceiveMessage(ctx context.Context) (*ServerMessage,
 		return nil, err
 	}
 	return &msg, nil
+}
+
+// closedCleanly reports whether the peer closed the socket without signalling a failure.
+// Flux closes after CloseStream without a status code.
+func closedCleanly(err error) bool {
+	switch websocket.CloseStatus(err) {
+	case websocket.StatusNormalClosure, websocket.StatusNoStatusRcvd:
+		return true
+	}
+	return errors.Is(err, io.EOF)
 }
 
 func (m *ServerMessage) AsError() error {
