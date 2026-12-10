@@ -534,7 +534,11 @@ func launchAgentRequest(user, definition string) *agentservicepb.LaunchAgentRequ
 // listRootAgents lists a user's root agents.
 func listRootAgents(t *testing.T, service *testReplica, user string) []*agentpb.Agent {
 	t.Helper()
-	listAgentsRequest := &agentservicepb.ListAgentsRequest{Parent: user, Filter: "NOT parent_agent:*"}
+	listAgentsRequest := &agentservicepb.ListAgentsRequest{
+		Parent: user,
+		Filter: "NOT parent_agent:*",
+		View:   agentpb.AgentView_AGENT_VIEW_FULL,
+	}
 	listAgentsResponse, err := service.ListAgents(context.Background(), listAgentsRequest)
 	require.NoError(t, err)
 	return listAgentsResponse.Agents

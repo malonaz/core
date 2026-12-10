@@ -46,7 +46,11 @@ func listChildAgents(t *testing.T, service *testReplica, agent *agentpb.Agent) [
 	t.Helper()
 	agentRn, err := agentpb.ParseAgentRn(agent.Name)
 	require.NoError(t, err)
-	listAgentsRequest := &agentservicepb.ListAgentsRequest{Parent: agentRn.UserRn().String(), Filter: `parent_agent = "` + agent.Name + `"`}
+	listAgentsRequest := &agentservicepb.ListAgentsRequest{
+		Parent: agentRn.UserRn().String(),
+		Filter: `parent_agent = "` + agent.Name + `"`,
+		View:   agentpb.AgentView_AGENT_VIEW_FULL,
+	}
 	listAgentsResponse, err := service.ListAgents(context.Background(), listAgentsRequest)
 	require.NoError(t, err)
 	return listAgentsResponse.Agents

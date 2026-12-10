@@ -56,6 +56,12 @@ message GetAgentRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
   ];
+
+  // Controls how much detail is returned. Defaults to AGENT_VIEW_FULL.
+  malonaz.ai.agent.v1.AgentView view = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
+  ];
 }
 
 // Request message for AgentService.BatchGetAgents.
@@ -78,6 +84,12 @@ message BatchGetAgentsRequest {
       }
     },
     (google.api.resource_reference).type = "agent.ai.malonaz.com/Agent"
+  ];
+
+  // Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+  malonaz.ai.agent.v1.AgentView view = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
   ];
 }
 
@@ -185,6 +197,12 @@ message ListAgentsRequest {
 
   // A page token, received from a previous `ListAgents` call.
   string page_token = 6;
+
+  // Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+  malonaz.ai.agent.v1.AgentView view = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
+  ];
 }
 
 // Response message for AgentService.ListAgents.
@@ -237,6 +255,12 @@ message SearchAgentsRequest {
 
   // If true, highlighted snippets are computed and returned for each result.
   bool include_snippets = 7;
+
+  // Controls how much detail is returned. Defaults to AGENT_VIEW_BASIC.
+  malonaz.ai.agent.v1.AgentView view = 8 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
+  ];
 }
 
 // Response message for AgentService.SearchAgents.

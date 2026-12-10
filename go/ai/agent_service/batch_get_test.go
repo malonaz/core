@@ -10,7 +10,16 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 )
+
+func basicAgent(agent *agentpb.Agent) *agentpb.Agent {
+	copy := proto.CloneOf(agent)
+	if copy.Spec != nil {
+		copy.Spec.Instructions = ""
+	}
+	return copy
+}
 
 func TestAgent_BatchGetAcrossUsersInRequestOrder(t *testing.T) {
 	service := newTestService(t)
@@ -28,9 +37,12 @@ func TestAgent_BatchGetAcrossUsersInRequestOrder(t *testing.T) {
 	batchGetAgentsResponse, err := service.BatchGetAgents(context.Background(), batchGetAgentsRequest)
 
 	require.NoError(t, err)
-	// A deleted agent comes back as GetAgent returns it.
+	// A deleted agent comes back as GetAgent returns it, trimmed to the default BASIC view.
 	grpcrequire.Equal(t, &agentservicepb.BatchGetAgentsResponse{
-		Agents: []*agentpb.Agent{getAgent(t, service, deletedAgent.Name), getAgent(t, service, agent.Name)},
+		Agents: []*agentpb.Agent{
+			basicAgent(getAgent(t, service, deletedAgent.Name)),
+			basicAgent(getAgent(t, service, agent.Name)),
+		},
 	}, batchGetAgentsResponse)
 }
 

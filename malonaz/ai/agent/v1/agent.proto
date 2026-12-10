@@ -21,6 +21,19 @@ option (google.api.resource_definition) = {
   plural: "users"
 };
 
+// Controls how much detail read RPCs return on each Agent.
+//
+// See: https://google.aip.dev/157 (Partial responses).
+enum AgentView {
+  // Used to detect an unset field. Defaults to AGENT_VIEW_FULL on GetAgent,
+  // and AGENT_VIEW_BASIC on BatchGetAgents, ListAgents and SearchAgents.
+  AGENT_VIEW_UNSPECIFIED = 0;
+  // Omits `spec.instructions`.
+  AGENT_VIEW_BASIC = 1;
+  // Returns every field, including `spec.instructions`.
+  AGENT_VIEW_FULL = 2;
+}
+
 // An Agent is a running instance of a spec: a conversation the AgentService
 // drives one turn at a time, fed by the messages it is sent. The transcript
 // lives in its [Chat][malonaz.ai.v1.Chat] on the AiService, which is the

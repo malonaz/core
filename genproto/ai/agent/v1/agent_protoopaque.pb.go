@@ -29,6 +29,57 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Controls how much detail read RPCs return on each Agent.
+//
+// See: https://google.aip.dev/157 (Partial responses).
+type AgentView int32
+
+const (
+	// Used to detect an unset field. Defaults to AGENT_VIEW_FULL on GetAgent,
+	// and AGENT_VIEW_BASIC on BatchGetAgents, ListAgents and SearchAgents.
+	AgentView_AGENT_VIEW_UNSPECIFIED AgentView = 0
+	// Omits `spec.instructions`.
+	AgentView_AGENT_VIEW_BASIC AgentView = 1
+	// Returns every field, including `spec.instructions`.
+	AgentView_AGENT_VIEW_FULL AgentView = 2
+)
+
+// Enum value maps for AgentView.
+var (
+	AgentView_name = map[int32]string{
+		0: "AGENT_VIEW_UNSPECIFIED",
+		1: "AGENT_VIEW_BASIC",
+		2: "AGENT_VIEW_FULL",
+	}
+	AgentView_value = map[string]int32{
+		"AGENT_VIEW_UNSPECIFIED": 0,
+		"AGENT_VIEW_BASIC":       1,
+		"AGENT_VIEW_FULL":        2,
+	}
+)
+
+func (x AgentView) Enum() *AgentView {
+	p := new(AgentView)
+	*p = x
+	return p
+}
+
+func (x AgentView) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AgentView) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[0].Descriptor()
+}
+
+func (AgentView) Type() protoreflect.EnumType {
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[0]
+}
+
+func (x AgentView) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // State is where the agent is in its lifecycle.
 type Agent_State int32
 
@@ -72,11 +123,11 @@ func (x Agent_State) String() string {
 }
 
 func (Agent_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[0].Descriptor()
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[1].Descriptor()
 }
 
 func (Agent_State) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[0]
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[1]
 }
 
 func (x Agent_State) Number() protoreflect.EnumNumber {
@@ -124,11 +175,11 @@ func (x Turn_Outcome) String() string {
 }
 
 func (Turn_Outcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[1].Descriptor()
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[2].Descriptor()
 }
 
 func (Turn_Outcome) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[1]
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[2]
 }
 
 func (x Turn_Outcome) Number() protoreflect.EnumNumber {
@@ -174,11 +225,11 @@ func (x AwaitedToolCall_Reason) String() string {
 }
 
 func (AwaitedToolCall_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[2].Descriptor()
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[3].Descriptor()
 }
 
 func (AwaitedToolCall_Reason) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[2]
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[3]
 }
 
 func (x AwaitedToolCall_Reason) Number() protoreflect.EnumNumber {
@@ -1269,49 +1320,54 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fREASON_APPROVAL\x10\x01\x12\x11\n" +
-	"\rREASON_RESULT\x10\x02B\x84\x01\xeaAS\n" +
+	"\rREASON_RESULT\x10\x02*R\n" +
+	"\tAgentView\x12\x1a\n" +
+	"\x16AGENT_VIEW_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10AGENT_VIEW_BASIC\x10\x01\x12\x13\n" +
+	"\x0fAGENT_VIEW_FULL\x10\x02B\x84\x01\xeaAS\n" +
 	"\x19agent.ai.malonaz.com/User\x12)organizations/{organization}/users/{user}*\x05users2\x04userZ,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_malonaz_ai_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_malonaz_ai_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_malonaz_ai_agent_v1_agent_proto_goTypes = []any{
-	(Agent_State)(0),                   // 0: malonaz.ai.agent.v1.Agent.State
-	(Turn_Outcome)(0),                  // 1: malonaz.ai.agent.v1.Turn.Outcome
-	(AwaitedToolCall_Reason)(0),        // 2: malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	(*Agent)(nil),                      // 3: malonaz.ai.agent.v1.Agent
-	(*Turn)(nil),                       // 4: malonaz.ai.agent.v1.Turn
-	(*AwaitedToolCall)(nil),            // 5: malonaz.ai.agent.v1.AwaitedToolCall
-	nil,                                // 6: malonaz.ai.agent.v1.Agent.LabelsEntry
-	nil,                                // 7: malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	(*AwaitedToolCall_Resolution)(nil), // 8: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	(*AwaitedToolCall_Resolution_Approval)(nil), // 9: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	(*timestamppb.Timestamp)(nil),               // 10: google.protobuf.Timestamp
-	(*AgentSpec)(nil),                           // 11: malonaz.ai.agent.v1.AgentSpec
-	(*v1.Message)(nil),                          // 12: malonaz.ai.v1.Message
-	(*status.Status)(nil),                       // 13: google.rpc.Status
-	(*v1.ToolResult)(nil),                       // 14: malonaz.ai.v1.ToolResult
+	(AgentView)(0),                     // 0: malonaz.ai.agent.v1.AgentView
+	(Agent_State)(0),                   // 1: malonaz.ai.agent.v1.Agent.State
+	(Turn_Outcome)(0),                  // 2: malonaz.ai.agent.v1.Turn.Outcome
+	(AwaitedToolCall_Reason)(0),        // 3: malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	(*Agent)(nil),                      // 4: malonaz.ai.agent.v1.Agent
+	(*Turn)(nil),                       // 5: malonaz.ai.agent.v1.Turn
+	(*AwaitedToolCall)(nil),            // 6: malonaz.ai.agent.v1.AwaitedToolCall
+	nil,                                // 7: malonaz.ai.agent.v1.Agent.LabelsEntry
+	nil,                                // 8: malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	(*AwaitedToolCall_Resolution)(nil), // 9: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	(*AwaitedToolCall_Resolution_Approval)(nil), // 10: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	(*timestamppb.Timestamp)(nil),               // 11: google.protobuf.Timestamp
+	(*AgentSpec)(nil),                           // 12: malonaz.ai.agent.v1.AgentSpec
+	(*v1.Message)(nil),                          // 13: malonaz.ai.v1.Message
+	(*status.Status)(nil),                       // 14: google.rpc.Status
+	(*v1.ToolResult)(nil),                       // 15: malonaz.ai.v1.ToolResult
 }
 var file_malonaz_ai_agent_v1_agent_proto_depIdxs = []int32{
-	10, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
-	10, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
-	10, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
-	6,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
-	7,  // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	11, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
-	0,  // 6: malonaz.ai.agent.v1.Agent.state:type_name -> malonaz.ai.agent.v1.Agent.State
-	4,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
-	12, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
-	10, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
-	10, // 10: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
-	10, // 11: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
-	1,  // 12: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
-	13, // 13: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
-	5,  // 14: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
-	2,  // 15: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	8,  // 16: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	9,  // 17: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	14, // 18: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
-	10, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
+	11, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
+	11, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
+	11, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
+	7,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
+	8,  // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	12, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
+	1,  // 6: malonaz.ai.agent.v1.Agent.state:type_name -> malonaz.ai.agent.v1.Agent.State
+	5,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
+	13, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
+	11, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
+	11, // 10: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
+	11, // 11: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
+	2,  // 12: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
+	14, // 13: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
+	6,  // 14: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
+	3,  // 15: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	9,  // 16: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	10, // 17: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	15, // 18: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
+	11, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
 	20, // [20:20] is the sub-list for method output_type
 	20, // [20:20] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
@@ -1334,7 +1390,7 @@ func file_malonaz_ai_agent_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_agent_proto_rawDesc), len(file_malonaz_ai_agent_v1_agent_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      4,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
