@@ -14,6 +14,7 @@ import (
 	"text/template"
 	"time"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -664,33 +665,59 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 	}
 
 	spec := r.agent.GetSpec()
-	generateMessageRequest := &aiservicepb.GenerateMessageRequest{
-		Parent:   r.agent.GetChat(),
-		Model:    spec.GetModel(),
-		Tools:    toolbox.tools,
-		ToolSets: toolbox.toolSets,
-		Configuration: &aiservicepb.MessageGenerationConfiguration{
-			ReasoningEffort:        spec.GetReasoningEffort(),
-			StreamPartialToolCalls: true,
-			PromptCacheTtl:         durationpb.New(promptCacheTTL),
-		},
-	}
-	generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)
-	if err == nil {
-		r.service.recordSpend(agentRn.UserRn(), generatedMessage.GetPrice())
-		return generatedMessage, nil
-	}
-	if streamed {
-		r.publish(&agentservicepb.StreamAgentResponse{
-			Content: &agentservicepb.StreamAgentResponse_GenerationReset_{GenerationReset: &agentservicepb.StreamAgentResponse_GenerationReset{}},
-		})
-	}
-	select {
-	case <-r.service.turns.draining:
-		return nil, errShuttingDown
-	default:
+	for _, streamPartialToolCalls := range []bool{true, false} {
+		generateMessageRequest := &aiservicepb.GenerateMessageRequest{
+			Parent:   r.agent.GetChat(),
+			Model:    spec.GetModel(),
+			Tools:    toolbox.tools,
+			ToolSets: toolbox.toolSets,
+			Configuration: &aiservicepb.MessageGenerationConfiguration{
+				ReasoningEffort:        spec.GetReasoningEffort(),
+				StreamPartialToolCalls: streamPartialToolCalls,
+				PromptCacheTtl:         durationpb.New(promptCacheTTL),
+			},
+		}
+		generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)
+		if err == nil {
+			r.service.recordSpend(agentRn.UserRn(), generatedMessage.GetPrice())
+			return generatedMessage, nil
+		}
+		if streamed {
+			r.publish(&agentservicepb.StreamAgentResponse{
+				Content: &agentservicepb.StreamAgentResponse_GenerationReset_{GenerationReset: &agentservicepb.StreamAgentResponse_GenerationReset{}},
+			})
+		}
+		select {
+		case <-r.service.turns.draining:
+			return nil, errShuttingDown
+		default:
+		}
+		if streamPartialToolCalls && ctx.Err() == nil && shouldRetryWithoutPartialToolCalls(err) {
+			r.service.log.Warn("retrying generation without partial tool calls", "agent", r.agent.GetName(), "model", spec.GetModel(), "error", err)
+			if err := r.fence(ctx); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		return nil, status.FromError(err, "generating message with %s as the agent's owner", spec.GetModel()).Err()
 	}
+	return nil, status.Errorf(codes.Internal, "generation loop exhausted").Err()
+}
+
+// shouldRetryWithoutPartialToolCalls reports whether a generation aborted mid-tool-call under
+// stream_partial_tool_calls (e.g. Vertex MALFORMED_FUNCTION_CALL or a cut stream) and should be
+// retried once without partial tool call streaming.
+func shouldRetryWithoutPartialToolCalls(err error) bool {
+	for errorInfo := range status.ErrorDetails[*errdetails.ErrorInfo](err) {
+		if errorInfo.GetReason() != ai.ErrorInfoReasonToolCallUnfinished {
+			continue
+		}
+		switch errorInfo.GetMetadata()["finish_reason"] {
+		case "MALFORMED_FUNCTION_CALL", "":
+			return true
+		}
+	}
+	return false
 }
 
 // streamGeneration streams a generation, reporting whether any of its deltas were published.

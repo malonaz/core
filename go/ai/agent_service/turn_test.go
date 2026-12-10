@@ -247,3 +247,108 @@ func TestTurn_PromptCacheTTL(t *testing.T) {
 	require.Len(t, subRequests, 1)
 	require.Equal(t, 5*time.Minute, subRequests[0].GetConfiguration().GetPromptCacheTtl().AsDuration())
 }
+
+func TestTurn_RetriesUnfinishedToolCallWithoutPartialToolCalls(t *testing.T) {
+	unfinishedErr := func(finishReason string) error {
+		return status.Errorf(codes.Unavailable, "stream ended before tool call was complete (finish reason %q)", finishReason).
+			WithErrorInfo(ai.ErrorInfoReasonToolCallUnfinished, "google-vertex", map[string]string{
+				"model":         testModel,
+				"tool_name":     "create_agents",
+				"finish_reason": finishReason,
+			}).Err()
+	}
+
+	t.Run("malformed function call retries once without partial tool calls and resets stream", func(t *testing.T) {
+		service := newTestService(t)
+		agent := createTestAgent(t, service)
+		gate := make(chan struct{})
+		service.aiService.script(
+			agent.Chat,
+			&fakeGeneration{
+				deltas: []*aipb.Block{ai.NewTextBlock("partial")},
+				err:    unfinishedErr("MALFORMED_FUNCTION_CALL"),
+				gate:   gate,
+			},
+			textGeneration("recovered"),
+		)
+
+		stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true})
+		require.Equal(t, agentpb.Agent_STATE_IDLE, stream.next(t).GetSnapshot().GetState())
+
+		sendText(t, service, agent.Name, "go")
+		close(gate)
+
+		responses := stream.until(t, isIdleSnapshot(agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED))
+		resetIndex, messageIndex := -1, -1
+		for i, response := range responses {
+			if response.GetGenerationReset() != nil && resetIndex == -1 {
+				resetIndex = i
+			}
+			if response.GetMessage().GetRole() == aipb.Role_ROLE_ASSISTANT {
+				messageIndex = i
+			}
+		}
+		require.NotEqual(t, -1, resetIndex)
+		require.Greater(t, messageIndex, resetIndex)
+		require.Equal(t, "recovered", responses[messageIndex].GetMessage().GetBlocks()[0].GetText())
+
+		requests := service.aiService.generateMessageRequests(agent.Chat)
+		require.Len(t, requests, 2)
+		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
+		require.False(t, requests[1].GetConfiguration().GetStreamPartialToolCalls())
+	})
+
+	t.Run("cut stream retries once without partial tool calls", func(t *testing.T) {
+		service := newTestService(t)
+		agent := createTestAgent(t, service)
+		service.aiService.script(
+			agent.Chat,
+			&fakeGeneration{err: unfinishedErr("")},
+			textGeneration("recovered"),
+		)
+
+		sendText(t, service, agent.Name, "go")
+		waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+		requests := service.aiService.generateMessageRequests(agent.Chat)
+		require.Len(t, requests, 2)
+		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
+		require.False(t, requests[1].GetConfiguration().GetStreamPartialToolCalls())
+	})
+
+	t.Run("retry failure fails the turn without looping", func(t *testing.T) {
+		service := newTestService(t)
+		agent := createTestAgent(t, service)
+		service.aiService.script(
+			agent.Chat,
+			&fakeGeneration{err: unfinishedErr("MALFORMED_FUNCTION_CALL")},
+			&fakeGeneration{err: status.Errorf(codes.Unavailable, "still unavailable").Err()},
+		)
+
+		sendText(t, service, agent.Name, "go")
+		ended := waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_FAILED)
+		require.Contains(t, ended.GetLatestTurn().GetError().GetMessage(), "still unavailable")
+
+		requests := service.aiService.generateMessageRequests(agent.Chat)
+		require.Len(t, requests, 2)
+		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
+		require.False(t, requests[1].GetConfiguration().GetStreamPartialToolCalls())
+	})
+
+	t.Run("max tokens is not retried", func(t *testing.T) {
+		service := newTestService(t)
+		agent := createTestAgent(t, service)
+		service.aiService.script(
+			agent.Chat,
+			&fakeGeneration{err: unfinishedErr("MAX_TOKENS")},
+			textGeneration("should not run"),
+		)
+
+		sendText(t, service, agent.Name, "go")
+		waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_FAILED)
+
+		requests := service.aiService.generateMessageRequests(agent.Chat)
+		require.Len(t, requests, 1)
+		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
+	})
+}

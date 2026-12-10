@@ -77,6 +77,7 @@ go_library(
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__shopspring__decimal",
         "//third_party/go:golang.org__x__sync__errgroup",
+        "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__metadata",
         "//third_party/go:google.golang.org__grpc__reflection__grpc_reflection_v1",
