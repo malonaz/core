@@ -39,10 +39,49 @@ func TestAttribute(t *testing.T) {
 		"plz-out/gen/cmd/server/main.go": {dir: "."},
 	}, attribute(index, outputs))
 
-	generated := &Codegen{index: index}
+	generated := &Codegen{index: index, options: Options{Copy: true}}
 	require.Equal(t, "genproto/v1/a.pb.go", generated.Source("plz-out/gen/proto/v1/a.pb.go"))
 	require.Equal(t, "cmd/server/main.go", generated.Source("plz-out/gen/cmd/server/main.go"))
 	require.Equal(t, "plz-out/gen/cmd/server/descriptor.pb", generated.Source("plz-out/gen/cmd/server/descriptor.pb"), "copied nowhere")
+
+	uncommitted := &Codegen{index: index, options: Options{Copy: false}}
+	require.Equal(t, "plz-out/gen/proto/v1/a.pb.go", uncommitted.Source("plz-out/gen/proto/v1/a.pb.go"), "reads plz-out when copy is disabled")
+	require.Equal(t, "plz-out/gen/cmd/server/main.go", uncommitted.Source("plz-out/gen/cmd/server/main.go"), "reads plz-out when copy is disabled")
+}
+
+func TestSyncInPlaceCleanup(t *testing.T) {
+	root := t.TempDir()
+	write := func(file, content string) {
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(root, file)), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, file), []byte(content), 0o644))
+	}
+	write("plz-out/gen/cmd/a/main.go", "a")
+	write("plz-out/gen/cmd/b/main.go", "b")
+	write("cmd/a/handwritten.go", "keep")
+	r := &repo.Repo{Root: root}
+
+	first, err := plan(r, map[string]destination{
+		"plz-out/gen/cmd/a/main.go": {dir: "."},
+		"plz-out/gen/cmd/b/main.go": {dir: "."},
+	})
+	require.NoError(t, err)
+	summary, err := sync(context.Background(), r, []string{"."}, first, true)
+	require.NoError(t, err)
+	require.Equal(t, ". 2 files, 2 written", summary)
+
+	// Second full sync drops cmd/b/main.go (e.g. after switching branches): it and its empty dir go.
+	second, err := plan(r, map[string]destination{
+		"plz-out/gen/cmd/a/main.go": {dir: "."},
+	})
+	require.NoError(t, err)
+	summary, err = sync(context.Background(), r, []string{"."}, second, true)
+	require.NoError(t, err)
+	require.Equal(t, ". 1 files, 1 deleted", summary)
+
+	_, err = os.Stat(filepath.Join(root, "cmd/b"))
+	require.ErrorIs(t, err, os.ErrNotExist)
+	_, err = os.Stat(filepath.Join(root, "cmd/a/handwritten.go"))
+	require.NoError(t, err)
 }
 
 func TestAttributeAmbiguous(t *testing.T) {

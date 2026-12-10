@@ -59,13 +59,22 @@ func run(ctx context.Context) error {
 		return err
 	}
 	// Codegen builds the formatted protos; everything after it reads its outputs.
-	generated := codegen.New(r, opts.ChangedCodegen)
+	uncommitted := r.Config.Codegen.Uncommitted
+	codegenOptions := codegen.Options{
+		Changed: opts.ChangedCodegen,
+		Copy:    true,
+	}
+	if opts.Args.Command == "lint" && uncommitted {
+		codegenOptions.Copy = false
+		codegenOptions.LintOnly = true
+	}
+	generated := codegen.New(r, codegenOptions)
 	formatProto, generate := format.Proto(r), generated.Step()
 	maintain := pipeline.Parallel(buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r))
 	nameToCommand := map[string]pipeline.Step{
 		"lint": lint(r, formatProto, generate, maintain),
-		// Modules come after codegen: committed generated code (onyx mains) imports packages too.
-		"tidy":    lint(r, formatProto, generate, gomod.Step(r), maintain),
+		// Modules come after codegen: generated code (onyx mains, protos) imports packages too.
+		"tidy":    lint(r, formatProto, generate, gomod.Step(r, generated.CopiedGoFiles), maintain),
 		"codegen": generate,
 	}
 	command, ok := nameToCommand[opts.Args.Command]

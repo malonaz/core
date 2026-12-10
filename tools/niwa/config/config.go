@@ -16,8 +16,17 @@ const File = "niwa.yaml"
 
 // Config is a repository's niwa.yaml.
 type Config struct {
-	Go   Go   `yaml:"go"`
-	Lint Lint `yaml:"lint"`
+	Go      Go      `yaml:"go"`
+	Codegen Codegen `yaml:"codegen"`
+	Lint    Lint    `yaml:"lint"`
+}
+
+// Codegen configures how generated code is handled.
+type Codegen struct {
+	// Uncommitted marks generated copies as gitignored rather than committed: `niwa lint`
+	// builds only what lint reads without copying into the tree, while `niwa codegen` and
+	// `niwa tidy` still materialize copies on demand.
+	Uncommitted bool `yaml:"uncommitted"`
 }
 
 // Go configures the Go dependency graph.
