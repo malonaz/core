@@ -45,6 +45,7 @@ go_test(
     srcs = [
         "async_message_content_sender_test.go",
         "model_service_test.go",
+        "utils_test.go",
     ],
     resources = glob(["configs/*.json"]),
     deps = [
