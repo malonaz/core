@@ -571,10 +571,11 @@ func TestWalkCopyLeavesOutIgnoredFiles(t *testing.T) {
 		"repo/vendor/lib/.gitignore": "*.go\n",
 		"repo/vendor/lib/x.go":       "",
 		"repo/vendor/lib/y.log":      "",
-		// A linked worktree's index lives elsewhere: it ignores nothing.
+		// A linked worktree whose gitdir is outside the copy still applies .gitignore.
 		"worktree/.git":       "gitdir: /elsewhere",
 		"worktree/.gitignore": "*.log\n",
 		"worktree/z.log":      "",
+		"worktree/keep.go":    "",
 	} {
 		writeTestFile(t, filepath.Join(copyPath, name), content)
 	}
@@ -610,9 +611,236 @@ func TestWalkCopyLeavesOutIgnoredFiles(t *testing.T) {
 		"worktree",
 		"worktree/.git",
 		"worktree/.gitignore",
-		"worktree/z.log",
+		"worktree/keep.go",
 	}
 	require.Equal(t, expected, filePaths(files))
+}
+
+func TestWalkCopyLinkedWorktrees(t *testing.T) {
+	t.Run("relative gitdir with commondir and nested gitignore", func(t *testing.T) {
+		copyPath := t.TempDir()
+		for name, content := range map[string]string{
+			"repo/.git/info/exclude":            "*.log\n",
+			"repo/.git/worktrees/rel/commondir": "../..\n",
+			"wt/rel/.git":                       "gitdir: ../../repo/.git/worktrees/rel\n",
+			"wt/rel/.gitignore":                 "node_modules/\n.pnpm-store/\nplz-out/\nbuild/\n",
+			"wt/rel/src.ts":                     "",
+			"wt/rel/tracked.log":                "",
+			"wt/rel/untracked.log":              "",
+			"wt/rel/node_modules/pkg/index.js":  "",
+			"wt/rel/.pnpm-store/v3/files/ab":    "",
+			"wt/rel/plz-out/bin/tool":           "",
+			"wt/rel/build/out.o":                "",
+			"wt/rel/build/tracked.txt":          "",
+			"wt/rel/sub/.gitignore":             "*.tmp\n",
+			"wt/rel/sub/a.tmp":                  "",
+			"wt/rel/a.tmp":                      "",
+		} {
+			writeTestFile(t, filepath.Join(copyPath, name), content)
+		}
+		writeTestIndex(t, filepath.Join(copyPath, "repo", ".git", "worktrees", "rel"), "tracked.log", "build/tracked.txt")
+
+		root, err := os.OpenRoot(copyPath)
+		require.NoError(t, err)
+		defer root.Close()
+		files, err := walkCopy(root)
+		require.NoError(t, err)
+		expected := []string{
+			"repo",
+			"repo/.git",
+			"repo/.git/info",
+			"repo/.git/info/exclude",
+			"repo/.git/worktrees",
+			"repo/.git/worktrees/rel",
+			"repo/.git/worktrees/rel/commondir",
+			"repo/.git/worktrees/rel/index",
+			"wt",
+			"wt/rel",
+			"wt/rel/.git",
+			"wt/rel/.gitignore",
+			"wt/rel/a.tmp",
+			"wt/rel/build",
+			"wt/rel/build/tracked.txt",
+			"wt/rel/src.ts",
+			"wt/rel/sub",
+			"wt/rel/sub/.gitignore",
+			"wt/rel/tracked.log",
+		}
+		require.Equal(t, expected, filePaths(files))
+	})
+
+	t.Run("absolute gitdir under pod mount prefix", func(t *testing.T) {
+		copyPath := t.TempDir()
+		for name, content := range map[string]string{
+			"repo/.git/info/exclude":            "*.log\n",
+			"repo/.git/worktrees/abs/commondir": "/workspace/repo/.git\n",
+			"wt/abs/.git":                       "gitdir: /workspace/repo/.git/worktrees/abs\n",
+			"wt/abs/.gitignore":                 "node_modules/\n.pnpm-store/\nplz-out/\n",
+			"wt/abs/src.ts":                     "",
+			"wt/abs/tracked.log":                "",
+			"wt/abs/untracked.log":              "",
+			"wt/abs/node_modules/pkg/index.js":  "",
+			"wt/abs/.pnpm-store/v3/files/ab":    "",
+			"wt/abs/plz-out/bin/tool":           "",
+		} {
+			writeTestFile(t, filepath.Join(copyPath, name), content)
+		}
+		writeTestIndex(t, filepath.Join(copyPath, "repo", ".git", "worktrees", "abs"), "tracked.log")
+
+		root, err := os.OpenRoot(copyPath)
+		require.NoError(t, err)
+		defer root.Close()
+		files, err := walkCopy(root)
+		require.NoError(t, err)
+		expected := []string{
+			"repo",
+			"repo/.git",
+			"repo/.git/info",
+			"repo/.git/info/exclude",
+			"repo/.git/worktrees",
+			"repo/.git/worktrees/abs",
+			"repo/.git/worktrees/abs/commondir",
+			"repo/.git/worktrees/abs/index",
+			"wt",
+			"wt/abs",
+			"wt/abs/.git",
+			"wt/abs/.gitignore",
+			"wt/abs/src.ts",
+			"wt/abs/tracked.log",
+		}
+		require.Equal(t, expected, filePaths(files))
+	})
+
+	t.Run("unreachable gitdir applies gitignore and nested gitignore", func(t *testing.T) {
+		copyPath := t.TempDir()
+		for name, content := range map[string]string{
+			// A plain directory named "wt" must not false-match "/elsewhere/repo/.git/worktrees/wt".
+			"wt/keep.txt":                      "",
+			"wt-abs/.git":                      "gitdir: /elsewhere/repo/.git/worktrees/wt\n",
+			"wt-abs/.gitignore":                "node_modules/\n.pnpm-store/\nplz-out/\n",
+			"wt-abs/src.ts":                    "",
+			"wt-abs/node_modules/pkg/index.js": "",
+			"wt-abs/.pnpm-store/v3/files/ab":   "",
+			"wt-abs/plz-out/bin/tool":          "",
+			"wt-abs/sub/.gitignore":            "*.tmp\n",
+			"wt-abs/sub/x.tmp":                 "",
+			"wt-abs/x.tmp":                     "",
+			"wt-rel/.git":                      "gitdir: ../../outside/.git/worktrees/wt\n",
+			"wt-rel/.gitignore":                "node_modules/\n.pnpm-store/\nplz-out/\n",
+			"wt-rel/src.ts":                    "",
+			"wt-rel/node_modules/pkg/index.js": "",
+			"wt-rel/.pnpm-store/v3/files/ab":   "",
+			"wt-rel/plz-out/bin/tool":          "",
+		} {
+			writeTestFile(t, filepath.Join(copyPath, name), content)
+		}
+
+		root, err := os.OpenRoot(copyPath)
+		require.NoError(t, err)
+		defer root.Close()
+		files, err := walkCopy(root)
+		require.NoError(t, err)
+		expected := []string{
+			"wt",
+			"wt-abs",
+			"wt-abs/.git",
+			"wt-abs/.gitignore",
+			"wt-abs/src.ts",
+			"wt-abs/sub",
+			"wt-abs/sub/.gitignore",
+			"wt-abs/x.tmp",
+			"wt-rel",
+			"wt-rel/.git",
+			"wt-rel/.gitignore",
+			"wt-rel/src.ts",
+			"wt/keep.txt",
+		}
+		require.Equal(t, expected, filePaths(files))
+	})
+
+	t.Run("unreachable commondir keeps worktree index and gitignore", func(t *testing.T) {
+		copyPath := t.TempDir()
+		for name, content := range map[string]string{
+			"repo/.git/worktrees/wt/commondir": "/outside/.git\n",
+			"wt/.git":                          "gitdir: ../repo/.git/worktrees/wt\n",
+			"wt/.gitignore":                    "*.log\n",
+			"wt/tracked.log":                   "",
+			"wt/untracked.log":                 "",
+		} {
+			writeTestFile(t, filepath.Join(copyPath, name), content)
+		}
+		writeTestIndex(t, filepath.Join(copyPath, "repo", ".git", "worktrees", "wt"), "tracked.log")
+
+		root, err := os.OpenRoot(copyPath)
+		require.NoError(t, err)
+		defer root.Close()
+		files, err := walkCopy(root)
+		require.NoError(t, err)
+		expected := []string{
+			"repo",
+			"repo/.git",
+			"repo/.git/worktrees",
+			"repo/.git/worktrees/wt",
+			"repo/.git/worktrees/wt/commondir",
+			"repo/.git/worktrees/wt/index",
+			"wt",
+			"wt/.git",
+			"wt/.gitignore",
+			"wt/tracked.log",
+		}
+		require.Equal(t, expected, filePaths(files))
+	})
+
+	t.Run("failure paths fall back to unknown", func(t *testing.T) {
+		copyPath := t.TempDir()
+		for name, content := range map[string]string{
+			"bad-file/.git":                     "not a gitdir\n",
+			"bad-file/.gitignore":               "*.log\n",
+			"bad-file/a.log":                    "",
+			"empty-target/.git":                 "gitdir:   \n",
+			"empty-target/.gitignore":           "*.log\n",
+			"empty-target/a.log":                "",
+			"corrupt-index/.git":                "gitdir: ../repo/.git/worktrees/corrupt\n",
+			"corrupt-index/.gitignore":          "*.log\n",
+			"corrupt-index/a.log":               "",
+			"repo/.git/worktrees/corrupt/index": "not a valid index",
+			"symlink-git/.gitignore":            "*.log\n",
+			"symlink-git/a.log":                 "",
+		} {
+			writeTestFile(t, filepath.Join(copyPath, name), content)
+		}
+		require.NoError(t, os.Symlink("../repo/.git", filepath.Join(copyPath, "symlink-git", ".git")))
+
+		root, err := os.OpenRoot(copyPath)
+		require.NoError(t, err)
+		defer root.Close()
+		files, err := walkCopy(root)
+		require.NoError(t, err)
+		expected := []string{
+			"bad-file",
+			"bad-file/.git",
+			"bad-file/.gitignore",
+			"bad-file/a.log",
+			"corrupt-index",
+			"corrupt-index/.git",
+			"corrupt-index/.gitignore",
+			"corrupt-index/a.log",
+			"empty-target",
+			"empty-target/.git",
+			"empty-target/.gitignore",
+			"empty-target/a.log",
+			"repo",
+			"repo/.git",
+			"repo/.git/worktrees",
+			"repo/.git/worktrees/corrupt",
+			"repo/.git/worktrees/corrupt/index",
+			"symlink-git",
+			"symlink-git/.git",
+			"symlink-git/.gitignore",
+			"symlink-git/a.log",
+		}
+		require.Equal(t, expected, filePaths(files))
+	})
 }
 
 func TestDiffCopy(t *testing.T) {

@@ -34,7 +34,7 @@ type repository struct {
 	patterns []gitignore.Pattern
 	// tracked holds the index's paths and their parent directories, relative to dir.
 	tracked map[string]bool
-	// unknown repositories ignore nothing: their index is unreadable, or elsewhere (a linked worktree).
+	// unknown repositories ignore nothing: their .git file is malformed or their index is unreadable.
 	unknown bool
 }
 
@@ -90,11 +90,17 @@ func (i *ignorer) enclosing(name string) *repository {
 	return nil
 }
 
-// openRepository reads the index and info/exclude of the repository at dir.
+// openRepository reads the index and info/exclude of the repository at dir, resolving linked
+// worktree gitdir files (and commondir) within the copy root when reachable.
 func (i *ignorer) openRepository(dir string) *repository {
 	repository := &repository{dir: dir, tracked: map[string]bool{}, unknown: true}
-	gitDir := path.Join(dir, ".git")
-	if info, err := i.root.Lstat(gitDir); err != nil || !info.IsDir() {
+	gitDir, reachable, ok := i.resolveGitDir(dir)
+	if !ok {
+		return repository
+	}
+	if !reachable {
+		// Gitdir lives outside this copy: still apply .gitignore rules without index or info/exclude.
+		repository.unknown = false
 		return repository
 	}
 	indexBytes, err := i.readGitFile(path.Join(gitDir, "index"))
@@ -113,13 +119,124 @@ func (i *ignorer) openRepository(dir string) *repository {
 			}
 		}
 	}
-	excludeBytes, err := i.readGitFile(path.Join(gitDir, "info", "exclude"))
-	if err != nil {
+	commonDir, ok := i.resolveCommonDir(gitDir)
+	if !ok {
 		return repository
 	}
-	repository.patterns = parsePatterns(excludeBytes, nil)
+	if commonDir != "" {
+		excludeBytes, err := i.readGitFile(path.Join(commonDir, "info", "exclude"))
+		if err != nil {
+			return repository
+		}
+		repository.patterns = parsePatterns(excludeBytes, nil)
+	}
 	repository.unknown = false
 	return repository
+}
+
+// resolveGitDir locates dir's git directory within the copy root. ok is false if .git is neither
+// a directory nor a valid gitdir pointer file. reachable is false when a valid gitdir pointer
+// targets a directory outside or absent from the copy root.
+func (i *ignorer) resolveGitDir(dir string) (string, bool, bool) {
+	gitPath := path.Join(dir, ".git")
+	info, err := i.root.Lstat(gitPath)
+	if err != nil {
+		return "", false, false
+	}
+	if info.IsDir() {
+		return gitPath, true, true
+	}
+	if !info.Mode().IsRegular() {
+		return "", false, false
+	}
+	content, err := i.readGitFile(gitPath)
+	if err != nil {
+		return "", false, false
+	}
+	target, ok := parseGitDirFile(content)
+	if !ok {
+		return "", false, false
+	}
+	resolved, reachable := i.resolveDirInRoot(dir, target)
+	return resolved, reachable, true
+}
+
+// resolveCommonDir resolves gitDir's commondir file if present, else returns gitDir.
+// Returns ("", true) when commondir exists but points outside the copy root, and ("", false) on error.
+func (i *ignorer) resolveCommonDir(gitDir string) (string, bool) {
+	content, err := i.readGitFile(path.Join(gitDir, "commondir"))
+	if err != nil {
+		return "", false
+	}
+	if content == nil {
+		return gitDir, true
+	}
+	target := strings.TrimSpace(strings.TrimRight(string(content), "\r\n"))
+	if target == "" || strings.ContainsAny(target, "\r\n\x00") {
+		return "", false
+	}
+	resolved, reachable := i.resolveDirInRoot(gitDir, target)
+	if !reachable {
+		return "", true
+	}
+	return resolved, true
+}
+
+// resolveDirInRoot resolves target (relative to baseDir, or absolute with an unknown mount prefix)
+// to a directory inside i.root.
+func (i *ignorer) resolveDirInRoot(baseDir, target string) (string, bool) {
+	if !strings.HasPrefix(target, "/") {
+		resolved := path.Join(baseDir, target)
+		if resolved == ".." || strings.HasPrefix(resolved, "../") {
+			return "", false
+		}
+		info, err := i.root.Lstat(resolved)
+		if err != nil || !info.IsDir() {
+			return "", false
+		}
+		return resolved, true
+	}
+	// Worktrees created inside a pod record absolute paths under the pod's mount point; strip
+	// leading path segments to locate the target inside the copy root.
+	cleaned := strings.TrimPrefix(path.Clean(target), "/")
+	for candidate := cleaned; candidate != ""; {
+		if i.isGitDir(candidate) {
+			return candidate, true
+		}
+		_, rest, ok := strings.Cut(candidate, "/")
+		if !ok {
+			break
+		}
+		candidate = rest
+	}
+	return "", false
+}
+
+func (i *ignorer) isGitDir(dir string) bool {
+	info, err := i.root.Lstat(dir)
+	if err != nil || !info.IsDir() {
+		return false
+	}
+	for _, marker := range []string{"HEAD", "index", "commondir", "info/exclude"} {
+		if _, err := i.root.Lstat(path.Join(dir, marker)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// parseGitDirFile parses a gitfile ("gitdir: <path>") and returns the target path.
+func parseGitDirFile(content []byte) (string, bool) {
+	line := strings.TrimRight(string(content), "\r\n")
+	target, ok := strings.CutPrefix(line, "gitdir:")
+	if !ok {
+		return "", false
+	}
+	target = strings.TrimSpace(target)
+	if target == "" || strings.ContainsAny(target, "\r\n\x00") {
+		return "", false
+	}
+	return target, true
 }
 
 // readGitFile returns a file's content, nil if it does not exist.
