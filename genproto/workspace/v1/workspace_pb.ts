@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/v1/workspace.proto.
  */
 export const file_malonaz_workspace_v1_workspace: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L3dvcmtzcGFjZS92MS93b3Jrc3BhY2UucHJvdG8SFG1hbG9uYXoud29ya3NwYWNlLnYxItQICglXb3Jrc3BhY2USEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkS0QEKBmxhYmVscxgFIAMoCzIrLm1hbG9uYXoud29ya3NwYWNlLnYxLldvcmtzcGFjZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARI7CgZtb3VudHMYBiADKAsyGy5tYWxvbmF6LndvcmtzcGFjZS52MS5Nb3VudEIOukgFkgECEBC66g8CEAESQQoFc3RhdGUYByABKA4yJS5tYWxvbmF6LndvcmtzcGFjZS52MS5Xb3Jrc3BhY2UuU3RhdGVCC+BBA7pIBYIBAhABEhEKBG5vZGUYCCABKAlCA+BBAxI/ChBsYXN0X2FjdGl2ZV90aW1lGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEjkKCnN0YXJ0X3RpbWUYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESHwoSbWVtb3J5X2xpbWl0X2J5dGVzGAsgASgDQgPgQQMaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJsCgVTdGF0ZRIVChFTVEFURV9VTlNQRUNJRklFRBAAEhEKDVNUQVRFX1NUT1BQRUQQARISCg5TVEFURV9TVEFSVElORxACEhEKDVNUQVRFX1JVTk5JTkcQAxISCg5TVEFURV9TVE9QUElORxAEOpgC6kF6Ch93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlEkBvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3VzZXJzL3t1c2VyfS93b3Jrc3BhY2VzL3t3b3Jrc3BhY2V9Kgp3b3Jrc3BhY2VzMgl3b3Jrc3BhY2W6SGEaXwocd29ya3NwYWNlLnVuaXF1ZV9tb3VudF9wYXRocxIabW91bnQgcGF0aHMgbXVzdCBiZSB1bmlxdWUaI3RoaXMubW91bnRzLm1hcChtLCBtLnBhdGgpLnVuaXF1ZSgp0qYECwoJd29ya3NwYWNlgvYsJGI5ODNjZmRmLTEyZDYtNDg2Mi1hYzhjLWFmYzZkNjdlZGYyZiK+AwoFTW91bnQSPwoKZmlsZXN5c3RlbRgBIAEoCUIr+kEiCiB3b3Jrc3BhY2UubWFsb25hei5jb20vRmlsZXN5c3RlbbpIA8gBARLwAQoEcGF0aBgCIAEoCULhAbpI3QFyKhj/ATIlXi9bYS16QS1aMC05Ll8tXSsoL1thLXpBLVowLTkuXy1dKykqJLoBqgEKE21vdW50LnBhdGhfcmVzZXJ2ZWQSNnBhdGggbXVzdCBub3QgYmUgdW5kZXIgL3RtcCwgL3J1biwgL3Byb2MsIC9zeXMgb3IgL2RldhpbIVsnL3RtcCcsICcvcnVuJywgJy9wcm9jJywgJy9zeXMnLCAnL2RldiddLmV4aXN0cyhwLCB0aGlzID09IHAgfHwgdGhpcy5zdGFydHNXaXRoKHAgKyAnLycpKcgBARI6CgRtb2RlGAMgASgOMiAubWFsb25hei53b3Jrc3BhY2UudjEuTW91bnQuTW9kZUIKukgHggEEEAEgACJFCgRNb2RlEhQKEE1PREVfVU5TUEVDSUZJRUQQABITCg9NT0RFX1JFQURfV1JJVEUQARISCg5NT0RFX1JFQURfT05MWRACQugBWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2UvdjHqQV8KIndvcmtzcGFjZS5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb24SHG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0qDW9yZ2FuaXphdGlvbnMyDG9yZ2FuaXphdGlvbupBVAoad29ya3NwYWNlLm1hbG9uYXouY29tL1VzZXISKW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9KgV1c2VyczIEdXNlcmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
+  fileDesc("CiRtYWxvbmF6L3dvcmtzcGFjZS92MS93b3Jrc3BhY2UucHJvdG8SFG1hbG9uYXoud29ya3NwYWNlLnYxIqQJCglXb3Jrc3BhY2USEQoEbmFtZRgBIAEoCUID4EEIEjQKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEjQKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDEgwKBGV0YWcYBCABKAkS0QEKBmxhYmVscxgFIAMoCzIrLm1hbG9uYXoud29ya3NwYWNlLnYxLldvcmtzcGFjZS5MYWJlbHNFbnRyeUKTAbpIhwGaAYMBEEAiZHJiMmBeKFthLXpBLVowLTldKFthLXpBLVowLTkuLV17MCwyNTF9W2EtekEtWjAtOV0pPy8pP1thLXpBLVowLTldKFthLXpBLVowLTlfLi1dezAsNjF9W2EtekEtWjAtOV0pPyQqGXIXGD8yE15bYS16MC05X1wtXHB7TH1dKiS66g8EEAEgARI7CgZtb3VudHMYBiADKAsyGy5tYWxvbmF6LndvcmtzcGFjZS52MS5Nb3VudEIOukgFkgECEBC66g8CEAESQQoFc3RhdGUYByABKA4yJS5tYWxvbmF6LndvcmtzcGFjZS52MS5Xb3Jrc3BhY2UuU3RhdGVCC+BBA7pIBYIBAhABEhEKBG5vZGUYCCABKAlCA+BBAxI/ChBsYXN0X2FjdGl2ZV90aW1lGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ4EEDuuoPAiABEjkKCnN0YXJ0X3RpbWUYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgngQQO66g8CIAESHwoSbWVtb3J5X2xpbWl0X2J5dGVzGAsgASgDQgPgQQMSTgoRcmVzb3VyY2VfcmVxdWVzdHMYDCABKAsyJi5tYWxvbmF6LndvcmtzcGFjZS52MS5SZXNvdXJjZVJlcXVlc3RzQgvgQQW66g8EEAEgARotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBImwKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASEQoNU1RBVEVfU1RPUFBFRBABEhIKDlNUQVRFX1NUQVJUSU5HEAISEQoNU1RBVEVfUlVOTklORxADEhIKDlNUQVRFX1NUT1BQSU5HEAQ6mALqQXoKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2USQG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3dvcmtzcGFjZXMve3dvcmtzcGFjZX0qCndvcmtzcGFjZXMyCXdvcmtzcGFjZbpIYRpfChx3b3Jrc3BhY2UudW5pcXVlX21vdW50X3BhdGhzEhptb3VudCBwYXRocyBtdXN0IGJlIHVuaXF1ZRojdGhpcy5tb3VudHMubWFwKG0sIG0ucGF0aCkudW5pcXVlKCnSpgQLCgl3b3Jrc3BhY2WC9iwkYjk4M2NmZGYtMTJkNi00ODYyLWFjOGMtYWZjNmQ2N2VkZjJmIr4DCgVNb3VudBI/CgpmaWxlc3lzdGVtGAEgASgJQiv6QSIKIHdvcmtzcGFjZS5tYWxvbmF6LmNvbS9GaWxlc3lzdGVtukgDyAEBEvABCgRwYXRoGAIgASgJQuEBukjdAXIqGP8BMiVeL1thLXpBLVowLTkuXy1dKygvW2EtekEtWjAtOS5fLV0rKSokugGqAQoTbW91bnQucGF0aF9yZXNlcnZlZBI2cGF0aCBtdXN0IG5vdCBiZSB1bmRlciAvdG1wLCAvcnVuLCAvcHJvYywgL3N5cyBvciAvZGV2GlshWycvdG1wJywgJy9ydW4nLCAnL3Byb2MnLCAnL3N5cycsICcvZGV2J10uZXhpc3RzKHAsIHRoaXMgPT0gcCB8fCB0aGlzLnN0YXJ0c1dpdGgocCArICcvJykpyAEBEjoKBG1vZGUYAyABKA4yIC5tYWxvbmF6LndvcmtzcGFjZS52MS5Nb3VudC5Nb2RlQgq6SAeCAQQQASAAIkUKBE1vZGUSFAoQTU9ERV9VTlNQRUNJRklFRBAAEhMKD01PREVfUkVBRF9XUklURRABEhIKDk1PREVfUkVBRF9PTkxZEAIiggEKEFJlc291cmNlUmVxdWVzdHMSNAoDY3B1GAEgASgJQie6SCRyHzIdXihbMC05XSttfFswLTldKyhcLlswLTldKyk/KSTYAQESOAoGbWVtb3J5GAIgASgJQii6SCVyIDIeXlswLTldKyhLaXxNaXxHaXxUaXxrfE18R3xUKT8k2AEBQugBWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2UvdjHqQV8KIndvcmtzcGFjZS5tYWxvbmF6LmNvbS9Pcmdhbml6YXRpb24SHG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0qDW9yZ2FuaXphdGlvbnMyDG9yZ2FuaXphdGlvbupBVAoad29ya3NwYWNlLm1hbG9uYXouY29tL1VzZXISKW9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9KgV1c2VyczIEdXNlcmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_codegen_aip_v1_aip, file_malonaz_codegen_model_v1_model]);
 
 /**
  * A Workspace is a sandboxed shell for an agent, shared by its sub-agents
@@ -112,6 +112,14 @@ export type Workspace = Message<"malonaz.workspace.v1.Workspace"> & {
    * @generated from field: int64 memory_limit_bytes = 11;
    */
   memoryLimitBytes: bigint;
+
+  /**
+   * Optional compute resource requests for the workspace's pod. Unset fields
+   * use the cluster's defaults; values are bounded by the cluster's limits.
+   *
+   * @generated from field: malonaz.workspace.v1.ResourceRequests resource_requests = 12;
+   */
+  resourceRequests?: ResourceRequests;
 };
 
 /**
@@ -207,6 +215,14 @@ export type WorkspaceValid = Message<"malonaz.workspace.v1.Workspace"> & {
    * @generated from field: int64 memory_limit_bytes = 11;
    */
   memoryLimitBytes: bigint;
+
+  /**
+   * Optional compute resource requests for the workspace's pod. Unset fields
+   * use the cluster's defaults; values are bounded by the cluster's limits.
+   *
+   * @generated from field: malonaz.workspace.v1.ResourceRequests resource_requests = 12;
+   */
+  resourceRequests?: ResourceRequestsValid;
 };
 
 /**
@@ -363,4 +379,35 @@ export enum Mount_Mode {
  */
 export const Mount_ModeSchema: GenEnum<Mount_Mode> = /*@__PURE__*/
   enumDesc(file_malonaz_workspace_v1_workspace, 1, 0);
+
+/**
+ * ResourceRequests specifies optional compute requests for a workspace's pod,
+ * as Kubernetes quantities.
+ *
+ * @generated from message malonaz.workspace.v1.ResourceRequests
+ */
+export type ResourceRequests = Message<"malonaz.workspace.v1.ResourceRequests"> & {
+  /**
+   * CPU requested in cores or millicores (e.g. `500m`, `2`). Empty uses the cluster default.
+   *
+   * @generated from field: string cpu = 1;
+   */
+  cpu: string;
+
+  /**
+   * Memory requested in bytes with an optional suffix (e.g. `512Mi`, `2Gi`). Empty uses the cluster default.
+   *
+   * @generated from field: string memory = 2;
+   */
+  memory: string;
+};
+
+export type ResourceRequestsValid = ResourceRequests;
+
+/**
+ * Describes the message malonaz.workspace.v1.ResourceRequests.
+ * Use `create(ResourceRequestsSchema)` to create a new message.
+ */
+export const ResourceRequestsSchema: GenMessage<ResourceRequests, {validType: ResourceRequestsValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_v1_workspace, 2);
 

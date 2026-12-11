@@ -124,6 +124,14 @@ message Workspace {
   // cluster's default (0 uses the default). Raised automatically by
   // workspace-manager when a pod is OOM-killed, up to the cluster's cap.
   int64 memory_limit_bytes = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional compute resource requests for the workspace's pod. Unset fields
+  // use the cluster's defaults; values are bounded by the cluster's limits.
+  ResourceRequests resource_requests = 12 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
 }
 
 // A Mount is a filesystem a workspace sees at a path.
@@ -164,4 +172,20 @@ message Mount {
     defined_only: true
     not_in: [0]
   }];
+}
+
+// ResourceRequests specifies optional compute requests for a workspace's pod,
+// as Kubernetes quantities.
+message ResourceRequests {
+  // CPU requested in cores or millicores (e.g. `500m`, `2`). Empty uses the cluster default.
+  string cpu = 1 [
+    (buf.validate.field).string.pattern = "^([0-9]+m|[0-9]+(\\.[0-9]+)?)$",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // Memory requested in bytes with an optional suffix (e.g. `512Mi`, `2Gi`). Empty uses the cluster default.
+  string memory = 2 [
+    (buf.validate.field).string.pattern = "^[0-9]+(Ki|Mi|Gi|Ti|k|M|G|T)?$",
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
 }
