@@ -68,8 +68,9 @@ Strictly prefer these `github.com/malonaz/core` libraries over the standard libr
 Always use this library for returning errors in RPC handlers and checking error codes. `Errorf` auto-attaches a DebugInfo stack trace.
 
 ```go
-// Returning errors — must call .Err() at the end.
-return nil, status.Errorf(codes.Internal, "db error: %v", err).Err()
+// After handling expected store errors, preserve cancellation without exposing driver text.
+// Pass the request context, not the errgroup context (Wait always cancels it).
+return nil, status.StoreError(ctx, err, "listing chats")
 
 // Wrapping an existing error while preserving its code (maps context errors too).
 return nil, status.FromError(err, "listing chats").Err()

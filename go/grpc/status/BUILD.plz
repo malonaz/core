@@ -2,6 +2,7 @@ go_library(
     name = "status",
     srcs = [
         "errors.go",
+        "store.go",
         "utils.go",
     ],
     visibility = ["PUBLIC"],
@@ -12,5 +13,17 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__anypb",
         "//third_party/proto:google__rpc__status",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["store_test.go"],
+    external = True,
+    deps = [
+        ":status",
+        "//go/grpc/require",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc__codes",
     ],
 )

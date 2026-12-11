@@ -104,7 +104,7 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		})
 	}
 	if err := eg.Wait(); err != nil {
-		return nil, status.Errorf(codes.Internal, "computing stats: %v", err).Err()
+		return nil, status.StoreError(ctx, err, "computing stats")
 	}
 
 	// Totals are folded from the same rows as the buckets: when a granularity is
