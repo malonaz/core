@@ -111,23 +111,17 @@ func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *a
 	}
 	message.CreateTime = timestamppb.New(t.now)
 	agent.QueuedMessages = append(agent.QueuedMessages, message)
-	switch sender := senderOf(message); {
-	case agent.State == agentpb.Agent_STATE_IDLE:
+	if agent.State == agentpb.Agent_STATE_IDLE {
 		if capWake && agent.ParentAgent != "" {
 			if err := t.checkRunningSubAgents(ctx, agent); err != nil {
 				return err
 			}
 		}
 		return t.claimTurn(ctx, agent)
-	case agent.State == agentpb.Agent_STATE_AWAITING && !agentpb.MatchAgentRn(sender.principal):
-		// A client replied instead of settling the awaited calls: they are denied, and the turn resumes.
-		resolveAwaitedToolCalls(agent, sender, errUserReplied)
-		return t.resumeIfSettled(ctx, agent)
-	default:
-		// A running turn delivers the message itself: its end checks the queue under this same row lock. An awaiting
-		// one, once its user settles it.
-		return t.saveAgent(ctx, agent)
 	}
+	// A running turn delivers the message itself: its end checks the queue under this same row lock. An awaiting
+	// one delivers it once its awaited calls are settled.
+	return t.saveAgent(ctx, agent)
 }
 
 // sendAgentMessage queues a text message from an agent on another.
