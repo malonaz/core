@@ -23,8 +23,7 @@ func TestRegisterProviderConfigs(t *testing.T) {
 	for _, entry := range entries {
 		providerID := strings.TrimSuffix(entry.Name(), ".json")
 		t.Run(providerID, func(t *testing.T) {
-			modelService, err := NewModelService()
-			require.NoError(t, err)
+			modelService := NewModelService()
 			require.NoError(t, modelService.RegisterProvider(context.Background(), &stubProvider{id: providerID}))
 		})
 	}

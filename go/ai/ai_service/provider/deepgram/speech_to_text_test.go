@@ -39,8 +39,7 @@ func newTestClient(t *testing.T, handler http.HandlerFunc) *Client {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	modelService, err := provider.NewModelService()
-	require.NoError(t, err)
+	modelService := provider.NewModelService()
 	client := NewClient("test-key", modelService)
 	client.restBaseURL = server.URL
 	require.NoError(t, modelService.RegisterProvider(context.Background(), client))

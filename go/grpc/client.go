@@ -100,7 +100,6 @@ func NewConnection(opts *ClientOpts, certsOpts *certs.Opts, prometheusOpts *prom
 	// Post interceptors.
 	client.postUnaryInterceptors = append(
 		client.postUnaryInterceptors,
-		// Shared: a validator compiles each message's rules once, which a validator per connection repeats.
 		middleware.UnaryClientValidate(protovalidate.GlobalValidator),
 		middleware.UnaryClientTimeout(),
 		middleware.UnaryClientRetry(),
