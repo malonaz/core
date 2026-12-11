@@ -7,6 +7,7 @@ import (
 	"reflect"
 
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/proto"
 )
 
 // apiCallReflection calls the apiCall function using reflection.
@@ -45,12 +46,11 @@ func apiCallReflection(ctx context.Context, apiCallFunc any, req any, opts ...gr
 	return response, err
 }
 
-// Paginate abstracts the pagination logic for a given API and assumes that the request object
-// has 'PageToken' and 'PageSize' fields, and the response object has a 'GetNextPageToken' method and an
-// items field with a slice of items.
-func Paginate[T any](ctx context.Context, request, apiCallFunction any, opts ...grpc.CallOption) ([]T, error) {
+// Paginate abstracts the pagination logic for a given API and assumes that the response object has a
+// 'GetNextPageToken' method and an items field with a slice of items.
+func Paginate[T any, R paginationRequest](ctx context.Context, request R, apiCallFunction any, opts ...grpc.CallOption) ([]T, error) {
 	var allItems []T
-	for items, err := range PageIterator[T](ctx, request, apiCallFunction, opts...) {
+	for items, err := range PageIterator[T, R](ctx, request, apiCallFunction, opts...) {
 		if err != nil {
 			return nil, err
 		}
@@ -59,7 +59,7 @@ func Paginate[T any](ctx context.Context, request, apiCallFunction any, opts ...
 	return allItems, nil
 }
 
-func Iterator[T any](ctx context.Context, request, apiCallFunction any, opts ...grpc.CallOption) iter.Seq2[T, error] {
+func Iterator[T any, R paginationRequest](ctx context.Context, request R, apiCallFunction any, opts ...grpc.CallOption) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		done := make(chan struct{})
 		defer close(done)
@@ -71,7 +71,7 @@ func Iterator[T any](ctx context.Context, request, apiCallFunction any, opts ...
 		pages := make(chan page, 1)
 		go func() {
 			defer close(pages)
-			for items, err := range PageIterator[T](ctx, request, apiCallFunction, opts...) {
+			for items, err := range PageIterator[T, R](ctx, request, apiCallFunction, opts...) {
 				select {
 				case pages <- page{items: items, err: err}:
 					if err != nil {
@@ -99,25 +99,16 @@ func Iterator[T any](ctx context.Context, request, apiCallFunction any, opts ...
 }
 
 // PageIterator returns an iterator that yields slices of T, one per page.
-func PageIterator[T any](ctx context.Context, request, apiCallFunction any, opts ...grpc.CallOption) iter.Seq2[[]T, error] {
+// The request is cloned for every call, so a handler called in-process may mutate its
+// copy (the list parser writes defaults into it) and the caller's request is left unchanged.
+func PageIterator[T any, R paginationRequest](ctx context.Context, request R, apiCallFunction any, opts ...grpc.CallOption) iter.Seq2[[]T, error] {
 	return func(yield func([]T, error) bool) {
-		reqValue := reflect.ValueOf(request)
-		if reqValue.Kind() != reflect.Pointer || reqValue.Elem().Kind() != reflect.Struct {
-			yield(nil, fmt.Errorf("request must be a pointer to a struct"))
-			return
-		}
-		reqValue = reqValue.Elem()
-
-		if !reqValue.FieldByName("PageToken").IsValid() {
-			yield(nil, fmt.Errorf("request does not contain required 'PageToken' field"))
-			return
-		}
-
 		nextPageToken := ""
 		for {
-			reqValue.FieldByName("PageToken").SetString(nextPageToken)
+			pageRequest := proto.CloneOf(request)
+			pageRequest.SetPageToken(nextPageToken)
 
-			resp, err := apiCallReflection(ctx, apiCallFunction, request, opts...)
+			resp, err := apiCallReflection(ctx, apiCallFunction, pageRequest, opts...)
 			if err != nil {
 				yield(nil, fmt.Errorf("API call error: %w", err))
 				return
