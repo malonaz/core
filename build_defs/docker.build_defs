@@ -209,6 +209,7 @@ def crane_image(
         layers,
         image = "",
         repo = "",
+        tag_prefix = "",
         cmd = [],
         entrypoint = [],
         workdir = "",
@@ -231,6 +232,7 @@ def crane_image(
       layers: crane_layer targets, appended in order.
       image: Name of the image to create. Defaults to '<package_name>/<name>'.
       repo: Registry/repository prefix for the fqn (e.g. an ECR registry URL).
+      tag_prefix: Optional prefix prepended to the content-hash image tag (e.g. 'server-').
       cmd: Exec-form CMD. crane splits values on commas, so arguments can't contain one.
       entrypoint: Exec-form ENTRYPOINT, same comma caveat as cmd.
       workdir: Working directory.
@@ -268,7 +270,7 @@ def crane_image(
     fqn = build_rule(
         name = "%s_fqn" % name,
         srcs = layers,
-        cmd = 'echo -n "%s/%s:%s" >> $OUT' % (repo, image, version),
+        cmd = 'echo -n "%s/%s:%s%s" >> $OUT' % (repo, image, tag_prefix, version),
         outs = ["%s_fqn" % name],
         deps = [base_image + "_fqn"] if base_is_target else [],
         labels = labels,
