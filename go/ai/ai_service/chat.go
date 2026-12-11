@@ -24,13 +24,25 @@ var roleToMessageCountColumn = map[aipb.Role]string{
 	aipb.Role_ROLE_TOOL:      "tool_message_count",
 }
 
-// CreateMessage keeps the parent chat's per-role live message count in step.
+// CreateMessage strips NUL bytes (rejected by PostgreSQL JSONB) and keeps the
+// parent chat's per-role live message count in step.
 func (s *Service) CreateMessage(ctx context.Context, request *pb.CreateMessageRequest) (*aipb.Message, error) {
+	if request.GetMessage() != nil {
+		stripNulBytes(request.Message)
+	}
 	message, err := s.AiServiceServer.CreateMessage(ctx, request)
 	if err != nil || request.GetValidateOnly() {
 		return message, err
 	}
 	return message, s.incrementChatMessageCount(ctx, message, 1)
+}
+
+// UpdateMessage strips NUL bytes (rejected by PostgreSQL JSONB) before persisting.
+func (s *Service) UpdateMessage(ctx context.Context, request *pb.UpdateMessageRequest) (*aipb.Message, error) {
+	if request.GetMessage() != nil {
+		stripNulBytes(request.Message)
+	}
+	return s.AiServiceServer.UpdateMessage(ctx, request)
 }
 
 // DeleteMessage keeps the parent chat's per-role live message count in step.
