@@ -157,12 +157,14 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 	if schema := loadFromMemCache(options); schema != nil {
 		return schema, nil
 	}
-	// Callers missing the cache together (a burst of tools on a cold server) share one resolution:
-	// each would otherwise reflect, parse and validate the whole schema.
-	schema, err, _ := resolveGroup.Do(options.cacheKey, func() (any, error) {
+	// Callers missing the cache together (a burst of tools on a cold server) share one resolution,
+	// detached from each of them: one giving up must not fail the others.
+	results := resolveGroup.DoChan(options.cacheKey, func() (any, error) {
 		if schema := loadFromMemCache(options); schema != nil {
 			return schema, nil
 		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedResolutionTimeout)
+		defer cancel()
 		schema, err := resolveSchema(ctx, reflectionClient, options)
 		if err != nil {
 			return nil, err
@@ -170,10 +172,15 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 		saveToMemCache(schema, options)
 		return schema, nil
 	})
-	if err != nil {
-		return nil, err
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case result := <-results:
+		if result.Err != nil {
+			return nil, result.Err
+		}
+		return result.Val.(*Schema), nil
 	}
-	return schema.(*Schema), nil
 }
 
 func resolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionClient, options *resolveSchemaOptions) (*Schema, error) {

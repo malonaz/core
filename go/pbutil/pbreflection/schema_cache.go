@@ -21,6 +21,9 @@ var (
 	resolveGroup singleflight.Group
 )
 
+// sharedResolutionTimeout bounds a resolution no single caller's context bounds.
+const sharedResolutionTimeout = time.Minute
+
 type cacheEntry struct {
 	schema    *Schema
 	expiresAt time.Time
