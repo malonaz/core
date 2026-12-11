@@ -2,6 +2,8 @@ package binary
 
 import (
 	"bufio"
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -16,7 +18,7 @@ import (
 )
 
 const (
-	// Short: a process waited on is what everything after it waits for (a sat's tests).
+	// Short: everything after the wait (a sat's tests) is held up by it.
 	readinessCheckInterval = 20 * time.Millisecond
 	readinessCheckTimeout  = 2 * time.Minute
 
@@ -140,6 +142,11 @@ func (b *Binary) Run() error {
 // [Binary.OnExit] callback is invoked when the process later exits.
 // Use [Binary.Stop] for graceful shutdown.
 func (b *Binary) RunAsync() error {
+	return b.runAsync(context.Background())
+}
+
+// runAsync is [Binary.RunAsync], giving up the wait for readiness once ctx is done.
+func (b *Binary) runAsync(ctx context.Context) error {
 	if err := b.start(); err != nil {
 		return err
 	}
@@ -150,7 +157,7 @@ func (b *Binary) RunAsync() error {
 		}
 	}()
 	if b.readinessURL != "" {
-		if err := b.waitUntilReady(); err != nil {
+		if err := b.waitUntilReady(ctx); err != nil {
 			b.Stop()
 			return err
 		}
@@ -227,11 +234,15 @@ func (b *Binary) pipeOutput(fn func() (io.ReadCloser, error)) error {
 	go func() {
 		defer b.outputWg.Done()
 		scanner := bufio.NewScanner(reader)
-		// Large: a chatty process's output is read in fewer calls, and a line past the default
-		// 64KiB would stop the scan, leaving the process blocked on a full pipe.
+		// Large: a chatty process's output is read in fewer calls.
 		scanner.Buffer(make([]byte, outputBufferSize), maxOutputLineSize)
 		for scanner.Scan() {
 			b.log.Info(scanner.Text())
+		}
+		// A stopped scan (a line past maxOutputLineSize) must not leave the process blocked on a full pipe.
+		if err := scanner.Err(); err != nil {
+			b.log.Error("reading output", "error", err)
+			io.Copy(io.Discard, reader)
 		}
 	}()
 	return nil
@@ -241,31 +252,42 @@ func (b *Binary) pipeOutput(fn func() (io.ReadCloser, error)) error {
 // environment's HTTP_PROXY elsewhere.
 var readinessClient = &http.Client{Transport: &http.Transport{}, Timeout: time.Second}
 
-// waitUntilReady polls the readiness URL until it answers 200. It also monitors b.done so that an
-// early process exit is detected immediately rather than waiting for the full timeout.
-func (b *Binary) waitUntilReady() error {
+// waitUntilReady polls the readiness URL until it answers 200, the process exits, ctx is done or
+// the timeout is reached.
+func (b *Binary) waitUntilReady(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, readinessCheckTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, b.readinessURL, nil)
+	if err != nil {
+		return fmt.Errorf("building %s's readiness request: %w", b.name, err)
+	}
 	ticker := time.NewTicker(readinessCheckInterval)
 	defer ticker.Stop()
-	deadline := time.Now().Add(readinessCheckTimeout)
-	lastErr := fmt.Errorf("never checked")
-	for time.Now().Before(deadline) {
+	var checkErr error
+	for {
 		select {
 		case <-b.done:
 			return fmt.Errorf("%s exited before it was ready", b.name)
+		case <-ctx.Done():
+			return fmt.Errorf("%s was not ready: %w", b.name, errors.Join(ctx.Err(), checkErr))
 		case <-ticker.C:
 		}
-		response, err := readinessClient.Get(b.readinessURL)
-		if err != nil {
-			lastErr = err
-			continue
-		}
-		response.Body.Close()
-		if response.StatusCode == http.StatusOK {
+		if checkErr = checkReadiness(request); checkErr == nil {
 			return nil
 		}
-		lastErr = fmt.Errorf("%s answered %s", b.readinessURL, response.Status)
 	}
-	return fmt.Errorf("%s was not ready: %w", b.name, lastErr)
+}
+
+func checkReadiness(request *http.Request) error {
+	response, err := readinessClient.Do(request)
+	if err != nil {
+		return err
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s answered %s", request.URL, response.Status)
+	}
+	return nil
 }
 
 // dereferenceLinks resolves all layers of symbolic links at the given path.
