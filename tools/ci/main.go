@@ -84,7 +84,11 @@ func (command *runCommand) Execute(_ []string) error {
 		}
 	}
 
-	ciEngine := engine.New(commandRunner, statusClient, workDir, os.Stderr)
+	outputWriter := os.Stderr
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		outputWriter = os.Stdout
+	}
+	ciEngine := engine.New(commandRunner, statusClient, workDir, outputWriter)
 	suites := parseSuites(command.Suites)
 	if len(suites) == 0 {
 		return fmt.Errorf("no suites specified")

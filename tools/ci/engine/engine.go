@@ -2,6 +2,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -50,6 +51,7 @@ type Engine struct {
 	statusClient github.StatusClient
 	dir          string
 	output       io.Writer
+	printer      *printer
 }
 
 // New creates an Engine operating on dir.
@@ -63,6 +65,18 @@ func New(commandRunner runner.Runner, statusClient github.StatusClient, dir stri
 		statusClient: statusClient,
 		dir:          dir,
 		output:       output,
+		printer:      newPrinter(output),
+	}
+}
+
+func (engine *Engine) withDir(dir string) *Engine {
+	return &Engine{
+		runner:       engine.runner,
+		repository:   git.NewRepository(engine.runner, dir),
+		statusClient: engine.statusClient,
+		dir:          dir,
+		output:       engine.output,
+		printer:      engine.printer,
 	}
 }
 
@@ -90,6 +104,7 @@ func (engine *Engine) RunSuites(ctx context.Context, suites []string, options Ru
 	if len(suites) == 0 {
 		return nil, fmt.Errorf("no suites specified")
 	}
+	start := time.Now()
 	if len(suites) == 1 || !options.Parallel || options.AllowDirty {
 		results := make([]*RunResult, 0, len(suites))
 		for _, suite := range suites {
@@ -97,10 +112,12 @@ func (engine *Engine) RunSuites(ctx context.Context, suites []string, options Ru
 			suiteOptions.Suite = suite
 			result, err := engine.RunSuite(ctx, suiteOptions)
 			if err != nil {
+				engine.printer.summary(false, time.Since(start))
 				return results, err
 			}
 			results = append(results, result)
 		}
+		engine.printer.summary(true, time.Since(start))
 		return results, nil
 	}
 
@@ -149,7 +166,9 @@ func (engine *Engine) RunSuites(ctx context.Context, suites []string, options Ru
 	}
 
 	waitGroup.Wait()
-	return results, errors.Join(errs...)
+	joinedErr := errors.Join(errs...)
+	engine.printer.summary(joinedErr == nil, time.Since(start))
+	return results, joinedErr
 }
 
 func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA string, options RunOptions) (*RunResult, error) {
@@ -160,8 +179,7 @@ func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA str
 	}
 	if options.SkipIfAttested {
 		if match, attestation, ok := engine.checkAttestation(ctx, owner, repo, options); ok {
-			fmt.Fprintf(engine.output, "[tools/ci] skipped %s: attested in workspace by %s on %s (%s)\n",
-				options.Suite, match.Creator, match.SHA[:min(12, len(match.SHA))], match.Description)
+			engine.printer.skipped(options.Suite, match.Creator, match.SHA)
 			return &RunResult{
 				Suite:       options.Suite,
 				Skipped:     true,
@@ -187,7 +205,7 @@ func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA str
 		_ = os.RemoveAll(worktreeDir)
 	}()
 
-	worktreeEngine := New(engine.runner, engine.statusClient, worktreeDir, engine.output)
+	worktreeEngine := engine.withDir(worktreeDir)
 	// Skip re-checking attestation since we just checked it above.
 	options.SkipIfAttested = false
 	options.Owner = owner
@@ -288,8 +306,7 @@ func (engine *Engine) RunSuite(ctx context.Context, options RunOptions) (*RunRes
 	engine.ensureBaseFetched(ctx, options.BaseRef)
 	if options.SkipIfAttested && isClean {
 		if match, attestation, ok := engine.checkAttestation(ctx, owner, repo, options); ok {
-			fmt.Fprintf(engine.output, "[tools/ci] skipped %s: attested in workspace by %s on %s (%s)\n",
-				options.Suite, match.Creator, match.SHA[:min(12, len(match.SHA))], match.Description)
+			engine.printer.skipped(options.Suite, match.Creator, match.SHA)
 			if options.Suite == SuiteCI && options.TerraformPlan {
 				if err := engine.runTerraformPlan(ctx, options); err != nil {
 					return nil, err
@@ -344,16 +361,15 @@ func (engine *Engine) RunSuite(ctx context.Context, options RunOptions) (*RunRes
 				CreatedAt:   time.Now().UTC(),
 			}
 			if err := SaveReceipt(gitDir, receipt); err != nil {
-				fmt.Fprintf(engine.output, "[tools/ci] warning: saving local receipt: %v\n", err)
+				engine.printer.warn(fmt.Sprintf("saving local receipt: %v", err))
 			}
 		}
 		if options.Attest && engine.statusClient != nil {
 			if err := engine.statusClient.PostAttestation(ctx, owner, repo, headSHA, options.Suite, attestation); err != nil {
-				fmt.Fprintf(engine.output, "[tools/ci] warning: posting workspace attestation to GitHub: %v\n", err)
+				engine.printer.warn(fmt.Sprintf("posting workspace attestation to GitHub: %v", err))
 			} else {
 				result.Attested = true
-				fmt.Fprintf(engine.output, "[tools/ci] attested %s on %s (%s)\n",
-					options.Suite, headSHA[:min(12, len(headSHA))], attestation.FormatDescription())
+				engine.printer.attested(options.Suite, headSHA, attestation.FormatDescription())
 			}
 		}
 	}
@@ -362,18 +378,47 @@ func (engine *Engine) RunSuite(ctx context.Context, options RunOptions) (*RunRes
 
 func (engine *Engine) runCI(ctx context.Context, owner string, repo string, options RunOptions, result *RunResult) error {
 	if options.Rebase {
+		rebaseStart := time.Now()
+		var rebaseBuffer bytes.Buffer
 		remote, branch := splitRemoteBranch(options.BaseRef)
-		if err := engine.repository.Fetch(ctx, remote, branch); err != nil {
+		if err := engine.repository.Fetch(ctx, remote, branch, &rebaseBuffer); err != nil {
+			duration := time.Since(rebaseStart)
+			engine.printer.stepResult(
+				false,
+				"rebase",
+				duration,
+				fmt.Sprintf("fetch %s %s failed", remote, branch),
+				fmt.Sprintf("rebase output (%s)", formatDuration(duration)),
+				rebaseBuffer.String(),
+			)
 			return fmt.Errorf("fetching %s %s: %w", remote, branch, err)
 		}
-		if err := engine.repository.Rebase(ctx, options.BaseRef); err != nil {
+		if err := engine.repository.Rebase(ctx, options.BaseRef, &rebaseBuffer); err != nil {
+			duration := time.Since(rebaseStart)
+			engine.printer.stepResult(
+				false,
+				"rebase",
+				duration,
+				fmt.Sprintf("rebase onto %s failed", options.BaseRef),
+				fmt.Sprintf("rebase output (%s)", formatDuration(duration)),
+				rebaseBuffer.String(),
+			)
 			return err
 		}
+		duration := time.Since(rebaseStart)
+		engine.printer.stepResult(
+			true,
+			"rebase",
+			duration,
+			fmt.Sprintf("rebased onto %s", options.BaseRef),
+			fmt.Sprintf("rebase output (%s)", formatDuration(duration)),
+			rebaseBuffer.String(),
+		)
+
 		// Re-check attestation in case rebase was a no-op or matched an attested tree.
 		if options.SkipIfAttested {
 			if match, attestation, ok := engine.checkAttestation(ctx, owner, repo, options); ok {
-				fmt.Fprintf(engine.output, "[tools/ci] skipped %s after rebase: attested by %s on %s (%s)\n",
-					options.Suite, match.Creator, match.SHA[:min(12, len(match.SHA))], match.Description)
+				engine.printer.skipped(options.Suite, match.Creator, match.SHA)
 				result.Skipped = true
 				result.AttestedBy = match.Creator
 				result.Attestation = attestation
@@ -387,12 +432,19 @@ func (engine *Engine) runCI(ctx context.Context, owner string, repo string, opti
 		}
 	}
 
-	targets, fullBuild, err := engine.FindChangedTargets(ctx, options.BaseRef, options.Profile)
+	ciStart := time.Now()
+	targets, fullBuild, fullBuildReason, err := engine.findChangedTargets(ctx, options.BaseRef, options.Profile)
 	if err != nil {
 		return err
 	}
 	result.Targets = targets
 	result.FullBuild = fullBuild
+
+	if fullBuild {
+		engine.printer.info(SuiteCI, fmt.Sprintf("full build (%s)", fullBuildReason))
+	} else {
+		engine.printer.info(SuiteCI, fmt.Sprintf("%d changed target(s)", len(targets)))
+	}
 
 	// Run terraform plan concurrently with plz test (even if plz test fails, plan still finishes).
 	var terraformErr error
@@ -407,22 +459,50 @@ func (engine *Engine) runCI(ctx context.Context, owner string, repo string, opti
 
 	var testErr error
 	if len(targets) == 0 {
-		fmt.Fprintf(engine.output, "[tools/ci] no changed targets since %s\n", options.BaseRef)
+		engine.printer.stepResult(
+			true,
+			SuiteCI,
+			time.Since(ciStart),
+			fmt.Sprintf("no changed targets since %s", options.BaseRef),
+			"",
+			"",
+		)
 	} else {
 		if err := os.RemoveAll(filepath.Join(engine.dir, "plz-out", "tmp")); err != nil {
 			testErr = fmt.Errorf("cleaning plz-out/tmp: %w", err)
+			engine.printer.stepResult(false, SuiteCI, time.Since(ciStart), "cleaning plz-out/tmp failed", "", "")
 		} else {
-			fmt.Fprintf(engine.output, "[tools/ci] running plz test on %d target(s)\n", len(targets))
+			var testBuffer bytes.Buffer
 			testCommand := runner.Command{
 				Name:   "plz",
 				Args:   []string{"test", "-p", "-v", "notice", "--keep_workdirs", "-"},
 				Dir:    engine.dir,
 				Env:    plzEnv(options.Profile),
 				Stdin:  strings.Join(targets, "\n") + "\n",
-				Stream: true,
+				Output: &testBuffer,
 			}
-			if _, err := engine.runPlzWithCASRetry(ctx, testCommand); err != nil {
+			_, err := engine.runPlzWithCASRetry(ctx, testCommand)
+			duration := time.Since(ciStart)
+			if err != nil {
 				testErr = fmt.Errorf("plz test failed: %w", err)
+				engine.printer.stepResult(
+					false,
+					SuiteCI,
+					duration,
+					"plz test failed",
+					fmt.Sprintf("ci output (%s)", formatDuration(duration)),
+					testBuffer.String(),
+				)
+			} else {
+				summary := extractPlzSummary(testBuffer.String())
+				engine.printer.stepResult(
+					true,
+					SuiteCI,
+					duration,
+					summary,
+					fmt.Sprintf("ci output (%s)", formatDuration(duration)),
+					testBuffer.String(),
+				)
 			}
 		}
 	}
@@ -437,6 +517,7 @@ func (engine *Engine) runTerraformPlan(ctx context.Context, options RunOptions) 
 		return nil
 	}
 
+	start := time.Now()
 	needsPlan := !engine.repository.CommitExists(ctx, options.BaseRef)
 	if !needsPlan {
 		changedFiles, err := engine.repository.ChangedFiles(ctx, options.BaseRef, "HEAD")
@@ -464,6 +545,7 @@ func (engine *Engine) runTerraformPlan(ctx context.Context, options RunOptions) 
 	_ = planFile.Close()
 	defer os.Remove(planPath)
 
+	var planBuffer bytes.Buffer
 	affected := false
 	var planErr error
 	if needsPlan {
@@ -471,7 +553,7 @@ func (engine *Engine) runTerraformPlan(ctx context.Context, options RunOptions) 
 			Name:   "bash",
 			Args:   []string{scriptPath, "--since", options.BaseRef, "--markdown", planPath},
 			Dir:    engine.dir,
-			Stream: true,
+			Output: &planBuffer,
 		}
 		if _, err := engine.runner.Run(ctx, planCommand); err != nil {
 			planErr = fmt.Errorf("terraform_plan.sh failed: %w", err)
@@ -496,20 +578,36 @@ func (engine *Engine) runTerraformPlan(ctx context.Context, options RunOptions) 
 				Args:   []string{commentScript, mode, options.PRNumber, planPath},
 				Dir:    engine.dir,
 				Env:    []string{"COMMENT_MARKER=<!-- terraform-plan -->"},
-				Stream: true,
+				Output: &planBuffer,
 			}
 			if _, err := engine.runner.Run(ctx, commentCommand); err != nil {
-				fmt.Fprintf(engine.output, "[tools/ci] warning: updating terraform plan comment: %v\n", err)
+				engine.printer.warn(fmt.Sprintf("updating terraform plan comment: %v", err))
 			}
 		}
 	}
+
+	duration := time.Since(start)
+	detail := ""
+	if planErr != nil {
+		detail = "terraform_plan.sh failed"
+	} else if !needsPlan {
+		detail = "no infra changes"
+	}
+	engine.printer.stepResult(
+		planErr == nil,
+		"terraform plan",
+		duration,
+		detail,
+		fmt.Sprintf("terraform plan output (%s)", formatDuration(duration)),
+		planBuffer.String(),
+	)
 	return planErr
 }
 
 func (engine *Engine) runPlzWithCASRetry(ctx context.Context, command runner.Command) (string, error) {
 	output, err := engine.runner.Run(ctx, command)
 	if err != nil && strings.Contains(err.Error(), "action input missing from CAS") {
-		fmt.Fprintf(engine.output, "[tools/ci] transient NativeLink CAS eviction detected, retrying once...\n")
+		engine.printer.warn("transient NativeLink CAS eviction detected, retrying once...")
 		return engine.runner.Run(ctx, command)
 	}
 	return output, err
@@ -520,62 +618,136 @@ func (engine *Engine) ensureBaseFetched(ctx context.Context, baseRef string) {
 		return
 	}
 	remote, branch := splitRemoteBranch(baseRef)
-	_ = engine.repository.Fetch(ctx, remote, branch)
+	_ = engine.repository.Fetch(ctx, remote, branch, io.Discard)
 }
 
 func (engine *Engine) runLint(ctx context.Context, options RunOptions) error {
+	start := time.Now()
 	if options.PrebuildProtos {
 		protoSourceDir := filepath.Join(engine.dir, "third_party", "proto")
 		protoOutputDir := filepath.Join(engine.dir, "plz-out", "gen", "third_party", "proto")
 		if _, err := os.Stat(protoSourceDir); err == nil {
 			if _, err := os.Stat(protoOutputDir); os.IsNotExist(err) {
+				prebuildStart := time.Now()
+				var prebuildBuffer bytes.Buffer
 				prebuildCommand := runner.Command{
 					Name:   "plz",
 					Args:   []string{"build", "-p", "-v", "notice", "--download", "//third_party/proto/..."},
 					Dir:    engine.dir,
 					Env:    plzEnv(options.Profile),
-					Stream: true,
+					Output: &prebuildBuffer,
 				}
-				if _, err := engine.runner.Run(ctx, prebuildCommand); err != nil {
+				_, err := engine.runner.Run(ctx, prebuildCommand)
+				prebuildDuration := time.Since(prebuildStart)
+				if err != nil {
+					engine.printer.stepResult(
+						false,
+						SuiteLint,
+						time.Since(start),
+						"prebuild protos failed",
+						fmt.Sprintf("lint: prebuild protos (%s)", formatDuration(prebuildDuration)),
+						prebuildBuffer.String(),
+					)
 					return fmt.Errorf("prebuilding third_party/proto: %w", err)
 				}
+				engine.printer.group(
+					fmt.Sprintf("lint: prebuild protos (%s)", formatDuration(prebuildDuration)),
+					prebuildBuffer.String(),
+				)
 			}
 		}
 	}
 
+	var lintBuffer bytes.Buffer
 	lintCommand := runner.Command{
 		Name:   "plz",
 		Args:   []string{"lint"},
 		Dir:    engine.dir,
 		Env:    plzEnv(options.Profile),
-		Stream: true,
+		Output: &lintBuffer,
 	}
 	if _, err := engine.runPlzWithCASRetry(ctx, lintCommand); err != nil {
+		duration := time.Since(start)
+		engine.printer.stepResult(
+			false,
+			SuiteLint,
+			duration,
+			"plz lint failed",
+			fmt.Sprintf("lint output (%s)", formatDuration(duration)),
+			lintBuffer.String(),
+		)
 		return fmt.Errorf("plz lint failed: %w", err)
 	}
-	if err := engine.repository.DiffExitCode(ctx); err != nil {
+	if err := engine.repository.DiffExitCode(ctx, &lintBuffer); err != nil {
+		duration := time.Since(start)
+		engine.printer.stepResult(
+			false,
+			SuiteLint,
+			duration,
+			"rewrote tracked files",
+			fmt.Sprintf("lint output (%s)", formatDuration(duration)),
+			lintBuffer.String(),
+		)
 		return fmt.Errorf("plz lint rewrote tracked files; run 'plz lint' locally and commit the result: %w", err)
 	}
 	isClean, err := engine.repository.IsClean(ctx)
 	if err != nil {
+		duration := time.Since(start)
+		engine.printer.stepResult(
+			false,
+			SuiteLint,
+			duration,
+			"checking working tree failed",
+			fmt.Sprintf("lint output (%s)", formatDuration(duration)),
+			lintBuffer.String(),
+		)
 		return fmt.Errorf("checking working tree after lint: %w", err)
 	}
 	if !isClean {
+		duration := time.Since(start)
+		engine.printer.stepResult(
+			false,
+			SuiteLint,
+			duration,
+			"created untracked files",
+			fmt.Sprintf("lint output (%s)", formatDuration(duration)),
+			lintBuffer.String(),
+		)
 		return fmt.Errorf("plz lint created untracked files; run 'plz lint' locally and commit the result")
 	}
+
+	duration := time.Since(start)
+	engine.printer.stepResult(
+		true,
+		SuiteLint,
+		duration,
+		"",
+		fmt.Sprintf("lint output (%s)", formatDuration(duration)),
+		lintBuffer.String(),
+	)
 	return nil
 }
 
 // FindChangedTargets computes the list of Please targets affected since baseRef.
 func (engine *Engine) FindChangedTargets(ctx context.Context, baseRef string, profile string) ([]string, bool, error) {
+	targets, fullBuild, reason, err := engine.findChangedTargets(ctx, baseRef, profile)
+	if err != nil {
+		return nil, false, err
+	}
+	if fullBuild {
+		engine.printer.info(SuiteCI, fmt.Sprintf("full build (%s)", reason))
+	}
+	return targets, fullBuild, nil
+}
+
+func (engine *Engine) findChangedTargets(ctx context.Context, baseRef string, profile string) ([]string, bool, string, error) {
 	if !engine.repository.CommitExists(ctx, baseRef) {
-		fmt.Fprintf(engine.output, "[tools/ci] full build: base %s not found\n", baseRef)
-		return []string{"//..."}, true, nil
+		return []string{"//..."}, true, fmt.Sprintf("base %s not found", baseRef), nil
 	}
 
 	changedFiles, err := engine.repository.ChangedFiles(ctx, baseRef, "HEAD")
 	if err != nil {
-		return nil, false, fmt.Errorf("listing changed files: %w", err)
+		return nil, false, "", fmt.Errorf("listing changed files: %w", err)
 	}
 	for _, changedFile := range changedFiles {
 		// core_version.build_defs stays incremental via plz query changes --include_subrepos.
@@ -584,8 +756,7 @@ func (engine *Engine) FindChangedTargets(ctx context.Context, baseRef string, pr
 		}
 		for _, pattern := range fullBuildPatterns {
 			if pattern.MatchString(changedFile) {
-				fmt.Fprintf(engine.output, "[tools/ci] full build: %s changed\n", changedFile)
-				return []string{"//..."}, true, nil
+				return []string{"//..."}, true, fmt.Sprintf("%s changed", changedFile), nil
 			}
 		}
 	}
@@ -598,7 +769,7 @@ func (engine *Engine) FindChangedTargets(ctx context.Context, baseRef string, pr
 	}
 	output, err := engine.runner.Run(ctx, queryCommand)
 	if err != nil {
-		return nil, false, fmt.Errorf("plz query changes failed: %w", err)
+		return nil, false, "", fmt.Errorf("plz query changes failed: %w", err)
 	}
 
 	var targets []string
@@ -609,7 +780,7 @@ func (engine *Engine) FindChangedTargets(ctx context.Context, baseRef string, pr
 		}
 		targets = append(targets, target)
 	}
-	return targets, false, nil
+	return targets, false, "", nil
 }
 
 // ReportReceipts uploads cached local receipts for HEAD's tree to GitHub Commit Statuses.
@@ -684,7 +855,7 @@ func (engine *Engine) checkAttestation(ctx context.Context, owner string, repo s
 		options.AllowedActorSet,
 	)
 	if err != nil {
-		fmt.Fprintf(engine.output, "[tools/ci] warning: checking workspace attestation failed (continuing with full run): %v\n", err)
+		engine.printer.warn(fmt.Sprintf("checking workspace attestation failed (continuing with full run): %v", err))
 		return nil, expected, false
 	}
 	return match, expected, ok

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 )
 
 // Command describes a subprocess invocation.
@@ -19,6 +20,20 @@ type Command struct {
 	Env    []string
 	Stdin  string
 	Stream bool
+	// Output receives combined subprocess stdout and stderr when non-nil
+	// instead of streaming directly to os.Stdout/os.Stderr.
+	Output io.Writer
+}
+
+type synchronizedWriter struct {
+	mutex  sync.Mutex
+	writer io.Writer
+}
+
+func (writer *synchronizedWriter) Write(data []byte) (int, error) {
+	writer.mutex.Lock()
+	defer writer.mutex.Unlock()
+	return writer.writer.Write(data)
 }
 
 // Runner executes external commands.
@@ -44,10 +59,15 @@ func (Exec) Run(ctx context.Context, command Command) (string, error) {
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	if command.Stream {
+	switch {
+	case command.Output != nil:
+		lockedOutput := &synchronizedWriter{writer: command.Output}
+		execCommand.Stdout = io.MultiWriter(&stdout, lockedOutput)
+		execCommand.Stderr = io.MultiWriter(&stderr, lockedOutput)
+	case command.Stream:
 		execCommand.Stdout = io.MultiWriter(&stdout, os.Stdout)
 		execCommand.Stderr = io.MultiWriter(&stderr, os.Stderr)
-	} else {
+	default:
 		execCommand.Stdout = &stdout
 		execCommand.Stderr = &stderr
 	}

@@ -4,6 +4,7 @@ package git
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,21 @@ func (repository *Repository) run(ctx context.Context, stream bool, args ...stri
 		return "", err
 	}
 	return strings.TrimSpace(output), nil
+}
+
+func (repository *Repository) runWithOutput(ctx context.Context, output io.Writer, args ...string) (string, error) {
+	command := runner.Command{
+		Name:   "git",
+		Args:   args,
+		Dir:    repository.dir,
+		Output: output,
+		Stream: output == nil,
+	}
+	stdout, err := repository.runner.Run(ctx, command)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(stdout), nil
 }
 
 // HeadSHA returns the commit SHA of HEAD.
@@ -76,8 +92,8 @@ func (repository *Repository) IsClean(ctx context.Context) (bool, error) {
 }
 
 // DiffExitCode returns an error if tracked files have unstaged modifications.
-func (repository *Repository) DiffExitCode(ctx context.Context) error {
-	_, err := repository.run(ctx, true, "diff", "--exit-code")
+func (repository *Repository) DiffExitCode(ctx context.Context, output io.Writer) error {
+	_, err := repository.runWithOutput(ctx, output, "diff", "--exit-code")
 	return err
 }
 
@@ -106,14 +122,14 @@ func (repository *Repository) GitDir(ctx context.Context) (string, error) {
 }
 
 // Fetch fetches a ref from origin.
-func (repository *Repository) Fetch(ctx context.Context, remote string, ref string) error {
-	_, err := repository.run(ctx, true, "fetch", remote, ref)
+func (repository *Repository) Fetch(ctx context.Context, remote string, ref string, output io.Writer) error {
+	_, err := repository.runWithOutput(ctx, output, "fetch", remote, ref)
 	return err
 }
 
 // Rebase rebases HEAD onto targetRef, aborting cleanly if conflicts occur.
-func (repository *Repository) Rebase(ctx context.Context, targetRef string) error {
-	if _, err := repository.run(ctx, true, "-c", "user.name=ci", "-c", "user.email=ci@onikisu", "rebase", targetRef); err != nil {
+func (repository *Repository) Rebase(ctx context.Context, targetRef string, output io.Writer) error {
+	if _, err := repository.runWithOutput(ctx, output, "-c", "user.name=ci", "-c", "user.email=ci@onikisu", "rebase", targetRef); err != nil {
 		_, _ = repository.run(ctx, false, "rebase", "--abort")
 		return fmt.Errorf("branch does not rebase cleanly onto %s: %w", targetRef, err)
 	}
