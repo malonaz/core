@@ -150,6 +150,10 @@ func NewUpdateRequestParser[T updateRequest, R proto.Message]() (*UpdateRequestP
 	mappings := map[string]string{}
 	defaultColumnNames := []string{}
 	for _, node := range tree.Nodes {
+		if node.Depth > 0 {
+			continue
+		}
+
 		columnName := node.Path
 		if node.ReplacementPath != "" {
 			columnName = node.ReplacementPath
@@ -161,9 +165,7 @@ func NewUpdateRequestParser[T updateRequest, R proto.Message]() (*UpdateRequestP
 			continue
 		}
 
-		if node.HasFieldBehavior(annotationspb.FieldBehavior_IDENTIFIER) ||
-			node.HasFieldBehavior(annotationspb.FieldBehavior_IMMUTABLE) ||
-			node.HasFieldBehavior(annotationspb.FieldBehavior_OUTPUT_ONLY) {
+		if node.HasFieldBehavior(annotationspb.FieldBehavior_IDENTIFIER) || node.JoinTableName != "" {
 			continue
 		}
 
@@ -209,27 +211,13 @@ func (p *UpdateRequestParser[T, R]) Parse(request T) (*ParsedUpdateRequest, erro
 			return nil, fmt.Errorf("unauthorized update mask path: %s", path)
 		}
 
-		// Check against configured mappings to see if there is a match.
-		mappingFound := false
-		for mappingFrom, mappingTo := range p.mappings {
-			if p.match(mappingFrom, path) {
-				columnName := p.translateToColumnName(mappingTo)
-				if _, ok := updateColumnNameSet[columnName]; !ok {
-					updateColumnNameSet[columnName] = struct{}{}
-					updateColumnNames = append(updateColumnNames, columnName)
-				}
-				mappingFound = true
-				break
-			}
+		columnName, ok := p.resolveColumnName(path)
+		if !ok {
+			return nil, fmt.Errorf("cannot map update mask path to column: %s", path)
 		}
-
-		// If no mapping is found, we simply add the field (translated to column name).
-		if !mappingFound {
-			columnName := p.translateToColumnName(path)
-			if _, ok := updateColumnNameSet[columnName]; !ok {
-				updateColumnNameSet[columnName] = struct{}{}
-				updateColumnNames = append(updateColumnNames, columnName)
-			}
+		if _, ok := updateColumnNameSet[columnName]; !ok {
+			updateColumnNameSet[columnName] = struct{}{}
+			updateColumnNames = append(updateColumnNames, columnName)
 		}
 	}
 
@@ -239,12 +227,15 @@ func (p *UpdateRequestParser[T, R]) Parse(request T) (*ParsedUpdateRequest, erro
 	}, nil
 }
 
-// translateToColumnName translates a proto path to its database column name.
-func (p *UpdateRequestParser[T, R]) translateToColumnName(path string) string {
-	if columnName, ok := p.protoPathToColumn[path]; ok {
-		return columnName
+// resolveColumnName resolves a validated update mask path to its database column name.
+func (p *UpdateRequestParser[T, R]) resolveColumnName(path string) (string, bool) {
+	for mappingFrom, mappingTo := range p.mappings {
+		if p.match(mappingFrom, path) {
+			return mappingTo, true
+		}
 	}
-	return path
+	columnName, ok := p.protoPathToColumn[path]
+	return columnName, ok
 }
 
 // match checks if fieldPath is equal to or a descendant of mappingFrom.
@@ -267,36 +258,10 @@ func (p *UpdateRequestParser[T, R]) isAuthorizedPath(fieldPath string) bool {
 	if _, ok := updateRequestForbiddenPathSet[fieldPath]; ok {
 		return false
 	}
-	// Strip backtick quoting to extract the base path for matching.
-	basePath := stripBackticks(fieldPath)
 	for _, path := range p.paths {
-		if path == basePath || strings.HasPrefix(basePath, path+".") {
+		if path == fieldPath || strings.HasPrefix(fieldPath, path+".") {
 			return true
 		}
 	}
 	return false
-}
-
-// stripBackticks removes backtick quoting from a field path, replacing
-// backtick-quoted segments with their unquoted content. This allows
-// "labels.`my key`" to be matched against the authorized path "labels".
-func stripBackticks(fieldPath string) string {
-	if !strings.Contains(fieldPath, "`") {
-		return fieldPath
-	}
-	var sb strings.Builder
-	for i := 0; i < len(fieldPath); i++ {
-		if fieldPath[i] == '`' {
-			end := strings.IndexByte(fieldPath[i+1:], '`')
-			if end == -1 {
-				sb.WriteString(fieldPath[i+1:])
-				break
-			}
-			sb.WriteString(fieldPath[i+1 : i+1+end])
-			i += end + 1
-		} else {
-			sb.WriteByte(fieldPath[i])
-		}
-	}
-	return sb.String()
 }

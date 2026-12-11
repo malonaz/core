@@ -487,22 +487,38 @@ func TestFromMessage_OnlySet(t *testing.T) {
 	}
 }
 
-func TestSplitPathSegments(t *testing.T) {
+func TestParsePathSegments(t *testing.T) {
 	tests := []struct {
 		name     string
 		path     string
-		expected []string
+		expected []pathSegment
+		wantErr  bool
 	}{
-		{"simple", "name", []string{"name"}},
-		{"dotted", "metadata.capacity", []string{"metadata", "capacity"}},
-		{"backtick key", "labels.`my key`", []string{"labels", "my key"}},
-		{"backtick key with dots", "labels.`my.dotted.key`", []string{"labels", "my.dotted.key"}},
-		{"backtick then more", "labels.`key`.sub", []string{"labels", "key", "sub"}},
-		{"multiple dots", "a.b.c.d", []string{"a", "b", "c", "d"}},
+		{"simple", "name", []pathSegment{{value: "name"}}, false},
+		{"dotted", "metadata.capacity", []pathSegment{{value: "metadata"}, {value: "capacity"}}, false},
+		{"backtick key", "labels.`my key`", []pathSegment{{value: "labels"}, {value: "my key", quoted: true}}, false},
+		{"backtick key with dots", "labels.`my.dotted.key`", []pathSegment{{value: "labels"}, {value: "my.dotted.key", quoted: true}}, false},
+		{"backtick then more", "labels.`key`.sub", []pathSegment{{value: "labels"}, {value: "key", quoted: true}, {value: "sub"}}, false},
+		{"multiple dots", "a.b.c.d", []pathSegment{{value: "a"}, {value: "b"}, {value: "c"}, {value: "d"}}, false},
+		{"empty path", "", nil, true},
+		{"trailing dot", "name.", nil, true},
+		{"leading dot", ".name", nil, true},
+		{"consecutive dots", "metadata..capacity", nil, true},
+		{"only dot", ".", nil, true},
+		{"unclosed backtick", "labels.`my key", nil, true},
+		{"trailing dot after backtick", "labels.`my key`.", nil, true},
+		{"junk after closing backtick", "labels.`my key`extra", nil, true},
+		{"backtick inside unquoted segment", "labels.foo`bar", nil, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.expected, splitPathSegments(tc.path))
+			got, err := parsePathSegments(tc.path)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, got)
 		})
 	}
 }

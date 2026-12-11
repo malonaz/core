@@ -36,17 +36,20 @@ func update(mask *fieldmaskpb.FieldMask, dst, src proto.Message) {
 		proto.Merge(dst, src)
 	default:
 		for _, path := range mask.GetPaths() {
-			segments := splitPathSegments(path)
+			segments, err := parsePathSegments(path)
+			if err != nil {
+				continue
+			}
 			updateNamedField(dstReflect, srcReflect, segments)
 		}
 	}
 }
 
-func updateNamedField(dst, src protoreflect.Message, segments []string) {
-	if len(segments) == 0 {
+func updateNamedField(dst, src protoreflect.Message, segments []pathSegment) {
+	if len(segments) == 0 || segments[0].quoted {
 		return
 	}
-	field := src.Descriptor().Fields().ByName(protoreflect.Name(segments[0]))
+	field := src.Descriptor().Fields().ByName(protoreflect.Name(segments[0].value))
 	if field == nil {
 		return
 	}
@@ -62,7 +65,7 @@ func updateNamedField(dst, src protoreflect.Message, segments []string) {
 
 	// Handle map field with key-level updates.
 	if field.IsMap() && field.MapKey().Kind() == protoreflect.StringKind {
-		mapKey := segments[1]
+		mapKey := segments[1].value
 		srcMap := src.Get(field).Map()
 		dstMap := dst.Mutable(field).Map()
 		srcMapKey := protoreflect.ValueOfString(mapKey).MapKey()
@@ -109,34 +112,57 @@ func updateNamedField(dst, src protoreflect.Message, segments []string) {
 	}
 }
 
-// splitPathSegments splits a dot-separated field mask path into segments,
+type pathSegment struct {
+	value  string
+	quoted bool
+}
+
+// parsePathSegments splits a dot-separated field mask path into segments,
 // respecting backtick-quoted segments for non-standard map keys.
-func splitPathSegments(path string) []string {
-	var segments []string
+func parsePathSegments(path string) ([]pathSegment, error) {
+	if path == "" {
+		return nil, fmt.Errorf("empty field path")
+	}
+	var segments []pathSegment
 	for len(path) > 0 {
 		if path[0] == '`' {
 			end := strings.IndexByte(path[1:], '`')
 			if end == -1 {
-				segments = append(segments, path[1:])
-				break
+				return nil, fmt.Errorf("unclosed backtick in field path")
 			}
-			segments = append(segments, path[1:end+1])
+			segments = append(segments, pathSegment{value: path[1 : end+1], quoted: true})
 			path = path[end+2:]
-			path = strings.TrimPrefix(path, ".")
-		} else {
-			i := strings.IndexByte(path, '.')
-			if i == -1 {
-				segments = append(segments, path)
+			if len(path) == 0 {
 				break
 			}
-			segment := path[:i]
-			path = path[i+1:]
-			if segment == "" {
-				continue
+			if path[0] != '.' {
+				return nil, fmt.Errorf("expected '.' after closing backtick")
 			}
-			segments = append(segments, segment)
-			// Peek ahead for backtick after dot — handled by next iteration.
+			path = path[1:]
+			if len(path) == 0 {
+				return nil, fmt.Errorf("trailing '.' in field path")
+			}
+		} else {
+			dotIdx := strings.IndexByte(path, '.')
+			var segment string
+			if dotIdx == -1 {
+				segment = path
+				path = ""
+			} else {
+				segment = path[:dotIdx]
+				path = path[dotIdx+1:]
+				if len(path) == 0 {
+					return nil, fmt.Errorf("trailing '.' in field path")
+				}
+			}
+			if segment == "" {
+				return nil, fmt.Errorf("empty segment in field path")
+			}
+			if strings.ContainsRune(segment, '`') {
+				return nil, fmt.Errorf("unexpected backtick in unquoted segment")
+			}
+			segments = append(segments, pathSegment{value: segment})
 		}
 	}
-	return segments
+	return segments, nil
 }
