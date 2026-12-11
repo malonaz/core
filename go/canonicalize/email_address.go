@@ -12,16 +12,12 @@ func EmailAddress(address string) string {
 	return strings.ToLower(emailAddressNormalizer.Normalize(address))
 }
 
-// newEmailAddressNormalizer replaces the library's Microsoft and Yahoo rules, which name other mailboxes: Outlook
-// delivers a+b to a (the library keeps the tag as ab), and a Yahoo address with a hyphen is its own mailbox (the
-// library cuts it to another account's name).
+// newEmailAddressNormalizer replaces the library's Microsoft rule, which names another mailbox: Outlook delivers a+b to
+// a, where the library keeps the tag as ab.
 func newEmailAddressNormalizer() *normalizer.Normalizer {
 	emailNormalizer := normalizer.NewNormalizer()
 	for _, domain := range microsoftDomains {
 		emailNormalizer.AddRule(domain, subaddressRule{})
-	}
-	for _, domain := range yahooDomains {
-		emailNormalizer.AddRule(domain, caseRule{})
 	}
 	return emailNormalizer
 }
@@ -36,14 +32,7 @@ func (subaddressRule) ProcessUsername(username string) string {
 
 func (subaddressRule) ProcessDomain(domain string) string { return domain }
 
-// caseRule only folds case.
-type caseRule struct{}
-
-func (caseRule) ProcessUsername(username string) string { return strings.ToLower(username) }
-
-func (caseRule) ProcessDomain(domain string) string { return domain }
-
-// The library's own domain lists for the rules replaced (go-email-normalizer v5.0.0, domains.go).
+// The library's own domain list for the rule replaced (go-email-normalizer v5.0.0, domains.go).
 var microsoftDomains = []string{
 	"hotmail.com",
 	"hotmail.at",
@@ -127,56 +116,4 @@ var microsoftDomains = []string{
 	"outlook.sg",
 	"outlook.sk",
 	"passport.com",
-}
-
-var yahooDomains = []string{
-	"yahoo.com.ar",
-	"yahoo.com.au",
-	"yahoo.at",
-	"yahoo.be",
-	"yahoo.com.br",
-	"ca.yahoo.com",
-	"qc.yahoo.com",
-	"yahoo.com.co",
-	"yahoo.com.hr",
-	"yahoo.cz",
-	"yahoo.dk",
-	"yahoo.fi",
-	"yahoo.fr",
-	"yahoo.de",
-	"yahoo.gr",
-	"yahoo.com.hk",
-	"yahoo.hu",
-	"yahoo.co.in",
-	"yahoo.in",
-	"yahoo.co.id",
-	"yahoo.ie",
-	"yahoo.co.il",
-	"yahoo.it",
-	"yahoo.co.jp",
-	"yahoo.com.my",
-	"yahoo.com.mx",
-	"yahoo.ae",
-	"yahoo.nl",
-	"yahoo.co.nz",
-	"yahoo.no",
-	"yahoo.com.ph",
-	"yahoo.pl",
-	"yahoo.pt",
-	"yahoo.ro",
-	"yahoo.ru",
-	"yahoo.com.sg",
-	"yahoo.co.za",
-	"yahoo.es",
-	"yahoo.se",
-	"yahoo.ch/fr",
-	"yahoo.ch/de",
-	"yahoo.com.tw",
-	"yahoo.co.th",
-	"yahoo.com.tr",
-	"yahoo.co.uk",
-	"yahoo.com",
-	"yahoo.com.vn",
-	"ymail.com",
-	"yahoodns.net",
 }

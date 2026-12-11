@@ -25,9 +25,8 @@ func TestEmailAddress(t *testing.T) {
 		{"outlook plus tag dropped", "First.Last+tag@Outlook.com", "first.last@outlook.com"},
 		{"hotmail plus tag dropped", "user+a+b@hotmail.co.uk", "user@hotmail.co.uk"},
 		{"live dots preserved", "first.last@live.com", "first.last@live.com"},
-		{"yahoo hyphen preserved", "John-Smith@Yahoo.com", "john-smith@yahoo.com"},
-		{"ymail hyphen preserved", "base-keyword@ymail.com", "base-keyword@ymail.com"},
-		{"yahoo plus preserved", "user+tag@yahoo.co.uk", "user+tag@yahoo.co.uk"},
+		// The library's Yahoo rule, kept on purpose: basename-keyword disposable addresses are all one account's.
+		{"yahoo disposable keyword dropped", "John-Smith@Yahoo.com", "john@yahoo.com"},
 		{"icloud plus tag dropped", "user+tag@me.com", "user@icloud.com"},
 	}
 
@@ -39,12 +38,9 @@ func TestEmailAddress(t *testing.T) {
 	}
 }
 
-// Every domain the replaced rules cover follows them.
-func TestEmailAddressReplacedRules(t *testing.T) {
+// Every domain the replaced rule covers follows it.
+func TestEmailAddressReplacedRule(t *testing.T) {
 	for _, domain := range microsoftDomains {
 		require.Equal(t, "a.b@"+domain, EmailAddress("A.b+tag@"+domain))
-	}
-	for _, domain := range yahooDomains {
-		require.Equal(t, "a-b@"+domain, EmailAddress("A-b@"+domain))
 	}
 }
