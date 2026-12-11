@@ -2,6 +2,7 @@ package ai_service
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
@@ -104,7 +105,7 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		})
 	}
 	if err := eg.Wait(); err != nil {
-		return nil, status.Errorf(codes.Internal, "computing stats: %v", err).Err()
+		return nil, computeStatsError(ctx, err)
 	}
 
 	// Totals are folded from the same rows as the buckets: when a granularity is
@@ -175,6 +176,18 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	}
 
 	return response, nil
+}
+
+// The driver may report a connection error when the request ends. Check the
+// request context, not the group context, which Wait cancels on every return.
+func computeStatsError(ctx context.Context, err error) error {
+	if contextErr := ctx.Err(); contextErr != nil {
+		return status.FromError(contextErr, "computing stats").Err()
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || status.HasCode(err, codes.Canceled, codes.DeadlineExceeded) {
+		return status.FromError(err, "computing stats").Err()
+	}
+	return status.Errorf(codes.Internal, "computing stats: %v", err).Err()
 }
 
 // statsSeries folds rows into interval totals and one snapshot per bucket.
