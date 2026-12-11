@@ -2,7 +2,7 @@ package sat
 
 import (
 	"bufio"
-	"os"
+	"io"
 	"sync"
 	"time"
 )
@@ -12,21 +12,19 @@ const (
 	logFlushInterval = 250 * time.Millisecond
 )
 
-// bufferedLogWriter is the SAT's log file behind a buffer: a debug-level SUT writes millions of
+// bufferedLogWriter is the SAT's log behind a buffer: a debug-level SUT writes millions of
 // lines, each a write of its own unbuffered, which made the log the test binary's costliest work.
 // It flushes on an interval, so the log can still be followed while the run goes.
 type bufferedLogWriter struct {
 	mutex  sync.Mutex
-	file   *os.File
 	writer *bufio.Writer
 	stop   chan struct{}
 	done   chan struct{}
 }
 
-func newBufferedLogWriter(file *os.File) *bufferedLogWriter {
+func newBufferedLogWriter(output io.Writer) *bufferedLogWriter {
 	w := &bufferedLogWriter{
-		file:   file,
-		writer: bufio.NewWriterSize(file, logBufferSize),
+		writer: bufio.NewWriterSize(output, logBufferSize),
 		stop:   make(chan struct{}),
 		done:   make(chan struct{}),
 	}
@@ -61,10 +59,9 @@ func (w *bufferedLogWriter) flushPeriodically() {
 	}
 }
 
-// Close flushes what is buffered and closes the file.
+// Close stops the periodic flush and flushes what is buffered.
 func (w *bufferedLogWriter) Close() {
 	close(w.stop)
 	<-w.done
 	w.flush()
-	w.file.Close()
 }
