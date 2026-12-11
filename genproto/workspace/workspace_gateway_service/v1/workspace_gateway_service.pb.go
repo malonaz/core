@@ -586,7 +586,7 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\x10EditFileResponse\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
-	"\asnippet\x18\x02 \x01(\tR\asnippet2\xa8\x0e\n" +
+	"\asnippet\x18\x02 \x01(\tR\asnippet2\xa2\x0e\n" +
 	"\x17WorkspaceGatewayService\x12\xb7\x01\n" +
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
@@ -599,8 +599,8 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\rListTerminals\x12D.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest\x1aE.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse\"O\xdaA\x06parent\x82\xd3\xe4\x93\x02=\x12;/v1/{parent=organizations/*/users/*/workspaces/*}/terminals\x90\x02\x01\x12\xbb\x01\n" +
 	"\x0eDeleteTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.DeleteTerminalRequest\x1a\x16.google.protobuf.Empty\"J\xdaA\x04name\x82\xd3\xe4\x93\x02=*;/v1/{name=organizations/*/users/*/workspaces/*/terminals/*}\x12\xa3\x01\n" +
 	"\x0eAttachTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest\x1aF.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse(\x010\x01\x12\x85\x01\n" +
-	"\x04Dial\x12;.malonaz.workspace.workspace_gateway_service.v1.DialRequest\x1a<.malonaz.workspace.workspace_gateway_service.v1.DialResponse(\x010\x01\x12\x8b\x02\n" +
-	"\x12ListListeningPorts\x12I.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest\x1aJ.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse\"^\xdaA\tworkspace\x82\xd3\xe4\x93\x02I\x12G/v1/{workspace=organizations/*/users/*/workspaces/*}:listListeningPorts\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
+	"\x04Dial\x12;.malonaz.workspace.workspace_gateway_service.v1.DialRequest\x1a<.malonaz.workspace.workspace_gateway_service.v1.DialResponse(\x010\x01\x12\x85\x02\n" +
+	"\x12ListListeningPorts\x12I.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest\x1aJ.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse\"X\xdaA\x06parent\x82\xd3\xe4\x93\x02F\x12D/v1/{parent=organizations/*/users/*/workspaces/*}:listListeningPorts\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_goTypes = []any{

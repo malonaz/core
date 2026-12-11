@@ -29,6 +29,7 @@ type fakeDialPod struct {
 	workspaceservicepb.WorkspaceServiceClient
 
 	dialErr      error
+	dialStream   workspaceservicepb.WorkspaceService_DialClient
 	listPortsErr error
 	ports        []*pb.ListeningPort
 }
@@ -40,6 +41,10 @@ func (f *fakeDialPod) dial(ctx context.Context, workspacePod *corev1.Pod) (works
 	return f, func() error { return nil }, nil
 }
 
+func (f *fakeDialPod) Dial(ctx context.Context, _ ...grpc.CallOption) (workspaceservicepb.WorkspaceService_DialClient, error) {
+	return f.dialStream, nil
+}
+
 func (f *fakeDialPod) ListListeningPorts(ctx context.Context, request *workspaceservicepb.ListListeningPortsRequest, _ ...grpc.CallOption) (*workspaceservicepb.ListListeningPortsResponse, error) {
 	if f.listPortsErr != nil {
 		return nil, f.listPortsErr
@@ -49,20 +54,29 @@ func (f *fakeDialPod) ListListeningPorts(ctx context.Context, request *workspace
 	}, nil
 }
 
+type fakeEOFPodDialStream struct {
+	workspaceservicepb.WorkspaceService_DialClient
+}
+
+func (f *fakeEOFPodDialStream) Send(*workspaceservicepb.DialRequest) error { return nil }
+func (f *fakeEOFPodDialStream) Recv() (*workspaceservicepb.DialResponse, error) {
+	return nil, io.EOF
+}
+
 func startGatewayTestEchoServer(t *testing.T, network, address string) uint32 {
 	t.Helper()
 	listener, err := net.Listen(network, address)
 	require.NoError(t, err)
 	go func() {
 		for {
-			connection, err := listener.Accept()
+			acceptedConnection, err := listener.Accept()
 			if err != nil {
 				return
 			}
-			go func(conn net.Conn) {
-				defer conn.Close()
-				_, _ = io.Copy(conn, conn)
-			}(connection)
+			go func(connection net.Conn) {
+				defer connection.Close()
+				_, _ = io.Copy(connection, connection)
+			}(acceptedConnection)
 		}
 	}()
 	t.Cleanup(func() {
@@ -78,6 +92,7 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	// Start a real in-process workspace_service (pod sidecar).
 	podService, err := workspace_service.New(&workspace_service.Opts{Directory: t.TempDir()})
 	require.NoError(t, err)
+	podService.SetSelfPID(0)
 	stopPodService, err := podService.Start(ctx, nil)
 	require.NoError(t, err)
 
@@ -172,7 +187,18 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	}
 	require.Equal(t, "-done", trailing.String())
 
-	// Closed port on running pod propagates Unavailable immediately via Header.
+	// Duplicate Open message after initial Open returns InvalidArgument.
+	duplicateStream, err := gatewayClient.Dial(ctx)
+	require.NoError(t, err)
+	require.NoError(t, duplicateStream.Send(openRequest))
+	duplicateConfirm, err := duplicateStream.Recv()
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.DialResponse{}, duplicateConfirm)
+	require.NoError(t, duplicateStream.Send(openRequest))
+	_, err = duplicateStream.Recv()
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+
+	// Closed port on running pod propagates Unavailable immediately on initial Recv.
 	closedListener, err := net.Listen("tcp4", "127.0.0.1:0")
 	require.NoError(t, err)
 	closedPort := uint32(closedListener.Addr().(*net.TCPAddr).Port)
@@ -180,14 +206,15 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 
 	closedStream, err := gatewayClient.Dial(ctx)
 	require.NoError(t, err)
-	require.NoError(t, closedStream.Send(&workspacegatewayservicepb.DialRequest{
+	closedOpenRequest := &workspacegatewayservicepb.DialRequest{
 		Payload: &workspacegatewayservicepb.DialRequest_Open_{
 			Open: &workspacegatewayservicepb.DialRequest_Open{
 				Workspace: testWorkspace,
 				Port:      closedPort,
 			},
 		},
-	}))
+	}
+	require.NoError(t, closedStream.Send(closedOpenRequest))
 	_, err = closedStream.Recv()
 	grpcrequire.Error(t, codes.Unavailable, err)
 }
@@ -202,17 +229,60 @@ func TestGatewayDialFailurePaths(t *testing.T) {
 
 		stream, err := gatewayClient.Dial(ctx)
 		require.NoError(t, err)
-		require.NoError(t, stream.Send(&workspacegatewayservicepb.DialRequest{
+		openRequest := &workspacegatewayservicepb.DialRequest{
 			Payload: &workspacegatewayservicepb.DialRequest_Open_{
 				Open: &workspacegatewayservicepb.DialRequest_Open{
 					Workspace: testWorkspace,
 					Port:      5173,
 				},
 			},
-		}))
+		}
+		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 		require.Empty(t, environment.manager.starts)
+	})
+
+	t.Run("non-existent workspace returns NotFound", func(t *testing.T) {
+		environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+		gatewayClient := serveGatewayGRPC(t, environment.service)
+
+		stream, err := gatewayClient.Dial(ctx)
+		require.NoError(t, err)
+		openRequest := &workspacegatewayservicepb.DialRequest{
+			Payload: &workspacegatewayservicepb.DialRequest_Open_{
+				Open: &workspacegatewayservicepb.DialRequest_Open{
+					Workspace: "organizations/org/users/user/workspaces/missing",
+					Port:      5173,
+				},
+			},
+		}
+		require.NoError(t, stream.Send(openRequest))
+		_, err = stream.Recv()
+		grpcrequire.Error(t, codes.NotFound, err)
+	})
+
+	t.Run("pre-confirmation EOF from pod maps to Unavailable", func(t *testing.T) {
+		environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+		_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
+		require.NoError(t, err)
+		fakePod := &fakeDialPod{dialStream: &fakeEOFPodDialStream{}}
+		environment.service.dialExec = fakePod.dial
+		gatewayClient := serveGatewayGRPC(t, environment.service)
+
+		stream, err := gatewayClient.Dial(ctx)
+		require.NoError(t, err)
+		openRequest := &workspacegatewayservicepb.DialRequest{
+			Payload: &workspacegatewayservicepb.DialRequest_Open_{
+				Open: &workspacegatewayservicepb.DialRequest_Open{
+					Workspace: testWorkspace,
+					Port:      5173,
+				},
+			},
+		}
+		require.NoError(t, stream.Send(openRequest))
+		_, err = stream.Recv()
+		grpcrequire.Error(t, codes.Unavailable, err)
 	})
 
 	t.Run("validation and pod dial errors", func(t *testing.T) {
@@ -315,7 +385,7 @@ func TestGatewayListListeningPorts(t *testing.T) {
 
 	t.Run("stopped workspace returns empty without starting", func(t *testing.T) {
 		environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-		listRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Workspace: testWorkspace}
+		listRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Parent: testWorkspace}
 		response, err := environment.service.ListListeningPorts(ctx, listRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &workspacegatewayservicepb.ListListeningPortsResponse{}, response)
@@ -334,7 +404,7 @@ func TestGatewayListListeningPorts(t *testing.T) {
 		}
 		environment.service.dialExec = fakePod.dial
 
-		listRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Workspace: testWorkspace}
+		listRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Parent: testWorkspace}
 		response, err := environment.service.ListListeningPorts(ctx, listRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &workspacegatewayservicepb.ListListeningPortsResponse{
@@ -345,7 +415,7 @@ func TestGatewayListListeningPorts(t *testing.T) {
 		}, response)
 	})
 
-	t.Run("invalid workspace and pod error", func(t *testing.T) {
+	t.Run("invalid workspace, missing workspace, and pod error", func(t *testing.T) {
 		environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
 		_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
 		require.NoError(t, err)
@@ -354,14 +424,18 @@ func TestGatewayListListeningPorts(t *testing.T) {
 		}
 		environment.service.dialExec = fakePod.dial
 
-		_, err = environment.service.ListListeningPorts(ctx, &workspacegatewayservicepb.ListListeningPortsRequest{
-			Workspace: "invalid",
-		})
+		invalidRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Parent: "invalid"}
+		_, err = environment.service.ListListeningPorts(ctx, invalidRequest)
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 
-		_, err = environment.service.ListListeningPorts(ctx, &workspacegatewayservicepb.ListListeningPortsRequest{
-			Workspace: testWorkspace,
-		})
+		missingRequest := &workspacegatewayservicepb.ListListeningPortsRequest{
+			Parent: "organizations/org/users/user/workspaces/missing",
+		}
+		_, err = environment.service.ListListeningPorts(ctx, missingRequest)
+		grpcrequire.Error(t, codes.NotFound, err)
+
+		podErrorRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Parent: testWorkspace}
+		_, err = environment.service.ListListeningPorts(ctx, podErrorRequest)
 		grpcrequire.Error(t, codes.Internal, err)
 	})
 }

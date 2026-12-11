@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/dial.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_dial: GenFile = /*@__PURE__*/
-  fileDesc("CjltYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2RpYWwucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEi3gIKC0RpYWxSZXF1ZXN0ElAKBG9wZW4YASABKAsyQC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkRpYWxSZXF1ZXN0Lk9wZW5IABIZCgRkYXRhGAIgASgMQgm6SAZ6BBiAgARIABJbCgpoYWxmX2Nsb3NlGAMgASgLMkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5EaWFsUmVxdWVzdC5IYWxmQ2xvc2VIABpmCgRPcGVuEkAKCXdvcmtzcGFjZRgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBEhwKBHBvcnQYAiABKA1CDuBBArpICCoGGP//AygBGgsKCUhhbGZDbG9zZUIQCgdwYXlsb2FkEgW6SAIIASIcCgxEaWFsUmVzcG9uc2USDAoEZGF0YRgBIAEoDCJdChlMaXN0TGlzdGVuaW5nUG9ydHNSZXF1ZXN0EkAKCXdvcmtzcGFjZRgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBIloKGkxpc3RMaXN0ZW5pbmdQb3J0c1Jlc3BvbnNlEjwKD2xpc3RlbmluZ19wb3J0cxgBIAMoCzIjLm1hbG9uYXoud29ya3NwYWNlLnYxLkxpc3RlbmluZ1BvcnRCSVpHZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_workspace_v1_port]);
+  fileDesc("CjltYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2RpYWwucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEi3gIKC0RpYWxSZXF1ZXN0ElAKBG9wZW4YASABKAsyQC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkRpYWxSZXF1ZXN0Lk9wZW5IABIZCgRkYXRhGAIgASgMQgm6SAZ6BBiAgARIABJbCgpoYWxmX2Nsb3NlGAMgASgLMkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5EaWFsUmVxdWVzdC5IYWxmQ2xvc2VIABpmCgRPcGVuEkAKCXdvcmtzcGFjZRgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBEhwKBHBvcnQYAiABKA1CDuBBArpICCoGGP//AygBGgsKCUhhbGZDbG9zZUIQCgdwYXlsb2FkEgW6SAIIASIcCgxEaWFsUmVzcG9uc2USDAoEZGF0YRgBIAEoDCJaChlMaXN0TGlzdGVuaW5nUG9ydHNSZXF1ZXN0Ej0KBnBhcmVudBgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBIloKGkxpc3RMaXN0ZW5pbmdQb3J0c1Jlc3BvbnNlEjwKD2xpc3RlbmluZ19wb3J0cxgBIAMoCzIjLm1hbG9uYXoud29ya3NwYWNlLnYxLkxpc3RlbmluZ1BvcnRCSVpHZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_workspace_v1_port]);
 
 /**
  * Request message for WorkspaceGatewayService.Dial.
@@ -208,9 +208,9 @@ export type ListListeningPortsRequest = Message<"malonaz.workspace.workspace_gat
    * The workspace whose listening ports to list.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
    *
-   * @generated from field: string workspace = 1;
+   * @generated from field: string parent = 1;
    */
-  workspace: string;
+  parent: string;
 };
 
 /**
@@ -223,9 +223,9 @@ export type ListListeningPortsRequestValid = Message<"malonaz.workspace.workspac
    * The workspace whose listening ports to list.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
    *
-   * @generated from field: string workspace = 1;
+   * @generated from field: string parent = 1;
    */
-  workspace: string;
+  parent: string;
 };
 
 /**

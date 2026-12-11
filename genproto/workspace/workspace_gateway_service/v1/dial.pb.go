@@ -338,7 +338,7 @@ type ListListeningPortsRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The workspace whose listening ports to list.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-	Workspace     string `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	Parent        string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -368,15 +368,15 @@ func (x *ListListeningPortsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ListListeningPortsRequest) GetWorkspace() string {
+func (x *ListListeningPortsRequest) GetParent() string {
 	if x != nil {
-		return x.Workspace
+		return x.Parent
 	}
 	return ""
 }
 
-func (x *ListListeningPortsRequest) SetWorkspace(v string) {
-	x.Workspace = v
+func (x *ListListeningPortsRequest) SetParent(v string) {
+	x.Parent = v
 }
 
 type ListListeningPortsRequest_builder struct {
@@ -384,14 +384,14 @@ type ListListeningPortsRequest_builder struct {
 
 	// The workspace whose listening ports to list.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-	Workspace string
+	Parent string
 }
 
 func (b0 ListListeningPortsRequest_builder) Build() *ListListeningPortsRequest {
 	m0 := &ListListeningPortsRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.Workspace = b.Workspace
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -599,10 +599,10 @@ const file_malonaz_workspace_workspace_gateway_service_v1_dial_proto_rawDesc = "
 	"\tHalfCloseB\x10\n" +
 	"\apayload\x12\x05\xbaH\x02\b\x01\"\"\n" +
 	"\fDialResponse\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\"h\n" +
-	"\x19ListListeningPortsRequest\x12K\n" +
-	"\tworkspace\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\tworkspace\"j\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"b\n" +
+	"\x19ListListeningPortsRequest\x12E\n" +
+	"\x06parent\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
+	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\x06parent\"j\n" +
 	"\x1aListListeningPortsResponse\x12L\n" +
 	"\x0flistening_ports\x18\x01 \x03(\v2#.malonaz.workspace.v1.ListeningPortR\x0elisteningPortsBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 

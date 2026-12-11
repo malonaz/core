@@ -64,7 +64,7 @@ message DialResponse {
 message ListListeningPortsRequest {
   // The workspace whose listening ports to list.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-  string workspace = 1 [
+  string parent = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
