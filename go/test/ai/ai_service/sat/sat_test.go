@@ -33,7 +33,6 @@ func TestMain(m *testing.M) {
 		SUTS: []sat.SUT{{
 			Name: "ai-service",
 			Path: "cmd/ai-service/ai-service",
-			Port: aiServicePort,
 			Args: []string{
 				"--ai-service-external-grpc.port", strconv.Itoa(aiServicePort),
 				"--ai-service-external-grpc.disable-tls",

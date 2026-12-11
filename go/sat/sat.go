@@ -39,9 +39,21 @@ type SUT struct {
 	Name string
 	// Path is the binary, relative to where the SUTs run: the test root, or DATA_APP.
 	Path string
-	// Port is the port the SUT is ready once it listens on.
-	Port int
-	Args []string
+	// HealthPort serves the SUT's /readiness, which the tests wait on: 4040, an onyx binary's
+	// default, when zero. SUTs of one sat need health ports of their own.
+	HealthPort int
+	Args       []string
+}
+
+// defaultHealthPort is an onyx binary's health port when its flags name none.
+const defaultHealthPort = 4040
+
+func (s SUT) readinessURL() string {
+	port := s.HealthPort
+	if port == 0 {
+		port = defaultHealthPort
+	}
+	return fmt.Sprintf("http://localhost:%d/readiness", port)
 }
 
 // Database is a database the SUTs use, set up before any SUT starts.
@@ -384,7 +396,7 @@ func (s *SAT) start(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("instantiating %s: %w", sut.Name, err)
 		}
-		sutBinaries = append(sutBinaries, sutBinary.WithName(sut.Name).WithPort(sut.Port))
+		sutBinaries = append(sutBinaries, sutBinary.WithName(sut.Name).WithReadinessURL(sut.readinessURL()))
 	}
 	sutsWorker := binary.NewWorker("suts", sutBinaries).WithLogger(rawLogger).OnExit(func(err error) {
 		if err != nil {

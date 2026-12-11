@@ -50,9 +50,9 @@ const (
 // second dies at boot.
 func rateLimitSUT(name string, port, mockPort, healthPort, prometheusPort int) sat.SUT {
 	return sat.SUT{
-		Name: name,
-		Path: rateLimitServicePath,
-		Port: port,
+		Name:       name,
+		Path:       rateLimitServicePath,
+		HealthPort: healthPort,
 		Args: []string{
 			"--rate-limit-service-grpc.port", strconv.Itoa(port),
 			"--rate-limit-service-grpc.disable-tls",

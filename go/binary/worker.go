@@ -1,6 +1,7 @@
 package binary
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -76,7 +77,7 @@ func (w *Worker) Run() error {
 }
 
 // RunAsync starts all binaries concurrently and returns once every binary
-// has launched successfully (and any port checks have passed). If any
+// has launched successfully (and reported ready, when it has a readiness URL). If any
 // binary fails to start, already-started binaries are shut down and
 // the error is returned. After Start returns nil, the worker runs in
 // the background; the [Worker.OnExit] callback is invoked when the
@@ -89,17 +90,25 @@ func (w *Worker) RunAsync() error {
 	errChan := make(chan error, len(w.binaries))
 	var jobWg sync.WaitGroup
 
-	for _, binary := range w.binaries {
-		b := binary
+	// Together: binaries depending on one another only become ready once all of them run.
+	startErrs := make([]error, len(w.binaries))
+	var startWg sync.WaitGroup
+	for index, b := range w.binaries {
 		b.WithLogger(w.log.With("binary", b.Name()))
 		if b.IsJob() {
 			jobWg.Add(1)
 		}
 		b.OnExit(w.onBinaryExit(b, errChan, &jobWg))
-		if err := b.RunAsync(); err != nil {
-			w.shutdown()
-			return fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
-		}
+		startWg.Go(func() {
+			if err := b.RunAsync(); err != nil {
+				startErrs[index] = fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
+			}
+		})
+	}
+	startWg.Wait()
+	if err := errors.Join(startErrs...); err != nil {
+		w.shutdown()
+		return err
 	}
 
 	go func() {
@@ -182,17 +191,25 @@ func (w *Worker) run() error {
 	errChan := make(chan error, len(w.binaries))
 	var jobWg sync.WaitGroup
 
-	for _, binary := range w.binaries {
-		b := binary
+	// Together: binaries depending on one another only become ready once all of them run.
+	startErrs := make([]error, len(w.binaries))
+	var startWg sync.WaitGroup
+	for index, b := range w.binaries {
 		b.WithLogger(w.log.With("binary", b.Name()))
 		if b.IsJob() {
 			jobWg.Add(1)
 		}
 		b.OnExit(w.onBinaryExit(b, errChan, &jobWg))
-		if err := b.RunAsync(); err != nil {
-			w.shutdown()
-			return fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
-		}
+		startWg.Go(func() {
+			if err := b.RunAsync(); err != nil {
+				startErrs[index] = fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
+			}
+		})
+	}
+	startWg.Wait()
+	if err := errors.Join(startErrs...); err != nil {
+		w.shutdown()
+		return err
 	}
 
 	runErr := w.awaitCompletion(errChan, &jobWg)

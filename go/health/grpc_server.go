@@ -15,10 +15,9 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-const (
-	minBackoff       = 1 * time.Second
-	backoffIncrement = 100 * time.Millisecond
-)
+// minBackoff is a failing check's first retry, doubled on each failure up to the interval: a
+// dependency starting alongside is seen serving within moments, a dead one is tried every interval.
+const minBackoff = 50 * time.Millisecond
 
 // GRPCOpts holds configuration for the gRPC health check server.
 type GRPCOpts struct {
@@ -33,7 +32,7 @@ type GRPCOpts struct {
 // backs off exponentially (starting at minBackoff, capped at IntervalSeconds)
 // to avoid overwhelming failing dependencies. On recovery, the interval resets
 // to IntervalSeconds. An overall "" (empty) service status is maintained as the
-// worst status across all services.
+// worst status across all services, recomputed after every check.
 type GRPCServer struct {
 	*health.Server
 	name                     string
@@ -104,13 +103,12 @@ func (s *GRPCServer) Shutdown() {
 }
 
 // updateHealthPeriodically spawns one goroutine per registered service, each
-// with a random initial delay to stagger checks and avoid thundering herd.
-// Each goroutine independently polls its service's health check. On success,
-// it waits the full IntervalSeconds before the next check. On failure, it
-// uses exponential backoff (minBackoff -> 2s -> 4s -> ... capped at IntervalSeconds)
-// to retry more aggressively. After each check, the overall "" status is
-// recomputed as the worst across all services, and a log line is emitted
-// when all services transition to healthy.
+// checking its service at once, so the server reports ready as soon as it is,
+// then after a random delay in [0, interval) that staggers the services, then
+// every interval. A failing check is retried with exponential backoff
+// (minBackoff -> 2x -> ... capped at the interval). After each check, the
+// overall "" status is recomputed as the worst across all services, and a log
+// line is emitted when all services transition to healthy.
 func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 	mutex := sync.Mutex{}
 	serviceNameToStatus := make(map[string]grpc_health_v1.HealthCheckResponse_ServingStatus, len(s.serviceNameToHealthCheck))
@@ -125,12 +123,13 @@ func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 		}
 	}()
 
-	// updateOverallStatus recomputes the aggregate "" status from individual
-	// service statuses. NOT_SERVING takes priority over UNKNOWN, which takes
-	// priority over SERVING. Logs once when transitioning to all-healthy.
-	updateOverallStatus := func() {
+	// updateOverallStatus records a service's status and recomputes the aggregate "" status from
+	// every service's. NOT_SERVING takes priority over UNKNOWN, which takes priority over SERVING.
+	// Logs once when transitioning to all-healthy.
+	updateOverallStatus := func(serviceName string, servingStatus grpc_health_v1.HealthCheckResponse_ServingStatus) {
 		mutex.Lock()
 		defer mutex.Unlock()
+		serviceNameToStatus[serviceName] = servingStatus
 
 		worstStatus := grpc_health_v1.HealthCheckResponse_SERVING
 		for _, servingStatus := range serviceNameToStatus {
@@ -141,38 +140,32 @@ func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 				worstStatus = grpc_health_v1.HealthCheckResponse_UNKNOWN
 			}
 		}
+		// Not serving until every service has been checked once.
+		if len(serviceNameToStatus) < len(s.serviceNameToHealthCheck) {
+			worstStatus = grpc_health_v1.HealthCheckResponse_NOT_SERVING
+		}
 		s.SetServingStatus("", worstStatus)
-		nowHealthy := worstStatus == grpc_health_v1.HealthCheckResponse_SERVING && len(serviceNameToStatus) == len(s.serviceNameToHealthCheck)
+		nowHealthy := worstStatus == grpc_health_v1.HealthCheckResponse_SERVING
 		if nowHealthy && !allHealthy {
 			s.log.Info("all services are healthy")
 		}
 		allHealthy = nowHealthy
 	}
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(minBackoff):
-			}
-			updateOverallStatus()
-		}
-	}()
+	// A server checking no service is healthy.
+	if len(s.serviceNameToHealthCheck) == 0 {
+		s.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
+	}
 
 	for serviceName := range s.serviceNameToHealthCheck {
-		// Random initial delay in [0, interval) to stagger checks across services.
-		initialDelay := time.Duration(rand.Int64N(int64(s.opts.Interval)))
-
 		go func() {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(initialDelay):
-			}
-
-			backoff := s.opts.Interval
-
+			delay, backoff, staggered := time.Duration(0), minBackoff, false
 			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(delay):
+				}
+
 				// Run the health check for this service.
 				request := &grpc_health_v1.HealthCheckRequest{Service: serviceName}
 				var servingStatus grpc_health_v1.HealthCheckResponse_ServingStatus
@@ -197,22 +190,15 @@ func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 				// Publish this service's status and recompute overall health.
 				s.SetServingStatus(serviceName, servingStatus)
 				s.recordMetrics(serviceName, servingStatus)
-				mutex.Lock()
-				serviceNameToStatus[serviceName] = servingStatus
-				mutex.Unlock()
+				updateOverallStatus(serviceName, servingStatus)
 
-				// Healthy: wait full interval. Unhealthy: exponential backoff
-				// starting at minBackoff, doubling each iteration, capped at interval.
-				if servingStatus == grpc_health_v1.HealthCheckResponse_SERVING {
-					backoff = s.opts.Interval
-				} else {
-					backoff = min(backoff+backoffIncrement, s.opts.Interval)
+				if servingStatus != grpc_health_v1.HealthCheckResponse_SERVING {
+					delay, backoff = backoff, min(2*backoff, s.opts.Interval)
+					continue
 				}
-
-				select {
-				case <-ctx.Done():
-					return
-				case <-time.After(backoff):
+				delay, backoff = s.opts.Interval, minBackoff
+				if !staggered && s.opts.Interval > 0 {
+					delay, staggered = time.Duration(rand.Int64N(int64(s.opts.Interval))), true
 				}
 			}
 		}()

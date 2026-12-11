@@ -31,7 +31,6 @@ func TestMain(m *testing.M) {
 		SUTS: []sat.SUT{{
 			Name: "tracker-service",
 			Path: "cmd/tracker-service/tracker-service",
-			Port: trackerServicePort,
 			Args: []string{
 				"--tracker-service-grpc.port", strconv.Itoa(trackerServicePort),
 				"--tracker-service-grpc.disable-tls",

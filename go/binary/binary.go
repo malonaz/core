@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path"
@@ -17,8 +17,8 @@ import (
 
 const (
 	// Short: a process waited on is what everything after it waits for (a sat's tests).
-	portCheckInterval = 20 * time.Millisecond
-	portCheckTimeout  = 80 * time.Second
+	readinessCheckInterval = 20 * time.Millisecond
+	readinessCheckTimeout  = 2 * time.Minute
 
 	outputBufferSize  = 256 << 10
 	maxOutputLineSize = 64 << 20
@@ -31,13 +31,13 @@ const (
 // [Binary.Start] (asynchronous). Only one of Run/Start may be called per
 // Binary instance.
 type Binary struct {
-	log  *slog.Logger
-	name string
-	path string
-	port int
-	env  []string
-	args []string
-	job  bool
+	log          *slog.Logger
+	name         string
+	path         string
+	readinessURL string
+	env          []string
+	args         []string
+	job          bool
 
 	onExit   func(error)
 	cmd      *exec.Cmd
@@ -89,11 +89,11 @@ func (b *Binary) AsJob() *Binary {
 	return b
 }
 
-// WithPort sets a TCP port that this binary is expected to open. When using
-// [Binary.Start], the call blocks until the port accepts connections or a
-// timeout is reached. Has no effect with [Binary.Run].
-func (b *Binary) WithPort(port int) *Binary {
-	b.port = port
+// WithReadinessURL sets the URL that answers 200 once this binary is ready to serve: an onyx
+// binary's /readiness. [Binary.RunAsync] blocks until it does, the process exits or a timeout is
+// reached. Has no effect with [Binary.Run].
+func (b *Binary) WithReadinessURL(url string) *Binary {
+	b.readinessURL = url
 	return b
 }
 
@@ -135,8 +135,8 @@ func (b *Binary) Run() error {
 }
 
 // RunAsync starts the process asynchronously. It returns an error if the
-// process fails to launch or, when a port is configured via [Binary.WithPort],
-// if the port does not accept connections within the timeout. The
+// process fails to launch or, when a readiness URL is configured via
+// [Binary.WithReadinessURL], if the process does not report ready within the timeout. The
 // [Binary.OnExit] callback is invoked when the process later exits.
 // Use [Binary.Stop] for graceful shutdown.
 func (b *Binary) RunAsync() error {
@@ -149,8 +149,8 @@ func (b *Binary) RunAsync() error {
 			b.onExit(err)
 		}
 	}()
-	if b.port != 0 {
-		if err := b.waitForPort(); err != nil {
+	if b.readinessURL != "" {
+		if err := b.waitUntilReady(); err != nil {
 			b.Stop()
 			return err
 		}
@@ -237,30 +237,35 @@ func (b *Binary) pipeOutput(fn func() (io.ReadCloser, error)) error {
 	return nil
 }
 
-// waitForPort polls a TCP address until it accepts a connection. It also
-// monitors b.done so that an early process exit is detected immediately
-// rather than waiting for the full timeout.
-func (b *Binary) waitForPort() error {
-	address := fmt.Sprintf("localhost:%d", b.port)
-	ticker := time.NewTicker(portCheckInterval)
+// readinessClient never goes through a proxy: the URL is the process's own, and a sat points the
+// environment's HTTP_PROXY elsewhere.
+var readinessClient = &http.Client{Transport: &http.Transport{}, Timeout: time.Second}
+
+// waitUntilReady polls the readiness URL until it answers 200. It also monitors b.done so that an
+// early process exit is detected immediately rather than waiting for the full timeout.
+func (b *Binary) waitUntilReady() error {
+	ticker := time.NewTicker(readinessCheckInterval)
 	defer ticker.Stop()
-	deadline := time.Now().Add(portCheckTimeout)
-	var lastErr error
+	deadline := time.Now().Add(readinessCheckTimeout)
+	lastErr := fmt.Errorf("never checked")
 	for time.Now().Before(deadline) {
 		select {
 		case <-b.done:
-			return fmt.Errorf("%s exited before port %d opened", b.name, b.port)
+			return fmt.Errorf("%s exited before it was ready", b.name)
 		case <-ticker.C:
 		}
-		conn, err := net.Dial("tcp", address)
+		response, err := readinessClient.Get(b.readinessURL)
 		if err != nil {
 			lastErr = err
 			continue
 		}
-		conn.Close()
-		return nil
+		response.Body.Close()
+		if response.StatusCode == http.StatusOK {
+			return nil
+		}
+		lastErr = fmt.Errorf("%s answered %s", b.readinessURL, response.Status)
 	}
-	return fmt.Errorf("port %d for %s did not open: %w", b.port, b.name, lastErr)
+	return fmt.Errorf("%s was not ready: %w", b.name, lastErr)
 }
 
 // dereferenceLinks resolves all layers of symbolic links at the given path.
