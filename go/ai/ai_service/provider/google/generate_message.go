@@ -494,7 +494,7 @@ func (c *Client) buildUserParts(ctx context.Context, blocks []*aipb.Block) ([]*g
 			parts = append(parts, part)
 
 		case *aipb.Block_Document:
-			part, err := buildDocumentPart(ctx, content.Document)
+			part, err := c.buildDocumentPart(ctx, content.Document)
 			if err != nil {
 				return nil, fmt.Errorf("block [%d]: %w", j, err)
 			}
@@ -520,7 +520,7 @@ func (c *Client) buildImagePart(ctx context.Context, img *aipb.Image) (*genai.Pa
 		return inlinePart(source.Data, img.MediaType), nil
 
 	case *aipb.Image_Url:
-		data, err := provider.Download(ctx, source.Url)
+		data, err := c.download(ctx, source.Url)
 		if err != nil {
 			return nil, fmt.Errorf("downloading image: %w", err)
 		}
@@ -533,7 +533,7 @@ func (c *Client) buildImagePart(ctx context.Context, img *aipb.Image) (*genai.Pa
 
 // buildDocumentPart converts a document proto to a genai Part with inline data.
 // URL-sourced documents are downloaded and submitted as inline data.
-func buildDocumentPart(ctx context.Context, doc *aipb.Document) (*genai.Part, error) {
+func (c *Client) buildDocumentPart(ctx context.Context, doc *aipb.Document) (*genai.Part, error) {
 	if doc.MediaType == "" {
 		return nil, fmt.Errorf("media_type required for document data")
 	}
@@ -543,7 +543,7 @@ func buildDocumentPart(ctx context.Context, doc *aipb.Document) (*genai.Part, er
 		return inlinePart(source.Data, doc.MediaType), nil
 
 	case *aipb.Document_Url:
-		data, err := provider.Download(ctx, source.Url)
+		data, err := c.download(ctx, source.Url)
 		if err != nil {
 			return nil, fmt.Errorf("downloading document: %w", err)
 		}

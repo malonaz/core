@@ -25,6 +25,7 @@ type Client struct {
 	serviceAccount string
 	client         *genai.Client
 	modelService   *provider.ModelService
+	download       func(ctx context.Context, url string) ([]byte, error)
 }
 
 func NewClient(apiKey string, modelService *provider.ModelService) *Client {
@@ -33,6 +34,7 @@ func NewClient(apiKey string, modelService *provider.ModelService) *Client {
 			APIKey: apiKey,
 		},
 		modelService: modelService,
+		download:     provider.Download,
 	}
 }
 
@@ -45,6 +47,7 @@ func NewVertexClient(opts *Opts, modelService *provider.ModelService) *Client {
 		},
 		serviceAccount: opts.ServiceAccount,
 		modelService:   modelService,
+		download:       provider.Download,
 	}
 }
 

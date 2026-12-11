@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -359,17 +358,16 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	}
 
 	urlImageBytes := []byte("downloaded-webp-bytes")
-	imageServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		switch request.URL.Path {
-		case "/shot.webp":
-			_, _ = writer.Write(urlImageBytes)
-		case "/huge.png":
-			_, _ = writer.Write(bytes.Repeat([]byte{7}, ai.MaxToolResultImageBytes+1))
+	download := func(_ context.Context, url string) ([]byte, error) {
+		switch url {
+		case "https://example.com/shot.webp":
+			return urlImageBytes, nil
+		case "https://example.com/huge.png":
+			return bytes.Repeat([]byte{7}, ai.MaxToolResultImageBytes+1), nil
 		default:
-			writer.WriteHeader(http.StatusNotFound)
+			return nil, fmt.Errorf("downloading %s: status 404", url)
 		}
-	}))
-	defer imageServer.Close()
+	}
 
 	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
 		t.Helper()
@@ -379,6 +377,7 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 		vertex := &fakeVertex{chunks: []string{stopChunk}}
 		client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
 		client.config.HTTPClient = &http.Client{Transport: vertex}
+		client.download = download
 		require.NoError(t, client.Start(ctx))
 		require.NoError(t, modelService.RegisterProvider(ctx, client))
 
@@ -400,7 +399,7 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 				ai.NewToolResultTextBlock("viewport 1280x720"),
 				ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
 				ai.NewToolResultImageBlock(&aipb.Image{
-					Source:    &aipb.Image_Url{Url: imageServer.URL + "/shot.webp"},
+					Source:    &aipb.Image_Url{Url: "https://example.com/shot.webp"},
 					MediaType: "image/webp",
 				}),
 			)),
@@ -467,17 +466,17 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	}{
 		{
 			name:          "url image without media type",
-			image:         ai.NewImageFromURL(imageServer.URL + "/shot.webp"),
+			image:         ai.NewImageFromURL("https://example.com/shot.webp"),
 			errorContains: "media_type required",
 		},
 		{
 			name:          "downloaded image over its byte cap",
-			image:         &aipb.Image{Source: &aipb.Image_Url{Url: imageServer.URL + "/huge.png"}, MediaType: "image/png"},
+			image:         &aipb.Image{Source: &aipb.Image_Url{Url: "https://example.com/huge.png"}, MediaType: "image/png"},
 			errorContains: "over the 5242880 a tool result image may hold",
 		},
 		{
 			name:          "failed download",
-			image:         &aipb.Image{Source: &aipb.Image_Url{Url: imageServer.URL + "/missing.png"}, MediaType: "image/png"},
+			image:         &aipb.Image{Source: &aipb.Image_Url{Url: "https://example.com/missing.png"}, MediaType: "image/png"},
 			errorContains: "status 404",
 		},
 	} {
