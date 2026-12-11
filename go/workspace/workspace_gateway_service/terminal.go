@@ -157,17 +157,17 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial attach message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial attach configuration").Err()
 		}
-		return status.FromError(err, "receiving attach message").Err()
+		return status.FromError(err, "receiving attach configuration").Err()
 	}
-	attach := first.GetAttach()
-	if attach == nil {
-		return status.Errorf(codes.InvalidArgument, "first message must be attach").Err()
+	configuration := first.GetConfiguration()
+	if configuration == nil {
+		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
 	}
-	terminalRn, err := pb.ParseTerminalRn(attach.GetName())
+	terminalRn, err := pb.ParseTerminalRn(configuration.GetName())
 	if err != nil || terminalRn.ContainsWildcard() {
-		return status.Errorf(codes.InvalidArgument, "invalid terminal name %q", attach.GetName()).Err()
+		return status.Errorf(codes.InvalidArgument, "invalid terminal name %q", configuration.GetName()).Err()
 	}
 
 	session, err := s.openPodSession(stream.Context(), terminalRn.WorkspaceRn().String(), podSessionOpts{
@@ -179,7 +179,7 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 		return err
 	}
 	if session == nil {
-		return status.Errorf(codes.NotFound, "terminal %s does not exist", attach.GetName()).Err()
+		return status.Errorf(codes.NotFound, "terminal %s does not exist", configuration.GetName()).Err()
 	}
 	defer session.close()
 
@@ -191,10 +191,10 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 		return status.FromError(err, "opening pod terminal stream").Err()
 	}
 	initialPodRequest := &workspaceservicepb.AttachTerminalRequest{
-		Payload: &workspaceservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspaceservicepb.AttachTerminalRequest_Attach{
+		Content: &workspaceservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspaceservicepb.AttachTerminalConfiguration{
 				Name: podTerminalName(terminalRn.Terminal),
-				Size: attach.GetSize(),
+				Size: configuration.GetSize(),
 			},
 		},
 	}
@@ -202,17 +202,17 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 		if errors.Is(err, io.EOF) {
 			if _, recvErr := podStream.Recv(); recvErr != nil {
 				if status.HasCode(recvErr, codes.NotFound) {
-					return status.Errorf(codes.NotFound, "terminal %s does not exist", attach.GetName()).Err()
+					return status.Errorf(codes.NotFound, "terminal %s does not exist", configuration.GetName()).Err()
 				}
 				return recvErr
 			}
 		}
-		return status.FromError(err, "sending attach request to pod").Err()
+		return status.FromError(err, "sending attach configuration to pod").Err()
 	}
 
 	if err := relayBidiStream(cancelPod, stream, podStream, toPodAttachRequest, toGatewayAttachResponse); err != nil {
 		if status.HasCode(err, codes.NotFound) {
-			return status.Errorf(codes.NotFound, "terminal %s does not exist", attach.GetName()).Err()
+			return status.Errorf(codes.NotFound, "terminal %s does not exist", configuration.GetName()).Err()
 		}
 		return err
 	}
@@ -220,23 +220,19 @@ func (s *Service) AttachTerminal(stream workspacegatewayservicepb.WorkspaceGatew
 }
 
 func toPodAttachRequest(request *workspacegatewayservicepb.AttachTerminalRequest) (*workspaceservicepb.AttachTerminalRequest, error) {
-	switch payload := request.GetPayload().(type) {
+	switch content := request.GetContent().(type) {
 	case *workspacegatewayservicepb.AttachTerminalRequest_Stdin:
 		return &workspaceservicepb.AttachTerminalRequest{
-			Payload: &workspaceservicepb.AttachTerminalRequest_Stdin{Stdin: payload.Stdin},
+			Content: &workspaceservicepb.AttachTerminalRequest_Stdin{Stdin: content.Stdin},
 		}, nil
-	case *workspacegatewayservicepb.AttachTerminalRequest_Resize:
+	case *workspacegatewayservicepb.AttachTerminalRequest_Size:
 		return &workspaceservicepb.AttachTerminalRequest{
-			Payload: &workspaceservicepb.AttachTerminalRequest_Resize{Resize: payload.Resize},
+			Content: &workspaceservicepb.AttachTerminalRequest_Size{Size: content.Size},
 		}, nil
-	case *workspacegatewayservicepb.AttachTerminalRequest_Detach_:
-		return &workspaceservicepb.AttachTerminalRequest{
-			Payload: &workspaceservicepb.AttachTerminalRequest_Detach_{Detach: &workspaceservicepb.AttachTerminalRequest_Detach{}},
-		}, nil
-	case *workspacegatewayservicepb.AttachTerminalRequest_Attach_:
-		return nil, status.Errorf(codes.InvalidArgument, "unexpected attach message after initial attach").Err()
+	case *workspacegatewayservicepb.AttachTerminalRequest_Configuration:
+		return nil, status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err()
 	default:
-		return nil, status.Errorf(codes.InvalidArgument, "empty attach terminal payload").Err()
+		return nil, status.Errorf(codes.InvalidArgument, "empty attach terminal content").Err()
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -50,6 +51,8 @@ const (
 	maxTerminals        = 64
 	terminalNamePrefix  = "terminals/"
 )
+
+var podTerminalNamePattern = regexp.MustCompile(`^terminals/[a-z0-9](-?[a-z0-9])*$`)
 
 // Variables overridden in tests for deterministic fast timings.
 var (
@@ -293,22 +296,26 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial attach message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial attach configuration").Err()
 		}
-		return status.FromError(err, "receiving attach message").Err()
+		return status.FromError(err, "receiving attach configuration").Err()
 	}
-	attach := first.GetAttach()
-	if attach == nil {
-		return status.Errorf(codes.InvalidArgument, "first message must be attach").Err()
+	configuration := first.GetConfiguration()
+	if configuration == nil {
+		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
 	}
-	initialSize := attach.GetSize()
+	name := configuration.GetName()
+	if !podTerminalNamePattern.MatchString(name) {
+		return status.Errorf(codes.InvalidArgument, "invalid terminal name %q", name).Err()
+	}
+	initialSize := configuration.GetSize()
 	if initialSize != nil {
 		if err := validateTerminalSize(initialSize); err != nil {
 			return err
 		}
 	}
 
-	terminal, err := s.getTerminal(attach.GetName())
+	terminal, err := s.getTerminal(name)
 	if err != nil {
 		return err
 	}
@@ -350,10 +357,10 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 				clientDone <- err
 				return
 			}
-			switch payload := request.GetPayload().(type) {
+			switch content := request.GetContent().(type) {
 			case *pb.AttachTerminalRequest_Stdin:
-				if len(payload.Stdin) > 0 {
-					if err := terminal.writeStdin(payload.Stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
+				if len(content.Stdin) > 0 {
+					if err := terminal.writeStdin(content.Stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 						if errors.Is(err, os.ErrDeadlineExceeded) {
 							clientDone <- status.Errorf(codes.DeadlineExceeded, "writing terminal stdin: terminal input buffer full").Err()
 							return
@@ -362,23 +369,20 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 						return
 					}
 				}
-			case *pb.AttachTerminalRequest_Resize:
-				if err := validateTerminalSize(payload.Resize); err != nil {
+			case *pb.AttachTerminalRequest_Size:
+				if err := validateTerminalSize(content.Size); err != nil {
 					clientDone <- err
 					return
 				}
-				if err := terminal.resize(payload.Resize); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
+				if err := terminal.resize(content.Size); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 					clientDone <- status.Errorf(codes.Internal, "resizing terminal: %v", err).Err()
 					return
 				}
-			case *pb.AttachTerminalRequest_Detach_:
-				clientDone <- nil
-				return
-			case *pb.AttachTerminalRequest_Attach_:
-				clientDone <- status.Errorf(codes.InvalidArgument, "unexpected attach message after initial attach").Err()
+			case *pb.AttachTerminalRequest_Configuration:
+				clientDone <- status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err()
 				return
 			default:
-				clientDone <- status.Errorf(codes.InvalidArgument, "empty attach terminal payload").Err()
+				clientDone <- status.Errorf(codes.InvalidArgument, "empty attach terminal content").Err()
 				return
 			}
 		}

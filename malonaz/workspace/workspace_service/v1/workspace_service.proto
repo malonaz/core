@@ -7,6 +7,7 @@ import "google/api/client.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/workspace/v1/terminal.proto";
 import "malonaz/workspace/workspace_service/v1/command.proto";
+import "malonaz/workspace/workspace_service/v1/dial.proto";
 import "malonaz/workspace/workspace_service/v1/environment.proto";
 import "malonaz/workspace/workspace_service/v1/file.proto";
 import "malonaz/workspace/workspace_service/v1/terminal.proto";
@@ -138,10 +139,29 @@ service WorkspaceService {
   }
 
   // Attach to a terminal's bidirectional I/O stream. The first request must be
-  // `attach`; the pod replays its scrollback buffer (~1 MiB) before streaming
-  // live `stdout` and emits `exit` when the terminal ends. Detaching or closing
-  // the stream leaves the terminal running.
+  // `configuration`; the pod replays its scrollback buffer (~1 MiB) before
+  // streaming live `stdout` and emits `exit` when the terminal ends. Closing
+  // the client stream detaches cleanly, leaving the terminal running.
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc AttachTerminal(stream AttachTerminalRequest) returns (stream AttachTerminalResponse);
+
+  // ===================== Networking =====================
+
+  // Open a bidirectional TCP stream to a loopback port inside the pod. The
+  // first request must be `configuration`; subsequent requests carry `data`
+  // bytes, and closing the client send stream half-closes the TCP write side.
+  // Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc DialPort(stream DialPortRequest) returns (stream DialPortResponse);
+
+  // List TCP ports currently listening on loopback or wildcard addresses
+  // inside the pod, deduplicated by port and ordered ascending.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ListListeningPorts(ListListeningPortsRequest) returns (ListListeningPortsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/listeningPorts"};
+  }
 }

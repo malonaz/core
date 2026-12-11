@@ -21,18 +21,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WorkspaceService_CreateCommand_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
-	WorkspaceService_GetCommand_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
-	WorkspaceService_WaitCommand_FullMethodName       = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
-	WorkspaceService_CancelCommand_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
-	WorkspaceService_GetEnvironment_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
-	WorkspaceService_UpdateEnvironment_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
-	WorkspaceService_EditFile_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
-	WorkspaceService_CreateTerminal_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal"
-	WorkspaceService_GetTerminal_FullMethodName       = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal"
-	WorkspaceService_ListTerminals_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
-	WorkspaceService_DeleteTerminal_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
-	WorkspaceService_AttachTerminal_FullMethodName    = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
+	WorkspaceService_CreateCommand_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
+	WorkspaceService_GetCommand_FullMethodName         = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
+	WorkspaceService_WaitCommand_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
+	WorkspaceService_CancelCommand_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
+	WorkspaceService_GetEnvironment_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
+	WorkspaceService_UpdateEnvironment_FullMethodName  = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
+	WorkspaceService_EditFile_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
+	WorkspaceService_CreateTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal"
+	WorkspaceService_GetTerminal_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal"
+	WorkspaceService_ListTerminals_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
+	WorkspaceService_DeleteTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
+	WorkspaceService_AttachTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
+	WorkspaceService_DialPort_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DialPort"
+	WorkspaceService_ListListeningPorts_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
@@ -106,12 +108,24 @@ type WorkspaceServiceClient interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteTerminal(ctx context.Context, in *DeleteTerminalRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Attach to a terminal's bidirectional I/O stream. The first request must be
-	// `attach`; the pod replays its scrollback buffer (~1 MiB) before streaming
-	// live `stdout` and emits `exit` when the terminal ends. Detaching or closing
-	// the stream leaves the terminal running.
+	// `configuration`; the pod replays its scrollback buffer (~1 MiB) before
+	// streaming live `stdout` and emits `exit` when the terminal ends. Closing
+	// the client stream detaches cleanly, leaving the terminal running.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	AttachTerminal(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse], error)
+	// Open a bidirectional TCP stream to a loopback port inside the pod. The
+	// first request must be `configuration`; subsequent requests carry `data`
+	// bytes, and closing the client send stream half-closes the TCP write side.
+	// Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	DialPort(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialPortRequest, DialPortResponse], error)
+	// List TCP ports currently listening on loopback or wildcard addresses
+	// inside the pod, deduplicated by port and ordered ascending.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error)
 }
 
 type workspaceServiceClient struct {
@@ -245,6 +259,29 @@ func (c *workspaceServiceClient) AttachTerminal(ctx context.Context, opts ...grp
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkspaceService_AttachTerminalClient = grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse]
 
+func (c *workspaceServiceClient) DialPort(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialPortRequest, DialPortResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &WorkspaceService_ServiceDesc.Streams[1], WorkspaceService_DialPort_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DialPortRequest, DialPortResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkspaceService_DialPortClient = grpc.BidiStreamingClient[DialPortRequest, DialPortResponse]
+
+func (c *workspaceServiceClient) ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListListeningPortsResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_ListListeningPorts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WorkspaceServiceServer is the server API for WorkspaceService service.
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
@@ -316,12 +353,24 @@ type WorkspaceServiceServer interface {
 	// See: https://google.aip.dev/135 (Standard methods: Delete).
 	DeleteTerminal(context.Context, *DeleteTerminalRequest) (*emptypb.Empty, error)
 	// Attach to a terminal's bidirectional I/O stream. The first request must be
-	// `attach`; the pod replays its scrollback buffer (~1 MiB) before streaming
-	// live `stdout` and emits `exit` when the terminal ends. Detaching or closing
-	// the stream leaves the terminal running.
+	// `configuration`; the pod replays its scrollback buffer (~1 MiB) before
+	// streaming live `stdout` and emits `exit` when the terminal ends. Closing
+	// the client stream detaches cleanly, leaving the terminal running.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error
+	// Open a bidirectional TCP stream to a loopback port inside the pod. The
+	// first request must be `configuration`; subsequent requests carry `data`
+	// bytes, and closing the client send stream half-closes the TCP write side.
+	// Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	DialPort(grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]) error
+	// List TCP ports currently listening on loopback or wildcard addresses
+	// inside the pod, deduplicated by port and ordered ascending.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -366,6 +415,12 @@ func (UnimplementedWorkspaceServiceServer) DeleteTerminal(context.Context, *Dele
 }
 func (UnimplementedWorkspaceServiceServer) AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error {
 	return status.Error(codes.Unimplemented, "method AttachTerminal not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) DialPort(grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]) error {
+	return status.Error(codes.Unimplemented, "method DialPort not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListListeningPorts not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -592,6 +647,31 @@ func _WorkspaceService_AttachTerminal_Handler(srv interface{}, stream grpc.Serve
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkspaceService_AttachTerminalServer = grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]
 
+func _WorkspaceService_DialPort_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(WorkspaceServiceServer).DialPort(&grpc.GenericServerStream[DialPortRequest, DialPortResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkspaceService_DialPortServer = grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]
+
+func _WorkspaceService_ListListeningPorts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListListeningPortsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).ListListeningPorts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_ListListeningPorts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).ListListeningPorts(ctx, req.(*ListListeningPortsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkspaceService_ServiceDesc is the grpc.ServiceDesc for WorkspaceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -643,11 +723,21 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "DeleteTerminal",
 			Handler:    _WorkspaceService_DeleteTerminal_Handler,
 		},
+		{
+			MethodName: "ListListeningPorts",
+			Handler:    _WorkspaceService_ListListeningPorts_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "AttachTerminal",
 			Handler:       _WorkspaceService_AttachTerminal_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "DialPort",
+			Handler:       _WorkspaceService_DialPort_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

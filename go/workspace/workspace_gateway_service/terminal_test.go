@@ -184,8 +184,8 @@ func TestGatewayListGetDeleteOnStoppedWorkspaceDoNotStart(t *testing.T) {
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspacegatewayservicepb.AttachTerminalRequest_Attach{Name: testTerminal},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
 		},
 	}))
 	_, err = stream.Recv()
@@ -302,8 +302,8 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	attachFailStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, attachFailStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspacegatewayservicepb.AttachTerminalRequest_Attach{Name: testTerminal},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
 		},
 	}))
 	_, err = attachFailStream.Recv()
@@ -320,7 +320,7 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	stdinFirst, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stdinFirst.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("oops")},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("oops")},
 	}))
 	_, err = stdinFirst.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -387,15 +387,15 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspacegatewayservicepb.AttachTerminalRequest_Attach{
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{
 				Name: testWorkspace + "/terminals/e2e",
 				Size: &pb.TerminalSize{Cols: 100, Rows: 30, WidthPx: 800, HeightPx: 600},
 			},
 		},
 	}))
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("echo GATEWAY_HELLO\n")},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("echo GATEWAY_HELLO\n")},
 	}))
 
 	var outBuf bytes.Buffer
@@ -412,8 +412,8 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 
 	// Resize through gateway.
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Resize{
-			Resize: &pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Size{
+			Size: &pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860},
 		},
 	}))
 	require.Eventually(t, func() bool {
@@ -431,10 +431,8 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 		return ok && latestActive.After(initialActive)
 	}, 3*time.Second, 100*time.Millisecond)
 
-	// Detach cleanly; terminal stays running and reattach replays GATEWAY_HELLO.
-	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Detach_{Detach: &workspacegatewayservicepb.AttachTerminalRequest_Detach{}},
-	}))
+	// Detach cleanly via CloseSend; terminal stays running and reattach replays GATEWAY_HELLO.
+	require.NoError(t, stream.CloseSend())
 	for {
 		_, err := stream.Recv()
 		if err == io.EOF {
@@ -447,8 +445,8 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	stream2, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream2.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspacegatewayservicepb.AttachTerminalRequest_Attach{Name: testWorkspace + "/terminals/e2e"},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/e2e"},
 		},
 	}))
 	var replayBuf bytes.Buffer
@@ -480,8 +478,8 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	missingStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, missingStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Payload: &workspacegatewayservicepb.AttachTerminalRequest_Attach_{
-			Attach: &workspacegatewayservicepb.AttachTerminalRequest_Attach{Name: testWorkspace + "/terminals/missing"},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/missing"},
 		},
 	}))
 	_, err = missingStream.Recv()

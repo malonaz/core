@@ -18,6 +18,7 @@ onyx_service_src(
 go_library(
     name = "workspace_gateway_service",
     srcs = [
+        "dial.go",
         "edit_file.go",
         "exec.go",
         "pod_session.go",
@@ -59,6 +60,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "dial_test.go",
         "terminal_test.go",
         "workspace_gateway_service_test.go",
     ],

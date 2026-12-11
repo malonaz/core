@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "malonaz/workspace/v1/port.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// Request message for WorkspaceService.DialPort.
+message DialPortRequest {
+  // The first message on the stream must be `configuration`; subsequent
+  // messages carry raw TCP payload bytes.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Initial dial configuration. Must be sent first.
+    DialPortConfiguration configuration = 1;
+
+    // Raw bytes written to the TCP connection.
+    bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
+  }
+}
+
+// Configuration for initiating a loopback TCP connection inside the pod.
+message DialPortConfiguration {
+  // The loopback TCP port to connect to (1..65535).
+  int32 port = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 65535
+    }
+  ];
+}
+
+// Response message for WorkspaceService.DialPort.
+message DialPortResponse {
+  // Raw bytes read from the TCP connection. An initial empty response is sent
+  // once the loopback TCP connection is established, confirming the dial
+  // succeeded before any payload bytes arrive.
+  bytes data = 1;
+}
+
+// Request message for WorkspaceService.ListListeningPorts.
+message ListListeningPortsRequest {}
+
+// Response message for WorkspaceService.ListListeningPorts.
+message ListListeningPortsResponse {
+  // Loopback-reachable TCP listening ports inside the pod, deduplicated by
+  // port and ordered ascending.
+  repeated malonaz.workspace.v1.ListeningPort listening_ports = 1;
+}

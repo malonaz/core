@@ -532,7 +532,7 @@ var File_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servic
 
 const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_rawDesc = "" +
 	"\n" +
-	"Nmalonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\"\xfd\x01\n" +
+	"Nmalonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a,malonaz/codegen/scheduler/v1/scheduler.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a9malonaz/workspace/workspace_gateway_service/v1/dial.proto\x1a=malonaz/workspace/workspace_gateway_service/v1/terminal.proto\"\xfd\x01\n" +
 	"\vExecRequest\x12 \n" +
 	"\acommand\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\acommand\x12+\n" +
 	"\x11working_directory\x18\x02 \x01(\tR\x10workingDirectory\x123\n" +
@@ -560,7 +560,7 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\x10EditFileResponse\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
-	"\asnippet\x18\x02 \x01(\tR\asnippet2\x92\v\n" +
+	"\asnippet\x18\x02 \x01(\tR\asnippet2\xae\x0e\n" +
 	"\x17WorkspaceGatewayService\x12\xb7\x01\n" +
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
@@ -572,25 +572,31 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\vGetTerminal\x12B.malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest\x1a\x1e.malonaz.workspace.v1.Terminal\"M\xdaA\x04name\x82\xd3\xe4\x93\x02=\x12;/v1/{name=organizations/*/users/*/workspaces/*/terminals/*}\x90\x02\x01\x12\xed\x01\n" +
 	"\rListTerminals\x12D.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest\x1aE.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse\"O\xdaA\x06parent\x82\xd3\xe4\x93\x02=\x12;/v1/{parent=organizations/*/users/*/workspaces/*}/terminals\x90\x02\x01\x12\xbb\x01\n" +
 	"\x0eDeleteTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.DeleteTerminalRequest\x1a\x16.google.protobuf.Empty\"J\xdaA\x04name\x82\xd3\xe4\x93\x02=*;/v1/{name=organizations/*/users/*/workspaces/*/terminals/*}\x12\xa3\x01\n" +
-	"\x0eAttachTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest\x1aF.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse(\x010\x01\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
+	"\x0eAttachTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest\x1aF.malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse(\x010\x01\x12\x91\x01\n" +
+	"\bDialPort\x12?.malonaz.workspace.workspace_gateway_service.v1.DialPortRequest\x1a@.malonaz.workspace.workspace_gateway_service.v1.DialPortResponse(\x010\x01\x12\x85\x02\n" +
+	"\x12ListListeningPorts\x12I.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest\x1aJ.malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse\"X\xdaA\x06parent\x82\xd3\xe4\x93\x02F\x12D/v1/{parent=organizations/*/users/*/workspaces/*}:listListeningPorts\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_goTypes = []any{
-	(*ExecRequest)(nil),             // 0: malonaz.workspace.workspace_gateway_service.v1.ExecRequest
-	(*ExecResponse)(nil),            // 1: malonaz.workspace.workspace_gateway_service.v1.ExecResponse
-	(*ExecMetadata)(nil),            // 2: malonaz.workspace.workspace_gateway_service.v1.ExecMetadata
-	(*EditFileRequest)(nil),         // 3: malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
-	(*EditFileResponse)(nil),        // 4: malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
-	(*CreateTerminalRequest)(nil),   // 5: malonaz.workspace.workspace_gateway_service.v1.CreateTerminalRequest
-	(*GetTerminalRequest)(nil),      // 6: malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest
-	(*ListTerminalsRequest)(nil),    // 7: malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest
-	(*DeleteTerminalRequest)(nil),   // 8: malonaz.workspace.workspace_gateway_service.v1.DeleteTerminalRequest
-	(*AttachTerminalRequest)(nil),   // 9: malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest
-	(*longrunningpb.Operation)(nil), // 10: google.longrunning.Operation
-	(*v1.Terminal)(nil),             // 11: malonaz.workspace.v1.Terminal
-	(*ListTerminalsResponse)(nil),   // 12: malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse
-	(*emptypb.Empty)(nil),           // 13: google.protobuf.Empty
-	(*AttachTerminalResponse)(nil),  // 14: malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse
+	(*ExecRequest)(nil),                // 0: malonaz.workspace.workspace_gateway_service.v1.ExecRequest
+	(*ExecResponse)(nil),               // 1: malonaz.workspace.workspace_gateway_service.v1.ExecResponse
+	(*ExecMetadata)(nil),               // 2: malonaz.workspace.workspace_gateway_service.v1.ExecMetadata
+	(*EditFileRequest)(nil),            // 3: malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+	(*EditFileResponse)(nil),           // 4: malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+	(*CreateTerminalRequest)(nil),      // 5: malonaz.workspace.workspace_gateway_service.v1.CreateTerminalRequest
+	(*GetTerminalRequest)(nil),         // 6: malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest
+	(*ListTerminalsRequest)(nil),       // 7: malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest
+	(*DeleteTerminalRequest)(nil),      // 8: malonaz.workspace.workspace_gateway_service.v1.DeleteTerminalRequest
+	(*AttachTerminalRequest)(nil),      // 9: malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest
+	(*DialPortRequest)(nil),            // 10: malonaz.workspace.workspace_gateway_service.v1.DialPortRequest
+	(*ListListeningPortsRequest)(nil),  // 11: malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest
+	(*longrunningpb.Operation)(nil),    // 12: google.longrunning.Operation
+	(*v1.Terminal)(nil),                // 13: malonaz.workspace.v1.Terminal
+	(*ListTerminalsResponse)(nil),      // 14: malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse
+	(*emptypb.Empty)(nil),              // 15: google.protobuf.Empty
+	(*AttachTerminalResponse)(nil),     // 16: malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse
+	(*DialPortResponse)(nil),           // 17: malonaz.workspace.workspace_gateway_service.v1.DialPortResponse
+	(*ListListeningPortsResponse)(nil), // 18: malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse
 }
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:input_type -> malonaz.workspace.workspace_gateway_service.v1.ExecRequest
@@ -600,15 +606,19 @@ var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servic
 	7,  // 4: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals:input_type -> malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest
 	8,  // 5: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DeleteTerminal:input_type -> malonaz.workspace.workspace_gateway_service.v1.DeleteTerminalRequest
 	9,  // 6: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.AttachTerminal:input_type -> malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest
-	10, // 7: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:output_type -> google.longrunning.Operation
-	4,  // 8: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:output_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
-	11, // 9: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.CreateTerminal:output_type -> malonaz.workspace.v1.Terminal
-	11, // 10: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.GetTerminal:output_type -> malonaz.workspace.v1.Terminal
-	12, // 11: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals:output_type -> malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse
-	13, // 12: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DeleteTerminal:output_type -> google.protobuf.Empty
-	14, // 13: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.AttachTerminal:output_type -> malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	10, // 7: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DialPort:input_type -> malonaz.workspace.workspace_gateway_service.v1.DialPortRequest
+	11, // 8: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListListeningPorts:input_type -> malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest
+	12, // 9: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:output_type -> google.longrunning.Operation
+	4,  // 10: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:output_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+	13, // 11: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.CreateTerminal:output_type -> malonaz.workspace.v1.Terminal
+	13, // 12: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.GetTerminal:output_type -> malonaz.workspace.v1.Terminal
+	14, // 13: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals:output_type -> malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse
+	15, // 14: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DeleteTerminal:output_type -> google.protobuf.Empty
+	16, // 15: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.AttachTerminal:output_type -> malonaz.workspace.workspace_gateway_service.v1.AttachTerminalResponse
+	17, // 16: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.DialPort:output_type -> malonaz.workspace.workspace_gateway_service.v1.DialPortResponse
+	18, // 17: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListListeningPorts:output_type -> malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse
+	9,  // [9:18] is the sub-list for method output_type
+	0,  // [0:9] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -621,6 +631,7 @@ func file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servi
 	if File_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto != nil {
 		return
 	}
+	file_malonaz_workspace_workspace_gateway_service_v1_dial_proto_init()
 	file_malonaz_workspace_workspace_gateway_service_v1_terminal_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

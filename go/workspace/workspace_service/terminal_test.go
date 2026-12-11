@@ -60,8 +60,8 @@ func attachStream(t *testing.T, ctx context.Context, client pb.WorkspaceServiceC
 	stream, err := client.AttachTerminal(ctx)
 	require.NoError(t, err)
 	attachRequest := &pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Attach_{
-			Attach: &pb.AttachTerminalRequest_Attach{Name: name, Size: size},
+		Content: &pb.AttachTerminalRequest_Configuration{
+			Configuration: &pb.AttachTerminalConfiguration{Name: name, Size: size},
 		},
 	}
 	require.NoError(t, stream.Send(attachRequest))
@@ -223,14 +223,14 @@ func TestTerminalInteractiveIOAndResize(t *testing.T) {
 	require.True(t, isReplay)
 
 	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size\n")},
 	}))
 	readUntilContains(t, stream, "30 100")
 
 	// Resize with pixel dimensions and verify both PTY winsize ioctl and GetTerminal.
 	resized := &workspacepb.TerminalSize{Cols: 120, Rows: 40, WidthPx: 1200, HeightPx: 900}
 	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Resize{Resize: resized},
+		Content: &pb.AttachTerminalRequest_Size{Size: resized},
 	}))
 
 	require.Eventually(t, func() bool {
@@ -245,7 +245,7 @@ func TestTerminalInteractiveIOAndResize(t *testing.T) {
 	require.Equal(t, &pty.Winsize{Rows: 40, Cols: 120, X: 1200, Y: 900}, winsize)
 
 	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size; exit 0\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size; exit 0\n")},
 	}))
 	_, stdout, exitStatus := readUntilExit(t, stream)
 	require.Contains(t, stdout, "40 120")
@@ -263,16 +263,14 @@ func TestTerminalDetachAndReattachReplay(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// Client 1 attaches, runs a command, and explicitly detaches.
+	// Client 1 attaches, runs a command, and explicitly detaches via CloseSend.
 	stream1 := attachStream(t, ctx, client, "terminals/persist", nil)
 	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo BEFORE_DETACH\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo BEFORE_DETACH\n")},
 	}))
 	readUntilContains(t, stream1, "BEFORE_DETACH")
 
-	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Detach_{Detach: &pb.AttachTerminalRequest_Detach{}},
-	}))
+	require.NoError(t, stream1.CloseSend())
 	for {
 		_, err := stream1.Recv()
 		if err == io.EOF {
@@ -319,7 +317,7 @@ func TestTerminalDetachAndReattachReplay(t *testing.T) {
 	// Client 3 attaches and cleanly exits the still-running shell.
 	stream3 := attachStream(t, ctx, client, "terminals/persist", nil)
 	require.NoError(t, stream3.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo STILL_ALIVE; exit 0\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo STILL_ALIVE; exit 0\n")},
 	}))
 	replay, stdout, exitStatus := readUntilExit(t, stream3)
 	require.Contains(t, replay, "BEFORE_DETACH")
@@ -354,22 +352,20 @@ func TestTerminalMultiAttachFanoutAndLastResizeWins(t *testing.T) {
 
 	// Input from client 1 fans out to both client 1 and client 2.
 	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo SHARED_OUTPUT\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo SHARED_OUTPUT\n")},
 	}))
 	readUntilContains(t, stream1, "SHARED_OUTPUT")
 	readUntilContains(t, stream2, "SHARED_OUTPUT")
 
-	// Detach client 1; client 2 stays attached and receives exit.
-	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Detach_{Detach: &pb.AttachTerminalRequest_Detach{}},
-	}))
+	// Detach client 1 via CloseSend; client 2 stays attached and receives exit.
+	require.NoError(t, stream1.CloseSend())
 	require.Eventually(t, func() bool {
 		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/pair"})
 		return err == nil && got.GetAttachedCount() == 1
 	}, 2*time.Second, 20*time.Millisecond)
 
 	require.NoError(t, stream2.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("exit 0\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("exit 0\n")},
 	}))
 	_, _, exitStatus := readUntilExit(t, stream2)
 	grpcrequire.Equal(t, &workspacepb.TerminalExit{Reason: workspacepb.TerminalExit_REASON_EXITED, Code: 0}, exitStatus)
@@ -523,11 +519,11 @@ func TestTerminalAttachErrors(t *testing.T) {
 	_, err = eofStream.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
-	// Stdin before attach.
+	// Stdin before configuration.
 	badFirst, err := client.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, badFirst.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("hi")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("hi")},
 	}))
 	_, err = badFirst.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -537,7 +533,7 @@ func TestTerminalAttachErrors(t *testing.T) {
 	_, err = missingStream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)
 
-	// Second attach mid-stream.
+	// Second configuration mid-stream.
 	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
 		TerminalId: "dup-attach",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo HI; sleep 30"}},
@@ -546,7 +542,9 @@ func TestTerminalAttachErrors(t *testing.T) {
 	dupStream := attachStream(t, ctx, client, "terminals/dup-attach", nil)
 	readUntilContains(t, dupStream, "HI")
 	require.NoError(t, dupStream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Attach_{Attach: &pb.AttachTerminalRequest_Attach{Name: "terminals/dup-attach"}},
+		Content: &pb.AttachTerminalRequest_Configuration{
+			Configuration: &pb.AttachTerminalConfiguration{Name: "terminals/dup-attach"},
+		},
 	}))
 	_, err = dupStream.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -595,13 +593,13 @@ func TestTerminalExitRaceWithStdinAndResize(t *testing.T) {
 			defer sendWG.Done()
 			for step := range 20 {
 				if err := stream.Send(&pb.AttachTerminalRequest{
-					Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("x")},
+					Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("x")},
 				}); err != nil {
 					return
 				}
 				if err := stream.Send(&pb.AttachTerminalRequest{
-					Payload: &pb.AttachTerminalRequest_Resize{
-						Resize: &workspacepb.TerminalSize{Cols: uint32(80 + step), Rows: 24},
+					Content: &pb.AttachTerminalRequest_Size{
+						Size: &workspacepb.TerminalSize{Cols: uint32(80 + step), Rows: 24},
 					},
 				}); err != nil {
 					return
@@ -640,11 +638,11 @@ func TestTerminalExitRaceWithStdinAndResize(t *testing.T) {
 	// Mid-stream stdin and resize on the closed PTY must not abort with codes.Internal;
 	// instead the stream delivers the authoritative TerminalExit once the process exits.
 	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("ignored\n")},
+		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("ignored\n")},
 	}))
 	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
-		Payload: &pb.AttachTerminalRequest_Resize{
-			Resize: &workspacepb.TerminalSize{Cols: 100, Rows: 30},
+		Content: &pb.AttachTerminalRequest_Size{
+			Size: &workspacepb.TerminalSize{Cols: 100, Rows: 30},
 		},
 	}))
 
@@ -719,7 +717,7 @@ func TestTerminalSizeValidation(t *testing.T) {
 	resizeCases := append(invalidSizes, struct {
 		name string
 		size *workspacepb.TerminalSize
-	}{name: "nil_resize", size: nil})
+	}{name: "nil_size", size: nil})
 	for _, testCase := range resizeCases {
 		t.Run("resize/"+testCase.name, func(t *testing.T) {
 			stream := attachStream(t, ctx, client, "terminals/size-target", nil)
@@ -727,7 +725,7 @@ func TestTerminalSizeValidation(t *testing.T) {
 			require.NoError(t, err)
 
 			resizeRequest := &pb.AttachTerminalRequest{
-				Payload: &pb.AttachTerminalRequest_Resize{Resize: testCase.size},
+				Content: &pb.AttachTerminalRequest_Size{Size: testCase.size},
 			}
 			require.NoError(t, stream.Send(resizeRequest))
 			_, err = stream.Recv()
@@ -887,7 +885,7 @@ func TestTerminalCreateCommandErrorsAndStdinTimeout(t *testing.T) {
 	chunk := bytes.Repeat([]byte("a"), 8192)
 	for range 32 {
 		if sendErr := stream.Send(&pb.AttachTerminalRequest{
-			Payload: &pb.AttachTerminalRequest_Stdin{Stdin: chunk},
+			Content: &pb.AttachTerminalRequest_Stdin{Stdin: chunk},
 		}); sendErr != nil {
 			break
 		}

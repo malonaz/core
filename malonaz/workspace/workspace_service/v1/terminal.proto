@@ -62,40 +62,34 @@ message DeleteTerminalRequest {
 
 // Request message for WorkspaceService.AttachTerminal.
 message AttachTerminalRequest {
-  // Attach opens an attachment to a pod-local terminal.
-  message Attach {
-    // The pod-local resource name of the terminal.
-    // Format: terminals/{terminal}
-    string name = 1 [
-      (google.api.field_behavior) = REQUIRED,
-      (buf.validate.field).required = true,
-      (buf.validate.field).string.pattern = "^terminals/[a-z0-9](-?[a-z0-9])*$"
-    ];
-
-    // Optional initial size applied upon attaching.
-    malonaz.workspace.v1.TerminalSize size = 2;
-  }
-
-  // Detach signals a clean client-initiated detach leaving the terminal running.
-  message Detach {}
-
-  // The first message on the stream must be `attach`; subsequent messages carry
-  // input, resizes, or an explicit detach.
-  oneof payload {
+  // The first message on the stream must be `configuration`; subsequent
+  // messages carry terminal stdin or resize updates.
+  oneof content {
     option (buf.validate.oneof).required = true;
 
-    // Attach to a terminal. Must be the first message on the stream.
-    Attach attach = 1;
+    // Initial attachment configuration. Must be sent first.
+    AttachTerminalConfiguration configuration = 1;
 
     // Raw bytes written to the terminal PTY's stdin.
     bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
 
     // Resize the terminal PTY. Last resize wins across all attachments.
-    malonaz.workspace.v1.TerminalSize resize = 3;
-
-    // Cleanly detach from the terminal, leaving its process running.
-    Detach detach = 4;
+    malonaz.workspace.v1.TerminalSize size = 3;
   }
+}
+
+// Configuration for attaching to a pod-local terminal.
+message AttachTerminalConfiguration {
+  // The pod-local resource name of the terminal.
+  // Format: terminals/{terminal}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^terminals/[a-z0-9](-?[a-z0-9])*$"
+  ];
+
+  // Optional initial size applied upon attaching.
+  malonaz.workspace.v1.TerminalSize size = 2;
 }
 
 // Response message for WorkspaceService.AttachTerminal.

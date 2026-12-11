@@ -41,6 +41,11 @@ type runtime struct {
 	subscriberBufferSize   int
 	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
 	editMutex sync.Mutex
+	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
+	procRoot string
+	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts
+	// and blocked from DialPort. Defaults to os.Getpid(); set to 0 in tests that host echo servers in-process.
+	selfPID int
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -62,7 +67,14 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		pendingTerminalNameSet: map[string]struct{}{},
 		scrollbackBytes:        defaultScrollbackBytes,
 		subscriberBufferSize:   defaultSubscriberChannelSize,
+		procRoot:               "/proc",
+		selfPID:                os.Getpid(),
 	}, nil
+}
+
+// SetSelfPID overrides the PID whose listening ports are excluded from ListListeningPorts and blocked from DialPort.
+func (s *Service) SetSelfPID(pid int) {
+	s.selfPID = pid
 }
 
 func (s *Service) start(context.Context) (func(), error) {
