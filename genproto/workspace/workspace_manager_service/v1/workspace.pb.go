@@ -34,7 +34,7 @@ type CreateWorkspaceRequest struct {
 	// The user owning the workspace.
 	// Format: organizations/{organization}/users/{user}
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// The workspace to create. Only `labels` and `mounts` are read.
+	// The workspace to create. Only `labels`, `mounts` and `resource_requests` are read.
 	Workspace *v1.Workspace `protobuf:"bytes,2,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	// The ID to use for the workspace, which becomes the final component of its
 	// name. Required, unless a server in front of the manager assigns it: the
@@ -135,7 +135,7 @@ type CreateWorkspaceRequest_builder struct {
 	// The user owning the workspace.
 	// Format: organizations/{organization}/users/{user}
 	Parent string
-	// The workspace to create. Only `labels` and `mounts` are read.
+	// The workspace to create. Only `labels`, `mounts` and `resource_requests` are read.
 	Workspace *v1.Workspace
 	// The ID to use for the workspace, which becomes the final component of its
 	// name. Required, unless a server in front of the manager assigns it: the

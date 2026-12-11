@@ -151,6 +151,7 @@ type Workspace struct {
 	xxx_hidden_LastActiveTime   *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_active_time,json=lastActiveTime,proto3"`
 	xxx_hidden_StartTime        *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=start_time,json=startTime,proto3"`
 	xxx_hidden_MemoryLimitBytes int64                  `protobuf:"varint,11,opt,name=memory_limit_bytes,json=memoryLimitBytes,proto3"`
+	xxx_hidden_ResourceRequests *ResourceRequests      `protobuf:"bytes,12,opt,name=resource_requests,json=resourceRequests,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -259,6 +260,13 @@ func (x *Workspace) GetMemoryLimitBytes() int64 {
 	return 0
 }
 
+func (x *Workspace) GetResourceRequests() *ResourceRequests {
+	if x != nil {
+		return x.xxx_hidden_ResourceRequests
+	}
+	return nil
+}
+
 func (x *Workspace) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -303,6 +311,10 @@ func (x *Workspace) SetMemoryLimitBytes(v int64) {
 	x.xxx_hidden_MemoryLimitBytes = v
 }
 
+func (x *Workspace) SetResourceRequests(v *ResourceRequests) {
+	x.xxx_hidden_ResourceRequests = v
+}
+
 func (x *Workspace) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -331,6 +343,13 @@ func (x *Workspace) HasStartTime() bool {
 	return x.xxx_hidden_StartTime != nil
 }
 
+func (x *Workspace) HasResourceRequests() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ResourceRequests != nil
+}
+
 func (x *Workspace) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -345,6 +364,10 @@ func (x *Workspace) ClearLastActiveTime() {
 
 func (x *Workspace) ClearStartTime() {
 	x.xxx_hidden_StartTime = nil
+}
+
+func (x *Workspace) ClearResourceRequests() {
+	x.xxx_hidden_ResourceRequests = nil
 }
 
 type Workspace_builder struct {
@@ -378,6 +401,9 @@ type Workspace_builder struct {
 	// cluster's default (0 uses the default). Raised automatically by
 	// workspace-manager when a pod is OOM-killed, up to the cluster's cap.
 	MemoryLimitBytes int64
+	// Optional compute resource requests for the workspace's pod. Unset fields
+	// use the cluster's defaults; values are bounded by the cluster's limits.
+	ResourceRequests *ResourceRequests
 }
 
 func (b0 Workspace_builder) Build() *Workspace {
@@ -395,6 +421,7 @@ func (b0 Workspace_builder) Build() *Workspace {
 	x.xxx_hidden_LastActiveTime = b.LastActiveTime
 	x.xxx_hidden_StartTime = b.StartTime
 	x.xxx_hidden_MemoryLimitBytes = b.MemoryLimitBytes
+	x.xxx_hidden_ResourceRequests = b.ResourceRequests
 	return m0
 }
 
@@ -488,11 +515,87 @@ func (b0 Mount_builder) Build() *Mount {
 	return m0
 }
 
+// ResourceRequests specifies optional compute requests for a workspace's pod,
+// as Kubernetes quantities.
+type ResourceRequests struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Cpu    string                 `protobuf:"bytes,1,opt,name=cpu,proto3"`
+	xxx_hidden_Memory string                 `protobuf:"bytes,2,opt,name=memory,proto3"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ResourceRequests) Reset() {
+	*x = ResourceRequests{}
+	mi := &file_malonaz_workspace_v1_workspace_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResourceRequests) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResourceRequests) ProtoMessage() {}
+
+func (x *ResourceRequests) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_v1_workspace_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ResourceRequests) GetCpu() string {
+	if x != nil {
+		return x.xxx_hidden_Cpu
+	}
+	return ""
+}
+
+func (x *ResourceRequests) GetMemory() string {
+	if x != nil {
+		return x.xxx_hidden_Memory
+	}
+	return ""
+}
+
+func (x *ResourceRequests) SetCpu(v string) {
+	x.xxx_hidden_Cpu = v
+}
+
+func (x *ResourceRequests) SetMemory(v string) {
+	x.xxx_hidden_Memory = v
+}
+
+type ResourceRequests_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// CPU requested in cores or millicores (e.g. `500m`, `2`). Empty uses the cluster default.
+	Cpu string
+	// Memory requested in bytes with an optional suffix (e.g. `512Mi`, `2Gi`). Empty uses the cluster default.
+	Memory string
+}
+
+func (b0 ResourceRequests_builder) Build() *ResourceRequests {
+	m0 := &ResourceRequests{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Cpu = b.Cpu
+	x.xxx_hidden_Memory = b.Memory
+	return m0
+}
+
 var File_malonaz_workspace_v1_workspace_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_workspace_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/workspace/v1/workspace.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xce\t\n" +
+	"$malonaz/workspace/v1/workspace.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xb0\n" +
+	"\n" +
 	"\tWorkspace\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -508,7 +611,8 @@ const file_malonaz_workspace_v1_workspace_proto_rawDesc = "" +
 	"\n" +
 	"start_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\tstartTime\x121\n" +
-	"\x12memory_limit_bytes\x18\v \x01(\x03B\x03\xe0A\x03R\x10memoryLimitBytes\x1a9\n" +
+	"\x12memory_limit_bytes\x18\v \x01(\x03B\x03\xe0A\x03R\x10memoryLimitBytes\x12`\n" +
+	"\x11resource_requests\x18\f \x01(\v2&.malonaz.workspace.v1.ResourceRequestsB\v\xe0A\x05\xba\xea\x0f\x04\x10\x01 \x01R\x10resourceRequests\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"l\n" +
@@ -534,34 +638,39 @@ const file_malonaz_workspace_v1_workspace_proto_rawDesc = "" +
 	"\x04Mode\x12\x14\n" +
 	"\x10MODE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fMODE_READ_WRITE\x10\x01\x12\x12\n" +
-	"\x0eMODE_READ_ONLY\x10\x02B\xe8\x01\xeaA_\n" +
+	"\x0eMODE_READ_ONLY\x10\x02\"\x8f\x01\n" +
+	"\x10ResourceRequests\x129\n" +
+	"\x03cpu\x18\x01 \x01(\tB'\xbaH$\xd8\x01\x01r\x1f2\x1d^([0-9]+m|[0-9]+(\\.[0-9]+)?)$R\x03cpu\x12@\n" +
+	"\x06memory\x18\x02 \x01(\tB(\xbaH%\xd8\x01\x01r 2\x1e^[0-9]+(Ki|Mi|Gi|Ti|k|M|G|T)?$R\x06memoryB\xe8\x01\xeaA_\n" +
 	"\"workspace.malonaz.com/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\xeaAT\n" +
 	"\x1aworkspace.malonaz.com/User\x12)organizations/{organization}/users/{user}*\x05users2\x04userZ-github.com/malonaz/core/genproto/workspace/v1b\x06proto3"
 
 var file_malonaz_workspace_v1_workspace_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_malonaz_workspace_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_malonaz_workspace_v1_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_v1_workspace_proto_goTypes = []any{
 	(Workspace_State)(0),          // 0: malonaz.workspace.v1.Workspace.State
 	(Mount_Mode)(0),               // 1: malonaz.workspace.v1.Mount.Mode
 	(*Workspace)(nil),             // 2: malonaz.workspace.v1.Workspace
 	(*Mount)(nil),                 // 3: malonaz.workspace.v1.Mount
-	nil,                           // 4: malonaz.workspace.v1.Workspace.LabelsEntry
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*ResourceRequests)(nil),      // 4: malonaz.workspace.v1.ResourceRequests
+	nil,                           // 5: malonaz.workspace.v1.Workspace.LabelsEntry
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_malonaz_workspace_v1_workspace_proto_depIdxs = []int32{
-	5, // 0: malonaz.workspace.v1.Workspace.create_time:type_name -> google.protobuf.Timestamp
-	5, // 1: malonaz.workspace.v1.Workspace.update_time:type_name -> google.protobuf.Timestamp
-	4, // 2: malonaz.workspace.v1.Workspace.labels:type_name -> malonaz.workspace.v1.Workspace.LabelsEntry
+	6, // 0: malonaz.workspace.v1.Workspace.create_time:type_name -> google.protobuf.Timestamp
+	6, // 1: malonaz.workspace.v1.Workspace.update_time:type_name -> google.protobuf.Timestamp
+	5, // 2: malonaz.workspace.v1.Workspace.labels:type_name -> malonaz.workspace.v1.Workspace.LabelsEntry
 	3, // 3: malonaz.workspace.v1.Workspace.mounts:type_name -> malonaz.workspace.v1.Mount
 	0, // 4: malonaz.workspace.v1.Workspace.state:type_name -> malonaz.workspace.v1.Workspace.State
-	5, // 5: malonaz.workspace.v1.Workspace.last_active_time:type_name -> google.protobuf.Timestamp
-	5, // 6: malonaz.workspace.v1.Workspace.start_time:type_name -> google.protobuf.Timestamp
-	1, // 7: malonaz.workspace.v1.Mount.mode:type_name -> malonaz.workspace.v1.Mount.Mode
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	6, // 5: malonaz.workspace.v1.Workspace.last_active_time:type_name -> google.protobuf.Timestamp
+	6, // 6: malonaz.workspace.v1.Workspace.start_time:type_name -> google.protobuf.Timestamp
+	4, // 7: malonaz.workspace.v1.Workspace.resource_requests:type_name -> malonaz.workspace.v1.ResourceRequests
+	1, // 8: malonaz.workspace.v1.Mount.mode:type_name -> malonaz.workspace.v1.Mount.Mode
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_v1_workspace_proto_init() }
@@ -575,7 +684,7 @@ func file_malonaz_workspace_v1_workspace_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_v1_workspace_proto_rawDesc), len(file_malonaz_workspace_v1_workspace_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

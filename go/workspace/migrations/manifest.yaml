@@ -13,3 +13,5 @@ migrations:
     hash: 1ea70f33ab643174b848e78e245072e3
   - path: workspace/002_add_memory_limit_bytes.sql
     hash: 6ec938a71ef2047768ead0aed7f2c87d
+  - path: workspace/003_add_resource_requests.sql
+    hash: 16af365a43ce68fc7a31ac9faa087813

@@ -34,6 +34,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -1456,4 +1457,59 @@ func TestOOMMemoryBump(t *testing.T) {
 		SnapshotIdle:   2 * time.Minute,
 	})
 	require.ErrorContains(t, err, "max-memory-limit")
+}
+
+func TestCreateWorkspaceResourceRequests(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t)
+	environment.service.maxMemoryLimitBytes = 4 << 30 // 4Gi cap over 2Gi default.
+
+	// Rejects non-positive and out-of-bounds requests before creating the workspace.
+	invalidCases := []struct {
+		name             string
+		resourceRequests *pb.ResourceRequests
+	}{
+		{name: "zero cpu", resourceRequests: &pb.ResourceRequests{Cpu: "0"}},
+		{name: "zero memory", resourceRequests: &pb.ResourceRequests{Memory: "0"}},
+		{name: "cpu above limit", resourceRequests: &pb.ResourceRequests{Cpu: "3"}},
+		{name: "memory above max limit", resourceRequests: &pb.ResourceRequests{Memory: "5Gi"}},
+	}
+	for _, testCase := range invalidCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+				Parent:      environment.user,
+				WorkspaceId: "invalid",
+				Workspace:   &pb.Workspace{ResourceRequests: testCase.resourceRequests},
+			}
+			_, err := environment.service.CreateWorkspace(ctx, createWorkspaceRequest)
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+		})
+	}
+
+	// Persists valid resource requests and applies them to the started pod.
+	createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+		Parent:      environment.user,
+		WorkspaceId: "sized",
+		Workspace: &pb.Workspace{
+			ResourceRequests: &pb.ResourceRequests{Cpu: "1500m", Memory: "3Gi"},
+		},
+	}
+	created, err := environment.service.CreateWorkspace(ctx, createWorkspaceRequest)
+	require.NoError(t, err)
+	requireProtosEqual(t, &pb.ResourceRequests{Cpu: "1500m", Memory: "3Gi"}, created.GetResourceRequests())
+
+	environment.startWorkspace(t, created.GetName())
+	workspacePod, err := environment.clientset.CoreV1().Pods(testNamespace).Get(ctx, pod.Name(created.GetName()), metav1.GetOptions{})
+	require.NoError(t, err)
+	expectedResources := corev1.ResourceRequirements{
+		Requests: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("1500m"),
+			corev1.ResourceMemory: resource.MustParse("3Gi"),
+		},
+		Limits: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("2"),
+			corev1.ResourceMemory: resource.MustParse("3Gi"),
+		},
+	}
+	require.Equal(t, expectedResources, workspacePod.Spec.Containers[0].Resources)
 }

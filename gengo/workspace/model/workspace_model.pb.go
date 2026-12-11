@@ -34,6 +34,7 @@ type Workspace struct {
 	LastActiveTime   *time.Time `db:"last_active_time" schema:"workspace" table:"workspace"`
 	StartTime        *time.Time `db:"start_time" schema:"workspace" table:"workspace"`
 	MemoryLimitBytes int64      `db:"memory_limit_bytes" schema:"workspace" table:"workspace"`
+	ResourceRequests []byte     `db:"resource_requests" schema:"workspace" table:"workspace"`
 }
 
 func WorkspaceFromPb(m *v1.Workspace) (*Workspace, error) {
@@ -80,6 +81,14 @@ func WorkspaceFromPb(m *v1.Workspace) (*Workspace, error) {
 		t := m.StartTime.AsTime()
 		StartTime = &t
 	}
+	var ResourceRequestsBytes []byte
+	if m.ResourceRequests != nil {
+		var err error
+		ResourceRequestsBytes, err = pbutil.JSONMarshal(m.ResourceRequests)
+		if err != nil {
+			return nil, fmt.Errorf("marshaling ResourceRequests: %w", err)
+		}
+	}
 	return &Workspace{
 		OrganizationID:   OrganizationID,
 		UserID:           UserID,
@@ -94,6 +103,7 @@ func WorkspaceFromPb(m *v1.Workspace) (*Workspace, error) {
 		LastActiveTime:   LastActiveTime,
 		StartTime:        StartTime,
 		MemoryLimitBytes: m.MemoryLimitBytes,
+		ResourceRequests: ResourceRequestsBytes,
 	}, nil
 }
 
@@ -133,6 +143,13 @@ func (m *Workspace) ToPb() (*v1.Workspace, error) {
 			return nil, fmt.Errorf("validating start_time: %w", err)
 		}
 	}
+	var ResourceRequests *v1.ResourceRequests
+	if m.ResourceRequests != nil {
+		ResourceRequests = &v1.ResourceRequests{}
+		if err := pbutil.JSONUnmarshal(m.ResourceRequests, ResourceRequests); err != nil {
+			return nil, fmt.Errorf("unmarshaling ResourceRequests: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/users/{user}/workspaces/{workspace}", m.OrganizationID, m.UserID, m.WorkspaceID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -149,6 +166,7 @@ func (m *Workspace) ToPb() (*v1.Workspace, error) {
 		LastActiveTime:   LastActiveTime,
 		StartTime:        StartTime,
 		MemoryLimitBytes: m.MemoryLimitBytes,
+		ResourceRequests: ResourceRequests,
 	}, nil
 }
 

@@ -185,6 +185,40 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		)
 	}
 	resources := *config.Resources.DeepCopy()
+	if resourceRequests := workspace.GetResourceRequests(); resourceRequests != nil {
+		if cpu := resourceRequests.GetCpu(); cpu != "" {
+			parsed, err := resource.ParseQuantity(cpu)
+			if err != nil {
+				return nil, fmt.Errorf("parsing cpu request %q: %w", cpu, err)
+			}
+			if parsed.Sign() <= 0 {
+				return nil, fmt.Errorf("cpu request %q must be positive", cpu)
+			}
+			if resources.Requests == nil {
+				resources.Requests = corev1.ResourceList{}
+			}
+			resources.Requests[corev1.ResourceCPU] = parsed
+			if limit, ok := resources.Limits[corev1.ResourceCPU]; ok && parsed.Cmp(limit) > 0 {
+				resources.Limits[corev1.ResourceCPU] = parsed.DeepCopy()
+			}
+		}
+		if memory := resourceRequests.GetMemory(); memory != "" {
+			parsed, err := resource.ParseQuantity(memory)
+			if err != nil {
+				return nil, fmt.Errorf("parsing memory request %q: %w", memory, err)
+			}
+			if parsed.Sign() <= 0 {
+				return nil, fmt.Errorf("memory request %q must be positive", memory)
+			}
+			if resources.Requests == nil {
+				resources.Requests = corev1.ResourceList{}
+			}
+			resources.Requests[corev1.ResourceMemory] = parsed
+			if limit, ok := resources.Limits[corev1.ResourceMemory]; ok && parsed.Cmp(limit) > 0 {
+				resources.Limits[corev1.ResourceMemory] = parsed.DeepCopy()
+			}
+		}
+	}
 	if workspace.GetMemoryLimitBytes() > 0 {
 		limit := resource.NewQuantity(workspace.GetMemoryLimitBytes(), resource.BinarySI)
 		if resources.Limits == nil {

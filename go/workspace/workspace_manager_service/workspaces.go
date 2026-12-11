@@ -11,7 +11,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 
 	"github.com/malonaz/core/gengo/workspace/model"
 	filesystemservicepb "github.com/malonaz/core/genproto/workspace/filesystem_service/v1"
@@ -27,6 +29,9 @@ import (
 // CreateWorkspace implements the interface: the workspace is created STOPPED, then each mount's
 // filesystem attached. A failed attachment undoes the create, so a retry starts clean.
 func (s *Service) CreateWorkspace(ctx context.Context, request *workspacemanagerservicepb.CreateWorkspaceRequest) (*pb.Workspace, error) {
+	if err := s.validateResourceRequests(request.GetWorkspace().GetResourceRequests()); err != nil {
+		return nil, err
+	}
 	request.Workspace.State = pb.Workspace_STATE_STOPPED
 	workspace, err := s.WorkspaceManagerServiceServer.CreateWorkspace(ctx, request)
 	if err != nil {
@@ -137,6 +142,42 @@ func (s *Service) DeleteWorkspace(ctx context.Context, request *workspacemanager
 	// The etag was checked above; going STOPPING changed it.
 	deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: request.GetName(), AllowMissing: request.GetAllowMissing()}
 	return s.WorkspaceManagerServiceServer.DeleteWorkspace(ctx, deleteWorkspaceRequest)
+}
+
+// validateResourceRequests checks that any requested CPU or memory is a positive Kubernetes
+// quantity within the cluster's limits.
+func (s *Service) validateResourceRequests(resourceRequests *pb.ResourceRequests) error {
+	if resourceRequests == nil {
+		return nil
+	}
+	if cpu := resourceRequests.GetCpu(); cpu != "" {
+		parsed, err := resource.ParseQuantity(cpu)
+		if err != nil {
+			return status.Errorf(codes.InvalidArgument, "parsing cpu request %q: %v", cpu, err).Err()
+		}
+		if parsed.Sign() <= 0 {
+			return status.Errorf(codes.InvalidArgument, "cpu request %q must be positive", cpu).Err()
+		}
+		if limit, ok := s.podConfig.Resources.Limits[corev1.ResourceCPU]; ok && parsed.Cmp(limit) > 0 {
+			return status.Errorf(codes.InvalidArgument, "cpu request %q exceeds cluster limit %q", cpu, limit.String()).Err()
+		}
+	}
+	if memory := resourceRequests.GetMemory(); memory != "" {
+		parsed, err := resource.ParseQuantity(memory)
+		if err != nil {
+			return status.Errorf(codes.InvalidArgument, "parsing memory request %q: %v", memory, err).Err()
+		}
+		if parsed.Sign() <= 0 {
+			return status.Errorf(codes.InvalidArgument, "memory request %q must be positive", memory).Err()
+		}
+		if s.maxMemoryLimitBytes > 0 {
+			limit := resource.NewQuantity(s.maxMemoryLimitBytes, resource.BinarySI)
+			if parsed.Cmp(*limit) > 0 {
+				return status.Errorf(codes.InvalidArgument, "memory request %q exceeds cluster limit %q", memory, limit.String()).Err()
+			}
+		}
+	}
+	return nil
 }
 
 // attachMounts attaches each mount's filesystem to a workspace, in its mode.

@@ -431,3 +431,86 @@ func TestSpecMemoryLimit(t *testing.T) {
 	require.Equal(t, int64(0), MemoryLimitBytes(nil))
 	require.Equal(t, "", MemoryLimit(nil))
 }
+
+func TestSpecResourceRequests(t *testing.T) {
+	config := testConfig()
+	config.Resources = corev1.ResourceRequirements{
+		Requests: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("250m"),
+			corev1.ResourceMemory: resource.MustParse("512Mi"),
+		},
+		Limits: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("2"),
+			corev1.ResourceMemory: resource.MustParse("2Gi"),
+		},
+	}
+
+	t.Run("partial override keeps other defaults", func(t *testing.T) {
+		workspace := testWorkspace()
+		workspace.ResourceRequests = &pb.ResourceRequests{Cpu: "1"}
+		workspacePod, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		expected := corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("1"),
+				corev1.ResourceMemory: resource.MustParse("512Mi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("2"),
+				corev1.ResourceMemory: resource.MustParse("2Gi"),
+			},
+		}
+		require.Equal(t, expected, workspacePod.Spec.Containers[0].Resources)
+	})
+
+	t.Run("request above default limit raises limit to match", func(t *testing.T) {
+		workspace := testWorkspace()
+		workspace.ResourceRequests = &pb.ResourceRequests{Cpu: "3", Memory: "4Gi"}
+		workspacePod, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		expected := corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("3"),
+				corev1.ResourceMemory: resource.MustParse("4Gi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("3"),
+				corev1.ResourceMemory: resource.MustParse("4Gi"),
+			},
+		}
+		require.Equal(t, expected, workspacePod.Spec.Containers[0].Resources)
+	})
+
+	t.Run("OOM memory limit bump still applies above requested memory", func(t *testing.T) {
+		workspace := testWorkspace()
+		workspace.ResourceRequests = &pb.ResourceRequests{Memory: "3Gi"}
+		workspace.MemoryLimitBytes = 6 << 30
+		workspacePod, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		expected := corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("250m"),
+				corev1.ResourceMemory: resource.MustParse("3Gi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("2"),
+				corev1.ResourceMemory: *resource.NewQuantity(6<<30, resource.BinarySI),
+			},
+		}
+		require.Equal(t, expected, workspacePod.Spec.Containers[0].Resources)
+	})
+
+	t.Run("invalid quantities return error", func(t *testing.T) {
+		for _, resourceRequests := range []*pb.ResourceRequests{
+			{Cpu: "not-a-qty"},
+			{Cpu: "0"},
+			{Memory: "not-a-qty"},
+			{Memory: "0"},
+		} {
+			workspace := testWorkspace()
+			workspace.ResourceRequests = resourceRequests
+			_, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+			require.Error(t, err)
+		}
+	})
+}

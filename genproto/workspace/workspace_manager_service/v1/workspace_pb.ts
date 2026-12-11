@@ -37,7 +37,7 @@ export type CreateWorkspaceRequest = Message<"malonaz.workspace.workspace_manage
   parent: string;
 
   /**
-   * The workspace to create. Only `labels` and `mounts` are read.
+   * The workspace to create. Only `labels`, `mounts` and `resource_requests` are read.
    *
    * @generated from field: malonaz.workspace.v1.Workspace workspace = 2;
    */
@@ -78,7 +78,7 @@ export type CreateWorkspaceRequestValid = Message<"malonaz.workspace.workspace_m
   parent: string;
 
   /**
-   * The workspace to create. Only `labels` and `mounts` are read.
+   * The workspace to create. Only `labels`, `mounts` and `resource_requests` are read.
    *
    * @generated from field: malonaz.workspace.v1.Workspace workspace = 2;
    */
