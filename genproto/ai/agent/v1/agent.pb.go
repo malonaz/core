@@ -264,13 +264,17 @@ type Agent struct {
 	Title string `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
 	// The definition this agent was created from. Empty for an ad-hoc agent.
 	// At creation, `spec` may set beside it only the model and reasoning effort
-	// the definition leaves unset, and must set the model if it does.
+	// the definition leaves unset (it must set the model if the definition does
+	// not) and `spec.instructions`, which is appended to the definition's
+	// instructions.
 	// Format: organizations/{organization}/definitions/{definition}
 	Definition string `protobuf:"bytes,9,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The spec this agent runs, always with a model: the inline spec of an
 	// ad-hoc agent, or its definition's, snapshotted at creation with the model
-	// and reasoning effort it leaves unset taken from the spec given then. Its
-	// tool grants change with UpdateAgent, and when a user approves a call always.
+	// and reasoning effort it leaves unset taken from the spec given then, and
+	// any `spec.instructions` given then appended to the definition's
+	// instructions. Its tool grants change with UpdateAgent, and when a user
+	// approves a call always.
 	Spec *AgentSpec `protobuf:"bytes,10,opt,name=spec,proto3" json:"spec,omitempty"`
 	// The agent that launched this one. Empty for a root agent.
 	// Format: organizations/{organization}/users/{user}/agents/{agent}
@@ -598,13 +602,17 @@ type Agent_builder struct {
 	Title string
 	// The definition this agent was created from. Empty for an ad-hoc agent.
 	// At creation, `spec` may set beside it only the model and reasoning effort
-	// the definition leaves unset, and must set the model if it does.
+	// the definition leaves unset (it must set the model if the definition does
+	// not) and `spec.instructions`, which is appended to the definition's
+	// instructions.
 	// Format: organizations/{organization}/definitions/{definition}
 	Definition string
 	// The spec this agent runs, always with a model: the inline spec of an
 	// ad-hoc agent, or its definition's, snapshotted at creation with the model
-	// and reasoning effort it leaves unset taken from the spec given then. Its
-	// tool grants change with UpdateAgent, and when a user approves a call always.
+	// and reasoning effort it leaves unset taken from the spec given then, and
+	// any `spec.instructions` given then appended to the definition's
+	// instructions. Its tool grants change with UpdateAgent, and when a user
+	// approves a call always.
 	Spec *AgentSpec
 	// The agent that launched this one. Empty for a root agent.
 	// Format: organizations/{organization}/users/{user}/agents/{agent}

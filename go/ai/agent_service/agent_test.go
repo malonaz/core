@@ -308,7 +308,7 @@ func TestAgent_CreateFromADefinitionKeepsWhatItFixes(t *testing.T) {
 	require.ErrorContains(t, err, "definition "+definition.Name+" fixes spec.reasoning_effort to REASONING_EFFORT_LOW: omit it")
 }
 
-// Beside a definition, a spec sets only the model and reasoning effort: the rest is always the definition's.
+// Beside a definition, a spec sets only the model, reasoning effort and instructions: the rest is always the definition's.
 func TestAgent_CreateFromADefinitionRefusesItsOtherFields(t *testing.T) {
 	service := newTestService(t)
 	user := newTestUser(t)
@@ -322,7 +322,39 @@ func TestAgent_CreateFromADefinitionRefusesItsOtherFields(t *testing.T) {
 	})
 
 	require.True(t, status.HasCode(err, codes.InvalidArgument), err)
-	require.ErrorContains(t, err, "beside a definition, spec may set only model and reasoning_effort: spec.instructions, spec.max_sub_agent_depth, spec.tools are always the definition's")
+	require.ErrorContains(t, err, "beside a definition, spec may set only model, reasoning_effort and instructions: spec.max_sub_agent_depth, spec.tools are always the definition's")
+}
+
+// Launch instructions beside a definition are appended to the definition's instructions.
+func TestAgent_CreateFromADefinitionAppendsInstructions(t *testing.T) {
+	service := newTestService(t)
+	user := newTestUser(t)
+
+	withInstructions := createTestDefinition(t, service, user, &agentpb.AgentSpec{
+		Instructions: "You write.",
+		Model:        testModel,
+	})
+	withoutInstructions := createTestDefinition(t, service, user, &agentpb.AgentSpec{
+		Model: testModel,
+	})
+
+	agent, err := createFromDefinition(service, user, withInstructions.Name, &agentpb.AgentSpec{
+		Instructions: "Be concise.",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "You write.\n\nBe concise.", agent.Spec.Instructions)
+
+	agent, err = createFromDefinition(service, user, withoutInstructions.Name, &agentpb.AgentSpec{
+		Instructions: "  Be concise.  ",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "Be concise.", agent.Spec.Instructions)
+
+	agent, err = createFromDefinition(service, user, withInstructions.Name, &agentpb.AgentSpec{
+		Instructions: "   \n\t  ",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "You write.", agent.Spec.Instructions)
 }
 
 // A replayed request id returns the agent it created, whatever the request or the definition now says.
