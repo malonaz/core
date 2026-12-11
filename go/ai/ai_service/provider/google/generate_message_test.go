@@ -85,8 +85,7 @@ func (s *testMessageStream) Context() context.Context { return s.ctx }
 func generate(t *testing.T, vertex *fakeVertex, tools ...*aipb.Tool) ([]*aiservicepb.StreamGenerateMessageResponse, error) {
 	t.Helper()
 	ctx := context.Background()
-	modelService, err := provider.NewModelService()
-	require.NoError(t, err)
+	modelService := provider.NewModelService()
 	client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
 	client.config.HTTPClient = &http.Client{Transport: vertex}
 	require.NoError(t, client.Start(ctx))
@@ -378,8 +377,7 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
 		t.Helper()
 		ctx := context.Background()
-		modelService, err := provider.NewModelService()
-		require.NoError(t, err)
+		modelService := provider.NewModelService()
 		vertex := &fakeVertex{chunks: []string{stopChunk}}
 		client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
 		client.config.HTTPClient = &http.Client{Transport: vertex}

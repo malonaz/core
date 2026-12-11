@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"buf.build/go/protovalidate"
-	"github.com/google/cel-go/cel"
-	"github.com/google/cel-go/ext"
+	"cel.dev/cel-go/cel"
+	"cel.dev/cel-go/ext"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 
@@ -36,11 +36,7 @@ func LoadConfiguration(path string) (*authenticationpb.Configuration, error) {
 	if err := pbutil.JSONUnmarshalStrict(bytes, configuration); err != nil {
 		return nil, fmt.Errorf("parsing configuration %s: %w", path, err)
 	}
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, fmt.Errorf("instantiating validator: %w", err)
-	}
-	if err := validator.Validate(configuration); err != nil {
+	if err := protovalidate.Validate(configuration); err != nil {
 		return nil, fmt.Errorf("validating configuration %s: %w", path, err)
 	}
 	return configuration, nil

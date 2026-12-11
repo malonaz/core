@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -38,9 +39,22 @@ type SUT struct {
 	Name string
 	// Path is the binary, relative to where the SUTs run: the test root, or DATA_APP.
 	Path string
-	// Port is the port the SUT is ready once it listens on.
-	Port int
-	Args []string
+	// HealthPort serves the SUT's /readiness, which the tests wait on: 4040, an onyx binary's
+	// default, when zero. SUTs of one sat need health ports of their own.
+	HealthPort int
+	Args       []string
+}
+
+// defaultHealthPort is an onyx binary's health port when its flags name none.
+const defaultHealthPort = 4040
+
+// ReadinessURL is where the SUT reports ready.
+func (s SUT) ReadinessURL() string {
+	port := s.HealthPort
+	if port == 0 {
+		port = defaultHealthPort
+	}
+	return fmt.Sprintf("http://localhost:%d/readiness", port)
 }
 
 // Database is a database the SUTs use, set up before any SUT starts.
@@ -121,7 +135,8 @@ type SAT struct {
 	natsClient     *nats.Client
 	natsClientOnce sync.Once
 	// logPath is the absolute path of the log start writes, empty when Debug sends it to stdout.
-	logPath string
+	logPath   string
+	logWriter *bufferedLogWriter
 
 	// NatsStore buffers everything published to Config.NatsSubjects, or is nil if none were
 	// given. It subscribes before any SUT starts, so events emitted during boot are caught too.
@@ -246,21 +261,23 @@ func (s *SAT) GetPostgresClient(ctx context.Context, database string) (*postgres
 // start brings the environment up in order: the stand-ins, NATS and its streams, postgres and the
 // databases' migrations, then the SUTs. Each step registers its teardown.
 func (s *SAT) start(ctx context.Context) error {
-	loggingOpts := &logging.Opts{
-		Level:  logging.LevelDebug,
-		Format: logging.FormatRaw,
-	}
+	output := io.Writer(os.Stderr)
 	if !s.config.Debug {
 		logPath, err := filepath.Abs("sat.log")
 		if err != nil {
 			return fmt.Errorf("resolving the log's path: %w", err)
 		}
-		s.logPath, loggingOpts.FilePath = logPath, logPath
+		file, err := os.OpenFile(logPath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o666)
+		if err != nil {
+			return fmt.Errorf("opening the log: %w", err)
+		}
+		s.AddCleanup(func() { file.Close() })
+		s.logPath, output = logPath, file
 	}
-	rawLogger, err := logging.NewLogger(loggingOpts)
-	if err != nil {
-		return fmt.Errorf("instantiating raw logger: %w", err)
-	}
+	// Registered before anything logs, so closed after the SUTs' final output.
+	s.logWriter = newBufferedLogWriter(output)
+	s.AddCleanup(s.logWriter.Close)
+	rawLogger := slog.New(logging.NewRawHandler(s.logWriter, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	environment := map[string]string{}
 	for key, value := range defaultEnvironmentVariables {
@@ -382,10 +399,12 @@ func (s *SAT) start(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("instantiating %s: %w", sut.Name, err)
 		}
-		sutBinaries = append(sutBinaries, sutBinary.WithName(sut.Name).WithPort(sut.Port))
+		sutBinaries = append(sutBinaries, sutBinary.WithName(sut.Name).WithReadinessURL(sut.ReadinessURL()))
 	}
 	sutsWorker := binary.NewWorker("suts", sutBinaries).WithLogger(rawLogger).OnExit(func(err error) {
 		if err != nil {
+			// The panic ends the run before teardown: flush the output explaining it first.
+			s.logWriter.flush()
 			panic(fmt.Errorf("SUTs worker errored out: %w", err))
 		}
 	})

@@ -6,4 +6,5 @@ go_library(
         "worker.go",
     ],
     visibility = ["PUBLIC"],
+    deps = ["//third_party/go:golang.org__x__sync__errgroup"],
 )

@@ -151,12 +151,39 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 	for _, opt := range opts {
 		opt(options)
 	}
-
-	if options.memCache() {
+	if !options.memCache() {
+		return resolveSchema(ctx, reflectionClient, options)
+	}
+	if schema := loadFromMemCache(options); schema != nil {
+		return schema, nil
+	}
+	// Callers missing the cache together (a burst of tools on a cold server) share one resolution,
+	// detached from each of them: one giving up must not fail the others.
+	results := resolveGroup.DoChan(options.cacheKey, func() (any, error) {
 		if schema := loadFromMemCache(options); schema != nil {
 			return schema, nil
 		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedResolutionTimeout)
+		defer cancel()
+		schema, err := resolveSchema(ctx, reflectionClient, options)
+		if err != nil {
+			return nil, err
+		}
+		saveToMemCache(schema, options)
+		return schema, nil
+	})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case result := <-results:
+		if result.Err != nil {
+			return nil, result.Err
+		}
+		return result.Val.(*Schema), nil
 	}
+}
+
+func resolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionClient, options *resolveSchemaOptions) (*Schema, error) {
 	// A process resolving a remote server's schema on every start (a CLI) keeps it on disk.
 	var data *schemaData
 	if options.dirCache() {
@@ -171,15 +198,7 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 			saveToFileCache(data, options)
 		}
 	}
-	schema, err := newSchema(data)
-	if err != nil {
-		return nil, err
-	}
-
-	if options.memCache() {
-		saveToMemCache(schema, options)
-	}
-	return schema, nil
+	return newSchema(data)
 }
 
 func newSchema(data *schemaData) (*Schema, error) {

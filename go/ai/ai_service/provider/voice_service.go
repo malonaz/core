@@ -16,20 +16,14 @@ import (
 
 // Implements the voice service.
 type VoiceService struct {
-	validator      protovalidate.Validator
 	voicesSorted   []*aipb.Voice
 	voiceIdToVoice map[string]*aipb.Voice
 }
 
-func NewVoiceService() (*VoiceService, error) {
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, err
-	}
+func NewVoiceService() *VoiceService {
 	return &VoiceService{
-		validator:      validator,
 		voiceIdToVoice: map[string]*aipb.Voice{},
-	}, nil
+	}
 }
 
 func (s *VoiceService) CreateVoice(ctx context.Context, request *aiservicepb.CreateVoiceRequest) (*aipb.Voice, error) {
@@ -38,7 +32,7 @@ func (s *VoiceService) CreateVoice(ctx context.Context, request *aiservicepb.Cre
 		return nil, status.Errorf(codes.InvalidArgument, "invalid voice_id: %v", err).Err()
 	}
 	request.Voice.Name = voiceRn.String()
-	if err := s.validator.Validate(request); err != nil {
+	if err := protovalidate.Validate(request); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating: %v", err).Err()
 	}
 

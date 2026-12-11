@@ -13,7 +13,12 @@ import (
 var defaultEnvironmentVariables = map[string]string{
 	"LOGGING_LEVEL":  "debug",
 	"LOGGING_FORMAT": "pretty",
+	"GOGC":           strconv.Itoa(gcPercent),
 }
+
+// gcPercent is the GOGC of the SUTs and of the sat itself: a run is short and allocation heavy, so
+// trading memory for collections saves a sixth of a busy SUT's CPU.
+const gcPercent = 400
 
 // postgresEnvironmentVariables point the SUTs and the migrator at the server: POSTGRES_* as its
 // superuser, {NAMESPACE}_POSTGRES_* at each database declared by namespace.

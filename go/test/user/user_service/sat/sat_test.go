@@ -27,7 +27,6 @@ func TestMain(m *testing.M) {
 		SUTS: []sat.SUT{{
 			Name: "user-service",
 			Path: "cmd/user-service/user-service",
-			Port: userServicePort,
 			Args: []string{
 				"--user-service-external-grpc.port", strconv.Itoa(userServicePort),
 				"--user-service-external-grpc.disable-tls",

@@ -209,7 +209,9 @@ func (s *Server) createSocketDirectory() error {
 
 // writeConfig writes a postgresql.conf tuned for testing speed into the
 // data directory. Durability features (fsync, WAL) are disabled since
-// test data is ephemeral.
+// test data is ephemeral, and statements and connections go unlogged: the
+// log lives in the data directory Shutdown removes, so logging them only
+// costs CPU.
 func (s *Server) writeConfig() error {
 	socketDir := filepath.Join(s.config.DataDirectory, socketDirectory)
 	keyToValue := map[string]string{
@@ -221,9 +223,9 @@ func (s *Server) writeConfig() error {
 		"fsync":                      "off",
 		"synchronous_commit":         "off",
 		"full_page_writes":           "off",
-		"log_min_duration_statement": "0",
-		"log_connections":            "on",
-		"log_disconnections":         "on",
+		"log_min_duration_statement": "-1",
+		"log_connections":            "off",
+		"log_disconnections":         "off",
 		"max_wal_size":               "3072",
 		"timezone":                   "UTC",
 		"wal_level":                  "minimal",

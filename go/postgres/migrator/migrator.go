@@ -34,9 +34,22 @@ func (m *Migrator) InitializeDatabase(ctx context.Context, database, user, passw
 	m.log = m.log.WithGroup("initializer").With("database", database, "user", user, "super_user", superUser, "iam", iam)
 	m.log.InfoContext(ctx, "starting")
 
+	// Databases sharing a role may be initialized at once (a server setting its databases up together),
+	// and creating or granting one role concurrently fails: hold the role's lock, on one session.
+	conn, err := m.client.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("acquiring a connection: %w", err)
+	}
+	defer conn.Release()
+	lockKey := "postgres-migrator/" + user
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtext($1))`, lockKey); err != nil {
+		return fmt.Errorf("locking user %s: %w", user, err)
+	}
+	defer conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext($1))`, lockKey)
+
 	// Check if user exists.
 	var userExists int
-	if err := m.client.QueryRow(ctx, `SELECT COUNT(1) FROM pg_roles WHERE rolname=$1`, user).Scan(&userExists); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT COUNT(1) FROM pg_roles WHERE rolname=$1`, user).Scan(&userExists); err != nil {
 		return fmt.Errorf("checking user existence: %w", err)
 	}
 
@@ -47,7 +60,7 @@ func (m *Migrator) InitializeDatabase(ctx context.Context, database, user, passw
 		if iam {
 			query = fmt.Sprintf(`CREATE USER "%s"`, user)
 		}
-		if _, err := m.client.Exec(ctx, query); err != nil {
+		if _, err := conn.Exec(ctx, query); err != nil {
 			return fmt.Errorf("creating user: %w", err)
 		}
 	}
@@ -55,27 +68,27 @@ func (m *Migrator) InitializeDatabase(ctx context.Context, database, user, passw
 	// Granted on every run, so switching an existing user to iam needs no manual step.
 	if iam {
 		m.log.InfoContext(ctx, "granting rds_iam to user")
-		if _, err := m.client.Exec(ctx, fmt.Sprintf(`GRANT rds_iam TO "%s"`, user)); err != nil {
+		if _, err := conn.Exec(ctx, fmt.Sprintf(`GRANT rds_iam TO "%s"`, user)); err != nil {
 			return fmt.Errorf("granting rds_iam to user: %w", err)
 		}
 	}
 
 	// Grant user to superuser.
 	m.log.InfoContext(ctx, "granting user to superuser")
-	if _, err := m.client.Exec(ctx, fmt.Sprintf(`GRANT "%s" TO "%s"`, user, superUser)); err != nil {
+	if _, err := conn.Exec(ctx, fmt.Sprintf(`GRANT "%s" TO "%s"`, user, superUser)); err != nil {
 		return fmt.Errorf("granting user to superuser: %w", err)
 	}
 
 	// Check if database exists.
 	var dbExists int
-	if err := m.client.QueryRow(ctx, `SELECT COUNT(1) FROM pg_database WHERE datname=$1`, database).Scan(&dbExists); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT COUNT(1) FROM pg_database WHERE datname=$1`, database).Scan(&dbExists); err != nil {
 		return fmt.Errorf("checking database existence: %w", err)
 	}
 
 	// Create database if it doesn't exist.
 	if dbExists == 0 {
 		m.log.InfoContext(ctx, "creating database")
-		if _, err := m.client.Exec(ctx, fmt.Sprintf(`CREATE DATABASE "%s" WITH OWNER "%s"`, database, user)); err != nil {
+		if _, err := conn.Exec(ctx, fmt.Sprintf(`CREATE DATABASE "%s" WITH OWNER "%s"`, database, user)); err != nil {
 			return fmt.Errorf("creating database: %w", err)
 		}
 	}
@@ -83,7 +96,7 @@ func (m *Migrator) InitializeDatabase(ctx context.Context, database, user, passw
 	// Grant CREATE on the database so the regular user can install trusted
 	// extensions (e.g. pgcrypto, pg_trgm) without superuser. Requires Postgres 13+.
 	m.log.InfoContext(ctx, "granting create on database")
-	if _, err := m.client.Exec(ctx, fmt.Sprintf(`GRANT CREATE ON DATABASE "%s" TO "%s"`, database, user)); err != nil {
+	if _, err := conn.Exec(ctx, fmt.Sprintf(`GRANT CREATE ON DATABASE "%s" TO "%s"`, database, user)); err != nil {
 		return fmt.Errorf("granting create on database: %w", err)
 	}
 

@@ -42,24 +42,17 @@ var (
 
 // Implements the model service.
 type ModelService struct {
-	// Validator.
-	validator protovalidate.Validator
 	// Tracks registered providers.
 	providerIdToProvider map[string]Provider
 	// Tracks registered models.
 	providerIdToModelIdToModel map[string]map[string]*aipb.Model
 }
 
-func NewModelService() (*ModelService, error) {
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, err
-	}
+func NewModelService() *ModelService {
 	return &ModelService{
-		validator:                  validator,
 		providerIdToProvider:       map[string]Provider{},
 		providerIdToModelIdToModel: map[string]map[string]*aipb.Model{},
-	}, nil
+	}
 }
 
 func (s *ModelService) RegisterProvider(ctx context.Context, provider Provider) error {
@@ -104,7 +97,7 @@ func (s *ModelService) CreateModel(ctx context.Context, request *aiservicepb.Cre
 	}
 	modelRn := providerRn.ModelRn(request.ModelId)
 	request.Model.Name = modelRn.String()
-	if err := s.validator.Validate(request); err != nil {
+	if err := protovalidate.Validate(request); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating: %v", err).Err()
 	}
 

@@ -54,14 +54,8 @@ type runtime struct {
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
-	voiceService, err := provider.NewVoiceService()
-	if err != nil {
-		return nil, fmt.Errorf("creating new voice service: %v", err)
-	}
-	modelService, err := provider.NewModelService()
-	if err != nil {
-		return nil, fmt.Errorf("creating new model service: %v", err)
-	}
+	voiceService := provider.NewVoiceService()
+	modelService := provider.NewModelService()
 
 	var providers []provider.Provider
 	if opts.OpenAIApiKey != "" {

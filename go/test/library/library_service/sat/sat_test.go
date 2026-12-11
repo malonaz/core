@@ -52,7 +52,6 @@ func TestMain(m *testing.M) {
 			{
 				Name: "library-service",
 				Path: "cmd/library-service/library-service",
-				Port: libraryServicePort,
 				Args: []string{
 					"--library-service-external-grpc.port", strconv.Itoa(libraryServicePort),
 					"--library-service-external-grpc.disable-tls",
@@ -64,9 +63,9 @@ func TestMain(m *testing.M) {
 				},
 			},
 			{
-				Name: "scheduler-service",
-				Path: "cmd/scheduler-service/scheduler-service",
-				Port: schedulerServicePort,
+				Name:       "scheduler-service",
+				Path:       "cmd/scheduler-service/scheduler-service",
+				HealthPort: 4041,
 				Args: []string{
 					"--scheduler-service-external-grpc.port", strconv.Itoa(schedulerServicePort),
 					"--scheduler-service-external-grpc.disable-tls",

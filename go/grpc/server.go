@@ -97,12 +97,6 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 		s.log.Warn("starting without TLS")
 	}
 
-	// Instantiate validator.
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, fmt.Errorf("instantiating proto validator: %w", err)
-	}
-
 	var preUnaryInterceptors, postUnaryInterceptors []grpc.UnaryServerInterceptor
 	var preStreamInterceptors, postStreamInterceptors []grpc.StreamServerInterceptor
 	// PRE (1): Panic interceptor. We *never* want to panic.
@@ -150,8 +144,9 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 	postUnaryInterceptors = append(postUnaryInterceptors, middleware.UnaryServerCanonicalize())
 	postStreamInterceptors = append(postStreamInterceptors, middleware.StreamServerCanonicalize())
 	// POST (3): Proto validator interceptor. Used in `Post` to allow authentication middleware to take precedence.
-	postUnaryInterceptors = append(postUnaryInterceptors, middleware.UnaryServerValidate(validator))
-	postStreamInterceptors = append(postStreamInterceptors, middleware.StreamServerValidate(validator))
+	// Global: a validator compiles each message's rules once, which one per server would repeat.
+	postUnaryInterceptors = append(postUnaryInterceptors, middleware.UnaryServerValidate(protovalidate.GlobalValidator))
+	postStreamInterceptors = append(postStreamInterceptors, middleware.StreamServerValidate(protovalidate.GlobalValidator))
 	// POST (4): Field mask interceptor.
 	postUnaryInterceptors = append(postUnaryInterceptors, middleware.UnaryServerFieldMask())
 	postStreamInterceptors = append(postStreamInterceptors, middleware.StreamServerFieldMask())

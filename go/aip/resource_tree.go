@@ -566,18 +566,24 @@ func resolveJoinAlias(registry *protoregistry.Files, msgDesc protoreflect.Messag
 	return tableName, nil
 }
 
-// globalResourceIndex indexes the global registry's resources: every parser built at init looks its
-// joins up there.
-var globalResourceIndex atomic.Pointer[resourceIndex]
+var (
+	// globalResourceIndex indexes the global registry's resources: every parser built at init looks
+	// its joins up there.
+	globalResourceIndex atomic.Pointer[resourceIndex]
+	// lastResourceIndex indexes the last other registry looked into: a reflected schema builds every
+	// resource's tree from one registry, each join a lookup.
+	lastResourceIndex atomic.Pointer[resourceIndex]
+)
 
-// resourceIndex maps each resource type to the message declaring it, as of numFiles files.
+// resourceIndex maps each resource type of a registry to the message declaring it, as of numFiles files.
 type resourceIndex struct {
+	registry      *protoregistry.Files
 	numFiles      int
 	typeToMessage map[string]protoreflect.MessageDescriptor
 }
 
 func newResourceIndex(registry *protoregistry.Files) *resourceIndex {
-	index := &resourceIndex{numFiles: registry.NumFiles(), typeToMessage: map[string]protoreflect.MessageDescriptor{}}
+	index := &resourceIndex{registry: registry, numFiles: registry.NumFiles(), typeToMessage: map[string]protoreflect.MessageDescriptor{}}
 	registry.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		msgs := fd.Messages()
 		for i := 0; i < msgs.Len(); i++ {
@@ -597,16 +603,15 @@ func newResourceIndex(registry *protoregistry.Files) *resourceIndex {
 
 // findMessageByResourceType returns the message declaring resourceType.
 func findMessageByResourceType(registry *protoregistry.Files, resourceType string) (protoreflect.MessageDescriptor, error) {
-	var index *resourceIndex
+	cache := &lastResourceIndex
 	if registry == protoregistry.GlobalFiles {
-		// The global registry only grows, while packages initialize: a new file rebuilds its index.
-		index = globalResourceIndex.Load()
-		if index == nil || index.numFiles != registry.NumFiles() {
-			index = newResourceIndex(registry)
-			globalResourceIndex.Store(index)
-		}
-	} else {
+		cache = &globalResourceIndex
+	}
+	// Registries only grow (the global one while packages initialize): a new file rebuilds the index.
+	index := cache.Load()
+	if index == nil || index.registry != registry || index.numFiles != registry.NumFiles() {
 		index = newResourceIndex(registry)
+		cache.Store(index)
 	}
 	msg, ok := index.typeToMessage[resourceType]
 	if !ok {

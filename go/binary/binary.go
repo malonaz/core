@@ -2,10 +2,12 @@ package binary
 
 import (
 	"bufio"
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path"
@@ -16,8 +18,12 @@ import (
 )
 
 const (
-	portCheckInterval    = 2 * time.Second
-	portCheckMaxAttempts = 40
+	// Short: everything after the wait (a sat's tests) is held up by it.
+	readinessCheckInterval = 20 * time.Millisecond
+	readinessCheckTimeout  = 2 * time.Minute
+
+	outputBufferSize  = 256 << 10
+	maxOutputLineSize = 64 << 20
 )
 
 // Binary represents an executable subprocess with lifecycle management.
@@ -27,13 +33,13 @@ const (
 // [Binary.Start] (asynchronous). Only one of Run/Start may be called per
 // Binary instance.
 type Binary struct {
-	log  *slog.Logger
-	name string
-	path string
-	port int
-	env  []string
-	args []string
-	job  bool
+	log          *slog.Logger
+	name         string
+	path         string
+	readinessURL string
+	env          []string
+	args         []string
+	job          bool
 
 	onExit   func(error)
 	cmd      *exec.Cmd
@@ -85,11 +91,11 @@ func (b *Binary) AsJob() *Binary {
 	return b
 }
 
-// WithPort sets a TCP port that this binary is expected to open. When using
-// [Binary.Start], the call blocks until the port accepts connections or a
-// timeout is reached. Has no effect with [Binary.Run].
-func (b *Binary) WithPort(port int) *Binary {
-	b.port = port
+// WithReadinessURL sets the URL that answers 200 once this binary is ready to serve: an onyx
+// binary's /readiness. [Binary.RunAsync] blocks until it does, the process exits or a timeout is
+// reached. Has no effect with [Binary.Run].
+func (b *Binary) WithReadinessURL(url string) *Binary {
+	b.readinessURL = url
 	return b
 }
 
@@ -131,11 +137,16 @@ func (b *Binary) Run() error {
 }
 
 // RunAsync starts the process asynchronously. It returns an error if the
-// process fails to launch or, when a port is configured via [Binary.WithPort],
-// if the port does not accept connections within the timeout. The
+// process fails to launch or, when a readiness URL is configured via
+// [Binary.WithReadinessURL], if the process does not report ready within the timeout. The
 // [Binary.OnExit] callback is invoked when the process later exits.
 // Use [Binary.Stop] for graceful shutdown.
 func (b *Binary) RunAsync() error {
+	return b.runAsync(context.Background())
+}
+
+// runAsync is [Binary.RunAsync], giving up the wait for readiness once ctx is done.
+func (b *Binary) runAsync(ctx context.Context) error {
 	if err := b.start(); err != nil {
 		return err
 	}
@@ -145,8 +156,8 @@ func (b *Binary) RunAsync() error {
 			b.onExit(err)
 		}
 	}()
-	if b.port != 0 {
-		if err := b.waitForPort(); err != nil {
+	if b.readinessURL != "" {
+		if err := b.waitUntilReady(ctx); err != nil {
 			b.Stop()
 			return err
 		}
@@ -223,36 +234,60 @@ func (b *Binary) pipeOutput(fn func() (io.ReadCloser, error)) error {
 	go func() {
 		defer b.outputWg.Done()
 		scanner := bufio.NewScanner(reader)
+		// Large: a chatty process's output is read in fewer calls.
+		scanner.Buffer(make([]byte, outputBufferSize), maxOutputLineSize)
 		for scanner.Scan() {
 			b.log.Info(scanner.Text())
+		}
+		// A stopped scan (a line past maxOutputLineSize) must not leave the process blocked on a full pipe.
+		if err := scanner.Err(); err != nil {
+			b.log.Error("reading output", "error", err)
+			io.Copy(io.Discard, reader)
 		}
 	}()
 	return nil
 }
 
-// waitForPort polls a TCP address until it accepts a connection. It also
-// monitors b.done so that an early process exit is detected immediately
-// rather than waiting for the full timeout.
-func (b *Binary) waitForPort() error {
-	address := fmt.Sprintf("localhost:%d", b.port)
-	ticker := time.NewTicker(portCheckInterval)
+// readinessClient never goes through a proxy: the URL is the process's own, and a sat points the
+// environment's HTTP_PROXY elsewhere.
+var readinessClient = &http.Client{Transport: &http.Transport{}, Timeout: time.Second}
+
+// waitUntilReady polls the readiness URL until it answers 200, the process exits, ctx is done or
+// the timeout is reached.
+func (b *Binary) waitUntilReady(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, readinessCheckTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, b.readinessURL, nil)
+	if err != nil {
+		return fmt.Errorf("building %s's readiness request: %w", b.name, err)
+	}
+	ticker := time.NewTicker(readinessCheckInterval)
 	defer ticker.Stop()
-	var lastErr error
-	for range portCheckMaxAttempts {
+	var checkErr error
+	for {
 		select {
 		case <-b.done:
-			return fmt.Errorf("%s exited before port %d opened", b.name, b.port)
+			return fmt.Errorf("%s exited before it was ready", b.name)
+		case <-ctx.Done():
+			return fmt.Errorf("%s was not ready: %w", b.name, errors.Join(ctx.Err(), checkErr))
 		case <-ticker.C:
 		}
-		conn, err := net.Dial("tcp", address)
-		if err != nil {
-			lastErr = err
-			continue
+		if checkErr = checkReadiness(request); checkErr == nil {
+			return nil
 		}
-		conn.Close()
-		return nil
 	}
-	return fmt.Errorf("port %d for %s did not open: %w", b.port, b.name, lastErr)
+}
+
+func checkReadiness(request *http.Request) error {
+	response, err := readinessClient.Do(request)
+	if err != nil {
+		return err
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s answered %s", request.URL, response.Status)
+	}
+	return nil
 }
 
 // dereferenceLinks resolves all layers of symbolic links at the given path.

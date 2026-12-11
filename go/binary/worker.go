@@ -1,9 +1,12 @@
 package binary
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"sync"
+
+	"golang.org/x/sync/errgroup"
 )
 
 // Worker orchestrates the lifecycle of a group of [Binary] instances,
@@ -76,7 +79,7 @@ func (w *Worker) Run() error {
 }
 
 // RunAsync starts all binaries concurrently and returns once every binary
-// has launched successfully (and any port checks have passed). If any
+// has launched successfully (and reported ready, when it has a readiness URL). If any
 // binary fails to start, already-started binaries are shut down and
 // the error is returned. After Start returns nil, the worker runs in
 // the background; the [Worker.OnExit] callback is invoked when the
@@ -89,17 +92,8 @@ func (w *Worker) RunAsync() error {
 	errChan := make(chan error, len(w.binaries))
 	var jobWg sync.WaitGroup
 
-	for _, binary := range w.binaries {
-		b := binary
-		b.WithLogger(w.log.With("binary", b.Name()))
-		if b.IsJob() {
-			jobWg.Add(1)
-		}
-		b.OnExit(w.onBinaryExit(b, errChan, &jobWg))
-		if err := b.RunAsync(); err != nil {
-			w.shutdown()
-			return fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
-		}
+	if err := w.startAll(errChan, &jobWg); err != nil {
+		return err
 	}
 
 	go func() {
@@ -182,22 +176,37 @@ func (w *Worker) run() error {
 	errChan := make(chan error, len(w.binaries))
 	var jobWg sync.WaitGroup
 
-	for _, binary := range w.binaries {
-		b := binary
-		b.WithLogger(w.log.With("binary", b.Name()))
-		if b.IsJob() {
-			jobWg.Add(1)
-		}
-		b.OnExit(w.onBinaryExit(b, errChan, &jobWg))
-		if err := b.RunAsync(); err != nil {
-			w.shutdown()
-			return fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
-		}
+	if err := w.startAll(errChan, &jobWg); err != nil {
+		return err
 	}
 
 	runErr := w.awaitCompletion(errChan, &jobWg)
 	w.shutdown()
 	return runErr
+}
+
+// startAll starts every binary at once, since binaries depending on one another only become ready
+// once all of them run. The first to fail stops the wait on the others and shuts them all down.
+func (w *Worker) startAll(errChan chan<- error, jobWg *sync.WaitGroup) error {
+	group, ctx := errgroup.WithContext(context.Background())
+	for _, b := range w.binaries {
+		b.WithLogger(w.log.With("binary", b.Name()))
+		if b.IsJob() {
+			jobWg.Add(1)
+		}
+		b.OnExit(w.onBinaryExit(b, errChan, jobWg))
+		group.Go(func() error {
+			if err := b.runAsync(ctx); err != nil {
+				return fmt.Errorf("[%s] failed to start: %w", b.Name(), err)
+			}
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
+		w.shutdown()
+		return err
+	}
+	return nil
 }
 
 // awaitCompletion blocks until an error occurs, all jobs finish, or

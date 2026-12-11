@@ -99,9 +99,9 @@ func schedulerSUT(name string, port, healthPort, prometheusPort int, endpoints .
 		args = append(args, "--scheduler-dispatcher.endpoint", endpoint)
 	}
 	return sat.SUT{
-		Name: name,
-		Path: schedulerServicePath,
-		Port: port,
+		Name:       name,
+		Path:       schedulerServicePath,
+		HealthPort: healthPort,
 		Args: append(args,
 			"--scheduler-service-external-grpc.port", strconv.Itoa(port),
 			"--scheduler-service-external-grpc.disable-tls",

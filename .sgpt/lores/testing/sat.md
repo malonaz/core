@@ -29,7 +29,7 @@ var (
 
 func TestMain(m *testing.M) {
 	config := &sat.Config{
-		SUTS:         []sat.SUT{{Name: "server", Path: "user/sats/server", Port: serverPort}},
+		SUTS:         []sat.SUT{{Name: "server", Path: "user/sats/server"}}, // ready on :4040/readiness
 		Databases:    []sat.Database{{Namespace: "user"}},           // dir defaults to user/migrations
 		NatsStreams:  []*nats.Stream{paymentpb.GetPaymentStream().Get()}, // consumed, owned elsewhere
 		NatsSubjects: []string{userpb.GetOrganizationStream().Get().Subject(">").Name()},
@@ -49,8 +49,11 @@ func TestMain(m *testing.M) {
   failed setup, failed tests or a panic print the last 4 MiB of `sat.log`, then the error. Never write
   TestMain/run/cleanup-stack plumbing.
 - Start order: mocks and HTTP stand-ins → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
-  SUTs (ready once they listen on `Port`). Each step registers its teardown; `s.AddCleanup` adds yours
-  (in setup: torn down before the SUTs stop).
+  SUTs, started together (dependents become ready together), each ready once `/readiness` on its
+  `HealthPort` (default 4040, onyx's) answers 200: the binary's own declaration that every server,
+  service and health check is up, the same probe Kubernetes gates traffic on. The first SUT to fail
+  stops the wait on the others. Each step registers its teardown; `s.AddCleanup` adds yours (in
+  setup: torn down before the SUTs stop).
 - Anything the config depends on (a directory, fixtures, an in-process gRPC server the SUTs discover at
   boot) is made in TestMain **before** `sat.Main`, from the test root (`go/test/scheduler`).
   HTTP stand-ins are not: register them (below).
@@ -103,7 +106,7 @@ and deps by rule kind, and would stop managing a macro's. A domain sat needs no 
 A test-only manifest composing several servers gives each an explicit `port`: every gRPC server
 defaults to 9090, and the generated k8s base refuses two servers on one port. Manifest ports are the
 generated flags' defaults, so the sat sets no `{SERVER}_GRPC_PORT` variables; it names the same port
-once more, as a constant, for `SUT.Port` and `MustConnect`. Ports below Linux's ephemeral range
+once more, as a constant, for `MustConnect`. Ports below Linux's ephemeral range
 (32768+), which the sandbox's own outbound sockets take.
 
 ## Mocks vs fakes
@@ -161,6 +164,16 @@ asserting at cleanup. Use it instead of hand-written `fake*ServiceClient` struct
 harness file is `sat_test.go`; tests are grouped by resource or flow (`invoice_test.go`).
 
 ## Traps
-- A SUT dies at boot if two replicas share a health or metrics port: give each its own flags.
+- A SUT dies at boot if two replicas share a health or metrics port: give each its own flags, and name
+  its `--health.port` again as `HealthPort`.
+- Readiness needs no `--*.health.interval` flags: each health check runs at once on start and a
+  failing one is retried from 50ms, doubling to the interval; the aggregate is recomputed per check.
+- SUTs and the sat run with `GOGC=400` (a sat overrides it in `EnvironmentVariables`, the
+  environment's `GOGC` the sat's own); the test postgres logs no statements, and `sat.log` is
+  written through a buffer flushed every 250ms (and before a dying SUT's panic).
+- Assert a validation failure by its rule id on the violations (`ValidationError.Violations[i].Proto.GetRuleId()`),
+  never in the error text: protovalidate prints messages alone.
+- Share core's `protovalidate.GlobalValidator`: a `protovalidate.New()` per server or connection
+  compiles every message's rules again, which dominated a sat's CPU and an onikisu-server's memory.
 - `NatsSubjects` are wire names (`stream.Subject(">").Name()`): dots in a proto stream name become
   underscores.

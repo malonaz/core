@@ -226,8 +226,7 @@ func TestSpeechToTextStream(t *testing.T) {
 				test.deepgram(r.Context(), conn, cancel)
 			}))
 			defer server.Close()
-			modelService, err := provider.NewModelService()
-			require.NoError(t, err)
+			modelService := provider.NewModelService()
 			client := NewClient("test-key", modelService)
 			client.baseURL = "ws" + strings.TrimPrefix(server.URL, "http")
 			require.NoError(t, modelService.RegisterProvider(ctx, client))
@@ -242,7 +241,7 @@ func TestSpeechToTextStream(t *testing.T) {
 			}
 			fakeServer := &fakeSpeechToTextStreamServer{ctx: ctx, requests: requests, recvErr: test.recvErr, sendErr: test.sendErr}
 
-			err = client.SpeechToTextStream(fakeServer)
+			err := client.SpeechToTextStream(fakeServer)
 			if test.expectedCode == codes.OK {
 				require.NoError(t, err)
 			} else {

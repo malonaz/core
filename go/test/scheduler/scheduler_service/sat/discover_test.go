@@ -73,7 +73,7 @@ func startReplica(t *testing.T, args []string, endpoints ...string) (*binary.Bin
 	args = append(append(sut.Args, args...), "--logging.format", logging.FormatRaw)
 	replica, err := binary.New(sut.Path, args...)
 	require.NoError(t, err)
-	replica = replica.WithName(sut.Name).WithPort(sut.Port).WithLogger(slog.New(logging.NewRawHandler(output, nil)))
+	replica = replica.WithName(sut.Name).WithReadinessURL(sut.ReadinessURL()).WithLogger(slog.New(logging.NewRawHandler(output, nil)))
 	t.Cleanup(replica.Stop)
 	return replica, port, output, replica.RunAsync()
 }

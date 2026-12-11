@@ -103,7 +103,7 @@ func TestParseViews(t *testing.T) {
 			{
 				name:    "EmptyViewName",
 				options: []*aippb.ViewOptions{{Name: ""}},
-				errSub:  "string.min_len",
+				errSub:  "name: must be at least 1 characters",
 			},
 			{
 				name: "DuplicateViewName",
