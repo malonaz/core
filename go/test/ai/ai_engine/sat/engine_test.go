@@ -147,3 +147,35 @@ func TestParseToolCallJSONNames(t *testing.T) {
 	require.Equal(t, map[string]any{"message": "malonaz.ai.v1.ToolCall"}, request["descriptor_reference"])
 	require.Equal(t, map[string]any{"with_max_depth": float64(3)}, request["schema_configuration"])
 }
+
+func TestParseToolCallInvalidFieldMask(t *testing.T) {
+	toolSet := createServiceToolSet(t)
+	tool := toolByName(t, toolSet, "AiEngine_CreateTool")
+
+	for _, testCase := range []struct {
+		name      string
+		fieldMask string
+	}{
+		{name: "hyphenated path", fieldMask: "labels.payment-terms"},
+		{name: "quoted path", fieldMask: `labels."subcontractor"`},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			arguments, err := structpb.NewStruct(map[string]any{
+				"descriptor_reference": map[string]any{"message": "malonaz.ai.v1.ToolCall"},
+				"schema_configuration": map[string]any{"field_mask": testCase.fieldMask},
+			})
+			require.NoError(t, err)
+			parseToolCallRequest := &aienginepb.ParseToolCallRequest{
+				ToolCall: &aipb.ToolCall{
+					Id:          "call-1",
+					Name:        tool.GetName(),
+					Arguments:   arguments,
+					Annotations: tool.GetAnnotations(),
+				},
+				ToolSets: []*aipb.ToolSet{toolSet},
+			}
+			_, err = aiEngineClient.ParseToolCall(ctx, parseToolCallRequest)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+		})
+	}
+}
