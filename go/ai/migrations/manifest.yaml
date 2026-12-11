@@ -27,3 +27,5 @@ migrations:
     hash: 4d19526578bc0ca1e1071d707c6d9390
   - path: message/004_stats_indexes.sql
     hash: 29b9012a59858fa31ee13a49be9c6529
+  - path: message/005_chat_update_time_index.sql
+    hash: 0d64e859c18bfbbc04f5c7184a355b8a
