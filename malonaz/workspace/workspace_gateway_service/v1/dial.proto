@@ -8,6 +8,12 @@ import "google/api/resource.proto";
 import "malonaz/workspace/v1/port.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
+option (google.api.resource_definition) = {
+  type: "workspace.malonaz.com/Workspace"
+  pattern: "organizations/{organization}/users/{user}/workspaces/{workspace}"
+  singular: "workspace"
+  plural: "workspaces"
+};
 
 // Request message for WorkspaceGatewayService.Dial.
 message DialRequest {

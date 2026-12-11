@@ -580,7 +580,9 @@ const file_malonaz_workspace_workspace_gateway_service_v1_dial_proto_rawDesc = "
 	"\x06parent\x18\x01 \x01(\tB-\xe0A\x02\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01R\x06parent\"j\n" +
 	"\x1aListListeningPortsResponse\x12L\n" +
-	"\x0flistening_ports\x18\x01 \x03(\v2#.malonaz.workspace.v1.ListeningPortR\x0elisteningPortsBIZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
+	"\x0flistening_ports\x18\x01 \x03(\v2#.malonaz.workspace.v1.ListeningPortR\x0elisteningPortsB\xc6\x01\xeaAz\n" +
+	"\x1fworkspace.malonaz.com/Workspace\x12@organizations/{organization}/users/{user}/workspaces/{workspace}*\n" +
+	"workspaces2\tworkspaceZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_gateway_service_v1_dial_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_malonaz_workspace_workspace_gateway_service_v1_dial_proto_goTypes = []any{
