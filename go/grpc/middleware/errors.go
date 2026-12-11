@@ -117,6 +117,10 @@ func StreamServerErrorInfoInjector() grpc.StreamServerInterceptor {
 func injectErrorInfo(ctx context.Context, fullMethod string, err error) error {
 	st, ok := status.FromError(err)
 	if !ok {
+		// Match grpc-go's wire conversion before logging sees a raw context error as Unknown.
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return status.FromContextError(err).Err()
+		}
 		return err
 	}
 

@@ -1,4 +1,4 @@
-package ai_service
+package status_test
 
 import (
 	"context"
@@ -10,16 +10,20 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-func TestComputeStatsError(t *testing.T) {
+func TestStoreError(t *testing.T) {
 	ctx := t.Context()
 	canceledContext, cancel := context.WithCancel(ctx)
 	cancel()
 	expiredContext, cancelDeadline := context.WithDeadline(ctx, time.Time{})
 	defer cancelDeadline()
 	driverError := errors.New("connection closed")
+	require.NoError(t, status.StoreError(ctx, nil, "computing stats"))
+	refusal := status.Errorf(codes.NotFound, "missing").Err()
+	require.Same(t, refusal, status.StoreError(canceledContext, refusal, "computing stats"))
 
 	for _, test := range []struct {
 		name         string
@@ -36,11 +40,9 @@ func TestComputeStatsError(t *testing.T) {
 		{"driver failure", ctx, driverError, codes.Internal},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := computeStatsError(test.ctx, test.err)
-			require.True(t, status.HasCode(err, test.expectedCode), "expected %s, got %v", test.expectedCode, err)
-			if test.expectedCode == codes.Internal {
-				require.ErrorContains(t, err, "computing stats: connection closed")
-			}
+			err := status.StoreError(test.ctx, test.err, "computing stats")
+			grpcrequire.Error(t, test.expectedCode, err)
+			require.NotContains(t, err.Error(), driverError.Error())
 		})
 	}
 }
