@@ -2,9 +2,9 @@ go_library(
     name = "v1",
     srcs = [
         "command.pb.go",
-        "dial.pb.go",
         "environment.pb.go",
         "file.pb.go",
+        "port.pb.go",
         "secret.pb.go",
         "terminal.pb.go",
         "workspace_service.pb.go",

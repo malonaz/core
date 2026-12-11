@@ -18,7 +18,7 @@ import google.protobuf.empty_pb2
 import malonaz.ai.v1.options_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
 import malonaz.workspace.v1.terminal_pb2
-import malonaz.workspace.workspace_gateway_service.v1.dial_pb2
+import malonaz.workspace.workspace_gateway_service.v1.port_pb2
 import malonaz.workspace.workspace_gateway_service.v1.terminal_pb2
 import malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2
 
@@ -54,11 +54,7 @@ class WorkspaceGatewayServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def DialPort(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortRequest, malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
-    async def ListListeningPorts(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsRequest, malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsResponse]') -> None:
+    async def ListListeningPorts(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsRequest, malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -105,17 +101,11 @@ class WorkspaceGatewayServiceBase(abc.ABC):
                 malonaz.workspace.workspace_gateway_service.v1.terminal_pb2.AttachTerminalRequest,
                 malonaz.workspace.workspace_gateway_service.v1.terminal_pb2.AttachTerminalResponse,
             ),
-            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/DialPort': grpclib.const.Handler(
-                self.DialPort,
-                grpclib.const.Cardinality.STREAM_STREAM,
-                malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortRequest,
-                malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortResponse,
-            ),
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ListListeningPorts': grpclib.const.Handler(
                 self.ListListeningPorts,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsRequest,
-                malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsResponse,
+                malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsRequest,
+                malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsResponse,
             ),
         }
 
@@ -165,15 +155,9 @@ class WorkspaceGatewayServiceStub:
             malonaz.workspace.workspace_gateway_service.v1.terminal_pb2.AttachTerminalRequest,
             malonaz.workspace.workspace_gateway_service.v1.terminal_pb2.AttachTerminalResponse,
         )
-        self.DialPort = grpclib.client.StreamStreamMethod(
-            channel,
-            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/DialPort',
-            malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortRequest,
-            malonaz.workspace.workspace_gateway_service.v1.dial_pb2.DialPortResponse,
-        )
         self.ListListeningPorts = grpclib.client.UnaryUnaryMethod(
             channel,
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ListListeningPorts',
-            malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsRequest,
-            malonaz.workspace.workspace_gateway_service.v1.dial_pb2.ListListeningPortsResponse,
+            malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsRequest,
+            malonaz.workspace.workspace_gateway_service.v1.port_pb2.ListListeningPortsResponse,
         )

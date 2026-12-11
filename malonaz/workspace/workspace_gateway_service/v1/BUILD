@@ -1,7 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
-        "dial.proto",
+        "port.proto",
         "terminal.proto",
         "workspace_gateway_service.proto",
     ],
@@ -11,7 +11,7 @@ filegroup(
 grpc_library(
     name = "v1",
     srcs = [
-        "dial.proto",
+        "port.proto",
         "terminal.proto",
         "workspace_gateway_service.proto",
     ],

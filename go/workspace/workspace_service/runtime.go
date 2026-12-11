@@ -43,8 +43,8 @@ type runtime struct {
 	editMutex sync.Mutex
 	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
 	procRoot string
-	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts
-	// and blocked from DialPort. Defaults to os.Getpid(); set to 0 in tests that host echo servers in-process.
+	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts.
+	// Defaults to os.Getpid().
 	selfPID int
 }
 
@@ -72,7 +72,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	}, nil
 }
 
-// SetSelfPID overrides the PID whose listening ports are excluded from ListListeningPorts and blocked from DialPort.
+// SetSelfPID overrides the PID whose listening ports are excluded from ListListeningPorts.
 func (s *Service) SetSelfPID(pid int) {
 	s.selfPID = pid
 }

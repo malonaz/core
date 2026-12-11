@@ -1,7 +1,7 @@
 go_library(
     name = "v1",
     srcs = [
-        "dial.pb.go",
+        "port.pb.go",
         "terminal.pb.go",
         "workspace_gateway_service.pb.go",
         "workspace_gateway_service_grpc.pb.go",
