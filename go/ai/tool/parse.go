@@ -150,7 +150,7 @@ func ParseToolCallMessage(schemaBuilder *pbjson.SchemaBuilder, toolCall *aipb.To
 	}
 	message := &structpb.Struct{}
 	if err := pbutil.UnmarshalFromDynamic(message, dynamicMessage); err != nil {
-		return nil, status.Errorf(codes.Internal, "marshaling to struct: %v", err).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "marshaling to struct: %v", err).Err()
 	}
 	return message, nil
 }
