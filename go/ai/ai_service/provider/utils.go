@@ -112,6 +112,14 @@ func Download(ctx context.Context, url string) ([]byte, error) {
 	return download(ctx, downloadClient, url)
 }
 
+// SetDownloadClientForTest swaps the download client to trust rootCAs and allow loopback
+// addresses while keeping the https check, returning a restore function for t.Cleanup.
+func SetDownloadClientForTest(rootCAs *x509.CertPool) func() {
+	previous := downloadClient
+	downloadClient = newDownloadClient(func(netip.Addr) bool { return true }, rootCAs)
+	return func() { downloadClient = previous }
+}
+
 func download(ctx context.Context, client *http.Client, url string) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
