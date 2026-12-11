@@ -3,6 +3,7 @@ package google
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -359,7 +360,7 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 	}
 
 	urlImageBytes := []byte("downloaded-webp-bytes")
-	imageServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	imageServer := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/shot.webp":
 			_, _ = writer.Write(urlImageBytes)
@@ -370,6 +371,9 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 		}
 	}))
 	defer imageServer.Close()
+	certPool := x509.NewCertPool()
+	certPool.AddCert(imageServer.Certificate())
+	t.Cleanup(provider.SetDownloadClientForTest(certPool))
 
 	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
 		t.Helper()
