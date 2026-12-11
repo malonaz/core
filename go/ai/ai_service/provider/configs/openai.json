@@ -29,6 +29,25 @@ local effortsPro = effortsUpToXhigh {
   "models": [
     // GPT-6.
     {
+      "name": p + "gpt-6.3-astra",
+      "provider_model_id": "gpt-6.3-astra",
+      "description": "GPT-6.3 Astra is OpenAI's flagship model for complex coding, visual design, and research. It always reasons: effort low, medium, high, xhigh or max.",
+      "ttt": {
+        "reasoning": true,
+        "tool_call": true,
+        "strict_tool_names": true,
+        "context_token_limit": 1050000,
+        "output_token_limit": 128000,
+        "pricing": {
+          "input_token_price_per_million": 8,
+          "output_token_price_per_million": 40,
+          "input_token_cache_read_price_per_million": 0.4,
+          "input_token_cache_write_price_per_million": 10
+        }
+      },
+      "provider_settings": effortsAlwaysOn
+    },
+    {
       "name": p + "gpt-6-astra",
       "provider_model_id": "gpt-6-astra",
       "description": "GPT-6 Astra is OpenAI's most capable model, for the hardest reasoning, coding and agentic work. It always reasons: effort low, medium, high, xhigh or max.",
