@@ -338,14 +338,15 @@ func (b0 SearchOptions_builder) Build() *SearchOptions {
 	return m0
 }
 
-// Options for AIP-157 views on a resource message.
-// Declares which fields each view omits; any view enum value not listed
-// (such as *_FULL) returns every field.
+// Options for an AIP-157 view on a resource message.
+// Declares which fields a view enum value omits; any view enum value not
+// declared (such as *_FULL) returns every field.
 type ViewOptions struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Views *[]*ViewOptions_View   `protobuf:"bytes,1,rep,name=views,proto3"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name         string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_ExcludePaths []string               `protobuf:"bytes,2,rep,name=exclude_paths,json=excludePaths,proto3"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *ViewOptions) Reset() {
@@ -373,31 +374,46 @@ func (x *ViewOptions) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ViewOptions) GetViews() []*ViewOptions_View {
+func (x *ViewOptions) GetName() string {
 	if x != nil {
-		if x.xxx_hidden_Views != nil {
-			return *x.xxx_hidden_Views
-		}
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *ViewOptions) GetExcludePaths() []string {
+	if x != nil {
+		return x.xxx_hidden_ExcludePaths
 	}
 	return nil
 }
 
-func (x *ViewOptions) SetViews(v []*ViewOptions_View) {
-	x.xxx_hidden_Views = &v
+func (x *ViewOptions) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *ViewOptions) SetExcludePaths(v []string) {
+	x.xxx_hidden_ExcludePaths = v
 }
 
 type ViewOptions_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Views declared on this resource.
-	Views []*ViewOptions_View
+	// The view enum value name (e.g. "AGENT_VIEW_BASIC").
+	Name string
+	// Field paths on the resource omitted by this view (e.g. "spec.instructions"
+	// or "body"). Paths into an `as_json_bytes` message column are stripped in
+	// SQL; nullable or scalar top-level columns are omitted from SELECT; all
+	// other paths are pruned in Go after scanning.
+	ExcludePaths []string
 }
 
 func (b0 ViewOptions_builder) Build() *ViewOptions {
 	m0 := &ViewOptions{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_Views = &b.Views
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_ExcludePaths = b.ExcludePaths
 	return m0
 }
 
@@ -875,83 +891,6 @@ func (*searchOptions_Field_Path) isSearchOptions_Field_Source() {}
 
 func (*searchOptions_Field_Id) isSearchOptions_Field_Source() {}
 
-// A single view value and the field paths it omits.
-type ViewOptions_View struct {
-	state                   protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name         string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_ExcludePaths []string               `protobuf:"bytes,2,rep,name=exclude_paths,json=excludePaths,proto3"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
-}
-
-func (x *ViewOptions_View) Reset() {
-	*x = ViewOptions_View{}
-	mi := &file_malonaz_codegen_aip_v1_aip_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ViewOptions_View) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ViewOptions_View) ProtoMessage() {}
-
-func (x *ViewOptions_View) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_codegen_aip_v1_aip_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *ViewOptions_View) GetName() string {
-	if x != nil {
-		return x.xxx_hidden_Name
-	}
-	return ""
-}
-
-func (x *ViewOptions_View) GetExcludePaths() []string {
-	if x != nil {
-		return x.xxx_hidden_ExcludePaths
-	}
-	return nil
-}
-
-func (x *ViewOptions_View) SetName(v string) {
-	x.xxx_hidden_Name = v
-}
-
-func (x *ViewOptions_View) SetExcludePaths(v []string) {
-	x.xxx_hidden_ExcludePaths = v
-}
-
-type ViewOptions_View_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The view enum value name (e.g. "AGENT_VIEW_BASIC").
-	Name string
-	// Field paths on the resource omitted by this view (e.g. "spec.instructions"
-	// or "body"). Paths into an `as_json_bytes` message column are stripped in
-	// SQL; nullable or scalar top-level columns are omitted from SELECT; all
-	// other paths are pruned in Go after scanning.
-	ExcludePaths []string
-}
-
-func (b0 ViewOptions_View_builder) Build() *ViewOptions_View {
-	m0 := &ViewOptions_View{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Name = b.Name
-	x.xxx_hidden_ExcludePaths = b.ExcludePaths
-	return m0
-}
-
 var file_malonaz_codegen_aip_v1_aip_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
@@ -1011,10 +950,10 @@ var file_malonaz_codegen_aip_v1_aip_proto_extTypes = []protoimpl.ExtensionInfo{
 	},
 	{
 		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
-		ExtensionType: (*ViewOptions)(nil),
+		ExtensionType: ([]*ViewOptions)(nil),
 		Field:         94004,
 		Name:          "malonaz.codegen.aip.v1.view",
-		Tag:           "bytes,94004,opt,name=view",
+		Tag:           "bytes,94004,rep,name=view",
 		Filename:      "malonaz/codegen/aip/v1/aip.proto",
 	},
 	{
@@ -1072,7 +1011,7 @@ var (
 	// Option for AIP-157 views. Set on a resource message to declare what each
 	// view omits.
 	//
-	// optional malonaz.codegen.aip.v1.ViewOptions view = 94004;
+	// repeated malonaz.codegen.aip.v1.ViewOptions view = 94004;
 	E_View = &file_malonaz_codegen_aip_v1_aip_proto_extTypes[7]
 	// Default view for a standard read request (Get, BatchGet, List, Search)
 	// whose `view` field is UNSPECIFIED. Must name a non-zero value of the
@@ -1117,10 +1056,8 @@ const file_malonaz_codegen_aip_v1_aip_proto_rawDesc = "" +
 	"\x05Split\x12\x15\n" +
 	"\x11SPLIT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SPLIT_EMAIL_ADDRESS\x10\x01\x12\x16\n" +
-	"\x12SPLIT_PHONE_NUMBER\x10\x02\"\xa1\x01\n" +
-	"\vViewOptions\x12H\n" +
-	"\x05views\x18\x01 \x03(\v2(.malonaz.codegen.aip.v1.ViewOptions.ViewB\b\xbaH\x05\x92\x01\x02\b\x01R\x05views\x1aH\n" +
-	"\x04View\x12\x1b\n" +
+	"\x12SPLIT_PHONE_NUMBER\x10\x02\"O\n" +
+	"\vViewOptions\x12\x1b\n" +
 	"\x04name\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04name\x12#\n" +
 	"\rexclude_paths\x18\x02 \x03(\tR\fexcludePaths\"H\n" +
 	"\x11PaginationOptions\x123\n" +
@@ -1142,12 +1079,12 @@ const file_malonaz_codegen_aip_v1_aip_proto_rawDesc = "" +
 	"\bordering\x12\x1f.google.protobuf.MessageOptions\x18\xb1\xde\x05 \x01(\v2'.malonaz.codegen.aip.v1.OrderingOptionsR\bordering:i\n" +
 	"\tfiltering\x12\x1f.google.protobuf.MessageOptions\x18\xb2\xde\x05 \x01(\v2(.malonaz.codegen.aip.v1.FilteringOptionsR\tfiltering:`\n" +
 	"\x06search\x12\x1f.google.protobuf.MessageOptions\x18\xb3\xde\x05 \x01(\v2%.malonaz.codegen.aip.v1.SearchOptionsR\x06search:Z\n" +
-	"\x04view\x12\x1f.google.protobuf.MessageOptions\x18\xb4\xde\x05 \x01(\v2#.malonaz.codegen.aip.v1.ViewOptionsR\x04view:D\n" +
+	"\x04view\x12\x1f.google.protobuf.MessageOptions\x18\xb4\xde\x05 \x03(\v2#.malonaz.codegen.aip.v1.ViewOptionsR\x04view:D\n" +
 	"\fdefault_view\x12\x1f.google.protobuf.MessageOptions\x18\xb5\xde\x05 \x01(\tR\vdefaultView:c\n" +
 	"\x06export\x12\x1d.google.protobuf.FieldOptions\x18\x98\xe6\x05 \x01(\v2*.malonaz.codegen.aip.v1.ExportFieldOptionsR\x06exportB1Z/github.com/malonaz/core/genproto/codegen/aip/v1b\x06proto3"
 
 var file_malonaz_codegen_aip_v1_aip_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_malonaz_codegen_aip_v1_aip_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_malonaz_codegen_aip_v1_aip_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_malonaz_codegen_aip_v1_aip_proto_goTypes = []any{
 	(SearchOptions_Weight)(0),           // 0: malonaz.codegen.aip.v1.SearchOptions.Weight
 	(SearchOptions_Split)(0),            // 1: malonaz.codegen.aip.v1.SearchOptions.Split
@@ -1160,39 +1097,37 @@ var file_malonaz_codegen_aip_v1_aip_proto_goTypes = []any{
 	(*UpdateOptions)(nil),               // 8: malonaz.codegen.aip.v1.UpdateOptions
 	(*StandardMethod)(nil),              // 9: malonaz.codegen.aip.v1.StandardMethod
 	(*SearchOptions_Field)(nil),         // 10: malonaz.codegen.aip.v1.SearchOptions.Field
-	(*ViewOptions_View)(nil),            // 11: malonaz.codegen.aip.v1.ViewOptions.View
-	(*descriptorpb.MethodOptions)(nil),  // 12: google.protobuf.MethodOptions
-	(*descriptorpb.MessageOptions)(nil), // 13: google.protobuf.MessageOptions
-	(*descriptorpb.FieldOptions)(nil),   // 14: google.protobuf.FieldOptions
+	(*descriptorpb.MethodOptions)(nil),  // 11: google.protobuf.MethodOptions
+	(*descriptorpb.MessageOptions)(nil), // 12: google.protobuf.MessageOptions
+	(*descriptorpb.FieldOptions)(nil),   // 13: google.protobuf.FieldOptions
 }
 var file_malonaz_codegen_aip_v1_aip_proto_depIdxs = []int32{
 	10, // 0: malonaz.codegen.aip.v1.SearchOptions.fields:type_name -> malonaz.codegen.aip.v1.SearchOptions.Field
-	11, // 1: malonaz.codegen.aip.v1.ViewOptions.views:type_name -> malonaz.codegen.aip.v1.ViewOptions.View
-	0,  // 2: malonaz.codegen.aip.v1.SearchOptions.Field.weight:type_name -> malonaz.codegen.aip.v1.SearchOptions.Weight
-	1,  // 3: malonaz.codegen.aip.v1.SearchOptions.Field.split:type_name -> malonaz.codegen.aip.v1.SearchOptions.Split
-	12, // 4: malonaz.codegen.aip.v1.standard_method:extendee -> google.protobuf.MethodOptions
-	13, // 5: malonaz.codegen.aip.v1.uuid_namespace:extendee -> google.protobuf.MessageOptions
-	13, // 6: malonaz.codegen.aip.v1.update:extendee -> google.protobuf.MessageOptions
-	13, // 7: malonaz.codegen.aip.v1.pagination:extendee -> google.protobuf.MessageOptions
-	13, // 8: malonaz.codegen.aip.v1.ordering:extendee -> google.protobuf.MessageOptions
-	13, // 9: malonaz.codegen.aip.v1.filtering:extendee -> google.protobuf.MessageOptions
-	13, // 10: malonaz.codegen.aip.v1.search:extendee -> google.protobuf.MessageOptions
-	13, // 11: malonaz.codegen.aip.v1.view:extendee -> google.protobuf.MessageOptions
-	13, // 12: malonaz.codegen.aip.v1.default_view:extendee -> google.protobuf.MessageOptions
-	14, // 13: malonaz.codegen.aip.v1.export:extendee -> google.protobuf.FieldOptions
-	9,  // 14: malonaz.codegen.aip.v1.standard_method:type_name -> malonaz.codegen.aip.v1.StandardMethod
-	8,  // 15: malonaz.codegen.aip.v1.update:type_name -> malonaz.codegen.aip.v1.UpdateOptions
-	6,  // 16: malonaz.codegen.aip.v1.pagination:type_name -> malonaz.codegen.aip.v1.PaginationOptions
-	7,  // 17: malonaz.codegen.aip.v1.ordering:type_name -> malonaz.codegen.aip.v1.OrderingOptions
-	3,  // 18: malonaz.codegen.aip.v1.filtering:type_name -> malonaz.codegen.aip.v1.FilteringOptions
-	4,  // 19: malonaz.codegen.aip.v1.search:type_name -> malonaz.codegen.aip.v1.SearchOptions
-	5,  // 20: malonaz.codegen.aip.v1.view:type_name -> malonaz.codegen.aip.v1.ViewOptions
-	2,  // 21: malonaz.codegen.aip.v1.export:type_name -> malonaz.codegen.aip.v1.ExportFieldOptions
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	14, // [14:22] is the sub-list for extension type_name
-	4,  // [4:14] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 1: malonaz.codegen.aip.v1.SearchOptions.Field.weight:type_name -> malonaz.codegen.aip.v1.SearchOptions.Weight
+	1,  // 2: malonaz.codegen.aip.v1.SearchOptions.Field.split:type_name -> malonaz.codegen.aip.v1.SearchOptions.Split
+	11, // 3: malonaz.codegen.aip.v1.standard_method:extendee -> google.protobuf.MethodOptions
+	12, // 4: malonaz.codegen.aip.v1.uuid_namespace:extendee -> google.protobuf.MessageOptions
+	12, // 5: malonaz.codegen.aip.v1.update:extendee -> google.protobuf.MessageOptions
+	12, // 6: malonaz.codegen.aip.v1.pagination:extendee -> google.protobuf.MessageOptions
+	12, // 7: malonaz.codegen.aip.v1.ordering:extendee -> google.protobuf.MessageOptions
+	12, // 8: malonaz.codegen.aip.v1.filtering:extendee -> google.protobuf.MessageOptions
+	12, // 9: malonaz.codegen.aip.v1.search:extendee -> google.protobuf.MessageOptions
+	12, // 10: malonaz.codegen.aip.v1.view:extendee -> google.protobuf.MessageOptions
+	12, // 11: malonaz.codegen.aip.v1.default_view:extendee -> google.protobuf.MessageOptions
+	13, // 12: malonaz.codegen.aip.v1.export:extendee -> google.protobuf.FieldOptions
+	9,  // 13: malonaz.codegen.aip.v1.standard_method:type_name -> malonaz.codegen.aip.v1.StandardMethod
+	8,  // 14: malonaz.codegen.aip.v1.update:type_name -> malonaz.codegen.aip.v1.UpdateOptions
+	6,  // 15: malonaz.codegen.aip.v1.pagination:type_name -> malonaz.codegen.aip.v1.PaginationOptions
+	7,  // 16: malonaz.codegen.aip.v1.ordering:type_name -> malonaz.codegen.aip.v1.OrderingOptions
+	3,  // 17: malonaz.codegen.aip.v1.filtering:type_name -> malonaz.codegen.aip.v1.FilteringOptions
+	4,  // 18: malonaz.codegen.aip.v1.search:type_name -> malonaz.codegen.aip.v1.SearchOptions
+	5,  // 19: malonaz.codegen.aip.v1.view:type_name -> malonaz.codegen.aip.v1.ViewOptions
+	2,  // 20: malonaz.codegen.aip.v1.export:type_name -> malonaz.codegen.aip.v1.ExportFieldOptions
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	13, // [13:21] is the sub-list for extension type_name
+	3,  // [3:13] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_codegen_aip_v1_aip_proto_init() }
@@ -1210,7 +1145,7 @@ func file_malonaz_codegen_aip_v1_aip_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_codegen_aip_v1_aip_proto_rawDesc), len(file_malonaz_codegen_aip_v1_aip_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   10,
+			NumMessages:   9,
 			NumExtensions: 10,
 			NumServices:   0,
 		},

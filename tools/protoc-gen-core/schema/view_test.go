@@ -12,14 +12,14 @@ import (
 	"github.com/malonaz/core/tools/protoc-gen-core/schema"
 )
 
-func parseViews(t *testing.T, messageName protoreflect.FullName, viewOptions *aippb.ViewOptions) (*schema.ViewSet, error) {
+func parseViews(t *testing.T, messageName protoreflect.FullName, viewOptions ...*aippb.ViewOptions) (*schema.ViewSet, error) {
 	t.Helper()
 	message := compile(t, messageName, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
 		mutated := messageProto(messageName)
 		if mutated.Options == nil {
 			mutated.Options = &descriptorpb.MessageOptions{}
 		}
-		if viewOptions != nil {
+		if len(viewOptions) > 0 {
 			proto.SetExtension(mutated.Options, aippb.E_View, viewOptions)
 		}
 	})
@@ -30,35 +30,33 @@ func TestParseViews(t *testing.T) {
 	const book = "malonaz.test.library.v1.Book"
 
 	t.Run("NoOptionReturnsNil", func(t *testing.T) {
-		viewSet, err := parseViews(t, book, nil)
+		viewSet, err := parseViews(t, book)
 		require.NoError(t, err)
 		require.Nil(t, viewSet)
 	})
 
 	t.Run("ClassifiesSQLAndGoExclusions", func(t *testing.T) {
-		viewSet, err := parseViews(t, book, &aippb.ViewOptions{
-			Views: []*aippb.ViewOptions_View{
-				{
-					Name: "BOOK_VIEW_BASIC",
-					ExcludePaths: []string{
-						"isbn",              // scalar column -> OmitColumns
-						"labels",            // nullable jsonb column -> OmitColumns
-						"price",             // nullable decimal -> OmitColumns
-						"metadata.summary",  // nested jsonb -> ColumnExprs
-						"metadata.language", // second nested jsonb on same column -> chained ColumnExprs
-						"duration",          // non-nullable message -> GoExcludePaths
-						"shelf_external_id", // joined field -> GoExcludePaths
-					},
-				},
-				{
-					Name:         "BOOK_VIEW_COMPACT",
-					ExcludePaths: []string{"metadata"}, // non-nullable as_json_bytes whole field -> GoExcludePaths
-				},
-				{
-					Name: "BOOK_VIEW_FULL",
+		viewSet, err := parseViews(t, book,
+			&aippb.ViewOptions{
+				Name: "BOOK_VIEW_BASIC",
+				ExcludePaths: []string{
+					"isbn",              // scalar column -> OmitColumns
+					"labels",            // nullable jsonb column -> OmitColumns
+					"price",             // nullable decimal -> OmitColumns
+					"metadata.summary",  // nested jsonb -> ColumnExprs
+					"metadata.language", // second nested jsonb on same column -> chained ColumnExprs
+					"duration",          // non-nullable message -> GoExcludePaths
+					"shelf_external_id", // joined field -> GoExcludePaths
 				},
 			},
-		})
+			&aippb.ViewOptions{
+				Name:         "BOOK_VIEW_COMPACT",
+				ExcludePaths: []string{"metadata"}, // non-nullable as_json_bytes whole field -> GoExcludePaths
+			},
+			&aippb.ViewOptions{
+				Name: "BOOK_VIEW_FULL",
+			},
+		)
 		require.NoError(t, err)
 		require.Equal(t, &schema.ViewSet{
 			Views: []*schema.ResolvedView{
@@ -99,105 +97,76 @@ func TestParseViews(t *testing.T) {
 	t.Run("ValidationErrors", func(t *testing.T) {
 		cases := []struct {
 			name    string
-			options *aippb.ViewOptions
+			options []*aippb.ViewOptions
 			errSub  string
 		}{
 			{
-				name:    "EmptyViews",
-				options: &aippb.ViewOptions{},
-				errSub:  "repeated.min_items",
-			},
-			{
-				name: "EmptyViewName",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: ""}},
-				},
-				errSub: "string.min_len",
+				name:    "EmptyViewName",
+				options: []*aippb.ViewOptions{{Name: ""}},
+				errSub:  "string.min_len",
 			},
 			{
 				name: "DuplicateViewName",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{
-						{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"isbn"}},
-						{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"title"}},
-					},
+				options: []*aippb.ViewOptions{
+					{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"isbn"}},
+					{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"title"}},
 				},
 				errSub: "duplicate view",
 			},
 			{
-				name: "ExcludeIdentifier",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"name"}}},
-				},
-				errSub: "cannot exclude resource identifier",
+				name:    "ExcludeIdentifier",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"name"}}},
+				errSub:  "cannot exclude resource identifier",
 			},
 			{
-				name: "ExcludeEtag",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"etag"}}},
-				},
-				errSub: "cannot exclude etag",
+				name:    "ExcludeEtag",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"etag"}}},
+				errSub:  "cannot exclude etag",
 			},
 			{
-				name: "TraverseWellKnownLeafTopLevel",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"create_time.seconds"}}},
-				},
-				errSub: "cannot traverse through well-known leaf type google.protobuf.Timestamp",
+				name:    "TraverseWellKnownLeafTopLevel",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"create_time.seconds"}}},
+				errSub:  "cannot traverse through well-known leaf type google.protobuf.Timestamp",
 			},
 			{
-				name: "TraverseWellKnownLeafNested",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata.duration.seconds"}}},
-				},
-				errSub: "cannot traverse through well-known leaf type google.protobuf.Duration",
+				name:    "TraverseWellKnownLeafNested",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata.duration.seconds"}}},
+				errSub:  "cannot traverse through well-known leaf type google.protobuf.Duration",
 			},
 			{
-				name: "UnknownField",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"does_not_exist"}}},
-				},
-				errSub: "unknown field",
+				name:    "UnknownField",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"does_not_exist"}}},
+				errSub:  "unknown field",
 			},
 			{
-				name: "UnknownNestedField",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata.nope"}}},
-				},
-				errSub: "unknown field",
+				name:    "UnknownNestedField",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata.nope"}}},
+				errSub:  "unknown field",
 			},
 			{
-				name: "TraverseScalar",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"title.sub"}}},
-				},
-				errSub: "cannot traverse through non-message field",
+				name:    "TraverseScalar",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"title.sub"}}},
+				errSub:  "cannot traverse through non-message field",
 			},
 			{
-				name: "TraverseMap",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"labels.foo"}}},
-				},
-				errSub: "cannot traverse through non-message field",
+				name:    "TraverseMap",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"labels.foo"}}},
+				errSub:  "cannot traverse through non-message field",
 			},
 			{
-				name: "DuplicateExcludePath",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"isbn", "isbn"}}},
-				},
-				errSub: "duplicate exclude path",
+				name:    "DuplicateExcludePath",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"isbn", "isbn"}}},
+				errSub:  "duplicate exclude path",
 			},
 			{
-				name: "OverlappingExcludePaths",
-				options: &aippb.ViewOptions{
-					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata", "metadata.summary"}}},
-				},
-				errSub: "overlapping exclude paths",
+				name:    "OverlappingExcludePaths",
+				options: []*aippb.ViewOptions{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata", "metadata.summary"}}},
+				errSub:  "overlapping exclude paths",
 			},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				_, err := parseViews(t, book, tc.options)
+				_, err := parseViews(t, book, tc.options...)
 				require.ErrorContains(t, err, tc.errSub)
 			})
 		}

@@ -20,7 +20,7 @@ import (
 
 func buildViewTestPlugin(
 	t *testing.T,
-	viewOptions *aippb.ViewOptions,
+	viewOptions []*aippb.ViewOptions,
 	getEnumType string,
 	getDefaultView string,
 	listEnumType string,
@@ -36,7 +36,7 @@ func buildViewTestPlugin(
 		Plural:   "items",
 	})
 	proto.SetExtension(resourceOpts, modelpb.E_ModelOpts, &modelpb.ModelOpts{})
-	if viewOptions != nil {
+	if len(viewOptions) > 0 {
 		proto.SetExtension(resourceOpts, aippb.E_View, viewOptions)
 	}
 
@@ -189,12 +189,10 @@ func TestGenerateViews(t *testing.T) {
 	t.Run("EmitsOmitColumnsColumnExprsAndGoExcludeMask", func(t *testing.T) {
 		gen, file := buildViewTestPlugin(
 			t,
-			&aippb.ViewOptions{
-				Views: []*aippb.ViewOptions_View{
-					{
-						Name:         "ITEM_VIEW_BASIC",
-						ExcludePaths: []string{"body", "details.secret", "blob"},
-					},
+			[]*aippb.ViewOptions{
+				{
+					Name:         "ITEM_VIEW_BASIC",
+					ExcludePaths: []string{"body", "details.secret", "blob"},
 				},
 			},
 			".example.v1.ItemView", "ITEM_VIEW_FULL",
@@ -230,9 +228,7 @@ func TestGenerateViews(t *testing.T) {
 	t.Run("UnknownViewNameInResourceOption", func(t *testing.T) {
 		gen, file := buildViewTestPlugin(
 			t,
-			&aippb.ViewOptions{
-				Views: []*aippb.ViewOptions_View{{Name: "ITEM_VIEW_TYPO", ExcludePaths: []string{"body"}}},
-			},
+			[]*aippb.ViewOptions{{Name: "ITEM_VIEW_TYPO", ExcludePaths: []string{"body"}}},
 			".example.v1.ItemView", "ITEM_VIEW_FULL", "", "",
 		)
 		g := gen.NewGeneratedFile("item_rpc.pb.go", "example.com/gengo/example/rpc")
@@ -246,9 +242,7 @@ func TestGenerateViews(t *testing.T) {
 	t.Run("MismatchedEnumsAcrossReadRPCs", func(t *testing.T) {
 		gen, file := buildViewTestPlugin(
 			t,
-			&aippb.ViewOptions{
-				Views: []*aippb.ViewOptions_View{{Name: "ITEM_VIEW_BASIC", ExcludePaths: []string{"body"}}},
-			},
+			[]*aippb.ViewOptions{{Name: "ITEM_VIEW_BASIC", ExcludePaths: []string{"body"}}},
 			".example.v1.ItemView", "ITEM_VIEW_FULL",
 			".example.v1.OtherView", "OTHER_VIEW_BASIC",
 		)
@@ -263,11 +257,9 @@ func TestGenerateViews(t *testing.T) {
 	t.Run("MissingFullViewWhenGetHasView", func(t *testing.T) {
 		gen, file := buildViewTestPlugin(
 			t,
-			&aippb.ViewOptions{
-				Views: []*aippb.ViewOptions_View{
-					{Name: "ITEM_VIEW_BASIC", ExcludePaths: []string{"body"}},
-					{Name: "ITEM_VIEW_FULL", ExcludePaths: []string{"details.secret"}},
-				},
+			[]*aippb.ViewOptions{
+				{Name: "ITEM_VIEW_BASIC", ExcludePaths: []string{"body"}},
+				{Name: "ITEM_VIEW_FULL", ExcludePaths: []string{"details.secret"}},
 			},
 			".example.v1.ItemView", "ITEM_VIEW_FULL", "", "",
 		)

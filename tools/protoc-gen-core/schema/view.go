@@ -77,19 +77,22 @@ type RequestView struct {
 	DefaultValue *protogen.EnumValue
 }
 
-// ParseViews resolves the (malonaz.codegen.aip.v1.view) option on a resource
-// message. Returns nil, nil when the message declares no view option.
+// ParseViews resolves the (malonaz.codegen.aip.v1.view) options on a resource
+// message. Returns nil, nil when the message declares no view options.
 func ParseViews(message *protogen.Message) (*ViewSet, error) {
-	viewOptions, err := pbutil.GetExtension[*aippb.ViewOptions](message.Desc.Options(), aippb.E_View)
+	viewOptionsList, err := pbutil.GetExtension[[]*aippb.ViewOptions](message.Desc.Options(), aippb.E_View)
 	if err != nil {
 		if errors.Is(err, pbutil.ErrExtensionNotFound) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("getting view options for %s: %w", message.GoIdent.GoName, err)
 	}
-	seenNameSet := make(map[string]bool, len(viewOptions.GetViews()))
-	resolvedViews := make([]*ResolvedView, 0, len(viewOptions.GetViews()))
-	for _, view := range viewOptions.GetViews() {
+	if len(viewOptionsList) == 0 {
+		return nil, nil
+	}
+	seenNameSet := make(map[string]bool, len(viewOptionsList))
+	resolvedViews := make([]*ResolvedView, 0, len(viewOptionsList))
+	for _, view := range viewOptionsList {
 		name := view.GetName()
 		if seenNameSet[name] {
 			return nil, fmt.Errorf("view options on %s: duplicate view %q", message.GoIdent.GoName, name)
