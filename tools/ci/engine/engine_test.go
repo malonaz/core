@@ -265,7 +265,7 @@ func TestFindChangedTargetsCoreVersionBumpStaysIncremental(t *testing.T) {
 
 	pluginsDir := filepath.Join(repoDir, "plugins")
 	require.NoError(t, os.MkdirAll(pluginsDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(pluginsDir, "core_version.build_defs"), []byte("CORE_PLUGIN_REVISION = \"abc\"\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(pluginsDir, "core_version.build_defs"), []byte("CORE_REVISION = \"abc\"\n"), 0o644))
 	_, err := execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"add", "plugins/core_version.build_defs"}, Dir: repoDir})
 	require.NoError(t, err)
 	_, err = execRunner.Run(ctx, runner.Command{Name: "git", Args: []string{"commit", "-m", "bump core"}, Dir: repoDir})
