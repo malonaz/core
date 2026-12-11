@@ -119,7 +119,7 @@ func TestEvictByAge(t *testing.T) {
 	nodeA.snapshotFilesystem(t, fsStaleOther)
 	nodeA.unpublish(t, target)
 	targetB, copyPathB := nodeB.publishFilesystem(t, fsStaleOther)
-	writeTestFile(t, filepath.Join(copyPathB, "s.txt"), "v2")
+	writeTestFile(t, filepath.Join(copyPathB, "s.txt"), "v2-updated")
 	nodeB.snapshotFilesystem(t, fsStaleOther)
 	nodeB.unpublish(t, targetB)
 
