@@ -179,6 +179,20 @@ func TestUpdate(t *testing.T) {
 			paths:    []string{"display_name"},
 			expected: &pb.Shelf{Name: "organizations/1/shelves/1", DisplayName: "New", Genre: pb.ShelfGenre_SHELF_GENRE_FICTION},
 		},
+		{
+			name:     "backticked proto field is ignored",
+			dest:     &pb.Shelf{Name: "organizations/1/shelves/1", DisplayName: "Old"},
+			src:      &pb.Shelf{DisplayName: "New"},
+			paths:    []string{"`display_name`"},
+			expected: &pb.Shelf{Name: "organizations/1/shelves/1", DisplayName: "Old"},
+		},
+		{
+			name:     "trailing dot path is ignored",
+			dest:     &pb.Shelf{Name: "organizations/1/shelves/1", DisplayName: "Old"},
+			src:      &pb.Shelf{DisplayName: "New"},
+			paths:    []string{"display_name."},
+			expected: &pb.Shelf{Name: "organizations/1/shelves/1", DisplayName: "Old"},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -26,13 +26,20 @@ func validate(fm *fieldmaskpb.FieldMask, descriptor protoreflect.MessageDescript
 }
 
 func validatePath(md protoreflect.MessageDescriptor, path string) error {
-	segments := splitPathSegments(path)
+	segments, err := parsePathSegments(path)
+	if err != nil {
+		return fmt.Errorf("invalid field path: %s", path)
+	}
+	return validateSegments(md, segments, path)
+}
+
+func validateSegments(md protoreflect.MessageDescriptor, segments []pathSegment, path string) error {
 	for i, segment := range segments {
-		if md == nil {
+		if md == nil || segment.quoted {
 			return fmt.Errorf("invalid field path: %s", path)
 		}
 
-		fd := md.Fields().ByName(protoreflect.Name(segment))
+		fd := md.Fields().ByName(protoreflect.Name(segment.value))
 		if fd == nil {
 			// Could be a map key — check if the parent was a string-keyed map.
 			// This case is handled below when we detect a map field and skip
@@ -57,7 +64,7 @@ func validatePath(md protoreflect.MessageDescriptor, path string) error {
 			if valueMd == nil {
 				return fmt.Errorf("invalid field path: %s", path)
 			}
-			return validatePath(valueMd, rejoinSegments(segments[keyIdx+1:]))
+			return validateSegments(valueMd, segments[keyIdx+1:], path)
 		}
 
 		// Advance into nested message.
@@ -67,15 +74,4 @@ func validatePath(md protoreflect.MessageDescriptor, path string) error {
 		}
 	}
 	return nil
-}
-
-func rejoinSegments(segments []string) string {
-	if len(segments) == 0 {
-		return ""
-	}
-	result := segments[0]
-	for _, s := range segments[1:] {
-		result += "." + s
-	}
-	return result
 }

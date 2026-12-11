@@ -61,6 +61,36 @@ func TestUpdateRequestParser_AuthorizedPaths(t *testing.T) {
 			wantColumns:    []string{"update_time", "etag", "labels"},
 		},
 		{
+			name:           "labels backtick-quoted key",
+			fieldMaskPaths: []string{"labels.`my.dotted/key`"},
+			wantColumns:    []string{"update_time", "etag", "labels"},
+		},
+		{
+			name:           "backticked top-level field rejected",
+			fieldMaskPaths: []string{"`display_name`"},
+			wantErr:        true,
+		},
+		{
+			name:           "trailing dot rejected",
+			fieldMaskPaths: []string{"display_name."},
+			wantErr:        true,
+		},
+		{
+			name:           "leading dot rejected",
+			fieldMaskPaths: []string{".display_name"},
+			wantErr:        true,
+		},
+		{
+			name:           "empty segment rejected",
+			fieldMaskPaths: []string{"metadata..country"},
+			wantErr:        true,
+		},
+		{
+			name:           "empty path rejected",
+			fieldMaskPaths: []string{""},
+			wantErr:        true,
+		},
+		{
 			name:           "unauthorized - name (IDENTIFIER)",
 			fieldMaskPaths: []string{"name"},
 			wantErr:        true,
@@ -615,4 +645,24 @@ func TestUpdateRequestParser_MustNewPanics(t *testing.T) {
 	require.NotPanics(t, func() {
 		MustNewUpdateRequestParser[*libraryservicepb.UpdateShelfRequest, *librarypb.Shelf]()
 	})
+}
+
+func TestUpdateRequestParser_UnmappablePathRejected(t *testing.T) {
+	parser := &UpdateRequestParser[*libraryservicepb.UpdateAuthorRequest, *librarypb.Author]{
+		paths:             []string{"display_name", "*"},
+		protoPathToColumn: map[string]string{},
+		mappings:          map[string]string{},
+	}
+
+	for _, path := range []string{"display_name", "*"} {
+		t.Run(path, func(t *testing.T) {
+			updateAuthorRequest := &libraryservicepb.UpdateAuthorRequest{
+				Author:     &librarypb.Author{},
+				UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{path}},
+			}
+			_, err := parser.Parse(updateAuthorRequest)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "cannot map update mask path to column")
+		})
+	}
 }
