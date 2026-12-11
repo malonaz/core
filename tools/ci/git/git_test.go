@@ -180,3 +180,42 @@ func TestCheckoutFromMirrorColdAndWarm(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "v2\n", string(contentTwo))
 }
+
+func TestGitDirReturnsCommonDirFromWorktree(t *testing.T) {
+	ctx := context.Background()
+	execRunner := runner.Exec{}
+
+	repoDir := t.TempDir()
+	runGit := func(args ...string) {
+		t.Helper()
+		_, err := execRunner.Run(ctx, runner.Command{Name: "git", Args: args, Dir: repoDir})
+		require.NoError(t, err)
+	}
+	runGit("init", "-b", "master")
+	runGit("config", "user.name", "test")
+	runGit("config", "user.email", "test@example.com")
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "a.txt"), []byte("one\n"), 0o644))
+	runGit("add", "a.txt")
+	runGit("commit", "-m", "base")
+
+	mainRepo := git.NewRepository(execRunner, repoDir)
+	headSHA, err := mainRepo.HeadSHA(ctx)
+	require.NoError(t, err)
+
+	worktreeDir := filepath.Join(t.TempDir(), "wt")
+	require.NoError(t, mainRepo.AddWorktree(ctx, worktreeDir, headSHA))
+	t.Cleanup(func() {
+		_ = mainRepo.RemoveWorktree(context.Background(), worktreeDir)
+	})
+
+	mainGitDir, err := mainRepo.GitDir(ctx)
+	require.NoError(t, err)
+	worktreeGitDir, err := git.NewRepository(execRunner, worktreeDir).GitDir(ctx)
+	require.NoError(t, err)
+
+	resolvedMain, err := filepath.EvalSymlinks(mainGitDir)
+	require.NoError(t, err)
+	resolvedWorktree, err := filepath.EvalSymlinks(worktreeGitDir)
+	require.NoError(t, err)
+	require.Equal(t, resolvedMain, resolvedWorktree)
+}
