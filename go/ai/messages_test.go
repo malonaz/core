@@ -107,7 +107,13 @@ func TestToolResultBlockRules(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorContains(t, err, "["+testCase.ruleID+"]")
+			validationError := &protovalidate.ValidationError{}
+			require.ErrorAs(t, err, &validationError)
+			var ruleIDs []string
+			for _, violation := range validationError.Violations {
+				ruleIDs = append(ruleIDs, violation.Proto.GetRuleId())
+			}
+			require.Contains(t, ruleIDs, testCase.ruleID)
 		})
 	}
 }

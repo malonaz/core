@@ -115,7 +115,7 @@ func TestGenerateDeployment(t *testing.T) {
 
 func TestLoadRejectsMainWithoutServiceManifest(t *testing.T) {
 	_, err := manifest.LoadMain("tools/onyx/binary/testdata/http_no_service.yaml", "")
-	require.ErrorContains(t, err, "servers[0].http.services: value must contain at least 1 item")
+	require.ErrorContains(t, err, "servers[0].http.services: must contain at least 1 item")
 }
 
 func TestLoadRejectsNeitherManifest(t *testing.T) {
