@@ -46,17 +46,7 @@ func (mc *methodCtx) generateGet() {
 	g.P("  if err != nil {")
 	g.P(fmt.Sprintf("    if %s(err, %s) {", mc.errorsIs(), mc.errNotExist))
 	if mc.lazy {
-		if requestView != nil && mc.views.anyGoExcludes() {
-			g.P(fmt.Sprintf("      %s, err := s.default%s(request.Name)", goident.Var(resourceGoName), resourceGoName))
-			g.P("      if err != nil {")
-			g.P("        return nil, err")
-			g.P("      }")
-			g.P(fmt.Sprintf("      %s(%s, request.GetView(), %s)",
-				mc.applyViewFuncName(), goident.Var(resourceGoName), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
-			g.P(fmt.Sprintf("      return %s, nil", goident.Var(resourceGoName)))
-		} else {
-			g.P(fmt.Sprintf("      return s.default%s(request.Name)", resourceGoName))
-		}
+		g.P(fmt.Sprintf("      return s.default%s(request.Name)", resourceGoName))
 	} else {
 		g.P(fmt.Sprintf("      return nil, %s(%s, \"%s does not exist\").Err()",
 			mc.statusErrorf(), mc.codes("NotFound"), pr.Desc.Singular))

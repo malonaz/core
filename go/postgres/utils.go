@@ -32,16 +32,23 @@ func ExceptTagMatch(key, value string) GetDBColumnsOption {
 }
 
 // WithColumnExpressions replaces matching column names with SQL projection
-// expressions (e.g. "spec" -> "spec #- '{instructions}' AS spec").
+// expressions (e.g. "spec" -> "spec #- '{instructions}' AS spec"). Each
+// expression must begin with the bare column name because QualifyColumns
+// prepends `<alias>.` to every entry. Repeated calls merge.
 func WithColumnExpressions(columnToExpr map[string]string) GetDBColumnsOption {
 	return func(o *GetDBColumnsOpts) {
-		o.columnToExpr = columnToExpr
+		for column, expr := range columnToExpr {
+			o.columnToExpr[column] = expr
+		}
 	}
 }
 
 // GetDBColumns returns all db tags of a struct passed by value.
 func GetDBColumns(object any, opts ...GetDBColumnsOption) []string {
-	o := &GetDBColumnsOpts{except: map[string]struct{}{}}
+	o := &GetDBColumnsOpts{
+		except:       map[string]struct{}{},
+		columnToExpr: map[string]string{},
+	}
 	for _, opt := range opts {
 		opt(o)
 	}

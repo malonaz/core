@@ -87,21 +87,14 @@ func ParseViews(message *protogen.Message) (*ViewSet, error) {
 		}
 		return nil, fmt.Errorf("getting view options for %s: %w", message.GoIdent.GoName, err)
 	}
-	if len(viewOptions.GetViews()) == 0 {
-		return nil, fmt.Errorf("view options on %s must declare at least one view", message.GoIdent.GoName)
-	}
-
-	seenNames := make(map[string]bool, len(viewOptions.GetViews()))
+	seenNameSet := make(map[string]bool, len(viewOptions.GetViews()))
 	resolvedViews := make([]*ResolvedView, 0, len(viewOptions.GetViews()))
 	for _, view := range viewOptions.GetViews() {
 		name := view.GetName()
-		if name == "" {
-			return nil, fmt.Errorf("view options on %s: view name must not be empty", message.GoIdent.GoName)
-		}
-		if seenNames[name] {
+		if seenNameSet[name] {
 			return nil, fmt.Errorf("view options on %s: duplicate view %q", message.GoIdent.GoName, name)
 		}
-		seenNames[name] = true
+		seenNameSet[name] = true
 
 		resolved, err := resolveView(message, name, view.GetExcludePaths())
 		if err != nil {
@@ -170,7 +163,7 @@ func resolveView(message *protogen.Message, viewName string, excludePaths []stri
 		Name:         viewName,
 		ExcludePaths: slices.Clone(excludePaths),
 	}
-	jsonStrips := map[string][][]string{}
+	columnToJSONStrips := map[string][][]string{}
 	var jsonStripOrder []string
 
 	for _, path := range excludePaths {
@@ -200,10 +193,10 @@ func resolveView(message *protogen.Message, viewName string, excludePaths []stri
 		}
 
 		if canStripJSONBPath(topField, fieldOpts) {
-			if _, ok := jsonStrips[column]; !ok {
+			if _, ok := columnToJSONStrips[column]; !ok {
 				jsonStripOrder = append(jsonStripOrder, column)
 			}
-			jsonStrips[column] = append(jsonStrips[column], segments[1:])
+			columnToJSONStrips[column] = append(columnToJSONStrips[column], segments[1:])
 		} else {
 			resolved.GoExcludePaths = append(resolved.GoExcludePaths, path)
 		}
@@ -213,7 +206,7 @@ func resolveView(message *protogen.Message, viewName string, excludePaths []stri
 		resolved.ColumnExprs = make(map[string]string, len(jsonStripOrder))
 		for _, column := range jsonStripOrder {
 			expr := column
-			for _, subSegments := range jsonStrips[column] {
+			for _, subSegments := range columnToJSONStrips[column] {
 				expr += fmt.Sprintf(" #- '{%s}'", strings.Join(subSegments, ","))
 			}
 			expr += " AS " + column
@@ -242,9 +235,36 @@ func validateNoOverlappingPaths(messageName, viewName string, paths []string) er
 	return nil
 }
 
+// wellKnownLeafTypeSet lists proto message types serialized as atomic values
+// (not nested objects with proto field names) so view paths cannot descend into them.
+var wellKnownLeafTypeSet = map[protoreflect.FullName]struct{}{
+	"google.protobuf.Timestamp":   {},
+	"google.protobuf.Duration":    {},
+	"google.protobuf.Any":         {},
+	"google.protobuf.Struct":      {},
+	"google.protobuf.Value":       {},
+	"google.protobuf.ListValue":   {},
+	"google.protobuf.BoolValue":   {},
+	"google.protobuf.BytesValue":  {},
+	"google.protobuf.DoubleValue": {},
+	"google.protobuf.FloatValue":  {},
+	"google.protobuf.Int32Value":  {},
+	"google.protobuf.Int64Value":  {},
+	"google.protobuf.StringValue": {},
+	"google.protobuf.UInt32Value": {},
+	"google.protobuf.UInt64Value": {},
+	"google.protobuf.FieldMask":   {},
+	"google.protobuf.Empty":       {},
+	"google.type.Decimal":         {},
+	"google.type.Date":            {},
+}
+
 func resolvePath(message *protogen.Message, viewName, path string, segments []string) (*protogen.Field, error) {
 	if segments[0] == "name" {
 		return nil, fmt.Errorf("view %q on %s: cannot exclude resource identifier %q", viewName, message.GoIdent.GoName, path)
+	}
+	if segments[0] == "etag" {
+		return nil, fmt.Errorf("view %q on %s: cannot exclude etag %q", viewName, message.GoIdent.GoName, path)
 	}
 
 	current := message
@@ -270,6 +290,10 @@ func resolvePath(message *protogen.Message, viewName, path string, segments []st
 			if matched.Desc.Kind() != protoreflect.MessageKind || matched.Desc.IsList() || matched.Desc.IsMap() || matched.Message == nil {
 				return nil, fmt.Errorf("view %q on %s: cannot traverse through non-message field %q in path %q",
 					viewName, message.GoIdent.GoName, segment, path)
+			}
+			if _, ok := wellKnownLeafTypeSet[matched.Message.Desc.FullName()]; ok {
+				return nil, fmt.Errorf("view %q on %s: cannot traverse through well-known leaf type %s at field %q in path %q",
+					viewName, message.GoIdent.GoName, matched.Message.Desc.FullName(), segment, path)
 			}
 			current = matched.Message
 		}

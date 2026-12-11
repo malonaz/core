@@ -132,6 +132,27 @@ func TestParseViews(t *testing.T) {
 				errSub: "cannot exclude resource identifier",
 			},
 			{
+				name: "ExcludeEtag",
+				options: &aippb.ViewOptions{
+					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"etag"}}},
+				},
+				errSub: "cannot exclude etag",
+			},
+			{
+				name: "TraverseWellKnownLeafTopLevel",
+				options: &aippb.ViewOptions{
+					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"create_time.seconds"}}},
+				},
+				errSub: "cannot traverse through well-known leaf type google.protobuf.Timestamp",
+			},
+			{
+				name: "TraverseWellKnownLeafNested",
+				options: &aippb.ViewOptions{
+					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"metadata.duration.seconds"}}},
+				},
+				errSub: "cannot traverse through well-known leaf type google.protobuf.Duration",
+			},
+			{
 				name: "UnknownField",
 				options: &aippb.ViewOptions{
 					Views: []*aippb.ViewOptions_View{{Name: "BOOK_VIEW_BASIC", ExcludePaths: []string{"does_not_exist"}}},
@@ -180,5 +201,89 @@ func TestParseViews(t *testing.T) {
 				require.ErrorContains(t, err, tc.errSub)
 			})
 		}
+	})
+}
+
+func TestParseRequestView(t *testing.T) {
+	const book = "malonaz.test.library.v1.Book"
+
+	parseRequest := func(t *testing.T, viewField *descriptorpb.FieldDescriptorProto, defaultView string) (*schema.RequestView, error) {
+		t.Helper()
+		message := compile(t, book, func(messageProto func(protoreflect.FullName) *descriptorpb.DescriptorProto) {
+			mutated := messageProto(book)
+			if viewField != nil {
+				mutated.Field = append(mutated.Field, viewField)
+			}
+			if defaultView != "" {
+				if mutated.Options == nil {
+					mutated.Options = &descriptorpb.MessageOptions{}
+				}
+				proto.SetExtension(mutated.Options, aippb.E_DefaultView, defaultView)
+			}
+		})
+		return schema.ParseRequestView(message)
+	}
+
+	enumField := func(label descriptorpb.FieldDescriptorProto_Label) *descriptorpb.FieldDescriptorProto {
+		return &descriptorpb.FieldDescriptorProto{
+			Name:     proto.String("view"),
+			Number:   proto.Int32(99),
+			Label:    label.Enum(),
+			Type:     descriptorpb.FieldDescriptorProto_TYPE_ENUM.Enum(),
+			TypeName: proto.String(".malonaz.test.library.v1.ShelfGenre"),
+			JsonName: proto.String("view"),
+		}
+	}
+
+	t.Run("NoViewNoDefaultReturnsNil", func(t *testing.T) {
+		requestView, err := parseRequest(t, nil, "")
+		require.NoError(t, err)
+		require.Nil(t, requestView)
+	})
+
+	t.Run("Valid", func(t *testing.T) {
+		requestView, err := parseRequest(t, enumField(descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL), "SHELF_GENRE_FICTION")
+		require.NoError(t, err)
+		require.NotNil(t, requestView)
+		require.Equal(t, protoreflect.Name("view"), requestView.Field.Desc.Name())
+		require.Equal(t, protoreflect.FullName("malonaz.test.library.v1.ShelfGenre"), requestView.Enum.Desc.FullName())
+		require.Equal(t, protoreflect.Name("SHELF_GENRE_FICTION"), requestView.DefaultValue.Desc.Name())
+	})
+
+	t.Run("DefaultViewWithoutField", func(t *testing.T) {
+		_, err := parseRequest(t, nil, "SHELF_GENRE_FICTION")
+		require.ErrorContains(t, err, "has no view field")
+	})
+
+	t.Run("NonEnumViewField", func(t *testing.T) {
+		stringField := &descriptorpb.FieldDescriptorProto{
+			Name:     proto.String("view"),
+			Number:   proto.Int32(99),
+			Label:    descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL.Enum(),
+			Type:     descriptorpb.FieldDescriptorProto_TYPE_STRING.Enum(),
+			JsonName: proto.String("view"),
+		}
+		_, err := parseRequest(t, stringField, "SHELF_GENRE_FICTION")
+		require.ErrorContains(t, err, "must be a singular enum field")
+	})
+
+	t.Run("RepeatedViewField", func(t *testing.T) {
+		_, err := parseRequest(t, enumField(descriptorpb.FieldDescriptorProto_LABEL_REPEATED), "SHELF_GENRE_FICTION")
+		require.ErrorContains(t, err, "must be a singular enum field")
+	})
+
+	t.Run("MissingDefaultView", func(t *testing.T) {
+		_, err := parseRequest(t, enumField(descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL), "")
+		require.ErrorContains(t, err, "must declare (malonaz.codegen.aip.v1.default_view)")
+	})
+
+	t.Run("ZeroDefaultView", func(t *testing.T) {
+		_, err := parseRequest(t, enumField(descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL), "SHELF_GENRE_UNSPECIFIED")
+		require.ErrorContains(t, err, "not a defined non-zero value")
+	})
+
+	t.Run("UnknownDefaultView", func(t *testing.T) {
+		_, err := parseRequest(t, enumField(descriptorpb.FieldDescriptorProto_LABEL_OPTIONAL), "SHELF_GENRE_NOPE")
+		require.ErrorContains(t, err, "not a defined non-zero value")
 	})
 }
