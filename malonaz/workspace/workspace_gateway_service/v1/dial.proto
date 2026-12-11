@@ -15,15 +15,15 @@ option (google.api.resource_definition) = {
   plural: "workspaces"
 };
 
-// Request message for WorkspaceGatewayService.Dial.
-message DialRequest {
+// Request message for WorkspaceGatewayService.DialPort.
+message DialPortRequest {
   // The first message on the stream must be `configuration`; subsequent
   // messages carry raw TCP payload bytes.
   oneof content {
     option (buf.validate.oneof).required = true;
 
     // Initial dial configuration. Must be sent first.
-    DialConfiguration configuration = 1;
+    DialPortConfiguration configuration = 1;
 
     // Raw bytes written to the TCP connection.
     bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
@@ -31,7 +31,7 @@ message DialRequest {
 }
 
 // Configuration for initiating a loopback TCP connection in a workspace's pod.
-message DialConfiguration {
+message DialPortConfiguration {
   // The workspace whose pod to dial into.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
   string name = 1 [
@@ -50,8 +50,8 @@ message DialConfiguration {
   ];
 }
 
-// Response message for WorkspaceGatewayService.Dial.
-message DialResponse {
+// Response message for WorkspaceGatewayService.DialPort.
+message DialPortResponse {
   // Raw bytes read from the TCP connection. An initial empty response is sent
   // once the loopback TCP connection is established, confirming the dial
   // succeeded before any payload bytes arrive.

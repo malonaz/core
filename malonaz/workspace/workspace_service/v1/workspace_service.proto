@@ -154,7 +154,7 @@ service WorkspaceService {
   // Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
   //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc Dial(stream DialRequest) returns (stream DialResponse);
+  rpc DialPort(stream DialPortRequest) returns (stream DialPortResponse);
 
   // List TCP ports currently listening on loopback or wildcard addresses
   // inside the pod, deduplicated by port and ordered ascending.

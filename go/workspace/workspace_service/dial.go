@@ -36,9 +36,9 @@ var (
 	loopbackIPv6 = netip.MustParseAddr("::1")
 )
 
-// Dial implements the interface. Connects strictly to loopback (`127.0.0.1`, falling back to `::1`)
+// DialPort implements the interface. Connects strictly to loopback (`127.0.0.1`, falling back to `::1`)
 // on the requested port and relays raw TCP bytes bidirectionally.
-func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
+func (s *Service) DialPort(stream pb.WorkspaceService_DialPortServer) error {
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
@@ -68,7 +68,7 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	defer tcpConnection.Close()
 
 	// Send an initial empty response once connected so callers awaiting Recv observe dial status immediately.
-	if err := stream.Send(&pb.DialResponse{}); err != nil {
+	if err := stream.Send(&pb.DialPortResponse{}); err != nil {
 		return status.FromError(err, "sending dial confirmation").Err()
 	}
 
@@ -105,7 +105,7 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 				return
 			}
 			switch content := request.GetContent().(type) {
-			case *pb.DialRequest_Data:
+			case *pb.DialPortRequest_Data:
 				if len(content.Data) == 0 {
 					continue
 				}
@@ -116,7 +116,7 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 					_ = tcpConnection.Close()
 					return
 				}
-			case *pb.DialRequest_Configuration:
+			case *pb.DialPortRequest_Configuration:
 				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err())
 				_ = tcpConnection.Close()
 				return
@@ -133,7 +133,7 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	for {
 		n, err := tcpConnection.Read(buffer)
 		if n > 0 {
-			response := &pb.DialResponse{
+			response := &pb.DialPortResponse{
 				Data: append([]byte(nil), buffer[:n]...),
 			}
 			if sendErr := stream.Send(response); sendErr != nil {

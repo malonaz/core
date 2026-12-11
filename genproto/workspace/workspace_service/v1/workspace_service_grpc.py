@@ -72,7 +72,7 @@ class WorkspaceServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def Dial(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.dial_pb2.DialRequest, malonaz.workspace.workspace_service.v1.dial_pb2.DialResponse]') -> None:
+    async def DialPort(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.dial_pb2.DialPortRequest, malonaz.workspace.workspace_service.v1.dial_pb2.DialPortResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -153,11 +153,11 @@ class WorkspaceServiceBase(abc.ABC):
                 malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalRequest,
                 malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalResponse,
             ),
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/Dial': grpclib.const.Handler(
-                self.Dial,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/DialPort': grpclib.const.Handler(
+                self.DialPort,
                 grpclib.const.Cardinality.STREAM_STREAM,
-                malonaz.workspace.workspace_service.v1.dial_pb2.DialRequest,
-                malonaz.workspace.workspace_service.v1.dial_pb2.DialResponse,
+                malonaz.workspace.workspace_service.v1.dial_pb2.DialPortRequest,
+                malonaz.workspace.workspace_service.v1.dial_pb2.DialPortResponse,
             ),
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts': grpclib.const.Handler(
                 self.ListListeningPorts,
@@ -243,11 +243,11 @@ class WorkspaceServiceStub:
             malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalRequest,
             malonaz.workspace.workspace_service.v1.terminal_pb2.AttachTerminalResponse,
         )
-        self.Dial = grpclib.client.StreamStreamMethod(
+        self.DialPort = grpclib.client.StreamStreamMethod(
             channel,
-            '/malonaz.workspace.workspace_service.v1.WorkspaceService/Dial',
-            malonaz.workspace.workspace_service.v1.dial_pb2.DialRequest,
-            malonaz.workspace.workspace_service.v1.dial_pb2.DialResponse,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/DialPort',
+            malonaz.workspace.workspace_service.v1.dial_pb2.DialPortRequest,
+            malonaz.workspace.workspace_service.v1.dial_pb2.DialPortResponse,
         )
         self.ListListeningPorts = grpclib.client.UnaryUnaryMethod(
             channel,

@@ -33,7 +33,7 @@ const (
 	WorkspaceService_ListTerminals_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
 	WorkspaceService_DeleteTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
 	WorkspaceService_AttachTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
-	WorkspaceService_Dial_FullMethodName               = "/malonaz.workspace.workspace_service.v1.WorkspaceService/Dial"
+	WorkspaceService_DialPort_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DialPort"
 	WorkspaceService_ListListeningPorts_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts"
 )
 
@@ -120,7 +120,7 @@ type WorkspaceServiceClient interface {
 	// Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	Dial(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialRequest, DialResponse], error)
+	DialPort(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialPortRequest, DialPortResponse], error)
 	// List TCP ports currently listening on loopback or wildcard addresses
 	// inside the pod, deduplicated by port and ordered ascending.
 	//
@@ -259,18 +259,18 @@ func (c *workspaceServiceClient) AttachTerminal(ctx context.Context, opts ...grp
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkspaceService_AttachTerminalClient = grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse]
 
-func (c *workspaceServiceClient) Dial(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialRequest, DialResponse], error) {
+func (c *workspaceServiceClient) DialPort(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[DialPortRequest, DialPortResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &WorkspaceService_ServiceDesc.Streams[1], WorkspaceService_Dial_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &WorkspaceService_ServiceDesc.Streams[1], WorkspaceService_DialPort_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[DialRequest, DialResponse]{ClientStream: stream}
+	x := &grpc.GenericClientStream[DialPortRequest, DialPortResponse]{ClientStream: stream}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type WorkspaceService_DialClient = grpc.BidiStreamingClient[DialRequest, DialResponse]
+type WorkspaceService_DialPortClient = grpc.BidiStreamingClient[DialPortRequest, DialPortResponse]
 
 func (c *workspaceServiceClient) ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -365,7 +365,7 @@ type WorkspaceServiceServer interface {
 	// Only loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	Dial(grpc.BidiStreamingServer[DialRequest, DialResponse]) error
+	DialPort(grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]) error
 	// List TCP ports currently listening on loopback or wildcard addresses
 	// inside the pod, deduplicated by port and ordered ascending.
 	//
@@ -416,8 +416,8 @@ func (UnimplementedWorkspaceServiceServer) DeleteTerminal(context.Context, *Dele
 func (UnimplementedWorkspaceServiceServer) AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error {
 	return status.Error(codes.Unimplemented, "method AttachTerminal not implemented")
 }
-func (UnimplementedWorkspaceServiceServer) Dial(grpc.BidiStreamingServer[DialRequest, DialResponse]) error {
-	return status.Error(codes.Unimplemented, "method Dial not implemented")
+func (UnimplementedWorkspaceServiceServer) DialPort(grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]) error {
+	return status.Error(codes.Unimplemented, "method DialPort not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListListeningPorts not implemented")
@@ -647,12 +647,12 @@ func _WorkspaceService_AttachTerminal_Handler(srv interface{}, stream grpc.Serve
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkspaceService_AttachTerminalServer = grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]
 
-func _WorkspaceService_Dial_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(WorkspaceServiceServer).Dial(&grpc.GenericServerStream[DialRequest, DialResponse]{ServerStream: stream})
+func _WorkspaceService_DialPort_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(WorkspaceServiceServer).DialPort(&grpc.GenericServerStream[DialPortRequest, DialPortResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type WorkspaceService_DialServer = grpc.BidiStreamingServer[DialRequest, DialResponse]
+type WorkspaceService_DialPortServer = grpc.BidiStreamingServer[DialPortRequest, DialPortResponse]
 
 func _WorkspaceService_ListListeningPorts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListListeningPortsRequest)
@@ -736,8 +736,8 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 			ClientStreams: true,
 		},
 		{
-			StreamName:    "Dial",
-			Handler:       _WorkspaceService_Dial_Handler,
+			StreamName:    "DialPort",
+			Handler:       _WorkspaceService_DialPort_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

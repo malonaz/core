@@ -13,9 +13,9 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// Dial implements the interface. Relays a bidirectional TCP stream to a loopback port inside the
+// DialPort implements the interface. Relays a bidirectional TCP stream to a loopback port inside the
 // workspace's running pod while heartbeating the pod's last-active annotation.
-func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_DialServer) error {
+func (s *Service) DialPort(stream workspacegatewayservicepb.WorkspaceGatewayService_DialPortServer) error {
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
@@ -52,13 +52,13 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 	podCtx, cancelPod := context.WithCancel(stream.Context())
 	defer cancelPod()
 
-	podStream, err := session.client.Dial(podCtx)
+	podStream, err := session.client.DialPort(podCtx)
 	if err != nil {
 		return status.FromError(err, "opening pod dial stream").Err()
 	}
-	initialPodRequest := &workspaceservicepb.DialRequest{
-		Content: &workspaceservicepb.DialRequest_Configuration{
-			Configuration: &workspaceservicepb.DialConfiguration{
+	initialPodRequest := &workspaceservicepb.DialPortRequest{
+		Content: &workspaceservicepb.DialPortRequest_Configuration{
+			Configuration: &workspaceservicepb.DialPortConfiguration{
 				Port: port,
 			},
 		},
@@ -73,11 +73,11 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 		}
 		return err
 	}
-	if err := stream.Send(&workspacegatewayservicepb.DialResponse{Data: firstPodResponse.GetData()}); err != nil {
+	if err := stream.Send(&workspacegatewayservicepb.DialPortResponse{Data: firstPodResponse.GetData()}); err != nil {
 		return status.FromError(err, "sending dial confirmation").Err()
 	}
 
-	return relayBidiStream(cancelPod, stream, podStream, toPodDialRequest, toGatewayDialResponse)
+	return relayBidiStream(cancelPod, stream, podStream, toPodDialPortRequest, toGatewayDialPortResponse)
 }
 
 // ListListeningPorts implements the interface. Never starts a stopped workspace; returns an empty
@@ -106,21 +106,21 @@ func (s *Service) ListListeningPorts(ctx context.Context, request *workspacegate
 	}, nil
 }
 
-func toPodDialRequest(request *workspacegatewayservicepb.DialRequest) (*workspaceservicepb.DialRequest, error) {
+func toPodDialPortRequest(request *workspacegatewayservicepb.DialPortRequest) (*workspaceservicepb.DialPortRequest, error) {
 	switch content := request.GetContent().(type) {
-	case *workspacegatewayservicepb.DialRequest_Data:
-		return &workspaceservicepb.DialRequest{
-			Content: &workspaceservicepb.DialRequest_Data{Data: content.Data},
+	case *workspacegatewayservicepb.DialPortRequest_Data:
+		return &workspaceservicepb.DialPortRequest{
+			Content: &workspaceservicepb.DialPortRequest_Data{Data: content.Data},
 		}, nil
-	case *workspacegatewayservicepb.DialRequest_Configuration:
+	case *workspacegatewayservicepb.DialPortRequest_Configuration:
 		return nil, status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err()
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "empty dial content").Err()
 	}
 }
 
-func toGatewayDialResponse(response *workspaceservicepb.DialResponse) (*workspacegatewayservicepb.DialResponse, error) {
-	return &workspacegatewayservicepb.DialResponse{
+func toGatewayDialPortResponse(response *workspaceservicepb.DialPortResponse) (*workspacegatewayservicepb.DialPortResponse, error) {
+	return &workspacegatewayservicepb.DialPortResponse{
 		Data: response.GetData(),
 	}, nil
 }

@@ -44,7 +44,7 @@ type runtime struct {
 	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
 	procRoot string
 	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts
-	// and blocked from Dial. Defaults to os.Getpid(); set to 0 in tests that host echo servers in-process.
+	// and blocked from DialPort. Defaults to os.Getpid(); set to 0 in tests that host echo servers in-process.
 	selfPID int
 }
 
@@ -72,7 +72,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	}, nil
 }
 
-// SetSelfPID overrides the PID whose listening ports are excluded from ListListeningPorts and blocked from Dial.
+// SetSelfPID overrides the PID whose listening ports are excluded from ListListeningPorts and blocked from DialPort.
 func (s *Service) SetSelfPID(pid int) {
 	s.selfPID = pid
 }

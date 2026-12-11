@@ -156,7 +156,7 @@ service WorkspaceGatewayService {
   // Fails FAILED_PRECONDITION if the workspace is stopped.
   //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc Dial(stream DialRequest) returns (stream DialResponse);
+  rpc DialPort(stream DialPortRequest) returns (stream DialPortResponse);
 
   // List TCP ports currently listening on loopback or wildcard addresses
   // inside a workspace's running pod, deduplicated by port and ordered
