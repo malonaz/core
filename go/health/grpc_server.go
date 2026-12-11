@@ -104,11 +104,11 @@ func (s *GRPCServer) Shutdown() {
 
 // updateHealthPeriodically spawns one goroutine per registered service, each
 // checking its service at once, so the server reports ready as soon as it is,
-// then after a random delay in [0, interval) that staggers the services, then
-// every interval. A failing check is retried with exponential backoff
-// (minBackoff -> 2x -> ... capped at the interval). After each check, the
-// overall "" status is recomputed as the worst across all services, and a log
-// line is emitted when all services transition to healthy.
+// then every interval, jittered by ±50% so services checked together drift
+// apart. A failing check is retried with exponential backoff (minBackoff ->
+// 2x -> ... capped at the interval). After each check, the overall "" status
+// is recomputed as the worst across all services, and a log line is emitted
+// when all services transition to healthy.
 func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 	mutex := sync.Mutex{}
 	serviceNameToStatus := make(map[string]grpc_health_v1.HealthCheckResponse_ServingStatus, len(s.serviceNameToHealthCheck))
@@ -158,7 +158,7 @@ func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 
 	for serviceName := range s.serviceNameToHealthCheck {
 		go func() {
-			delay, backoff, staggered := time.Duration(0), minBackoff, false
+			delay, backoff := time.Duration(0), minBackoff
 			for {
 				select {
 				case <-ctx.Done():
@@ -196,10 +196,7 @@ func (s *GRPCServer) updateHealthPeriodically(ctx context.Context) {
 					delay, backoff = backoff, min(2*backoff, s.opts.Interval)
 					continue
 				}
-				delay, backoff = s.opts.Interval, minBackoff
-				if !staggered && s.opts.Interval > 0 {
-					delay, staggered = time.Duration(rand.Int64N(int64(s.opts.Interval))), true
-				}
+				delay, backoff = s.opts.Interval/2+rand.N(s.opts.Interval), minBackoff
 			}
 		}()
 	}
