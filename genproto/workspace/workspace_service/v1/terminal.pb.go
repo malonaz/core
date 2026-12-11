@@ -363,16 +363,15 @@ func (b0 DeleteTerminalRequest_builder) Build() *DeleteTerminalRequest {
 // Request message for WorkspaceService.AttachTerminal.
 type AttachTerminalRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The first message on the stream must be `attach`; subsequent messages carry
-	// input, resizes, or an explicit detach.
-	//
-	// Types that are valid to be assigned to Payload:
-	//
-	//	*AttachTerminalRequest_Attach_
-	//	*AttachTerminalRequest_Stdin
-	//	*AttachTerminalRequest_Resize
-	//	*AttachTerminalRequest_Detach_
-	Payload       isAttachTerminalRequest_Payload `protobuf_oneof:"payload"`
+	// The pod-local resource name of the terminal. Required on the first message;
+	// omitted on subsequent messages.
+	// Format: terminals/{terminal}
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Raw bytes written to the terminal PTY's stdin.
+	Stdin []byte `protobuf:"bytes,2,opt,name=stdin,proto3" json:"stdin,omitempty"`
+	// Terminal PTY size. Optional on the first message (initial size) or sent on
+	// subsequent messages to resize. Last resize wins across all attachments.
+	Size          *v1.TerminalSize `protobuf:"bytes,3,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -402,249 +401,76 @@ func (x *AttachTerminalRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *AttachTerminalRequest) GetPayload() isAttachTerminalRequest_Payload {
+func (x *AttachTerminalRequest) GetName() string {
 	if x != nil {
-		return x.Payload
+		return x.Name
 	}
-	return nil
-}
-
-func (x *AttachTerminalRequest) GetAttach() *AttachTerminalRequest_Attach {
-	if x != nil {
-		if x, ok := x.Payload.(*AttachTerminalRequest_Attach_); ok {
-			return x.Attach
-		}
-	}
-	return nil
+	return ""
 }
 
 func (x *AttachTerminalRequest) GetStdin() []byte {
 	if x != nil {
-		if x, ok := x.Payload.(*AttachTerminalRequest_Stdin); ok {
-			return x.Stdin
-		}
+		return x.Stdin
 	}
 	return nil
 }
 
-func (x *AttachTerminalRequest) GetResize() *v1.TerminalSize {
+func (x *AttachTerminalRequest) GetSize() *v1.TerminalSize {
 	if x != nil {
-		if x, ok := x.Payload.(*AttachTerminalRequest_Resize); ok {
-			return x.Resize
-		}
+		return x.Size
 	}
 	return nil
 }
 
-func (x *AttachTerminalRequest) GetDetach() *AttachTerminalRequest_Detach {
-	if x != nil {
-		if x, ok := x.Payload.(*AttachTerminalRequest_Detach_); ok {
-			return x.Detach
-		}
-	}
-	return nil
-}
-
-func (x *AttachTerminalRequest) SetAttach(v *AttachTerminalRequest_Attach) {
-	if v == nil {
-		x.Payload = nil
-		return
-	}
-	x.Payload = &AttachTerminalRequest_Attach_{v}
+func (x *AttachTerminalRequest) SetName(v string) {
+	x.Name = v
 }
 
 func (x *AttachTerminalRequest) SetStdin(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
-	x.Payload = &AttachTerminalRequest_Stdin{v}
+	x.Stdin = v
 }
 
-func (x *AttachTerminalRequest) SetResize(v *v1.TerminalSize) {
-	if v == nil {
-		x.Payload = nil
-		return
-	}
-	x.Payload = &AttachTerminalRequest_Resize{v}
+func (x *AttachTerminalRequest) SetSize(v *v1.TerminalSize) {
+	x.Size = v
 }
 
-func (x *AttachTerminalRequest) SetDetach(v *AttachTerminalRequest_Detach) {
-	if v == nil {
-		x.Payload = nil
-		return
-	}
-	x.Payload = &AttachTerminalRequest_Detach_{v}
-}
-
-func (x *AttachTerminalRequest) HasPayload() bool {
+func (x *AttachTerminalRequest) HasSize() bool {
 	if x == nil {
 		return false
 	}
-	return x.Payload != nil
+	return x.Size != nil
 }
 
-func (x *AttachTerminalRequest) HasAttach() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*AttachTerminalRequest_Attach_)
-	return ok
-}
-
-func (x *AttachTerminalRequest) HasStdin() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*AttachTerminalRequest_Stdin)
-	return ok
-}
-
-func (x *AttachTerminalRequest) HasResize() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*AttachTerminalRequest_Resize)
-	return ok
-}
-
-func (x *AttachTerminalRequest) HasDetach() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*AttachTerminalRequest_Detach_)
-	return ok
-}
-
-func (x *AttachTerminalRequest) ClearPayload() {
-	x.Payload = nil
-}
-
-func (x *AttachTerminalRequest) ClearAttach() {
-	if _, ok := x.Payload.(*AttachTerminalRequest_Attach_); ok {
-		x.Payload = nil
-	}
-}
-
-func (x *AttachTerminalRequest) ClearStdin() {
-	if _, ok := x.Payload.(*AttachTerminalRequest_Stdin); ok {
-		x.Payload = nil
-	}
-}
-
-func (x *AttachTerminalRequest) ClearResize() {
-	if _, ok := x.Payload.(*AttachTerminalRequest_Resize); ok {
-		x.Payload = nil
-	}
-}
-
-func (x *AttachTerminalRequest) ClearDetach() {
-	if _, ok := x.Payload.(*AttachTerminalRequest_Detach_); ok {
-		x.Payload = nil
-	}
-}
-
-const AttachTerminalRequest_Payload_not_set_case case_AttachTerminalRequest_Payload = 0
-const AttachTerminalRequest_Attach_case case_AttachTerminalRequest_Payload = 1
-const AttachTerminalRequest_Stdin_case case_AttachTerminalRequest_Payload = 2
-const AttachTerminalRequest_Resize_case case_AttachTerminalRequest_Payload = 3
-const AttachTerminalRequest_Detach_case case_AttachTerminalRequest_Payload = 4
-
-func (x *AttachTerminalRequest) WhichPayload() case_AttachTerminalRequest_Payload {
-	if x == nil {
-		return AttachTerminalRequest_Payload_not_set_case
-	}
-	switch x.Payload.(type) {
-	case *AttachTerminalRequest_Attach_:
-		return AttachTerminalRequest_Attach_case
-	case *AttachTerminalRequest_Stdin:
-		return AttachTerminalRequest_Stdin_case
-	case *AttachTerminalRequest_Resize:
-		return AttachTerminalRequest_Resize_case
-	case *AttachTerminalRequest_Detach_:
-		return AttachTerminalRequest_Detach_case
-	default:
-		return AttachTerminalRequest_Payload_not_set_case
-	}
+func (x *AttachTerminalRequest) ClearSize() {
+	x.Size = nil
 }
 
 type AttachTerminalRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The first message on the stream must be `attach`; subsequent messages carry
-	// input, resizes, or an explicit detach.
-
-	// Fields of oneof Payload:
-	// Attach to a terminal. Must be the first message on the stream.
-	Attach *AttachTerminalRequest_Attach
+	// The pod-local resource name of the terminal. Required on the first message;
+	// omitted on subsequent messages.
+	// Format: terminals/{terminal}
+	Name string
 	// Raw bytes written to the terminal PTY's stdin.
 	Stdin []byte
-	// Resize the terminal PTY. Last resize wins across all attachments.
-	Resize *v1.TerminalSize
-	// Cleanly detach from the terminal, leaving its process running.
-	Detach *AttachTerminalRequest_Detach
-	// -- end of Payload
+	// Terminal PTY size. Optional on the first message (initial size) or sent on
+	// subsequent messages to resize. Last resize wins across all attachments.
+	Size *v1.TerminalSize
 }
 
 func (b0 AttachTerminalRequest_builder) Build() *AttachTerminalRequest {
 	m0 := &AttachTerminalRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
-	if b.Attach != nil {
-		x.Payload = &AttachTerminalRequest_Attach_{b.Attach}
-	}
-	if b.Stdin != nil {
-		x.Payload = &AttachTerminalRequest_Stdin{b.Stdin}
-	}
-	if b.Resize != nil {
-		x.Payload = &AttachTerminalRequest_Resize{b.Resize}
-	}
-	if b.Detach != nil {
-		x.Payload = &AttachTerminalRequest_Detach_{b.Detach}
-	}
+	x.Name = b.Name
+	x.Stdin = b.Stdin
+	x.Size = b.Size
 	return m0
 }
-
-type case_AttachTerminalRequest_Payload protoreflect.FieldNumber
-
-func (x case_AttachTerminalRequest_Payload) String() string {
-	md := file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[5].Descriptor()
-	if x == 0 {
-		return "not set"
-	}
-	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
-}
-
-type isAttachTerminalRequest_Payload interface {
-	isAttachTerminalRequest_Payload()
-}
-
-type AttachTerminalRequest_Attach_ struct {
-	// Attach to a terminal. Must be the first message on the stream.
-	Attach *AttachTerminalRequest_Attach `protobuf:"bytes,1,opt,name=attach,proto3,oneof"`
-}
-
-type AttachTerminalRequest_Stdin struct {
-	// Raw bytes written to the terminal PTY's stdin.
-	Stdin []byte `protobuf:"bytes,2,opt,name=stdin,proto3,oneof"`
-}
-
-type AttachTerminalRequest_Resize struct {
-	// Resize the terminal PTY. Last resize wins across all attachments.
-	Resize *v1.TerminalSize `protobuf:"bytes,3,opt,name=resize,proto3,oneof"`
-}
-
-type AttachTerminalRequest_Detach_ struct {
-	// Cleanly detach from the terminal, leaving its process running.
-	Detach *AttachTerminalRequest_Detach `protobuf:"bytes,4,opt,name=detach,proto3,oneof"`
-}
-
-func (*AttachTerminalRequest_Attach_) isAttachTerminalRequest_Payload() {}
-
-func (*AttachTerminalRequest_Stdin) isAttachTerminalRequest_Payload() {}
-
-func (*AttachTerminalRequest_Resize) isAttachTerminalRequest_Payload() {}
-
-func (*AttachTerminalRequest_Detach_) isAttachTerminalRequest_Payload() {}
 
 // Response message for WorkspaceService.AttachTerminal.
 type AttachTerminalResponse struct {
@@ -890,139 +716,6 @@ func (*AttachTerminalResponse_Stdout) isAttachTerminalResponse_Payload() {}
 
 func (*AttachTerminalResponse_Exit) isAttachTerminalResponse_Payload() {}
 
-// Attach opens an attachment to a pod-local terminal.
-type AttachTerminalRequest_Attach struct {
-	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The pod-local resource name of the terminal.
-	// Format: terminals/{terminal}
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Optional initial size applied upon attaching.
-	Size          *v1.TerminalSize `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AttachTerminalRequest_Attach) Reset() {
-	*x = AttachTerminalRequest_Attach{}
-	mi := &file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AttachTerminalRequest_Attach) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AttachTerminalRequest_Attach) ProtoMessage() {}
-
-func (x *AttachTerminalRequest_Attach) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *AttachTerminalRequest_Attach) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *AttachTerminalRequest_Attach) GetSize() *v1.TerminalSize {
-	if x != nil {
-		return x.Size
-	}
-	return nil
-}
-
-func (x *AttachTerminalRequest_Attach) SetName(v string) {
-	x.Name = v
-}
-
-func (x *AttachTerminalRequest_Attach) SetSize(v *v1.TerminalSize) {
-	x.Size = v
-}
-
-func (x *AttachTerminalRequest_Attach) HasSize() bool {
-	if x == nil {
-		return false
-	}
-	return x.Size != nil
-}
-
-func (x *AttachTerminalRequest_Attach) ClearSize() {
-	x.Size = nil
-}
-
-type AttachTerminalRequest_Attach_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The pod-local resource name of the terminal.
-	// Format: terminals/{terminal}
-	Name string
-	// Optional initial size applied upon attaching.
-	Size *v1.TerminalSize
-}
-
-func (b0 AttachTerminalRequest_Attach_builder) Build() *AttachTerminalRequest_Attach {
-	m0 := &AttachTerminalRequest_Attach{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.Name = b.Name
-	x.Size = b.Size
-	return m0
-}
-
-// Detach signals a clean client-initiated detach leaving the terminal running.
-type AttachTerminalRequest_Detach struct {
-	state         protoimpl.MessageState `protogen:"hybrid.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AttachTerminalRequest_Detach) Reset() {
-	*x = AttachTerminalRequest_Detach{}
-	mi := &file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AttachTerminalRequest_Detach) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AttachTerminalRequest_Detach) ProtoMessage() {}
-
-func (x *AttachTerminalRequest_Detach) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-type AttachTerminalRequest_Detach_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-}
-
-func (b0 AttachTerminalRequest_Detach_builder) Build() *AttachTerminalRequest_Detach {
-	m0 := &AttachTerminalRequest_Detach{}
-	b, x := &b0, m0
-	_, _ = b, x
-	return m0
-}
-
 var File_malonaz_workspace_workspace_service_v1_terminal_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_workspace_service_v1_terminal_proto_rawDesc = "" +
@@ -1039,63 +732,46 @@ const file_malonaz_workspace_workspace_service_v1_terminal_proto_rawDesc = "" +
 	"\tterminals\x18\x01 \x03(\v2\x1e.malonaz.workspace.v1.TerminalR\tterminals\"\x80\x01\n" +
 	"\x15DeleteTerminalRequest\x12B\n" +
 	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xbaH(\xc8\x01\x01r#2!^terminals/[a-z0-9](-?[a-z0-9])*$R\x04name\x12#\n" +
-	"\rallow_missing\x18\x02 \x01(\bR\fallowMissing\"\xdb\x03\n" +
-	"\x15AttachTerminalRequest\x12^\n" +
-	"\x06attach\x18\x01 \x01(\v2D.malonaz.workspace.workspace_service.v1.AttachTerminalRequest.AttachH\x00R\x06attach\x12!\n" +
-	"\x05stdin\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04H\x00R\x05stdin\x12<\n" +
-	"\x06resize\x18\x03 \x01(\v2\".malonaz.workspace.v1.TerminalSizeH\x00R\x06resize\x12^\n" +
-	"\x06detach\x18\x04 \x01(\v2D.malonaz.workspace.workspace_service.v1.AttachTerminalRequest.DetachH\x00R\x06detach\x1a\x84\x01\n" +
-	"\x06Attach\x12B\n" +
-	"\x04name\x18\x01 \x01(\tB.\xe0A\x02\xbaH(\xc8\x01\x01r#2!^terminals/[a-z0-9](-?[a-z0-9])*$R\x04name\x126\n" +
-	"\x04size\x18\x02 \x01(\v2\".malonaz.workspace.v1.TerminalSizeR\x04size\x1a\b\n" +
-	"\x06DetachB\x10\n" +
-	"\apayload\x12\x05\xbaH\x02\b\x01\"\x91\x01\n" +
+	"\rallow_missing\x18\x02 \x01(\bR\fallowMissing\"\x84\x01\n" +
+	"\x15AttachTerminalRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
+	"\x05stdin\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04R\x05stdin\x126\n" +
+	"\x04size\x18\x03 \x01(\v2\".malonaz.workspace.v1.TerminalSizeR\x04size\"\x91\x01\n" +
 	"\x16AttachTerminalResponse\x12\x18\n" +
 	"\x06replay\x18\x01 \x01(\fH\x00R\x06replay\x12\x18\n" +
 	"\x06stdout\x18\x02 \x01(\fH\x00R\x06stdout\x128\n" +
 	"\x04exit\x18\x03 \x01(\v2\".malonaz.workspace.v1.TerminalExitH\x00R\x04exitB\t\n" +
 	"\apayloadBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_malonaz_workspace_workspace_service_v1_terminal_proto_goTypes = []any{
-	(*CreateTerminalRequest)(nil),        // 0: malonaz.workspace.workspace_service.v1.CreateTerminalRequest
-	(*GetTerminalRequest)(nil),           // 1: malonaz.workspace.workspace_service.v1.GetTerminalRequest
-	(*ListTerminalsRequest)(nil),         // 2: malonaz.workspace.workspace_service.v1.ListTerminalsRequest
-	(*ListTerminalsResponse)(nil),        // 3: malonaz.workspace.workspace_service.v1.ListTerminalsResponse
-	(*DeleteTerminalRequest)(nil),        // 4: malonaz.workspace.workspace_service.v1.DeleteTerminalRequest
-	(*AttachTerminalRequest)(nil),        // 5: malonaz.workspace.workspace_service.v1.AttachTerminalRequest
-	(*AttachTerminalResponse)(nil),       // 6: malonaz.workspace.workspace_service.v1.AttachTerminalResponse
-	(*AttachTerminalRequest_Attach)(nil), // 7: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach
-	(*AttachTerminalRequest_Detach)(nil), // 8: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach
-	(*v1.Terminal)(nil),                  // 9: malonaz.workspace.v1.Terminal
-	(*v1.TerminalSize)(nil),              // 10: malonaz.workspace.v1.TerminalSize
-	(*v1.TerminalExit)(nil),              // 11: malonaz.workspace.v1.TerminalExit
+	(*CreateTerminalRequest)(nil),  // 0: malonaz.workspace.workspace_service.v1.CreateTerminalRequest
+	(*GetTerminalRequest)(nil),     // 1: malonaz.workspace.workspace_service.v1.GetTerminalRequest
+	(*ListTerminalsRequest)(nil),   // 2: malonaz.workspace.workspace_service.v1.ListTerminalsRequest
+	(*ListTerminalsResponse)(nil),  // 3: malonaz.workspace.workspace_service.v1.ListTerminalsResponse
+	(*DeleteTerminalRequest)(nil),  // 4: malonaz.workspace.workspace_service.v1.DeleteTerminalRequest
+	(*AttachTerminalRequest)(nil),  // 5: malonaz.workspace.workspace_service.v1.AttachTerminalRequest
+	(*AttachTerminalResponse)(nil), // 6: malonaz.workspace.workspace_service.v1.AttachTerminalResponse
+	(*v1.Terminal)(nil),            // 7: malonaz.workspace.v1.Terminal
+	(*v1.TerminalSize)(nil),        // 8: malonaz.workspace.v1.TerminalSize
+	(*v1.TerminalExit)(nil),        // 9: malonaz.workspace.v1.TerminalExit
 }
 var file_malonaz_workspace_workspace_service_v1_terminal_proto_depIdxs = []int32{
-	9,  // 0: malonaz.workspace.workspace_service.v1.CreateTerminalRequest.terminal:type_name -> malonaz.workspace.v1.Terminal
-	9,  // 1: malonaz.workspace.workspace_service.v1.ListTerminalsResponse.terminals:type_name -> malonaz.workspace.v1.Terminal
-	7,  // 2: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.attach:type_name -> malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach
-	10, // 3: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.resize:type_name -> malonaz.workspace.v1.TerminalSize
-	8,  // 4: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.detach:type_name -> malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach
-	11, // 5: malonaz.workspace.workspace_service.v1.AttachTerminalResponse.exit:type_name -> malonaz.workspace.v1.TerminalExit
-	10, // 6: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach.size:type_name -> malonaz.workspace.v1.TerminalSize
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	7, // 0: malonaz.workspace.workspace_service.v1.CreateTerminalRequest.terminal:type_name -> malonaz.workspace.v1.Terminal
+	7, // 1: malonaz.workspace.workspace_service.v1.ListTerminalsResponse.terminals:type_name -> malonaz.workspace.v1.Terminal
+	8, // 2: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.size:type_name -> malonaz.workspace.v1.TerminalSize
+	9, // 3: malonaz.workspace.workspace_service.v1.AttachTerminalResponse.exit:type_name -> malonaz.workspace.v1.TerminalExit
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_workspace_service_v1_terminal_proto_init() }
 func file_malonaz_workspace_workspace_service_v1_terminal_proto_init() {
 	if File_malonaz_workspace_workspace_service_v1_terminal_proto != nil {
 		return
-	}
-	file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[5].OneofWrappers = []any{
-		(*AttachTerminalRequest_Attach_)(nil),
-		(*AttachTerminalRequest_Stdin)(nil),
-		(*AttachTerminalRequest_Resize)(nil),
-		(*AttachTerminalRequest_Detach_)(nil),
 	}
 	file_malonaz_workspace_workspace_service_v1_terminal_proto_msgTypes[6].OneofWrappers = []any{
 		(*AttachTerminalResponse_Replay)(nil),
@@ -1108,7 +784,7 @@ func file_malonaz_workspace_workspace_service_v1_terminal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_terminal_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_terminal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

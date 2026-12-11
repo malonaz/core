@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/v1/port.proto.
  */
 export const file_malonaz_workspace_v1_port: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9wb3J0LnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSJTCg1MaXN0ZW5pbmdQb3J0EhEKBHBvcnQYASABKA1CA+BBAxIUCgdhZGRyZXNzGAIgASgJQgPgQQMSGQoMcHJvY2Vzc19uYW1lGAMgASgJQgPgQQNCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_google_api_field_behavior]);
+  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9wb3J0LnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSJTCg1MaXN0ZW5pbmdQb3J0EhEKBHBvcnQYASABKAVCA+BBAxIUCgdhZGRyZXNzGAIgASgJQgPgQQMSGQoMcHJvY2Vzc19uYW1lGAMgASgJQgPgQQNCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_google_api_field_behavior]);
 
 /**
  * ListeningPort describes a loopback-reachable TCP listening socket inside a
@@ -23,7 +23,7 @@ export type ListeningPort = Message<"malonaz.workspace.v1.ListeningPort"> & {
   /**
    * The TCP port number listening on loopback or wildcard (1..65535).
    *
-   * @generated from field: uint32 port = 1;
+   * @generated from field: int32 port = 1;
    */
   port: number;
 

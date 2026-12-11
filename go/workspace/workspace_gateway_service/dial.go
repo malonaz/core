@@ -19,20 +19,16 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial open message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial dial message").Err()
 		}
-		return status.FromError(err, "receiving open message").Err()
+		return status.FromError(err, "receiving initial dial message").Err()
 	}
-	open := first.GetOpen()
-	if open == nil {
-		return status.Errorf(codes.InvalidArgument, "first message must be open").Err()
-	}
-	workspaceRn, err := pb.ParseWorkspaceRn(open.GetWorkspace())
+	workspaceRn, err := pb.ParseWorkspaceRn(first.GetName())
 	if err != nil || workspaceRn.ContainsWildcard() {
-		return status.Errorf(codes.InvalidArgument, "invalid workspace name %q", open.GetWorkspace()).Err()
+		return status.Errorf(codes.InvalidArgument, "invalid workspace name %q", first.GetName()).Err()
 	}
-	port := open.GetPort()
-	if port == 0 || port > 65535 {
+	port := first.GetPort()
+	if port < 1 || port > 65535 {
 		return status.Errorf(codes.InvalidArgument, "invalid port %d: must be between 1 and 65535", port).Err()
 	}
 
@@ -57,11 +53,8 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 		return status.FromError(err, "opening pod dial stream").Err()
 	}
 	initialPodRequest := &workspaceservicepb.DialRequest{
-		Payload: &workspaceservicepb.DialRequest_Open_{
-			Open: &workspaceservicepb.DialRequest_Open{
-				Port: port,
-			},
-		},
+		Port: port,
+		Data: first.GetData(),
 	}
 	if err := podStream.Send(initialPodRequest); err != nil && !errors.Is(err, io.EOF) {
 		return status.FromError(err, "sending dial request to pod").Err()
@@ -107,22 +100,12 @@ func (s *Service) ListListeningPorts(ctx context.Context, request *workspacegate
 }
 
 func toPodDialRequest(request *workspacegatewayservicepb.DialRequest) (*workspaceservicepb.DialRequest, error) {
-	switch payload := request.GetPayload().(type) {
-	case *workspacegatewayservicepb.DialRequest_Data:
-		return &workspaceservicepb.DialRequest{
-			Payload: &workspaceservicepb.DialRequest_Data{Data: payload.Data},
-		}, nil
-	case *workspacegatewayservicepb.DialRequest_HalfClose_:
-		return &workspaceservicepb.DialRequest{
-			Payload: &workspaceservicepb.DialRequest_HalfClose_{
-				HalfClose: &workspaceservicepb.DialRequest_HalfClose{},
-			},
-		}, nil
-	case *workspacegatewayservicepb.DialRequest_Open_:
-		return nil, status.Errorf(codes.InvalidArgument, "unexpected open message after initial open").Err()
-	default:
-		return nil, status.Errorf(codes.InvalidArgument, "empty dial payload").Err()
+	if request.GetName() != "" || request.GetPort() != 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "unexpected name or port on subsequent dial message").Err()
 	}
+	return &workspaceservicepb.DialRequest{
+		Data: request.GetData(),
+	}, nil
 }
 
 func toGatewayDialResponse(response *workspaceservicepb.DialResponse) (*workspacegatewayservicepb.DialResponse, error) {

@@ -5,7 +5,6 @@
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
-import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
 import type { ListeningPort } from "../../v1/port_pb";
 import { file_malonaz_workspace_v1_port } from "../../v1/port_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -14,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/dial.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_dial: GenFile = /*@__PURE__*/
-  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9kaWFsLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSKMAgoLRGlhbFJlcXVlc3QSSAoEb3BlbhgBIAEoCzI4Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9zZXJ2aWNlLnYxLkRpYWxSZXF1ZXN0Lk9wZW5IABIZCgRkYXRhGAIgASgMQgm6SAZ6BBiAgARIABJTCgpoYWxmX2Nsb3NlGAMgASgLMj0ubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuRGlhbFJlcXVlc3QuSGFsZkNsb3NlSAAaJAoET3BlbhIcCgRwb3J0GAEgASgNQg7gQQK6SAgqBhj//wMoARoLCglIYWxmQ2xvc2VCEAoHcGF5bG9hZBIFukgCCAEiHAoMRGlhbFJlc3BvbnNlEgwKBGRhdGEYASABKAwiGwoZTGlzdExpc3RlbmluZ1BvcnRzUmVxdWVzdCJaChpMaXN0TGlzdGVuaW5nUG9ydHNSZXNwb25zZRI8Cg9saXN0ZW5pbmdfcG9ydHMYASADKAsyIy5tYWxvbmF6LndvcmtzcGFjZS52MS5MaXN0ZW5pbmdQb3J0QkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_malonaz_workspace_v1_port]);
+  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9kaWFsLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSJBCgtEaWFsUmVxdWVzdBIZCgRwb3J0GAEgASgFQgu6SAgaBhj//wMoABIXCgRkYXRhGAIgASgMQgm6SAZ6BBiAgAQiHAoMRGlhbFJlc3BvbnNlEgwKBGRhdGEYASABKAwiGwoZTGlzdExpc3RlbmluZ1BvcnRzUmVxdWVzdCJaChpMaXN0TGlzdGVuaW5nUG9ydHNSZXNwb25zZRI8Cg9saXN0ZW5pbmdfcG9ydHMYASADKAsyIy5tYWxvbmF6LndvcmtzcGFjZS52MS5MaXN0ZW5pbmdQb3J0QkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_malonaz_workspace_v1_port]);
 
 /**
  * Request message for WorkspaceService.Dial.
@@ -23,37 +22,19 @@ export const file_malonaz_workspace_workspace_service_v1_dial: GenFile = /*@__PU
  */
 export type DialRequest = Message<"malonaz.workspace.workspace_service.v1.DialRequest"> & {
   /**
-   * The first message on the stream must be `open`; subsequent messages carry
-   * raw TCP payload bytes or an optional `half_close`.
+   * Loopback TCP port (1..65535). Required on the first message; omitted on
+   * subsequent messages.
    *
-   * @generated from oneof malonaz.workspace.workspace_service.v1.DialRequest.payload
+   * @generated from field: int32 port = 1;
    */
-  payload: {
-    /**
-     * Open a TCP connection to the target port. Must be the first message on
-     * the stream.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.DialRequest.Open open = 1;
-     */
-    value: DialRequest_Open;
-    case: "open";
-  } | {
-    /**
-     * Raw bytes written to the TCP connection.
-     *
-     * @generated from field: bytes data = 2;
-     */
-    value: Uint8Array;
-    case: "data";
-  } | {
-    /**
-     * Close the write side of the TCP connection while still reading responses.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.DialRequest.HalfClose half_close = 3;
-     */
-    value: DialRequest_HalfClose;
-    case: "halfClose";
-  } | { case: undefined; value?: undefined };
+  port: number;
+
+  /**
+   * Raw bytes written to the TCP connection.
+   *
+   * @generated from field: bytes data = 2;
+   */
+  data: Uint8Array;
 };
 
 export type DialRequestValid = DialRequest;
@@ -64,47 +45,6 @@ export type DialRequestValid = DialRequest;
  */
 export const DialRequestSchema: GenMessage<DialRequest, {validType: DialRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_service_v1_dial, 0);
-
-/**
- * Open initiates a TCP connection to a loopback port inside the pod.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.DialRequest.Open
- */
-export type DialRequest_Open = Message<"malonaz.workspace.workspace_service.v1.DialRequest.Open"> & {
-  /**
-   * The loopback TCP port to connect to (1..65535).
-   *
-   * @generated from field: uint32 port = 1;
-   */
-  port: number;
-};
-
-export type DialRequest_OpenValid = DialRequest_Open;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.DialRequest.Open.
- * Use `create(DialRequest_OpenSchema)` to create a new message.
- */
-export const DialRequest_OpenSchema: GenMessage<DialRequest_Open, {validType: DialRequest_OpenValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_dial, 0, 0);
-
-/**
- * HalfClose closes the write side of the TCP connection (TCP FIN), while
- * continuing to read remaining response bytes from the server.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.DialRequest.HalfClose
- */
-export type DialRequest_HalfClose = Message<"malonaz.workspace.workspace_service.v1.DialRequest.HalfClose"> & {
-};
-
-export type DialRequest_HalfCloseValid = DialRequest_HalfClose;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.DialRequest.HalfClose.
- * Use `create(DialRequest_HalfCloseSchema)` to create a new message.
- */
-export const DialRequest_HalfCloseSchema: GenMessage<DialRequest_HalfClose, {validType: DialRequest_HalfCloseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_dial, 0, 1);
 
 /**
  * Response message for WorkspaceService.Dial.

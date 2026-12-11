@@ -27,7 +27,7 @@ from google.api import field_behavior_pb2 as google_dot_api_dot_field__behavior_
 from malonaz.workspace.v1 import terminal_pb2 as malonaz_dot_workspace_dot_v1_dot_terminal__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5malonaz/workspace/workspace_service/v1/terminal.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#malonaz/workspace/v1/terminal.proto\"\x85\x01\n\x15\x43reateTerminalRequest\x12\x30\n\x08terminal\x18\x01 \x01(\x0b\x32\x1e.malonaz.workspace.v1.Terminal\x12:\n\x0bterminal_id\x18\x02 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\"R\n\x12GetTerminalRequest\x12<\n\x04name\x18\x01 \x01(\tB.\xe0\x41\x02\xbaH(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\xc8\x01\x01\"\x16\n\x14ListTerminalsRequest\"J\n\x15ListTerminalsResponse\x12\x31\n\tterminals\x18\x01 \x03(\x0b\x32\x1e.malonaz.workspace.v1.Terminal\"l\n\x15\x44\x65leteTerminalRequest\x12<\n\x04name\x18\x01 \x01(\tB.\xe0\x41\x02\xbaH(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\"\xaf\x03\n\x15\x41ttachTerminalRequest\x12V\n\x06\x61ttach\x18\x01 \x01(\x0b\x32\x44.malonaz.workspace.workspace_service.v1.AttachTerminalRequest.AttachH\x00\x12\x1a\n\x05stdin\x18\x02 \x01(\x0c\x42\t\xbaH\x06z\x04\x18\x80\x80\x04H\x00\x12\x34\n\x06resize\x18\x03 \x01(\x0b\x32\".malonaz.workspace.v1.TerminalSizeH\x00\x12V\n\x06\x64\x65tach\x18\x04 \x01(\x0b\x32\x44.malonaz.workspace.workspace_service.v1.AttachTerminalRequest.DetachH\x00\x1ax\n\x06\x41ttach\x12<\n\x04name\x18\x01 \x01(\tB.\xe0\x41\x02\xbaH(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\xc8\x01\x01\x12\x30\n\x04size\x18\x02 \x01(\x0b\x32\".malonaz.workspace.v1.TerminalSize\x1a\x08\n\x06\x44\x65tachB\x10\n\x07payload\x12\x05\xbaH\x02\x08\x01\"{\n\x16\x41ttachTerminalResponse\x12\x10\n\x06replay\x18\x01 \x01(\x0cH\x00\x12\x10\n\x06stdout\x18\x02 \x01(\x0cH\x00\x12\x32\n\x04\x65xit\x18\x03 \x01(\x0b\x32\".malonaz.workspace.v1.TerminalExitH\x00\x42\t\n\x07payloadBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5malonaz/workspace/workspace_service/v1/terminal.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#malonaz/workspace/v1/terminal.proto\"\x85\x01\n\x15\x43reateTerminalRequest\x12\x30\n\x08terminal\x18\x01 \x01(\x0b\x32\x1e.malonaz.workspace.v1.Terminal\x12:\n\x0bterminal_id\x18\x02 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\"R\n\x12GetTerminalRequest\x12<\n\x04name\x18\x01 \x01(\tB.\xe0\x41\x02\xbaH(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\xc8\x01\x01\"\x16\n\x14ListTerminalsRequest\"J\n\x15ListTerminalsResponse\x12\x31\n\tterminals\x18\x01 \x03(\x0b\x32\x1e.malonaz.workspace.v1.Terminal\"l\n\x15\x44\x65leteTerminalRequest\x12<\n\x04name\x18\x01 \x01(\tB.\xe0\x41\x02\xbaH(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\"q\n\x15\x41ttachTerminalRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x18\n\x05stdin\x18\x02 \x01(\x0c\x42\t\xbaH\x06z\x04\x18\x80\x80\x04\x12\x30\n\x04size\x18\x03 \x01(\x0b\x32\".malonaz.workspace.v1.TerminalSize\"{\n\x16\x41ttachTerminalResponse\x12\x10\n\x06replay\x18\x01 \x01(\x0cH\x00\x12\x10\n\x06stdout\x18\x02 \x01(\x0cH\x00\x12\x32\n\x04\x65xit\x18\x03 \x01(\x0b\x32\".malonaz.workspace.v1.TerminalExitH\x00\x42\t\n\x07payloadBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -41,10 +41,6 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GETTERMINALREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\272H(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\310\001\001'
   _globals['_DELETETERMINALREQUEST'].fields_by_name['name']._loaded_options = None
   _globals['_DELETETERMINALREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\272H(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\310\001\001'
-  _globals['_ATTACHTERMINALREQUEST_ATTACH'].fields_by_name['name']._loaded_options = None
-  _globals['_ATTACHTERMINALREQUEST_ATTACH'].fields_by_name['name']._serialized_options = b'\340A\002\272H(r#2!^terminals/[a-z0-9](-?[a-z0-9])*$\310\001\001'
-  _globals['_ATTACHTERMINALREQUEST'].oneofs_by_name['payload']._loaded_options = None
-  _globals['_ATTACHTERMINALREQUEST'].oneofs_by_name['payload']._serialized_options = b'\272H\002\010\001'
   _globals['_ATTACHTERMINALREQUEST'].fields_by_name['stdin']._loaded_options = None
   _globals['_ATTACHTERMINALREQUEST'].fields_by_name['stdin']._serialized_options = b'\272H\006z\004\030\200\200\004'
   _globals['_CREATETERMINALREQUEST']._serialized_start=197
@@ -57,12 +53,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_LISTTERMINALSRESPONSE']._serialized_end=514
   _globals['_DELETETERMINALREQUEST']._serialized_start=516
   _globals['_DELETETERMINALREQUEST']._serialized_end=624
-  _globals['_ATTACHTERMINALREQUEST']._serialized_start=627
-  _globals['_ATTACHTERMINALREQUEST']._serialized_end=1058
-  _globals['_ATTACHTERMINALREQUEST_ATTACH']._serialized_start=910
-  _globals['_ATTACHTERMINALREQUEST_ATTACH']._serialized_end=1030
-  _globals['_ATTACHTERMINALREQUEST_DETACH']._serialized_start=1032
-  _globals['_ATTACHTERMINALREQUEST_DETACH']._serialized_end=1040
-  _globals['_ATTACHTERMINALRESPONSE']._serialized_start=1060
-  _globals['_ATTACHTERMINALRESPONSE']._serialized_end=1183
+  _globals['_ATTACHTERMINALREQUEST']._serialized_start=626
+  _globals['_ATTACHTERMINALREQUEST']._serialized_end=739
+  _globals['_ATTACHTERMINALRESPONSE']._serialized_start=741
+  _globals['_ATTACHTERMINALRESPONSE']._serialized_end=864
 # @@protoc_insertion_point(module_scope)

@@ -42,16 +42,12 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial open message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial dial message").Err()
 		}
-		return status.FromError(err, "receiving open message").Err()
+		return status.FromError(err, "receiving initial dial message").Err()
 	}
-	open := first.GetOpen()
-	if open == nil {
-		return status.Errorf(codes.InvalidArgument, "first message must be open").Err()
-	}
-	port := open.GetPort()
-	if port == 0 || port > 65535 {
+	port := first.GetPort()
+	if port < 1 || port > 65535 {
 		return status.Errorf(codes.InvalidArgument, "invalid port %d: must be between 1 and 65535", port).Err()
 	}
 	if isSelfListeningPort(s.procRoot, s.selfPID, port) {
@@ -77,6 +73,15 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	})
 	defer stopCancel()
 
+	if initialData := first.GetData(); len(initialData) > 0 {
+		if _, err := tcpConnection.Write(initialData); err != nil {
+			if stream.Context().Err() != nil {
+				return status.FromError(stream.Context().Err(), "writing initial data to loopback port %d", port).Err()
+			}
+			return status.Errorf(codes.Unavailable, "writing to loopback port %d: %v", port, err).Err()
+		}
+	}
+
 	var (
 		mu       sync.Mutex
 		closed   bool
@@ -91,14 +96,11 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	}
 
 	go func() {
-		halfClosed := false
 		for {
 			request, err := stream.Recv()
 			if err != nil {
 				if errors.Is(err, io.EOF) {
-					if !halfClosed {
-						_ = tcpConnection.CloseWrite()
-					}
+					_ = tcpConnection.CloseWrite()
 					return
 				}
 				if stream.Context().Err() == nil {
@@ -107,34 +109,19 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 				_ = tcpConnection.Close()
 				return
 			}
-			if halfClosed {
-				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected message after half_close").Err())
+			if request.GetPort() != 0 {
+				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected port on subsequent dial message").Err())
 				_ = tcpConnection.Close()
 				return
 			}
-			switch payload := request.GetPayload().(type) {
-			case *pb.DialRequest_Data:
-				if len(payload.Data) == 0 {
-					continue
-				}
-				if _, err := tcpConnection.Write(payload.Data); err != nil {
+			if data := request.GetData(); len(data) > 0 {
+				if _, err := tcpConnection.Write(data); err != nil {
 					if stream.Context().Err() == nil {
 						recordWriteErr(status.Errorf(codes.Unavailable, "writing to loopback port %d: %v", port, err).Err())
 					}
 					_ = tcpConnection.Close()
 					return
 				}
-			case *pb.DialRequest_HalfClose_:
-				_ = tcpConnection.CloseWrite()
-				halfClosed = true
-			case *pb.DialRequest_Open_:
-				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected open message after initial open").Err())
-				_ = tcpConnection.Close()
-				return
-			default:
-				recordWriteErr(status.Errorf(codes.InvalidArgument, "empty dial payload").Err())
-				_ = tcpConnection.Close()
-				return
 			}
 		}
 	}()
@@ -177,9 +164,9 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 
 // dialLoopback connects strictly to loopback, trying IPv4 then IPv6 because dev servers such as
 // Vite on Debian trixie bind `::1` only.
-func dialLoopback(ctx context.Context, port uint32) (*net.TCPConn, error) {
+func dialLoopback(ctx context.Context, port int32) (*net.TCPConn, error) {
 	dialer := &net.Dialer{Timeout: dialTimeout}
-	portString := strconv.FormatUint(uint64(port), 10)
+	portString := strconv.Itoa(int(port))
 
 	connection, err := dialer.DialContext(ctx, "tcp4", net.JoinHostPort("127.0.0.1", portString))
 	if err == nil {
@@ -210,7 +197,7 @@ func (s *Service) ListListeningPorts(ctx context.Context, request *pb.ListListen
 }
 
 type listeningSocket struct {
-	port    uint32
+	port    int32
 	address netip.Addr
 	inode   string
 }
@@ -262,7 +249,7 @@ func selfSocketInodeSet(procRoot string, selfPID int) map[string]struct{} {
 	return inodeSet
 }
 
-func isSelfListeningPort(procRoot string, selfPID int, port uint32) bool {
+func isSelfListeningPort(procRoot string, selfPID int, port int32) bool {
 	selfInodeSet := selfSocketInodeSet(procRoot, selfPID)
 	if len(selfInodeSet) == 0 {
 		return false
@@ -292,14 +279,14 @@ func listListeningPortsFromProc(procRoot string, selfPID int) ([]*workspacepb.Li
 	}
 
 	selfInodeSet := selfSocketInodeSet(procRoot, selfPID)
-	selfPortSet := map[uint32]struct{}{}
+	selfPortSet := map[int32]struct{}{}
 	for _, socket := range sockets {
 		if _, ownedBySelf := selfInodeSet[socket.inode]; ownedBySelf {
 			selfPortSet[socket.port] = struct{}{}
 		}
 	}
 
-	portToSocket := map[uint32]listeningSocket{}
+	portToSocket := map[int32]listeningSocket{}
 	for _, socket := range sockets {
 		if _, ownedBySelf := selfPortSet[socket.port]; ownedBySelf {
 			continue
@@ -362,7 +349,7 @@ func parseProcNetTCP(content string) []listeningSocket {
 			continue
 		}
 		sockets = append(sockets, listeningSocket{
-			port:    uint32(portValue),
+			port:    int32(portValue),
 			address: address,
 			inode:   fields[9],
 		})

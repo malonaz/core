@@ -186,10 +186,10 @@ export const WorkspaceService: GenService<{
     output: typeof EmptySchema;
   },
   /**
-   * Attach to a terminal's bidirectional I/O stream. The first request must be
-   * `attach`; the pod replays its scrollback buffer (~1 MiB) before streaming
-   * live `stdout` and emits `exit` when the terminal ends. Detaching or closing
-   * the stream leaves the terminal running.
+   * Attach to a terminal's bidirectional I/O stream. The first request must set
+   * `name`; the pod replays its scrollback buffer (~1 MiB) before streaming
+   * live `stdout` and emits `exit` when the terminal ends. Closing the client
+   * stream detaches cleanly, leaving the terminal running.
    *
    * See: https://google.aip.dev/136 (Custom methods).
    *
@@ -202,9 +202,9 @@ export const WorkspaceService: GenService<{
   },
   /**
    * Open a bidirectional TCP stream to a loopback port inside the pod. The
-   * first request must be `open` specifying the target port; subsequent
-   * requests carry `data` bytes or `half_close`. Only loopback addresses
-   * (`127.0.0.1` and `::1`) are ever dialed.
+   * first request must set `port`; subsequent requests carry `data` bytes, and
+   * closing the client send stream half-closes the TCP write side. Only
+   * loopback addresses (`127.0.0.1` and `::1`) are ever dialed.
    *
    * See: https://google.aip.dev/136 (Custom methods).
    *

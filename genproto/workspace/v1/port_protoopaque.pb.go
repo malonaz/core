@@ -27,7 +27,7 @@ const (
 // workspace pod.
 type ListeningPort struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Port        uint32                 `protobuf:"varint,1,opt,name=port,proto3"`
+	xxx_hidden_Port        int32                  `protobuf:"varint,1,opt,name=port,proto3"`
 	xxx_hidden_Address     string                 `protobuf:"bytes,2,opt,name=address,proto3"`
 	xxx_hidden_ProcessName string                 `protobuf:"bytes,3,opt,name=process_name,json=processName,proto3"`
 	unknownFields          protoimpl.UnknownFields
@@ -59,7 +59,7 @@ func (x *ListeningPort) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ListeningPort) GetPort() uint32 {
+func (x *ListeningPort) GetPort() int32 {
 	if x != nil {
 		return x.xxx_hidden_Port
 	}
@@ -80,7 +80,7 @@ func (x *ListeningPort) GetProcessName() string {
 	return ""
 }
 
-func (x *ListeningPort) SetPort(v uint32) {
+func (x *ListeningPort) SetPort(v int32) {
 	x.xxx_hidden_Port = v
 }
 
@@ -96,7 +96,7 @@ type ListeningPort_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The TCP port number listening on loopback or wildcard (1..65535).
-	Port uint32
+	Port int32
 	// The bound IP address (e.g. `127.0.0.1`, `::1`, `0.0.0.0`, `::`).
 	Address string
 	// The listening process name if discoverable from `/proc`, or empty.
@@ -119,7 +119,7 @@ const file_malonaz_workspace_v1_port_proto_rawDesc = "" +
 	"\n" +
 	"\x1fmalonaz/workspace/v1/port.proto\x12\x14malonaz.workspace.v1\x1a\x1fgoogle/api/field_behavior.proto\"o\n" +
 	"\rListeningPort\x12\x17\n" +
-	"\x04port\x18\x01 \x01(\rB\x03\xe0A\x03R\x04port\x12\x1d\n" +
+	"\x04port\x18\x01 \x01(\x05B\x03\xe0A\x03R\x04port\x12\x1d\n" +
 	"\aaddress\x18\x02 \x01(\tB\x03\xe0A\x03R\aaddress\x12&\n" +
 	"\fprocess_name\x18\x03 \x01(\tB\x03\xe0A\x03R\vprocessNameB/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3"
 

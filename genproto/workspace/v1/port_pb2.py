@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.api import field_behavior_pb2 as google_dot_api_dot_field__behavior__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fmalonaz/workspace/v1/port.proto\x12\x14malonaz.workspace.v1\x1a\x1fgoogle/api/field_behavior.proto\"S\n\rListeningPort\x12\x11\n\x04port\x18\x01 \x01(\rB\x03\xe0\x41\x03\x12\x14\n\x07\x61\x64\x64ress\x18\x02 \x01(\tB\x03\xe0\x41\x03\x12\x19\n\x0cprocess_name\x18\x03 \x01(\tB\x03\xe0\x41\x03\x42/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fmalonaz/workspace/v1/port.proto\x12\x14malonaz.workspace.v1\x1a\x1fgoogle/api/field_behavior.proto\"S\n\rListeningPort\x12\x11\n\x04port\x18\x01 \x01(\x05\x42\x03\xe0\x41\x03\x12\x14\n\x07\x61\x64\x64ress\x18\x02 \x01(\tB\x03\xe0\x41\x03\x12\x19\n\x0cprocess_name\x18\x03 \x01(\tB\x03\xe0\x41\x03\x42/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)

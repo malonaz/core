@@ -3,44 +3,21 @@ syntax = "proto3";
 package malonaz.workspace.workspace_service.v1;
 
 import "buf/validate/validate.proto";
-import "google/api/field_behavior.proto";
 import "malonaz/workspace/v1/port.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
 // Request message for WorkspaceService.Dial.
 message DialRequest {
-  // Open initiates a TCP connection to a loopback port inside the pod.
-  message Open {
-    // The loopback TCP port to connect to (1..65535).
-    uint32 port = 1 [
-      (google.api.field_behavior) = REQUIRED,
-      (buf.validate.field).uint32 = {
-        gte: 1
-        lte: 65535
-      }
-    ];
-  }
+  // Loopback TCP port (1..65535). Required on the first message; omitted on
+  // subsequent messages.
+  int32 port = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 65535
+  }];
 
-  // HalfClose closes the write side of the TCP connection (TCP FIN), while
-  // continuing to read remaining response bytes from the server.
-  message HalfClose {}
-
-  // The first message on the stream must be `open`; subsequent messages carry
-  // raw TCP payload bytes or an optional `half_close`.
-  oneof payload {
-    option (buf.validate.oneof).required = true;
-
-    // Open a TCP connection to the target port. Must be the first message on
-    // the stream.
-    Open open = 1;
-
-    // Raw bytes written to the TCP connection.
-    bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
-
-    // Close the write side of the TCP connection while still reading responses.
-    HalfClose half_close = 3;
-  }
+  // Raw bytes written to the TCP connection.
+  bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
 }
 
 // Response message for WorkspaceService.Dial.

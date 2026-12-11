@@ -11,7 +11,6 @@ package v1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/malonaz/core/genproto/workspace/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -28,15 +27,11 @@ const (
 // Request message for WorkspaceService.Dial.
 type DialRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The first message on the stream must be `open`; subsequent messages carry
-	// raw TCP payload bytes or an optional `half_close`.
-	//
-	// Types that are valid to be assigned to Payload:
-	//
-	//	*DialRequest_Open_
-	//	*DialRequest_Data
-	//	*DialRequest_HalfClose_
-	Payload       isDialRequest_Payload `protobuf_oneof:"payload"`
+	// Loopback TCP port (1..65535). Required on the first message; omitted on
+	// subsequent messages.
+	Port int32 `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
+	// Raw bytes written to the TCP connection.
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -66,205 +61,49 @@ func (x *DialRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *DialRequest) GetPayload() isDialRequest_Payload {
+func (x *DialRequest) GetPort() int32 {
 	if x != nil {
-		return x.Payload
+		return x.Port
 	}
-	return nil
-}
-
-func (x *DialRequest) GetOpen() *DialRequest_Open {
-	if x != nil {
-		if x, ok := x.Payload.(*DialRequest_Open_); ok {
-			return x.Open
-		}
-	}
-	return nil
+	return 0
 }
 
 func (x *DialRequest) GetData() []byte {
 	if x != nil {
-		if x, ok := x.Payload.(*DialRequest_Data); ok {
-			return x.Data
-		}
+		return x.Data
 	}
 	return nil
 }
 
-func (x *DialRequest) GetHalfClose() *DialRequest_HalfClose {
-	if x != nil {
-		if x, ok := x.Payload.(*DialRequest_HalfClose_); ok {
-			return x.HalfClose
-		}
-	}
-	return nil
-}
-
-func (x *DialRequest) SetOpen(v *DialRequest_Open) {
-	if v == nil {
-		x.Payload = nil
-		return
-	}
-	x.Payload = &DialRequest_Open_{v}
+func (x *DialRequest) SetPort(v int32) {
+	x.Port = v
 }
 
 func (x *DialRequest) SetData(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
-	x.Payload = &DialRequest_Data{v}
-}
-
-func (x *DialRequest) SetHalfClose(v *DialRequest_HalfClose) {
-	if v == nil {
-		x.Payload = nil
-		return
-	}
-	x.Payload = &DialRequest_HalfClose_{v}
-}
-
-func (x *DialRequest) HasPayload() bool {
-	if x == nil {
-		return false
-	}
-	return x.Payload != nil
-}
-
-func (x *DialRequest) HasOpen() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*DialRequest_Open_)
-	return ok
-}
-
-func (x *DialRequest) HasData() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*DialRequest_Data)
-	return ok
-}
-
-func (x *DialRequest) HasHalfClose() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.Payload.(*DialRequest_HalfClose_)
-	return ok
-}
-
-func (x *DialRequest) ClearPayload() {
-	x.Payload = nil
-}
-
-func (x *DialRequest) ClearOpen() {
-	if _, ok := x.Payload.(*DialRequest_Open_); ok {
-		x.Payload = nil
-	}
-}
-
-func (x *DialRequest) ClearData() {
-	if _, ok := x.Payload.(*DialRequest_Data); ok {
-		x.Payload = nil
-	}
-}
-
-func (x *DialRequest) ClearHalfClose() {
-	if _, ok := x.Payload.(*DialRequest_HalfClose_); ok {
-		x.Payload = nil
-	}
-}
-
-const DialRequest_Payload_not_set_case case_DialRequest_Payload = 0
-const DialRequest_Open_case case_DialRequest_Payload = 1
-const DialRequest_Data_case case_DialRequest_Payload = 2
-const DialRequest_HalfClose_case case_DialRequest_Payload = 3
-
-func (x *DialRequest) WhichPayload() case_DialRequest_Payload {
-	if x == nil {
-		return DialRequest_Payload_not_set_case
-	}
-	switch x.Payload.(type) {
-	case *DialRequest_Open_:
-		return DialRequest_Open_case
-	case *DialRequest_Data:
-		return DialRequest_Data_case
-	case *DialRequest_HalfClose_:
-		return DialRequest_HalfClose_case
-	default:
-		return DialRequest_Payload_not_set_case
-	}
+	x.Data = v
 }
 
 type DialRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The first message on the stream must be `open`; subsequent messages carry
-	// raw TCP payload bytes or an optional `half_close`.
-
-	// Fields of oneof Payload:
-	// Open a TCP connection to the target port. Must be the first message on
-	// the stream.
-	Open *DialRequest_Open
+	// Loopback TCP port (1..65535). Required on the first message; omitted on
+	// subsequent messages.
+	Port int32
 	// Raw bytes written to the TCP connection.
 	Data []byte
-	// Close the write side of the TCP connection while still reading responses.
-	HalfClose *DialRequest_HalfClose
-	// -- end of Payload
 }
 
 func (b0 DialRequest_builder) Build() *DialRequest {
 	m0 := &DialRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
-	if b.Open != nil {
-		x.Payload = &DialRequest_Open_{b.Open}
-	}
-	if b.Data != nil {
-		x.Payload = &DialRequest_Data{b.Data}
-	}
-	if b.HalfClose != nil {
-		x.Payload = &DialRequest_HalfClose_{b.HalfClose}
-	}
+	x.Port = b.Port
+	x.Data = b.Data
 	return m0
 }
-
-type case_DialRequest_Payload protoreflect.FieldNumber
-
-func (x case_DialRequest_Payload) String() string {
-	md := file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[0].Descriptor()
-	if x == 0 {
-		return "not set"
-	}
-	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
-}
-
-type isDialRequest_Payload interface {
-	isDialRequest_Payload()
-}
-
-type DialRequest_Open_ struct {
-	// Open a TCP connection to the target port. Must be the first message on
-	// the stream.
-	Open *DialRequest_Open `protobuf:"bytes,1,opt,name=open,proto3,oneof"`
-}
-
-type DialRequest_Data struct {
-	// Raw bytes written to the TCP connection.
-	Data []byte `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
-}
-
-type DialRequest_HalfClose_ struct {
-	// Close the write side of the TCP connection while still reading responses.
-	HalfClose *DialRequest_HalfClose `protobuf:"bytes,3,opt,name=half_close,json=halfClose,proto3,oneof"`
-}
-
-func (*DialRequest_Open_) isDialRequest_Payload() {}
-
-func (*DialRequest_Data) isDialRequest_Payload() {}
-
-func (*DialRequest_HalfClose_) isDialRequest_Payload() {}
 
 // Response message for WorkspaceService.Dial.
 type DialResponse struct {
@@ -439,150 +278,35 @@ func (b0 ListListeningPortsResponse_builder) Build() *ListListeningPortsResponse
 	return m0
 }
 
-// Open initiates a TCP connection to a loopback port inside the pod.
-type DialRequest_Open struct {
-	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The loopback TCP port to connect to (1..65535).
-	Port          uint32 `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DialRequest_Open) Reset() {
-	*x = DialRequest_Open{}
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DialRequest_Open) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DialRequest_Open) ProtoMessage() {}
-
-func (x *DialRequest_Open) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *DialRequest_Open) GetPort() uint32 {
-	if x != nil {
-		return x.Port
-	}
-	return 0
-}
-
-func (x *DialRequest_Open) SetPort(v uint32) {
-	x.Port = v
-}
-
-type DialRequest_Open_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// The loopback TCP port to connect to (1..65535).
-	Port uint32
-}
-
-func (b0 DialRequest_Open_builder) Build() *DialRequest_Open {
-	m0 := &DialRequest_Open{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.Port = b.Port
-	return m0
-}
-
-// HalfClose closes the write side of the TCP connection (TCP FIN), while
-// continuing to read remaining response bytes from the server.
-type DialRequest_HalfClose struct {
-	state         protoimpl.MessageState `protogen:"hybrid.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DialRequest_HalfClose) Reset() {
-	*x = DialRequest_HalfClose{}
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DialRequest_HalfClose) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DialRequest_HalfClose) ProtoMessage() {}
-
-func (x *DialRequest_HalfClose) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-type DialRequest_HalfClose_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-}
-
-func (b0 DialRequest_HalfClose_builder) Build() *DialRequest_HalfClose {
-	m0 := &DialRequest_HalfClose{}
-	b, x := &b0, m0
-	_, _ = b, x
-	return m0
-}
-
 var File_malonaz_workspace_workspace_service_v1_dial_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc = "" +
 	"\n" +
-	"1malonaz/workspace/workspace_service/v1/dial.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"\xa9\x02\n" +
-	"\vDialRequest\x12N\n" +
-	"\x04open\x18\x01 \x01(\v28.malonaz.workspace.workspace_service.v1.DialRequest.OpenH\x00R\x04open\x12\x1f\n" +
-	"\x04data\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04H\x00R\x04data\x12^\n" +
-	"\n" +
-	"half_close\x18\x03 \x01(\v2=.malonaz.workspace.workspace_service.v1.DialRequest.HalfCloseH\x00R\thalfClose\x1a*\n" +
-	"\x04Open\x12\"\n" +
-	"\x04port\x18\x01 \x01(\rB\x0e\xe0A\x02\xbaH\b*\x06\x18\xff\xff\x03(\x01R\x04port\x1a\v\n" +
-	"\tHalfCloseB\x10\n" +
-	"\apayload\x12\x05\xbaH\x02\b\x01\"\"\n" +
+	"1malonaz/workspace/workspace_service/v1/dial.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"M\n" +
+	"\vDialRequest\x12\x1f\n" +
+	"\x04port\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xff\xff\x03(\x00R\x04port\x12\x1d\n" +
+	"\x04data\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04R\x04data\"\"\n" +
 	"\fDialResponse\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"\x1b\n" +
 	"\x19ListListeningPortsRequest\"j\n" +
 	"\x1aListListeningPortsResponse\x12L\n" +
 	"\x0flistening_ports\x18\x01 \x03(\v2#.malonaz.workspace.v1.ListeningPortR\x0elisteningPortsBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_workspace_service_v1_dial_proto_goTypes = []any{
 	(*DialRequest)(nil),                // 0: malonaz.workspace.workspace_service.v1.DialRequest
 	(*DialResponse)(nil),               // 1: malonaz.workspace.workspace_service.v1.DialResponse
 	(*ListListeningPortsRequest)(nil),  // 2: malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
 	(*ListListeningPortsResponse)(nil), // 3: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
-	(*DialRequest_Open)(nil),           // 4: malonaz.workspace.workspace_service.v1.DialRequest.Open
-	(*DialRequest_HalfClose)(nil),      // 5: malonaz.workspace.workspace_service.v1.DialRequest.HalfClose
-	(*v1.ListeningPort)(nil),           // 6: malonaz.workspace.v1.ListeningPort
+	(*v1.ListeningPort)(nil),           // 4: malonaz.workspace.v1.ListeningPort
 }
 var file_malonaz_workspace_workspace_service_v1_dial_proto_depIdxs = []int32{
-	4, // 0: malonaz.workspace.workspace_service.v1.DialRequest.open:type_name -> malonaz.workspace.workspace_service.v1.DialRequest.Open
-	5, // 1: malonaz.workspace.workspace_service.v1.DialRequest.half_close:type_name -> malonaz.workspace.workspace_service.v1.DialRequest.HalfClose
-	6, // 2: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse.listening_ports:type_name -> malonaz.workspace.v1.ListeningPort
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 0: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse.listening_ports:type_name -> malonaz.workspace.v1.ListeningPort
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_workspace_service_v1_dial_proto_init() }
@@ -590,18 +314,13 @@ func file_malonaz_workspace_workspace_service_v1_dial_proto_init() {
 	if File_malonaz_workspace_workspace_service_v1_dial_proto != nil {
 		return
 	}
-	file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[0].OneofWrappers = []any{
-		(*DialRequest_Open_)(nil),
-		(*DialRequest_Data)(nil),
-		(*DialRequest_HalfClose_)(nil),
-	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

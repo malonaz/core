@@ -17,45 +17,20 @@ option (google.api.resource_definition) = {
 
 // Request message for WorkspaceGatewayService.Dial.
 message DialRequest {
-  // Open initiates a TCP connection to a loopback port in a workspace's pod.
-  message Open {
-    // The workspace whose pod to dial into.
-    // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-    string workspace = 1 [
-      (buf.validate.field).required = true,
-      (google.api.field_behavior) = REQUIRED,
-      (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
-    ];
+  // The workspace whose pod to dial into. Required on the first message;
+  // omitted on subsequent messages.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 1 [(google.api.resource_reference).type = "workspace.malonaz.com/Workspace"];
 
-    // The loopback TCP port to connect to (1..65535).
-    uint32 port = 2 [
-      (google.api.field_behavior) = REQUIRED,
-      (buf.validate.field).uint32 = {
-        gte: 1
-        lte: 65535
-      }
-    ];
-  }
+  // Loopback TCP port (1..65535). Required on the first message; omitted on
+  // subsequent messages.
+  int32 port = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 65535
+  }];
 
-  // HalfClose closes the write side of the TCP connection (TCP FIN), while
-  // continuing to read remaining response bytes from the server.
-  message HalfClose {}
-
-  // The first message on the stream must be `open`; subsequent messages carry
-  // raw TCP payload bytes or an optional `half_close`.
-  oneof payload {
-    option (buf.validate.oneof).required = true;
-
-    // Open a TCP connection to the target workspace and port. Must be the first
-    // message on the stream.
-    Open open = 1;
-
-    // Raw bytes written to the TCP connection.
-    bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
-
-    // Close the write side of the TCP connection while still reading responses.
-    HalfClose half_close = 3;
-  }
+  // Raw bytes written to the TCP connection.
+  bytes data = 3 [(buf.validate.field).bytes.max_len = 65536];
 }
 
 // Response message for WorkspaceGatewayService.Dial.

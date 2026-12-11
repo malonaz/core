@@ -28,7 +28,7 @@ from google.api import resource_pb2 as google_dot_api_dot_resource__pb2
 from malonaz.workspace.v1 import port_pb2 as malonaz_dot_workspace_dot_v1_dot_port__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n9malonaz/workspace/workspace_gateway_service/v1/dial.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"\xde\x02\n\x0b\x44ialRequest\x12P\n\x04open\x18\x01 \x01(\x0b\x32@.malonaz.workspace.workspace_gateway_service.v1.DialRequest.OpenH\x00\x12\x19\n\x04\x64\x61ta\x18\x02 \x01(\x0c\x42\t\xbaH\x06z\x04\x18\x80\x80\x04H\x00\x12[\n\nhalf_close\x18\x03 \x01(\x0b\x32\x45.malonaz.workspace.workspace_gateway_service.v1.DialRequest.HalfCloseH\x00\x1a\x66\n\x04Open\x12@\n\tworkspace\x18\x01 \x01(\tB-\xe0\x41\x02\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01\x12\x1c\n\x04port\x18\x02 \x01(\rB\x0e\xe0\x41\x02\xbaH\x08*\x06\x18\xff\xff\x03(\x01\x1a\x0b\n\tHalfCloseB\x10\n\x07payload\x12\x05\xbaH\x02\x08\x01\"\x1c\n\x0c\x44ialResponse\x12\x0c\n\x04\x64\x61ta\x18\x01 \x01(\x0c\"Z\n\x19ListListeningPortsRequest\x12=\n\x06parent\x18\x01 \x01(\tB-\xe0\x41\x02\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01\"Z\n\x1aListListeningPortsResponse\x12<\n\x0flistening_ports\x18\x01 \x03(\x0b\x32#.malonaz.workspace.v1.ListeningPortB\xc6\x01ZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1\xea\x41z\n\x1fworkspace.malonaz.com/Workspace\x12@organizations/{organization}/users/{user}/workspaces/{workspace}*\nworkspaces2\tworkspaceb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n9malonaz/workspace/workspace_gateway_service/v1/dial.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"u\n\x0b\x44ialRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x12\x19\n\x04port\x18\x02 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xff\xff\x03(\x00\x12\x17\n\x04\x64\x61ta\x18\x03 \x01(\x0c\x42\t\xbaH\x06z\x04\x18\x80\x80\x04\"\x1c\n\x0c\x44ialResponse\x12\x0c\n\x04\x64\x61ta\x18\x01 \x01(\x0c\"Z\n\x19ListListeningPortsRequest\x12=\n\x06parent\x18\x01 \x01(\tB-\xe0\x41\x02\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\xbaH\x03\xc8\x01\x01\"Z\n\x1aListListeningPortsResponse\x12<\n\x0flistening_ports\x18\x01 \x03(\x0b\x32#.malonaz.workspace.v1.ListeningPortB\xc6\x01ZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1\xea\x41z\n\x1fworkspace.malonaz.com/Workspace\x12@organizations/{organization}/users/{user}/workspaces/{workspace}*\nworkspaces2\tworkspaceb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,26 +36,20 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.workspace.workspace
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'ZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1\352Az\n\037workspace.malonaz.com/Workspace\022@organizations/{organization}/users/{user}/workspaces/{workspace}*\nworkspaces2\tworkspace'
-  _globals['_DIALREQUEST_OPEN'].fields_by_name['workspace']._loaded_options = None
-  _globals['_DIALREQUEST_OPEN'].fields_by_name['workspace']._serialized_options = b'\340A\002\372A!\n\037workspace.malonaz.com/Workspace\272H\003\310\001\001'
-  _globals['_DIALREQUEST_OPEN'].fields_by_name['port']._loaded_options = None
-  _globals['_DIALREQUEST_OPEN'].fields_by_name['port']._serialized_options = b'\340A\002\272H\010*\006\030\377\377\003(\001'
-  _globals['_DIALREQUEST'].oneofs_by_name['payload']._loaded_options = None
-  _globals['_DIALREQUEST'].oneofs_by_name['payload']._serialized_options = b'\272H\002\010\001'
+  _globals['_DIALREQUEST'].fields_by_name['name']._loaded_options = None
+  _globals['_DIALREQUEST'].fields_by_name['name']._serialized_options = b'\372A!\n\037workspace.malonaz.com/Workspace'
+  _globals['_DIALREQUEST'].fields_by_name['port']._loaded_options = None
+  _globals['_DIALREQUEST'].fields_by_name['port']._serialized_options = b'\272H\010\032\006\030\377\377\003(\000'
   _globals['_DIALREQUEST'].fields_by_name['data']._loaded_options = None
   _globals['_DIALREQUEST'].fields_by_name['data']._serialized_options = b'\272H\006z\004\030\200\200\004'
   _globals['_LISTLISTENINGPORTSREQUEST'].fields_by_name['parent']._loaded_options = None
   _globals['_LISTLISTENINGPORTSREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A!\n\037workspace.malonaz.com/Workspace\272H\003\310\001\001'
-  _globals['_DIALREQUEST']._serialized_start=232
-  _globals['_DIALREQUEST']._serialized_end=582
-  _globals['_DIALREQUEST_OPEN']._serialized_start=449
-  _globals['_DIALREQUEST_OPEN']._serialized_end=551
-  _globals['_DIALREQUEST_HALFCLOSE']._serialized_start=553
-  _globals['_DIALREQUEST_HALFCLOSE']._serialized_end=564
-  _globals['_DIALRESPONSE']._serialized_start=584
-  _globals['_DIALRESPONSE']._serialized_end=612
-  _globals['_LISTLISTENINGPORTSREQUEST']._serialized_start=614
-  _globals['_LISTLISTENINGPORTSREQUEST']._serialized_end=704
-  _globals['_LISTLISTENINGPORTSRESPONSE']._serialized_start=706
-  _globals['_LISTLISTENINGPORTSRESPONSE']._serialized_end=796
+  _globals['_DIALREQUEST']._serialized_start=231
+  _globals['_DIALREQUEST']._serialized_end=348
+  _globals['_DIALRESPONSE']._serialized_start=350
+  _globals['_DIALRESPONSE']._serialized_end=378
+  _globals['_LISTLISTENINGPORTSREQUEST']._serialized_start=380
+  _globals['_LISTLISTENINGPORTSREQUEST']._serialized_end=470
+  _globals['_LISTLISTENINGPORTSRESPONSE']._serialized_start=472
+  _globals['_LISTLISTENINGPORTSRESPONSE']._serialized_end=562
 # @@protoc_insertion_point(module_scope)

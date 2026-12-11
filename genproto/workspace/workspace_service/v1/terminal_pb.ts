@@ -6,7 +6,7 @@ import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_field_behavior } from "../../../../google/api/field_behavior_pb";
-import type { Terminal, TerminalExit, TerminalSize, TerminalSizeValid } from "../../v1/terminal_pb";
+import type { Terminal, TerminalExit, TerminalSize } from "../../v1/terminal_pb";
 import { file_malonaz_workspace_v1_terminal } from "../../v1/terminal_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/terminal.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_terminal: GenFile = /*@__PURE__*/
-  fileDesc("CjVtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS90ZXJtaW5hbC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEihQEKFUNyZWF0ZVRlcm1pbmFsUmVxdWVzdBIwCgh0ZXJtaW5hbBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsEjoKC3Rlcm1pbmFsX2lkGAIgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBIlIKEkdldFRlcm1pbmFsUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQK6SChyIzIhXnRlcm1pbmFscy9bYS16MC05XSgtP1thLXowLTldKSokyAEBIhYKFExpc3RUZXJtaW5hbHNSZXF1ZXN0IkoKFUxpc3RUZXJtaW5hbHNSZXNwb25zZRIxCgl0ZXJtaW5hbHMYASADKAsyHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJsChVEZWxldGVUZXJtaW5hbFJlcXVlc3QSPAoEbmFtZRgBIAEoCUIu4EECukgociMyIV50ZXJtaW5hbHMvW2EtejAtOV0oLT9bYS16MC05XSkqJMgBARIVCg1hbGxvd19taXNzaW5nGAIgASgIIq8DChVBdHRhY2hUZXJtaW5hbFJlcXVlc3QSVgoGYXR0YWNoGAEgASgLMkQubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEuQXR0YWNoVGVybWluYWxSZXF1ZXN0LkF0dGFjaEgAEhoKBXN0ZGluGAIgASgMQgm6SAZ6BBiAgARIABI0CgZyZXNpemUYAyABKAsyIi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbFNpemVIABJWCgZkZXRhY2gYBCABKAsyRC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5BdHRhY2hUZXJtaW5hbFJlcXVlc3QuRGV0YWNoSAAaeAoGQXR0YWNoEjwKBG5hbWUYASABKAlCLuBBArpIKHIjMiFedGVybWluYWxzL1thLXowLTldKC0/W2EtejAtOV0pKiTIAQESMAoEc2l6ZRgCIAEoCzIiLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsU2l6ZRoICgZEZXRhY2hCEAoHcGF5bG9hZBIFukgCCAEiewoWQXR0YWNoVGVybWluYWxSZXNwb25zZRIQCgZyZXBsYXkYASABKAxIABIQCgZzdGRvdXQYAiABKAxIABIyCgRleGl0GAMgASgLMiIubWFsb25hei53b3Jrc3BhY2UudjEuVGVybWluYWxFeGl0SABCCQoHcGF5bG9hZEJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_malonaz_workspace_v1_terminal]);
+  fileDesc("CjVtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS90ZXJtaW5hbC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEihQEKFUNyZWF0ZVRlcm1pbmFsUmVxdWVzdBIwCgh0ZXJtaW5hbBgBIAEoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsEjoKC3Rlcm1pbmFsX2lkGAIgASgJQiW6SCJyHRABGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBIlIKEkdldFRlcm1pbmFsUmVxdWVzdBI8CgRuYW1lGAEgASgJQi7gQQK6SChyIzIhXnRlcm1pbmFscy9bYS16MC05XSgtP1thLXowLTldKSokyAEBIhYKFExpc3RUZXJtaW5hbHNSZXF1ZXN0IkoKFUxpc3RUZXJtaW5hbHNSZXNwb25zZRIxCgl0ZXJtaW5hbHMYASADKAsyHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJsChVEZWxldGVUZXJtaW5hbFJlcXVlc3QSPAoEbmFtZRgBIAEoCUIu4EECukgociMyIV50ZXJtaW5hbHMvW2EtejAtOV0oLT9bYS16MC05XSkqJMgBARIVCg1hbGxvd19taXNzaW5nGAIgASgIInEKFUF0dGFjaFRlcm1pbmFsUmVxdWVzdBIMCgRuYW1lGAEgASgJEhgKBXN0ZGluGAIgASgMQgm6SAZ6BBiAgAQSMAoEc2l6ZRgDIAEoCzIiLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsU2l6ZSJ7ChZBdHRhY2hUZXJtaW5hbFJlc3BvbnNlEhAKBnJlcGxheRgBIAEoDEgAEhAKBnN0ZG91dBgCIAEoDEgAEjIKBGV4aXQYAyABKAsyIi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbEV4aXRIAEIJCgdwYXlsb2FkQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_malonaz_workspace_v1_terminal]);
 
 /**
  * Request message for WorkspaceService.CreateTerminal.
@@ -183,92 +183,31 @@ export const DeleteTerminalRequestSchema: GenMessage<DeleteTerminalRequest, {val
  */
 export type AttachTerminalRequest = Message<"malonaz.workspace.workspace_service.v1.AttachTerminalRequest"> & {
   /**
-   * The first message on the stream must be `attach`; subsequent messages carry
-   * input, resizes, or an explicit detach.
+   * The pod-local resource name of the terminal. Required on the first message;
+   * omitted on subsequent messages.
+   * Format: terminals/{terminal}
    *
-   * @generated from oneof malonaz.workspace.workspace_service.v1.AttachTerminalRequest.payload
+   * @generated from field: string name = 1;
    */
-  payload: {
-    /**
-     * Attach to a terminal. Must be the first message on the stream.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach attach = 1;
-     */
-    value: AttachTerminalRequest_Attach;
-    case: "attach";
-  } | {
-    /**
-     * Raw bytes written to the terminal PTY's stdin.
-     *
-     * @generated from field: bytes stdin = 2;
-     */
-    value: Uint8Array;
-    case: "stdin";
-  } | {
-    /**
-     * Resize the terminal PTY. Last resize wins across all attachments.
-     *
-     * @generated from field: malonaz.workspace.v1.TerminalSize resize = 3;
-     */
-    value: TerminalSize;
-    case: "resize";
-  } | {
-    /**
-     * Cleanly detach from the terminal, leaving its process running.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach detach = 4;
-     */
-    value: AttachTerminalRequest_Detach;
-    case: "detach";
-  } | { case: undefined; value?: undefined };
+  name: string;
+
+  /**
+   * Raw bytes written to the terminal PTY's stdin.
+   *
+   * @generated from field: bytes stdin = 2;
+   */
+  stdin: Uint8Array;
+
+  /**
+   * Terminal PTY size. Optional on the first message (initial size) or sent on
+   * subsequent messages to resize. Last resize wins across all attachments.
+   *
+   * @generated from field: malonaz.workspace.v1.TerminalSize size = 3;
+   */
+  size?: TerminalSize;
 };
 
-/**
- * Request message for WorkspaceService.AttachTerminal.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.AttachTerminalRequest
- */
-export type AttachTerminalRequestValid = Message<"malonaz.workspace.workspace_service.v1.AttachTerminalRequest"> & {
-  /**
-   * The first message on the stream must be `attach`; subsequent messages carry
-   * input, resizes, or an explicit detach.
-   *
-   * @generated from oneof malonaz.workspace.workspace_service.v1.AttachTerminalRequest.payload
-   */
-  payload: {
-    /**
-     * Attach to a terminal. Must be the first message on the stream.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach attach = 1;
-     */
-    value: AttachTerminalRequest_AttachValid;
-    case: "attach";
-  } | {
-    /**
-     * Raw bytes written to the terminal PTY's stdin.
-     *
-     * @generated from field: bytes stdin = 2;
-     */
-    value: Uint8Array;
-    case: "stdin";
-  } | {
-    /**
-     * Resize the terminal PTY. Last resize wins across all attachments.
-     *
-     * @generated from field: malonaz.workspace.v1.TerminalSize resize = 3;
-     */
-    value: TerminalSizeValid;
-    case: "resize";
-  } | {
-    /**
-     * Cleanly detach from the terminal, leaving its process running.
-     *
-     * @generated from field: malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach detach = 4;
-     */
-    value: AttachTerminalRequest_DetachValid;
-    case: "detach";
-  } | { case: undefined; value?: undefined };
-};
+export type AttachTerminalRequestValid = AttachTerminalRequest;
 
 /**
  * Describes the message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.
@@ -276,74 +215,6 @@ export type AttachTerminalRequestValid = Message<"malonaz.workspace.workspace_se
  */
 export const AttachTerminalRequestSchema: GenMessage<AttachTerminalRequest, {validType: AttachTerminalRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_service_v1_terminal, 5);
-
-/**
- * Attach opens an attachment to a pod-local terminal.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach
- */
-export type AttachTerminalRequest_Attach = Message<"malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach"> & {
-  /**
-   * The pod-local resource name of the terminal.
-   * Format: terminals/{terminal}
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * Optional initial size applied upon attaching.
-   *
-   * @generated from field: malonaz.workspace.v1.TerminalSize size = 2;
-   */
-  size?: TerminalSize;
-};
-
-/**
- * Attach opens an attachment to a pod-local terminal.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach
- */
-export type AttachTerminalRequest_AttachValid = Message<"malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach"> & {
-  /**
-   * The pod-local resource name of the terminal.
-   * Format: terminals/{terminal}
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * Optional initial size applied upon attaching.
-   *
-   * @generated from field: malonaz.workspace.v1.TerminalSize size = 2;
-   */
-  size?: TerminalSizeValid;
-};
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Attach.
- * Use `create(AttachTerminalRequest_AttachSchema)` to create a new message.
- */
-export const AttachTerminalRequest_AttachSchema: GenMessage<AttachTerminalRequest_Attach, {validType: AttachTerminalRequest_AttachValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_terminal, 5, 0);
-
-/**
- * Detach signals a clean client-initiated detach leaving the terminal running.
- *
- * @generated from message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach
- */
-export type AttachTerminalRequest_Detach = Message<"malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach"> & {
-};
-
-export type AttachTerminalRequest_DetachValid = AttachTerminalRequest_Detach;
-
-/**
- * Describes the message malonaz.workspace.workspace_service.v1.AttachTerminalRequest.Detach.
- * Use `create(AttachTerminalRequest_DetachSchema)` to create a new message.
- */
-export const AttachTerminalRequest_DetachSchema: GenMessage<AttachTerminalRequest_Detach, {validType: AttachTerminalRequest_DetachValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_terminal, 5, 1);
 
 /**
  * Response message for WorkspaceService.AttachTerminal.

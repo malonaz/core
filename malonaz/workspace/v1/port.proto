@@ -10,7 +10,7 @@ option go_package = "github.com/malonaz/core/genproto/workspace/v1";
 // workspace pod.
 message ListeningPort {
   // The TCP port number listening on loopback or wildcard (1..65535).
-  uint32 port = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 port = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The bound IP address (e.g. `127.0.0.1`, `::1`, `0.0.0.0`, `::`).
   string address = 2 [(google.api.field_behavior) = OUTPUT_ONLY];

@@ -63,7 +63,7 @@ func (f *fakeEOFPodDialStream) Recv() (*workspaceservicepb.DialResponse, error) 
 	return nil, io.EOF
 }
 
-func startGatewayTestEchoServer(t *testing.T, network, address string) uint32 {
+func startGatewayTestEchoServer(t *testing.T, network, address string) int32 {
 	t.Helper()
 	listener, err := net.Listen(network, address)
 	require.NoError(t, err)
@@ -82,7 +82,7 @@ func startGatewayTestEchoServer(t *testing.T, network, address string) uint32 {
 	t.Cleanup(func() {
 		_ = listener.Close()
 	})
-	return uint32(listener.Addr().(*net.TCPAddr).Port)
+	return int32(listener.Addr().(*net.TCPAddr).Port)
 }
 
 func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
@@ -128,12 +128,8 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	stream, err := gatewayClient.Dial(ctx)
 	require.NoError(t, err)
 	openRequest := &workspacegatewayservicepb.DialRequest{
-		Payload: &workspacegatewayservicepb.DialRequest_Open_{
-			Open: &workspacegatewayservicepb.DialRequest_Open{
-				Workspace: testWorkspace,
-				Port:      echoPort,
-			},
-		},
+		Name: testWorkspace,
+		Port: echoPort,
 	}
 	require.NoError(t, stream.Send(openRequest))
 	confirm, err := stream.Recv()
@@ -146,9 +142,7 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	require.True(t, ok)
 
 	// Verify bidirectional streaming while open.
-	firstChunk := &workspacegatewayservicepb.DialRequest{
-		Payload: &workspacegatewayservicepb.DialRequest_Data{Data: []byte("hello-gateway-dial")},
-	}
+	firstChunk := &workspacegatewayservicepb.DialRequest{Data: []byte("hello-gateway-dial")}
 	require.NoError(t, stream.Send(firstChunk))
 	firstResponse, err := stream.Recv()
 	require.NoError(t, err)
@@ -164,17 +158,10 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 		return ok && updatedActive.After(initialActive)
 	}, 4*time.Second, 100*time.Millisecond, "expected KeepActive to advance pod last-active annotation while Dial stream is open")
 
-	// Send second chunk + HalfClose and verify clean EOF.
-	secondChunk := &workspacegatewayservicepb.DialRequest{
-		Payload: &workspacegatewayservicepb.DialRequest_Data{Data: []byte("-done")},
-	}
+	// Send second chunk + CloseSend and verify clean EOF.
+	secondChunk := &workspacegatewayservicepb.DialRequest{Data: []byte("-done")}
 	require.NoError(t, stream.Send(secondChunk))
-	halfClose := &workspacegatewayservicepb.DialRequest{
-		Payload: &workspacegatewayservicepb.DialRequest_HalfClose_{
-			HalfClose: &workspacegatewayservicepb.DialRequest_HalfClose{},
-		},
-	}
-	require.NoError(t, stream.Send(halfClose))
+	require.NoError(t, stream.CloseSend())
 
 	var trailing bytes.Buffer
 	for {
@@ -187,7 +174,7 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	}
 	require.Equal(t, "-done", trailing.String())
 
-	// Duplicate Open message after initial Open returns InvalidArgument.
+	// Subsequent message carrying name or port returns InvalidArgument.
 	duplicateStream, err := gatewayClient.Dial(ctx)
 	require.NoError(t, err)
 	require.NoError(t, duplicateStream.Send(openRequest))
@@ -201,18 +188,14 @@ func TestGatewayDialEndToEndRelayAndHeartbeat(t *testing.T) {
 	// Closed port on running pod propagates Unavailable immediately on initial Recv.
 	closedListener, err := net.Listen("tcp4", "127.0.0.1:0")
 	require.NoError(t, err)
-	closedPort := uint32(closedListener.Addr().(*net.TCPAddr).Port)
+	closedPort := int32(closedListener.Addr().(*net.TCPAddr).Port)
 	require.NoError(t, closedListener.Close())
 
 	closedStream, err := gatewayClient.Dial(ctx)
 	require.NoError(t, err)
 	closedOpenRequest := &workspacegatewayservicepb.DialRequest{
-		Payload: &workspacegatewayservicepb.DialRequest_Open_{
-			Open: &workspacegatewayservicepb.DialRequest_Open{
-				Workspace: testWorkspace,
-				Port:      closedPort,
-			},
-		},
+		Name: testWorkspace,
+		Port: closedPort,
 	}
 	require.NoError(t, closedStream.Send(closedOpenRequest))
 	_, err = closedStream.Recv()
@@ -230,12 +213,8 @@ func TestGatewayDialFailurePaths(t *testing.T) {
 		stream, err := gatewayClient.Dial(ctx)
 		require.NoError(t, err)
 		openRequest := &workspacegatewayservicepb.DialRequest{
-			Payload: &workspacegatewayservicepb.DialRequest_Open_{
-				Open: &workspacegatewayservicepb.DialRequest_Open{
-					Workspace: testWorkspace,
-					Port:      5173,
-				},
-			},
+			Name: testWorkspace,
+			Port: 5173,
 		}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
@@ -250,12 +229,8 @@ func TestGatewayDialFailurePaths(t *testing.T) {
 		stream, err := gatewayClient.Dial(ctx)
 		require.NoError(t, err)
 		openRequest := &workspacegatewayservicepb.DialRequest{
-			Payload: &workspacegatewayservicepb.DialRequest_Open_{
-				Open: &workspacegatewayservicepb.DialRequest_Open{
-					Workspace: "organizations/org/users/user/workspaces/missing",
-					Port:      5173,
-				},
-			},
+			Name: "organizations/org/users/user/workspaces/missing",
+			Port: 5173,
 		}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
@@ -273,12 +248,8 @@ func TestGatewayDialFailurePaths(t *testing.T) {
 		stream, err := gatewayClient.Dial(ctx)
 		require.NoError(t, err)
 		openRequest := &workspacegatewayservicepb.DialRequest{
-			Payload: &workspacegatewayservicepb.DialRequest_Open_{
-				Open: &workspacegatewayservicepb.DialRequest_Open{
-					Workspace: testWorkspace,
-					Port:      5173,
-				},
-			},
+			Name: testWorkspace,
+			Port: 5173,
 		}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
@@ -301,64 +272,49 @@ func TestGatewayDialFailurePaths(t *testing.T) {
 				sendFirst: nil,
 				wantCode:  codes.InvalidArgument,
 			},
-			"data before open": {
-				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Data{Data: []byte("bad")},
-				},
-				wantCode: codes.InvalidArgument,
+			"data without name or port": {
+				sendFirst: &workspacegatewayservicepb.DialRequest{Data: []byte("bad")},
+				wantCode:  codes.InvalidArgument,
 			},
 			"invalid workspace": {
 				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Open_{
-						Open: &workspacegatewayservicepb.DialRequest_Open{
-							Workspace: "not-a-workspace",
-							Port:      5173,
-						},
-					},
+					Name: "not-a-workspace",
+					Port: 5173,
 				},
 				wantCode: codes.InvalidArgument,
 			},
 			"wildcard workspace": {
 				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Open_{
-						Open: &workspacegatewayservicepb.DialRequest_Open{
-							Workspace: "organizations/-/users/u/workspaces/w",
-							Port:      5173,
-						},
-					},
+					Name: "organizations/-/users/u/workspaces/w",
+					Port: 5173,
 				},
 				wantCode: codes.InvalidArgument,
 			},
 			"port zero": {
 				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Open_{
-						Open: &workspacegatewayservicepb.DialRequest_Open{
-							Workspace: testWorkspace,
-							Port:      0,
-						},
-					},
+					Name: testWorkspace,
+					Port: 0,
+				},
+				wantCode: codes.InvalidArgument,
+			},
+			"negative port": {
+				sendFirst: &workspacegatewayservicepb.DialRequest{
+					Name: testWorkspace,
+					Port: -1,
 				},
 				wantCode: codes.InvalidArgument,
 			},
 			"port out of range": {
 				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Open_{
-						Open: &workspacegatewayservicepb.DialRequest_Open{
-							Workspace: testWorkspace,
-							Port:      70000,
-						},
-					},
+					Name: testWorkspace,
+					Port: 70000,
 				},
 				wantCode: codes.InvalidArgument,
 			},
 			"pod dial error": {
 				sendFirst: &workspacegatewayservicepb.DialRequest{
-					Payload: &workspacegatewayservicepb.DialRequest_Open_{
-						Open: &workspacegatewayservicepb.DialRequest_Open{
-							Workspace: testWorkspace,
-							Port:      5173,
-						},
-					},
+					Name: testWorkspace,
+					Port: 5173,
 				},
 				wantCode: codes.Unavailable,
 			},

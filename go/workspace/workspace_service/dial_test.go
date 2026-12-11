@@ -22,7 +22,7 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-func startEchoServer(t *testing.T, network, address string) (uint32, chan struct{}) {
+func startEchoServer(t *testing.T, network, address string) (int32, chan struct{}) {
 	t.Helper()
 	listener, err := net.Listen(network, address)
 	if err != nil {
@@ -50,10 +50,10 @@ func startEchoServer(t *testing.T, network, address string) (uint32, chan struct
 	t.Cleanup(func() {
 		_ = listener.Close()
 	})
-	return uint32(listener.Addr().(*net.TCPAddr).Port), closed
+	return int32(listener.Addr().(*net.TCPAddr).Port), closed
 }
 
-func TestDialIPv4LoopbackBidirectionalAndHalfClose(t *testing.T) {
+func TestDialIPv4LoopbackBidirectionalAndCloseSend(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -61,30 +61,20 @@ func TestDialIPv4LoopbackBidirectionalAndHalfClose(t *testing.T) {
 	service.SetSelfPID(0)
 	port, _ := startEchoServer(t, "tcp4", "127.0.0.1:0")
 
-	t.Run("half_close message", func(t *testing.T) {
+	t.Run("multi-chunk stream and CloseSend half-close", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
 
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{
-				Open: &pb.DialRequest_Open{Port: port},
-			},
-		}
+		openRequest := &pb.DialRequest{Port: port}
 		require.NoError(t, stream.Send(openRequest))
 		confirm, err := stream.Recv()
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &pb.DialResponse{}, confirm)
 
 		payload := bytes.Repeat([]byte("hello-loopback-"), 4096) // ~60 KiB, spans multiple chunks
-		dataRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Data{Data: payload},
-		}
+		dataRequest := &pb.DialRequest{Data: payload}
 		require.NoError(t, stream.Send(dataRequest))
-
-		halfCloseRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_HalfClose_{HalfClose: &pb.DialRequest_HalfClose{}},
-		}
-		require.NoError(t, stream.Send(halfCloseRequest))
+		require.NoError(t, stream.CloseSend())
 
 		var received bytes.Buffer
 		for {
@@ -98,24 +88,18 @@ func TestDialIPv4LoopbackBidirectionalAndHalfClose(t *testing.T) {
 		require.Equal(t, payload, received.Bytes())
 	})
 
-	t.Run("CloseSend half-closes TCP write side", func(t *testing.T) {
+	t.Run("initial message carrying data", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
 
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{
-				Open: &pb.DialRequest_Open{Port: port},
-			},
+		initialRequest := &pb.DialRequest{
+			Port: port,
+			Data: []byte("first-frame-data"),
 		}
-		require.NoError(t, stream.Send(openRequest))
+		require.NoError(t, stream.Send(initialRequest))
 		confirm, err := stream.Recv()
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &pb.DialResponse{}, confirm)
-
-		dataRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Data{Data: []byte("ping-pong")},
-		}
-		require.NoError(t, stream.Send(dataRequest))
 		require.NoError(t, stream.CloseSend())
 
 		var received bytes.Buffer
@@ -127,7 +111,7 @@ func TestDialIPv4LoopbackBidirectionalAndHalfClose(t *testing.T) {
 			require.NoError(t, err)
 			received.Write(response.GetData())
 		}
-		require.Equal(t, "ping-pong", received.String())
+		require.Equal(t, "first-frame-data", received.String())
 	})
 }
 
@@ -139,7 +123,7 @@ func TestDialIPv6LoopbackFallback(t *testing.T) {
 	if err != nil {
 		t.Skipf("IPv6 loopback unavailable in test environment: %v", err)
 	}
-	port := uint32(listener.Addr().(*net.TCPAddr).Port)
+	port := int32(listener.Addr().(*net.TCPAddr).Port)
 	go func() {
 		for {
 			acceptedConnection, err := listener.Accept()
@@ -161,19 +145,13 @@ func TestDialIPv6LoopbackFallback(t *testing.T) {
 	stream, err := client.Dial(ctx)
 	require.NoError(t, err)
 
-	openRequest := &pb.DialRequest{
-		Payload: &pb.DialRequest_Open_{
-			Open: &pb.DialRequest_Open{Port: port},
-		},
-	}
+	openRequest := &pb.DialRequest{Port: port}
 	require.NoError(t, stream.Send(openRequest))
 	confirm, err := stream.Recv()
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &pb.DialResponse{}, confirm)
 
-	dataRequest := &pb.DialRequest{
-		Payload: &pb.DialRequest_Data{Data: []byte("hello-ipv6-vite")},
-	}
+	dataRequest := &pb.DialRequest{Data: []byte("hello-ipv6-vite")}
 	require.NoError(t, stream.Send(dataRequest))
 	require.NoError(t, stream.CloseSend())
 
@@ -199,11 +177,7 @@ func TestDialBlocksSelfOwnedPorts(t *testing.T) {
 
 	stream, err := client.Dial(ctx)
 	require.NoError(t, err)
-	openRequest := &pb.DialRequest{
-		Payload: &pb.DialRequest_Open_{
-			Open: &pb.DialRequest_Open{Port: selfPort},
-		},
-	}
+	openRequest := &pb.DialRequest{Port: selfPort}
 	require.NoError(t, stream.Send(openRequest))
 	_, err = stream.Recv()
 	grpcrequire.Error(t, codes.PermissionDenied, err)
@@ -225,23 +199,19 @@ func TestDialFailurePaths(t *testing.T) {
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 
-	t.Run("first message not open", func(t *testing.T) {
+	t.Run("first message missing port", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
-		dataRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Data{Data: []byte("oops")},
-		}
+		dataRequest := &pb.DialRequest{Data: []byte("oops")}
 		require.NoError(t, stream.Send(dataRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 
-	t.Run("invalid port zero", func(t *testing.T) {
+	t.Run("negative port", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: 0}},
-		}
+		openRequest := &pb.DialRequest{Port: -1}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -250,9 +220,7 @@ func TestDialFailurePaths(t *testing.T) {
 	t.Run("invalid port above 65535", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: 70000}},
-		}
+		openRequest := &pb.DialRequest{Port: 70000}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -261,72 +229,27 @@ func TestDialFailurePaths(t *testing.T) {
 	t.Run("connection refused", func(t *testing.T) {
 		closedListener, err := net.Listen("tcp4", "127.0.0.1:0")
 		require.NoError(t, err)
-		closedPort := uint32(closedListener.Addr().(*net.TCPAddr).Port)
+		closedPort := int32(closedListener.Addr().(*net.TCPAddr).Port)
 		require.NoError(t, closedListener.Close())
 
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: closedPort}},
-		}
+		openRequest := &pb.DialRequest{Port: closedPort}
 		require.NoError(t, stream.Send(openRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.Unavailable, err)
 	})
 
-	t.Run("second open rejected", func(t *testing.T) {
+	t.Run("non-zero port on subsequent message rejected", func(t *testing.T) {
 		stream, err := client.Dial(ctx)
 		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: echoPort}},
-		}
+		openRequest := &pb.DialRequest{Port: echoPort}
 		require.NoError(t, stream.Send(openRequest))
 		confirm, err := stream.Recv()
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &pb.DialResponse{}, confirm)
 
 		require.NoError(t, stream.Send(openRequest))
-		_, err = stream.Recv()
-		grpcrequire.Error(t, codes.InvalidArgument, err)
-	})
-
-	t.Run("message after half_close rejected", func(t *testing.T) {
-		// Hold the server connection open after client FIN so the post-HalfClose frame is processed.
-		holdListener, err := net.Listen("tcp4", "127.0.0.1:0")
-		require.NoError(t, err)
-		holdPort := uint32(holdListener.Addr().(*net.TCPAddr).Port)
-		releasePeer := make(chan struct{})
-		go func() {
-			acceptedConnection, err := holdListener.Accept()
-			if err != nil {
-				return
-			}
-			defer acceptedConnection.Close()
-			<-releasePeer
-		}()
-		t.Cleanup(func() {
-			close(releasePeer)
-			_ = holdListener.Close()
-		})
-
-		stream, err := client.Dial(ctx)
-		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: holdPort}},
-		}
-		require.NoError(t, stream.Send(openRequest))
-		confirm, err := stream.Recv()
-		require.NoError(t, err)
-		grpcrequire.Equal(t, &pb.DialResponse{}, confirm)
-
-		halfCloseRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_HalfClose_{HalfClose: &pb.DialRequest_HalfClose{}},
-		}
-		require.NoError(t, stream.Send(halfCloseRequest))
-		lateDataRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Data{Data: []byte("too-late")},
-		}
-		require.NoError(t, stream.Send(lateDataRequest))
 		_, err = stream.Recv()
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
@@ -335,9 +258,7 @@ func TestDialFailurePaths(t *testing.T) {
 		dialCtx, cancelDial := context.WithCancel(ctx)
 		stream, err := client.Dial(dialCtx)
 		require.NoError(t, err)
-		openRequest := &pb.DialRequest{
-			Payload: &pb.DialRequest_Open_{Open: &pb.DialRequest_Open{Port: echoPort}},
-		}
+		openRequest := &pb.DialRequest{Port: echoPort}
 		require.NoError(t, stream.Send(openRequest))
 		confirm, err := stream.Recv()
 		require.NoError(t, err)
