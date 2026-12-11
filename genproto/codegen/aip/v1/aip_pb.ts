@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/codegen/aip/v1/aip.proto.
  */
 export const file_malonaz_codegen_aip_v1_aip: GenFile = /*@__PURE__*/
-  fileDesc("CiBtYWxvbmF6L2NvZGVnZW4vYWlwL3YxL2FpcC5wcm90bxIWbWFsb25hei5jb2RlZ2VuLmFpcC52MSIlChJFeHBvcnRGaWVsZE9wdGlvbnMSDwoHZXhjbHVkZRgBIAEoCCIhChBGaWx0ZXJpbmdPcHRpb25zEg0KBXBhdGhzGAEgAygJIvIDCg1TZWFyY2hPcHRpb25zEkUKBmZpZWxkcxgBIAMoCzIrLm1hbG9uYXouY29kZWdlbi5haXAudjEuU2VhcmNoT3B0aW9ucy5GaWVsZEIIukgFkgECCAESEAoIYW5jZXN0b3IYAiABKAka3AEKBUZpZWxkEhcKBHBhdGgYASABKAlCB7pIBHICEAFIABIVCgJpZBgFIAEoCEIHukgEagIIAUgAEkYKBndlaWdodBgCIAEoDjIsLm1hbG9uYXouY29kZWdlbi5haXAudjEuU2VhcmNoT3B0aW9ucy5XZWlnaHRCCLpIBYIBAhABEkQKBXNwbGl0GAMgASgOMisubWFsb25hei5jb2RlZ2VuLmFpcC52MS5TZWFyY2hPcHRpb25zLlNwbGl0Qgi6SAWCAQIQAUIPCgZzb3VyY2USBbpIAggBSgQIBBAFIlgKBldlaWdodBIWChJXRUlHSFRfVU5TUEVDSUZJRUQQABIMCghXRUlHSFRfQRABEgwKCFdFSUdIVF9CEAISDAoIV0VJR0hUX0MQAxIMCghXRUlHSFRfRBAEIk8KBVNwbGl0EhUKEVNQTElUX1VOU1BFQ0lGSUVEEAASFwoTU1BMSVRfRU1BSUxfQUREUkVTUxABEhYKElNQTElUX1BIT05FX05VTUJFUhACIjcKEVBhZ2luYXRpb25PcHRpb25zEiIKEWRlZmF1bHRfcGFnZV9zaXplGAEgASgFQge6SAQaAiAAIkEKD09yZGVyaW5nT3B0aW9ucxIVCgVwYXRocxgBIAMoCUIGukgDyAEBEhcKB2RlZmF1bHQYAiABKAlCBrpIA8gBASIeCg1VcGRhdGVPcHRpb25zEg0KBXBhdGhzGAEgAygJImgKDlN0YW5kYXJkTWV0aG9kEkQKCHJlc291cmNlGAEgASgJQjK6SC9yKjIoXlthLXowLTldKyhcLlthLXowLTldKykrL1tBLVpdW2EtekEtWl0qJMgBAUoECAIQA1IKZW1pdF9ldmVudDpxCg9zdGFuZGFyZF9tZXRob2QSHi5nb29nbGUucHJvdG9idWYuTWV0aG9kT3B0aW9ucxjI1gUgASgLMiYubWFsb25hei5jb2RlZ2VuLmFpcC52MS5TdGFuZGFyZE1ldGhvZFIOc3RhbmRhcmRNZXRob2Q6SAoOdXVpZF9uYW1lc3BhY2USHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMY4M4FIAEoCVINdXVpZE5hbWVzcGFjZTpgCgZ1cGRhdGUSHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYzZM4IAEoCzIlLm1hbG9uYXouY29kZWdlbi5haXAudjEuVXBkYXRlT3B0aW9uc1IGdXBkYXRlOmwKCnBhZ2luYXRpb24SHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYsN4FIAEoCzIpLm1hbG9uYXouY29kZWdlbi5haXAudjEuUGFnaW5hdGlvbk9wdGlvbnNSCnBhZ2luYXRpb246ZgoIb3JkZXJpbmcSHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYsd4FIAEoCzInLm1hbG9uYXouY29kZWdlbi5haXAudjEuT3JkZXJpbmdPcHRpb25zUghvcmRlcmluZzppCglmaWx0ZXJpbmcSHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYst4FIAEoCzIoLm1hbG9uYXouY29kZWdlbi5haXAudjEuRmlsdGVyaW5nT3B0aW9uc1IJZmlsdGVyaW5nOmAKBnNlYXJjaBIfLmdvb2dsZS5wcm90b2J1Zi5NZXNzYWdlT3B0aW9ucxiz3gUgASgLMiUubWFsb25hei5jb2RlZ2VuLmFpcC52MS5TZWFyY2hPcHRpb25zUgZzZWFyY2g6YwoGZXhwb3J0Eh0uZ29vZ2xlLnByb3RvYnVmLkZpZWxkT3B0aW9ucxiY5gUgASgLMioubWFsb25hei5jb2RlZ2VuLmFpcC52MS5FeHBvcnRGaWVsZE9wdGlvbnNSBmV4cG9ydEIxWi9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9jb2RlZ2VuL2FpcC92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_descriptor]);
+  fileDesc("CiBtYWxvbmF6L2NvZGVnZW4vYWlwL3YxL2FpcC5wcm90bxIWbWFsb25hei5jb2RlZ2VuLmFpcC52MSIlChJFeHBvcnRGaWVsZE9wdGlvbnMSDwoHZXhjbHVkZRgBIAEoCCIhChBGaWx0ZXJpbmdPcHRpb25zEg0KBXBhdGhzGAEgAygJIvIDCg1TZWFyY2hPcHRpb25zEkUKBmZpZWxkcxgBIAMoCzIrLm1hbG9uYXouY29kZWdlbi5haXAudjEuU2VhcmNoT3B0aW9ucy5GaWVsZEIIukgFkgECCAESEAoIYW5jZXN0b3IYAiABKAka3AEKBUZpZWxkEhcKBHBhdGgYASABKAlCB7pIBHICEAFIABIVCgJpZBgFIAEoCEIHukgEagIIAUgAEkYKBndlaWdodBgCIAEoDjIsLm1hbG9uYXouY29kZWdlbi5haXAudjEuU2VhcmNoT3B0aW9ucy5XZWlnaHRCCLpIBYIBAhABEkQKBXNwbGl0GAMgASgOMisubWFsb25hei5jb2RlZ2VuLmFpcC52MS5TZWFyY2hPcHRpb25zLlNwbGl0Qgi6SAWCAQIQAUIPCgZzb3VyY2USBbpIAggBSgQIBBAFIlgKBldlaWdodBIWChJXRUlHSFRfVU5TUEVDSUZJRUQQABIMCghXRUlHSFRfQRABEgwKCFdFSUdIVF9CEAISDAoIV0VJR0hUX0MQAxIMCghXRUlHSFRfRBAEIk8KBVNwbGl0EhUKEVNQTElUX1VOU1BFQ0lGSUVEEAASFwoTU1BMSVRfRU1BSUxfQUREUkVTUxABEhYKElNQTElUX1BIT05FX05VTUJFUhACIjsKC1ZpZXdPcHRpb25zEhUKBG5hbWUYASABKAlCB7pIBHICEAESFQoNZXhjbHVkZV9wYXRocxgCIAMoCSI3ChFQYWdpbmF0aW9uT3B0aW9ucxIiChFkZWZhdWx0X3BhZ2Vfc2l6ZRgBIAEoBUIHukgEGgIgACJBCg9PcmRlcmluZ09wdGlvbnMSFQoFcGF0aHMYASADKAlCBrpIA8gBARIXCgdkZWZhdWx0GAIgASgJQga6SAPIAQEiHgoNVXBkYXRlT3B0aW9ucxINCgVwYXRocxgBIAMoCSJoCg5TdGFuZGFyZE1ldGhvZBJECghyZXNvdXJjZRgBIAEoCUIyukgvcioyKF5bYS16MC05XSsoXC5bYS16MC05XSspKy9bQS1aXVthLXpBLVpdKiTIAQFKBAgCEANSCmVtaXRfZXZlbnQ6cQoPc3RhbmRhcmRfbWV0aG9kEh4uZ29vZ2xlLnByb3RvYnVmLk1ldGhvZE9wdGlvbnMYyNYFIAEoCzImLm1hbG9uYXouY29kZWdlbi5haXAudjEuU3RhbmRhcmRNZXRob2RSDnN0YW5kYXJkTWV0aG9kOkgKDnV1aWRfbmFtZXNwYWNlEh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGODOBSABKAlSDXV1aWROYW1lc3BhY2U6YAoGdXBkYXRlEh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGM2TOCABKAsyJS5tYWxvbmF6LmNvZGVnZW4uYWlwLnYxLlVwZGF0ZU9wdGlvbnNSBnVwZGF0ZTpsCgpwYWdpbmF0aW9uEh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGLDeBSABKAsyKS5tYWxvbmF6LmNvZGVnZW4uYWlwLnYxLlBhZ2luYXRpb25PcHRpb25zUgpwYWdpbmF0aW9uOmYKCG9yZGVyaW5nEh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGLHeBSABKAsyJy5tYWxvbmF6LmNvZGVnZW4uYWlwLnYxLk9yZGVyaW5nT3B0aW9uc1IIb3JkZXJpbmc6aQoJZmlsdGVyaW5nEh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGLLeBSABKAsyKC5tYWxvbmF6LmNvZGVnZW4uYWlwLnYxLkZpbHRlcmluZ09wdGlvbnNSCWZpbHRlcmluZzpgCgZzZWFyY2gSHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYs94FIAEoCzIlLm1hbG9uYXouY29kZWdlbi5haXAudjEuU2VhcmNoT3B0aW9uc1IGc2VhcmNoOloKBHZpZXcSHy5nb29nbGUucHJvdG9idWYuTWVzc2FnZU9wdGlvbnMYtN4FIAMoCzIjLm1hbG9uYXouY29kZWdlbi5haXAudjEuVmlld09wdGlvbnNSBHZpZXc6RAoMZGVmYXVsdF92aWV3Eh8uZ29vZ2xlLnByb3RvYnVmLk1lc3NhZ2VPcHRpb25zGLXeBSABKAlSC2RlZmF1bHRWaWV3OmMKBmV4cG9ydBIdLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE9wdGlvbnMYmOYFIAEoCzIqLm1hbG9uYXouY29kZWdlbi5haXAudjEuRXhwb3J0RmllbGRPcHRpb25zUgZleHBvcnRCMVovZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vY29kZWdlbi9haXAvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_descriptor]);
 
 /**
  * Options for exporting a resource's field.
@@ -251,6 +251,41 @@ export const SearchOptions_SplitSchema: GenEnum<SearchOptions_Split> = /*@__PURE
   enumDesc(file_malonaz_codegen_aip_v1_aip, 2, 1);
 
 /**
+ * Options for an AIP-157 view on a resource message.
+ * Declares which fields a view enum value omits; any view enum value not
+ * declared (such as *_FULL) returns every field.
+ *
+ * @generated from message malonaz.codegen.aip.v1.ViewOptions
+ */
+export type ViewOptions = Message<"malonaz.codegen.aip.v1.ViewOptions"> & {
+  /**
+   * The view enum value name (e.g. "AGENT_VIEW_BASIC").
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Field paths on the resource omitted by this view (e.g. "spec.instructions"
+   * or "body"). Paths into an `as_json_bytes` message column are stripped in
+   * SQL; nullable or scalar top-level columns are omitted from SELECT; all
+   * other paths are pruned in Go after scanning.
+   *
+   * @generated from field: repeated string exclude_paths = 2;
+   */
+  excludePaths: string[];
+};
+
+export type ViewOptionsValid = ViewOptions;
+
+/**
+ * Describes the message malonaz.codegen.aip.v1.ViewOptions.
+ * Use `create(ViewOptionsSchema)` to create a new message.
+ */
+export const ViewOptionsSchema: GenMessage<ViewOptions, {validType: ViewOptionsValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_codegen_aip_v1_aip, 3);
+
+/**
  * Options for pagination.
  *
  * @generated from message malonaz.codegen.aip.v1.PaginationOptions
@@ -271,7 +306,7 @@ export type PaginationOptionsValid = PaginationOptions;
  * Use `create(PaginationOptionsSchema)` to create a new message.
  */
 export const PaginationOptionsSchema: GenMessage<PaginationOptions, {validType: PaginationOptionsValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_codegen_aip_v1_aip, 3);
+  messageDesc(file_malonaz_codegen_aip_v1_aip, 4);
 
 /**
  * Options for ordering.
@@ -322,7 +357,7 @@ export type OrderingOptionsValid = Message<"malonaz.codegen.aip.v1.OrderingOptio
  * Use `create(OrderingOptionsSchema)` to create a new message.
  */
 export const OrderingOptionsSchema: GenMessage<OrderingOptions, {validType: OrderingOptionsValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_codegen_aip_v1_aip, 4);
+  messageDesc(file_malonaz_codegen_aip_v1_aip, 5);
 
 /**
  * Configuration options for AIP-compliant Update methods.
@@ -348,7 +383,7 @@ export type UpdateOptionsValid = UpdateOptions;
  * Use `create(UpdateOptionsSchema)` to create a new message.
  */
 export const UpdateOptionsSchema: GenMessage<UpdateOptions, {validType: UpdateOptionsValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_codegen_aip_v1_aip, 5);
+  messageDesc(file_malonaz_codegen_aip_v1_aip, 6);
 
 /**
  * Marks a method as a standard AIP method (Create, Get, Update, Delete, or List).
@@ -389,7 +424,7 @@ export type StandardMethodValid = Message<"malonaz.codegen.aip.v1.StandardMethod
  * Use `create(StandardMethodSchema)` to create a new message.
  */
 export const StandardMethodSchema: GenMessage<StandardMethod, {validType: StandardMethodValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_codegen_aip_v1_aip, 6);
+  messageDesc(file_malonaz_codegen_aip_v1_aip, 7);
 
 /**
  * Extension for standard method.
@@ -448,10 +483,29 @@ export const search: GenExtension<MessageOptions, SearchOptions> = /*@__PURE__*/
   extDesc(file_malonaz_codegen_aip_v1_aip, 6);
 
 /**
+ * Option for AIP-157 views. Set on a resource message to declare what each
+ * view omits.
+ *
+ * @generated from extension: repeated malonaz.codegen.aip.v1.ViewOptions view = 94004;
+ */
+export const view: GenExtension<MessageOptions, ViewOptions[]> = /*@__PURE__*/
+  extDesc(file_malonaz_codegen_aip_v1_aip, 7);
+
+/**
+ * Default view for a standard read request (Get, BatchGet, List, Search)
+ * whose `view` field is UNSPECIFIED. Must name a non-zero value of the
+ * request's `view` enum (e.g. "AGENT_VIEW_BASIC").
+ *
+ * @generated from extension: string default_view = 94005;
+ */
+export const default_view: GenExtension<MessageOptions, string> = /*@__PURE__*/
+  extDesc(file_malonaz_codegen_aip_v1_aip, 8);
+
+/**
  * Option for exporting a resource's field.
  *
  * @generated from extension: malonaz.codegen.aip.v1.ExportFieldOptions export = 95000;
  */
 export const export$: GenExtension<FieldOptions, ExportFieldOptions> = /*@__PURE__*/
-  extDesc(file_malonaz_codegen_aip_v1_aip, 7);
+  extDesc(file_malonaz_codegen_aip_v1_aip, 9);
 

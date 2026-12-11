@@ -51,8 +51,8 @@ func (mc *methodCtx) generateUndelete() error {
 		// The etag covers the whole resource, so it is recomputed over the
 		// restored (tombstone-free) state.
 		g.P("  // Compute the new etag.")
-		g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.Name }",
-			resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request")))
+		g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.Name%s }",
+			resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request"), mc.getFullViewField()))
 		g.P(fmt.Sprintf("  existing%s, err := s.Get%s(ctx, get%sRequest)", resourceGoName, resourceGoName, resourceGoName))
 		g.P("  if err != nil {")
 		g.P("    return nil, err")

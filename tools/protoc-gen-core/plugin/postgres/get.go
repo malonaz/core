@@ -7,17 +7,31 @@ import (
 func (mc *msgCtx) generateGet() {
 	g := mc.g
 
-	g.P(fmt.Sprintf("func (s *Store) Get%s(ctx context.Context, %s string) (*%s, error) {",
-		mc.goType, mc.patternVarIDsGoTrue(), mc.goTypeFqi))
+	columnsParam := ""
+	columnsExpr := mc.writeColumns()
+	if mc.hasViews {
+		columnsParam = ", columns []string"
+		columnsExpr = "columns"
+	}
+
+	g.P(fmt.Sprintf("func (s *Store) Get%s(ctx context.Context, %s string%s) (*%s, error) {",
+		mc.goType, mc.patternVarIDsGoTrue(), columnsParam, mc.goTypeFqi))
+
+	if mc.hasViews {
+		g.P("  if columns == nil {")
+		g.P(fmt.Sprintf("    columns = %s", mc.writeColumns()))
+		g.P("  }")
+		g.P()
+	}
 
 	if mc.multiPattern {
 		g.P(fmt.Sprintf("  conditions := make([]string, 0, %d)", len(mc.columnBindings)))
 		g.P(fmt.Sprintf("  params := make([]any, 0, %d)", len(mc.columnBindings)))
 		mc.emitIDConditionAppends("  ", idParamName)
-		g.P(fmt.Sprintf("  query := %s + \" WHERE \" + %s(conditions, \" AND \")", mc.selectExpr(mc.writeColumns()), mc.stringsI("Join")))
+		g.P(fmt.Sprintf("  query := %s + \" WHERE \" + %s(conditions, \" AND \")", mc.selectExpr(columnsExpr), mc.stringsI("Join")))
 		g.P("  rows, err := s.client.Query(ctx, query, params...)")
 	} else {
-		g.P(fmt.Sprintf("  query := %s + ` WHERE %s`", mc.selectExpr(mc.writeColumns()), mc.qualifiedPlaceholderDecls()))
+		g.P(fmt.Sprintf("  query := %s + ` WHERE %s`", mc.selectExpr(columnsExpr), mc.qualifiedPlaceholderDecls()))
 		g.P(fmt.Sprintf("  rows, err := s.client.Query(ctx, query, %s)", mc.patternVarIDsGoTrue()))
 	}
 

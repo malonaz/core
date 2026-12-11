@@ -294,62 +294,6 @@ func fillOpen[T comparable](field *T, launched T) bool {
 	return true
 }
 
-// applyAgentView trims fields excluded by view (defaulting UNSPECIFIED to defaultView).
-func applyAgentView(agent *agentpb.Agent, view, defaultView agentpb.AgentView) {
-	if view == agentpb.AgentView_AGENT_VIEW_UNSPECIFIED {
-		view = defaultView
-	}
-	if view == agentpb.AgentView_AGENT_VIEW_BASIC && agent.GetSpec() != nil {
-		agent.Spec.Instructions = ""
-	}
-}
-
-// GetAgent retrieves an agent. Defaults to AGENT_VIEW_FULL.
-func (s *Service) GetAgent(ctx context.Context, request *agentservicepb.GetAgentRequest) (*agentpb.Agent, error) {
-	agent, err := s.AgentServiceServer.GetAgent(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	applyAgentView(agent, request.GetView(), agentpb.AgentView_AGENT_VIEW_FULL)
-	return agent, nil
-}
-
-// BatchGetAgents retrieves agents by name in request order. Defaults to AGENT_VIEW_BASIC.
-func (s *Service) BatchGetAgents(ctx context.Context, request *agentservicepb.BatchGetAgentsRequest) (*agentservicepb.BatchGetAgentsResponse, error) {
-	response, err := s.AgentServiceServer.BatchGetAgents(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	for _, agent := range response.Agents {
-		applyAgentView(agent, request.GetView(), agentpb.AgentView_AGENT_VIEW_BASIC)
-	}
-	return response, nil
-}
-
-// ListAgents lists agents. Defaults to AGENT_VIEW_BASIC.
-func (s *Service) ListAgents(ctx context.Context, request *agentservicepb.ListAgentsRequest) (*agentservicepb.ListAgentsResponse, error) {
-	response, err := s.AgentServiceServer.ListAgents(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	for _, agent := range response.Agents {
-		applyAgentView(agent, request.GetView(), agentpb.AgentView_AGENT_VIEW_BASIC)
-	}
-	return response, nil
-}
-
-// SearchAgents searches agents. Defaults to AGENT_VIEW_BASIC.
-func (s *Service) SearchAgents(ctx context.Context, request *agentservicepb.SearchAgentsRequest) (*agentservicepb.SearchAgentsResponse, error) {
-	response, err := s.AgentServiceServer.SearchAgents(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	for _, agent := range response.Agents {
-		applyAgentView(agent, request.GetView(), agentpb.AgentView_AGENT_VIEW_BASIC)
-	}
-	return response, nil
-}
-
 // UpdateAgent updates an agent's labels, annotations, title or tool grants. New grants take effect at its next turn.
 func (s *Service) UpdateAgent(ctx context.Context, request *agentservicepb.UpdateAgentRequest) (*agentpb.Agent, error) {
 	if slices.ContainsFunc(request.GetUpdateMask().GetPaths(), func(path string) bool { return path == "*" || path == "spec.tools" }) {

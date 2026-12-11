@@ -90,7 +90,13 @@ func (mc *methodCtx) generateSearch() error {
 		mc.statusErrorf(), mc.codes("InvalidArgument")))
 	g.P("  }")
 	g.P("  whereClause, whereParams := parsedRequest.GetSQLWhereClause()")
-	g.P("  var dbColumns []string")
+	requestView := mc.requestView()
+	if requestView != nil {
+		g.P(fmt.Sprintf("  dbColumns := %s(request.GetView(), %s)",
+			mc.viewColumnsFuncName(), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+	} else {
+		g.P("  var dbColumns []string")
+	}
 	g.P()
 
 	// Retrieve from the database.
@@ -155,6 +161,10 @@ func (mc *methodCtx) generateSearch() error {
 	g.P(fmt.Sprintf("      return nil, %s(%s, \"converting model.%s to %s: %%v\", err).Err()",
 		mc.statusErrorf(), mc.codes("Internal"), resourceGoName, resourceGoName))
 	g.P("    }")
+	if requestView != nil && mc.views.anyGoExcludes() {
+		g.P(fmt.Sprintf("    %s(%s, request.GetView(), %s)",
+			mc.applyViewFuncName(), goident.Var(resourceGoName), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+	}
 	g.P(fmt.Sprintf("    %s = append(%s, %s)",
 		goident.Var(pr.PluralGoName()), goident.Var(pr.PluralGoName()), goident.Var(resourceGoName)))
 	g.P("  }")

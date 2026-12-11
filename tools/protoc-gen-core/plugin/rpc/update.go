@@ -78,8 +78,8 @@ func (mc *methodCtx) generateUpdate() error {
 
 	// STEP 2: Retrieve existing resource.
 	g.P("  // STEP 2: retrieve existing resource.")
-	g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.%s.Name }",
-		resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request"), resourceGoName))
+	g.P(fmt.Sprintf("  get%sRequest := &%s{ Name: request.%s.Name%s }",
+		resourceGoName, mc.gen.fileIdent("Get"+resourceGoName+"Request"), resourceGoName, mc.getFullViewField()))
 	g.P(fmt.Sprintf("  existing%s, err := s.Get%s(ctx, get%sRequest)",
 		resourceGoName, resourceGoName, resourceGoName))
 	g.P("  if err != nil {")

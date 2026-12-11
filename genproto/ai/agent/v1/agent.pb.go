@@ -1290,7 +1290,7 @@ var File_malonaz_ai_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xca\x0e\n" +
+	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf3\x0e\n" +
 	"\x05Agent\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1332,7 +1332,7 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"STATE_IDLE\x10\x01\x12\x11\n" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
-	"\x0eSTATE_AWAITING\x10\x03:\xbc\x03\xeaAe\n" +
+	"\x0eSTATE_AWAITING\x10\x03:\xe5\x03\xeaAe\n" +
 	"\x1aagent.ai.malonaz.com/Agent\x128organizations/{organization}/users/{user}/agents/{agent}*\x06agents2\x05agent\xbaH\xf2\x01\x1ac\n" +
 	"\x18agent.spec_or_definition\x12\x1edefinition or spec must be set\x1a'this.definition != '' || has(this.spec)\x1a\x8a\x01\n" +
 	"\x12agent.ad_hoc_model\x121an agent without a definition must set spec.model\x1aAthis.definition != '' || !has(this.spec) || this.spec.model != ''Ҧ\x04\x00\x82\xf6,$a8d40bb6-3f99-4d02-95ff-71b5be47b1e7\x9a\xf3-.\n" +
@@ -1342,7 +1342,8 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x10\x02\n" +
 	"\x06labels\n" +
 	"\x15\x10\x03\n" +
-	"\x11spec.instructions\"\xa3\x03\n" +
+	"\x11spec.instructions\xa2\xf3-%\n" +
+	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xa3\x03\n" +
 	"\x04Turn\x129\n" +
 	"\n" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +

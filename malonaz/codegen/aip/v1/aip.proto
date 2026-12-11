@@ -29,6 +29,13 @@ extend google.protobuf.MessageOptions {
   FilteringOptions filtering = 94002;
   // Option for search. Set on a resource message to make it searchable.
   SearchOptions search = 94003;
+  // Option for AIP-157 views. Set on a resource message to declare what each
+  // view omits.
+  repeated ViewOptions view = 94004;
+  // Default view for a standard read request (Get, BatchGet, List, Search)
+  // whose `view` field is UNSPECIFIED. Must name a non-zero value of the
+  // request's `view` enum (e.g. "AGENT_VIEW_BASIC").
+  string default_view = 94005;
 }
 
 // Extensions for field options.
@@ -127,6 +134,19 @@ message SearchOptions {
   // Nothing is copied onto this resource, at the price of its search index:
   // every row under the searched parent is matched.
   string ancestor = 2;
+}
+
+// Options for an AIP-157 view on a resource message.
+// Declares which fields a view enum value omits; any view enum value not
+// declared (such as *_FULL) returns every field.
+message ViewOptions {
+  // The view enum value name (e.g. "AGENT_VIEW_BASIC").
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  // Field paths on the resource omitted by this view (e.g. "spec.instructions"
+  // or "body"). Paths into an `as_json_bytes` message column are stripped in
+  // SQL; nullable or scalar top-level columns are omitted from SELECT; all
+  // other paths are pruned in Go after scanning.
+  repeated string exclude_paths = 2;
 }
 
 // Options for pagination.

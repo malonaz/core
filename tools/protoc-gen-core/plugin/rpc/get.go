@@ -28,9 +28,21 @@ func (mc *methodCtx) generateGet() {
 	g.P("  }")
 	g.P()
 
+	requestView := mc.requestView()
+	getArgs := mc.idParams()
+	if mc.views.hasViews() {
+		if requestView != nil {
+			g.P(fmt.Sprintf("  dbColumns := %s(request.GetView(), %s)",
+				mc.viewColumnsFuncName(), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+			getArgs += ", dbColumns"
+		} else {
+			getArgs += ", nil"
+		}
+	}
+
 	g.P("  // Retrieve from the database.")
 	g.P(fmt.Sprintf("  db%s, err := s.store.%s(ctx, %s)",
-		mc.modelGoName, method.GoName, mc.idParams()))
+		mc.modelGoName, method.GoName, getArgs))
 	g.P("  if err != nil {")
 	g.P(fmt.Sprintf("    if %s(err, %s) {", mc.errorsIs(), mc.errNotExist))
 	if mc.lazy {
@@ -50,6 +62,10 @@ func (mc *methodCtx) generateGet() {
 	g.P(fmt.Sprintf("    return nil, %s(%s, \"converting %s from model to pb: %%v\", err).Err()",
 		mc.statusErrorf(), mc.codes("Internal"), pr.Desc.Singular))
 	g.P("  }")
+	if requestView != nil && mc.views.anyGoExcludes() {
+		g.P(fmt.Sprintf("  %s(%s, request.GetView(), %s)",
+			mc.applyViewFuncName(), goident.Var(resourceGoName), mc.gen.qgi(requestView.DefaultValue.GoIdent)))
+	}
 	g.P(fmt.Sprintf("  return %s, nil", goident.Var(resourceGoName)))
 	g.P("}")
 	g.P()

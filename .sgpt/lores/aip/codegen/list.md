@@ -64,5 +64,14 @@ probed per matching chat: 8.3s → 0.1s). Export's reader passes its filter's an
 
 ## Response shaping
 
-Read masks are not part of codegen: the `x-read-mask` gRPC metadata
-(`middleware.WithReadMask`) prunes any response, List included.
+- **AIP-157 views**: declare `(malonaz.codegen.aip.v1.view)` on the resource
+  message (listing each view's `exclude_paths`) and
+  `(malonaz.codegen.aip.v1.default_view)` on any read request (`Get`,
+  `BatchGet`, `List`, `Search`) that carries a `view` enum field. Paths into
+  `as_json_bytes` message columns are stripped in SQL (`col #- '{...}'`);
+  nullable or scalar top-level columns are omitted from `SELECT`; all other
+  paths (joins, non-nullable messages, embedded fields) are pruned in Go via
+  `pbfieldmask.ApplyInverse`. Internal `Get` calls in `Update`/`Delete`/`Undelete`
+  always request the full view.
+- **Read masks**: not part of codegen — the `x-read-mask` gRPC metadata
+  (`middleware.WithReadMask`) prunes any response, List included.
