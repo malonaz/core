@@ -296,15 +296,19 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial attach message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial attach configuration").Err()
 		}
-		return status.FromError(err, "receiving attach message").Err()
+		return status.FromError(err, "receiving attach configuration").Err()
 	}
-	name := first.GetName()
+	configuration := first.GetConfiguration()
+	if configuration == nil {
+		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
+	}
+	name := configuration.GetName()
 	if !podTerminalNamePattern.MatchString(name) {
 		return status.Errorf(codes.InvalidArgument, "invalid terminal name %q", name).Err()
 	}
-	initialSize := first.GetSize()
+	initialSize := configuration.GetSize()
 	if initialSize != nil {
 		if err := validateTerminalSize(initialSize); err != nil {
 			return err
@@ -341,15 +345,6 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 		return err
 	}
 
-	if initialStdin := first.GetStdin(); len(initialStdin) > 0 {
-		if err := terminal.writeStdin(initialStdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
-			if errors.Is(err, os.ErrDeadlineExceeded) {
-				return status.Errorf(codes.DeadlineExceeded, "writing terminal stdin: terminal input buffer full").Err()
-			}
-			return status.Errorf(codes.Internal, "writing terminal stdin: %v", err).Err()
-		}
-	}
-
 	clientDone := make(chan error, 1)
 	go func() {
 		for {
@@ -362,29 +357,33 @@ func (s *Service) AttachTerminal(stream pb.WorkspaceService_AttachTerminalServer
 				clientDone <- err
 				return
 			}
-			if request.GetName() != "" {
-				clientDone <- status.Errorf(codes.InvalidArgument, "unexpected name on subsequent attach message").Err()
-				return
-			}
-			if size := request.GetSize(); size != nil {
-				if err := validateTerminalSize(size); err != nil {
+			switch content := request.GetContent().(type) {
+			case *pb.AttachTerminalRequest_Stdin:
+				if len(content.Stdin) > 0 {
+					if err := terminal.writeStdin(content.Stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
+						if errors.Is(err, os.ErrDeadlineExceeded) {
+							clientDone <- status.Errorf(codes.DeadlineExceeded, "writing terminal stdin: terminal input buffer full").Err()
+							return
+						}
+						clientDone <- status.Errorf(codes.Internal, "writing terminal stdin: %v", err).Err()
+						return
+					}
+				}
+			case *pb.AttachTerminalRequest_Size:
+				if err := validateTerminalSize(content.Size); err != nil {
 					clientDone <- err
 					return
 				}
-				if err := terminal.resize(size); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
+				if err := terminal.resize(content.Size); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
 					clientDone <- status.Errorf(codes.Internal, "resizing terminal: %v", err).Err()
 					return
 				}
-			}
-			if stdin := request.GetStdin(); len(stdin) > 0 {
-				if err := terminal.writeStdin(stdin); err != nil && !isPTYClosedError(err) && !terminal.isClosed() {
-					if errors.Is(err, os.ErrDeadlineExceeded) {
-						clientDone <- status.Errorf(codes.DeadlineExceeded, "writing terminal stdin: terminal input buffer full").Err()
-						return
-					}
-					clientDone <- status.Errorf(codes.Internal, "writing terminal stdin: %v", err).Err()
-					return
-				}
+			case *pb.AttachTerminalRequest_Configuration:
+				clientDone <- status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err()
+				return
+			default:
+				clientDone <- status.Errorf(codes.InvalidArgument, "empty attach terminal content").Err()
+				return
 			}
 		}
 	}()

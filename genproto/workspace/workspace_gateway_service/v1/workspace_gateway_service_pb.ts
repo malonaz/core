@@ -441,11 +441,11 @@ export const WorkspaceGatewayService: GenService<{
     output: typeof EmptySchema;
   },
   /**
-   * Attach to a terminal's bidirectional I/O stream. The first request must set
-   * `name`; the gateway relays scrollback replay, live output, stdin, resizes,
-   * and exit events while heartbeating the workspace's `last_active_time` so
-   * the idle reaper does not stop the pod. Closing the client stream detaches
-   * cleanly, leaving the terminal running.
+   * Attach to a terminal's bidirectional I/O stream. The first request must be
+   * `configuration`; the gateway relays scrollback replay, live output, stdin,
+   * resizes, and exit events while heartbeating the workspace's
+   * `last_active_time` so the idle reaper does not stop the pod. Closing the
+   * client stream detaches cleanly, leaving the terminal running.
    *
    * See: https://google.aip.dev/136 (Custom methods).
    *
@@ -458,7 +458,7 @@ export const WorkspaceGatewayService: GenService<{
   },
   /**
    * Open a bidirectional TCP stream to a loopback port inside a workspace's
-   * running pod. The first request must set `name` and `port`; subsequent
+   * running pod. The first request must be `configuration`; subsequent
    * requests carry `data` bytes, and closing the client send stream half-closes
    * the TCP write side. While the stream is active, the gateway heartbeats the
    * workspace's `last_active_time` so the idle reaper does not stop the pod.

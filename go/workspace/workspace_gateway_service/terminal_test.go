@@ -184,7 +184,9 @@ func TestGatewayListGetDeleteOnStoppedWorkspaceDoNotStart(t *testing.T) {
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Name: testTerminal,
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
+		},
 	}))
 	_, err = stream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)
@@ -300,7 +302,9 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	attachFailStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, attachFailStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Name: testTerminal,
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
+		},
 	}))
 	_, err = attachFailStream.Recv()
 	grpcrequire.Error(t, codes.Unavailable, err)
@@ -316,7 +320,7 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	stdinFirst, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stdinFirst.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Stdin: []byte("oops"),
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("oops")},
 	}))
 	_, err = stdinFirst.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -383,11 +387,15 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Name: testWorkspace + "/terminals/e2e",
-		Size: &pb.TerminalSize{Cols: 100, Rows: 30, WidthPx: 800, HeightPx: 600},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{
+				Name: testWorkspace + "/terminals/e2e",
+				Size: &pb.TerminalSize{Cols: 100, Rows: 30, WidthPx: 800, HeightPx: 600},
+			},
+		},
 	}))
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Stdin: []byte("echo GATEWAY_HELLO\n"),
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("echo GATEWAY_HELLO\n")},
 	}))
 
 	var outBuf bytes.Buffer
@@ -404,7 +412,9 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 
 	// Resize through gateway.
 	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Size: &pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860},
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Size{
+			Size: &pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860},
+		},
 	}))
 	require.Eventually(t, func() bool {
 		got, err := gatewayClient.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testWorkspace + "/terminals/e2e"})
@@ -435,7 +445,9 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	stream2, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, stream2.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Name: testWorkspace + "/terminals/e2e",
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/e2e"},
+		},
 	}))
 	var replayBuf bytes.Buffer
 	for !strings.Contains(replayBuf.String(), "GATEWAY_HELLO") {
@@ -466,7 +478,9 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	missingStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, missingStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
-		Name: testWorkspace + "/terminals/missing",
+		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
+			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/missing"},
+		},
 	}))
 	_, err = missingStream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)

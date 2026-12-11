@@ -42,11 +42,15 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial dial message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial dial configuration").Err()
 		}
-		return status.FromError(err, "receiving initial dial message").Err()
+		return status.FromError(err, "receiving dial configuration").Err()
 	}
-	port := first.GetPort()
+	configuration := first.GetConfiguration()
+	if configuration == nil {
+		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
+	}
+	port := configuration.GetPort()
 	if port < 1 || port > 65535 {
 		return status.Errorf(codes.InvalidArgument, "invalid port %d: must be between 1 and 65535", port).Err()
 	}
@@ -72,15 +76,6 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 		_ = tcpConnection.Close()
 	})
 	defer stopCancel()
-
-	if initialData := first.GetData(); len(initialData) > 0 {
-		if _, err := tcpConnection.Write(initialData); err != nil {
-			if stream.Context().Err() != nil {
-				return status.FromError(stream.Context().Err(), "writing initial data to loopback port %d", port).Err()
-			}
-			return status.Errorf(codes.Unavailable, "writing to loopback port %d: %v", port, err).Err()
-		}
-	}
 
 	var (
 		mu       sync.Mutex
@@ -109,19 +104,26 @@ func (s *Service) Dial(stream pb.WorkspaceService_DialServer) error {
 				_ = tcpConnection.Close()
 				return
 			}
-			if request.GetPort() != 0 {
-				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected port on subsequent dial message").Err())
-				_ = tcpConnection.Close()
-				return
-			}
-			if data := request.GetData(); len(data) > 0 {
-				if _, err := tcpConnection.Write(data); err != nil {
+			switch content := request.GetContent().(type) {
+			case *pb.DialRequest_Data:
+				if len(content.Data) == 0 {
+					continue
+				}
+				if _, err := tcpConnection.Write(content.Data); err != nil {
 					if stream.Context().Err() == nil {
 						recordWriteErr(status.Errorf(codes.Unavailable, "writing to loopback port %d: %v", port, err).Err())
 					}
 					_ = tcpConnection.Close()
 					return
 				}
+			case *pb.DialRequest_Configuration:
+				recordWriteErr(status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err())
+				_ = tcpConnection.Close()
+				return
+			default:
+				recordWriteErr(status.Errorf(codes.InvalidArgument, "empty dial content").Err())
+				_ = tcpConnection.Close()
+				return
 			}
 		}
 	}()

@@ -96,17 +96,34 @@ message DeleteTerminalRequest {
 
 // Request message for WorkspaceGatewayService.AttachTerminal.
 message AttachTerminalRequest {
-  // The terminal to attach to. Required on the first message; omitted on
-  // subsequent messages.
+  // The first message on the stream must be `configuration`; subsequent
+  // messages carry terminal stdin or resize updates.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Initial attachment configuration. Must be sent first.
+    AttachTerminalConfiguration configuration = 1;
+
+    // Raw bytes written to the terminal PTY's stdin.
+    bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
+
+    // Resize the terminal PTY. Last resize wins across all attachments.
+    malonaz.workspace.v1.TerminalSize size = 3;
+  }
+}
+
+// Configuration for attaching to a terminal.
+message AttachTerminalConfiguration {
+  // The terminal to attach to.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}/terminals/{terminal}
-  string name = 1 [(google.api.resource_reference).type = "workspace.malonaz.com/Terminal"];
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Terminal"
+  ];
 
-  // Raw bytes written to the terminal PTY's stdin.
-  bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
-
-  // Terminal PTY size. Optional on the first message (initial size) or sent on
-  // subsequent messages to resize. Last resize wins across all attachments.
-  malonaz.workspace.v1.TerminalSize size = 3;
+  // Optional initial size applied upon attaching.
+  malonaz.workspace.v1.TerminalSize size = 2;
 }
 
 // Response message for WorkspaceGatewayService.AttachTerminal.

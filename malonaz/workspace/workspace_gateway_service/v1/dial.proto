@@ -17,20 +17,37 @@ option (google.api.resource_definition) = {
 
 // Request message for WorkspaceGatewayService.Dial.
 message DialRequest {
-  // The workspace whose pod to dial into. Required on the first message;
-  // omitted on subsequent messages.
+  // The first message on the stream must be `configuration`; subsequent
+  // messages carry raw TCP payload bytes.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Initial dial configuration. Must be sent first.
+    DialConfiguration configuration = 1;
+
+    // Raw bytes written to the TCP connection.
+    bytes data = 2 [(buf.validate.field).bytes.max_len = 65536];
+  }
+}
+
+// Configuration for initiating a loopback TCP connection in a workspace's pod.
+message DialConfiguration {
+  // The workspace whose pod to dial into.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-  string name = 1 [(google.api.resource_reference).type = "workspace.malonaz.com/Workspace"];
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace"
+  ];
 
-  // Loopback TCP port (1..65535). Required on the first message; omitted on
-  // subsequent messages.
-  int32 port = 2 [(buf.validate.field).int32 = {
-    gte: 0
-    lte: 65535
-  }];
-
-  // Raw bytes written to the TCP connection.
-  bytes data = 3 [(buf.validate.field).bytes.max_len = 65536];
+  // The loopback TCP port to connect to (1..65535).
+  int32 port = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 65535
+    }
+  ];
 }
 
 // Response message for WorkspaceGatewayService.Dial.

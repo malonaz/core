@@ -19,15 +19,19 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 	first, err := stream.Recv()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "missing initial dial message").Err()
+			return status.Errorf(codes.InvalidArgument, "missing initial dial configuration").Err()
 		}
-		return status.FromError(err, "receiving initial dial message").Err()
+		return status.FromError(err, "receiving dial configuration").Err()
 	}
-	workspaceRn, err := pb.ParseWorkspaceRn(first.GetName())
+	configuration := first.GetConfiguration()
+	if configuration == nil {
+		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
+	}
+	workspaceRn, err := pb.ParseWorkspaceRn(configuration.GetName())
 	if err != nil || workspaceRn.ContainsWildcard() {
-		return status.Errorf(codes.InvalidArgument, "invalid workspace name %q", first.GetName()).Err()
+		return status.Errorf(codes.InvalidArgument, "invalid workspace name %q", configuration.GetName()).Err()
 	}
-	port := first.GetPort()
+	port := configuration.GetPort()
 	if port < 1 || port > 65535 {
 		return status.Errorf(codes.InvalidArgument, "invalid port %d: must be between 1 and 65535", port).Err()
 	}
@@ -53,11 +57,14 @@ func (s *Service) Dial(stream workspacegatewayservicepb.WorkspaceGatewayService_
 		return status.FromError(err, "opening pod dial stream").Err()
 	}
 	initialPodRequest := &workspaceservicepb.DialRequest{
-		Port: port,
-		Data: first.GetData(),
+		Content: &workspaceservicepb.DialRequest_Configuration{
+			Configuration: &workspaceservicepb.DialConfiguration{
+				Port: port,
+			},
+		},
 	}
 	if err := podStream.Send(initialPodRequest); err != nil && !errors.Is(err, io.EOF) {
-		return status.FromError(err, "sending dial request to pod").Err()
+		return status.FromError(err, "sending dial configuration to pod").Err()
 	}
 	firstPodResponse, err := podStream.Recv()
 	if err != nil {
@@ -100,12 +107,16 @@ func (s *Service) ListListeningPorts(ctx context.Context, request *workspacegate
 }
 
 func toPodDialRequest(request *workspacegatewayservicepb.DialRequest) (*workspaceservicepb.DialRequest, error) {
-	if request.GetName() != "" || request.GetPort() != 0 {
-		return nil, status.Errorf(codes.InvalidArgument, "unexpected name or port on subsequent dial message").Err()
+	switch content := request.GetContent().(type) {
+	case *workspacegatewayservicepb.DialRequest_Data:
+		return &workspaceservicepb.DialRequest{
+			Content: &workspaceservicepb.DialRequest_Data{Data: content.Data},
+		}, nil
+	case *workspacegatewayservicepb.DialRequest_Configuration:
+		return nil, status.Errorf(codes.InvalidArgument, "unexpected configuration message after initial configuration").Err()
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "empty dial content").Err()
 	}
-	return &workspaceservicepb.DialRequest{
-		Data: request.GetData(),
-	}, nil
 }
 
 func toGatewayDialResponse(response *workspaceservicepb.DialResponse) (*workspacegatewayservicepb.DialResponse, error) {

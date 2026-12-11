@@ -62,17 +62,34 @@ message DeleteTerminalRequest {
 
 // Request message for WorkspaceService.AttachTerminal.
 message AttachTerminalRequest {
-  // The pod-local resource name of the terminal. Required on the first message;
-  // omitted on subsequent messages.
+  // The first message on the stream must be `configuration`; subsequent
+  // messages carry terminal stdin or resize updates.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Initial attachment configuration. Must be sent first.
+    AttachTerminalConfiguration configuration = 1;
+
+    // Raw bytes written to the terminal PTY's stdin.
+    bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
+
+    // Resize the terminal PTY. Last resize wins across all attachments.
+    malonaz.workspace.v1.TerminalSize size = 3;
+  }
+}
+
+// Configuration for attaching to a pod-local terminal.
+message AttachTerminalConfiguration {
+  // The pod-local resource name of the terminal.
   // Format: terminals/{terminal}
-  string name = 1;
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^terminals/[a-z0-9](-?[a-z0-9])*$"
+  ];
 
-  // Raw bytes written to the terminal PTY's stdin.
-  bytes stdin = 2 [(buf.validate.field).bytes.max_len = 65536];
-
-  // Terminal PTY size. Optional on the first message (initial size) or sent on
-  // subsequent messages to resize. Last resize wins across all attachments.
-  malonaz.workspace.v1.TerminalSize size = 3;
+  // Optional initial size applied upon attaching.
+  malonaz.workspace.v1.TerminalSize size = 2;
 }
 
 // Response message for WorkspaceService.AttachTerminal.

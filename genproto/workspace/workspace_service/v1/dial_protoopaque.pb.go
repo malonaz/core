@@ -11,6 +11,7 @@ package v1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/malonaz/core/genproto/workspace/v1"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -26,11 +27,10 @@ const (
 
 // Request message for WorkspaceService.Dial.
 type DialRequest struct {
-	state           protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Port int32                  `protobuf:"varint,1,opt,name=port,proto3"`
-	xxx_hidden_Data []byte                 `protobuf:"bytes,2,opt,name=data,proto3"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Content isDialRequest_Content  `protobuf_oneof:"content"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *DialRequest) Reset() {
@@ -58,47 +58,207 @@ func (x *DialRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *DialRequest) GetPort() int32 {
+func (x *DialRequest) GetConfiguration() *DialConfiguration {
 	if x != nil {
-		return x.xxx_hidden_Port
-	}
-	return 0
-}
-
-func (x *DialRequest) GetData() []byte {
-	if x != nil {
-		return x.xxx_hidden_Data
+		if x, ok := x.xxx_hidden_Content.(*dialRequest_Configuration); ok {
+			return x.Configuration
+		}
 	}
 	return nil
 }
 
-func (x *DialRequest) SetPort(v int32) {
-	x.xxx_hidden_Port = v
+func (x *DialRequest) GetData() []byte {
+	if x != nil {
+		if x, ok := x.xxx_hidden_Content.(*dialRequest_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *DialRequest) SetConfiguration(v *DialConfiguration) {
+	if v == nil {
+		x.xxx_hidden_Content = nil
+		return
+	}
+	x.xxx_hidden_Content = &dialRequest_Configuration{v}
 }
 
 func (x *DialRequest) SetData(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
-	x.xxx_hidden_Data = v
+	x.xxx_hidden_Content = &dialRequest_Data{v}
+}
+
+func (x *DialRequest) HasContent() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Content != nil
+}
+
+func (x *DialRequest) HasConfiguration() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Content.(*dialRequest_Configuration)
+	return ok
+}
+
+func (x *DialRequest) HasData() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.xxx_hidden_Content.(*dialRequest_Data)
+	return ok
+}
+
+func (x *DialRequest) ClearContent() {
+	x.xxx_hidden_Content = nil
+}
+
+func (x *DialRequest) ClearConfiguration() {
+	if _, ok := x.xxx_hidden_Content.(*dialRequest_Configuration); ok {
+		x.xxx_hidden_Content = nil
+	}
+}
+
+func (x *DialRequest) ClearData() {
+	if _, ok := x.xxx_hidden_Content.(*dialRequest_Data); ok {
+		x.xxx_hidden_Content = nil
+	}
+}
+
+const DialRequest_Content_not_set_case case_DialRequest_Content = 0
+const DialRequest_Configuration_case case_DialRequest_Content = 1
+const DialRequest_Data_case case_DialRequest_Content = 2
+
+func (x *DialRequest) WhichContent() case_DialRequest_Content {
+	if x == nil {
+		return DialRequest_Content_not_set_case
+	}
+	switch x.xxx_hidden_Content.(type) {
+	case *dialRequest_Configuration:
+		return DialRequest_Configuration_case
+	case *dialRequest_Data:
+		return DialRequest_Data_case
+	default:
+		return DialRequest_Content_not_set_case
+	}
 }
 
 type DialRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Loopback TCP port (1..65535). Required on the first message; omitted on
-	// subsequent messages.
-	Port int32
+	// The first message on the stream must be `configuration`; subsequent
+	// messages carry raw TCP payload bytes.
+
+	// Fields of oneof xxx_hidden_Content:
+	// Initial dial configuration. Must be sent first.
+	Configuration *DialConfiguration
 	// Raw bytes written to the TCP connection.
 	Data []byte
+	// -- end of xxx_hidden_Content
 }
 
 func (b0 DialRequest_builder) Build() *DialRequest {
 	m0 := &DialRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
+	if b.Configuration != nil {
+		x.xxx_hidden_Content = &dialRequest_Configuration{b.Configuration}
+	}
+	if b.Data != nil {
+		x.xxx_hidden_Content = &dialRequest_Data{b.Data}
+	}
+	return m0
+}
+
+type case_DialRequest_Content protoreflect.FieldNumber
+
+func (x case_DialRequest_Content) String() string {
+	md := file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[0].Descriptor()
+	if x == 0 {
+		return "not set"
+	}
+	return protoimpl.X.MessageFieldStringOf(md, protoreflect.FieldNumber(x))
+}
+
+type isDialRequest_Content interface {
+	isDialRequest_Content()
+}
+
+type dialRequest_Configuration struct {
+	// Initial dial configuration. Must be sent first.
+	Configuration *DialConfiguration `protobuf:"bytes,1,opt,name=configuration,proto3,oneof"`
+}
+
+type dialRequest_Data struct {
+	// Raw bytes written to the TCP connection.
+	Data []byte `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
+}
+
+func (*dialRequest_Configuration) isDialRequest_Content() {}
+
+func (*dialRequest_Data) isDialRequest_Content() {}
+
+// Configuration for initiating a loopback TCP connection inside the pod.
+type DialConfiguration struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Port int32                  `protobuf:"varint,1,opt,name=port,proto3"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DialConfiguration) Reset() {
+	*x = DialConfiguration{}
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DialConfiguration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DialConfiguration) ProtoMessage() {}
+
+func (x *DialConfiguration) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DialConfiguration) GetPort() int32 {
+	if x != nil {
+		return x.xxx_hidden_Port
+	}
+	return 0
+}
+
+func (x *DialConfiguration) SetPort(v int32) {
+	x.xxx_hidden_Port = v
+}
+
+type DialConfiguration_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The loopback TCP port to connect to (1..65535).
+	Port int32
+}
+
+func (b0 DialConfiguration_builder) Build() *DialConfiguration {
+	m0 := &DialConfiguration{}
+	b, x := &b0, m0
+	_, _ = b, x
 	x.xxx_hidden_Port = b.Port
-	x.xxx_hidden_Data = b.Data
 	return m0
 }
 
@@ -112,7 +272,7 @@ type DialResponse struct {
 
 func (x *DialResponse) Reset() {
 	*x = DialResponse{}
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[1]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -124,7 +284,7 @@ func (x *DialResponse) String() string {
 func (*DialResponse) ProtoMessage() {}
 
 func (x *DialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[1]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -175,7 +335,7 @@ type ListListeningPortsRequest struct {
 
 func (x *ListListeningPortsRequest) Reset() {
 	*x = ListListeningPortsRequest{}
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -187,7 +347,7 @@ func (x *ListListeningPortsRequest) String() string {
 func (*ListListeningPortsRequest) ProtoMessage() {}
 
 func (x *ListListeningPortsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[2]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -220,7 +380,7 @@ type ListListeningPortsResponse struct {
 
 func (x *ListListeningPortsResponse) Reset() {
 	*x = ListListeningPortsResponse{}
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -232,7 +392,7 @@ func (x *ListListeningPortsResponse) String() string {
 func (*ListListeningPortsResponse) ProtoMessage() {}
 
 func (x *ListListeningPortsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[3]
+	mi := &file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,31 +436,36 @@ var File_malonaz_workspace_workspace_service_v1_dial_proto protoreflect.FileDesc
 
 const file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc = "" +
 	"\n" +
-	"1malonaz/workspace/workspace_service/v1/dial.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"M\n" +
-	"\vDialRequest\x12\x1f\n" +
-	"\x04port\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xff\xff\x03(\x00R\x04port\x12\x1d\n" +
-	"\x04data\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04R\x04data\"\"\n" +
+	"1malonaz/workspace/workspace_service/v1/dial.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fmalonaz/workspace/v1/port.proto\"\xa3\x01\n" +
+	"\vDialRequest\x12a\n" +
+	"\rconfiguration\x18\x01 \x01(\v29.malonaz.workspace.workspace_service.v1.DialConfigurationH\x00R\rconfiguration\x12\x1f\n" +
+	"\x04data\x18\x02 \x01(\fB\t\xbaH\x06z\x04\x18\x80\x80\x04H\x00R\x04dataB\x10\n" +
+	"\acontent\x12\x05\xbaH\x02\b\x01\"7\n" +
+	"\x11DialConfiguration\x12\"\n" +
+	"\x04port\x18\x01 \x01(\x05B\x0e\xe0A\x02\xbaH\b\x1a\x06\x18\xff\xff\x03(\x01R\x04port\"\"\n" +
 	"\fDialResponse\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"\x1b\n" +
 	"\x19ListListeningPortsRequest\"j\n" +
 	"\x1aListListeningPortsResponse\x12L\n" +
 	"\x0flistening_ports\x18\x01 \x03(\v2#.malonaz.workspace.v1.ListeningPortR\x0elisteningPortsBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_workspace_workspace_service_v1_dial_proto_goTypes = []any{
 	(*DialRequest)(nil),                // 0: malonaz.workspace.workspace_service.v1.DialRequest
-	(*DialResponse)(nil),               // 1: malonaz.workspace.workspace_service.v1.DialResponse
-	(*ListListeningPortsRequest)(nil),  // 2: malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
-	(*ListListeningPortsResponse)(nil), // 3: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
-	(*v1.ListeningPort)(nil),           // 4: malonaz.workspace.v1.ListeningPort
+	(*DialConfiguration)(nil),          // 1: malonaz.workspace.workspace_service.v1.DialConfiguration
+	(*DialResponse)(nil),               // 2: malonaz.workspace.workspace_service.v1.DialResponse
+	(*ListListeningPortsRequest)(nil),  // 3: malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
+	(*ListListeningPortsResponse)(nil), // 4: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
+	(*v1.ListeningPort)(nil),           // 5: malonaz.workspace.v1.ListeningPort
 }
 var file_malonaz_workspace_workspace_service_v1_dial_proto_depIdxs = []int32{
-	4, // 0: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse.listening_ports:type_name -> malonaz.workspace.v1.ListeningPort
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 0: malonaz.workspace.workspace_service.v1.DialRequest.configuration:type_name -> malonaz.workspace.workspace_service.v1.DialConfiguration
+	5, // 1: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse.listening_ports:type_name -> malonaz.workspace.v1.ListeningPort
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_workspace_service_v1_dial_proto_init() }
@@ -308,13 +473,17 @@ func file_malonaz_workspace_workspace_service_v1_dial_proto_init() {
 	if File_malonaz_workspace_workspace_service_v1_dial_proto != nil {
 		return
 	}
+	file_malonaz_workspace_workspace_service_v1_dial_proto_msgTypes[0].OneofWrappers = []any{
+		(*dialRequest_Configuration)(nil),
+		(*dialRequest_Data)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_dial_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

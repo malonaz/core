@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/dial.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_dial: GenFile = /*@__PURE__*/
-  fileDesc("CjltYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2RpYWwucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEidQoLRGlhbFJlcXVlc3QSMgoEbmFtZRgBIAEoCUIk+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlEhkKBHBvcnQYAiABKAVCC7pICBoGGP//AygAEhcKBGRhdGEYAyABKAxCCbpIBnoEGICABCIcCgxEaWFsUmVzcG9uc2USDAoEZGF0YRgBIAEoDCJaChlMaXN0TGlzdGVuaW5nUG9ydHNSZXF1ZXN0Ej0KBnBhcmVudBgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBIloKGkxpc3RMaXN0ZW5pbmdQb3J0c1Jlc3BvbnNlEjwKD2xpc3RlbmluZ19wb3J0cxgBIAMoCzIjLm1hbG9uYXoud29ya3NwYWNlLnYxLkxpc3RlbmluZ1BvcnRCxgFaR2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3Yx6kF6Ch93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlEkBvcmdhbml6YXRpb25zL3tvcmdhbml6YXRpb259L3VzZXJzL3t1c2VyfS93b3Jrc3BhY2VzL3t3b3Jrc3BhY2V9Kgp3b3Jrc3BhY2VzMgl3b3Jrc3BhY2ViBnByb3RvMw", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_workspace_v1_port]);
+  fileDesc("CjltYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2RpYWwucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEilgEKC0RpYWxSZXF1ZXN0EloKDWNvbmZpZ3VyYXRpb24YASABKAsyQS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkRpYWxDb25maWd1cmF0aW9uSAASGQoEZGF0YRgCIAEoDEIJukgGegQYgIAESABCEAoHY29udGVudBIFukgCCAEibgoRRGlhbENvbmZpZ3VyYXRpb24SOwoEbmFtZRgBIAEoCUIt4EEC+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlukgDyAEBEhwKBHBvcnQYAiABKAVCDuBBArpICBoGGP//AygBIhwKDERpYWxSZXNwb25zZRIMCgRkYXRhGAEgASgMIloKGUxpc3RMaXN0ZW5pbmdQb3J0c1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi3gQQL6QSEKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2W6SAPIAQEiWgoaTGlzdExpc3RlbmluZ1BvcnRzUmVzcG9uc2USPAoPbGlzdGVuaW5nX3BvcnRzGAEgAygLMiMubWFsb25hei53b3Jrc3BhY2UudjEuTGlzdGVuaW5nUG9ydELGAVpHZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UvdjHqQXoKH3dvcmtzcGFjZS5tYWxvbmF6LmNvbS9Xb3Jrc3BhY2USQG9yZ2FuaXphdGlvbnMve29yZ2FuaXphdGlvbn0vdXNlcnMve3VzZXJ9L3dvcmtzcGFjZXMve3dvcmtzcGFjZX0qCndvcmtzcGFjZXMyCXdvcmtzcGFjZWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_malonaz_workspace_v1_port]);
 
 /**
  * Request message for WorkspaceGatewayService.Dial.
@@ -24,31 +24,60 @@ export const file_malonaz_workspace_workspace_gateway_service_v1_dial: GenFile =
  */
 export type DialRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.DialRequest"> & {
   /**
-   * The workspace whose pod to dial into. Required on the first message;
-   * omitted on subsequent messages.
-   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+   * The first message on the stream must be `configuration`; subsequent
+   * messages carry raw TCP payload bytes.
    *
-   * @generated from field: string name = 1;
+   * @generated from oneof malonaz.workspace.workspace_gateway_service.v1.DialRequest.content
    */
-  name: string;
-
-  /**
-   * Loopback TCP port (1..65535). Required on the first message; omitted on
-   * subsequent messages.
-   *
-   * @generated from field: int32 port = 2;
-   */
-  port: number;
-
-  /**
-   * Raw bytes written to the TCP connection.
-   *
-   * @generated from field: bytes data = 3;
-   */
-  data: Uint8Array;
+  content: {
+    /**
+     * Initial dial configuration. Must be sent first.
+     *
+     * @generated from field: malonaz.workspace.workspace_gateway_service.v1.DialConfiguration configuration = 1;
+     */
+    value: DialConfiguration;
+    case: "configuration";
+  } | {
+    /**
+     * Raw bytes written to the TCP connection.
+     *
+     * @generated from field: bytes data = 2;
+     */
+    value: Uint8Array;
+    case: "data";
+  } | { case: undefined; value?: undefined };
 };
 
-export type DialRequestValid = DialRequest;
+/**
+ * Request message for WorkspaceGatewayService.Dial.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.DialRequest
+ */
+export type DialRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.DialRequest"> & {
+  /**
+   * The first message on the stream must be `configuration`; subsequent
+   * messages carry raw TCP payload bytes.
+   *
+   * @generated from oneof malonaz.workspace.workspace_gateway_service.v1.DialRequest.content
+   */
+  content: {
+    /**
+     * Initial dial configuration. Must be sent first.
+     *
+     * @generated from field: malonaz.workspace.workspace_gateway_service.v1.DialConfiguration configuration = 1;
+     */
+    value: DialConfigurationValid;
+    case: "configuration";
+  } | {
+    /**
+     * Raw bytes written to the TCP connection.
+     *
+     * @generated from field: bytes data = 2;
+     */
+    value: Uint8Array;
+    case: "data";
+  } | { case: undefined; value?: undefined };
+};
 
 /**
  * Describes the message malonaz.workspace.workspace_gateway_service.v1.DialRequest.
@@ -56,6 +85,57 @@ export type DialRequestValid = DialRequest;
  */
 export const DialRequestSchema: GenMessage<DialRequest, {validType: DialRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 0);
+
+/**
+ * Configuration for initiating a loopback TCP connection in a workspace's pod.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.DialConfiguration
+ */
+export type DialConfiguration = Message<"malonaz.workspace.workspace_gateway_service.v1.DialConfiguration"> & {
+  /**
+   * The workspace whose pod to dial into.
+   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The loopback TCP port to connect to (1..65535).
+   *
+   * @generated from field: int32 port = 2;
+   */
+  port: number;
+};
+
+/**
+ * Configuration for initiating a loopback TCP connection in a workspace's pod.
+ *
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.DialConfiguration
+ */
+export type DialConfigurationValid = Message<"malonaz.workspace.workspace_gateway_service.v1.DialConfiguration"> & {
+  /**
+   * The workspace whose pod to dial into.
+   * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The loopback TCP port to connect to (1..65535).
+   *
+   * @generated from field: int32 port = 2;
+   */
+  port: number;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.DialConfiguration.
+ * Use `create(DialConfigurationSchema)` to create a new message.
+ */
+export const DialConfigurationSchema: GenMessage<DialConfiguration, {validType: DialConfigurationValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 1);
 
 /**
  * Response message for WorkspaceGatewayService.Dial.
@@ -80,7 +160,7 @@ export type DialResponseValid = DialResponse;
  * Use `create(DialResponseSchema)` to create a new message.
  */
 export const DialResponseSchema: GenMessage<DialResponse, {validType: DialResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 1);
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 2);
 
 /**
  * Request message for WorkspaceGatewayService.ListListeningPorts.
@@ -117,7 +197,7 @@ export type ListListeningPortsRequestValid = Message<"malonaz.workspace.workspac
  * Use `create(ListListeningPortsRequestSchema)` to create a new message.
  */
 export const ListListeningPortsRequestSchema: GenMessage<ListListeningPortsRequest, {validType: ListListeningPortsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 2);
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 3);
 
 /**
  * Response message for WorkspaceGatewayService.ListListeningPorts.
@@ -142,5 +222,5 @@ export type ListListeningPortsResponseValid = ListListeningPortsResponse;
  * Use `create(ListListeningPortsResponseSchema)` to create a new message.
  */
 export const ListListeningPortsResponseSchema: GenMessage<ListListeningPortsResponse, {validType: ListListeningPortsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 3);
+  messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_dial, 4);
 
