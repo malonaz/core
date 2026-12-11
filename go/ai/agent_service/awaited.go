@@ -14,12 +14,8 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-var (
-	// errUserReplied resolves the calls an agent awaits when its user replies with a message instead of settling them.
-	errUserReplied = grpcstatus.Error(codes.Canceled, "the user replied instead of settling this call: it did not run")
-	// errAwaitedToolCallCancelled resolves the calls an agent awaits when its turn is cancelled.
-	errAwaitedToolCallCancelled = grpcstatus.Error(codes.Canceled, "the turn was cancelled before this call was settled: it did not run")
-)
+// errAwaitedToolCallCancelled resolves the calls an agent awaits when its turn is cancelled.
+var errAwaitedToolCallCancelled = grpcstatus.Error(codes.Canceled, "the turn was cancelled before this call was settled: it did not run")
 
 // ApproveToolCall approves a call the agent's turn awaits approval for. The turn resumes, running it, once its last
 // awaited call is settled. With always, the agent stops asking before calls to the tool.
@@ -178,7 +174,7 @@ func (t *txn) resumeIfSettled(ctx context.Context, agent *agentpb.Agent) error {
 }
 
 // resolveAwaitedToolCalls resolves every call an agent's turn still awaits with an error, by a resolver: the service's
-// own resolve, when a user replies or cancels instead of settling them.
+// own resolve, when a turn is cancelled before its calls are settled.
 func resolveAwaitedToolCalls(agent *agentpb.Agent, resolver requester, err error) {
 	for _, awaitedToolCall := range agent.GetLatestTurn().GetAwaitedToolCalls() {
 		if awaitedToolCall.GetResolution() != nil {

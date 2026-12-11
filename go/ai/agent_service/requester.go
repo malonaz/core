@@ -38,13 +38,6 @@ func (r requester) stamp(annotatable aip.Annotatable, annotation aip.StringAnnot
 	agentpb.Annotations.Actor.Set(annotatable, r.actor)
 }
 
-// senderOf returns who sent a queued message.
-func senderOf(message aip.Annotatable) requester {
-	principal, _ := agentpb.Annotations.Sender.Get(message)
-	actor, _ := agentpb.Annotations.Actor.Get(message)
-	return requester{principal: principal, actor: actor}
-}
-
 // resolverOf returns who settled an awaited call.
 func resolverOf(resolution *agentpb.AwaitedToolCall_Resolution) requester {
 	return requester{principal: resolution.GetResolver(), actor: resolution.GetActor()}

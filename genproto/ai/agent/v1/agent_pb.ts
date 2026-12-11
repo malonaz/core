@@ -531,7 +531,7 @@ export const AwaitedToolCallSchema: GenMessage<AwaitedToolCall, {validType: Awai
  */
 export type AwaitedToolCall_Resolution = Message<"malonaz.ai.agent.v1.AwaitedToolCall.Resolution"> & {
   /**
-   * Who settled the call: the subject of the principal of the call that approved, resolved, replied to or
+   * Who settled the call: the subject of the principal of the call that approved, resolved, or
    * cancelled it.
    *
    * @generated from field: string resolver = 1;
@@ -561,7 +561,7 @@ export type AwaitedToolCall_Resolution = Message<"malonaz.ai.agent.v1.AwaitedToo
     case: "approval";
   } | {
     /**
-     * The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a reply or a
+     * The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a
      * cancellation left it.
      *
      * @generated from field: malonaz.ai.v1.ToolResult result = 3;

@@ -91,8 +91,9 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   (`pbjson.NormalizeArguments`: models emit lists and messages as JSON strings), written back with `UpdateMessage` and
   republished (`turnRunner.normalizeGenuiToolCalls`), since clients parse them. A call whose arguments do not build the
   component (`genuiComponent.build`) is refused with an INVALID_ARGUMENT result, never rendered nor awaited.
-- A reply (`MessageAgent` to an awaiting agent) or `CancelAgent` is the service's own resolve: every unsettled call
-  gets a CANCELLED status. Results carry `approved-by` or `resolved-by`, with `actor`.
+- `MessageAgent` to an awaiting agent only queues the message (delivered once awaited calls settle). `CancelAgent`
+  is the service's own resolve: every unsettled call gets a CANCELLED status. Results carry `approved-by` or
+  `resolved-by`, with `actor`.
 - `ApproveToolCall.always`: in the same transaction, the agent's own `spec.tools` gets (or refines) a grant of that
   one tool with `APPROVAL_NOT_REQUIRED`, and its other calls awaiting approval for the tool are approved. Scope: this
   agent and the ad-hoc sub-agents it launches afterwards (they inherit its grants); never the definition (org-wide)

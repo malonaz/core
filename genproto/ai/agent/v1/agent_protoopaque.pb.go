@@ -1101,7 +1101,7 @@ func (x *AwaitedToolCall_Resolution) WhichDecision() case_AwaitedToolCall_Resolu
 type AwaitedToolCall_Resolution_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Who settled the call: the subject of the principal of the call that approved, resolved, replied to or
+	// Who settled the call: the subject of the principal of the call that approved, resolved, or
 	// cancelled it.
 	Resolver string
 	// The subject of the actor of the call that settled it, who made it for the resolver (an operator logged in as
@@ -1112,7 +1112,7 @@ type AwaitedToolCall_Resolution_builder struct {
 	// Fields of oneof xxx_hidden_Decision:
 	// The call was approved.
 	Approval *AwaitedToolCall_Resolution_Approval
-	// The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a reply or a
+	// The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a
 	// cancellation left it.
 	Result *v1.ToolResult
 	// -- end of xxx_hidden_Decision
@@ -1157,7 +1157,7 @@ type awaitedToolCall_Resolution_Approval_ struct {
 }
 
 type awaitedToolCall_Resolution_Result struct {
-	// The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a reply or a
+	// The call's outcome, supplied instead of running it: a client's, or the CANCELLED status a
 	// cancellation left it.
 	Result *v1.ToolResult `protobuf:"bytes,3,opt,name=result,proto3,oneof"`
 }
