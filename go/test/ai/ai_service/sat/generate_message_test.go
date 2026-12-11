@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
@@ -14,7 +15,9 @@ import (
 	aitool "github.com/malonaz/core/go/ai/tool"
 	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
+	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
 const (
@@ -226,4 +229,84 @@ func TestGenerateMessageMultimodalToolResultRoundTrip(t *testing.T) {
 		}
 	}
 	grpcrequire.Equal(t, toolResult, persistedToolResult)
+}
+
+func TestGenerateMessageStripsNulBytes(t *testing.T) {
+	t.Parallel()
+	parent := newChatParent()
+
+	userMessage := newScriptedUserMessage(t, newAssistantText("reply\x00here"))
+	userMessage.Blocks = []*aipb.Block{{Content: &aipb.Block_Text{Text: "hello\x00world"}}}
+	userMessage.Annotations["note"] = "with\x00nul"
+
+	generateMessageResponse, err := generate(t, parent, newToolSet(), userMessage)
+	require.NoError(t, err)
+	generatedMessage := generateMessageResponse.GetGeneratedMessage()
+	expectedGeneratedMessage := &aipb.Message{
+		Name:       generatedMessage.GetName(),
+		CreateTime: generatedMessage.GetCreateTime(),
+		UpdateTime: generatedMessage.GetUpdateTime(),
+		Etag:       generatedMessage.GetEtag(),
+		Role:       aipb.Role_ROLE_ASSISTANT,
+		Blocks:     []*aipb.Block{{Content: &aipb.Block_Text{Text: "replyhere"}}},
+		Model:      mockModel,
+		ModelUsage: generatedMessage.GetModelUsage(),
+		Price:      generatedMessage.GetPrice(),
+	}
+	grpcrequire.Equal(t, expectedGeneratedMessage, generatedMessage)
+
+	listMessagesRequest := &aiservicepb.ListMessagesRequest{
+		Parent:  parent,
+		OrderBy: "create_time asc",
+	}
+	listMessagesResponse, err := aiServiceClient.ListMessages(t.Context(), listMessagesRequest)
+	require.NoError(t, err)
+	require.Len(t, listMessagesResponse.GetMessages(), 2)
+	persistedUserMessage := listMessagesResponse.GetMessages()[0]
+	expectedUserMessage := &aipb.Message{
+		Name:       persistedUserMessage.GetName(),
+		CreateTime: persistedUserMessage.GetCreateTime(),
+		UpdateTime: persistedUserMessage.GetUpdateTime(),
+		Etag:       persistedUserMessage.GetEtag(),
+		Role:       aipb.Role_ROLE_USER,
+		Blocks:     []*aipb.Block{{Content: &aipb.Block_Text{Text: "helloworld"}}},
+		Annotations: map[string]string{
+			aipb.Annotations.Script.Key: userMessage.GetAnnotations()[aipb.Annotations.Script.Key],
+			"note":                      "withnul",
+		},
+	}
+	grpcrequire.Equal(t, expectedUserMessage, persistedUserMessage)
+
+	// Direct UpdateMessage and CreateMessage reject NUL bytes with InvalidArgument.
+	persistedUserMessage.Blocks = []*aipb.Block{{Content: &aipb.Block_Text{Text: "updated\x00text"}}}
+	updateMessageRequest := &aiservicepb.UpdateMessageRequest{
+		Message:    persistedUserMessage,
+		UpdateMask: pbfieldmask.FromPaths("blocks").Proto(),
+	}
+	_, err = aiServiceClient.UpdateMessage(t.Context(), updateMessageRequest)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument, got %v", err)
+
+	createWithNulRequest := &aiservicepb.CreateMessageRequest{
+		Parent: parent,
+		Message: &aipb.Message{
+			Role:   aipb.Role_ROLE_USER,
+			Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "direct\x00nul"}}},
+		},
+	}
+	_, err = aiServiceClient.CreateMessage(t.Context(), createWithNulRequest)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument, got %v", err)
+
+	// StreamGenerateMessage re-validates after stripping so a NUL-only required field is rejected.
+	_, err = generate(t, parent, newToolSet(), &aipb.Message{
+		Role: aipb.Role_ROLE_USER,
+		Blocks: []*aipb.Block{{
+			Content: &aipb.Block_Document{
+				Document: &aipb.Document{
+					Source:    &aipb.Document_Data{Data: []byte("pdf")},
+					MediaType: "\x00",
+				},
+			},
+		}},
+	})
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument, got %v", err)
 }

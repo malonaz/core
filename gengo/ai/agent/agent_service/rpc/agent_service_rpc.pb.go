@@ -12,6 +12,7 @@ import (
 	v12 "github.com/malonaz/core/genproto/aip/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	postgres "github.com/malonaz/core/go/postgres"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
@@ -71,6 +72,10 @@ func newAgentService_DefinitionServer(store agentService_DefinitionStore) *agent
 }
 
 func (s *agentService_DefinitionServer) prepareCreateDefinition(ctx context.Context, request *v1.CreateDefinitionRequest, importing bool) (*model.Definition, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Definition); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -234,6 +239,9 @@ func (s *agentService_DefinitionServer) updateDefinition(ctx context.Context, re
 	// STEP 3: Patch the existing resource.
 	patchedDefinition := proto.CloneOf(existingDefinition)
 	parsedRequest.ApplyFieldMask(patchedDefinition, request.Definition)
+	if err := pbutil.ValidateNoNulBytes(patchedDefinition); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedDefinition); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -461,6 +469,10 @@ func agentViewColumns(view v11.AgentView, defaultView v11.AgentView) []string {
 }
 
 func (s *agentService_AgentServer) prepareCreateAgent(ctx context.Context, request *v1.CreateAgentRequest, importing bool) (*model.Agent, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Agent); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -685,6 +697,9 @@ func (s *agentService_AgentServer) updateAgent(ctx context.Context, request *v1.
 	// STEP 3: Patch the existing resource.
 	patchedAgent := proto.CloneOf(existingAgent)
 	parsedRequest.ApplyFieldMask(patchedAgent, request.Agent)
+	if err := pbutil.ValidateNoNulBytes(patchedAgent); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedAgent); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1051,6 +1066,9 @@ func (s *agentService_SpendLimitServer) updateSpendLimit(ctx context.Context, re
 	// STEP 3: Patch the existing resource.
 	patchedSpendLimit := proto.CloneOf(existingSpendLimit)
 	parsedRequest.ApplyFieldMask(patchedSpendLimit, request.SpendLimit)
+	if err := pbutil.ValidateNoNulBytes(patchedSpendLimit); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedSpendLimit); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

@@ -104,6 +104,10 @@ func newTrackerService_SpaceServer(store trackerService_SpaceStore) *trackerServ
 }
 
 func (s *trackerService_SpaceServer) prepareCreateSpace(ctx context.Context, request *v11.CreateSpaceRequest, importing bool) (*model.Space, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Space); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -368,6 +372,9 @@ func (s *trackerService_SpaceServer) updateSpace(ctx context.Context, request *v
 	// STEP 3: Patch the existing resource.
 	patchedSpace := proto.CloneOf(existingSpace)
 	parsedRequest.ApplyFieldMask(patchedSpace, request.Space)
+	if err := pbutil.ValidateNoNulBytes(patchedSpace); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedSpace); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -539,6 +546,10 @@ func (s *trackerService_IssueServer) issueDeletedJournal(ctx context.Context, pu
 }
 
 func (s *trackerService_IssueServer) prepareCreateIssue(ctx context.Context, request *v11.CreateIssueRequest, importing bool) (*model.Issue, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Issue); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -948,6 +959,9 @@ func (s *trackerService_IssueServer) updateIssue(ctx context.Context, request *v
 	// STEP 3: Patch the existing resource.
 	patchedIssue := proto.CloneOf(existingIssue)
 	parsedRequest.ApplyFieldMask(patchedIssue, request.Issue)
+	if err := pbutil.ValidateNoNulBytes(patchedIssue); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedIssue); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1352,6 +1366,10 @@ func (s *trackerService_CommentServer) commentDeletedJournal(ctx context.Context
 }
 
 func (s *trackerService_CommentServer) prepareCreateComment(ctx context.Context, request *v11.CreateCommentRequest, importing bool) (*model.Comment, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Comment); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -1577,6 +1595,9 @@ func (s *trackerService_CommentServer) updateComment(ctx context.Context, reques
 	// STEP 3: Patch the existing resource.
 	patchedComment := proto.CloneOf(existingComment)
 	parsedRequest.ApplyFieldMask(patchedComment, request.Comment)
+	if err := pbutil.ValidateNoNulBytes(patchedComment); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedComment); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1717,6 +1738,10 @@ func (s *trackerService_LinkServer) linkDeletedJournal(ctx context.Context, publ
 }
 
 func (s *trackerService_LinkServer) prepareCreateLink(ctx context.Context, request *v11.CreateLinkRequest, importing bool) (*model.Link, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Link); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()

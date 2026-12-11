@@ -136,6 +136,10 @@ func newLibraryService_AuthorServer(store libraryService_AuthorStore) *librarySe
 }
 
 func (s *libraryService_AuthorServer) prepareCreateAuthor(ctx context.Context, request *v12.CreateAuthorRequest, importing bool) (*model.Author, *model.AuthorProfile, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Author); err != nil {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -320,6 +324,9 @@ func (s *libraryService_AuthorServer) updateAuthor(ctx context.Context, request 
 	// STEP 3: Patch the existing resource.
 	patchedAuthor := proto.CloneOf(existingAuthor)
 	parsedRequest.ApplyFieldMask(patchedAuthor, request.Author)
+	if err := pbutil.ValidateNoNulBytes(patchedAuthor); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedAuthor); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -824,6 +831,9 @@ func (s *libraryService_AuthorProfileServer) updateAuthorProfile(ctx context.Con
 	// STEP 3: Patch the existing resource.
 	patchedAuthorProfile := proto.CloneOf(existingAuthorProfile)
 	parsedRequest.ApplyFieldMask(patchedAuthorProfile, request.AuthorProfile)
+	if err := pbutil.ValidateNoNulBytes(patchedAuthorProfile); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedAuthorProfile); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1076,6 +1086,9 @@ func (s *libraryService_LibraryConfigServer) updateLibraryConfig(ctx context.Con
 	// STEP 3: Patch the existing resource.
 	patchedLibraryConfig := proto.CloneOf(existingLibraryConfig)
 	parsedRequest.ApplyFieldMask(patchedLibraryConfig, request.LibraryConfig)
+	if err := pbutil.ValidateNoNulBytes(patchedLibraryConfig); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedLibraryConfig); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1300,6 +1313,10 @@ func (s *libraryService_ShelfServer) shelfUndeletedJournal(ctx context.Context, 
 }
 
 func (s *libraryService_ShelfServer) prepareCreateShelf(ctx context.Context, request *v12.CreateShelfRequest, importing bool) (*model.Shelf, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Shelf); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -1427,6 +1444,9 @@ func (s *libraryService_ShelfServer) UpdateShelf(ctx context.Context, request *v
 	// STEP 3: Patch the existing resource.
 	patchedShelf := proto.CloneOf(existingShelf)
 	parsedRequest.ApplyFieldMask(patchedShelf, request.Shelf)
+	if err := pbutil.ValidateNoNulBytes(patchedShelf); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedShelf); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1718,6 +1738,10 @@ func newLibraryService_BookServer(store libraryService_BookStore, natsClient *na
 }
 
 func (s *libraryService_BookServer) prepareCreateBook(ctx context.Context, request *v12.CreateBookRequest, importing bool) (*model.Book, *model.BookReview, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Book); err != nil {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -1911,6 +1935,9 @@ func (s *libraryService_BookServer) updateBook(ctx context.Context, request *v12
 	// STEP 3: Patch the existing resource.
 	patchedBook := proto.CloneOf(existingBook)
 	parsedRequest.ApplyFieldMask(patchedBook, request.Book)
+	if err := pbutil.ValidateNoNulBytes(patchedBook); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedBook); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -2310,6 +2337,9 @@ func (s *libraryService_BookReviewServer) updateBookReview(ctx context.Context, 
 	// STEP 3: Patch the existing resource.
 	patchedBookReview := proto.CloneOf(existingBookReview)
 	parsedRequest.ApplyFieldMask(patchedBookReview, request.BookReview)
+	if err := pbutil.ValidateNoNulBytes(patchedBookReview); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedBookReview); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -2472,6 +2502,10 @@ func newLibraryService_NoteServer(store libraryService_NoteStore) *libraryServic
 }
 
 func (s *libraryService_NoteServer) prepareCreateNote(ctx context.Context, request *v12.CreateNoteRequest, importing bool) (*model.Note, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Note); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -2653,6 +2687,9 @@ func (s *libraryService_NoteServer) updateNote(ctx context.Context, request *v12
 	// STEP 3: Patch the existing resource.
 	patchedNote := proto.CloneOf(existingNote)
 	parsedRequest.ApplyFieldMask(patchedNote, request.Note)
+	if err := pbutil.ValidateNoNulBytes(patchedNote); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedNote); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -3008,6 +3045,10 @@ func newLibraryService_CaseServer(store libraryService_CaseStore, natsClient *na
 }
 
 func (s *libraryService_CaseServer) prepareCreateCase(ctx context.Context, request *v12.CreateCaseRequest, importing bool) (*model.Case, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Case); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -3182,6 +3223,9 @@ func (s *libraryService_CaseServer) updateCase(ctx context.Context, request *v12
 	// STEP 3: Patch the existing resource.
 	patchedCase := proto.CloneOf(existingCase)
 	parsedRequest.ApplyFieldMask(patchedCase, request.Case)
+	if err := pbutil.ValidateNoNulBytes(patchedCase); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedCase); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

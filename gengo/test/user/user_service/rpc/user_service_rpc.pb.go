@@ -87,6 +87,10 @@ func newUserService_OrganizationServer(store userService_OrganizationStore, nats
 }
 
 func (s *userService_OrganizationServer) prepareCreateOrganization(ctx context.Context, request *v11.CreateOrganizationRequest, importing bool) (*model.Organization, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Organization); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -253,6 +257,9 @@ func (s *userService_OrganizationServer) updateOrganization(ctx context.Context,
 	// STEP 3: Patch the existing resource.
 	patchedOrganization := proto.CloneOf(existingOrganization)
 	parsedRequest.ApplyFieldMask(patchedOrganization, request.Organization)
+	if err := pbutil.ValidateNoNulBytes(patchedOrganization); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedOrganization); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -528,6 +535,10 @@ func newUserService_UserServer(store userService_UserStore, natsClient *nats.Cli
 }
 
 func (s *userService_UserServer) prepareCreateUser(ctx context.Context, request *v11.CreateUserRequest, importing bool) (*model.User, *model.UserProfile, error) {
+	if err := pbutil.ValidateNoNulBytes(request.User); err != nil {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -719,6 +730,9 @@ func (s *userService_UserServer) updateUser(ctx context.Context, request *v11.Up
 	// STEP 3: Patch the existing resource.
 	patchedUser := proto.CloneOf(existingUser)
 	parsedRequest.ApplyFieldMask(patchedUser, request.User)
+	if err := pbutil.ValidateNoNulBytes(patchedUser); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedUser); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -1091,6 +1105,9 @@ func (s *userService_UserProfileServer) updateUserProfile(ctx context.Context, r
 	// STEP 3: Patch the existing resource.
 	patchedUserProfile := proto.CloneOf(existingUserProfile)
 	parsedRequest.ApplyFieldMask(patchedUserProfile, request.UserProfile)
+	if err := pbutil.ValidateNoNulBytes(patchedUserProfile); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedUserProfile); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

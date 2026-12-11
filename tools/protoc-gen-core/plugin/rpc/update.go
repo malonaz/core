@@ -114,6 +114,9 @@ func (mc *methodCtx) generateUpdate() error {
 	g.P(fmt.Sprintf("  patched%s := %s(existing%s)",
 		resourceGoName, mc.gen.ident(protoPkg, "CloneOf"), resourceGoName))
 	g.P(fmt.Sprintf("  parsedRequest.ApplyFieldMask(patched%s, request.%s)", resourceGoName, resourceGoName))
+	g.P(fmt.Sprintf("  if err := %s(patched%s); err != nil {", mc.gen.ident(pbutilPkg, "ValidateNoNulBytes"), resourceGoName))
+	g.P(fmt.Sprintf("    return nil, %s(%s, \"validating patched resource: %%v\", err).Err()", mc.statusErrorf(), mc.codes("InvalidArgument")))
+	g.P("  }")
 	g.P(fmt.Sprintf("  if err := %s(patched%s); err != nil {",
 		mc.gen.ident(protovalidate, "Validate"), resourceGoName))
 	g.P(fmt.Sprintf("    return nil, %s(%s, \"validating patched resource: %%v\", err).Err()",

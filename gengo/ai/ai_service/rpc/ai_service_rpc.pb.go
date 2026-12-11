@@ -11,6 +11,7 @@ import (
 	v11 "github.com/malonaz/core/genproto/ai/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -69,6 +70,10 @@ func newAiService_ChatServer(store aiService_ChatStore) *aiService_ChatServer {
 }
 
 func (s *aiService_ChatServer) prepareCreateChat(ctx context.Context, request *v1.CreateChatRequest, importing bool) (*model.Chat, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Chat); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -236,6 +241,9 @@ func (s *aiService_ChatServer) updateChat(ctx context.Context, request *v1.Updat
 	// STEP 3: Patch the existing resource.
 	patchedChat := proto.CloneOf(existingChat)
 	parsedRequest.ApplyFieldMask(patchedChat, request.Chat)
+	if err := pbutil.ValidateNoNulBytes(patchedChat); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedChat); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -504,6 +512,10 @@ func newAiService_MessageServer(store aiService_MessageStore) *aiService_Message
 }
 
 func (s *aiService_MessageServer) prepareCreateMessage(ctx context.Context, request *v1.CreateMessageRequest, importing bool) (*model.Message, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Message); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -671,6 +683,9 @@ func (s *aiService_MessageServer) updateMessage(ctx context.Context, request *v1
 	// STEP 3: Patch the existing resource.
 	patchedMessage := proto.CloneOf(existingMessage)
 	parsedRequest.ApplyFieldMask(patchedMessage, request.Message)
+	if err := pbutil.ValidateNoNulBytes(patchedMessage); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedMessage); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -938,6 +953,10 @@ func newAiService_DecisionServer(store aiService_DecisionStore) *aiService_Decis
 }
 
 func (s *aiService_DecisionServer) prepareCreateDecision(ctx context.Context, request *v1.CreateDecisionRequest, importing bool) (*model.Decision, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Decision); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -1105,6 +1124,9 @@ func (s *aiService_DecisionServer) updateDecision(ctx context.Context, request *
 	// STEP 3: Patch the existing resource.
 	patchedDecision := proto.CloneOf(existingDecision)
 	parsedRequest.ApplyFieldMask(patchedDecision, request.Decision)
+	if err := pbutil.ValidateNoNulBytes(patchedDecision); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedDecision); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

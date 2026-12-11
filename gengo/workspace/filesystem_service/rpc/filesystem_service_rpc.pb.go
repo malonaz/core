@@ -12,6 +12,7 @@ import (
 	v12 "github.com/malonaz/core/genproto/workspace/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	longrunning "github.com/malonaz/core/go/scheduler/longrunning"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
@@ -78,6 +79,10 @@ func newFilesystemService_FilesystemServer(store filesystemService_FilesystemSto
 }
 
 func (s *filesystemService_FilesystemServer) prepareCreateFilesystem(ctx context.Context, request *v11.CreateFilesystemRequest, importing bool) (*model.Filesystem, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Filesystem); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
