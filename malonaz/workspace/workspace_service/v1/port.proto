@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_service.v1;
+
+import "malonaz/workspace/v1/port.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// Request message for WorkspaceService.ListListeningPorts.
+message ListListeningPortsRequest {}
+
+// Response message for WorkspaceService.ListListeningPorts.
+message ListListeningPortsResponse {
+  // Loopback-reachable TCP listening ports inside the pod, deduplicated by
+  // port and ordered ascending.
+  repeated malonaz.workspace.v1.ListeningPort listening_ports = 1;
+}
