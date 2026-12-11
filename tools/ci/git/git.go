@@ -109,14 +109,15 @@ func (repository *Repository) ChangedFiles(ctx context.Context, baseRef string, 
 	return strings.Split(output, "\n"), nil
 }
 
-// GitDir returns the absolute path to the repository's .git directory.
+// GitDir returns the absolute path to the repository's common .git directory,
+// shared across linked worktrees so receipts survive temporary lint worktrees.
 func (repository *Repository) GitDir(ctx context.Context) (string, error) {
-	output, err := repository.run(ctx, false, "rev-parse", "--git-dir")
+	output, err := repository.run(ctx, false, "rev-parse", "--git-common-dir")
 	if err != nil {
 		return "", err
 	}
 	if filepath.IsAbs(output) {
-		return output, nil
+		return filepath.Clean(output), nil
 	}
 	return filepath.Join(repository.dir, output), nil
 }

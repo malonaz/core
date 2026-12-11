@@ -240,6 +240,40 @@ func TestReportReceiptsPostsSavedReceipt(t *testing.T) {
 	require.Len(t, statusClient.posted, 1)
 }
 
+func TestReportReceiptsPostsBothSuitesAfterParallelRun(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			if len(command.Args) >= 2 && command.Args[0] == "query" && command.Args[1] == "changes" {
+				return "//pkg:test\n", nil
+			}
+			return "", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	statusClient := &fakeStatusClient{}
+	ciEngine := engine.New(hybridRunner, statusClient, repoDir, &bytes.Buffer{})
+
+	// Run ci and lint in parallel (lint runs in a temporary detached worktree that is
+	// removed before RunSuites returns). Both receipts must survive for ReportReceipts.
+	_, err := ciEngine.RunSuites(ctx, []string{engine.SuiteCI, engine.SuiteLint}, engine.RunOptions{
+		Profile:  "ci;pr;remote",
+		Parallel: true,
+		Attest:   false,
+	})
+	require.NoError(t, err)
+	require.Empty(t, statusClient.posted)
+
+	reported, err := ciEngine.ReportReceipts(ctx, "", "")
+	require.NoError(t, err)
+	require.Equal(t, []string{engine.SuiteCI, engine.SuiteLint}, reported)
+	require.Len(t, statusClient.posted, 2)
+}
+
 func TestFindChangedTargetsFullBuildOnPlzconfigChange(t *testing.T) {
 	ctx := context.Background()
 	repoDir, _ := initTestRepo(t)
