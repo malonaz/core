@@ -15,6 +15,7 @@ type paginationRequest interface {
 	proto.Message
 	pagination.Request
 	SetPageSize(int32)
+	SetPageToken(string)
 }
 
 // ///////////////////// OPTS /////////////////
