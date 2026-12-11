@@ -351,3 +351,85 @@ func TestRunSuitesParallelRunsLintInIsolatedWorktreeAndRetriesCASEviction(t *tes
 	require.NotEmpty(t, lintDir)
 	require.NotEqual(t, repoDir, lintDir)
 }
+
+func TestRunSuitesGitHubActionsOutputAndLocalFailureOutput(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	t.Run("github actions wraps verbose output in collapsible groups", func(t *testing.T) {
+		t.Setenv("GITHUB_ACTIONS", "true")
+		t.Setenv("NO_COLOR", "")
+
+		hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+			if command.Name == "plz" {
+				switch command.Args[0] {
+				case "query":
+					return "//pkg/a:test\n", nil
+				case "test":
+					if command.Output != nil {
+						_, _ = command.Output.Write([]byte("NOTICE: Build running for 10s...\n1 test target and 3 tests run in 0.8s; 3 passed.\n"))
+					}
+					return "", nil
+				case "lint":
+					if command.Output != nil {
+						_, _ = command.Output.Write([]byte("✓ buf format\n✓ gofmt\n"))
+					}
+					return "", nil
+				}
+			}
+			return execRunner.Run(ctx, command)
+		})
+
+		var output bytes.Buffer
+		ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &output)
+		_, err := ciEngine.RunSuites(ctx, []string{engine.SuiteCI, engine.SuiteLint}, engine.RunOptions{
+			BaseRef:  "origin/master",
+			Parallel: false,
+		})
+		require.NoError(t, err)
+
+		rendered := output.String()
+		require.Contains(t, rendered, "\x1b[32m✓\x1b[0m")
+		require.Contains(t, rendered, "1 test target and 3 tests run in 0.8s; 3 passed.")
+		require.Contains(t, rendered, "::group::ci output (")
+		require.Contains(t, rendered, "::group::lint output (")
+		require.Contains(t, rendered, "::endgroup::")
+		require.Contains(t, rendered, "all suites passed")
+	})
+
+	t.Run("local failure prints captured output without group markers", func(t *testing.T) {
+		t.Setenv("GITHUB_ACTIONS", "")
+		t.Setenv("NO_COLOR", "1")
+
+		hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+			if command.Name == "plz" {
+				switch command.Args[0] {
+				case "query":
+					return "//pkg/a:test\n", nil
+				case "test":
+					if command.Output != nil {
+						_, _ = command.Output.Write([]byte("--- FAIL: TestBroken (0.01s)\n    broken_test.go:12: boom\n"))
+					}
+					return "", errors.New("exit status 1")
+				}
+			}
+			return execRunner.Run(ctx, command)
+		})
+
+		var output bytes.Buffer
+		ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &output)
+		_, err := ciEngine.RunSuites(ctx, []string{engine.SuiteCI}, engine.RunOptions{
+			BaseRef: "origin/master",
+		})
+		require.Error(t, err)
+
+		rendered := output.String()
+		require.NotContains(t, rendered, "\x1b[")
+		require.NotContains(t, rendered, "::group::")
+		require.Contains(t, rendered, "✗ ci  ")
+		require.Contains(t, rendered, "plz test failed")
+		require.Contains(t, rendered, "--- FAIL: TestBroken (0.01s)")
+		require.Contains(t, rendered, "✗ suites failed  ")
+	})
+}
