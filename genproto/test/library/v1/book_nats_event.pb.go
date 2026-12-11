@@ -3,10 +3,10 @@
 package v1
 
 import (
+	cel "cel.dev/cel-go/cel"
+	ext "cel.dev/cel-go/ext"
 	context "context"
 	fmt "fmt"
-	cel "github.com/google/cel-go/cel"
-	ext "github.com/google/cel-go/ext"
 	v1 "github.com/malonaz/core/genproto/nats/v1"
 	aip "github.com/malonaz/core/go/aip"
 	nats "github.com/malonaz/core/go/nats"

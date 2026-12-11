@@ -38,8 +38,8 @@ var (
 	natsPkg         = protogen.GoImportPath("github.com/malonaz/core/go/nats")
 	natsGenPkg      = protogen.GoImportPath("github.com/malonaz/core/genproto/nats/v1")
 	natsCodegenPkg  = protogen.GoImportPath("github.com/malonaz/core/genproto/codegen/nats/v1")
-	celPkg          = protogen.GoImportPath("github.com/google/cel-go/cel")
-	celExtPkg       = protogen.GoImportPath("github.com/google/cel-go/ext")
+	celPkg          = protogen.GoImportPath("cel.dev/cel-go/cel")
+	celExtPkg       = protogen.GoImportPath("cel.dev/cel-go/ext")
 )
 
 // serviceInfo holds the collected info for a single service.

@@ -4,12 +4,12 @@ package rpc
 
 import (
 	protovalidate "buf.build/go/protovalidate"
+	cel "cel.dev/cel-go/cel"
+	ext "cel.dev/cel-go/ext"
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
 	context "context"
 	errors "errors"
 	fmt "fmt"
-	cel "github.com/google/cel-go/cel"
-	ext "github.com/google/cel-go/ext"
 	model "github.com/malonaz/core/gengo/test/library/model"
 	v15 "github.com/malonaz/core/genproto/aip/v1"
 	v13 "github.com/malonaz/core/genproto/codegen/nats/v1"

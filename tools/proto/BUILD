@@ -95,8 +95,8 @@ filegroup(
         "//go/nats",
         "//go/pbutil",
         "//malonaz/nats/v1",
-        "//third_party/go:github.com__google__cel-go__cel",
-        "//third_party/go:github.com__google__cel-go__ext",
+        "//third_party/go:cel.dev__cel-go__cel",
+        "//third_party/go:cel.dev__cel-go__ext",
     ],
 )
 
