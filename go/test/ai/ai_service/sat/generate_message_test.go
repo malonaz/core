@@ -15,6 +15,7 @@ import (
 	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/pbutil"
+	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
 const (
@@ -226,4 +227,38 @@ func TestGenerateMessageMultimodalToolResultRoundTrip(t *testing.T) {
 		}
 	}
 	grpcrequire.Equal(t, toolResult, persistedToolResult)
+}
+
+func TestGenerateMessageStripsNulBytes(t *testing.T) {
+	t.Parallel()
+	parent := newChatParent()
+
+	userMessage := newScriptedUserMessage(t, newAssistantText("reply\x00here"))
+	userMessage.Blocks = []*aipb.Block{{Content: &aipb.Block_Text{Text: "hello\x00world"}}}
+	userMessage.Annotations["note"] = "with\x00nul"
+
+	generateMessageResponse, err := generate(t, parent, newToolSet(), userMessage)
+	require.NoError(t, err)
+	require.Equal(t, "replyhere", generateMessageResponse.GetGeneratedMessage().GetBlocks()[0].GetText())
+
+	listMessagesRequest := &aiservicepb.ListMessagesRequest{
+		Parent:  parent,
+		OrderBy: "create_time asc",
+	}
+	listMessagesResponse, err := aiServiceClient.ListMessages(t.Context(), listMessagesRequest)
+	require.NoError(t, err)
+	require.Len(t, listMessagesResponse.GetMessages(), 2)
+	persistedUserMessage := listMessagesResponse.GetMessages()[0]
+	require.Equal(t, "helloworld", persistedUserMessage.GetBlocks()[0].GetText())
+	require.Equal(t, "withnul", persistedUserMessage.GetAnnotations()["note"])
+
+	// UpdateMessage also strips NUL bytes before persisting JSONB.
+	persistedUserMessage.Blocks = []*aipb.Block{{Content: &aipb.Block_Text{Text: "updated\x00text"}}}
+	updateMessageRequest := &aiservicepb.UpdateMessageRequest{
+		Message:    persistedUserMessage,
+		UpdateMask: pbfieldmask.FromPaths("blocks").Proto(),
+	}
+	updatedMessage, err := aiServiceClient.UpdateMessage(t.Context(), updateMessageRequest)
+	require.NoError(t, err)
+	require.Equal(t, "updatedtext", updatedMessage.GetBlocks()[0].GetText())
 }

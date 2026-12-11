@@ -23,6 +23,7 @@ go_test(
         "//go/aip",
         "//go/grpc/require",
         "//go/pbutil",
+        "//go/pbutil/pbfieldmask",
         "//go/sat",
         "//go/uuid",
         "//malonaz/ai/ai_service/v1",
