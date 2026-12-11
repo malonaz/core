@@ -227,7 +227,7 @@ func (s *Service) definitionSpec(ctx context.Context, agentRn *agentpb.AgentRn, 
 		return nil, status.Errorf(codes.InvalidArgument, "definition %s belongs to another organization", name).Err()
 	}
 	if fields := definitionOwnedFields(launch); len(fields) > 0 {
-		return nil, status.Errorf(codes.InvalidArgument, "beside a definition, spec may set only model and reasoning_effort: %s are always the definition's",
+		return nil, status.Errorf(codes.InvalidArgument, "beside a definition, spec may set only model, reasoning_effort and instructions: %s are always the definition's",
 			strings.Join(fields, ", ")).Err()
 	}
 	if parentAgent != nil && !slices.Contains(parentAgent.GetSpec().GetSubAgentDefinitions(), name) {
@@ -254,7 +254,7 @@ func definitionOwnedFields(launch *agentpb.AgentSpec) []string {
 		return nil
 	}
 	owned := proto.CloneOf(launch)
-	owned.Model, owned.ReasoningEffort = "", aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED
+	owned.Model, owned.ReasoningEffort, owned.Instructions = "", aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED, ""
 	var fields []string
 	owned.ProtoReflect().Range(func(field protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
 		fields = append(fields, "spec."+string(field.Name()))
@@ -265,8 +265,9 @@ func definitionOwnedFields(launch *agentpb.AgentSpec) []string {
 }
 
 // resolveSpec returns the spec an agent launched from a definition runs: the definition's, with the model and reasoning
-// effort it leaves unset taken from the launch's spec. The launch may repeat a value the definition fixes, never change
-// it, and must set the model the definition leaves open. Errors name fields as fieldPrefix and the field's name.
+// effort it leaves unset taken from the launch's spec and any launch instructions appended. The launch may repeat a value
+// the definition fixes, never change it, and must set the model the definition leaves open. Errors name fields as
+// fieldPrefix and the field's name.
 func resolveSpec(definition *agentpb.Definition, launch *agentpb.AgentSpec, fieldPrefix string) (*agentpb.AgentSpec, error) {
 	spec := proto.CloneOf(definition.GetSpec())
 	if !fillOpen(&spec.Model, launch.GetModel()) {
@@ -277,6 +278,13 @@ func resolveSpec(definition *agentpb.Definition, launch *agentpb.AgentSpec, fiel
 	}
 	if spec.GetModel() == "" {
 		return nil, fmt.Errorf("definition %s leaves the model open: set %smodel", definition.GetName(), fieldPrefix)
+	}
+	if extra := strings.TrimSpace(launch.GetInstructions()); extra != "" {
+		if strings.TrimSpace(spec.GetInstructions()) == "" {
+			spec.Instructions = extra
+		} else {
+			spec.Instructions = spec.GetInstructions() + "\n\n" + extra
+		}
 	}
 	return spec, nil
 }

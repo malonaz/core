@@ -21,10 +21,12 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   not required on the shared message; an agent's resolved spec always has one. Enforced in three places:
   - buf.validate on `Agent` (`agent.ad_hoc_model`): an ad-hoc agent names `spec.model` (INVALID_ARGUMENT).
   - `CreateAgent` (`definitionSpec`, `resolveSpec` in `agent.go`): beside `agent.definition`, `agent.spec` may set only
-    `model` and `reasoning_effort` (any other field: INVALID_ARGUMENT, naming them, without reading the definition).
-    A value equal to a fixed one passes; another one is FAILED_PRECONDITION (`definition {d} fixes spec.model to {m}:
-    omit it`), as is a model left open by both (`definition {d} leaves the model open: set spec.model`): both depend on
-    the definition's stored state, like its deletion. The reasoning effort may stay unset (generations carry none).
+    `model`, `reasoning_effort` and `instructions` (any other field: INVALID_ARGUMENT, naming them, without reading the
+    definition). A non-blank `spec.instructions` is trimmed and appended to the definition's instructions separated by
+    `\n\n` (or replaces them when the definition's are blank). A value equal to a fixed one passes; another one is
+    FAILED_PRECONDITION (`definition {d} fixes spec.model to {m}: omit it`), as is a model left open by both
+    (`definition {d} leaves the model open: set spec.model`): both depend on the definition's stored state, like its
+    deletion. The reasoning effort may stay unset (generations carry none).
   - `create_agents`, the schedule tool and `WakeAgent` (`newSubAgent`): read the definition, default what it leaves
     open to the caller's own model and effort (as ad-hoc sub-agents do), refuse a different fixed value, and pass the
     open fields to CreateAgent as `agent.spec`. Instructions and tools beside a definition stay refused. A schedule
