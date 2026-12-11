@@ -530,6 +530,8 @@ func TestSnapshotFindsEditKeepingSizeAndModTime(t *testing.T) {
 	_, err = node.snapshot(t, uuid.MustNewV7().String())
 	require.NoError(t, err)
 
+	// Wait past one coarse kernel tick so ctime advances on pre-6.13 kernels without multigrain timestamps.
+	time.Sleep(15 * time.Millisecond)
 	writeTestFile(t, path, "b")
 	require.NoError(t, os.Chtimes(path, info.ModTime(), info.ModTime()))
 	snapshot, err := node.snapshot(t, uuid.MustNewV7().String())
@@ -1304,7 +1306,7 @@ func TestHeadFallbacks(t *testing.T) {
 
 		// Failing the head upload still commits the incremental snapshot.
 		objects.putError[headKey(testFilesystem)] = errors.New("put head failed")
-		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2")
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2-updated")
 		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
 		require.NoError(t, err)
 
@@ -1393,7 +1395,7 @@ func TestHeadFallbacks(t *testing.T) {
 
 		// Once deletes work again, the next snapshot removes the stale head.
 		delete(objects.deleteError, headKey(testFilesystem))
-		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2")
+		writeTestFile(t, filepath.Join(copyA, "a.txt"), "v2-updated")
 		_, err = nodeA.snapshot(t, uuid.MustNewV7().String())
 		require.NoError(t, err)
 		require.NotContains(t, objects.keys(), headKey(testFilesystem))
