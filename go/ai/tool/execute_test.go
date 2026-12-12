@@ -40,3 +40,19 @@ func TestUnwrapExecuteToolCall(t *testing.T) {
 		require.Equal(t, ExecuteToolName, toolCall.Name)
 	})
 }
+
+func TestRewriteDiscoveryToolForExecuteTool(t *testing.T) {
+	original := CreateDiscoveryTool(&CreateDiscoveryToolRequest{
+		Name:        "Operations_Discover",
+		Description: "Manages long-running operations.",
+		Tools:       []*aipb.Tool{{Name: "Operations_WaitOperation", Description: "Waits for an operation."}},
+	})
+	originalDescription := original.GetDescription()
+
+	rewritten := RewriteDiscoveryToolForExecuteTool(original)
+	require.Equal(t, originalDescription, original.GetDescription())
+	require.NotContains(t, rewritten.GetDescription(), "call them directly by name")
+	require.Contains(t, rewritten.GetDescription(), executeToolDiscoveryInstruction)
+	require.Contains(t, rewritten.GetDescription(), "- Operations_WaitOperation: Waits for an operation.")
+	require.Nil(t, RewriteDiscoveryToolForExecuteTool(nil))
+}
