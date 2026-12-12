@@ -2,6 +2,7 @@ package status
 
 import (
 	"iter"
+	"log/slog"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,4 +36,18 @@ func HasCode(err error, codesToMatch ...codes.Code) bool {
 		}
 	}
 	return false
+}
+
+// LogLevel returns the level to log an error with the given code at: client and
+// precondition codes are expected outcomes, not server faults.
+func LogLevel(code codes.Code) slog.Level {
+	switch code {
+	case codes.OK, codes.Canceled, codes.AlreadyExists, codes.NotFound, codes.Aborted:
+		return slog.LevelDebug
+	case codes.DeadlineExceeded, codes.PermissionDenied, codes.ResourceExhausted, codes.FailedPrecondition,
+		codes.OutOfRange, codes.Unavailable, codes.Unauthenticated, codes.InvalidArgument:
+		return slog.LevelWarn
+	default:
+		return slog.LevelError
+	}
 }
