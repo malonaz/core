@@ -11,7 +11,56 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/file.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_file: GenFile = /*@__PURE__*/
-  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9maWxlLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSJRCg9FZGl0RmlsZVJlcXVlc3QSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhcKB29sZF9zdHIYAiABKAlCBrpIA8gBARIPCgduZXdfc3RyGAMgASgJIjcKEEVkaXRGaWxlUmVzcG9uc2USEgoKc3RhcnRfbGluZRgBIAEoBRIPCgdzbmlwcGV0GAIgASgJQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate]);
+  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9maWxlLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSI0CghGaWxlRWRpdBIXCgdvbGRfc3RyGAEgASgJQga6SAPIAQESDwoHbmV3X3N0chgCIAEoCSLZAgoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIPCgdvbGRfc3RyGAIgASgJEg8KB25ld19zdHIYAyABKAkSPwoFZWRpdHMYBCADKAsyMC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5GaWxlRWRpdDrMAbpIyAEaxQEKH2VkaXRfZmlsZV9yZXF1ZXN0LmVkaXRfcmVxdWlyZWQSLWVpdGhlciBvbGRfc3RyIG9yIGVkaXRzIG11c3QgYmUgc2V0LCBub3QgYm90aBpzKHRoaXMub2xkX3N0ciAhPSAnJyAmJiBzaXplKHRoaXMuZWRpdHMpID09IDApIHx8ICh0aGlzLm9sZF9zdHIgPT0gJycgJiYgdGhpcy5uZXdfc3RyID09ICcnICYmIHNpemUodGhpcy5lZGl0cykgPiAwKSI1Cg5FZGl0RmlsZVJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkigAEKEEVkaXRGaWxlUmVzcG9uc2USEgoKc3RhcnRfbGluZRgBIAEoBRIPCgdzbmlwcGV0GAIgASgJEkcKB3Jlc3VsdHMYAyADKAsyNi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MS5FZGl0RmlsZVJlc3VsdEJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate]);
+
+/**
+ * A single search-and-replace edit within a file.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.FileEdit
+ */
+export type FileEdit = Message<"malonaz.workspace.workspace_service.v1.FileEdit"> & {
+  /**
+   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   *
+   * @generated from field: string old_str = 1;
+   */
+  oldStr: string;
+
+  /**
+   * The text to replace it with. Empty deletes old_str.
+   *
+   * @generated from field: string new_str = 2;
+   */
+  newStr: string;
+};
+
+/**
+ * A single search-and-replace edit within a file.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.FileEdit
+ */
+export type FileEditValid = Message<"malonaz.workspace.workspace_service.v1.FileEdit"> & {
+  /**
+   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   *
+   * @generated from field: string old_str = 1;
+   */
+  oldStr: string;
+
+  /**
+   * The text to replace it with. Empty deletes old_str.
+   *
+   * @generated from field: string new_str = 2;
+   */
+  newStr: string;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.FileEdit.
+ * Use `create(FileEditSchema)` to create a new message.
+ */
+export const FileEditSchema: GenMessage<FileEdit, {validType: FileEditValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 0);
 
 /**
  * Request message for WorkspaceService.EditFile.
@@ -28,6 +77,7 @@ export type EditFileRequest = Message<"malonaz.workspace.workspace_service.v1.Ed
 
   /**
    * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Mutually exclusive with edits.
    *
    * @generated from field: string old_str = 2;
    */
@@ -39,6 +89,14 @@ export type EditFileRequest = Message<"malonaz.workspace.workspace_service.v1.Ed
    * @generated from field: string new_str = 3;
    */
   newStr: string;
+
+  /**
+   * Multiple edits applied sequentially and atomically to the file.
+   * Mutually exclusive with old_str/new_str.
+   *
+   * @generated from field: repeated malonaz.workspace.workspace_service.v1.FileEdit edits = 4;
+   */
+  edits: FileEdit[];
 };
 
 /**
@@ -56,6 +114,7 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_service.
 
   /**
    * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Mutually exclusive with edits.
    *
    * @generated from field: string old_str = 2;
    */
@@ -67,6 +126,14 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_service.
    * @generated from field: string new_str = 3;
    */
   newStr: string;
+
+  /**
+   * Multiple edits applied sequentially and atomically to the file.
+   * Mutually exclusive with old_str/new_str.
+   *
+   * @generated from field: repeated malonaz.workspace.workspace_service.v1.FileEdit edits = 4;
+   */
+  edits: FileEditValid[];
 };
 
 /**
@@ -74,14 +141,14 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_service.
  * Use `create(EditFileRequestSchema)` to create a new message.
  */
 export const EditFileRequestSchema: GenMessage<EditFileRequest, {validType: EditFileRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 0);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 1);
 
 /**
- * Response message for WorkspaceService.EditFile.
+ * Result of a single edit within an EditFileResponse.
  *
- * @generated from message malonaz.workspace.workspace_service.v1.EditFileResponse
+ * @generated from message malonaz.workspace.workspace_service.v1.EditFileResult
  */
-export type EditFileResponse = Message<"malonaz.workspace.workspace_service.v1.EditFileResponse"> & {
+export type EditFileResult = Message<"malonaz.workspace.workspace_service.v1.EditFileResult"> & {
   /**
    * The 1-based line of the edited file where new_str begins.
    *
@@ -97,6 +164,44 @@ export type EditFileResponse = Message<"malonaz.workspace.workspace_service.v1.E
   snippet: string;
 };
 
+export type EditFileResultValid = EditFileResult;
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.EditFileResult.
+ * Use `create(EditFileResultSchema)` to create a new message.
+ */
+export const EditFileResultSchema: GenMessage<EditFileResult, {validType: EditFileResultValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 2);
+
+/**
+ * Response message for WorkspaceService.EditFile.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.EditFileResponse
+ */
+export type EditFileResponse = Message<"malonaz.workspace.workspace_service.v1.EditFileResponse"> & {
+  /**
+   * The 1-based line of the edited file where new_str begins (the first edit when edits is used).
+   *
+   * @generated from field: int32 start_line = 1;
+   */
+  startLine: number;
+
+  /**
+   * The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+   * When edits is used, each edit's snippet is joined by a separator line.
+   *
+   * @generated from field: string snippet = 2;
+   */
+  snippet: string;
+
+  /**
+   * Per-edit results in request order when edits was provided.
+   *
+   * @generated from field: repeated malonaz.workspace.workspace_service.v1.EditFileResult results = 3;
+   */
+  results: EditFileResult[];
+};
+
 export type EditFileResponseValid = EditFileResponse;
 
 /**
@@ -104,5 +209,5 @@ export type EditFileResponseValid = EditFileResponse;
  * Use `create(EditFileResponseSchema)` to create a new message.
  */
 export const EditFileResponseSchema: GenMessage<EditFileResponse, {validType: EditFileResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 1);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 3);
 

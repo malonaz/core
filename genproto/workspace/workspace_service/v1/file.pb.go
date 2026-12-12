@@ -23,22 +23,102 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// A single search-and-replace edit within a file.
+type FileEdit struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	OldStr string `protobuf:"bytes,1,opt,name=old_str,json=oldStr,proto3" json:"old_str,omitempty"`
+	// The text to replace it with. Empty deletes old_str.
+	NewStr        string `protobuf:"bytes,2,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileEdit) Reset() {
+	*x = FileEdit{}
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileEdit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileEdit) ProtoMessage() {}
+
+func (x *FileEdit) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *FileEdit) GetOldStr() string {
+	if x != nil {
+		return x.OldStr
+	}
+	return ""
+}
+
+func (x *FileEdit) GetNewStr() string {
+	if x != nil {
+		return x.NewStr
+	}
+	return ""
+}
+
+func (x *FileEdit) SetOldStr(v string) {
+	x.OldStr = v
+}
+
+func (x *FileEdit) SetNewStr(v string) {
+	x.NewStr = v
+}
+
+type FileEdit_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	OldStr string
+	// The text to replace it with. Empty deletes old_str.
+	NewStr string
+}
+
+func (b0 FileEdit_builder) Build() *FileEdit {
+	m0 := &FileEdit{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.OldStr = b.OldStr
+	x.NewStr = b.NewStr
+	return m0
+}
+
 // Request message for WorkspaceService.EditFile.
 type EditFileRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The file to edit, absolute or relative to the workspace.
 	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
 	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	// Mutually exclusive with edits.
 	OldStr string `protobuf:"bytes,2,opt,name=old_str,json=oldStr,proto3" json:"old_str,omitempty"`
 	// The text to replace it with. Empty deletes old_str.
-	NewStr        string `protobuf:"bytes,3,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
+	NewStr string `protobuf:"bytes,3,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
+	// Multiple edits applied sequentially and atomically to the file.
+	// Mutually exclusive with old_str/new_str.
+	Edits         []*FileEdit `protobuf:"bytes,4,rep,name=edits,proto3" json:"edits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EditFileRequest) Reset() {
 	*x = EditFileRequest{}
-	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -50,7 +130,7 @@ func (x *EditFileRequest) String() string {
 func (*EditFileRequest) ProtoMessage() {}
 
 func (x *EditFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -82,6 +162,13 @@ func (x *EditFileRequest) GetNewStr() string {
 	return ""
 }
 
+func (x *EditFileRequest) GetEdits() []*FileEdit {
+	if x != nil {
+		return x.Edits
+	}
+	return nil
+}
+
 func (x *EditFileRequest) SetPath(v string) {
 	x.Path = v
 }
@@ -94,15 +181,23 @@ func (x *EditFileRequest) SetNewStr(v string) {
 	x.NewStr = v
 }
 
+func (x *EditFileRequest) SetEdits(v []*FileEdit) {
+	x.Edits = v
+}
+
 type EditFileRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The file to edit, absolute or relative to the workspace.
 	Path string
 	// The exact text to replace, whitespace included. It must occur exactly once in the file.
+	// Mutually exclusive with edits.
 	OldStr string
 	// The text to replace it with. Empty deletes old_str.
 	NewStr string
+	// Multiple edits applied sequentially and atomically to the file.
+	// Mutually exclusive with old_str/new_str.
+	Edits []*FileEdit
 }
 
 func (b0 EditFileRequest_builder) Build() *EditFileRequest {
@@ -112,11 +207,12 @@ func (b0 EditFileRequest_builder) Build() *EditFileRequest {
 	x.Path = b.Path
 	x.OldStr = b.OldStr
 	x.NewStr = b.NewStr
+	x.Edits = b.Edits
 	return m0
 }
 
-// Response message for WorkspaceService.EditFile.
-type EditFileResponse struct {
+// Result of a single edit within an EditFileResponse.
+type EditFileResult struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The 1-based line of the edited file where new_str begins.
 	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
@@ -126,9 +222,88 @@ type EditFileResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *EditFileResult) Reset() {
+	*x = EditFileResult{}
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditFileResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditFileResult) ProtoMessage() {}
+
+func (x *EditFileResult) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *EditFileResult) GetStartLine() int32 {
+	if x != nil {
+		return x.StartLine
+	}
+	return 0
+}
+
+func (x *EditFileResult) GetSnippet() string {
+	if x != nil {
+		return x.Snippet
+	}
+	return ""
+}
+
+func (x *EditFileResult) SetStartLine(v int32) {
+	x.StartLine = v
+}
+
+func (x *EditFileResult) SetSnippet(v string) {
+	x.Snippet = v
+}
+
+type EditFileResult_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The 1-based line of the edited file where new_str begins.
+	StartLine int32
+	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	Snippet string
+}
+
+func (b0 EditFileResult_builder) Build() *EditFileResult {
+	m0 := &EditFileResult{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.StartLine = b.StartLine
+	x.Snippet = b.Snippet
+	return m0
+}
+
+// Response message for WorkspaceService.EditFile.
+type EditFileResponse struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The 1-based line of the edited file where new_str begins (the first edit when edits is used).
+	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
+	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// When edits is used, each edit's snippet is joined by a separator line.
+	Snippet string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
+	// Per-edit results in request order when edits was provided.
+	Results       []*EditFileResult `protobuf:"bytes,3,rep,name=results,proto3" json:"results,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
 func (x *EditFileResponse) Reset() {
 	*x = EditFileResponse{}
-	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -140,7 +315,7 @@ func (x *EditFileResponse) String() string {
 func (*EditFileResponse) ProtoMessage() {}
 
 func (x *EditFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
+	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -165,6 +340,13 @@ func (x *EditFileResponse) GetSnippet() string {
 	return ""
 }
 
+func (x *EditFileResponse) GetResults() []*EditFileResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
 func (x *EditFileResponse) SetStartLine(v int32) {
 	x.StartLine = v
 }
@@ -173,13 +355,20 @@ func (x *EditFileResponse) SetSnippet(v string) {
 	x.Snippet = v
 }
 
+func (x *EditFileResponse) SetResults(v []*EditFileResult) {
+	x.Results = v
+}
+
 type EditFileResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The 1-based line of the edited file where new_str begins.
+	// The 1-based line of the edited file where new_str begins (the first edit when edits is used).
 	StartLine int32
 	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// When edits is used, each edit's snippet is joined by a separator line.
 	Snippet string
+	// Per-edit results in request order when edits was provided.
+	Results []*EditFileResult
 }
 
 func (b0 EditFileResponse_builder) Build() *EditFileResponse {
@@ -188,6 +377,7 @@ func (b0 EditFileResponse_builder) Build() *EditFileResponse {
 	_, _ = b, x
 	x.StartLine = b.StartLine
 	x.Snippet = b.Snippet
+	x.Results = b.Results
 	return m0
 }
 
@@ -195,27 +385,41 @@ var File_malonaz_workspace_workspace_service_v1_file_proto protoreflect.FileDesc
 
 const file_malonaz_workspace_workspace_service_v1_file_proto_rawDesc = "" +
 	"\n" +
-	"1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\"g\n" +
+	"1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\"D\n" +
+	"\bFileEdit\x12\x1f\n" +
+	"\aold_str\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06oldStr\x12\x17\n" +
+	"\anew_str\x18\x02 \x01(\tR\x06newStr\"\xf6\x02\n" +
 	"\x0fEditFileRequest\x12\x1a\n" +
-	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12\x1f\n" +
-	"\aold_str\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06oldStr\x12\x17\n" +
-	"\anew_str\x18\x03 \x01(\tR\x06newStr\"K\n" +
+	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12\x17\n" +
+	"\aold_str\x18\x02 \x01(\tR\x06oldStr\x12\x17\n" +
+	"\anew_str\x18\x03 \x01(\tR\x06newStr\x12F\n" +
+	"\x05edits\x18\x04 \x03(\v20.malonaz.workspace.workspace_service.v1.FileEditR\x05edits:\xcc\x01\xbaH\xc8\x01\x1a\xc5\x01\n" +
+	"\x1fedit_file_request.edit_required\x12-either old_str or edits must be set, not both\x1as(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)\"I\n" +
+	"\x0eEditFileResult\x12\x1d\n" +
+	"\n" +
+	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
+	"\asnippet\x18\x02 \x01(\tR\asnippet\"\x9d\x01\n" +
 	"\x10EditFileResponse\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
-	"\asnippet\x18\x02 \x01(\tR\asnippetBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\asnippet\x18\x02 \x01(\tR\asnippet\x12P\n" +
+	"\aresults\x18\x03 \x03(\v26.malonaz.workspace.workspace_service.v1.EditFileResultR\aresultsBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
-var file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_workspace_service_v1_file_proto_goTypes = []any{
-	(*EditFileRequest)(nil),  // 0: malonaz.workspace.workspace_service.v1.EditFileRequest
-	(*EditFileResponse)(nil), // 1: malonaz.workspace.workspace_service.v1.EditFileResponse
+	(*FileEdit)(nil),         // 0: malonaz.workspace.workspace_service.v1.FileEdit
+	(*EditFileRequest)(nil),  // 1: malonaz.workspace.workspace_service.v1.EditFileRequest
+	(*EditFileResult)(nil),   // 2: malonaz.workspace.workspace_service.v1.EditFileResult
+	(*EditFileResponse)(nil), // 3: malonaz.workspace.workspace_service.v1.EditFileResponse
 }
 var file_malonaz_workspace_workspace_service_v1_file_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: malonaz.workspace.workspace_service.v1.EditFileRequest.edits:type_name -> malonaz.workspace.workspace_service.v1.FileEdit
+	2, // 1: malonaz.workspace.workspace_service.v1.EditFileResponse.results:type_name -> malonaz.workspace.workspace_service.v1.EditFileResult
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_workspace_service_v1_file_proto_init() }
@@ -229,7 +433,7 @@ func file_malonaz_workspace_workspace_service_v1_file_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_workspace_workspace_service_v1_file_proto_rawDesc), len(file_malonaz_workspace_workspace_service_v1_file_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

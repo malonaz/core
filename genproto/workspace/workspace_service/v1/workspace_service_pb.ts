@@ -121,9 +121,10 @@ export const WorkspaceService: GenService<{
     output: typeof EnvironmentSchema;
   },
   /**
-   * Replace the one occurrence of old_str in a file with new_str, as
-   * Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-   * old_str occurs zero or several times, changing nothing.
+   * Replace the one occurrence of old_str in a file with new_str (or apply
+   * multiple edits sequentially and atomically via edits), as Anthropic's text
+   * editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+   * or several times, changing nothing.
    *
    * See: https://google.aip.dev/136 (Custom methods).
    *

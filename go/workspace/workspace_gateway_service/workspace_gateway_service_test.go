@@ -429,6 +429,26 @@ func TestEditFile(t *testing.T) {
 	require.NoError(t, err)
 	_, ok := pod.LastActiveTime(workspacePod)
 	require.True(t, ok)
+
+	// Batched edits forward cleanly to the pod.
+	batchRequest := &workspacegatewayservicepb.EditFileRequest{
+		Name: testWorkspace,
+		Path: "main.go",
+		Edits: []*workspacegatewayservicepb.FileEdit{
+			{OldStr: "a", NewStr: "b"},
+			{OldStr: "c", NewStr: "d"},
+		},
+	}
+	_, err = environment.service.EditFile(context.Background(), batchRequest)
+	require.NoError(t, err)
+	expectedBatch := &workspaceservicepb.EditFileRequest{
+		Path: "main.go",
+		Edits: []*workspaceservicepb.FileEdit{
+			{OldStr: "a", NewStr: "b"},
+			{OldStr: "c", NewStr: "d"},
+		},
+	}
+	require.Empty(t, cmp.Diff(expectedBatch, environment.server.edits[1], protocmp.Transform()))
 }
 
 func TestEditFileStartsWorkspace(t *testing.T) {

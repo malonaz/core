@@ -83,8 +83,10 @@ service WorkspaceGatewayService {
   // the edited lines with their context, numbered as by `cat -n`. old_str must
   // match the file exactly, whitespace and indentation included, and occur
   // exactly once: include enough surrounding lines to make it unique. When it
-  // occurs zero or several times the call fails and changes nothing. Make
-  // several edits to one file as several calls.
+  // occurs zero or several times the call fails and changes nothing. For
+  // several edits to the same file, pass `edits` in order instead of making
+  // several calls: they are validated and applied atomically (if any fails,
+  // nothing is written).
   rpc EditFile(EditFileRequest) returns (EditFileResponse) {
     option (google.api.http) = {
       post: "/v1/workspace:editFile"
@@ -223,13 +225,29 @@ message ExecMetadata {
   string output = 3;
 }
 
+// A single search-and-replace edit within a file.
+message FileEdit {
+  // The exact text to replace, whitespace included. It must occur exactly once in the file.
+  string old_str = 1 [(buf.validate.field).required = true];
+
+  // The text to replace it with. Empty deletes old_str.
+  string new_str = 2;
+}
+
 // Request message for WorkspaceGatewayService.EditFile.
 message EditFileRequest {
+  option (buf.validate.message).cel = {
+    id: "edit_file_request.edit_required"
+    message: "either old_str or edits must be set, not both"
+    expression: "(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)"
+  };
+
   // The file to edit, absolute or relative to the workspace.
   string path = 1 [(buf.validate.field).required = true];
 
   // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  string old_str = 2 [(buf.validate.field).required = true];
+  // Mutually exclusive with edits.
+  string old_str = 2;
 
   // The text to replace it with. Empty deletes old_str.
   string new_str = 3;
@@ -240,13 +258,30 @@ message EditFileRequest {
     (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
     (malonaz.ai.v1.tool_field).exclude = true
   ];
+
+  // Multiple edits applied sequentially and atomically to the file.
+  // Mutually exclusive with old_str/new_str.
+  repeated FileEdit edits = 5;
 }
 
-// Response message for WorkspaceGatewayService.EditFile.
-message EditFileResponse {
+// Result of a single edit within an EditFileResponse.
+message EditFileResult {
   // The 1-based line of the edited file where new_str begins.
   int32 start_line = 1;
 
   // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
   string snippet = 2;
+}
+
+// Response message for WorkspaceGatewayService.EditFile.
+message EditFileResponse {
+  // The 1-based line of the edited file where new_str begins (the first edit when edits is used).
+  int32 start_line = 1;
+
+  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+  // When edits is used, each edit's snippet is joined by a separator line.
+  string snippet = 2;
+
+  // Per-edit results in request order when edits was provided.
+  repeated EditFileResult results = 3;
 }

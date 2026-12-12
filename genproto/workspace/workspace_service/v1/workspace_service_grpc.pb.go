@@ -81,9 +81,10 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
-	// Replace the one occurrence of old_str in a file with new_str, as
-	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-	// old_str occurs zero or several times, changing nothing.
+	// Replace the one occurrence of old_str in a file with new_str (or apply
+	// multiple edits sequentially and atomically via edits), as Anthropic's text
+	// editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+	// or several times, changing nothing.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
@@ -306,9 +307,10 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error)
-	// Replace the one occurrence of old_str in a file with new_str, as
-	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-	// old_str occurs zero or several times, changing nothing.
+	// Replace the one occurrence of old_str in a file with new_str (or apply
+	// multiple edits sequentially and atomically via edits), as Anthropic's text
+	// editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+	// or several times, changing nothing.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)

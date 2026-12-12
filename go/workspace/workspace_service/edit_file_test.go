@@ -129,3 +129,53 @@ func TestEditFileSymlink(t *testing.T) {
 	require.NotZero(t, info.Mode()&os.ModeSymlink)
 	require.Equal(t, "after\n", readTestFile(t, target))
 }
+
+func TestEditFileBatch(t *testing.T) {
+	service, directory := newTestService(t)
+	path := filepath.Join(directory, "file.go")
+	writeTestFile(t, path, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n")
+
+	editFileRequest := &pb.EditFileRequest{
+		Path: "file.go",
+		Edits: []*pb.FileEdit{
+			{OldStr: "2\n", NewStr: "two\n"},
+			{OldStr: "9\n", NewStr: "nine\n"},
+		},
+	}
+	editFileResponse, err := service.EditFile(context.Background(), editFileRequest)
+	require.NoError(t, err)
+	snippet1 := "     1\t1\n     2\ttwo\n     3\t3\n     4\t4\n     5\t5\n     6\t6\n     7\t7\n"
+	snippet2 := "     5\t5\n     6\t6\n     7\t7\n     8\t8\n     9\tnine\n    10\t10\n    11\t\n"
+	expected := &pb.EditFileResponse{
+		StartLine: 2,
+		Snippet:   snippet1 + "     ...\n" + snippet2,
+		Results: []*pb.EditFileResult{
+			{StartLine: 2, Snippet: snippet1},
+			{StartLine: 9, Snippet: snippet2},
+		},
+	}
+	grpcrequire.Equal(t, expected, editFileResponse)
+	require.Equal(t, "1\ntwo\n3\n4\n5\n6\n7\n8\nnine\n10\n", readTestFile(t, path))
+
+	// A failing second edit leaves the file completely untouched (atomic).
+	_, err = service.EditFile(context.Background(), &pb.EditFileRequest{
+		Path: "file.go",
+		Edits: []*pb.FileEdit{
+			{OldStr: "two\n", NewStr: "TWO\n"},
+			{OldStr: "missing\n", NewStr: "nope\n"},
+		},
+	})
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	require.ErrorContains(t, err, "edit 2: No replacement was performed")
+	require.Equal(t, "1\ntwo\n3\n4\n5\n6\n7\n8\nnine\n10\n", readTestFile(t, path))
+
+	// Mutual exclusion and empty-edit validation.
+	_, err = service.EditFile(context.Background(), &pb.EditFileRequest{
+		Path:   "file.go",
+		OldStr: "two\n",
+		Edits:  []*pb.FileEdit{{OldStr: "nine\n", NewStr: "NINE\n"}},
+	})
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+	_, err = service.EditFile(context.Background(), &pb.EditFileRequest{Path: "file.go"})
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+}

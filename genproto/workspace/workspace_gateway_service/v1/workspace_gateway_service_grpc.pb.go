@@ -80,8 +80,10 @@ type WorkspaceGatewayServiceClient interface {
 	// the edited lines with their context, numbered as by `cat -n`. old_str must
 	// match the file exactly, whitespace and indentation included, and occur
 	// exactly once: include enough surrounding lines to make it unique. When it
-	// occurs zero or several times the call fails and changes nothing. Make
-	// several edits to one file as several calls.
+	// occurs zero or several times the call fails and changes nothing. For
+	// several edits to the same file, pass `edits` in order instead of making
+	// several calls: they are validated and applied atomically (if any fails,
+	// nothing is written).
 	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
 	// Create a persistent PTY terminal in a workspace's pod, starting the
 	// workspace first if it is stopped. Detaching leaves the terminal running
@@ -261,8 +263,10 @@ type WorkspaceGatewayServiceServer interface {
 	// the edited lines with their context, numbered as by `cat -n`. old_str must
 	// match the file exactly, whitespace and indentation included, and occur
 	// exactly once: include enough surrounding lines to make it unique. When it
-	// occurs zero or several times the call fails and changes nothing. Make
-	// several edits to one file as several calls.
+	// occurs zero or several times the call fails and changes nothing. For
+	// several edits to the same file, pass `edits` in order instead of making
+	// several calls: they are validated and applied atomically (if any fails,
+	// nothing is written).
 	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
 	// Create a persistent PTY terminal in a workspace's pod, starting the
 	// workspace first if it is stopped. Detaching leaves the terminal running
