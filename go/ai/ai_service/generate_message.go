@@ -202,7 +202,11 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 		}
 		toolSetNameToToolNameToTool[toolSet.GetName()] = toolNameToTool
 		if len(discoveredTools) != len(toolSet.GetTools()) {
-			request.Tools = append(request.Tools, toolSet.DiscoveryTool)
+			discoveryTool := toolSet.DiscoveryTool
+			if model.GetTtt().GetStrictToolNames() {
+				discoveryTool = aitool.RewriteDiscoveryToolForExecuteTool(discoveryTool)
+			}
+			request.Tools = append(request.Tools, discoveryTool)
 			hasDiscoverableTools = true
 		}
 		request.Tools = append(request.Tools, discoveredTools...)
