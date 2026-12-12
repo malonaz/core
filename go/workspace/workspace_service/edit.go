@@ -16,8 +16,8 @@ import (
 // snippetContextLines is how many lines the snippet shows either side of the edit, as Anthropic's str_replace does.
 const snippetContextLines = 4
 
-// EditFile implements the interface. It mirrors Anthropic's text editor str_replace: each old_str must occur exactly once.
-func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*pb.EditFileResponse, error) {
+// Edit implements the interface. Each old_str must occur exactly once.
+func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditResponse, error) {
 	edits, batched, err := resolveFileEdits(request)
 	if err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 	}
 
 	edited := string(content)
-	results := make([]*pb.EditFileResult, 0, len(edits))
+	results := make([]*pb.EditResult, 0, len(edits))
 	snippets := make([]string, 0, len(edits))
 	for index, edit := range edits {
 		oldStr, newStr := edit.GetOldStr(), edit.GetNewStr()
@@ -56,7 +56,7 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 		replacementLine := strings.Count(edited[:strings.Index(edited, oldStr)], "\n")
 		edited = strings.Replace(edited, oldStr, newStr, 1)
 		editSnippet := snippet(edited, replacementLine, strings.Count(newStr, "\n"))
-		results = append(results, &pb.EditFileResult{
+		results = append(results, &pb.EditResult{
 			StartLine: int32(replacementLine + 1),
 			Snippet:   editSnippet,
 		})
@@ -66,7 +66,7 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 		return nil, fileError(err)
 	}
 
-	response := &pb.EditFileResponse{
+	response := &pb.EditResponse{
 		StartLine: results[0].GetStartLine(),
 		Snippet:   strings.Join(snippets, "     ...\n"),
 	}
@@ -76,7 +76,7 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 	return response, nil
 }
 
-func resolveFileEdits(request *pb.EditFileRequest) ([]*pb.FileEdit, bool, error) {
+func resolveFileEdits(request *pb.EditRequest) ([]*pb.FileEdit, bool, error) {
 	hasSingle := request.GetOldStr() != "" || request.GetNewStr() != ""
 	hasBatch := len(request.GetEdits()) > 0
 	if hasSingle && hasBatch {

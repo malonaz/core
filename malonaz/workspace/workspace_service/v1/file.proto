@@ -7,8 +7,8 @@ import "malonaz/workspace/v1/context.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
-// Request message for WorkspaceService.ReadContext.
-message ReadContextRequest {
+// Request message for WorkspaceService.Read.
+message ReadRequest {
   // Files, ranges and searches to read together.
   repeated malonaz.workspace.v1.ContextQuery queries = 1 [(buf.validate.field).repeated = {
     min_items: 1
@@ -22,8 +22,8 @@ message ReadContextRequest {
   }];
 }
 
-// Response message for WorkspaceService.ReadContext.
-message ReadContextResponse {
+// Response message for WorkspaceService.Read.
+message ReadResponse {
   // One result per query in request order.
   repeated malonaz.workspace.v1.ContextResult results = 1;
 }
@@ -37,10 +37,10 @@ message FileEdit {
   string new_str = 2;
 }
 
-// Request message for WorkspaceService.EditFile.
-message EditFileRequest {
+// Request message for WorkspaceService.Edit.
+message EditRequest {
   option (buf.validate.message).cel = {
-    id: "edit_file_request.edit_required"
+    id: "edit_request.edit_required"
     message: "either old_str or edits must be set, not both"
     expression: "(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)"
   };
@@ -60,8 +60,8 @@ message EditFileRequest {
   repeated FileEdit edits = 4;
 }
 
-// Result of a single edit within an EditFileResponse.
-message EditFileResult {
+// Result of a single edit within an EditResponse.
+message EditResult {
   // The 1-based line of the edited file where new_str begins.
   int32 start_line = 1;
 
@@ -69,8 +69,8 @@ message EditFileResult {
   string snippet = 2;
 }
 
-// Response message for WorkspaceService.EditFile.
-message EditFileResponse {
+// Response message for WorkspaceService.Edit.
+message EditResponse {
   // The 1-based line of the edited file where new_str begins (the first edit when edits is used).
   int32 start_line = 1;
 
@@ -79,5 +79,5 @@ message EditFileResponse {
   string snippet = 2;
 
   // Per-edit results in request order when edits was provided.
-  repeated EditFileResult results = 3;
+  repeated EditResult results = 3;
 }

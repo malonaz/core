@@ -18,11 +18,11 @@ onyx_service_src(
 go_library(
     name = "workspace_gateway_service",
     srcs = [
-        "edit_file.go",
+        "edit.go",
         "exec.go",
         "pod_session.go",
         "port.go",
-        "read_context.go",
+        "read.go",
         "runtime.go",
         "terminal.go",
         ":service.tmpl.go",

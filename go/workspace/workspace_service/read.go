@@ -26,8 +26,8 @@ import (
 
 const maxContextFileBytes = 2 << 20
 
-// ReadContext reserves a share for every remaining query, rolling unused bytes forward.
-func (s *Service) ReadContext(ctx context.Context, request *pb.ReadContextRequest) (*pb.ReadContextResponse, error) {
+// Read reserves a share for every remaining query, rolling unused bytes forward.
+func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadResponse, error) {
 	queries := request.GetQueries()
 	remaining := int(request.GetMaxBytes())
 	if len(queries) == 0 || len(queries) > 16 || remaining < 0 || remaining > 65536 {
@@ -38,7 +38,7 @@ func (s *Service) ReadContext(ctx context.Context, request *pb.ReadContextReques
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	response := &pb.ReadContextResponse{}
+	response := &pb.ReadResponse{}
 	pathToLineSet := map[string]map[int]bool{}
 	for index, query := range queries {
 		result := s.readQuery(ctx, query, remaining/(len(queries)-index), pathToLineSet)

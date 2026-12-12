@@ -28,7 +28,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/workspace_gateway_service.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service: GenFile = /*@__PURE__*/
-  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCSI0CghGaWxlRWRpdBIXCgdvbGRfc3RyGAEgASgJQga6SAPIAQESDwoHbmV3X3N0chgCIAEoCSKvAQoSUmVhZENvbnRleHRSZXF1ZXN0EjgKBG5hbWUYASABKAlCKvpBIQofd29ya3NwYWNlLm1hbG9uYXouY29tL1dvcmtzcGFjZYqOJQIIARI/CgdxdWVyaWVzGAIgAygLMiIubWFsb25hei53b3Jrc3BhY2UudjEuQ29udGV4dFF1ZXJ5Qgq6SAeSAQQIARAQEh4KCW1heF9ieXRlcxgDIAEoBUILukgIGgYYgIAEKAAiSwoTUmVhZENvbnRleHRSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMiMubWFsb25hei53b3Jrc3BhY2UudjEuQ29udGV4dFJlc3VsdCKbAwoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIPCgdvbGRfc3RyGAIgASgJEg8KB25ld19zdHIYAyABKAkSOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEkcKBWVkaXRzGAUgAygLMjgubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5GaWxlRWRpdDrMAbpIyAEaxQEKH2VkaXRfZmlsZV9yZXF1ZXN0LmVkaXRfcmVxdWlyZWQSLWVpdGhlciBvbGRfc3RyIG9yIGVkaXRzIG11c3QgYmUgc2V0LCBub3QgYm90aBpzKHRoaXMub2xkX3N0ciAhPSAnJyAmJiBzaXplKHRoaXMuZWRpdHMpID09IDApIHx8ICh0aGlzLm9sZF9zdHIgPT0gJycgJiYgdGhpcy5uZXdfc3RyID09ICcnICYmIHNpemUodGhpcy5lZGl0cykgPiAwKSI1Cg5FZGl0RmlsZVJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkiiAEKEEVkaXRGaWxlUmVzcG9uc2USEgoKc3RhcnRfbGluZRgBIAEoBRIPCgdzbmlwcGV0GAIgASgJEk8KB3Jlc3VsdHMYAyADKAsyPi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkVkaXRGaWxlUmVzdWx0MugOChdXb3Jrc3BhY2VHYXRld2F5U2VydmljZRK3AQoERXhlYxI7Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRXhlY1JlcXVlc3QaHS5nb29nbGUubG9uZ3J1bm5pbmcuT3BlcmF0aW9uIlPKQRwKDEV4ZWNSZXNwb25zZRIMRXhlY01ldGFkYXRhws8kEwoRCgMIvB4QAyoCDgoyBAiAowWC0+STAhciEi92MS93b3Jrc3BhY2U6ZXhlYzoBKhLLAQoLUmVhZENvbnRleHQSQi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLlJlYWRDb250ZXh0UmVxdWVzdBpDLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuUmVhZENvbnRleHRSZXNwb25zZSIz2kEMbmFtZSxxdWVyaWVzgtPkkwIeIhkvdjEvd29ya3NwYWNlOnJlYWRDb250ZXh0OgEqErABCghFZGl0RmlsZRI/Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdEZpbGVSZXF1ZXN0GkAubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FZGl0RmlsZVJlc3BvbnNlIiGC0+STAhsiFi92MS93b3Jrc3BhY2U6ZWRpdEZpbGU6ASoS2AEKDkNyZWF0ZVRlcm1pbmFsEkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5DcmVhdGVUZXJtaW5hbFJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJf2kEPcGFyZW50LHRlcm1pbmFsgtPkkwJHIjsvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyp9L3Rlcm1pbmFsczoIdGVybWluYWwSwAEKC0dldFRlcm1pbmFsEkIubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5HZXRUZXJtaW5hbFJlcXVlc3QaHi5tYWxvbmF6LndvcmtzcGFjZS52MS5UZXJtaW5hbCJNkAIB2kEEbmFtZYLT5JMCPRI7L3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi91c2Vycy8qL3dvcmtzcGFjZXMvKi90ZXJtaW5hbHMvKn0S7QEKDUxpc3RUZXJtaW5hbHMSRC5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkxpc3RUZXJtaW5hbHNSZXF1ZXN0GkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5MaXN0VGVybWluYWxzUmVzcG9uc2UiT5ACAdpBBnBhcmVudILT5JMCPRI7L3YxL3twYXJlbnQ9b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovd29ya3NwYWNlcy8qfS90ZXJtaW5hbHMSuwEKDkRlbGV0ZVRlcm1pbmFsEkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5EZWxldGVUZXJtaW5hbFJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiStpBBG5hbWWC0+STAj0qOy92MS97bmFtZT1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyovdGVybWluYWxzLyp9EqMBCg5BdHRhY2hUZXJtaW5hbBJFLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuQXR0YWNoVGVybWluYWxSZXF1ZXN0GkYubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5BdHRhY2hUZXJtaW5hbFJlc3BvbnNlKAEwARKFAgoSTGlzdExpc3RlbmluZ1BvcnRzEkkubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5MaXN0TGlzdGVuaW5nUG9ydHNSZXF1ZXN0GkoubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5MaXN0TGlzdGVuaW5nUG9ydHNSZXNwb25zZSJYkAIB2kEGcGFyZW50gtPkkwJGEkQvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyp9Omxpc3RMaXN0ZW5pbmdQb3J0cxoYykEVd29ya3NwYWNlLm1hbG9uYXouY29tQklaR2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_google_protobuf_empty, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler, file_malonaz_workspace_v1_context, file_malonaz_workspace_v1_terminal, file_malonaz_workspace_workspace_gateway_service_v1_port, file_malonaz_workspace_workspace_gateway_service_v1_terminal]);
+  fileDesc("Ck5tYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UucHJvdG8SLm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEiwQEKC0V4ZWNSZXF1ZXN0EhcKB2NvbW1hbmQYASABKAlCBrpIA8gBARIZChF3b3JraW5nX2RpcmVjdG9yeRgCIAEoCRIjCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCrpIBxoFGJAcKAASOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEh8KCnJlcXVlc3RfaWQYBSABKAlCC7pICHIDsAEB2AEBIlMKDEV4ZWNSZXNwb25zZRIRCglleGl0X2NvZGUYASABKAUSDgoGb3V0cHV0GAIgASgJEhEKCXRpbWVkX291dBgDIAEoCBINCgVyZXJ1bhgEIAEoCCI9CgxFeGVjTWV0YWRhdGESDAoEbmFtZRgBIAEoCRIPCgdhdHRlbXB0GAIgASgFEg4KBm91dHB1dBgDIAEoCSI0CghGaWxlRWRpdBIXCgdvbGRfc3RyGAEgASgJQga6SAPIAQESDwoHbmV3X3N0chgCIAEoCSKoAQoLUmVhZFJlcXVlc3QSOAoEbmFtZRgBIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEj8KB3F1ZXJpZXMYAiADKAsyIi5tYWxvbmF6LndvcmtzcGFjZS52MS5Db250ZXh0UXVlcnlCCrpIB5IBBAgBEBASHgoJbWF4X2J5dGVzGAMgASgFQgu6SAgaBhiAgAQoACJECgxSZWFkUmVzcG9uc2USNAoHcmVzdWx0cxgBIAMoCzIjLm1hbG9uYXoud29ya3NwYWNlLnYxLkNvbnRleHRSZXN1bHQikgMKC0VkaXRSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARIPCgdvbGRfc3RyGAIgASgJEg8KB25ld19zdHIYAyABKAkSOAoEbmFtZRgEIAEoCUIq+kEhCh93b3Jrc3BhY2UubWFsb25hei5jb20vV29ya3NwYWNlio4lAggBEkcKBWVkaXRzGAUgAygLMjgubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5GaWxlRWRpdDrHAbpIwwEawAEKGmVkaXRfcmVxdWVzdC5lZGl0X3JlcXVpcmVkEi1laXRoZXIgb2xkX3N0ciBvciBlZGl0cyBtdXN0IGJlIHNldCwgbm90IGJvdGgacyh0aGlzLm9sZF9zdHIgIT0gJycgJiYgc2l6ZSh0aGlzLmVkaXRzKSA9PSAwKSB8fCAodGhpcy5vbGRfc3RyID09ICcnICYmIHRoaXMubmV3X3N0ciA9PSAnJyAmJiBzaXplKHRoaXMuZWRpdHMpID4gMCkiMQoKRWRpdFJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkigAEKDEVkaXRSZXNwb25zZRISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAkSSwoHcmVzdWx0cxgDIAMoCzI6Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdFJlc3VsdDK8DgoXV29ya3NwYWNlR2F0ZXdheVNlcnZpY2UStwEKBEV4ZWMSOy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkV4ZWNSZXF1ZXN0Gh0uZ29vZ2xlLmxvbmdydW5uaW5nLk9wZXJhdGlvbiJTykEcCgxFeGVjUmVzcG9uc2USDEV4ZWNNZXRhZGF0YcLPJBMKEQoDCLweEAMqAg4KMgQIgKMFgtPkkwIXIhIvdjEvd29ya3NwYWNlOmV4ZWM6ASoSrwEKBFJlYWQSOy5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLlJlYWRSZXF1ZXN0GjwubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5SZWFkUmVzcG9uc2UiLNpBDG5hbWUscXVlcmllc4LT5JMCFyISL3YxL3dvcmtzcGFjZTpyZWFkOgEqEqABCgRFZGl0EjsubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5FZGl0UmVxdWVzdBo8Lm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuRWRpdFJlc3BvbnNlIh2C0+STAhciEi92MS93b3Jrc3BhY2U6ZWRpdDoBKhLYAQoOQ3JlYXRlVGVybWluYWwSRS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkNyZWF0ZVRlcm1pbmFsUmVxdWVzdBoeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsIl/aQQ9wYXJlbnQsdGVybWluYWyC0+STAkciOy92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi91c2Vycy8qL3dvcmtzcGFjZXMvKn0vdGVybWluYWxzOgh0ZXJtaW5hbBLAAQoLR2V0VGVybWluYWwSQi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkdldFRlcm1pbmFsUmVxdWVzdBoeLm1hbG9uYXoud29ya3NwYWNlLnYxLlRlcm1pbmFsIk2QAgHaQQRuYW1lgtPkkwI9EjsvdjEve25hbWU9b3JnYW5pemF0aW9ucy8qL3VzZXJzLyovd29ya3NwYWNlcy8qL3Rlcm1pbmFscy8qfRLtAQoNTGlzdFRlcm1pbmFscxJELm1hbG9uYXoud29ya3NwYWNlLndvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UudjEuTGlzdFRlcm1pbmFsc1JlcXVlc3QaRS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkxpc3RUZXJtaW5hbHNSZXNwb25zZSJPkAIB2kEGcGFyZW50gtPkkwI9EjsvdjEve3BhcmVudD1vcmdhbml6YXRpb25zLyovdXNlcnMvKi93b3Jrc3BhY2VzLyp9L3Rlcm1pbmFscxK7AQoORGVsZXRlVGVybWluYWwSRS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkRlbGV0ZVRlcm1pbmFsUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSJK2kEEbmFtZYLT5JMCPSo7L3YxL3tuYW1lPW9yZ2FuaXphdGlvbnMvKi91c2Vycy8qL3dvcmtzcGFjZXMvKi90ZXJtaW5hbHMvKn0SowEKDkF0dGFjaFRlcm1pbmFsEkUubWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS52MS5BdHRhY2hUZXJtaW5hbFJlcXVlc3QaRi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkF0dGFjaFRlcm1pbmFsUmVzcG9uc2UoATABEoUCChJMaXN0TGlzdGVuaW5nUG9ydHMSSS5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkxpc3RMaXN0ZW5pbmdQb3J0c1JlcXVlc3QaSi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxLkxpc3RMaXN0ZW5pbmdQb3J0c1Jlc3BvbnNlIliQAgHaQQZwYXJlbnSC0+STAkYSRC92MS97cGFyZW50PW9yZ2FuaXphdGlvbnMvKi91c2Vycy8qL3dvcmtzcGFjZXMvKn06bGlzdExpc3RlbmluZ1BvcnRzGhjKQRV3b3Jrc3BhY2UubWFsb25hei5jb21CSVpHZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_annotations, file_google_api_client, file_google_api_resource, file_google_longrunning_operations, file_google_protobuf_empty, file_malonaz_ai_v1_options, file_malonaz_codegen_scheduler_v1_scheduler, file_malonaz_workspace_v1_context, file_malonaz_workspace_v1_terminal, file_malonaz_workspace_workspace_gateway_service_v1_port, file_malonaz_workspace_workspace_gateway_service_v1_terminal]);
 
 /**
  * Request message for WorkspaceGatewayService.Exec.
@@ -262,11 +262,11 @@ export const FileEditSchema: GenMessage<FileEdit, {validType: FileEditValid}> = 
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 3);
 
 /**
- * Request message for WorkspaceGatewayService.ReadContext.
+ * Request message for WorkspaceGatewayService.Read.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadContextRequest
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadRequest
  */
-export type ReadContextRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadContextRequest"> & {
+export type ReadRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadRequest"> & {
   /**
    * The workspace selected by the server in front of the gateway.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
@@ -291,11 +291,11 @@ export type ReadContextRequest = Message<"malonaz.workspace.workspace_gateway_se
 };
 
 /**
- * Request message for WorkspaceGatewayService.ReadContext.
+ * Request message for WorkspaceGatewayService.Read.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadContextRequest
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadRequest
  */
-export type ReadContextRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadContextRequest"> & {
+export type ReadRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadRequest"> & {
   /**
    * The workspace selected by the server in front of the gateway.
    * Format: organizations/{organization}/users/{user}/workspaces/{workspace}
@@ -320,18 +320,18 @@ export type ReadContextRequestValid = Message<"malonaz.workspace.workspace_gatew
 };
 
 /**
- * Describes the message malonaz.workspace.workspace_gateway_service.v1.ReadContextRequest.
- * Use `create(ReadContextRequestSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.ReadRequest.
+ * Use `create(ReadRequestSchema)` to create a new message.
  */
-export const ReadContextRequestSchema: GenMessage<ReadContextRequest, {validType: ReadContextRequestValid}> = /*@__PURE__*/
+export const ReadRequestSchema: GenMessage<ReadRequest, {validType: ReadRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 4);
 
 /**
- * Response message for WorkspaceGatewayService.ReadContext.
+ * Response message for WorkspaceGatewayService.Read.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadContextResponse
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.ReadResponse
  */
-export type ReadContextResponse = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadContextResponse"> & {
+export type ReadResponse = Message<"malonaz.workspace.workspace_gateway_service.v1.ReadResponse"> & {
   /**
    * One result per query in request order.
    *
@@ -340,21 +340,21 @@ export type ReadContextResponse = Message<"malonaz.workspace.workspace_gateway_s
   results: ContextResult[];
 };
 
-export type ReadContextResponseValid = ReadContextResponse;
+export type ReadResponseValid = ReadResponse;
 
 /**
- * Describes the message malonaz.workspace.workspace_gateway_service.v1.ReadContextResponse.
- * Use `create(ReadContextResponseSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.ReadResponse.
+ * Use `create(ReadResponseSchema)` to create a new message.
  */
-export const ReadContextResponseSchema: GenMessage<ReadContextResponse, {validType: ReadContextResponseValid}> = /*@__PURE__*/
+export const ReadResponseSchema: GenMessage<ReadResponse, {validType: ReadResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 5);
 
 /**
- * Request message for WorkspaceGatewayService.EditFile.
+ * Request message for WorkspaceGatewayService.Edit.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditRequest
  */
-export type EditFileRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileRequest"> & {
+export type EditRequest = Message<"malonaz.workspace.workspace_gateway_service.v1.EditRequest"> & {
   /**
    * The file to edit, absolute or relative to the workspace.
    *
@@ -395,11 +395,11 @@ export type EditFileRequest = Message<"malonaz.workspace.workspace_gateway_servi
 };
 
 /**
- * Request message for WorkspaceGatewayService.EditFile.
+ * Request message for WorkspaceGatewayService.Edit.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditRequest
  */
-export type EditFileRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileRequest"> & {
+export type EditRequestValid = Message<"malonaz.workspace.workspace_gateway_service.v1.EditRequest"> & {
   /**
    * The file to edit, absolute or relative to the workspace.
    *
@@ -440,18 +440,18 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_gateway_
 };
 
 /**
- * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditFileRequest.
- * Use `create(EditFileRequestSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditRequest.
+ * Use `create(EditRequestSchema)` to create a new message.
  */
-export const EditFileRequestSchema: GenMessage<EditFileRequest, {validType: EditFileRequestValid}> = /*@__PURE__*/
+export const EditRequestSchema: GenMessage<EditRequest, {validType: EditRequestValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 6);
 
 /**
- * Result of a single edit within an EditFileResponse.
+ * Result of a single edit within an EditResponse.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileResult
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditResult
  */
-export type EditFileResult = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileResult"> & {
+export type EditResult = Message<"malonaz.workspace.workspace_gateway_service.v1.EditResult"> & {
   /**
    * The 1-based line of the edited file where new_str begins.
    *
@@ -467,21 +467,21 @@ export type EditFileResult = Message<"malonaz.workspace.workspace_gateway_servic
   snippet: string;
 };
 
-export type EditFileResultValid = EditFileResult;
+export type EditResultValid = EditResult;
 
 /**
- * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditFileResult.
- * Use `create(EditFileResultSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditResult.
+ * Use `create(EditResultSchema)` to create a new message.
  */
-export const EditFileResultSchema: GenMessage<EditFileResult, {validType: EditFileResultValid}> = /*@__PURE__*/
+export const EditResultSchema: GenMessage<EditResult, {validType: EditResultValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 7);
 
 /**
- * Response message for WorkspaceGatewayService.EditFile.
+ * Response message for WorkspaceGatewayService.Edit.
  *
- * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
+ * @generated from message malonaz.workspace.workspace_gateway_service.v1.EditResponse
  */
-export type EditFileResponse = Message<"malonaz.workspace.workspace_gateway_service.v1.EditFileResponse"> & {
+export type EditResponse = Message<"malonaz.workspace.workspace_gateway_service.v1.EditResponse"> & {
   /**
    * The 1-based line of the edited file where new_str begins (the first edit when edits is used).
    *
@@ -500,18 +500,18 @@ export type EditFileResponse = Message<"malonaz.workspace.workspace_gateway_serv
   /**
    * Per-edit results in request order when edits was provided.
    *
-   * @generated from field: repeated malonaz.workspace.workspace_gateway_service.v1.EditFileResult results = 3;
+   * @generated from field: repeated malonaz.workspace.workspace_gateway_service.v1.EditResult results = 3;
    */
-  results: EditFileResult[];
+  results: EditResult[];
 };
 
-export type EditFileResponseValid = EditFileResponse;
+export type EditResponseValid = EditResponse;
 
 /**
- * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditFileResponse.
- * Use `create(EditFileResponseSchema)` to create a new message.
+ * Describes the message malonaz.workspace.workspace_gateway_service.v1.EditResponse.
+ * Use `create(EditResponseSchema)` to create a new message.
  */
-export const EditFileResponseSchema: GenMessage<EditFileResponse, {validType: EditFileResponseValid}> = /*@__PURE__*/
+export const EditResponseSchema: GenMessage<EditResponse, {validType: EditResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service, 8);
 
 /**
@@ -527,8 +527,8 @@ export const EditFileResponseSchema: GenMessage<EditFileResponse, {validType: Ed
  *   when the workspace stops or restarts, so keep nothing there you need
  *   later. Files that must outlive the pod go on a LOCAL filesystem: when
  *   the workspace mounts none, add one through WorkspaceManagerService first.
- * - Batch file reads and searches in ReadContext. Change part of a file
- *   with EditFile rather than rewriting it whole; create files with a heredoc.
+ * - Batch file reads and searches in Read. Change part of a file
+ *   with Edit rather than rewriting it whole; create files with a heredoc.
  * - The workspace's secrets are env vars on every command: use them by
  *   name, never print their values.
  * - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -572,12 +572,12 @@ export const WorkspaceGatewayService: GenService<{
    * Results include paths and line numbers. Narrow truncated queries by path or range.
    * See: https://google.aip.dev/136 (Custom methods).
    *
-   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ReadContext
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Read
    */
-  readContext: {
+  read: {
     methodKind: "unary";
-    input: typeof ReadContextRequestSchema;
-    output: typeof ReadContextResponseSchema;
+    input: typeof ReadRequestSchema;
+    output: typeof ReadResponseSchema;
   },
   /**
    * Replace the one occurrence of old_str in a file with new_str, and return
@@ -589,12 +589,12 @@ export const WorkspaceGatewayService: GenService<{
    * several calls: they are validated and applied atomically (if any fails,
    * nothing is written).
    *
-   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile
+   * @generated from rpc malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Edit
    */
-  editFile: {
+  edit: {
     methodKind: "unary";
-    input: typeof EditFileRequestSchema;
-    output: typeof EditFileResponseSchema;
+    input: typeof EditRequestSchema;
+    output: typeof EditResponseSchema;
   },
   /**
    * Create a persistent PTY terminal in a workspace's pod, starting the

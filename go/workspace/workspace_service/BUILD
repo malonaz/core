@@ -14,10 +14,10 @@ onyx_service_src(
 go_library(
     name = "workspace_service",
     srcs = [
-        "edit_file.go",
+        "edit.go",
         "exec.go",
         "port.go",
-        "read_context.go",
+        "read.go",
         "ring_buffer.go",
         "runtime.go",
         "secrets.go",
@@ -41,10 +41,10 @@ go_library(
 go_test(
     name = "test",
     srcs = [
-        "edit_file_test.go",
+        "edit_test.go",
         "exec_test.go",
         "port_test.go",
-        "read_context_test.go",
+        "read_test.go",
         "ring_buffer_test.go",
         "runtime_test.go",
         "secrets_test.go",

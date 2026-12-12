@@ -29,8 +29,8 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gatewa
 //   when the workspace stops or restarts, so keep nothing there you need
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
-// - Batch file reads and searches in ReadContext. Change part of a file
-//   with EditFile rather than rewriting it whole; create files with a heredoc.
+// - Batch file reads and searches in Read. Change part of a file
+//   with Edit rather than rewriting it whole; create files with a heredoc.
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 // - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -84,9 +84,9 @@ service WorkspaceGatewayService {
   // small matching files whole, expands Go functions and merges overlaps.
   // Results include paths and line numbers. Narrow truncated queries by path or range.
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc ReadContext(ReadContextRequest) returns (ReadContextResponse) {
+  rpc Read(ReadRequest) returns (ReadResponse) {
     option (google.api.http) = {
-      post: "/v1/workspace:readContext"
+      post: "/v1/workspace:read"
       body: "*"
     };
     option (google.api.method_signature) = "name,queries";
@@ -100,9 +100,9 @@ service WorkspaceGatewayService {
   // several edits to the same file, pass `edits` in order instead of making
   // several calls: they are validated and applied atomically (if any fails,
   // nothing is written).
-  rpc EditFile(EditFileRequest) returns (EditFileResponse) {
+  rpc Edit(EditRequest) returns (EditResponse) {
     option (google.api.http) = {
-      post: "/v1/workspace:editFile"
+      post: "/v1/workspace:edit"
       body: "*"
     };
   }
@@ -247,8 +247,8 @@ message FileEdit {
   string new_str = 2;
 }
 
-// Request message for WorkspaceGatewayService.ReadContext.
-message ReadContextRequest {
+// Request message for WorkspaceGatewayService.Read.
+message ReadRequest {
   // The workspace selected by the server in front of the gateway.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
   string name = 1 [
@@ -269,16 +269,16 @@ message ReadContextRequest {
   }];
 }
 
-// Response message for WorkspaceGatewayService.ReadContext.
-message ReadContextResponse {
+// Response message for WorkspaceGatewayService.Read.
+message ReadResponse {
   // One result per query in request order.
   repeated malonaz.workspace.v1.ContextResult results = 1;
 }
 
-// Request message for WorkspaceGatewayService.EditFile.
-message EditFileRequest {
+// Request message for WorkspaceGatewayService.Edit.
+message EditRequest {
   option (buf.validate.message).cel = {
-    id: "edit_file_request.edit_required"
+    id: "edit_request.edit_required"
     message: "either old_str or edits must be set, not both"
     expression: "(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)"
   };
@@ -305,8 +305,8 @@ message EditFileRequest {
   repeated FileEdit edits = 5;
 }
 
-// Result of a single edit within an EditFileResponse.
-message EditFileResult {
+// Result of a single edit within an EditResponse.
+message EditResult {
   // The 1-based line of the edited file where new_str begins.
   int32 start_line = 1;
 
@@ -314,8 +314,8 @@ message EditFileResult {
   string snippet = 2;
 }
 
-// Response message for WorkspaceGatewayService.EditFile.
-message EditFileResponse {
+// Response message for WorkspaceGatewayService.Edit.
+message EditResponse {
   // The 1-based line of the edited file where new_str begins (the first edit when edits is used).
   int32 start_line = 1;
 
@@ -324,5 +324,5 @@ message EditFileResponse {
   string snippet = 2;
 
   // Per-edit results in request order when edits was provided.
-  repeated EditFileResult results = 3;
+  repeated EditResult results = 3;
 }
