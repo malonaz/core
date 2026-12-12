@@ -48,6 +48,10 @@ class WorkspaceServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def ReadContext(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.file_pb2.ReadContextRequest, malonaz.workspace.workspace_service.v1.file_pb2.ReadContextResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def EditFile(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.file_pb2.EditFileRequest, malonaz.workspace.workspace_service.v1.file_pb2.EditFileResponse]') -> None:
         pass
 
@@ -112,6 +116,12 @@ class WorkspaceServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
                 malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/ReadContext': grpclib.const.Handler(
+                self.ReadContext,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.file_pb2.ReadContextRequest,
+                malonaz.workspace.workspace_service.v1.file_pb2.ReadContextResponse,
             ),
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile': grpclib.const.Handler(
                 self.EditFile,
@@ -196,6 +206,12 @@ class WorkspaceServiceStub:
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment',
             malonaz.workspace.workspace_service.v1.environment_pb2.UpdateEnvironmentRequest,
             malonaz.workspace.workspace_service.v1.environment_pb2.Environment,
+        )
+        self.ReadContext = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/ReadContext',
+            malonaz.workspace.workspace_service.v1.file_pb2.ReadContextRequest,
+            malonaz.workspace.workspace_service.v1.file_pb2.ReadContextResponse,
         )
         self.EditFile = grpclib.client.UnaryUnaryMethod(
             channel,

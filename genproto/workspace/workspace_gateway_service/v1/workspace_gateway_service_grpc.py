@@ -17,6 +17,7 @@ import google.longrunning.operations_pb2
 import google.protobuf.empty_pb2
 import malonaz.ai.v1.options_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
+import malonaz.workspace.v1.context_pb2
 import malonaz.workspace.v1.terminal_pb2
 import malonaz.workspace.workspace_gateway_service.v1.port_pb2
 import malonaz.workspace.workspace_gateway_service.v1.terminal_pb2
@@ -27,6 +28,10 @@ class WorkspaceGatewayServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def Exec(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest, google.longrunning.operations_pb2.Operation]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ReadContext(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextRequest, malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -64,6 +69,12 @@ class WorkspaceGatewayServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
                 google.longrunning.operations_pb2.Operation,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ReadContext': grpclib.const.Handler(
+                self.ReadContext,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextRequest,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextResponse,
             ),
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile': grpclib.const.Handler(
                 self.EditFile,
@@ -118,6 +129,12 @@ class WorkspaceGatewayServiceStub:
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec',
             malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
             google.longrunning.operations_pb2.Operation,
+        )
+        self.ReadContext = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ReadContext',
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextRequest,
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadContextResponse,
         )
         self.EditFile = grpclib.client.UnaryUnaryMethod(
             channel,

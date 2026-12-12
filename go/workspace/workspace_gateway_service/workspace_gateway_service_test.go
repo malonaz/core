@@ -121,6 +121,8 @@ type fakeCommandServer struct {
 	forgotten   bool
 	block       bool
 	createError error
+	readRequest *workspaceservicepb.ReadContextRequest
+	readError   error
 	edits       []*workspaceservicepb.EditFileRequest
 	editError   error
 }
@@ -409,6 +411,34 @@ func TestRunExecErrors(t *testing.T) {
 	_, err = environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls"})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 	require.Empty(t, environment.server.commands)
+}
+
+func (f *fakeCommandServer) ReadContext(ctx context.Context, request *workspaceservicepb.ReadContextRequest, _ ...grpc.CallOption) (*workspaceservicepb.ReadContextResponse, error) {
+	f.readRequest = request
+	if f.readError != nil {
+		return nil, f.readError
+	}
+	return &workspaceservicepb.ReadContextResponse{Results: []*pb.ContextResult{{Content: "file:\n     1\ttext\n"}}}, nil
+}
+
+func TestReadContext(t *testing.T) {
+	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
+	ctx := context.Background()
+	request := &workspacegatewayservicepb.ReadContextRequest{Queries: []*pb.ContextQuery{{Path: "file"}}, MaxBytes: 100}
+	_, err := environment.service.ReadContext(ctx, request)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
+	request.Name = "organizations/o/users/u/workspaces/other"
+	_, err = environment.service.ReadContext(ctx, request)
+	grpcrequire.Error(t, codes.NotFound, err)
+	require.Nil(t, environment.server.readRequest)
+	request.Name = testWorkspace
+	response, err := environment.service.ReadContext(ctx, request)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, &workspaceservicepb.ReadContextRequest{Queries: request.Queries, MaxBytes: 100}, environment.server.readRequest)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadContextResponse{Results: []*pb.ContextResult{{Content: "file:\n     1\ttext\n"}}}, response)
+	environment.server.readError = grpcstatus.Error(codes.Unavailable, "lost pod")
+	_, err = environment.service.ReadContext(ctx, request)
+	require.Equal(t, environment.server.readError, err)
 }
 
 func TestEditFile(t *testing.T) {

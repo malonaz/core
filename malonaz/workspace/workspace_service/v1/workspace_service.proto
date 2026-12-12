@@ -88,6 +88,17 @@ service WorkspaceService {
     option (google.api.method_signature) = "environment,update_mask";
   }
 
+  // Read files, line ranges and matching code from the workspace in one call.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReadContext(ReadContextRequest) returns (ReadContextResponse) {
+    option (google.api.http) = {
+      post: "/v1/files:readContext"
+      body: "*"
+    };
+    option (google.api.method_signature) = "queries";
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Replace the one occurrence of old_str in a file with new_str (or apply
   // multiple edits sequentially and atomically via edits), as Anthropic's text
   // editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero

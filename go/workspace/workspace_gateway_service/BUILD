@@ -22,6 +22,7 @@ go_library(
         "exec.go",
         "pod_session.go",
         "port.go",
+        "read_context.go",
         "runtime.go",
         "terminal.go",
         ":service.tmpl.go",

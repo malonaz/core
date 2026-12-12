@@ -10,6 +10,7 @@ import "google/longrunning/operations.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/ai/v1/options.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
+import "malonaz/workspace/v1/context.proto";
 import "malonaz/workspace/v1/terminal.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/port.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/terminal.proto";
@@ -28,9 +29,8 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gatewa
 //   when the workspace stops or restarts, so keep nothing there you need
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
-// - Read files with `cat -n`, `sed -n` or `grep`, reading every file you
-//   already know you need in one Exec. Change part of a file with EditFile
-//   rather than rewriting it whole; create new files with a heredoc.
+// - Batch file reads and searches in ReadContext. Change part of a file
+//   with EditFile rather than rewriting it whole; create files with a heredoc.
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 // - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -77,6 +77,19 @@ service WorkspaceGatewayService {
       ]
       retention_duration: {seconds: 86400}
     };
+  }
+
+  // Batch file reads, line ranges and searches in one call. Search a directory
+  // by symbols or pattern to include definitions, references and tests. Reads
+  // small matching files whole, expands Go functions and merges overlaps.
+  // Results include paths and line numbers. Narrow truncated queries by path or range.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReadContext(ReadContextRequest) returns (ReadContextResponse) {
+    option (google.api.http) = {
+      post: "/v1/workspace:readContext"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,queries";
   }
 
   // Replace the one occurrence of old_str in a file with new_str, and return
@@ -232,6 +245,34 @@ message FileEdit {
 
   // The text to replace it with. Empty deletes old_str.
   string new_str = 2;
+}
+
+// Request message for WorkspaceGatewayService.ReadContext.
+message ReadContextRequest {
+  // The workspace selected by the server in front of the gateway.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 1 [
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
+    (malonaz.ai.v1.tool_field).exclude = true
+  ];
+
+  // Files, ranges and searches to read together.
+  repeated malonaz.workspace.v1.ContextQuery queries = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+
+  // Total excerpt bytes, shared among queries. Defaults to 20 KiB.
+  int32 max_bytes = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 65536
+  }];
+}
+
+// Response message for WorkspaceGatewayService.ReadContext.
+message ReadContextResponse {
+  // One result per query in request order.
+  repeated malonaz.workspace.v1.ContextResult results = 1;
 }
 
 // Request message for WorkspaceGatewayService.EditFile.
