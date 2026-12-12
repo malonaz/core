@@ -14,3 +14,13 @@ go_library(
         "//third_party/proto:google__rpc__status",
     ],
 )
+
+go_test(
+    name = "test",
+    srcs = ["utils_test.go"],
+    deps = [
+        ":status",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc__codes",
+    ],
+)

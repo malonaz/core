@@ -11,6 +11,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+
+	corestatus "github.com/malonaz/core/go/grpc/status"
 )
 
 var (
@@ -78,20 +80,7 @@ func StreamServerLogging(logger *slog.Logger) grpc.StreamServerInterceptor {
 
 // Map gRPC return codes to log levels.
 func errorCodeToLogLevel(code codes.Code) grpc_logging.Level {
-	switch code {
-	case codes.OK, codes.Canceled, codes.AlreadyExists, codes.NotFound, codes.Aborted:
-		return grpc_logging.LevelDebug
-
-	case codes.DeadlineExceeded, codes.PermissionDenied, codes.ResourceExhausted, codes.FailedPrecondition,
-		codes.OutOfRange, codes.Unavailable, codes.Unauthenticated, codes.InvalidArgument:
-		return grpc_logging.LevelWarn
-
-	case codes.Unknown, codes.Unimplemented, codes.Internal, codes.DataLoss:
-		return grpc_logging.LevelError
-
-	default:
-		return grpc_logging.LevelError
-	}
+	return grpc_logging.Level(corestatus.LogLevel(code))
 }
 
 // interceptorLogger adapts logrus logger to interceptor logger.

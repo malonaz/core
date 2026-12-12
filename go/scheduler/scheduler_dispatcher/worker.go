@@ -312,7 +312,7 @@ func (s *Service) complete(ctx context.Context, log *slog.Logger, job *model.Job
 	case ctx.Err() != nil:
 		log.DebugContext(ctx, "job released on shutdown")
 	case state == schedulerpb.JobState_JOB_STATE_FAILED:
-		log.ErrorContext(ctx, "job failed", "error", err)
+		log.Log(ctx, status.LogLevel(grpcstatus.Code(err)), "job failed", "error", err)
 	default:
 		log.WarnContext(ctx, "job attempt failed", "state", state.String(), "error", err)
 	}

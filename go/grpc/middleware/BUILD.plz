@@ -17,6 +17,7 @@ go_library(
     ],
     visibility = ["PUBLIC"],
     deps = [
+        "//go/grpc/status",
         "//go/pbutil",
         "//go/pbutil/pbcanonicalize",
         "//go/pbutil/pbfieldmask",
