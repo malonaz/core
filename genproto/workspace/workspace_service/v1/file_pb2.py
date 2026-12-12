@@ -23,9 +23,10 @@ _sym_db = _symbol_database.Default()
 
 
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
+from malonaz.workspace.v1 import context_pb2 as malonaz_dot_workspace_dot_v1_dot_context__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\"Q\n\x0f\x45\x64itFileRequest\x12\x14\n\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x17\n\x07old_str\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x0f\n\x07new_str\x18\x03 \x01(\t\"7\n\x10\x45\x64itFileResponse\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\tBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\"malonaz/workspace/v1/context.proto\"n\n\x0bReadRequest\x12?\n\x07queries\x18\x01 \x03(\x0b\x32\".malonaz.workspace.v1.ContextQueryB\n\xbaH\x07\x92\x01\x04\x08\x01\x10\x10\x12\x1e\n\tmax_bytes\x18\x02 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\x80\x80\x04(\x00\"D\n\x0cReadResponse\x12\x34\n\x07results\x18\x01 \x03(\x0b\x32#.malonaz.workspace.v1.ContextResult\"4\n\x08\x46ileEdit\x12\x17\n\x07old_str\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x0f\n\x07new_str\x18\x02 \x01(\t\"\xd0\x02\n\x0b\x45\x64itRequest\x12\x14\n\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x0f\n\x07old_str\x18\x02 \x01(\t\x12\x0f\n\x07new_str\x18\x03 \x01(\t\x12?\n\x05\x65\x64its\x18\x04 \x03(\x0b\x32\x30.malonaz.workspace.workspace_service.v1.FileEdit:\xc7\x01\xbaH\xc3\x01\x1a\xc0\x01\n\x1a\x65\x64it_request.edit_required\x12-either old_str or edits must be set, not both\x1as(this.old_str != \'\' && size(this.edits) == 0) || (this.old_str == \'\' && this.new_str == \'\' && size(this.edits) > 0)\"1\n\nEditResult\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\t\"x\n\x0c\x45\x64itResponse\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\t\x12\x43\n\x07results\x18\x03 \x03(\x0b\x32\x32.malonaz.workspace.workspace_service.v1.EditResultBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,12 +34,26 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'malonaz.workspace.workspace
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1'
-  _globals['_EDITFILEREQUEST'].fields_by_name['path']._loaded_options = None
-  _globals['_EDITFILEREQUEST'].fields_by_name['path']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_EDITFILEREQUEST'].fields_by_name['old_str']._loaded_options = None
-  _globals['_EDITFILEREQUEST'].fields_by_name['old_str']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_EDITFILEREQUEST']._serialized_start=122
-  _globals['_EDITFILEREQUEST']._serialized_end=203
-  _globals['_EDITFILERESPONSE']._serialized_start=205
-  _globals['_EDITFILERESPONSE']._serialized_end=260
+  _globals['_READREQUEST'].fields_by_name['queries']._loaded_options = None
+  _globals['_READREQUEST'].fields_by_name['queries']._serialized_options = b'\272H\007\222\001\004\010\001\020\020'
+  _globals['_READREQUEST'].fields_by_name['max_bytes']._loaded_options = None
+  _globals['_READREQUEST'].fields_by_name['max_bytes']._serialized_options = b'\272H\010\032\006\030\200\200\004(\000'
+  _globals['_FILEEDIT'].fields_by_name['old_str']._loaded_options = None
+  _globals['_FILEEDIT'].fields_by_name['old_str']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_EDITREQUEST'].fields_by_name['path']._loaded_options = None
+  _globals['_EDITREQUEST'].fields_by_name['path']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_EDITREQUEST']._loaded_options = None
+  _globals['_EDITREQUEST']._serialized_options = b'\272H\303\001\032\300\001\n\032edit_request.edit_required\022-either old_str or edits must be set, not both\032s(this.old_str != \'\' && size(this.edits) == 0) || (this.old_str == \'\' && this.new_str == \'\' && size(this.edits) > 0)'
+  _globals['_READREQUEST']._serialized_start=158
+  _globals['_READREQUEST']._serialized_end=268
+  _globals['_READRESPONSE']._serialized_start=270
+  _globals['_READRESPONSE']._serialized_end=338
+  _globals['_FILEEDIT']._serialized_start=340
+  _globals['_FILEEDIT']._serialized_end=392
+  _globals['_EDITREQUEST']._serialized_start=395
+  _globals['_EDITREQUEST']._serialized_end=731
+  _globals['_EDITRESULT']._serialized_start=733
+  _globals['_EDITRESULT']._serialized_end=782
+  _globals['_EDITRESPONSE']._serialized_start=784
+  _globals['_EDITRESPONSE']._serialized_end=904
 # @@protoc_insertion_point(module_scope)

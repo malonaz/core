@@ -23,7 +23,8 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	WorkspaceGatewayService_Exec_FullMethodName               = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Exec"
-	WorkspaceGatewayService_EditFile_FullMethodName           = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile"
+	WorkspaceGatewayService_Read_FullMethodName               = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Read"
+	WorkspaceGatewayService_Edit_FullMethodName               = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Edit"
 	WorkspaceGatewayService_CreateTerminal_FullMethodName     = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/CreateTerminal"
 	WorkspaceGatewayService_GetTerminal_FullMethodName        = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/GetTerminal"
 	WorkspaceGatewayService_ListTerminals_FullMethodName      = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ListTerminals"
@@ -48,9 +49,8 @@ const (
 //     when the workspace stops or restarts, so keep nothing there you need
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - Read files with `cat -n`, `sed -n` or `grep`, reading every file you
-//     already know you need in one Exec. Change part of a file with EditFile
-//     rather than rewriting it whole; create new files with a heredoc.
+//   - Batch file reads and searches in Read. Change part of a file
+//     with Edit rather than rewriting it whole; create files with a heredoc.
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 //   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -76,13 +76,21 @@ type WorkspaceGatewayServiceClient interface {
 	// from the start; a failed command (non-zero exit, timeout) is a response,
 	// never retried.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
+	// Batch file reads, line ranges and searches in one call. Search a directory
+	// by symbols or pattern to include definitions, references and tests. Reads
+	// small matching files whole, expands Go functions and merges overlaps.
+	// Results include paths and line numbers. Narrow truncated queries by path or range.
+	// See: https://google.aip.dev/136 (Custom methods).
+	Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str, and return
 	// the edited lines with their context, numbered as by `cat -n`. old_str must
 	// match the file exactly, whitespace and indentation included, and occur
 	// exactly once: include enough surrounding lines to make it unique. When it
-	// occurs zero or several times the call fails and changes nothing. Make
-	// several edits to one file as several calls.
-	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
+	// occurs zero or several times the call fails and changes nothing. For
+	// several edits to the same file, pass `edits` in order instead of making
+	// several calls: they are validated and applied atomically (if any fails,
+	// nothing is written).
+	Edit(ctx context.Context, in *EditRequest, opts ...grpc.CallOption) (*EditResponse, error)
 	// Create a persistent PTY terminal in a workspace's pod, starting the
 	// workspace first if it is stopped. Detaching leaves the terminal running
 	// for the lifetime of the pod.
@@ -140,10 +148,20 @@ func (c *workspaceGatewayServiceClient) Exec(ctx context.Context, in *ExecReques
 	return out, nil
 }
 
-func (c *workspaceGatewayServiceClient) EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error) {
+func (c *workspaceGatewayServiceClient) Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EditFileResponse)
-	err := c.cc.Invoke(ctx, WorkspaceGatewayService_EditFile_FullMethodName, in, out, cOpts...)
+	out := new(ReadResponse)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_Read_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) Edit(ctx context.Context, in *EditRequest, opts ...grpc.CallOption) (*EditResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EditResponse)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_Edit_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -229,9 +247,8 @@ func (c *workspaceGatewayServiceClient) ListListeningPorts(ctx context.Context, 
 //     when the workspace stops or restarts, so keep nothing there you need
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - Read files with `cat -n`, `sed -n` or `grep`, reading every file you
-//     already know you need in one Exec. Change part of a file with EditFile
-//     rather than rewriting it whole; create new files with a heredoc.
+//   - Batch file reads and searches in Read. Change part of a file
+//     with Edit rather than rewriting it whole; create files with a heredoc.
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 //   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -257,13 +274,21 @@ type WorkspaceGatewayServiceServer interface {
 	// from the start; a failed command (non-zero exit, timeout) is a response,
 	// never retried.
 	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
+	// Batch file reads, line ranges and searches in one call. Search a directory
+	// by symbols or pattern to include definitions, references and tests. Reads
+	// small matching files whole, expands Go functions and merges overlaps.
+	// Results include paths and line numbers. Narrow truncated queries by path or range.
+	// See: https://google.aip.dev/136 (Custom methods).
+	Read(context.Context, *ReadRequest) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str, and return
 	// the edited lines with their context, numbered as by `cat -n`. old_str must
 	// match the file exactly, whitespace and indentation included, and occur
 	// exactly once: include enough surrounding lines to make it unique. When it
-	// occurs zero or several times the call fails and changes nothing. Make
-	// several edits to one file as several calls.
-	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
+	// occurs zero or several times the call fails and changes nothing. For
+	// several edits to the same file, pass `edits` in order instead of making
+	// several calls: they are validated and applied atomically (if any fails,
+	// nothing is written).
+	Edit(context.Context, *EditRequest) (*EditResponse, error)
 	// Create a persistent PTY terminal in a workspace's pod, starting the
 	// workspace first if it is stopped. Detaching leaves the terminal running
 	// for the lifetime of the pod.
@@ -313,8 +338,11 @@ type UnimplementedWorkspaceGatewayServiceServer struct{}
 func (UnimplementedWorkspaceGatewayServiceServer) Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method Exec not implemented")
 }
-func (UnimplementedWorkspaceGatewayServiceServer) EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method EditFile not implemented")
+func (UnimplementedWorkspaceGatewayServiceServer) Read(context.Context, *ReadRequest) (*ReadResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Read not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) Edit(context.Context, *EditRequest) (*EditResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Edit not implemented")
 }
 func (UnimplementedWorkspaceGatewayServiceServer) CreateTerminal(context.Context, *CreateTerminalRequest) (*v1.Terminal, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTerminal not implemented")
@@ -372,20 +400,38 @@ func _WorkspaceGatewayService_Exec_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
-func _WorkspaceGatewayService_EditFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(EditFileRequest)
+func _WorkspaceGatewayService_Read_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(WorkspaceGatewayServiceServer).EditFile(ctx, in)
+		return srv.(WorkspaceGatewayServiceServer).Read(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: WorkspaceGatewayService_EditFile_FullMethodName,
+		FullMethod: WorkspaceGatewayService_Read_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WorkspaceGatewayServiceServer).EditFile(ctx, req.(*EditFileRequest))
+		return srv.(WorkspaceGatewayServiceServer).Read(ctx, req.(*ReadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceGatewayService_Edit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EditRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).Edit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_Edit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).Edit(ctx, req.(*EditRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -499,8 +545,12 @@ var WorkspaceGatewayService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _WorkspaceGatewayService_Exec_Handler,
 		},
 		{
-			MethodName: "EditFile",
-			Handler:    _WorkspaceGatewayService_EditFile_Handler,
+			MethodName: "Read",
+			Handler:    _WorkspaceGatewayService_Read_Handler,
+		},
+		{
+			MethodName: "Edit",
+			Handler:    _WorkspaceGatewayService_Edit_Handler,
 		},
 		{
 			MethodName: "CreateTerminal",

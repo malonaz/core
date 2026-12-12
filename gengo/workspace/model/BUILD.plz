@@ -1,6 +1,7 @@
 go_library(
     name = "model",
     srcs = [
+        "context_model.pb.go",
         "filesystem_model.pb.go",
         "labels_model.pb.go",
         "operation_model.pb.go",

@@ -27,7 +27,8 @@ const (
 	WorkspaceService_CancelCommand_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
 	WorkspaceService_GetEnvironment_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
 	WorkspaceService_UpdateEnvironment_FullMethodName  = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
-	WorkspaceService_EditFile_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
+	WorkspaceService_Read_FullMethodName               = "/malonaz.workspace.workspace_service.v1.WorkspaceService/Read"
+	WorkspaceService_Edit_FullMethodName               = "/malonaz.workspace.workspace_service.v1.WorkspaceService/Edit"
 	WorkspaceService_CreateTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal"
 	WorkspaceService_GetTerminal_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal"
 	WorkspaceService_ListTerminals_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
@@ -42,7 +43,7 @@ const (
 //
 // This API is a workspace's pod: it runs commands and edits files in its
 // environment. Only the workspace cluster calls it: the workspace gateway runs
-// each Exec's attempt and EditFile through it, and the workspace manager sets
+// each Exec attempt, Read and Edit through it, and the workspace manager sets
 // secrets. It is never an agent tool target.
 type WorkspaceServiceClient interface {
 	// Run a bash command and return it once it exited. A command created with
@@ -81,12 +82,16 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
-	// Replace the one occurrence of old_str in a file with new_str, as
-	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-	// old_str occurs zero or several times, changing nothing.
+	// Read files, line ranges and matching code from the workspace in one call.
+	// See: https://google.aip.dev/136 (Custom methods).
+	Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error)
+	// Replace the one occurrence of old_str in a file with new_str (or apply
+	// multiple edits sequentially and atomically via edits), as Anthropic's text
+	// editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+	// or several times, changing nothing.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
+	Edit(ctx context.Context, in *EditRequest, opts ...grpc.CallOption) (*EditResponse, error)
 	// Start a persistent PTY terminal held by the pod. Detaching leaves the
 	// process running; it lives until it exits, is deleted, or the pod stops.
 	//
@@ -188,10 +193,20 @@ func (c *workspaceServiceClient) UpdateEnvironment(ctx context.Context, in *Upda
 	return out, nil
 }
 
-func (c *workspaceServiceClient) EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error) {
+func (c *workspaceServiceClient) Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EditFileResponse)
-	err := c.cc.Invoke(ctx, WorkspaceService_EditFile_FullMethodName, in, out, cOpts...)
+	out := new(ReadResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_Read_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) Edit(ctx context.Context, in *EditRequest, opts ...grpc.CallOption) (*EditResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EditResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_Edit_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +282,7 @@ func (c *workspaceServiceClient) ListListeningPorts(ctx context.Context, in *Lis
 //
 // This API is a workspace's pod: it runs commands and edits files in its
 // environment. Only the workspace cluster calls it: the workspace gateway runs
-// each Exec's attempt and EditFile through it, and the workspace manager sets
+// each Exec attempt, Read and Edit through it, and the workspace manager sets
 // secrets. It is never an agent tool target.
 type WorkspaceServiceServer interface {
 	// Run a bash command and return it once it exited. A command created with
@@ -306,12 +321,16 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error)
-	// Replace the one occurrence of old_str in a file with new_str, as
-	// Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-	// old_str occurs zero or several times, changing nothing.
+	// Read files, line ranges and matching code from the workspace in one call.
+	// See: https://google.aip.dev/136 (Custom methods).
+	Read(context.Context, *ReadRequest) (*ReadResponse, error)
+	// Replace the one occurrence of old_str in a file with new_str (or apply
+	// multiple edits sequentially and atomically via edits), as Anthropic's text
+	// editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+	// or several times, changing nothing.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
-	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
+	Edit(context.Context, *EditRequest) (*EditResponse, error)
 	// Start a persistent PTY terminal held by the pod. Detaching leaves the
 	// process running; it lives until it exits, is deleted, or the pod stops.
 	//
@@ -370,8 +389,11 @@ func (UnimplementedWorkspaceServiceServer) GetEnvironment(context.Context, *GetE
 func (UnimplementedWorkspaceServiceServer) UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateEnvironment not implemented")
 }
-func (UnimplementedWorkspaceServiceServer) EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method EditFile not implemented")
+func (UnimplementedWorkspaceServiceServer) Read(context.Context, *ReadRequest) (*ReadResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Read not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) Edit(context.Context, *EditRequest) (*EditResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Edit not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) CreateTerminal(context.Context, *CreateTerminalRequest) (*v1.Terminal, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTerminal not implemented")
@@ -519,20 +541,38 @@ func _WorkspaceService_UpdateEnvironment_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _WorkspaceService_EditFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(EditFileRequest)
+func _WorkspaceService_Read_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(WorkspaceServiceServer).EditFile(ctx, in)
+		return srv.(WorkspaceServiceServer).Read(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: WorkspaceService_EditFile_FullMethodName,
+		FullMethod: WorkspaceService_Read_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WorkspaceServiceServer).EditFile(ctx, req.(*EditFileRequest))
+		return srv.(WorkspaceServiceServer).Read(ctx, req.(*ReadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_Edit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EditRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).Edit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_Edit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).Edit(ctx, req.(*EditRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -666,8 +706,12 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _WorkspaceService_UpdateEnvironment_Handler,
 		},
 		{
-			MethodName: "EditFile",
-			Handler:    _WorkspaceService_EditFile_Handler,
+			MethodName: "Read",
+			Handler:    _WorkspaceService_Read_Handler,
+		},
+		{
+			MethodName: "Edit",
+			Handler:    _WorkspaceService_Edit_Handler,
 		},
 		{
 			MethodName: "CreateTerminal",

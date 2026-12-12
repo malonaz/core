@@ -1,6 +1,7 @@
 go_library(
     name = "v1",
     srcs = [
+        "context.pb.go",
         "filesystem.pb.go",
         "filesystem_aip.pb.go",
         "labels.pb.go",

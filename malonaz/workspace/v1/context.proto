@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package malonaz.workspace.v1;
+
+import "buf/validate/validate.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/v1";
+
+// A context query reads a file or searches a directory, including callers and tests by textual match.
+message ContextQuery {
+  option (buf.validate.message).cel = {
+    id: "context_query.range"
+    message: "use a line range or a search, not both; end_line must not precede start_line"
+    expression: "(this.start_line == 0 && this.end_line == 0) || (this.pattern == '' && size(this.symbols) == 0 && (this.end_line == 0 || this.end_line >= this.start_line))"
+  };
+
+  // Absolute or workspace-relative file or directory. Directories require a search and respect ripgrep ignores.
+  string path = 1 [(buf.validate.field).required = true];
+
+  // Line-oriented regular expression. Matches expand to enclosing Go functions or four surrounding lines.
+  string pattern = 2 [(buf.validate.field).string.max_bytes = 1024];
+
+  // Literal identifiers to match as whole words, in addition to pattern.
+  repeated string symbols = 3 [(buf.validate.field).repeated = {
+    max_items: 32
+    items: {
+      string: {
+        min_len: 1
+        max_bytes: 128
+      }
+    }
+  }];
+
+  // First line to read (1-based, defaults to 1).
+  int32 start_line = 4 [(buf.validate.field).int32.gte = 0];
+
+  // Last line to read (inclusive, defaults to EOF).
+  int32 end_line = 5 [(buf.validate.field).int32.gte = 0];
+}
+
+// A context result corresponds to one query, in request order.
+message ContextResult {
+  // Paths and numbered excerpts, excluding lines returned by earlier queries.
+  // Searches consider up to 64 matching files of at most 2 MiB each.
+  string content = 1;
+
+  // More content was available than fit. Narrow the search or request a line range.
+  bool truncated = 2;
+
+  // A failed query's diagnostic. Other queries still run.
+  string error = 3;
+}

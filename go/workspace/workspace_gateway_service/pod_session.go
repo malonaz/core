@@ -44,7 +44,7 @@ type podSession struct {
 }
 
 // openPodSession resolves the workspace's pod, optionally touches and heartbeats its
-// last-active annotation, and dials its WorkspaceService. Shared across Exec, EditFile,
+// last-active annotation, and dials its WorkspaceService. Shared across Exec, Read, Edit,
 // Terminals, and future data-plane relays (e.g. Dial).
 func (s *Service) openPodSession(ctx context.Context, workspaceName string, opts podSessionOpts) (*podSession, error) {
 	var (

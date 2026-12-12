@@ -39,7 +39,7 @@ type runtime struct {
 	shuttingDown           bool
 	scrollbackBytes        int
 	subscriberBufferSize   int
-	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
+	// editMutex serializes Edit calls so concurrent edits compose instead of racing.
 	editMutex sync.Mutex
 	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
 	procRoot string

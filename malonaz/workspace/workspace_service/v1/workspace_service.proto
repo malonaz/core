@@ -16,7 +16,7 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_servic
 
 // This API is a workspace's pod: it runs commands and edits files in its
 // environment. Only the workspace cluster calls it: the workspace gateway runs
-// each Exec's attempt and EditFile through it, and the workspace manager sets
+// each Exec attempt, Read and Edit through it, and the workspace manager sets
 // secrets. It is never an agent tool target.
 service WorkspaceService {
   option (google.api.default_host) = "workspace.malonaz.com";
@@ -88,12 +88,24 @@ service WorkspaceService {
     option (google.api.method_signature) = "environment,update_mask";
   }
 
-  // Replace the one occurrence of old_str in a file with new_str, as
-  // Anthropic's text editor's str_replace does. FAILED_PRECONDITION when
-  // old_str occurs zero or several times, changing nothing.
+  // Read files, line ranges and matching code from the workspace in one call.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc Read(ReadRequest) returns (ReadResponse) {
+    option (google.api.http) = {
+      post: "/v1/files:read"
+      body: "*"
+    };
+    option (google.api.method_signature) = "queries";
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Replace the one occurrence of old_str in a file with new_str (or apply
+  // multiple edits sequentially and atomically via edits), as Anthropic's text
+  // editor's str_replace does. FAILED_PRECONDITION when any old_str occurs zero
+  // or several times, changing nothing.
   //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc EditFile(EditFileRequest) returns (EditFileResponse) {
+  rpc Edit(EditRequest) returns (EditResponse) {
     option (google.api.http) = {
       post: "/v1/files:edit"
       body: "*"

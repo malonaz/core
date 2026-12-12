@@ -17,6 +17,7 @@ import google.longrunning.operations_pb2
 import google.protobuf.empty_pb2
 import malonaz.ai.v1.options_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
+import malonaz.workspace.v1.context_pb2
 import malonaz.workspace.v1.terminal_pb2
 import malonaz.workspace.workspace_gateway_service.v1.port_pb2
 import malonaz.workspace.workspace_gateway_service.v1.terminal_pb2
@@ -30,7 +31,11 @@ class WorkspaceGatewayServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def EditFile(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest, malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse]') -> None:
+    async def Read(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadRequest, malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def Edit(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditRequest, malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -65,11 +70,17 @@ class WorkspaceGatewayServiceBase(abc.ABC):
                 malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
                 google.longrunning.operations_pb2.Operation,
             ),
-            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile': grpclib.const.Handler(
-                self.EditFile,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Read': grpclib.const.Handler(
+                self.Read,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest,
-                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadRequest,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadResponse,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Edit': grpclib.const.Handler(
+                self.Edit,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditRequest,
+                malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditResponse,
             ),
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/CreateTerminal': grpclib.const.Handler(
                 self.CreateTerminal,
@@ -119,11 +130,17 @@ class WorkspaceGatewayServiceStub:
             malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ExecRequest,
             google.longrunning.operations_pb2.Operation,
         )
-        self.EditFile = grpclib.client.UnaryUnaryMethod(
+        self.Read = grpclib.client.UnaryUnaryMethod(
             channel,
-            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/EditFile',
-            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileRequest,
-            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditFileResponse,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Read',
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadRequest,
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.ReadResponse,
+        )
+        self.Edit = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/Edit',
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditRequest,
+            malonaz.workspace.workspace_gateway_service.v1.workspace_gateway_service_pb2.EditResponse,
         )
         self.CreateTerminal = grpclib.client.UnaryUnaryMethod(
             channel,
