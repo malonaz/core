@@ -1,10 +1,16 @@
 package openai
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/stretchr/testify/require"
@@ -135,10 +141,14 @@ func TestNewResponseParams(t *testing.T) {
 
 // messageStream collects what a provider sends.
 type messageStream struct {
-	responses []*aiservicepb.StreamGenerateMessageResponse
+	responses     []*aiservicepb.StreamGenerateMessageResponse
+	cancelOnBlock context.CancelFunc
 }
 
 func (s *messageStream) Send(response *aiservicepb.StreamGenerateMessageResponse) error {
+	if s.cancelOnBlock != nil && response.GetBlock() != nil {
+		s.cancelOnBlock()
+	}
 	s.responses = append(s.responses, response)
 	return nil
 }
@@ -176,6 +186,78 @@ func TestResponseToolSchemaKeywords(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(bytes, &wire))
 	require.Equal(t, schemaKeywordsProperties, wire.Parameters["properties"])
+}
+
+func TestResponseStreamLog(t *testing.T) {
+	for _, testCase := range []struct {
+		name      string
+		cancel    bool
+		itemCount int
+	}{
+		{name: "completed", itemCount: 2},
+		{name: "canceled", cancel: true, itemCount: 1},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				w.Header().Set("X-Request-Id", "req_123")
+				fmt.Fprint(w, `data: {"type":"response.output_item.added","output_index":0,"item":{"type":"reasoning","id":"rs_1"}}
+
+data: {"type":"response.output_item.done","output_index":0,"item":{"type":"reasoning","id":"rs_1","encrypted_content":"private-reasoning"}}
+
+`)
+				if testCase.cancel {
+					w.(http.Flusher).Flush()
+					<-r.Context().Done()
+					return
+				}
+				fmt.Fprint(w, `data: {"type":"response.output_text.delta","output_index":1,"delta":"private-text"}
+
+data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","phase":"final_answer"}}
+
+data: {"type":"response.completed","response":{"status":"completed"}}
+
+`)
+			}))
+			defer server.Close()
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			models := provider.NewModelService()
+			client := newClient("test", models, &config{ID: provider.Openai, BaseUrl: server.URL, ResponsesAPI: true})
+			require.NoError(t, models.RegisterProvider(ctx, client))
+			var logs bytes.Buffer
+			previous := slog.Default()
+			defer slog.SetDefault(previous)
+			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+			stream := &messageStream{}
+			if testCase.cancel {
+				stream.cancelOnBlock = cancel
+			}
+			sender := provider.NewAsyncMessageContentSender(stream, 0)
+			request := &aiservicepb.GenerateMessageRequest{Parent: "organizations/test/users/test/chats/test", Model: "providers/openai/models/gpt-6.3-astra"}
+			err := client.StreamGenerateMessage(ctx, request, nil, sender)
+			sender.Close()
+			require.NoError(t, sender.Wait(t.Context()))
+			if testCase.cancel {
+				grpcrequire.Error(t, codes.Canceled, err)
+			} else {
+				require.NoError(t, err)
+			}
+			type streamLog struct {
+				Chat      string `json:"chat"`
+				Model     string `json:"model"`
+				RequestID string `json:"openai_request_id"`
+				Items     int    `json:"output_item_count"`
+				Reasoning int    `json:"reasoning_item_count"`
+				Ended     bool   `json:"ended"`
+				Canceled  bool   `json:"canceled"`
+			}
+			var got streamLog
+			require.NoError(t, json.Unmarshal(logs.Bytes(), &got))
+			require.Equal(t, streamLog{Chat: request.Parent, Model: request.Model, RequestID: "req_123", Items: testCase.itemCount, Reasoning: 1, Ended: !testCase.cancel, Canceled: testCase.cancel}, got)
+			require.NotContains(t, logs.String(), "private-")
+		})
+	}
 }
 
 func TestResponseReader(t *testing.T) {

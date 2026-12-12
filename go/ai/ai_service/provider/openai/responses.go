@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
 	"github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
 	"google.golang.org/grpc/codes"
@@ -49,8 +52,19 @@ func (c *Client) streamResponse(
 	}
 
 	startTime := time.Now()
-	stream := c.client2.Responses.NewStreaming(ctx, params)
+	var response *http.Response
+	stream := c.client2.Responses.NewStreaming(ctx, params, option.WithResponseInto(&response))
 	reader := newResponseReader(request, sender)
+	defer func() {
+		var requestID string
+		if response != nil {
+			requestID = response.Header.Get("X-Request-Id")
+		}
+		slog.InfoContext(ctx, "OpenAI response stream ended",
+			"chat", request.Parent, "model", request.Model, "openai_request_id", requestID,
+			"output_item_count", reader.outputItemCount, "reasoning_item_count", reader.reasoningItemCount,
+			"ended", reader.ended, "canceled", ctx.Err() != nil, "duration", time.Since(startTime))
+	}()
 	var sentTtfb bool
 	for stream.Next() && sender.Err() == nil {
 		if !sentTtfb {
@@ -327,6 +341,8 @@ type responseReader struct {
 	request             *aiservicepb.GenerateMessageRequest
 	sender              *provider.AsyncMessageContentSender
 	toolCallAccumulator *provider.ToolCallAccumulator
+	outputItemCount     int
+	reasoningItemCount  int
 	calledTool          bool
 	refused             bool
 	ended               bool
@@ -401,8 +417,10 @@ func (r *responseReader) sendPartialToolCall(ctx context.Context, index int64) e
 // readItem completes the block of a finished output item with what only the
 // whole item holds.
 func (r *responseReader) readItem(ctx context.Context, index int64, item responses.ResponseOutputItemUnion) error {
+	r.outputItemCount++
 	switch item.Type {
 	case "reasoning":
+		r.reasoningItemCount++
 		r.sender.SendBlocks(ctx, &aipb.Block{
 			Index:       index,
 			Signature:   item.EncryptedContent,
