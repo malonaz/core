@@ -10,9 +10,9 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// EditFile implements the interface. Unlike Exec it is a plain call: an edit is quick, and a lost one is safe to
+// Edit implements the interface. Unlike Exec it is a plain call: an edit is quick, and a lost one is safe to
 // repeat as it fails once old_str is gone.
-func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservicepb.EditFileRequest) (*workspacegatewayservicepb.EditFileResponse, error) {
+func (s *Service) Edit(ctx context.Context, request *workspacegatewayservicepb.EditRequest) (*workspacegatewayservicepb.EditResponse, error) {
 	if request.GetName() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to edit in").Err()
 	}
@@ -28,27 +28,27 @@ func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservice
 			NewStr: edit.GetNewStr(),
 		})
 	}
-	editFileRequest := &workspaceservicepb.EditFileRequest{
+	editRequest := &workspaceservicepb.EditRequest{
 		Path:   request.GetPath(),
 		OldStr: request.GetOldStr(),
 		NewStr: request.GetNewStr(),
 		Edits:  edits,
 	}
 	// The pod's error passes through as is: its message tells the model how to fix the edit.
-	editFileResponse, err := session.client.EditFile(ctx, editFileRequest)
+	editResponse, err := session.client.Edit(ctx, editRequest)
 	if err != nil {
 		return nil, err
 	}
-	results := make([]*workspacegatewayservicepb.EditFileResult, 0, len(editFileResponse.GetResults()))
-	for _, result := range editFileResponse.GetResults() {
-		results = append(results, &workspacegatewayservicepb.EditFileResult{
+	results := make([]*workspacegatewayservicepb.EditResult, 0, len(editResponse.GetResults()))
+	for _, result := range editResponse.GetResults() {
+		results = append(results, &workspacegatewayservicepb.EditResult{
 			StartLine: result.GetStartLine(),
 			Snippet:   result.GetSnippet(),
 		})
 	}
-	return &workspacegatewayservicepb.EditFileResponse{
-		StartLine: editFileResponse.GetStartLine(),
-		Snippet:   editFileResponse.GetSnippet(),
+	return &workspacegatewayservicepb.EditResponse{
+		StartLine: editResponse.GetStartLine(),
+		Snippet:   editResponse.GetSnippet(),
 		Results:   results,
 	}, nil
 }

@@ -10,8 +10,8 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// ReadContext implements the interface.
-func (s *Service) ReadContext(ctx context.Context, request *pb.ReadContextRequest) (*pb.ReadContextResponse, error) {
+// Read implements the interface.
+func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadResponse, error) {
 	if request.GetName() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to read in").Err()
 	}
@@ -20,10 +20,10 @@ func (s *Service) ReadContext(ctx context.Context, request *pb.ReadContextReques
 		return nil, err
 	}
 	defer session.close()
-	readContextRequest := &workspaceservicepb.ReadContextRequest{Queries: request.GetQueries(), MaxBytes: request.GetMaxBytes()}
-	response, err := session.client.ReadContext(ctx, readContextRequest)
+	readRequest := &workspaceservicepb.ReadRequest{Queries: request.GetQueries(), MaxBytes: request.GetMaxBytes()}
+	response, err := session.client.Read(ctx, readRequest)
 	if err != nil {
 		return nil, err
 	}
-	return &pb.ReadContextResponse{Results: response.GetResults()}, nil
+	return &pb.ReadResponse{Results: response.GetResults()}, nil
 }
