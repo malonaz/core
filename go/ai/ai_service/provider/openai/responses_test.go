@@ -188,14 +188,22 @@ func TestResponseToolSchemaKeywords(t *testing.T) {
 	require.Equal(t, schemaKeywordsProperties, wire.Parameters["properties"])
 }
 
+func TestResponseLogLevel(t *testing.T) {
+	require.Equal(t, slog.LevelDebug, responseLogLevel(time.Minute, 100, false))
+	require.Equal(t, slog.LevelInfo, responseLogLevel(time.Minute+time.Nanosecond, 1, false))
+	require.Equal(t, slog.LevelInfo, responseLogLevel(time.Second, 101, false))
+	require.Equal(t, slog.LevelInfo, responseLogLevel(time.Second, 0, true))
+}
+
 func TestResponseStreamLog(t *testing.T) {
 	for _, testCase := range []struct {
 		name      string
 		cancel    bool
 		itemCount int
+		level     string
 	}{
-		{name: "completed", itemCount: 2},
-		{name: "canceled", cancel: true, itemCount: 1},
+		{name: "completed", itemCount: 2, level: "DEBUG"},
+		{name: "canceled", cancel: true, itemCount: 1, level: "INFO"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -228,7 +236,7 @@ data: {"type":"response.completed","response":{"status":"completed"}}
 			var logs bytes.Buffer
 			previous := slog.Default()
 			defer slog.SetDefault(previous)
-			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 			stream := &messageStream{}
 			if testCase.cancel {
 				stream.cancelOnBlock = cancel
@@ -244,6 +252,7 @@ data: {"type":"response.completed","response":{"status":"completed"}}
 				require.NoError(t, err)
 			}
 			type streamLog struct {
+				Level     string `json:"level"`
 				Chat      string `json:"chat"`
 				Model     string `json:"model"`
 				RequestID string `json:"openai_request_id"`
@@ -254,7 +263,7 @@ data: {"type":"response.completed","response":{"status":"completed"}}
 			}
 			var got streamLog
 			require.NoError(t, json.Unmarshal(logs.Bytes(), &got))
-			require.Equal(t, streamLog{Chat: request.Parent, Model: request.Model, RequestID: "req_123", Items: testCase.itemCount, Reasoning: 1, Ended: !testCase.cancel, Canceled: testCase.cancel}, got)
+			require.Equal(t, streamLog{Level: testCase.level, Chat: request.Parent, Model: request.Model, RequestID: "req_123", Items: testCase.itemCount, Reasoning: 1, Ended: !testCase.cancel, Canceled: testCase.cancel}, got)
 			require.NotContains(t, logs.String(), "private-")
 		})
 	}

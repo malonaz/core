@@ -40,7 +40,7 @@ func (c *Client) streamResponse(
 	request *aiservicepb.GenerateMessageRequest,
 	messages []*aipb.Message,
 	sender *provider.AsyncMessageContentSender,
-) error {
+) (streamErr error) {
 	getModelRequest := &aiservicepb.GetModelRequest{Name: request.Model}
 	model, err := c.modelService.GetModel(ctx, getModelRequest)
 	if err != nil {
@@ -60,10 +60,13 @@ func (c *Client) streamResponse(
 		if response != nil {
 			requestID = response.Header.Get("X-Request-Id")
 		}
-		slog.InfoContext(ctx, "OpenAI response stream ended",
+		duration := time.Since(startTime)
+		canceled := ctx.Err() != nil
+		level := responseLogLevel(duration, reader.outputItemCount, canceled || streamErr != nil || sender.Err() != nil)
+		slog.Log(ctx, level, "OpenAI response stream ended",
 			"chat", request.Parent, "model", request.Model, "openai_request_id", requestID,
 			"output_item_count", reader.outputItemCount, "reasoning_item_count", reader.reasoningItemCount,
-			"ended", reader.ended, "canceled", ctx.Err() != nil, "duration", time.Since(startTime))
+			"ended", reader.ended, "canceled", canceled, "duration", duration)
 	}()
 	var sentTtfb bool
 	for stream.Next() && sender.Err() == nil {
@@ -83,6 +86,13 @@ func (c *Client) streamResponse(
 	}
 	sender.SendGenerationMetrics(ctx, &aipb.GenerationMetrics{Ttlb: durationpb.New(time.Since(startTime))})
 	return nil
+}
+
+func responseLogLevel(duration time.Duration, outputItemCount int, failed bool) slog.Level {
+	if failed || duration > time.Minute || outputItemCount > 100 {
+		return slog.LevelInfo
+	}
+	return slog.LevelDebug
 }
 
 func newResponseParams(model *aipb.Model, request *aiservicepb.GenerateMessageRequest, messages []*aipb.Message) (responses.ResponseNewParams, error) {
