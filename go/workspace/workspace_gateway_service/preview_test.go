@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -19,6 +20,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
 
@@ -45,6 +47,7 @@ func newPreviewMux(service *Service) *http.ServeMux {
 
 func readyPreviewPod(workspaceName string, podIP string) *corev1.Pod {
 	workspacePod := readyPod(workspaceName)
+	workspacePod.UID = types.UID("uid-" + pod.Name(workspaceName))
 	workspacePod.Labels = map[string]string{pod.LabelName: "workspace"}
 	workspacePod.Annotations = map[string]string{pod.AnnotationWorkspace: workspaceName}
 	workspacePod.Status.PodIP = podIP
@@ -105,7 +108,7 @@ func TestPreviewHostParsingAndBlockedPorts(t *testing.T) {
 	service, _ := newPreviewTestService(t, func() time.Time { return now })
 	mux := newPreviewMux(service)
 
-	// Invalid hosts return 400.
+	// Invalid hosts and malformed workspace IDs return 400.
 	for _, invalidHost := range []string{
 		"",
 		"nodomain",
@@ -115,6 +118,9 @@ func TestPreviewHostParsingAndBlockedPorts(t *testing.T) {
 		"70000-ws1.ws.internal",
 		"5175-.ws.internal",
 		"-ws1.ws.internal",
+		"5175--leading.ws.internal",
+		"5175-trailing-.ws.internal",
+		"5175-bad_underscore.ws.internal",
 	} {
 		request := httptest.NewRequest(http.MethodGet, "https://placeholder/", nil)
 		request.Host = invalidHost
@@ -174,7 +180,7 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		return false, nil, nil
 	})
 
-	t.Run("proxies HTTP by workspace ID and pod name, rewrites Host, and throttles Touch via pod annotation", func(t *testing.T) {
+	t.Run("proxies HTTP by workspace ID and pod name, rewrites Host, and throttles Touch", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "https://"+previewHostByWorkspaceID+"/hello", nil)
 		request.Host = previewHostByWorkspaceID
 		recorder := httptest.NewRecorder()
@@ -185,7 +191,7 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		require.Equal(t, fmt.Sprintf("localhost:%d", upstreamPort), seenHost)
 		require.Equal(t, int32(1), patchCalls.Load())
 
-		// Second request within ActivityInterval does not re-touch (pod.Pods.Touch reads AnnotationLastActive).
+		// Second request within ActivityInterval does not re-touch.
 		now = now.Add(30 * time.Second)
 		podNameRequest := httptest.NewRequest(http.MethodGet, "https://"+previewHostByPodName+"/hello", nil)
 		podNameRequest.Host = previewHostByPodName
@@ -202,7 +208,7 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		require.Equal(t, int32(2), patchCalls.Load())
 	})
 
-	t.Run("touch failure does not block proxying", func(t *testing.T) {
+	t.Run("touch failure does not block proxying and rolls back so next request retries", func(t *testing.T) {
 		now = now.Add(pod.ActivityInterval)
 		var failPatch atomic.Bool
 		failPatch.Store(true)
@@ -212,7 +218,6 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 			}
 			return false, nil, nil
 		})
-		defer failPatch.Store(false)
 
 		request := httptest.NewRequest(http.MethodGet, "https://"+previewHostByWorkspaceID+"/hello", nil)
 		request.Host = previewHostByWorkspaceID
@@ -220,21 +225,86 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		mux.ServeHTTP(recorder, request)
 		require.Equal(t, http.StatusOK, recorder.Code)
 		require.Equal(t, "hello from pod", recorder.Body.String())
+
+		// Next request retries the failed touch and succeeds.
+		beforeRetry := patchCalls.Load()
+		failPatch.Store(false)
+		recorder2 := httptest.NewRecorder()
+		mux.ServeHTTP(recorder2, request)
+		require.Equal(t, http.StatusOK, recorder2.Code)
+		require.Equal(t, beforeRetry+1, patchCalls.Load())
 	})
 
-	t.Run("stopped pod, unready pod, k8s list error return 503 and closed port returns 502", func(t *testing.T) {
+	t.Run("stopped, unready, terminating, non-workspace, ambiguous, and k8s errors", func(t *testing.T) {
+		// Non-workspace pod on ws-* Get path is rejected with 503.
+		foreignPod := readyPod(testWorkspace)
+		foreignPod.Name = "ws-foreign-pod"
+		foreignPod.Annotations = nil
+		_, err := clientset.CoreV1().Pods(testNamespace).Create(ctx, foreignPod, metav1.CreateOptions{})
+		require.NoError(t, err)
+		foreignHost := fmt.Sprintf("%d-ws-foreign-pod.ws.internal", upstreamPort)
+		foreignRequest := httptest.NewRequest(http.MethodGet, "https://"+foreignHost+"/", nil)
+		foreignRequest.Host = foreignHost
+		foreignRecorder := httptest.NewRecorder()
+		mux.ServeHTTP(foreignRecorder, foreignRequest)
+		require.Equal(t, http.StatusServiceUnavailable, foreignRecorder.Code)
+
+		// Non-NotFound Get error on ws-* returns 503.
+		var failGet atomic.Bool
+		failGet.Store(true)
+		clientset.PrependReactor("get", "pods", func(action k8stesting.Action) (bool, k8sruntime.Object, error) {
+			if failGet.Load() {
+				return true, nil, errors.New("apiserver get error")
+			}
+			return false, nil, nil
+		})
+		service.previewCache.invalidate()
+		getErrRequest := httptest.NewRequest(http.MethodGet, "https://"+previewHostByPodName+"/", nil)
+		getErrRequest.Host = previewHostByPodName
+		getErrRecorder := httptest.NewRecorder()
+		mux.ServeHTTP(getErrRecorder, getErrRequest)
+		require.Equal(t, http.StatusServiceUnavailable, getErrRecorder.Code)
+		failGet.Store(false)
+
+		// Ambiguous workspaceID across two workspaces returns 409 Conflict.
+		otherWorkspace := "organizations/o/users/u2/workspaces/agent-1"
+		_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPreviewPod(otherWorkspace, upstreamHost), metav1.CreateOptions{})
+		require.NoError(t, err)
+		service.previewCache.invalidate()
+		ambiguousRequest := httptest.NewRequest(http.MethodGet, "https://"+previewHostByWorkspaceID+"/", nil)
+		ambiguousRequest.Host = previewHostByWorkspaceID
+		ambiguousRecorder := httptest.NewRecorder()
+		mux.ServeHTTP(ambiguousRecorder, ambiguousRequest)
+		require.Equal(t, http.StatusConflict, ambiguousRecorder.Code)
+		require.NoError(t, clientset.CoreV1().Pods(testNamespace).Delete(ctx, pod.Name(otherWorkspace), metav1.DeleteOptions{}))
+
+		// Stopped pod returns 503.
 		require.NoError(t, clientset.CoreV1().Pods(testNamespace).Delete(ctx, pod.Name(testWorkspace), metav1.DeleteOptions{}))
+		service.previewCache.invalidate()
 		request := httptest.NewRequest(http.MethodGet, "https://"+previewHostByWorkspaceID+"/", nil)
 		request.Host = previewHostByWorkspaceID
 		recorder := httptest.NewRecorder()
 		mux.ServeHTTP(recorder, request)
 		require.Equal(t, http.StatusServiceUnavailable, recorder.Code)
 
+		// Terminating pod (DeletionTimestamp != nil) returns 503.
+		terminatingPod := readyPreviewPod(testWorkspace, upstreamHost)
+		deletionTime := metav1.NewTime(now)
+		terminatingPod.DeletionTimestamp = &deletionTime
+		_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, terminatingPod, metav1.CreateOptions{})
+		require.NoError(t, err)
+		service.previewCache.invalidate()
+		terminatingRecorder := httptest.NewRecorder()
+		mux.ServeHTTP(terminatingRecorder, request)
+		require.Equal(t, http.StatusServiceUnavailable, terminatingRecorder.Code)
+		require.NoError(t, clientset.CoreV1().Pods(testNamespace).Delete(ctx, pod.Name(testWorkspace), metav1.DeleteOptions{}))
+
 		// Unready pod returns 503.
 		unreadyPod := readyPreviewPod(testWorkspace, upstreamHost)
 		unreadyPod.Status.Conditions = nil
-		_, err := clientset.CoreV1().Pods(testNamespace).Create(ctx, unreadyPod, metav1.CreateOptions{})
+		_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, unreadyPod, metav1.CreateOptions{})
 		require.NoError(t, err)
+		service.previewCache.invalidate()
 		unreadyRecorder := httptest.NewRecorder()
 		mux.ServeHTTP(unreadyRecorder, request)
 		require.Equal(t, http.StatusServiceUnavailable, unreadyRecorder.Code)
@@ -248,19 +318,77 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 			}
 			return false, nil, nil
 		})
+		service.previewCache.invalidate()
 		listErrRecorder := httptest.NewRecorder()
 		mux.ServeHTTP(listErrRecorder, request)
 		require.Equal(t, http.StatusServiceUnavailable, listErrRecorder.Code)
 		failList.Store(false)
 
-		// Ready pod, closed upstream port -> 502.
+		// Ready pod, closed upstream port -> 502 with 0.0.0.0:<port> hint and cache invalidation.
 		_, err = clientset.CoreV1().Pods(testNamespace).UpdateStatus(ctx, readyPreviewPod(testWorkspace, upstreamHost), metav1.UpdateOptions{})
 		require.NoError(t, err)
+		service.previewCache.invalidate()
 		upstream.Close()
 		badGatewayRecorder := httptest.NewRecorder()
 		mux.ServeHTTP(badGatewayRecorder, request)
 		require.Equal(t, http.StatusBadGateway, badGatewayRecorder.Code)
+		require.Contains(t, badGatewayRecorder.Body.String(), fmt.Sprintf("0.0.0.0:%d", upstreamPort))
 	})
+}
+
+func TestPreviewPodCacheCoalescing(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
+		responseWriter.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(responseWriter, "ok")
+	}))
+	defer upstream.Close()
+
+	upstreamHost, upstreamPortText, err := net.SplitHostPort(upstream.Listener.Addr().String())
+	require.NoError(t, err)
+
+	service, clientset := newPreviewTestService(t, func() time.Time { return now })
+	_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPreviewPod(testWorkspace, upstreamHost), metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	var listCalls, patchCalls atomic.Int32
+	clientset.PrependReactor("list", "pods", func(action k8stesting.Action) (bool, k8sruntime.Object, error) {
+		listCalls.Add(1)
+		time.Sleep(20 * time.Millisecond)
+		return false, nil, nil
+	})
+	clientset.PrependReactor("patch", "pods", func(action k8stesting.Action) (bool, k8sruntime.Object, error) {
+		patchCalls.Add(1)
+		time.Sleep(20 * time.Millisecond)
+		return false, nil, nil
+	})
+
+	mux := newPreviewMux(service)
+	previewHost := fmt.Sprintf("%s-agent-1.ws.internal", upstreamPortText)
+
+	const concurrency = 20
+	var waitGroup sync.WaitGroup
+	codes := make([]int, concurrency)
+	for index := range concurrency {
+		waitGroup.Add(1)
+		go func(slot int) {
+			defer waitGroup.Done()
+			request := httptest.NewRequest(http.MethodGet, "https://"+previewHost+"/mod.js", nil)
+			request.Host = previewHost
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, request)
+			codes[slot] = recorder.Code
+		}(index)
+	}
+	waitGroup.Wait()
+
+	for _, statusCode := range codes {
+		require.Equal(t, http.StatusOK, statusCode)
+	}
+	require.Equal(t, int32(1), listCalls.Load())
+	require.Equal(t, int32(1), patchCalls.Load())
 }
 
 func TestPreviewDirectWebSocketProxyAndUpgradeOriginCheck(t *testing.T) {
@@ -330,14 +458,14 @@ func TestPreviewDirectWebSocketProxyAndUpgradeOriginCheck(t *testing.T) {
 	require.Equal(t, fmt.Sprintf("http://localhost:%d", port), upstreamOrigin.Load())
 
 	// Non-WebSocket Connection: Upgrade is rejected with 400.
-	nonWSRequest := httptest.NewRequest(http.MethodGet, "https://"+previewHost+"/", nil)
-	nonWSRequest.Host = previewHost
-	nonWSRequest.Header.Set("Connection", "Upgrade")
-	nonWSRequest.Header.Set("Upgrade", "h2c")
-	nonWSRequest.Header.Set("Origin", "https://"+previewHost)
-	nonWSRecorder := httptest.NewRecorder()
-	mux.ServeHTTP(nonWSRecorder, nonWSRequest)
-	require.Equal(t, http.StatusBadRequest, nonWSRecorder.Code)
+	nonWebSocketRequest := httptest.NewRequest(http.MethodGet, "https://"+previewHost+"/", nil)
+	nonWebSocketRequest.Host = previewHost
+	nonWebSocketRequest.Header.Set("Connection", "Upgrade")
+	nonWebSocketRequest.Header.Set("Upgrade", "h2c")
+	nonWebSocketRequest.Header.Set("Origin", "https://"+previewHost)
+	nonWebSocketRecorder := httptest.NewRecorder()
+	mux.ServeHTTP(nonWebSocketRecorder, nonWebSocketRequest)
+	require.Equal(t, http.StatusBadRequest, nonWebSocketRecorder.Code)
 
 	for _, testCase := range []struct {
 		name           string
@@ -347,7 +475,9 @@ func TestPreviewDirectWebSocketProxyAndUpgradeOriginCheck(t *testing.T) {
 		{name: "missing origin", origin: ""},
 		{name: "cross-origin", origin: "https://evil.example.com"},
 		{name: "origin with path", origin: "https://" + previewHost + "/path"},
+		{name: "origin with empty query", origin: "https://" + previewHost + "?"},
 		{name: "origin with query", origin: "https://" + previewHost + "?a=1"},
+		{name: "origin with empty fragment", origin: "https://" + previewHost + "#"},
 		{name: "origin with fragment", origin: "https://" + previewHost + "#frag"},
 		{name: "origin with userinfo", origin: "https://user@" + previewHost},
 		{name: "http origin when forwarded proto is https", origin: "http://" + previewHost, forwardedProto: "https"},

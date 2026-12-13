@@ -34,6 +34,7 @@ type runtime struct {
 	dialExec execDialer
 
 	previewTransport *http.Transport
+	previewCache     *previewPodCache
 	now              func() time.Time
 }
 
@@ -44,6 +45,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	return &runtime{
 		podConfig:        podConfig,
 		previewTransport: previewTransport,
+		previewCache:     newPreviewPodCache(previewPodCacheTTL),
 		now:              time.Now,
 	}, nil
 }
@@ -64,7 +66,9 @@ func (s *Service) start(context.Context) (func(), error) {
 	if s.dialExec == nil {
 		s.dialExec = s.dialPodExec
 	}
-	return func() {}, nil
+	return func() {
+		s.previewTransport.CloseIdleConnections()
+	}, nil
 }
 
 // dialPodExec dials a running pod's workspace-server by its IP.
