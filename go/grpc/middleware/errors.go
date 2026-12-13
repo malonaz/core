@@ -10,6 +10,7 @@ import (
 	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/protoadapt"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -117,6 +118,10 @@ func StreamServerErrorInfoInjector() grpc.StreamServerInterceptor {
 func injectErrorInfo(ctx context.Context, fullMethod string, err error) error {
 	st, ok := status.FromError(err)
 	if !ok {
+		// Match grpc-go's wire conversion before logging sees a raw context error as Unknown.
+		if contextStatus := status.FromContextError(err); contextStatus.Code() != codes.Unknown {
+			return contextStatus.Err()
+		}
 		return err
 	}
 

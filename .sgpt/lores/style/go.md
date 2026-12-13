@@ -159,6 +159,7 @@ for chats, err := range aip.PageIterator[*chatpb.Chat](ctx, listChatsRequest, s.
 ### 5. Concurrency (`errgroup`)
 **Import**: `"golang.org/x/sync/errgroup"`
 Always use `errgroup` for concurrent operations. Strictly name variables `eg` and `ctxEg`.
+Propagate `eg.Wait()` errors directly unless the RPC needs a specific translation. The server recognizes wrapped context errors before logging; forcing `Internal` loses that classification. Never infer cancellation from `ctxEg.Err()` after `Wait`: `Wait` always cancels it.
 
 ```go
 eg, ctxEg := errgroup.WithContext(ctx)
