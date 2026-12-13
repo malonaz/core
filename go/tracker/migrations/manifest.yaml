@@ -15,3 +15,5 @@ migrations:
     hash: 55352cf6f4ccd2d228fea3aeefd1cea3
   - path: tracker/006_space_triage.sql
     hash: 244e2126a89e7089d7427def6df23462
+  - path: tracker/007_link_replica_identity.sql
+    hash: bbf2a595aa2c34052d5ebf2da9fa1711
