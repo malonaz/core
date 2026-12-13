@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package malonaz.ai.agent.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "malonaz/ai/v1/message.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
+
+// ModelRoutingCandidate is one model and reasoning effort pair in a complexity
+// bucket.
+message ModelRoutingCandidate {
+  // The model to route to.
+  // Format: providers/{provider}/models/{model}
+  string model = 1 [
+    (buf.validate.field).required = true,
+    (google.api.resource_reference).type = "ai.malonaz.com/Model"
+  ];
+
+  // The reasoning effort to use when the caller left it unset.
+  malonaz.ai.v1.ReasoningEffort reasoning_effort = 2 [(buf.validate.field).enum.defined_only = true];
+
+  // Relative sampling weight among healthy allowed candidates in this bucket.
+  // When every eligible candidate has weight 0, strict list order applies.
+  // When any eligible candidate has weight > 0, selection hashes the agent
+  // name deterministically across weighted candidates (zero-weight candidates
+  // serve as fallback if no weighted candidate is eligible).
+  double weight = 3 [(buf.validate.field).double.gte = 0];
+}
+
+// ModelRoutingCandidates is an ordered or weighted set of model candidates for
+// one task complexity level. The router filters to candidates allowed for the
+// owner, prefers healthy providers (failing open if every provider is
+// degraded), and picks by weight or preference order.
+message ModelRoutingCandidates {
+  // Candidate models in preference order (or weighted when weights are set).
+  repeated ModelRoutingCandidate candidates = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// ModelRoutingPolicy defines how a classified task maps onto low, medium, and
+// high complexity candidate sets, letting different owner groups bias toward
+// quality or cost.
+message ModelRoutingPolicy {
+  // Minimum calibrated probability required to select low or medium complexity
+  // (0..1). Higher values bias upward to high complexity. Defaults to 0.80
+  // when unset.
+  optional double downgrade_confidence_threshold = 1 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+
+  // Minimum high_stakes probability (0..1) that forces high complexity. Lower
+  // values escalate sooner. Defaults to 0.30 when unset.
+  optional double high_stakes_threshold = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+
+  // Maximum expected complexity score (0..2) eligible for low complexity.
+  // Defaults to 0.55 when unset.
+  optional double low_complexity_ceiling = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 2
+  }];
+
+  // Maximum expected complexity score (0..2) eligible for medium complexity.
+  // Defaults to 1.15 when unset.
+  optional double medium_complexity_ceiling = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 2
+  }];
+
+  // Candidates for low-complexity lookups, status checks, and short Q&A.
+  ModelRoutingCandidates low = 5 [(buf.validate.field).required = true];
+
+  // Candidates for medium-complexity routine edits, queries, and clear tasks.
+  ModelRoutingCandidates medium = 6 [(buf.validate.field).required = true];
+
+  // Candidates for high-complexity engineering, debugging, architecture,
+  // high-stakes work, and fallback when classification fails or is uncertain.
+  ModelRoutingCandidates high = 7 [(buf.validate.field).required = true];
+}
+
+// OwnerModelRouting configures which routing policy and allowed models apply
+// to an organization or user. User fields override their organization's when
+// non-empty.
+message OwnerModelRouting {
+  // Key into `ModelRoutingConfiguration.policies`. Empty inherits the
+  // organization's policy, then `default_policy`.
+  string policy = 1 [
+    (buf.validate.field).string = {
+      max_len: 63
+      pattern: "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // Allowed model resource names for this owner. Empty inherits the
+  // organization's list, or leaves routing unrestricted when neither sets one.
+  // Format: providers/{provider}/models/{model}
+  repeated string allowed_models = 2 [(google.api.resource_reference).type = "ai.malonaz.com/Model"];
+}
+
+// ModelRoutingConfiguration configures session-launch auto model routing on
+// the AgentService (--model-routing).
+message ModelRoutingConfiguration {
+  option (buf.validate.message).cel = {
+    id: "model_routing.default_policy_exists"
+    message: "default_policy must exist in policies"
+    expression: "this.default_policy in this.policies"
+  };
+  option (buf.validate.message).cel = {
+    id: "model_routing.owner_policies_exist"
+    message: "every owner policy must exist in policies"
+    expression: "this.owner_to_routing.all(owner, this.owner_to_routing[owner].policy == '' || this.owner_to_routing[owner].policy in this.policies)"
+  };
+
+  // The decision model used to classify an agent's first user message.
+  // Format: providers/{provider}/models/{model}
+  string decision_model = 1 [
+    (buf.validate.field).required = true,
+    (google.api.resource_reference).type = "ai.malonaz.com/Model"
+  ];
+
+  // Maximum time to wait for the decision call before falling back to high
+  // complexity. Defaults to 5s when unset.
+  google.protobuf.Duration decision_timeout = 2 [(buf.validate.field).duration.gt = {seconds: 0}];
+
+  // Name of the fallback policy in `policies` for owners without an explicit
+  // policy.
+  string default_policy = 3 [(buf.validate.field).required = true];
+
+  // Named routing policies (e.g. "quality", "cost").
+  map<string, ModelRoutingPolicy> policies = 4 [(buf.validate.field).map = {
+    min_pairs: 1
+    keys: {
+      string: {
+        max_len: 63
+        pattern: "^[a-z0-9](-?[a-z0-9])*$"
+      }
+    }
+  }];
+
+  // Per-organization and per-user routing overrides, by resource name. A
+  // user's non-empty fields win over their organization's.
+  // Format: organizations/{organization} or organizations/{organization}/users/{user}
+  map<string, OwnerModelRouting> owner_to_routing = 5 [(buf.validate.field).map.keys.string.pattern = "^organizations/[^/]+(/users/[^/]+)?$"];
+}

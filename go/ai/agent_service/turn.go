@@ -288,6 +288,11 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		case r.last.GetRole() == aipb.Role_ROLE_ASSISTANT && len(toolCalls(r.last)) == 0:
 			return r.last, nil
 		}
+		if r.agent.GetSpec().GetModel() == ai.AutoModel {
+			if err := r.resolveAutoModel(ctx); err != nil {
+				return nil, err
+			}
+		}
 		generatedMessage, err := r.generate(ctx, toolbox)
 		if err != nil {
 			return nil, err
@@ -679,8 +684,12 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 		}
 		generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)
 		if err == nil {
+			r.service.modelRouter.recordSuccess(spec.GetModel())
 			r.service.recordSpend(agentRn.UserRn(), generatedMessage.GetPrice())
 			return generatedMessage, nil
+		}
+		if status.HasCode(err, codes.Unavailable, codes.ResourceExhausted) {
+			r.service.modelRouter.recordFailure(spec.GetModel())
 		}
 		if streamed {
 			r.publish(&agentservicepb.StreamAgentResponse{

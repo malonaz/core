@@ -275,7 +275,8 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 		if definition.GetSpec().GetModel() == "" {
 			launch.Model = cmp.Or(launch.Model, spec.GetModel())
 		}
-		if definition.GetSpec().GetReasoningEffort() == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
+		if launch.Model != ai.AutoModel && definition.GetSpec().GetModel() != ai.AutoModel &&
+			definition.GetSpec().GetReasoningEffort() == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
 			launch.ReasoningEffort = cmp.Or(launch.ReasoningEffort, spec.GetReasoningEffort())
 		}
 		// CreateAgent resolves it again: checked here, a refusal launches none.
@@ -294,10 +295,15 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 	if err != nil {
 		return nil, err
 	}
+	model := cmp.Or(arguments.GetModel(), spec.GetModel())
+	effort := arguments.GetReasoningEffort()
+	if model != ai.AutoModel {
+		effort = cmp.Or(effort, spec.GetReasoningEffort())
+	}
 	subAgent.Spec = &agentpb.AgentSpec{
 		Instructions:     arguments.GetInstructions(),
-		Model:            cmp.Or(arguments.GetModel(), spec.GetModel()),
-		ReasoningEffort:  cmp.Or(arguments.GetReasoningEffort(), spec.GetReasoningEffort()),
+		Model:            model,
+		ReasoningEffort:  effort,
 		Tools:            tools,
 		MaxSubAgentDepth: spec.GetMaxSubAgentDepth() - 1,
 	}

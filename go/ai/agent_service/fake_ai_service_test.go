@@ -64,6 +64,16 @@ type fakeAiService struct {
 	lastComputeStats  *aiservicepb.ComputeStatsRequest
 	// updateMessageError, if set, fails every UpdateMessage.
 	updateMessageError error
+	// decision responses, scripted in order, plus optional error injection and replay cache.
+	requestIDToDecision map[string]*aipb.Decision
+	scriptedDecisions   []*fakeDecision
+	decisionRequests    []*aiservicepb.CreateDecisionRequest
+}
+
+// fakeDecision scripts one CreateDecision call: answers to return, or err.
+type fakeDecision struct {
+	answers []*aipb.Answer
+	err     error
 }
 
 // refusedModel is a model no owner may generate with: the fake refuses it as a host's rule on the model would.
@@ -95,14 +105,56 @@ func authenticateOwner(ctx context.Context, chat string) error {
 
 func newFakeAiService() *fakeAiService {
 	return &fakeAiService{
-		requestIDToChat:    map[string]*aipb.Chat{},
-		chatToMessages:     map[string][]*aipb.Message{},
-		requestIDToMessage: map[string]*aipb.Message{},
-		chatToGenerations:  map[string][]*fakeGeneration{},
-
+		requestIDToChat:        map[string]*aipb.Chat{},
+		chatToMessages:         map[string][]*aipb.Message{},
+		requestIDToMessage:     map[string]*aipb.Message{},
+		chatToGenerations:      map[string][]*fakeGeneration{},
 		userToTitleGenerations: map[string][]*fakeGeneration{},
 		nameToSpend:            map[string]float64{},
+		requestIDToDecision:    map[string]*aipb.Decision{},
 	}
+}
+
+func (c *fakeAiService) scriptDecisions(decisions ...*fakeDecision) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.scriptedDecisions = append(c.scriptedDecisions, decisions...)
+}
+
+func (c *fakeAiService) decisionCallCount() int {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return len(c.decisionRequests)
+}
+
+func (c *fakeAiService) CreateDecision(ctx context.Context, request *aiservicepb.CreateDecisionRequest, _ ...grpc.CallOption) (*aipb.Decision, error) {
+	if err := authenticate(ctx); err != nil {
+		return nil, err
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	replayKey := request.GetParent() + "/" + request.GetRequestId()
+	if request.GetRequestId() != "" {
+		if existing, ok := c.requestIDToDecision[replayKey]; ok {
+			return proto.CloneOf(existing), nil
+		}
+	}
+	c.decisionRequests = append(c.decisionRequests, proto.CloneOf(request))
+	if len(c.scriptedDecisions) == 0 {
+		return nil, status.Errorf(codes.Internal, "no scripted decision").Err()
+	}
+	scripted := c.scriptedDecisions[0]
+	c.scriptedDecisions = c.scriptedDecisions[1:]
+	if scripted.err != nil {
+		return nil, scripted.err
+	}
+	decision := proto.CloneOf(request.GetDecision())
+	decision.Name = request.GetParent() + "/decisions/dec-" + strconv.Itoa(len(c.decisionRequests))
+	decision.Answers = scripted.answers
+	if request.GetRequestId() != "" {
+		c.requestIDToDecision[replayKey] = proto.CloneOf(decision)
+	}
+	return decision, nil
 }
 
 // scriptTitles queues generations for a user, played in order by GenerateMessage calls in their chats.

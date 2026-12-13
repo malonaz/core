@@ -2585,17 +2585,20 @@ const file_malonaz_ai_agent_agent_service_v1_agent_proto_rawDesc = "" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\x12?\n" +
 	"\x04view\x18\x03 \x01(\x0e2\x1e.malonaz.ai.agent.v1.AgentViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:\x14\xaa\xf3-\x10AGENT_VIEW_BASIC\"L\n" +
 	"\x16BatchGetAgentsResponse\x122\n" +
-	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\"\x8a\x02\n" +
+	"\x06agents\x18\x01 \x03(\v2\x1a.malonaz.ai.agent.v1.AgentR\x06agents\"\xae\x02\n" +
 	"\x12UpdateAgentRequest\x128\n" +
 	"\x05agent\x18\x01 \x01(\v2\x1a.malonaz.ai.agent.v1.AgentB\x06\xbaH\x03\xd8\x01\x03R\x05agent\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"updateMask:u\xbaHE\x1aC\n" +
-	"\x13agent.name_required\x12\x16agent.name must be set\x1a\x14has(this.agent.name)\xea\x9c\xc1\x03(\n" +
+	"updateMask:\x98\x01\xbaHE\x1aC\n" +
+	"\x13agent.name_required\x12\x16agent.name must be set\x1a\x14has(this.agent.name)\xea\x9c\xc1\x03K\n" +
 	"\x06labels\n" +
 	"\vannotations\n" +
 	"\x05title\n" +
 	"\n" +
-	"spec.tools\"\xa1\x01\n" +
+	"spec.tools\n" +
+	"\n" +
+	"spec.model\n" +
+	"\x15spec.reasoning_effort\"\xa1\x01\n" +
 	"\x12DeleteAgentRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe0A\x02\xfaA\x1c\n" +
 	"\x1aagent.ai.malonaz.com/Agent\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +

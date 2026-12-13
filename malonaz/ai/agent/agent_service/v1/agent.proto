@@ -110,7 +110,9 @@ message UpdateAgentRequest {
       "labels",
       "annotations",
       "title",
-      "spec.tools"
+      "spec.tools",
+      "spec.model",
+      "spec.reasoning_effort"
     ]
   };
   option (buf.validate.message).cel = {

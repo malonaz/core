@@ -17,6 +17,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/uuid"
@@ -77,6 +78,14 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 	if agent.Definition != "" {
 		if agent.Spec, err = s.definitionSpec(ctx, agentRn, agent.Definition, agent.Spec, parentAgent); err != nil {
 			return nil, err
+		}
+	}
+	if agent.Spec.GetModel() == ai.AutoModel {
+		if s.modelRouter == nil {
+			return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
+		}
+		if !s.modelRouter.hasEligibleCandidate(userRn) {
+			return nil, status.Errorf(codes.PermissionDenied, "no auto-routable model is allowed for %s", userRn.String()).Err()
 		}
 	}
 	if err := s.validateTools(agent.Spec); err != nil {
@@ -302,10 +311,27 @@ func fillOpen[T comparable](field *T, launched T) bool {
 	return true
 }
 
-// UpdateAgent updates an agent's labels, annotations, title or tool grants. New grants take effect at its next turn.
+// UpdateAgent updates an agent's labels, annotations, title, tool grants, model or reasoning effort. Spec changes take
+// effect at its next turn.
 func (s *Service) UpdateAgent(ctx context.Context, request *agentservicepb.UpdateAgentRequest) (*agentpb.Agent, error) {
-	if slices.ContainsFunc(request.GetUpdateMask().GetPaths(), func(path string) bool { return path == "*" || path == "spec.tools" }) {
+	paths := request.GetUpdateMask().GetPaths()
+	updatesPath := func(target string) bool {
+		return slices.ContainsFunc(paths, func(path string) bool { return path == "*" || path == target })
+	}
+	if updatesPath("spec.tools") {
 		if err := s.validateTools(request.GetAgent().GetSpec()); err != nil {
+			return nil, err
+		}
+	}
+	updatesModel := updatesPath("spec.model")
+	updatesEffort := updatesPath("spec.reasoning_effort")
+	if updatesModel || updatesEffort {
+		if updatesModel {
+			if model := request.GetAgent().GetSpec().GetModel(); model == "" || model == ai.AutoModel {
+				return nil, status.Errorf(codes.InvalidArgument, "spec.model must be a concrete model").Err()
+			}
+		}
+		if err := s.validateDefinitionOverrides(ctx, request.GetAgent().GetName(), request.GetAgent().GetSpec(), updatesModel, updatesEffort); err != nil {
 			return nil, err
 		}
 	}
@@ -315,6 +341,34 @@ func (s *Service) UpdateAgent(ctx context.Context, request *agentservicepb.Updat
 	}
 	s.publishSnapshot(agent)
 	return agent, nil
+}
+
+// validateDefinitionOverrides refuses updating spec.model or spec.reasoning_effort when the agent's definition fixes
+// them to another value.
+func (s *Service) validateDefinitionOverrides(ctx context.Context, agentName string, spec *agentpb.AgentSpec, updatesModel, updatesEffort bool) error {
+	getAgentRequest := &agentservicepb.GetAgentRequest{Name: agentName}
+	existing, err := s.GetAgent(ctx, getAgentRequest)
+	if err != nil {
+		return err
+	}
+	if existing.GetDefinition() == "" {
+		return nil
+	}
+	getDefinitionRequest := &agentservicepb.GetDefinitionRequest{Name: existing.GetDefinition()}
+	definition, err := s.GetDefinition(ctx, getDefinitionRequest)
+	if err != nil {
+		if status.HasCode(err, codes.NotFound) {
+			return nil
+		}
+		return status.FromError(err, "getting definition").Err()
+	}
+	if updatesModel && definition.GetSpec().GetModel() != "" && definition.GetSpec().GetModel() != ai.AutoModel && definition.GetSpec().GetModel() != spec.GetModel() {
+		return status.Errorf(codes.FailedPrecondition, "definition %s fixes spec.model to %s", definition.GetName(), definition.GetSpec().GetModel()).Err()
+	}
+	if updatesEffort && definition.GetSpec().GetReasoningEffort() != aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED && definition.GetSpec().GetReasoningEffort() != spec.GetReasoningEffort() {
+		return status.Errorf(codes.FailedPrecondition, "definition %s fixes spec.reasoning_effort to %s", definition.GetName(), definition.GetSpec().GetReasoningEffort()).Err()
+	}
+	return nil
 }
 
 // ViewAgent records that the agent's owner viewed it, stamping last_view_time without advancing update_time.

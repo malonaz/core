@@ -32,18 +32,27 @@ var chatTitleMask = pbfieldmask.FromPaths("title").MustValidate(&aipb.Chat{}).Pr
 // startTitling titles an untitled agent from the text of the first message delivered to it, in the background: a
 // failure is only logged, never the turn's.
 func (r *turnRunner) startTitling(agent *agentpb.Agent) {
-	if agent.GetTitle() != "" || agent.GetSpec().GetModel() == "" {
+	if agent.GetTitle() != "" || agent.GetSpec().GetModel() == "" || agent.GetSpec().GetModel() == ai.AutoModel {
 		return
 	}
-	var text string
 	for _, queuedMessage := range agent.GetQueuedMessages() {
-		if text = messageText(queuedMessage); text != "" {
-			break
+		if text := messageText(queuedMessage); text != "" {
+			r.startTitlingWithText(agent, text)
+			return
 		}
 	}
-	if text == "" {
+}
+
+func (r *turnRunner) startTitlingFromMessage(agent *agentpb.Agent, message *aipb.Message) {
+	if agent.GetTitle() != "" || agent.GetSpec().GetModel() == "" || agent.GetSpec().GetModel() == ai.AutoModel {
 		return
 	}
+	if text := messageText(message); text != "" {
+		r.startTitlingWithText(agent, text)
+	}
+}
+
+func (r *turnRunner) startTitlingWithText(agent *agentpb.Agent, text string) {
 	if runes := []rune(text); len(runes) > titleInputMaxLength {
 		text = string(runes[:titleInputMaxLength])
 	}
