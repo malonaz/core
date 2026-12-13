@@ -21,34 +21,20 @@ func (s *Service) Edit(ctx context.Context, request *workspacegatewayservicepb.E
 		return nil, err
 	}
 	defer session.close()
-	edits := make([]*workspaceservicepb.FileEdit, 0, len(request.GetEdits()))
-	for _, edit := range request.GetEdits() {
-		edits = append(edits, &workspaceservicepb.FileEdit{
-			OldStr: edit.GetOldStr(),
-			NewStr: edit.GetNewStr(),
-		})
-	}
 	editRequest := &workspaceservicepb.EditRequest{
 		Path:   request.GetPath(),
 		OldStr: request.GetOldStr(),
 		NewStr: request.GetNewStr(),
-		Edits:  edits,
+		Edits:  request.GetEdits(),
 	}
 	// The pod's error passes through as is: its message tells the model how to fix the edit.
 	editResponse, err := session.client.Edit(ctx, editRequest)
 	if err != nil {
 		return nil, err
 	}
-	results := make([]*workspacegatewayservicepb.EditResult, 0, len(editResponse.GetResults()))
-	for _, result := range editResponse.GetResults() {
-		results = append(results, &workspacegatewayservicepb.EditResult{
-			StartLine: result.GetStartLine(),
-			Snippet:   result.GetSnippet(),
-		})
-	}
 	return &workspacegatewayservicepb.EditResponse{
 		StartLine: editResponse.GetStartLine(),
 		Snippet:   editResponse.GetSnippet(),
-		Results:   results,
+		Results:   editResponse.GetResults(),
 	}, nil
 }

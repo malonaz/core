@@ -49,8 +49,9 @@ const (
 //     when the workspace stops or restarts, so keep nothing there you need
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - Batch file reads and searches in Read. Change part of a file
-//     with Edit rather than rewriting it whole; create files with a heredoc.
+//   - Batch file reads and line ranges in Read; search and list files with `rg`
+//     in Exec. Change part of a file with Edit (batching multiple edits to one
+//     file in `edits`) rather than rewriting it whole; create files with a heredoc.
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 //   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -76,10 +77,11 @@ type WorkspaceGatewayServiceClient interface {
 	// from the start; a failed command (non-zero exit, timeout) is a response,
 	// never retried.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
-	// Batch file reads, line ranges and searches in one call. Search a directory
-	// by symbols or pattern to include definitions, references and tests. Reads
-	// small matching files whole, expands Go functions and merges overlaps.
-	// Results include paths and line numbers. Narrow truncated queries by path or range.
+	// Read one or more files or line ranges in a single call, returning lines
+	// numbered as by `cat -n`. Budgets output across files (default 64 KiB,
+	// carrying unused bytes forward) and omits lines already returned by an
+	// earlier entry in the same call. Each entry reports errors and truncation
+	// independently along with total_lines.
 	// See: https://google.aip.dev/136 (Custom methods).
 	Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str, and return
@@ -247,8 +249,9 @@ func (c *workspaceGatewayServiceClient) ListListeningPorts(ctx context.Context, 
 //     when the workspace stops or restarts, so keep nothing there you need
 //     later. Files that must outlive the pod go on a LOCAL filesystem: when
 //     the workspace mounts none, add one through WorkspaceManagerService first.
-//   - Batch file reads and searches in Read. Change part of a file
-//     with Edit rather than rewriting it whole; create files with a heredoc.
+//   - Batch file reads and line ranges in Read; search and list files with `rg`
+//     in Exec. Change part of a file with Edit (batching multiple edits to one
+//     file in `edits`) rather than rewriting it whole; create files with a heredoc.
 //   - The workspace's secrets are env vars on every command: use them by
 //     name, never print their values.
 //   - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -274,10 +277,11 @@ type WorkspaceGatewayServiceServer interface {
 	// from the start; a failed command (non-zero exit, timeout) is a response,
 	// never retried.
 	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
-	// Batch file reads, line ranges and searches in one call. Search a directory
-	// by symbols or pattern to include definitions, references and tests. Reads
-	// small matching files whole, expands Go functions and merges overlaps.
-	// Results include paths and line numbers. Narrow truncated queries by path or range.
+	// Read one or more files or line ranges in a single call, returning lines
+	// numbered as by `cat -n`. Budgets output across files (default 64 KiB,
+	// carrying unused bytes forward) and omits lines already returned by an
+	// earlier entry in the same call. Each entry reports errors and truncation
+	// independently along with total_lines.
 	// See: https://google.aip.dev/136 (Custom methods).
 	Read(context.Context, *ReadRequest) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str, and return

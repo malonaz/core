@@ -10,7 +10,7 @@ import "google/longrunning/operations.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/ai/v1/options.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
-import "malonaz/workspace/v1/context.proto";
+import "malonaz/workspace/v1/file.proto";
 import "malonaz/workspace/v1/terminal.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/port.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/terminal.proto";
@@ -29,8 +29,9 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gatewa
 //   when the workspace stops or restarts, so keep nothing there you need
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
-// - Batch file reads and searches in Read. Change part of a file
-//   with Edit rather than rewriting it whole; create files with a heredoc.
+// - Batch file reads and line ranges in Read; search and list files with `rg`
+//   in Exec. Change part of a file with Edit (batching multiple edits to one
+//   file in `edits`) rather than rewriting it whole; create files with a heredoc.
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 // - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -79,17 +80,19 @@ service WorkspaceGatewayService {
     };
   }
 
-  // Batch file reads, line ranges and searches in one call. Search a directory
-  // by symbols or pattern to include definitions, references and tests. Reads
-  // small matching files whole, expands Go functions and merges overlaps.
-  // Results include paths and line numbers. Narrow truncated queries by path or range.
+  // Read one or more files or line ranges in a single call, returning lines
+  // numbered as by `cat -n`. Budgets output across files (default 64 KiB,
+  // carrying unused bytes forward) and omits lines already returned by an
+  // earlier entry in the same call. Each entry reports errors and truncation
+  // independently along with total_lines.
   // See: https://google.aip.dev/136 (Custom methods).
   rpc Read(ReadRequest) returns (ReadResponse) {
     option (google.api.http) = {
       post: "/v1/workspace:read"
       body: "*"
     };
-    option (google.api.method_signature) = "name,queries";
+    option (google.api.method_signature) = "name,files";
+    option idempotency_level = NO_SIDE_EFFECTS;
   }
 
   // Replace the one occurrence of old_str in a file with new_str, and return
@@ -238,15 +241,6 @@ message ExecMetadata {
   string output = 3;
 }
 
-// A single search-and-replace edit within a file.
-message FileEdit {
-  // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  string old_str = 1 [(buf.validate.field).required = true];
-
-  // The text to replace it with. Empty deletes old_str.
-  string new_str = 2;
-}
-
 // Request message for WorkspaceGatewayService.Read.
 message ReadRequest {
   // The workspace selected by the server in front of the gateway.
@@ -256,13 +250,13 @@ message ReadRequest {
     (malonaz.ai.v1.tool_field).exclude = true
   ];
 
-  // Files, ranges and searches to read together.
-  repeated malonaz.workspace.v1.ContextQuery queries = 2 [(buf.validate.field).repeated = {
+  // Files or line ranges to read together.
+  repeated malonaz.workspace.v1.FileRead files = 2 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 16
   }];
 
-  // Total excerpt bytes, shared among queries. Defaults to 20 KiB.
+  // Total output bytes shared among files. Defaults to 64 KiB.
   int32 max_bytes = 3 [(buf.validate.field).int32 = {
     gte: 0
     lte: 65536
@@ -271,8 +265,8 @@ message ReadRequest {
 
 // Response message for WorkspaceGatewayService.Read.
 message ReadResponse {
-  // One result per query in request order.
-  repeated malonaz.workspace.v1.ContextResult results = 1;
+  // One result per file in request order.
+  repeated malonaz.workspace.v1.FileReadResult results = 1;
 }
 
 // Request message for WorkspaceGatewayService.Edit.
@@ -302,27 +296,17 @@ message EditRequest {
 
   // Multiple edits applied sequentially and atomically to the file.
   // Mutually exclusive with old_str/new_str.
-  repeated FileEdit edits = 5;
-}
-
-// Result of a single edit within an EditResponse.
-message EditResult {
-  // The 1-based line of the edited file where new_str begins.
-  int32 start_line = 1;
-
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
-  string snippet = 2;
+  repeated malonaz.workspace.v1.FileEdit edits = 5 [(buf.validate.field).repeated.max_items = 64];
 }
 
 // Response message for WorkspaceGatewayService.Edit.
 message EditResponse {
-  // The 1-based line of the edited file where new_str begins (the first edit when edits is used).
+  // The 1-based line of the edited file where new_str begins (set for a single edit).
   int32 start_line = 1;
 
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
-  // When edits is used, each edit's snippet is joined by a separator line.
+  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
   string snippet = 2;
 
-  // Per-edit results in request order when edits was provided.
-  repeated EditResult results = 3;
+  // Per-edit results in request order (set when edits was provided).
+  repeated malonaz.workspace.v1.EditResult results = 3;
 }

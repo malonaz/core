@@ -418,13 +418,13 @@ func (f *fakeCommandServer) Read(ctx context.Context, request *workspaceservicep
 	if f.readError != nil {
 		return nil, f.readError
 	}
-	return &workspaceservicepb.ReadResponse{Results: []*pb.ContextResult{{Content: "file:\n     1\ttext\n"}}}, nil
+	return &workspaceservicepb.ReadResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1\ttext\n", TotalLines: 1}}}, nil
 }
 
 func TestRead(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 	ctx := context.Background()
-	request := &workspacegatewayservicepb.ReadRequest{Queries: []*pb.ContextQuery{{Path: "file"}}, MaxBytes: 100}
+	request := &workspacegatewayservicepb.ReadRequest{Files: []*pb.FileRead{{Path: "file"}}, MaxBytes: 100}
 	_, err := environment.service.Read(ctx, request)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 	request.Name = "organizations/o/users/u/workspaces/other"
@@ -434,8 +434,8 @@ func TestRead(t *testing.T) {
 	request.Name = testWorkspace
 	response, err := environment.service.Read(ctx, request)
 	require.NoError(t, err)
-	grpcrequire.Equal(t, &workspaceservicepb.ReadRequest{Queries: request.Queries, MaxBytes: 100}, environment.server.readRequest)
-	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadResponse{Results: []*pb.ContextResult{{Content: "file:\n     1\ttext\n"}}}, response)
+	grpcrequire.Equal(t, &workspaceservicepb.ReadRequest{Files: request.Files, MaxBytes: 100}, environment.server.readRequest)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1\ttext\n", TotalLines: 1}}}, response)
 	environment.server.readError = grpcstatus.Error(codes.Unavailable, "lost pod")
 	_, err = environment.service.Read(ctx, request)
 	require.Equal(t, environment.server.readError, err)
@@ -464,7 +464,7 @@ func TestEdit(t *testing.T) {
 	batchRequest := &workspacegatewayservicepb.EditRequest{
 		Name: testWorkspace,
 		Path: "main.go",
-		Edits: []*workspacegatewayservicepb.FileEdit{
+		Edits: []*pb.FileEdit{
 			{OldStr: "a", NewStr: "b"},
 			{OldStr: "c", NewStr: "d"},
 		},
@@ -473,7 +473,7 @@ func TestEdit(t *testing.T) {
 	require.NoError(t, err)
 	expectedBatch := &workspaceservicepb.EditRequest{
 		Path: "main.go",
-		Edits: []*workspaceservicepb.FileEdit{
+		Edits: []*pb.FileEdit{
 			{OldStr: "a", NewStr: "b"},
 			{OldStr: "c", NewStr: "d"},
 		},

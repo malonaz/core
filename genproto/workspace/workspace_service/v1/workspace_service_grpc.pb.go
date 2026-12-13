@@ -82,7 +82,7 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(ctx context.Context, in *UpdateEnvironmentRequest, opts ...grpc.CallOption) (*Environment, error)
-	// Read files, line ranges and matching code from the workspace in one call.
+	// Read one or more files or line ranges from the workspace in one call.
 	// See: https://google.aip.dev/136 (Custom methods).
 	Read(ctx context.Context, in *ReadRequest, opts ...grpc.CallOption) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str (or apply
@@ -321,7 +321,7 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateEnvironment(context.Context, *UpdateEnvironmentRequest) (*Environment, error)
-	// Read files, line ranges and matching code from the workspace in one call.
+	// Read one or more files or line ranges from the workspace in one call.
 	// See: https://google.aip.dev/136 (Custom methods).
 	Read(context.Context, *ReadRequest) (*ReadResponse, error)
 	// Replace the one occurrence of old_str in a file with new_str (or apply

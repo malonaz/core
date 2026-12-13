@@ -9,12 +9,16 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// snippetContextLines is how many lines the snippet shows either side of the edit, as Anthropic's str_replace does.
-const snippetContextLines = 4
+const (
+	// snippetContextLines is how many lines the snippet shows either side of the edit, as Anthropic's str_replace does.
+	snippetContextLines = 4
+	maxBatchEdits       = 64
+)
 
 // Edit implements the interface. Each old_str must occur exactly once.
 func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditResponse, error) {
@@ -37,8 +41,7 @@ func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditRe
 	}
 
 	edited := string(content)
-	results := make([]*pb.EditResult, 0, len(edits))
-	snippets := make([]string, 0, len(edits))
+	results := make([]*workspacepb.EditResult, 0, len(edits))
 	for index, edit := range edits {
 		oldStr, newStr := edit.GetOldStr(), edit.GetNewStr()
 		prefix := ""
@@ -56,33 +59,34 @@ func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditRe
 		replacementLine := strings.Count(edited[:strings.Index(edited, oldStr)], "\n")
 		edited = strings.Replace(edited, oldStr, newStr, 1)
 		editSnippet := snippet(edited, replacementLine, strings.Count(newStr, "\n"))
-		results = append(results, &pb.EditResult{
+		results = append(results, &workspacepb.EditResult{
 			StartLine: int32(replacementLine + 1),
 			Snippet:   editSnippet,
 		})
-		snippets = append(snippets, editSnippet)
 	}
 	if err := writeFileAtomically(path, []byte(edited), info.Mode().Perm()); err != nil {
 		return nil, fileError(err)
 	}
 
-	response := &pb.EditResponse{
-		StartLine: results[0].GetStartLine(),
-		Snippet:   strings.Join(snippets, "     ...\n"),
-	}
 	if batched {
-		response.Results = results
+		return &pb.EditResponse{Results: results}, nil
 	}
-	return response, nil
+	return &pb.EditResponse{
+		StartLine: results[0].GetStartLine(),
+		Snippet:   results[0].GetSnippet(),
+	}, nil
 }
 
-func resolveFileEdits(request *pb.EditRequest) ([]*pb.FileEdit, bool, error) {
+func resolveFileEdits(request *pb.EditRequest) ([]*workspacepb.FileEdit, bool, error) {
 	hasSingle := request.GetOldStr() != "" || request.GetNewStr() != ""
 	hasBatch := len(request.GetEdits()) > 0
 	if hasSingle && hasBatch {
 		return nil, false, status.Errorf(codes.InvalidArgument, "either old_str or edits must be set, not both").Err()
 	}
 	if hasBatch {
+		if len(request.GetEdits()) > maxBatchEdits {
+			return nil, false, status.Errorf(codes.InvalidArgument, "at most %d edits per call", maxBatchEdits).Err()
+		}
 		for index, edit := range request.GetEdits() {
 			if edit.GetOldStr() == "" {
 				return nil, false, status.Errorf(codes.InvalidArgument, "edit %d: old_str is required", index+1).Err()
@@ -93,7 +97,7 @@ func resolveFileEdits(request *pb.EditRequest) ([]*pb.FileEdit, bool, error) {
 	if request.GetOldStr() == "" {
 		return nil, false, status.Errorf(codes.InvalidArgument, "either old_str or edits must be set").Err()
 	}
-	return []*pb.FileEdit{{OldStr: request.GetOldStr(), NewStr: request.GetNewStr()}}, false, nil
+	return []*workspacepb.FileEdit{{OldStr: request.GetOldStr(), NewStr: request.GetNewStr()}}, false, nil
 }
 
 // writeFileAtomically replaces path via a temporary file in its target directory so concurrent readers never observe a

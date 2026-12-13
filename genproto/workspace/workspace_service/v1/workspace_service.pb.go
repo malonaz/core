@@ -29,7 +29,7 @@ var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoref
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto\x1a1malonaz/workspace/workspace_service/v1/file.proto\x1a1malonaz/workspace/workspace_service/v1/port.proto\x1a5malonaz/workspace/workspace_service/v1/terminal.proto2\x8e\x12\n" +
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto\x1a1malonaz/workspace/workspace_service/v1/file.proto\x1a1malonaz/workspace/workspace_service/v1/port.proto\x1a5malonaz/workspace/workspace_service/v1/terminal.proto2\x8c\x12\n" +
 	"\x10WorkspaceService\x12\x9d\x01\n" +
 	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\x97\x01\n" +
 	"\n" +
@@ -37,8 +37,8 @@ const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDes
 	"\vWaitCommand\x12:.malonaz.workspace.workspace_service.v1.WaitCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/{name=commands/*}:wait\x12\xa7\x01\n" +
 	"\rCancelCommand\x12<.malonaz.workspace.workspace_service.v1.CancelCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/{name=commands/*}:cancel\x12\xa4\x01\n" +
 	"\x0eGetEnvironment\x12=.malonaz.workspace.workspace_service.v1.GetEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/{name=environment}\x12\xdd\x01\n" +
-	"\x11UpdateEnvironment\x12@.malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"Q\xdaA\x17environment,update_mask\x82\xd3\xe4\x93\x021:\venvironment2\"/v1/{environment.name=environment}\x12\x99\x01\n" +
-	"\x04Read\x123.malonaz.workspace.workspace_service.v1.ReadRequest\x1a4.malonaz.workspace.workspace_service.v1.ReadResponse\"&\xdaA\aqueries\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/files:read\x90\x02\x01\x12\x8c\x01\n" +
+	"\x11UpdateEnvironment\x12@.malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest\x1a3.malonaz.workspace.workspace_service.v1.Environment\"Q\xdaA\x17environment,update_mask\x82\xd3\xe4\x93\x021:\venvironment2\"/v1/{environment.name=environment}\x12\x97\x01\n" +
+	"\x04Read\x123.malonaz.workspace.workspace_service.v1.ReadRequest\x1a4.malonaz.workspace.workspace_service.v1.ReadResponse\"$\xdaA\x05files\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/files:read\x90\x02\x01\x12\x8c\x01\n" +
 	"\x04Edit\x123.malonaz.workspace.workspace_service.v1.EditRequest\x1a4.malonaz.workspace.workspace_service.v1.EditResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/files:edit\x12\x90\x01\n" +
 	"\x0eCreateTerminal\x12=.malonaz.workspace.workspace_service.v1.CreateTerminalRequest\x1a\x1e.malonaz.workspace.v1.Terminal\"\x1f\x82\xd3\xe4\x93\x02\x19:\bterminal\"\r/v1/terminals\x12\x8c\x01\n" +
 	"\vGetTerminal\x12:.malonaz.workspace.workspace_service.v1.GetTerminalRequest\x1a\x1e.malonaz.workspace.v1.Terminal\"!\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/{name=terminals/*}\x90\x02\x01\x12\xa6\x01\n" +

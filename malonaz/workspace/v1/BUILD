@@ -1,7 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
-        "context.proto",
+        "file.proto",
         "filesystem.proto",
         "labels.proto",
         "operation.proto",
@@ -16,7 +16,7 @@ filegroup(
 proto_library(
     name = "v1",
     srcs = [
-        "context.proto",
+        "file.proto",
         "filesystem.proto",
         "labels.proto",
         "operation.proto",

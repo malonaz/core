@@ -17,7 +17,7 @@ import google.longrunning.operations_pb2
 import google.protobuf.empty_pb2
 import malonaz.ai.v1.options_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
-import malonaz.workspace.v1.context_pb2
+import malonaz.workspace.v1.file_pb2
 import malonaz.workspace.v1.terminal_pb2
 import malonaz.workspace.workspace_gateway_service.v1.port_pb2
 import malonaz.workspace.workspace_gateway_service.v1.terminal_pb2

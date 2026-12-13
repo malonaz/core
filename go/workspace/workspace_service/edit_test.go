@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 
+	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
@@ -137,7 +138,7 @@ func TestEditBatch(t *testing.T) {
 
 	editRequest := &pb.EditRequest{
 		Path: "file.go",
-		Edits: []*pb.FileEdit{
+		Edits: []*workspacepb.FileEdit{
 			{OldStr: "2\n", NewStr: "two\n"},
 			{OldStr: "9\n", NewStr: "nine\n"},
 		},
@@ -147,9 +148,7 @@ func TestEditBatch(t *testing.T) {
 	snippet1 := "     1\t1\n     2\ttwo\n     3\t3\n     4\t4\n     5\t5\n     6\t6\n     7\t7\n"
 	snippet2 := "     5\t5\n     6\t6\n     7\t7\n     8\t8\n     9\tnine\n    10\t10\n    11\t\n"
 	expected := &pb.EditResponse{
-		StartLine: 2,
-		Snippet:   snippet1 + "     ...\n" + snippet2,
-		Results: []*pb.EditResult{
+		Results: []*workspacepb.EditResult{
 			{StartLine: 2, Snippet: snippet1},
 			{StartLine: 9, Snippet: snippet2},
 		},
@@ -160,7 +159,7 @@ func TestEditBatch(t *testing.T) {
 	// A failing second edit leaves the file completely untouched (atomic).
 	_, err = service.Edit(context.Background(), &pb.EditRequest{
 		Path: "file.go",
-		Edits: []*pb.FileEdit{
+		Edits: []*workspacepb.FileEdit{
 			{OldStr: "two\n", NewStr: "TWO\n"},
 			{OldStr: "missing\n", NewStr: "nope\n"},
 		},
@@ -173,7 +172,7 @@ func TestEditBatch(t *testing.T) {
 	_, err = service.Edit(context.Background(), &pb.EditRequest{
 		Path:   "file.go",
 		OldStr: "two\n",
-		Edits:  []*pb.FileEdit{{OldStr: "nine\n", NewStr: "NINE\n"}},
+		Edits:  []*workspacepb.FileEdit{{OldStr: "nine\n", NewStr: "NINE\n"}},
 	})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 	_, err = service.Edit(context.Background(), &pb.EditRequest{Path: "file.go"})

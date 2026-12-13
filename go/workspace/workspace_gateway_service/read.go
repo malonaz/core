@@ -20,7 +20,7 @@ func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadRe
 		return nil, err
 	}
 	defer session.close()
-	readRequest := &workspaceservicepb.ReadRequest{Queries: request.GetQueries(), MaxBytes: request.GetMaxBytes()}
+	readRequest := &workspaceservicepb.ReadRequest{Files: request.GetFiles(), MaxBytes: request.GetMaxBytes()}
 	response, err := session.client.Read(ctx, readRequest)
 	if err != nil {
 		return nil, err

@@ -5,14 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,27 +19,48 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-const maxContextFileBytes = 2 << 20
+const (
+	defaultReadMaxBytes = 64 << 10
+	maxReadMaxBytes     = 64 << 10
+	maxReadFileBytes    = 2 << 20
+	maxReadFiles        = 16
+)
 
-// Read reserves a share for every remaining query, rolling unused bytes forward.
+// Read reserves a byte share for every remaining file, rolling unused bytes forward.
 func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadResponse, error) {
-	queries := request.GetQueries()
+	files := request.GetFiles()
 	remaining := int(request.GetMaxBytes())
-	if len(queries) == 0 || len(queries) > 16 || remaining < 0 || remaining > 65536 {
-		return nil, status.Errorf(codes.InvalidArgument, "expected 1–16 queries and max_bytes between 0 and 65536").Err()
+	if len(files) == 0 || len(files) > maxReadFiles || remaining < 0 || remaining > maxReadMaxBytes {
+		return nil, status.Errorf(codes.InvalidArgument, "expected 1–%d files and max_bytes between 0 and %d", maxReadFiles, maxReadMaxBytes).Err()
+	}
+	for index, fileRead := range files {
+		if fileRead.GetPath() == "" {
+			return nil, status.Errorf(codes.InvalidArgument, "file %d: path is required", index+1).Err()
+		}
+		if fileRead.GetStartLine() < 0 || fileRead.GetEndLine() < 0 {
+			return nil, status.Errorf(codes.InvalidArgument, "file %d: start_line and end_line must be non-negative", index+1).Err()
+		}
+		if fileRead.GetEndLine() > 0 && fileRead.GetEndLine() < fileRead.GetStartLine() {
+			return nil, status.Errorf(codes.InvalidArgument, "file %d: end_line must not precede start_line", index+1).Err()
+		}
 	}
 	if remaining == 0 {
-		remaining = 20 << 10
+		remaining = defaultReadMaxBytes
 	}
+
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	response := &pb.ReadResponse{}
+
+	response := &pb.ReadResponse{
+		Results: make([]*workspacepb.FileReadResult, 0, len(files)),
+	}
 	pathToLineSet := map[string]map[int]bool{}
-	for index, query := range queries {
-		result := s.readQuery(ctx, query, remaining/(len(queries)-index), pathToLineSet)
-		if ctx.Err() != nil {
-			return nil, status.FromError(ctx.Err(), "reading context").Err()
+	for index, fileRead := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, status.FromError(err, "reading files").Err()
 		}
+		budget := remaining / (len(files) - index)
+		result := s.readFile(fileRead, budget, pathToLineSet)
 		result.Error = strings.ToValidUTF8(result.Error, "?")
 		response.Results = append(response.Results, result)
 		remaining -= len(result.Content)
@@ -52,195 +68,89 @@ func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadRe
 	return response, nil
 }
 
-func (s *Service) readQuery(ctx context.Context, query *workspacepb.ContextQuery, budget int, pathToLineSet map[string]map[int]bool) *workspacepb.ContextResult {
-	result := &workspacepb.ContextResult{}
-	var patterns []string
-	if query.GetPattern() != "" {
-		patterns = append(patterns, query.GetPattern())
+func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLineSet map[string]map[int]bool) *workspacepb.FileReadResult {
+	result := &workspacepb.FileReadResult{
+		Path: strings.ToValidUTF8(fileRead.GetPath(), "?"),
 	}
-	for _, symbol := range query.GetSymbols() {
-		patterns = append(patterns, `\b`+regexp.QuoteMeta(symbol)+`\b`)
-	}
-	var pattern *regexp.Regexp
-	var err error
-	if len(patterns) > 0 {
-		pattern, err = regexp.Compile(strings.Join(patterns, "|"))
-		if err != nil {
-			result.Error = err.Error()
-			return result
-		}
-	}
-	path := s.resolvePath(query.GetPath())
-	info, err := os.Stat(path)
+	resolvedPath := filepath.Clean(s.resolvePath(fileRead.GetPath()))
+	info, err := os.Stat(resolvedPath)
 	if err != nil {
 		result.Error = err.Error()
 		return result
 	}
-	paths := []string{path}
 	if info.IsDir() {
-		if pattern == nil {
-			result.Error = "directory requires pattern or symbols"
-			return result
-		}
-		paths, result.Truncated, err = matchingPaths(ctx, path, pattern.String())
-		if err != nil {
-			result.Error = err.Error()
-			return result
-		}
+		result.Error = "path is a directory; pass a file path"
+		return result
 	}
+	content, err := readTextFile(resolvedPath, info)
+	if err != nil {
+		result.Error = err.Error()
+		return result
+	}
+	if content == "" {
+		if fileRead.GetStartLine() > 1 {
+			result.Error = fmt.Sprintf("start_line %d exceeds file length (0 lines)", fileRead.GetStartLine())
+		}
+		return result
+	}
+
+	lines := strings.Split(strings.TrimSuffix(content, "\n"), "\n")
+	result.TotalLines = int32(len(lines))
+	start := max(0, int(fileRead.GetStartLine())-1)
+	if start >= len(lines) {
+		result.Error = fmt.Sprintf("start_line %d exceeds file length (%d lines)", fileRead.GetStartLine(), len(lines))
+		return result
+	}
+	end := len(lines)
+	if fileRead.GetEndLine() > 0 {
+		end = min(end, int(fileRead.GetEndLine()))
+	}
+
+	lineSet := pathToLineSet[resolvedPath]
+	if lineSet == nil {
+		lineSet = map[int]bool{}
+		pathToLineSet[resolvedPath] = lineSet
+	}
+
 	var output strings.Builder
-	for _, filename := range paths {
-		if ctx.Err() != nil {
-			break
-		}
-		content, err := readTextFile(filename)
-		if err != nil {
-			result.Error = err.Error()
-			break
-		}
-		lines := strings.Split(strings.TrimSuffix(content, "\n"), "\n")
-		if content == "" {
+	previousLine := -1
+	for line := start; line < end; line++ {
+		if lineSet[line] {
 			continue
 		}
-		ranges := contextRanges(filename, content, lines, query, pattern, budget-output.Len())
-		if pathToLineSet[filename] == nil {
-			pathToLineSet[filename] = map[int]bool{}
+		gap := ""
+		if previousLine >= 0 && line > previousLine+1 {
+			gap = "     ...\n"
 		}
-		label := filename
-		if !filepath.IsAbs(query.GetPath()) {
-			label, _ = filepath.Rel(s.directory, filename)
+		text := fmt.Sprintf("%6d\t%s\n", line+1, lines[line])
+		if output.Len()+len(gap)+len(text) > budget {
+			result.Truncated = true
+			break
 		}
-		header := strings.ToValidUTF8(label, "?") + ":\n"
-		for _, span := range ranges {
-			for line := span.start; line < span.end; line++ {
-				if pathToLineSet[filename][line] {
-					continue
-				}
-				text := fmt.Sprintf("%6d\t%s\n", line+1, lines[line])
-				if output.Len()+len(header)+len(text) > budget {
-					result.Truncated = true
-					result.Content = output.String()
-					return result
-				}
-				output.WriteString(header)
-				header = ""
-				output.WriteString(text)
-				pathToLineSet[filename][line] = true
-			}
-		}
+		output.WriteString(gap)
+		output.WriteString(text)
+		lineSet[line] = true
+		previousLine = line
 	}
 	result.Content = output.String()
 	return result
 }
 
-// Let ripgrep prune ignored trees before opening or parsing files in the pod.
-func matchingPaths(ctx context.Context, path, pattern string) ([]string, bool, error) {
-	command := exec.CommandContext(ctx, "rg", "--no-config", "--files-with-matches", "--null", "--sort", "path", "--max-filesize", fmt.Sprint(maxContextFileBytes), "-e", pattern, "--", path)
-	stdout, err := command.StdoutPipe()
-	if err != nil {
-		return nil, false, err
-	}
-	var diagnostic bytes.Buffer
-	command.Stderr = &diagnostic
-	if err := command.Start(); err != nil {
-		return nil, false, err
-	}
-	const limit = 128 << 10
-	data, readError := io.ReadAll(io.LimitReader(stdout, limit))
-	truncated := len(data) == limit
-	if truncated || readError != nil {
-		_ = command.Process.Kill()
-	}
-	err = command.Wait()
-	if readError != nil {
-		return nil, false, readError
-	}
-	if err != nil && !truncated {
-		if command.ProcessState.ExitCode() == 1 {
-			return nil, false, nil
-		}
-		return nil, false, fmt.Errorf("search: %w: %.512s", err, diagnostic.String())
-	}
-	paths := strings.Split(string(data), "\x00")
-	paths = paths[:len(paths)-1]
-	return paths[:min(64, len(paths))], truncated || len(paths) > 64, nil
-}
-
-func readTextFile(path string) (string, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() || info.Size() > maxContextFileBytes {
-		return "", fmt.Errorf("%s: expected a regular file of at most 2 MiB", path)
+func readTextFile(path string, info os.FileInfo) (string, error) {
+	if !info.Mode().IsRegular() || info.Size() > maxReadFileBytes {
+		return "", errors.New("expected a regular file of at most 2 MiB")
 	}
 	file, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxContextFileBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, maxReadFileBytes+1))
 	if err != nil {
 		return "", err
 	}
-	if len(data) > maxContextFileBytes || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
+	if len(data) > maxReadFileBytes || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
 		return "", errors.New("expected UTF-8 text of at most 2 MiB")
 	}
 	return string(data), nil
-}
-
-// lineSpan is zero-based and half-open.
-type lineSpan struct{ start, end int }
-
-func contextRanges(path, content string, lines []string, query *workspacepb.ContextQuery, pattern *regexp.Regexp, budget int) []lineSpan {
-	if pattern == nil {
-		end := len(lines)
-		if query.GetEndLine() > 0 {
-			end = min(end, int(query.GetEndLine()))
-		}
-		return []lineSpan{{max(0, int(query.GetStartLine())-1), end}}
-	}
-	wholeFile := len(lines) <= 40 && len(content)+7*len(lines) <= budget
-	var functions []lineSpan
-	if filepath.Ext(path) == ".go" && !wholeFile {
-		files := token.NewFileSet()
-		file, err := parser.ParseFile(files, path, content, parser.SkipObjectResolution)
-		if err == nil {
-			for _, declaration := range file.Decls {
-				function, ok := declaration.(*ast.FuncDecl)
-				if !ok {
-					continue
-				}
-				start := files.PositionFor(function.Pos(), false)
-				end := files.PositionFor(function.End(), false)
-				// Prefer the matching lines over a prefix of an oversized function.
-				if end.Offset-start.Offset+7*(end.Line-start.Line+1) <= budget {
-					functions = append(functions, lineSpan{start.Line - 1, end.Line})
-				}
-			}
-		}
-	}
-	var ranges []lineSpan
-	for index, line := range lines {
-		if !pattern.MatchString(line) {
-			continue
-		}
-		if wholeFile {
-			return []lineSpan{{0, len(lines)}}
-		}
-		for len(functions) > 0 && functions[0].end <= index {
-			functions = functions[1:]
-		}
-		span := lineSpan{max(0, index-snippetContextLines), min(len(lines), index+snippetContextLines+1)}
-		if len(functions) > 0 && functions[0].start <= index {
-			span = functions[0]
-		}
-		if n := len(ranges); n > 0 && span.start <= ranges[n-1].end {
-			ranges[n-1].start = min(ranges[n-1].start, span.start)
-			ranges[n-1].end = max(ranges[n-1].end, span.end)
-		} else {
-			ranges = append(ranges, span)
-		}
-	}
-	return ranges
 }
