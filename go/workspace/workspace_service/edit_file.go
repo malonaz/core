@@ -9,15 +9,32 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// snippetContextLines is how many lines the snippet shows either side of the edit, as Anthropic's str_replace does.
-const snippetContextLines = 4
+const (
+	// snippetContextLines is how many lines the snippet shows either side of the edit, as Anthropic's str_replace does.
+	snippetContextLines = 4
+	maxBatchEdits       = 64
+)
 
-// EditFile implements the interface. It mirrors Anthropic's text editor str_replace: old_str must occur exactly once.
+// EditFile implements the interface. Each old_string must occur exactly once.
 func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*pb.EditFileResponse, error) {
+	if request.GetPath() == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "path is required").Err()
+	}
+	edits := request.GetEdits()
+	if len(edits) == 0 || len(edits) > maxBatchEdits {
+		return nil, status.Errorf(codes.InvalidArgument, "expected 1–%d edits", maxBatchEdits).Err()
+	}
+	for index, edit := range edits {
+		if edit.GetOldString() == "" {
+			return nil, status.Errorf(codes.InvalidArgument, "edit %d: old_string is required", index+1).Err()
+		}
+	}
+
 	s.editMutex.Lock()
 	defer s.editMutex.Unlock()
 
@@ -30,24 +47,35 @@ func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*p
 	if err != nil {
 		return nil, fileError(err)
 	}
-	oldStr, newStr := request.GetOldStr(), request.GetNewStr()
-	switch startLines := occurrenceLines(string(content), oldStr); len(startLines) {
-	case 0:
-		return nil, status.Errorf(codes.FailedPrecondition, "No replacement was performed, old_str `%s` did not appear verbatim in %s.", oldStr, request.GetPath()).Err()
-	case 1:
-	default:
-		return nil, status.Errorf(codes.FailedPrecondition, "No replacement was performed. Multiple occurrences of old_str `%s` in lines %v. Please ensure it is unique", oldStr, startLines).Err()
+
+	edited := string(content)
+	results := make([]*workspacepb.FileEditResult, 0, len(edits))
+	for index, edit := range edits {
+		oldString, newString := edit.GetOldString(), edit.GetNewString()
+		prefix := ""
+		if len(edits) > 1 {
+			prefix = fmt.Sprintf("edit %d: ", index+1)
+		}
+		switch startLines := occurrenceLines(edited, oldString); len(startLines) {
+		case 0:
+			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed, old_string `%s` did not appear verbatim in %s.", prefix, oldString, request.GetPath()).Err()
+		case 1:
+		default:
+			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed. Multiple occurrences of old_string `%s` in lines %v. Please ensure it is unique", prefix, oldString, startLines).Err()
+		}
+		// The 0-based line the edit starts on.
+		replacementLine := strings.Count(edited[:strings.Index(edited, oldString)], "\n")
+		edited = strings.Replace(edited, oldString, newString, 1)
+		editSnippet := snippet(edited, replacementLine, strings.Count(newString, "\n"))
+		results = append(results, &workspacepb.FileEditResult{
+			StartLine: int32(replacementLine + 1),
+			Snippet:   editSnippet,
+		})
 	}
-	edited := strings.Replace(string(content), oldStr, newStr, 1)
 	if err := writeFileAtomically(path, []byte(edited), info.Mode().Perm()); err != nil {
 		return nil, fileError(err)
 	}
-	// The 0-based line the edit starts on.
-	replacementLine := strings.Count(string(content)[:strings.Index(string(content), oldStr)], "\n")
-	return &pb.EditFileResponse{
-		StartLine: int32(replacementLine + 1),
-		Snippet:   snippet(edited, replacementLine, strings.Count(newStr, "\n")),
-	}, nil
+	return &pb.EditFileResponse{Results: results}, nil
 }
 
 // writeFileAtomically replaces path via a temporary file in its target directory so concurrent readers never observe a

@@ -11,7 +11,7 @@ import (
 )
 
 // EditFile implements the interface. Unlike Exec it is a plain call: an edit is quick, and a lost one is safe to
-// repeat as it fails once old_str is gone.
+// repeat as it fails once old_string is gone.
 func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservicepb.EditFileRequest) (*workspacegatewayservicepb.EditFileResponse, error) {
 	if request.GetName() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to edit in").Err()
@@ -22,9 +22,8 @@ func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservice
 	}
 	defer session.close()
 	editFileRequest := &workspaceservicepb.EditFileRequest{
-		Path:   request.GetPath(),
-		OldStr: request.GetOldStr(),
-		NewStr: request.GetNewStr(),
+		Path:  request.GetPath(),
+		Edits: request.GetEdits(),
 	}
 	// The pod's error passes through as is: its message tells the model how to fix the edit.
 	editFileResponse, err := session.client.EditFile(ctx, editFileRequest)
@@ -32,7 +31,6 @@ func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservice
 		return nil, err
 	}
 	return &workspacegatewayservicepb.EditFileResponse{
-		StartLine: editFileResponse.GetStartLine(),
-		Snippet:   editFileResponse.GetSnippet(),
+		Results: editFileResponse.GetResults(),
 	}, nil
 }

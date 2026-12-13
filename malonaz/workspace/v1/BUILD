@@ -1,6 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
+        "file.proto",
         "filesystem.proto",
         "labels.proto",
         "operation.proto",
@@ -15,6 +16,7 @@ filegroup(
 proto_library(
     name = "v1",
     srcs = [
+        "file.proto",
         "filesystem.proto",
         "labels.proto",
         "operation.proto",
@@ -33,6 +35,7 @@ proto_library(
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/model/v1",
         "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__rpc__status",
         "//third_party/proto:validate",
     ],
 )

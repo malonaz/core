@@ -5,13 +5,87 @@
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
+import type { FileEdit, FileEditResult, FileEditValid, FileRead, FileReadResult, FileReadValid } from "../../v1/file_pb";
+import { file_malonaz_workspace_v1_file } from "../../v1/file_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/workspace_service/v1/file.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_file: GenFile = /*@__PURE__*/
-  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9maWxlLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSJRCg9FZGl0RmlsZVJlcXVlc3QSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhcKB29sZF9zdHIYAiABKAlCBrpIA8gBARIPCgduZXdfc3RyGAMgASgJIjcKEEVkaXRGaWxlUmVzcG9uc2USEgoKc3RhcnRfbGluZRgBIAEoBRIPCgdzbmlwcGV0GAIgASgJQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate]);
+  fileDesc("CjFtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9maWxlLnByb3RvEiZtYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2Vfc2VydmljZS52MSJtChBSZWFkRmlsZXNSZXF1ZXN0EjkKBWZpbGVzGAEgAygLMh4ubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZVJlYWRCCrpIB5IBBAgBEBASHgoJbWF4X2J5dGVzGAIgASgFQgu6SAgaBhiAgAQoACJKChFSZWFkRmlsZXNSZXNwb25zZRI1CgdyZXN1bHRzGAEgAygLMiQubWFsb25hei53b3Jrc3BhY2UudjEuRmlsZVJlYWRSZXN1bHQiYgoPRWRpdEZpbGVSZXF1ZXN0EhQKBHBhdGgYASABKAlCBrpIA8gBARI5CgVlZGl0cxgCIAMoCzIeLm1hbG9uYXoud29ya3NwYWNlLnYxLkZpbGVFZGl0Qgq6SAeSAQQIARBAIkkKEEVkaXRGaWxlUmVzcG9uc2USNQoHcmVzdWx0cxgBIAMoCzIkLm1hbG9uYXoud29ya3NwYWNlLnYxLkZpbGVFZGl0UmVzdWx0QkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_malonaz_workspace_v1_file]);
+
+/**
+ * Request message for WorkspaceService.ReadFiles.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.ReadFilesRequest
+ */
+export type ReadFilesRequest = Message<"malonaz.workspace.workspace_service.v1.ReadFilesRequest"> & {
+  /**
+   * Files or line ranges to read together.
+   *
+   * @generated from field: repeated malonaz.workspace.v1.FileRead files = 1;
+   */
+  files: FileRead[];
+
+  /**
+   * Total output bytes shared among files. Defaults to 64 KiB.
+   *
+   * @generated from field: int32 max_bytes = 2;
+   */
+  maxBytes: number;
+};
+
+/**
+ * Request message for WorkspaceService.ReadFiles.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.ReadFilesRequest
+ */
+export type ReadFilesRequestValid = Message<"malonaz.workspace.workspace_service.v1.ReadFilesRequest"> & {
+  /**
+   * Files or line ranges to read together.
+   *
+   * @generated from field: repeated malonaz.workspace.v1.FileRead files = 1;
+   */
+  files: FileReadValid[];
+
+  /**
+   * Total output bytes shared among files. Defaults to 64 KiB.
+   *
+   * @generated from field: int32 max_bytes = 2;
+   */
+  maxBytes: number;
+};
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.ReadFilesRequest.
+ * Use `create(ReadFilesRequestSchema)` to create a new message.
+ */
+export const ReadFilesRequestSchema: GenMessage<ReadFilesRequest, {validType: ReadFilesRequestValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 0);
+
+/**
+ * Response message for WorkspaceService.ReadFiles.
+ *
+ * @generated from message malonaz.workspace.workspace_service.v1.ReadFilesResponse
+ */
+export type ReadFilesResponse = Message<"malonaz.workspace.workspace_service.v1.ReadFilesResponse"> & {
+  /**
+   * One result per file in request order.
+   *
+   * @generated from field: repeated malonaz.workspace.v1.FileReadResult results = 1;
+   */
+  results: FileReadResult[];
+};
+
+export type ReadFilesResponseValid = ReadFilesResponse;
+
+/**
+ * Describes the message malonaz.workspace.workspace_service.v1.ReadFilesResponse.
+ * Use `create(ReadFilesResponseSchema)` to create a new message.
+ */
+export const ReadFilesResponseSchema: GenMessage<ReadFilesResponse, {validType: ReadFilesResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 1);
 
 /**
  * Request message for WorkspaceService.EditFile.
@@ -27,18 +101,11 @@ export type EditFileRequest = Message<"malonaz.workspace.workspace_service.v1.Ed
   path: string;
 
   /**
-   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Ordered search-and-replace edits applied atomically to the file.
    *
-   * @generated from field: string old_str = 2;
+   * @generated from field: repeated malonaz.workspace.v1.FileEdit edits = 2;
    */
-  oldStr: string;
-
-  /**
-   * The text to replace it with. Empty deletes old_str.
-   *
-   * @generated from field: string new_str = 3;
-   */
-  newStr: string;
+  edits: FileEdit[];
 };
 
 /**
@@ -55,18 +122,11 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_service.
   path: string;
 
   /**
-   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Ordered search-and-replace edits applied atomically to the file.
    *
-   * @generated from field: string old_str = 2;
+   * @generated from field: repeated malonaz.workspace.v1.FileEdit edits = 2;
    */
-  oldStr: string;
-
-  /**
-   * The text to replace it with. Empty deletes old_str.
-   *
-   * @generated from field: string new_str = 3;
-   */
-  newStr: string;
+  edits: FileEditValid[];
 };
 
 /**
@@ -74,7 +134,7 @@ export type EditFileRequestValid = Message<"malonaz.workspace.workspace_service.
  * Use `create(EditFileRequestSchema)` to create a new message.
  */
 export const EditFileRequestSchema: GenMessage<EditFileRequest, {validType: EditFileRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 0);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 2);
 
 /**
  * Response message for WorkspaceService.EditFile.
@@ -83,18 +143,11 @@ export const EditFileRequestSchema: GenMessage<EditFileRequest, {validType: Edit
  */
 export type EditFileResponse = Message<"malonaz.workspace.workspace_service.v1.EditFileResponse"> & {
   /**
-   * The 1-based line of the edited file where new_str begins.
+   * One result per edit in request order.
    *
-   * @generated from field: int32 start_line = 1;
+   * @generated from field: repeated malonaz.workspace.v1.FileEditResult results = 1;
    */
-  startLine: number;
-
-  /**
-   * The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
-   *
-   * @generated from field: string snippet = 2;
-   */
-  snippet: string;
+  results: FileEditResult[];
 };
 
 export type EditFileResponseValid = EditFileResponse;
@@ -104,5 +157,5 @@ export type EditFileResponseValid = EditFileResponse;
  * Use `create(EditFileResponseSchema)` to create a new message.
  */
 export const EditFileResponseSchema: GenMessage<EditFileResponse, {validType: EditFileResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 1);
+  messageDesc(file_malonaz_workspace_workspace_service_v1_file, 3);
 

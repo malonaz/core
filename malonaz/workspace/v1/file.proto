@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package malonaz.workspace.v1;
+
+import "buf/validate/validate.proto";
+import "google/rpc/status.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/v1";
+
+// A file or line range to read from a workspace.
+message FileRead {
+  option (buf.validate.message).cel = {
+    id: "file_read.range"
+    message: "end_line must not precede start_line"
+    expression: "this.end_line == 0 || this.end_line >= this.start_line"
+  };
+
+  // Absolute or workspace-relative file path.
+  string path = 1 [(buf.validate.field).required = true];
+
+  // First line to read (1-based, defaults to 1).
+  int32 start_line = 2 [(buf.validate.field).int32.gte = 0];
+
+  // Last line to read (inclusive, defaults to EOF).
+  int32 end_line = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The result of reading one file or line range, in request order.
+message FileReadResult {
+  // File path as requested.
+  string path = 1;
+
+  // Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+  string content = 2;
+
+  // Total number of lines in the file.
+  int32 total_lines = 3;
+
+  // More lines were available than fit in the byte budget. Request a narrower line range.
+  bool truncated = 4;
+
+  // Per-file error status if reading failed. Other files in the batch still run.
+  google.rpc.Status error = 5;
+}
+
+// A single search-and-replace edit within a file.
+message FileEdit {
+  // Exact text to replace, whitespace included. Must occur exactly once in the file.
+  string old_string = 1 [(buf.validate.field).required = true];
+
+  // Replacement text. Empty deletes old_string.
+  string new_string = 2;
+}
+
+// The result of applying a single edit within a file.
+message FileEditResult {
+  // 1-based line of the edited file where new_string begins.
+  int32 start_line = 1;
+
+  // Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+  string snippet = 2;
+}

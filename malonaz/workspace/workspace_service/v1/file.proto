@@ -3,26 +3,45 @@ syntax = "proto3";
 package malonaz.workspace.workspace_service.v1;
 
 import "buf/validate/validate.proto";
+import "malonaz/workspace/v1/file.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// Request message for WorkspaceService.ReadFiles.
+message ReadFilesRequest {
+  // Files or line ranges to read together.
+  repeated malonaz.workspace.v1.FileRead files = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+
+  // Total output bytes shared among files. Defaults to 64 KiB.
+  int32 max_bytes = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 65536
+  }];
+}
+
+// Response message for WorkspaceService.ReadFiles.
+message ReadFilesResponse {
+  // One result per file in request order.
+  repeated malonaz.workspace.v1.FileReadResult results = 1;
+}
 
 // Request message for WorkspaceService.EditFile.
 message EditFileRequest {
   // The file to edit, absolute or relative to the workspace.
   string path = 1 [(buf.validate.field).required = true];
 
-  // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  string old_str = 2 [(buf.validate.field).required = true];
-
-  // The text to replace it with. Empty deletes old_str.
-  string new_str = 3;
+  // Ordered search-and-replace edits applied atomically to the file.
+  repeated malonaz.workspace.v1.FileEdit edits = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 64
+  }];
 }
 
 // Response message for WorkspaceService.EditFile.
 message EditFileResponse {
-  // The 1-based line of the edited file where new_str begins.
-  int32 start_line = 1;
-
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
-  string snippet = 2;
+  // One result per edit in request order.
+  repeated malonaz.workspace.v1.FileEditResult results = 1;
 }

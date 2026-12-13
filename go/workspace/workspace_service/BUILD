@@ -17,6 +17,7 @@ go_library(
         "edit_file.go",
         "exec.go",
         "port.go",
+        "read_files.go",
         "ring_buffer.go",
         "runtime.go",
         "secrets.go",
@@ -34,6 +35,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__rpc__status",
     ],
 )
 
@@ -43,6 +45,7 @@ go_test(
         "edit_file_test.go",
         "exec_test.go",
         "port_test.go",
+        "read_files_test.go",
         "ring_buffer_test.go",
         "runtime_test.go",
         "secrets_test.go",
@@ -65,5 +68,6 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__testing__protocmp",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
+        "//third_party/proto:google__rpc__status",
     ],
 )
