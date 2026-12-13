@@ -3,8 +3,15 @@ package tool
 import (
 	"strings"
 
+	"google.golang.org/protobuf/proto"
+
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
+)
+
+const (
+	directDiscoveryInstruction      = "After discovering tools, call them directly by name using their discovered schemas."
+	executeToolDiscoveryInstruction = "After discovering tools, call them through `execute_tool` with their name and arguments matching their discovered schemas."
 )
 
 type CreateDiscoveryToolRequest struct {
@@ -24,7 +31,7 @@ func CreateDiscoveryTool(request *CreateDiscoveryToolRequest) *aipb.Tool {
 		description.WriteString(request.Description)
 		description.WriteString("\n\n")
 	}
-	description.WriteString("After discovering tools, call them directly by name using their discovered schemas. Discover the following tools:")
+	description.WriteString(directDiscoveryInstruction + " Discover the following tools:")
 	for _, tool := range request.Tools {
 		description.WriteString("\n- " + tool.Name)
 		if tool.Description != "" {
@@ -52,4 +59,21 @@ func CreateDiscoveryTool(request *CreateDiscoveryToolRequest) *aipb.Tool {
 			aipb.Annotations.NoSideEffect.Key: "true",
 		},
 	}
+}
+
+// RewriteDiscoveryToolForExecuteTool clones discoveryTool and replaces the
+// direct-call instruction with one directing the model to invoke discovered
+// tools via execute_tool (for providers with TttModelConfig.strict_tool_names).
+func RewriteDiscoveryToolForExecuteTool(discoveryTool *aipb.Tool) *aipb.Tool {
+	if discoveryTool == nil {
+		return nil
+	}
+	updated := proto.CloneOf(discoveryTool)
+	updated.Description = strings.Replace(
+		updated.GetDescription(),
+		directDiscoveryInstruction,
+		executeToolDiscoveryInstruction,
+		1,
+	)
+	return updated
 }

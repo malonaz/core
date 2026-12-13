@@ -13,6 +13,8 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	aitool "github.com/malonaz/core/go/ai/tool"
+	"github.com/malonaz/core/go/aip"
+	"github.com/malonaz/core/go/pbutil"
 )
 
 const testToolSetName = "gateway.project.v1.ProjectGateway"
@@ -49,6 +51,13 @@ func discoveredToolsAnnotation(t *testing.T, toolResult *aipb.ToolResult) string
 	return toolResult.GetAnnotations()[aipb.Annotations.DiscoveredTools.Key]
 }
 
+func unmarshalDiscoveryResult(t *testing.T, toolResult *aipb.ToolResult) *aipb.ToolCallDiscovery {
+	t.Helper()
+	discovery := &aipb.ToolCallDiscovery{}
+	require.NoError(t, pbutil.UnmarshalFromStruct(discovery, toolResult.GetStructuredContent().GetStructValue()))
+	return discovery
+}
+
 func TestProcessDiscoveryToolCall(t *testing.T) {
 	t.Run("discovers all requested tools", func(t *testing.T) {
 		toolSetIndex := newTestToolSetIndex("A", "B", "C")
@@ -58,9 +67,18 @@ func TestProcessDiscoveryToolCall(t *testing.T) {
 		require.Equal(t, "A,B", discoveredToolsAnnotation(t, toolResult))
 		require.Contains(t, toolNameToTool, "A")
 		require.Contains(t, toolNameToTool, "B")
+		expected := &aipb.ToolCallDiscovery{
+			ToolSetName: testToolSetName,
+			ToolNames:   []string{"A", "B"},
+			Tools: []*aipb.Tool{
+				{Name: "A", Description: "A description"},
+				{Name: "B", Description: "B description"},
+			},
+		}
+		require.Empty(t, cmp.Diff(expected, unmarshalDiscoveryResult(t, toolResult), protocmp.Transform()))
 	})
 
-	t.Run("already discovered tools are omitted from the result", func(t *testing.T) {
+	t.Run("already discovered tools return schemas without restamping annotation", func(t *testing.T) {
 		// Regression: a call naming a mix of new and already-discovered tools
 		// returned an error result while still registering the new tools, so the
 		// model was told the call failed for tools that were in fact available.
@@ -69,6 +87,16 @@ func TestProcessDiscoveryToolCall(t *testing.T) {
 		toolResult := processDiscoveryToolCall(newDiscoveryToolCall(t, "A", "B", "C"), toolSetIndex, toolNameToTool)
 		require.Nil(t, toolResult.GetError())
 		require.Equal(t, "A,B", discoveredToolsAnnotation(t, toolResult))
+		expected := &aipb.ToolCallDiscovery{
+			ToolSetName: testToolSetName,
+			ToolNames:   []string{"A", "B", "C"},
+			Tools: []*aipb.Tool{
+				{Name: "A", Description: "A description"},
+				{Name: "B", Description: "B description"},
+				{Name: "C", Description: "C description"},
+			},
+		}
+		require.Empty(t, cmp.Diff(expected, unmarshalDiscoveryResult(t, toolResult), protocmp.Transform()))
 	})
 
 	t.Run("unknown tools are reported alongside the valid ones", func(t *testing.T) {
@@ -77,8 +105,13 @@ func TestProcessDiscoveryToolCall(t *testing.T) {
 		toolResult := processDiscoveryToolCall(newDiscoveryToolCall(t, "A", "Nope"), toolSetIndex, toolNameToTool)
 		require.Nil(t, toolResult.GetError())
 		require.Equal(t, "A", discoveredToolsAnnotation(t, toolResult))
-		structuredContent := toolResult.GetStructuredContent().GetStructValue().AsMap()
-		require.Equal(t, []any{"Nope"}, structuredContent["unknown_tool_names"])
+		expected := &aipb.ToolCallDiscovery{
+			ToolSetName:      testToolSetName,
+			ToolNames:        []string{"A"},
+			Tools:            []*aipb.Tool{{Name: "A", Description: "A description"}},
+			UnknownToolNames: []string{"Nope"},
+		}
+		require.Empty(t, cmp.Diff(expected, unmarshalDiscoveryResult(t, toolResult), protocmp.Transform()))
 	})
 
 	t.Run("duplicate names within one call are collapsed", func(t *testing.T) {
@@ -86,6 +119,12 @@ func TestProcessDiscoveryToolCall(t *testing.T) {
 		toolResult := processDiscoveryToolCall(newDiscoveryToolCall(t, "A", "A"), toolSetIndex, map[string]*aipb.Tool{})
 		require.Nil(t, toolResult.GetError())
 		require.Equal(t, "A", discoveredToolsAnnotation(t, toolResult))
+		expected := &aipb.ToolCallDiscovery{
+			ToolSetName: testToolSetName,
+			ToolNames:   []string{"A"},
+			Tools:       []*aipb.Tool{{Name: "A", Description: "A description"}},
+		}
+		require.Empty(t, cmp.Diff(expected, unmarshalDiscoveryResult(t, toolResult), protocmp.Transform()))
 	})
 
 	t.Run("errors only when nothing resolves", func(t *testing.T) {
@@ -101,16 +140,23 @@ func TestProcessDiscoveryToolCall(t *testing.T) {
 		require.NotNil(t, toolResult.GetError())
 	})
 
-	t.Run("nothing new discovered stamps no discovered-tools annotation", func(t *testing.T) {
+	t.Run("rediscovering already known tools returns schemas without stamping annotation", func(t *testing.T) {
 		// Regression: re-discovering only already-known tools stamped an
 		// empty discovered-tools annotation, whose replay ("" is not a tool)
-		// poisoned the chat for the rest of its life.
+		// poisoned the chat for the rest of its life, and omitting schemas left
+		// the model looping on empty results.
 		toolSetIndex := newTestToolSetIndex("A")
 		toolNameToTool := map[string]*aipb.Tool{"A": toolSetIndex[testToolSetName]["A"]}
 		toolResult := processDiscoveryToolCall(newDiscoveryToolCall(t, "A"), toolSetIndex, toolNameToTool)
 		require.Nil(t, toolResult.GetError())
 		_, ok := toolResult.GetAnnotations()[aipb.Annotations.DiscoveredTools.Key]
 		require.False(t, ok)
+		expected := &aipb.ToolCallDiscovery{
+			ToolSetName: testToolSetName,
+			ToolNames:   []string{"A"},
+			Tools:       []*aipb.Tool{{Name: "A", Description: "A description"}},
+		}
+		require.Empty(t, cmp.Diff(expected, unmarshalDiscoveryResult(t, toolResult), protocmp.Transform()))
 	})
 }
 
@@ -152,6 +198,47 @@ func TestGenerateMessageWrapperSend(t *testing.T) {
 		sentToolCall := stream.responses[0].GetBlock().GetToolCall()
 		require.Equal(t, "A", sentToolCall.GetName())
 		require.Equal(t, "true", sentToolCall.GetAnnotations()[aipb.Annotations.DiscoverableTool.Key])
+	})
+
+	t.Run("execute_tool call to a discovered tool is unwrapped", func(t *testing.T) {
+		discoveredTool := &aipb.Tool{
+			Name: "A",
+			Annotations: map[string]string{
+				aipb.Annotations.DiscoverableTool.Key: "true",
+				aipb.Annotations.ToolSetName.Key:      testToolSetName,
+			},
+		}
+		stream := &fakeStream{}
+		wrapper := &generateMessageWrapper{
+			AiService_StreamGenerateMessageServer: stream,
+			messageAccumulator:                    ai.NewMessageAccumulator(),
+			toolNameToTool:                        map[string]*aipb.Tool{"A": discoveredTool},
+			toolCallIDToToolCall:                  map[string]*aipb.ToolCall{},
+			useExecuteTool:                        true,
+		}
+		wrappedArguments, err := structpb.NewStruct(map[string]any{
+			"name":      "A",
+			"arguments": map[string]any{"x": 1},
+		})
+		require.NoError(t, err)
+		toolCall := &aipb.ToolCall{Id: "call-1", Name: aitool.ExecuteToolName, Arguments: wrappedArguments}
+		response := &pb.StreamGenerateMessageResponse{
+			Content: &pb.StreamGenerateMessageResponse_Block{Block: ai.NewToolCallBlock(toolCall)},
+		}
+		require.NoError(t, wrapper.Send(response))
+		require.Len(t, stream.responses, 1)
+		expectedArguments, err := structpb.NewStruct(map[string]any{"x": 1})
+		require.NoError(t, err)
+		expected := &aipb.ToolCall{
+			Id:        "call-1",
+			Name:      "A",
+			Arguments: expectedArguments,
+			Annotations: map[string]string{
+				aipb.Annotations.DiscoverableTool.Key: "true",
+				aipb.Annotations.ToolSetName.Key:      testToolSetName,
+			},
+		}
+		require.Empty(t, cmp.Diff(expected, stream.responses[0].GetBlock().GetToolCall(), protocmp.Transform()))
 	})
 
 	t.Run("unknown tool is answered in-stream with an error result", func(t *testing.T) {
@@ -204,6 +291,136 @@ func newTestToolResultMessage(toolResults ...*aipb.ToolResult) *aipb.Message {
 		blocks = append(blocks, ai.NewToolResultBlock(toolResult))
 	}
 	return ai.NewToolMessage(blocks...)
+}
+
+func TestPrepareTools(t *testing.T) {
+	newTestToolSet := func(allPreDiscovered bool) *aipb.ToolSet {
+		preDiscoveredTool := &aipb.Tool{
+			Name:        "PreTool",
+			Description: "Pre-discovered tool.",
+			Annotations: map[string]string{
+				aipb.Annotations.PreDiscoveredTool.Key: aip.LabelValueTrue,
+			},
+		}
+		discoverableTool := &aipb.Tool{
+			Name:        "HiddenTool",
+			Description: "Discoverable tool.",
+		}
+		if allPreDiscovered {
+			discoverableTool.Annotations = map[string]string{
+				aipb.Annotations.PreDiscoveredTool.Key: aip.LabelValueTrue,
+			}
+		}
+		discoveryTool := aitool.CreateDiscoveryTool(&aitool.CreateDiscoveryToolRequest{
+			Name:        "Test_Discover",
+			Description: "Test service.",
+			Tools:       []*aipb.Tool{discoverableTool},
+		})
+		return &aipb.ToolSet{
+			Name:          testToolSetName,
+			DiscoveryTool: discoveryTool,
+			Tools:         []*aipb.Tool{preDiscoveredTool, discoverableTool},
+		}
+	}
+
+	t.Run("strict_tool_names rewrites discovery tool and appends execute_tool without mutating toolSet", func(t *testing.T) {
+		toolSet := newTestToolSet(false)
+		originalDiscoveryTool := proto.CloneOf(toolSet.DiscoveryTool)
+		request := &pb.GenerateMessageRequest{
+			Tools:    []*aipb.Tool{{Name: "DirectTool"}},
+			ToolSets: []*aipb.ToolSet{toolSet},
+		}
+
+		toolNameToTool, _, useExecuteTool := prepareTools(request, true)
+		require.True(t, useExecuteTool)
+		expectedTools := []*aipb.Tool{
+			{Name: "DirectTool"},
+			aitool.RewriteDiscoveryToolForExecuteTool(originalDiscoveryTool),
+			toolSet.Tools[0],
+			aitool.CreateExecuteTool(),
+		}
+		require.Empty(t, cmp.Diff(expectedTools, request.Tools, protocmp.Transform()))
+		require.Empty(t, cmp.Diff(originalDiscoveryTool, toolSet.DiscoveryTool, protocmp.Transform()))
+		require.Contains(t, toolNameToTool, "DirectTool")
+		require.Contains(t, toolNameToTool, "Test_Discover")
+		require.Contains(t, toolNameToTool, "PreTool")
+		require.Contains(t, toolNameToTool, aitool.ExecuteToolName)
+		require.NotContains(t, toolNameToTool, "HiddenTool")
+	})
+
+	t.Run("non-strict model keeps discovery tool unchanged and omits execute_tool", func(t *testing.T) {
+		toolSet := newTestToolSet(false)
+		originalDiscoveryTool := proto.CloneOf(toolSet.DiscoveryTool)
+		request := &pb.GenerateMessageRequest{
+			ToolSets: []*aipb.ToolSet{toolSet},
+		}
+
+		_, _, useExecuteTool := prepareTools(request, false)
+		require.False(t, useExecuteTool)
+		expectedTools := []*aipb.Tool{
+			originalDiscoveryTool,
+			toolSet.Tools[0],
+		}
+		require.Empty(t, cmp.Diff(expectedTools, request.Tools, protocmp.Transform()))
+	})
+
+	t.Run("strict model skips discovery tool and execute_tool when every tool is pre-discovered", func(t *testing.T) {
+		toolSet := newTestToolSet(true)
+		request := &pb.GenerateMessageRequest{
+			ToolSets: []*aipb.ToolSet{toolSet},
+		}
+
+		_, _, useExecuteTool := prepareTools(request, true)
+		require.False(t, useExecuteTool)
+		require.Empty(t, cmp.Diff(toolSet.Tools, request.Tools, protocmp.Transform()))
+	})
+}
+
+func TestWrapUndeclaredToolCalls(t *testing.T) {
+	declaredToolNameToTool := map[string]*aipb.Tool{
+		"Exec":                 {Name: "Exec"},
+		"Operations_Discover":  {Name: "Operations_Discover"},
+		aitool.ExecuteToolName: {Name: aitool.ExecuteToolName},
+	}
+
+	discoveredArguments, err := structpb.NewStruct(map[string]any{"name": "op-1"})
+	require.NoError(t, err)
+	discoveredCall := &aipb.ToolCall{
+		Id:        "call-2",
+		Name:      "Operations_WaitOperation",
+		Arguments: discoveredArguments,
+	}
+	declaredCall := &aipb.ToolCall{Id: "call-1", Name: "Exec"}
+	emptyNameCall := &aipb.ToolCall{Id: "call-3", Name: ""}
+	alreadyWrappedCall := aitool.WrapExecuteToolCall(&aipb.ToolCall{Id: "call-4", Name: "Operations_GetOperation"})
+
+	userMessage := ai.NewUserMessage(ai.NewTextBlock("wait for it"))
+	declaredOnlyAssistant := newTestToolCallMessage(declaredCall)
+	mixedAssistant := ai.NewAssistantMessage(
+		&aipb.Block{Signature: "sig-1", Content: &aipb.Block_ToolCall{ToolCall: declaredCall}},
+		&aipb.Block{Signature: "sig-2", Content: &aipb.Block_ToolCall{ToolCall: discoveredCall}},
+		&aipb.Block{Content: &aipb.Block_ToolCall{ToolCall: emptyNameCall}},
+		&aipb.Block{Content: &aipb.Block_ToolCall{ToolCall: alreadyWrappedCall}},
+	)
+	toolMessage := newTestToolResultMessage(ai.NewToolResult("Operations_WaitOperation", "call-2", "done"))
+	history := []*aipb.Message{userMessage, declaredOnlyAssistant, mixedAssistant, toolMessage}
+
+	historyBefore := make([]*aipb.Message, 0, len(history))
+	for _, message := range history {
+		historyBefore = append(historyBefore, proto.CloneOf(message))
+	}
+
+	actual := wrapUndeclaredToolCalls(history, declaredToolNameToTool)
+	expectedMixedAssistant := ai.NewAssistantMessage(
+		&aipb.Block{Signature: "sig-1", Content: &aipb.Block_ToolCall{ToolCall: declaredCall}},
+		&aipb.Block{Signature: "sig-2", Content: &aipb.Block_ToolCall{ToolCall: aitool.WrapExecuteToolCall(discoveredCall)}},
+		&aipb.Block{Content: &aipb.Block_ToolCall{ToolCall: emptyNameCall}},
+		&aipb.Block{Content: &aipb.Block_ToolCall{ToolCall: alreadyWrappedCall}},
+	)
+	expected := []*aipb.Message{userMessage, declaredOnlyAssistant, expectedMixedAssistant, toolMessage}
+	require.Empty(t, cmp.Diff(expected, actual, protocmp.Transform()))
+	// Stored history is never mutated.
+	require.Empty(t, cmp.Diff(historyBefore, history, protocmp.Transform()))
 }
 
 func TestWithoutForeignThoughts(t *testing.T) {

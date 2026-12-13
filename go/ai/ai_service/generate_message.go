@@ -187,35 +187,12 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 
 	// Index tools & tool sets, injecting discovery tools and pre-discovered tools.
 	// Discoverable tools are never added to the provider-visible tool list:
-	// they are called directly by name once discovered, keeping the tool list
-	// static so the prompt cache survives discoveries.
-	toolSetNameToToolNameToTool := make(map[string]map[string]*aipb.Tool, len(request.GetToolSets()))
-	var hasDiscoverableTools bool
-	for _, toolSet := range request.GetToolSets() {
-		toolNameToTool := make(map[string]*aipb.Tool, len(toolSet.GetTools()))
-		var discoveredTools []*aipb.Tool
-		for _, tool := range toolSet.GetTools() {
-			toolNameToTool[tool.GetName()] = tool
-			if val, _ := aipb.Annotations.PreDiscoveredTool.Get(tool); val == aip.LabelValueTrue {
-				discoveredTools = append(discoveredTools, tool)
-			}
-		}
-		toolSetNameToToolNameToTool[toolSet.GetName()] = toolNameToTool
-		if len(discoveredTools) != len(toolSet.GetTools()) {
-			request.Tools = append(request.Tools, toolSet.DiscoveryTool)
-			hasDiscoverableTools = true
-		}
-		request.Tools = append(request.Tools, discoveredTools...)
-	}
-	// Strict providers reject calls to undeclared names, so discovered tools
-	// are reached through a declared proxy that Send unwraps into the real call.
-	useExecuteTool := hasDiscoverableTools && model.GetTtt().GetStrictToolNames()
+	// they are called directly by name once discovered (or via execute_tool on
+	// strict_tool_names models), keeping the tool list static so the prompt
+	// cache survives discoveries.
+	toolNameToTool, toolSetNameToToolNameToTool, useExecuteTool := prepareTools(request, model.GetTtt().GetStrictToolNames())
 	if useExecuteTool {
-		request.Tools = append(request.Tools, aitool.CreateExecuteTool())
-	}
-	toolNameToTool := make(map[string]*aipb.Tool, len(request.GetTools()))
-	for _, tool := range request.GetTools() {
-		toolNameToTool[tool.GetName()] = tool
+		history = wrapUndeclaredToolCalls(history, toolNameToTool)
 	}
 
 	// Replay discovery tool call results from the conversation history so that
@@ -320,6 +297,83 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 		Content: &pb.StreamGenerateMessageResponse_GeneratedMessage{GeneratedMessage: persistedMessage},
 	}
 	return srv.Send(finalResponse)
+}
+
+// prepareTools indexes request.ToolSets and appends each set's discovery tool
+// (rewritten for execute_tool when strictToolNames is true), any pre-discovered
+// tools, and the execute_tool proxy when needed to request.Tools.
+func prepareTools(
+	request *pb.GenerateMessageRequest,
+	strictToolNames bool,
+) (map[string]*aipb.Tool, map[string]map[string]*aipb.Tool, bool) {
+	toolSetNameToToolNameToTool := make(map[string]map[string]*aipb.Tool, len(request.GetToolSets()))
+	var hasDiscoverableTools bool
+	for _, toolSet := range request.GetToolSets() {
+		toolNameToTool := make(map[string]*aipb.Tool, len(toolSet.GetTools()))
+		var discoveredTools []*aipb.Tool
+		for _, tool := range toolSet.GetTools() {
+			toolNameToTool[tool.GetName()] = tool
+			if val, _ := aipb.Annotations.PreDiscoveredTool.Get(tool); val == aip.LabelValueTrue {
+				discoveredTools = append(discoveredTools, tool)
+			}
+		}
+		toolSetNameToToolNameToTool[toolSet.GetName()] = toolNameToTool
+		if len(discoveredTools) != len(toolSet.GetTools()) {
+			discoveryTool := toolSet.DiscoveryTool
+			if strictToolNames {
+				discoveryTool = aitool.RewriteDiscoveryToolForExecuteTool(discoveryTool)
+			}
+			request.Tools = append(request.Tools, discoveryTool)
+			hasDiscoverableTools = true
+		}
+		request.Tools = append(request.Tools, discoveredTools...)
+	}
+	// Strict providers reject calls to undeclared names, so discovered tools
+	// are reached through a declared proxy that Send unwraps into the real call.
+	useExecuteTool := hasDiscoverableTools && strictToolNames
+	if useExecuteTool {
+		request.Tools = append(request.Tools, aitool.CreateExecuteTool())
+	}
+	toolNameToTool := make(map[string]*aipb.Tool, len(request.GetTools()))
+	for _, tool := range request.GetTools() {
+		toolNameToTool[tool.GetName()] = tool
+	}
+	return toolNameToTool, toolSetNameToToolNameToTool, useExecuteTool
+}
+
+// wrapUndeclaredToolCalls rewrites historical calls to tools outside the
+// provider-declared tool list as execute_tool calls, matching how strict
+// models must emit them. Only the provider-bound history is rewritten.
+func wrapUndeclaredToolCalls(history []*aipb.Message, declaredToolNameToTool map[string]*aipb.Tool) []*aipb.Message {
+	wrappedHistory := make([]*aipb.Message, 0, len(history))
+	for _, message := range history {
+		if message.GetRole() != aipb.Role_ROLE_ASSISTANT {
+			wrappedHistory = append(wrappedHistory, message)
+			continue
+		}
+		var clonedMessage *aipb.Message
+		for i, block := range message.GetBlocks() {
+			toolCall := block.GetToolCall()
+			if toolCall == nil || toolCall.GetName() == "" {
+				continue
+			}
+			if _, declared := declaredToolNameToTool[toolCall.GetName()]; declared {
+				continue
+			}
+			if clonedMessage == nil {
+				clonedMessage = proto.CloneOf(message)
+			}
+			clonedMessage.Blocks[i].Content = &aipb.Block_ToolCall{
+				ToolCall: aitool.WrapExecuteToolCall(toolCall),
+			}
+		}
+		if clonedMessage != nil {
+			wrappedHistory = append(wrappedHistory, clonedMessage)
+		} else {
+			wrappedHistory = append(wrappedHistory, message)
+		}
+	}
+	return wrappedHistory
 }
 
 // withoutForeignThoughts drops the thoughts and block signatures of messages
@@ -539,22 +593,30 @@ func processDiscoveryToolCall(
 	}
 
 	var (
-		discoveredToolNames []string
-		discoveredTools     []*aipb.Tool
-		unknownToolNames    []string
+		newlyDiscoveredToolNames []string
+		discoveredToolNames      []string
+		discoveredTools          []*aipb.Tool
+		unknownToolNames         []string
 	)
+	seenToolNameSet := make(map[string]struct{}, len(discoveryResult.GetToolNames()))
 	for _, discoveredToolName := range discoveryResult.GetToolNames() {
+		if _, seen := seenToolNameSet[discoveredToolName]; seen {
+			continue
+		}
+		seenToolNameSet[discoveredToolName] = struct{}{}
+
 		tool, exists := toolNameToToolInSet[discoveredToolName]
 		if !exists {
 			unknownToolNames = append(unknownToolNames, discoveredToolName)
 			continue
 		}
-		// Already discovered (earlier in this call or in a previous turn):
-		// simply omit it from the result.
-		if _, alreadyDiscovered := toolNameToTool[tool.GetName()]; alreadyDiscovered {
-			continue
+		// Only record newly discovered tools in the replay annotation, while
+		// still returning schemas for already-discovered tools so a model that
+		// re-discovers one later in a long chat gets its schema back.
+		if _, alreadyDiscovered := toolNameToTool[tool.GetName()]; !alreadyDiscovered {
+			toolNameToTool[tool.GetName()] = tool
+			newlyDiscoveredToolNames = append(newlyDiscoveredToolNames, discoveredToolName)
 		}
-		toolNameToTool[tool.GetName()] = tool
 		discoveredToolNames = append(discoveredToolNames, discoveredToolName)
 		discoveredTools = append(discoveredTools, tool)
 	}
@@ -572,8 +634,8 @@ func processDiscoveryToolCall(
 	}
 	// Only stamped when something new was discovered: joining an empty list
 	// would persist a "" entry that replay could never resolve.
-	if len(discoveredToolNames) > 0 {
-		annotations[aipb.Annotations.DiscoveredTools.Key] = strings.Join(discoveredToolNames, ",")
+	if len(newlyDiscoveredToolNames) > 0 {
+		annotations[aipb.Annotations.DiscoveredTools.Key] = strings.Join(newlyDiscoveredToolNames, ",")
 	}
 
 	// Return the discovered tools' schemas as the tool result so the model can
