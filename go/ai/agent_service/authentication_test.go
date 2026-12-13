@@ -340,8 +340,8 @@ func TestBuiltinTools_CreateAgentsOnAModelTheOwnerMayNotUse(t *testing.T) {
 	sendText(t, service, agent.Name, "launch")
 
 	require.Eventually(t, func() bool { return len(deliveredMessages(t, service, agent.Name)) == 2 }, waitTimeout, waitTick)
-	subAgent := listChildAgents(t, service, agent)[0]
-	require.Equal(t, agentpb.Turn_OUTCOME_FAILED, subAgent.GetLatestTurn().GetOutcome())
+	// A sub-agent reports before it records how its turn ended.
+	subAgent := waitForIdle(t, service, listChildAgents(t, service, agent)[0].Name, agentpb.Turn_OUTCOME_FAILED)
 	require.Equal(t, int32(codes.PermissionDenied), subAgent.GetLatestTurn().GetError().GetCode())
 	reportTexts := deliveredTexts(t, service, agent.Chat, deliveredMessages(t, service, agent.Name)[1].Name)
 	require.Contains(t, reportTexts[1], "My turn failed: generating message with "+refusedModel+" as the agent's owner")

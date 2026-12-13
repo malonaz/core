@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"buf.build/go/protovalidate"
-	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -199,10 +199,12 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 		subAgents = append(subAgents, subAgent)
 	}
 
+	// All created before any task is sent: a sibling already running would count against each create's running cap.
 	lines := make([]string, len(subAgents))
-	var eg errgroup.Group
+	createdAgents := make([]*agentpb.Agent, len(subAgents))
+	var wg sync.WaitGroup
 	for i, subAgent := range subAgents {
-		eg.Go(func() error {
+		wg.Go(func() {
 			createAgentRequest := &agentservicepb.CreateAgentRequest{
 				Parent:    agentRn.UserRn().String(),
 				Agent:     subAgent,
@@ -211,29 +213,34 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 			// Failures are reported per sub-agent, never aborting the others.
 			if err := protovalidate.Validate(createAgentRequest); err != nil {
 				lines[i] = fmt.Sprintf("- %q: launch failed: %v", subAgent.GetTitle(), err)
-				return nil
+				return
 			}
 			createdAgent, err := s.CreateAgent(ctx, createAgentRequest)
 			if err != nil {
 				lines[i] = fmt.Sprintf("- %q: launch failed: %v", subAgent.GetTitle(), err)
-				return nil
+				return
 			}
-			task := arguments.GetAgents()[i].GetTask()
-			// Sending the task starts it running, so the session's running cap applies here too.
-			err = s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
-			if status.HasCode(err, codes.ResourceExhausted) {
-				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), subAgent.GetTitle(), grpcstatus.Convert(err).Message())
-				return nil
-			}
-			if err != nil {
-				lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), subAgent.GetTitle(), err)
-				return nil
-			}
-			lines[i] = fmt.Sprintf("- %s (%q): launched", createdAgent.GetName(), subAgent.GetTitle())
-			return nil
+			createdAgents[i] = createdAgent
 		})
 	}
-	_ = eg.Wait()
+	wg.Wait()
+
+	// In order: the first listed run when the running cap leaves room for only some.
+	for i, createdAgent := range createdAgents {
+		if createdAgent == nil {
+			continue
+		}
+		// Sending the task starts it running, so the session's running cap applies here too.
+		err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), arguments.GetAgents()[i].GetTask(), builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
+		switch {
+		case status.HasCode(err, codes.ResourceExhausted):
+			lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), createdAgent.GetTitle(), grpcstatus.Convert(err).Message())
+		case err != nil:
+			lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), createdAgent.GetTitle(), err)
+		default:
+			lines[i] = fmt.Sprintf("- %s (%q): launched", createdAgent.GetName(), createdAgent.GetTitle())
+		}
+	}
 	content := strings.Join(lines, "\n") + "\n" + endTurnHint
 	return ai.NewToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
 }
