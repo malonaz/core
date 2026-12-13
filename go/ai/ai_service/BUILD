@@ -68,6 +68,8 @@ go_test(
         ":ai_service",
         "//go/ai",
         "//go/ai/tool",
+        "//go/aip",
+        "//go/pbutil",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
         "//third_party/go:github.com__google__go-cmp__cmp",

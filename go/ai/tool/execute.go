@@ -1,6 +1,7 @@
 package tool
 
 import (
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
@@ -53,4 +54,25 @@ func UnwrapExecuteToolCall(toolCall *aipb.ToolCall) bool {
 	toolCall.Name = name
 	toolCall.Arguments = arguments
 	return true
+}
+
+// WrapExecuteToolCall returns a clone of toolCall rewritten as an execute_tool
+// call targeting the original tool name and arguments.
+func WrapExecuteToolCall(toolCall *aipb.ToolCall) *aipb.ToolCall {
+	if toolCall == nil {
+		return nil
+	}
+	arguments := &structpb.Struct{}
+	if toolCall.GetArguments() != nil {
+		arguments = proto.CloneOf(toolCall.GetArguments())
+	}
+	wrapped := proto.CloneOf(toolCall)
+	wrapped.Name = ExecuteToolName
+	wrapped.Arguments = &structpb.Struct{
+		Fields: map[string]*structpb.Value{
+			"name":      structpb.NewStringValue(toolCall.GetName()),
+			"arguments": structpb.NewStructValue(arguments),
+		},
+	}
+	return wrapped
 }
