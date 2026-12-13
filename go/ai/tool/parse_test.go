@@ -4,8 +4,16 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/known/structpb"
 
+	_ "github.com/malonaz/core/genproto/ai/ai_engine/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
+	"github.com/malonaz/core/go/pbutil/pbjson"
+	"github.com/malonaz/core/go/pbutil/pbreflection"
 )
 
 func TestPruneArguments(t *testing.T) {
@@ -208,5 +216,47 @@ func TestUnwrapArgumentsEnvelope(t *testing.T) {
 	t.Run("leaves a non-JSON arguments value untouched", func(t *testing.T) {
 		arguments := map[string]any{"arguments": "not json"}
 		require.Equal(t, arguments, unwrapArgumentsEnvelope(arguments))
+	})
+}
+
+func TestParseToolCallMessage(t *testing.T) {
+	schema, err := pbreflection.NewSchema(protoregistry.GlobalFiles, []string{
+		"malonaz.ai.ai_engine.v1.AiEngine",
+	})
+	require.NoError(t, err)
+	schemaBuilder := pbjson.NewSchemaBuilder(schema)
+
+	newToolCall := func(t *testing.T, fieldMask string) *aipb.ToolCall {
+		t.Helper()
+		arguments, err := structpb.NewStruct(map[string]any{
+			"field_mask": fieldMask,
+		})
+		require.NoError(t, err)
+		return &aipb.ToolCall{
+			Id:        "call-1",
+			Name:      "test_tool",
+			Arguments: arguments,
+			Annotations: map[string]string{
+				aipb.Annotations.ProtoMessage.Key: "malonaz.ai.ai_engine.v1.SchemaConfiguration",
+			},
+		}
+	}
+
+	t.Run("valid field mask path succeeds", func(t *testing.T) {
+		message, err := ParseToolCallMessage(schemaBuilder, newToolCall(t, "labels.payment_terms"))
+		require.NoError(t, err)
+		require.Equal(t, map[string]any{
+			"field_mask": "labels.paymentTerms",
+		}, message.AsMap())
+	})
+
+	t.Run("hyphenated field mask path returns InvalidArgument", func(t *testing.T) {
+		_, err := ParseToolCallMessage(schemaBuilder, newToolCall(t, "labels.payment-terms"))
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
+	})
+
+	t.Run("quoted field mask path returns InvalidArgument", func(t *testing.T) {
+		_, err := ParseToolCallMessage(schemaBuilder, newToolCall(t, `labels."subcontractor"`))
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 	})
 }
