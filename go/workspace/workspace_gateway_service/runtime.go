@@ -5,6 +5,8 @@ package workspace_gateway_service
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
@@ -14,6 +16,8 @@ import (
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/workspace/pod"
 )
+
+const previewMaxIdleConnsPerHost = 64
 
 type Opts struct {
 	Namespace  string `long:"namespace" env:"NAMESPACE" required:"true" description:"The namespace workspace pods run in"`
@@ -28,11 +32,20 @@ type runtime struct {
 	// pods and dialExec are set on start, or by tests.
 	pods     *pod.Pods
 	dialExec execDialer
+
+	previewTransport *http.Transport
+	now              func() time.Time
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
 	podConfig := &pod.Config{Namespace: opts.Namespace, DisableTLS: opts.DisableTLS}
-	return &runtime{podConfig: podConfig}, nil
+	previewTransport := http.DefaultTransport.(*http.Transport).Clone()
+	previewTransport.MaxIdleConnsPerHost = previewMaxIdleConnsPerHost
+	return &runtime{
+		podConfig:        podConfig,
+		previewTransport: previewTransport,
+		now:              time.Now,
+	}, nil
 }
 
 // start connects to the cluster.
