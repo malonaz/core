@@ -5,13 +5,15 @@
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../buf/validate/validate_pb";
+import type { Status } from "../../../google/rpc/status_pb";
+import { file_google_rpc_status } from "../../../google/rpc/status_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/v1/file.proto.
  */
 export const file_malonaz_workspace_v1_file: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSLOAQoIRmlsZVJlYWQSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhsKCnN0YXJ0X2xpbmUYAiABKAVCB7pIBBoCKAASGQoIZW5kX2xpbmUYAyABKAVCB7pIBBoCKAA6dLpIcRpvCg9maWxlX3JlYWQucmFuZ2USJGVuZF9saW5lIG11c3Qgbm90IHByZWNlZGUgc3RhcnRfbGluZRo2dGhpcy5lbmRfbGluZSA9PSAwIHx8IHRoaXMuZW5kX2xpbmUgPj0gdGhpcy5zdGFydF9saW5lImYKDkZpbGVSZWFkUmVzdWx0EgwKBHBhdGgYASABKAkSDwoHY29udGVudBgCIAEoCRITCgt0b3RhbF9saW5lcxgDIAEoBRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiNAoIRmlsZUVkaXQSFwoHb2xkX3N0chgBIAEoCUIGukgDyAEBEg8KB25ld19zdHIYAiABKAkiMQoKRWRpdFJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAlCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSLOAQoIRmlsZVJlYWQSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhsKCnN0YXJ0X2xpbmUYAiABKAVCB7pIBBoCKAASGQoIZW5kX2xpbmUYAyABKAVCB7pIBBoCKAA6dLpIcRpvCg9maWxlX3JlYWQucmFuZ2USJGVuZF9saW5lIG11c3Qgbm90IHByZWNlZGUgc3RhcnRfbGluZRo2dGhpcy5lbmRfbGluZSA9PSAwIHx8IHRoaXMuZW5kX2xpbmUgPj0gdGhpcy5zdGFydF9saW5lInoKDkZpbGVSZWFkUmVzdWx0EgwKBHBhdGgYASABKAkSDwoHY29udGVudBgCIAEoCRITCgt0b3RhbF9saW5lcxgDIAEoBRIRCgl0cnVuY2F0ZWQYBCABKAgSIQoFZXJyb3IYBSABKAsyEi5nb29nbGUucnBjLlN0YXR1cyI6CghGaWxlRWRpdBIaCgpvbGRfc3RyaW5nGAEgASgJQga6SAPIAQESEgoKbmV3X3N0cmluZxgCIAEoCSI1Cg5GaWxlRWRpdFJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAlCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_rpc_status]);
 
 /**
  * A file or line range to read from a workspace.
@@ -111,11 +113,11 @@ export type FileReadResult = Message<"malonaz.workspace.v1.FileReadResult"> & {
   truncated: boolean;
 
   /**
-   * A failed read's diagnostic. Other files in the batch still run.
+   * Per-file error status if reading failed. Other files in the batch still run.
    *
-   * @generated from field: string error = 5;
+   * @generated from field: google.rpc.Status error = 5;
    */
-  error: string;
+  error?: Status;
 };
 
 export type FileReadResultValid = FileReadResult;
@@ -134,18 +136,18 @@ export const FileReadResultSchema: GenMessage<FileReadResult, {validType: FileRe
  */
 export type FileEdit = Message<"malonaz.workspace.v1.FileEdit"> & {
   /**
-   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Exact text to replace, whitespace included. Must occur exactly once in the file.
    *
-   * @generated from field: string old_str = 1;
+   * @generated from field: string old_string = 1;
    */
-  oldStr: string;
+  oldString: string;
 
   /**
-   * The text to replace it with. Empty deletes old_str.
+   * Replacement text. Empty deletes old_string.
    *
-   * @generated from field: string new_str = 2;
+   * @generated from field: string new_string = 2;
    */
-  newStr: string;
+  newString: string;
 };
 
 /**
@@ -155,18 +157,18 @@ export type FileEdit = Message<"malonaz.workspace.v1.FileEdit"> & {
  */
 export type FileEditValid = Message<"malonaz.workspace.v1.FileEdit"> & {
   /**
-   * The exact text to replace, whitespace included. It must occur exactly once in the file.
+   * Exact text to replace, whitespace included. Must occur exactly once in the file.
    *
-   * @generated from field: string old_str = 1;
+   * @generated from field: string old_string = 1;
    */
-  oldStr: string;
+  oldString: string;
 
   /**
-   * The text to replace it with. Empty deletes old_str.
+   * Replacement text. Empty deletes old_string.
    *
-   * @generated from field: string new_str = 2;
+   * @generated from field: string new_string = 2;
    */
-  newStr: string;
+  newString: string;
 };
 
 /**
@@ -177,32 +179,32 @@ export const FileEditSchema: GenMessage<FileEdit, {validType: FileEditValid}> = 
   messageDesc(file_malonaz_workspace_v1_file, 2);
 
 /**
- * Result of a single edit within an EditResponse.
+ * The result of applying a single edit within a file.
  *
- * @generated from message malonaz.workspace.v1.EditResult
+ * @generated from message malonaz.workspace.v1.FileEditResult
  */
-export type EditResult = Message<"malonaz.workspace.v1.EditResult"> & {
+export type FileEditResult = Message<"malonaz.workspace.v1.FileEditResult"> & {
   /**
-   * The 1-based line of the edited file where new_str begins.
+   * 1-based line of the edited file where new_string begins.
    *
    * @generated from field: int32 start_line = 1;
    */
   startLine: number;
 
   /**
-   * The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+   * Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
    *
    * @generated from field: string snippet = 2;
    */
   snippet: string;
 };
 
-export type EditResultValid = EditResult;
+export type FileEditResultValid = FileEditResult;
 
 /**
- * Describes the message malonaz.workspace.v1.EditResult.
- * Use `create(EditResultSchema)` to create a new message.
+ * Describes the message malonaz.workspace.v1.FileEditResult.
+ * Use `create(FileEditResultSchema)` to create a new message.
  */
-export const EditResultSchema: GenMessage<EditResult, {validType: EditResultValid}> = /*@__PURE__*/
+export const FileEditResultSchema: GenMessage<FileEditResult, {validType: FileEditResultValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_workspace_v1_file, 3);
 

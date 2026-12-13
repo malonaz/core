@@ -7,8 +7,8 @@ import "malonaz/workspace/v1/file.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
-// Request message for WorkspaceService.Read.
-message ReadRequest {
+// Request message for WorkspaceService.ReadFiles.
+message ReadFilesRequest {
   // Files or line ranges to read together.
   repeated malonaz.workspace.v1.FileRead files = 1 [(buf.validate.field).repeated = {
     min_items: 1
@@ -22,43 +22,26 @@ message ReadRequest {
   }];
 }
 
-// Response message for WorkspaceService.Read.
-message ReadResponse {
+// Response message for WorkspaceService.ReadFiles.
+message ReadFilesResponse {
   // One result per file in request order.
   repeated malonaz.workspace.v1.FileReadResult results = 1;
 }
 
-// Request message for WorkspaceService.Edit.
-message EditRequest {
-  option (buf.validate.message).cel = {
-    id: "edit_request.edit_required"
-    message: "either old_str or edits must be set, not both"
-    expression: "(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)"
-  };
-
+// Request message for WorkspaceService.EditFile.
+message EditFileRequest {
   // The file to edit, absolute or relative to the workspace.
   string path = 1 [(buf.validate.field).required = true];
 
-  // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  // Mutually exclusive with edits.
-  string old_str = 2;
-
-  // The text to replace it with. Empty deletes old_str.
-  string new_str = 3;
-
-  // Multiple edits applied sequentially and atomically to the file.
-  // Mutually exclusive with old_str/new_str.
-  repeated malonaz.workspace.v1.FileEdit edits = 4 [(buf.validate.field).repeated.max_items = 64];
+  // Ordered search-and-replace edits applied atomically to the file.
+  repeated malonaz.workspace.v1.FileEdit edits = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 64
+  }];
 }
 
-// Response message for WorkspaceService.Edit.
-message EditResponse {
-  // The 1-based line of the edited file where new_str begins (set for a single edit).
-  int32 start_line = 1;
-
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
-  string snippet = 2;
-
-  // Per-edit results in request order (set when edits was provided).
-  repeated malonaz.workspace.v1.EditResult results = 3;
+// Response message for WorkspaceService.EditFile.
+message EditFileResponse {
+  // One result per edit in request order.
+  repeated malonaz.workspace.v1.FileEditResult results = 1;
 }

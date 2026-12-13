@@ -3,6 +3,7 @@ syntax = "proto3";
 package malonaz.workspace.v1;
 
 import "buf/validate/validate.proto";
+import "google/rpc/status.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/v1";
 
@@ -38,24 +39,24 @@ message FileReadResult {
   // More lines were available than fit in the byte budget. Request a narrower line range.
   bool truncated = 4;
 
-  // A failed read's diagnostic. Other files in the batch still run.
-  string error = 5;
+  // Per-file error status if reading failed. Other files in the batch still run.
+  google.rpc.Status error = 5;
 }
 
 // A single search-and-replace edit within a file.
 message FileEdit {
-  // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  string old_str = 1 [(buf.validate.field).required = true];
+  // Exact text to replace, whitespace included. Must occur exactly once in the file.
+  string old_string = 1 [(buf.validate.field).required = true];
 
-  // The text to replace it with. Empty deletes old_str.
-  string new_str = 2;
+  // Replacement text. Empty deletes old_string.
+  string new_string = 2;
 }
 
-// Result of a single edit within an EditResponse.
-message EditResult {
-  // The 1-based line of the edited file where new_str begins.
+// The result of applying a single edit within a file.
+message FileEditResult {
+  // 1-based line of the edited file where new_string begins.
   int32 start_line = 1;
 
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+  // Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
   string snippet = 2;
 }

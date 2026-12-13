@@ -349,8 +349,8 @@ func (b0 ExecMetadata_builder) Build() *ExecMetadata {
 	return m0
 }
 
-// Request message for WorkspaceGatewayService.Read.
-type ReadRequest struct {
+// Request message for WorkspaceGatewayService.ReadFiles.
+type ReadFilesRequest struct {
 	state               protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name     string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_Files    *[]*v1.FileRead        `protobuf:"bytes,2,rep,name=files,proto3"`
@@ -359,20 +359,20 @@ type ReadRequest struct {
 	sizeCache           protoimpl.SizeCache
 }
 
-func (x *ReadRequest) Reset() {
-	*x = ReadRequest{}
+func (x *ReadFilesRequest) Reset() {
+	*x = ReadFilesRequest{}
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReadRequest) String() string {
+func (x *ReadFilesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReadRequest) ProtoMessage() {}
+func (*ReadFilesRequest) ProtoMessage() {}
 
-func (x *ReadRequest) ProtoReflect() protoreflect.Message {
+func (x *ReadFilesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -384,14 +384,14 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ReadRequest) GetName() string {
+func (x *ReadFilesRequest) GetName() string {
 	if x != nil {
 		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
-func (x *ReadRequest) GetFiles() []*v1.FileRead {
+func (x *ReadFilesRequest) GetFiles() []*v1.FileRead {
 	if x != nil {
 		if x.xxx_hidden_Files != nil {
 			return *x.xxx_hidden_Files
@@ -400,26 +400,26 @@ func (x *ReadRequest) GetFiles() []*v1.FileRead {
 	return nil
 }
 
-func (x *ReadRequest) GetMaxBytes() int32 {
+func (x *ReadFilesRequest) GetMaxBytes() int32 {
 	if x != nil {
 		return x.xxx_hidden_MaxBytes
 	}
 	return 0
 }
 
-func (x *ReadRequest) SetName(v string) {
+func (x *ReadFilesRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *ReadRequest) SetFiles(v []*v1.FileRead) {
+func (x *ReadFilesRequest) SetFiles(v []*v1.FileRead) {
 	x.xxx_hidden_Files = &v
 }
 
-func (x *ReadRequest) SetMaxBytes(v int32) {
+func (x *ReadFilesRequest) SetMaxBytes(v int32) {
 	x.xxx_hidden_MaxBytes = v
 }
 
-type ReadRequest_builder struct {
+type ReadFilesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The workspace selected by the server in front of the gateway.
@@ -431,8 +431,8 @@ type ReadRequest_builder struct {
 	MaxBytes int32
 }
 
-func (b0 ReadRequest_builder) Build() *ReadRequest {
-	m0 := &ReadRequest{}
+func (b0 ReadFilesRequest_builder) Build() *ReadFilesRequest {
+	m0 := &ReadFilesRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
@@ -441,28 +441,28 @@ func (b0 ReadRequest_builder) Build() *ReadRequest {
 	return m0
 }
 
-// Response message for WorkspaceGatewayService.Read.
-type ReadResponse struct {
+// Response message for WorkspaceGatewayService.ReadFiles.
+type ReadFilesResponse struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Results *[]*v1.FileReadResult  `protobuf:"bytes,1,rep,name=results,proto3"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
-func (x *ReadResponse) Reset() {
-	*x = ReadResponse{}
+func (x *ReadFilesResponse) Reset() {
+	*x = ReadFilesResponse{}
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReadResponse) String() string {
+func (x *ReadFilesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReadResponse) ProtoMessage() {}
+func (*ReadFilesResponse) ProtoMessage() {}
 
-func (x *ReadResponse) ProtoReflect() protoreflect.Message {
+func (x *ReadFilesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -474,7 +474,7 @@ func (x *ReadResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ReadResponse) GetResults() []*v1.FileReadResult {
+func (x *ReadFilesResponse) GetResults() []*v1.FileReadResult {
 	if x != nil {
 		if x.xxx_hidden_Results != nil {
 			return *x.xxx_hidden_Results
@@ -483,51 +483,49 @@ func (x *ReadResponse) GetResults() []*v1.FileReadResult {
 	return nil
 }
 
-func (x *ReadResponse) SetResults(v []*v1.FileReadResult) {
+func (x *ReadFilesResponse) SetResults(v []*v1.FileReadResult) {
 	x.xxx_hidden_Results = &v
 }
 
-type ReadResponse_builder struct {
+type ReadFilesResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// One result per file in request order.
 	Results []*v1.FileReadResult
 }
 
-func (b0 ReadResponse_builder) Build() *ReadResponse {
-	m0 := &ReadResponse{}
+func (b0 ReadFilesResponse_builder) Build() *ReadFilesResponse {
+	m0 := &ReadFilesResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Results = &b.Results
 	return m0
 }
 
-// Request message for WorkspaceGatewayService.Edit.
-type EditRequest struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Path   string                 `protobuf:"bytes,1,opt,name=path,proto3"`
-	xxx_hidden_OldStr string                 `protobuf:"bytes,2,opt,name=old_str,json=oldStr,proto3"`
-	xxx_hidden_NewStr string                 `protobuf:"bytes,3,opt,name=new_str,json=newStr,proto3"`
-	xxx_hidden_Name   string                 `protobuf:"bytes,4,opt,name=name,proto3"`
-	xxx_hidden_Edits  *[]*v1.FileEdit        `protobuf:"bytes,5,rep,name=edits,proto3"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+// Request message for WorkspaceGatewayService.EditFile.
+type EditFileRequest struct {
+	state            protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name  string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_Path  string                 `protobuf:"bytes,2,opt,name=path,proto3"`
+	xxx_hidden_Edits *[]*v1.FileEdit        `protobuf:"bytes,3,rep,name=edits,proto3"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
-func (x *EditRequest) Reset() {
-	*x = EditRequest{}
+func (x *EditFileRequest) Reset() {
+	*x = EditFileRequest{}
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EditRequest) String() string {
+func (x *EditFileRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EditRequest) ProtoMessage() {}
+func (*EditFileRequest) ProtoMessage() {}
 
-func (x *EditRequest) ProtoReflect() protoreflect.Message {
+func (x *EditFileRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -539,35 +537,21 @@ func (x *EditRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *EditRequest) GetPath() string {
-	if x != nil {
-		return x.xxx_hidden_Path
-	}
-	return ""
-}
-
-func (x *EditRequest) GetOldStr() string {
-	if x != nil {
-		return x.xxx_hidden_OldStr
-	}
-	return ""
-}
-
-func (x *EditRequest) GetNewStr() string {
-	if x != nil {
-		return x.xxx_hidden_NewStr
-	}
-	return ""
-}
-
-func (x *EditRequest) GetName() string {
+func (x *EditFileRequest) GetName() string {
 	if x != nil {
 		return x.xxx_hidden_Name
 	}
 	return ""
 }
 
-func (x *EditRequest) GetEdits() []*v1.FileEdit {
+func (x *EditFileRequest) GetPath() string {
+	if x != nil {
+		return x.xxx_hidden_Path
+	}
+	return ""
+}
+
+func (x *EditFileRequest) GetEdits() []*v1.FileEdit {
 	if x != nil {
 		if x.xxx_hidden_Edits != nil {
 			return *x.xxx_hidden_Edits
@@ -576,80 +560,62 @@ func (x *EditRequest) GetEdits() []*v1.FileEdit {
 	return nil
 }
 
-func (x *EditRequest) SetPath(v string) {
-	x.xxx_hidden_Path = v
-}
-
-func (x *EditRequest) SetOldStr(v string) {
-	x.xxx_hidden_OldStr = v
-}
-
-func (x *EditRequest) SetNewStr(v string) {
-	x.xxx_hidden_NewStr = v
-}
-
-func (x *EditRequest) SetName(v string) {
+func (x *EditFileRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *EditRequest) SetEdits(v []*v1.FileEdit) {
+func (x *EditFileRequest) SetPath(v string) {
+	x.xxx_hidden_Path = v
+}
+
+func (x *EditFileRequest) SetEdits(v []*v1.FileEdit) {
 	x.xxx_hidden_Edits = &v
 }
 
-type EditRequest_builder struct {
+type EditFileRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The file to edit, absolute or relative to the workspace.
-	Path string
-	// The exact text to replace, whitespace included. It must occur exactly once in the file.
-	// Mutually exclusive with edits.
-	OldStr string
-	// The text to replace it with. Empty deletes old_str.
-	NewStr string
 	// The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
 	Name string
-	// Multiple edits applied sequentially and atomically to the file.
-	// Mutually exclusive with old_str/new_str.
+	// The file to edit, absolute or relative to the workspace.
+	Path string
+	// Ordered search-and-replace edits applied atomically to the file.
 	Edits []*v1.FileEdit
 }
 
-func (b0 EditRequest_builder) Build() *EditRequest {
-	m0 := &EditRequest{}
+func (b0 EditFileRequest_builder) Build() *EditFileRequest {
+	m0 := &EditFileRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_Path = b.Path
-	x.xxx_hidden_OldStr = b.OldStr
-	x.xxx_hidden_NewStr = b.NewStr
 	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Path = b.Path
 	x.xxx_hidden_Edits = &b.Edits
 	return m0
 }
 
-// Response message for WorkspaceGatewayService.Edit.
-type EditResponse struct {
-	state                protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_StartLine int32                  `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3"`
-	xxx_hidden_Snippet   string                 `protobuf:"bytes,2,opt,name=snippet,proto3"`
-	xxx_hidden_Results   *[]*v1.EditResult      `protobuf:"bytes,3,rep,name=results,proto3"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+// Response message for WorkspaceGatewayService.EditFile.
+type EditFileResponse struct {
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Results *[]*v1.FileEditResult  `protobuf:"bytes,1,rep,name=results,proto3"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
-func (x *EditResponse) Reset() {
-	*x = EditResponse{}
+func (x *EditFileResponse) Reset() {
+	*x = EditFileResponse{}
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EditResponse) String() string {
+func (x *EditFileResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EditResponse) ProtoMessage() {}
+func (*EditFileResponse) ProtoMessage() {}
 
-func (x *EditResponse) ProtoReflect() protoreflect.Message {
+func (x *EditFileResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -661,21 +627,7 @@ func (x *EditResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *EditResponse) GetStartLine() int32 {
-	if x != nil {
-		return x.xxx_hidden_StartLine
-	}
-	return 0
-}
-
-func (x *EditResponse) GetSnippet() string {
-	if x != nil {
-		return x.xxx_hidden_Snippet
-	}
-	return ""
-}
-
-func (x *EditResponse) GetResults() []*v1.EditResult {
+func (x *EditFileResponse) GetResults() []*v1.FileEditResult {
 	if x != nil {
 		if x.xxx_hidden_Results != nil {
 			return *x.xxx_hidden_Results
@@ -684,35 +636,21 @@ func (x *EditResponse) GetResults() []*v1.EditResult {
 	return nil
 }
 
-func (x *EditResponse) SetStartLine(v int32) {
-	x.xxx_hidden_StartLine = v
-}
-
-func (x *EditResponse) SetSnippet(v string) {
-	x.xxx_hidden_Snippet = v
-}
-
-func (x *EditResponse) SetResults(v []*v1.EditResult) {
+func (x *EditFileResponse) SetResults(v []*v1.FileEditResult) {
 	x.xxx_hidden_Results = &v
 }
 
-type EditResponse_builder struct {
+type EditFileResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The 1-based line of the edited file where new_str begins (set for a single edit).
-	StartLine int32
-	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
-	Snippet string
-	// Per-edit results in request order (set when edits was provided).
-	Results []*v1.EditResult
+	// One result per edit in request order.
+	Results []*v1.FileEditResult
 }
 
-func (b0 EditResponse_builder) Build() *EditResponse {
-	m0 := &EditResponse{}
+func (b0 EditFileResponse_builder) Build() *EditFileResponse {
+	m0 := &EditFileResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_StartLine = b.StartLine
-	x.xxx_hidden_Snippet = b.Snippet
 	x.xxx_hidden_Results = &b.Results
 	return m0
 }
@@ -739,37 +677,32 @@ const file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_serv
 	"\fExecMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aattempt\x18\x02 \x01(\x05R\aattempt\x12\x16\n" +
-	"\x06output\x18\x03 \x01(\tR\x06output\"\xb9\x01\n" +
-	"\vReadRequest\x12>\n" +
+	"\x06output\x18\x03 \x01(\tR\x06output\"\xbe\x01\n" +
+	"\x10ReadFilesRequest\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12@\n" +
 	"\x05files\x18\x02 \x03(\v2\x1e.malonaz.workspace.v1.FileReadB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x10R\x05files\x12(\n" +
-	"\tmax_bytes\x18\x03 \x01(\x05B\v\xbaH\b\x1a\x06\x18\x80\x80\x04(\x00R\bmaxBytes\"N\n" +
-	"\fReadResponse\x12>\n" +
-	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileReadResultR\aresults\"\xa5\x03\n" +
-	"\vEditRequest\x12\x1a\n" +
-	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12\x17\n" +
-	"\aold_str\x18\x02 \x01(\tR\x06oldStr\x12\x17\n" +
-	"\anew_str\x18\x03 \x01(\tR\x06newStr\x12>\n" +
-	"\x04name\x18\x04 \x01(\tB*\xfaA!\n" +
-	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12>\n" +
-	"\x05edits\x18\x05 \x03(\v2\x1e.malonaz.workspace.v1.FileEditB\b\xbaH\x05\x92\x01\x02\x10@R\x05edits:\xc7\x01\xbaH\xc3\x01\x1a\xc0\x01\n" +
-	"\x1aedit_request.edit_required\x12-either old_str or edits must be set, not both\x1as(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)\"\x83\x01\n" +
-	"\fEditResponse\x12\x1d\n" +
-	"\n" +
-	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
-	"\asnippet\x18\x02 \x01(\tR\asnippet\x12:\n" +
-	"\aresults\x18\x03 \x03(\v2 .malonaz.workspace.v1.EditResultR\aresults2\xbd\x0e\n" +
+	"\tmax_bytes\x18\x03 \x01(\x05B\v\xbaH\b\x1a\x06\x18\x80\x80\x04(\x00R\bmaxBytes\"S\n" +
+	"\x11ReadFilesResponse\x12>\n" +
+	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileReadResultR\aresults\"\xaf\x01\n" +
+	"\x0fEditFileRequest\x12>\n" +
+	"\x04name\x18\x01 \x01(\tB*\xfaA!\n" +
+	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12\x1a\n" +
+	"\x04path\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12@\n" +
+	"\x05edits\x18\x03 \x03(\v2\x1e.malonaz.workspace.v1.FileEditB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10@R\x05edits\"R\n" +
+	"\x10EditFileResponse\x12>\n" +
+	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileEditResultR\aresults2\xb7\x0f\n" +
 	"\x17WorkspaceGatewayService\x12\xb7\x01\n" +
 	"\x04Exec\x12;.malonaz.workspace.workspace_gateway_service.v1.ExecRequest\x1a\x1d.google.longrunning.Operation\"S\xcaA\x1c\n" +
 	"\fExecResponse\x12\fExecMetadata\xc2\xcf$\x13\n" +
 	"\x11\n" +
 	"\x03\b\xbc\x1e\x10\x03*\x02\x0e\n" +
-	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x12\xb0\x01\n" +
-	"\x04Read\x12;.malonaz.workspace.workspace_gateway_service.v1.ReadRequest\x1a<.malonaz.workspace.workspace_gateway_service.v1.ReadResponse\"-\xdaA\n" +
-	"name,files\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:read\x90\x02\x01\x12\xa0\x01\n" +
-	"\x04Edit\x12;.malonaz.workspace.workspace_gateway_service.v1.EditRequest\x1a<.malonaz.workspace.workspace_gateway_service.v1.EditResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:edit\x12\xd8\x01\n" +
+	"2\x04\b\x80\xa3\x05\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/workspace:exec\x12\xe6\x01\n" +
+	"\tReadFiles\x12@.malonaz.workspace.workspace_gateway_service.v1.ReadFilesRequest\x1aA.malonaz.workspace.workspace_gateway_service.v1.ReadFilesResponse\"T\xdaA\n" +
+	"name,files\x82\xd3\xe4\x93\x02>:\x01*\"9/v1/{name=organizations/*/users/*/workspaces/*}:readFiles\x90\x02\x01\x12\xe4\x01\n" +
+	"\bEditFile\x12?.malonaz.workspace.workspace_gateway_service.v1.EditFileRequest\x1a@.malonaz.workspace.workspace_gateway_service.v1.EditFileResponse\"U\xdaA\x0fname,path,edits\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/{name=organizations/*/users/*/workspaces/*}:editFile\x12\xd8\x01\n" +
 	"\x0eCreateTerminal\x12E.malonaz.workspace.workspace_gateway_service.v1.CreateTerminalRequest\x1a\x1e.malonaz.workspace.v1.Terminal\"_\xdaA\x0fparent,terminal\x82\xd3\xe4\x93\x02G:\bterminal\";/v1/{parent=organizations/*/users/*/workspaces/*}/terminals\x12\xc0\x01\n" +
 	"\vGetTerminal\x12B.malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest\x1a\x1e.malonaz.workspace.v1.Terminal\"M\xdaA\x04name\x82\xd3\xe4\x93\x02=\x12;/v1/{name=organizations/*/users/*/workspaces/*/terminals/*}\x90\x02\x01\x12\xed\x01\n" +
 	"\rListTerminals\x12D.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest\x1aE.malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse\"O\xdaA\x06parent\x82\xd3\xe4\x93\x02=\x12;/v1/{parent=organizations/*/users/*/workspaces/*}/terminals\x90\x02\x01\x12\xbb\x01\n" +
@@ -782,14 +715,14 @@ var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servic
 	(*ExecRequest)(nil),                // 0: malonaz.workspace.workspace_gateway_service.v1.ExecRequest
 	(*ExecResponse)(nil),               // 1: malonaz.workspace.workspace_gateway_service.v1.ExecResponse
 	(*ExecMetadata)(nil),               // 2: malonaz.workspace.workspace_gateway_service.v1.ExecMetadata
-	(*ReadRequest)(nil),                // 3: malonaz.workspace.workspace_gateway_service.v1.ReadRequest
-	(*ReadResponse)(nil),               // 4: malonaz.workspace.workspace_gateway_service.v1.ReadResponse
-	(*EditRequest)(nil),                // 5: malonaz.workspace.workspace_gateway_service.v1.EditRequest
-	(*EditResponse)(nil),               // 6: malonaz.workspace.workspace_gateway_service.v1.EditResponse
+	(*ReadFilesRequest)(nil),           // 3: malonaz.workspace.workspace_gateway_service.v1.ReadFilesRequest
+	(*ReadFilesResponse)(nil),          // 4: malonaz.workspace.workspace_gateway_service.v1.ReadFilesResponse
+	(*EditFileRequest)(nil),            // 5: malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
+	(*EditFileResponse)(nil),           // 6: malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
 	(*v1.FileRead)(nil),                // 7: malonaz.workspace.v1.FileRead
 	(*v1.FileReadResult)(nil),          // 8: malonaz.workspace.v1.FileReadResult
 	(*v1.FileEdit)(nil),                // 9: malonaz.workspace.v1.FileEdit
-	(*v1.EditResult)(nil),              // 10: malonaz.workspace.v1.EditResult
+	(*v1.FileEditResult)(nil),          // 10: malonaz.workspace.v1.FileEditResult
 	(*CreateTerminalRequest)(nil),      // 11: malonaz.workspace.workspace_gateway_service.v1.CreateTerminalRequest
 	(*GetTerminalRequest)(nil),         // 12: malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest
 	(*ListTerminalsRequest)(nil),       // 13: malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest
@@ -804,13 +737,13 @@ var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servic
 	(*ListListeningPortsResponse)(nil), // 22: malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsResponse
 }
 var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_service_proto_depIdxs = []int32{
-	7,  // 0: malonaz.workspace.workspace_gateway_service.v1.ReadRequest.files:type_name -> malonaz.workspace.v1.FileRead
-	8,  // 1: malonaz.workspace.workspace_gateway_service.v1.ReadResponse.results:type_name -> malonaz.workspace.v1.FileReadResult
-	9,  // 2: malonaz.workspace.workspace_gateway_service.v1.EditRequest.edits:type_name -> malonaz.workspace.v1.FileEdit
-	10, // 3: malonaz.workspace.workspace_gateway_service.v1.EditResponse.results:type_name -> malonaz.workspace.v1.EditResult
+	7,  // 0: malonaz.workspace.workspace_gateway_service.v1.ReadFilesRequest.files:type_name -> malonaz.workspace.v1.FileRead
+	8,  // 1: malonaz.workspace.workspace_gateway_service.v1.ReadFilesResponse.results:type_name -> malonaz.workspace.v1.FileReadResult
+	9,  // 2: malonaz.workspace.workspace_gateway_service.v1.EditFileRequest.edits:type_name -> malonaz.workspace.v1.FileEdit
+	10, // 3: malonaz.workspace.workspace_gateway_service.v1.EditFileResponse.results:type_name -> malonaz.workspace.v1.FileEditResult
 	0,  // 4: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:input_type -> malonaz.workspace.workspace_gateway_service.v1.ExecRequest
-	3,  // 5: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Read:input_type -> malonaz.workspace.workspace_gateway_service.v1.ReadRequest
-	5,  // 6: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Edit:input_type -> malonaz.workspace.workspace_gateway_service.v1.EditRequest
+	3,  // 5: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ReadFiles:input_type -> malonaz.workspace.workspace_gateway_service.v1.ReadFilesRequest
+	5,  // 6: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:input_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileRequest
 	11, // 7: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.CreateTerminal:input_type -> malonaz.workspace.workspace_gateway_service.v1.CreateTerminalRequest
 	12, // 8: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.GetTerminal:input_type -> malonaz.workspace.workspace_gateway_service.v1.GetTerminalRequest
 	13, // 9: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals:input_type -> malonaz.workspace.workspace_gateway_service.v1.ListTerminalsRequest
@@ -818,8 +751,8 @@ var file_malonaz_workspace_workspace_gateway_service_v1_workspace_gateway_servic
 	15, // 11: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.AttachTerminal:input_type -> malonaz.workspace.workspace_gateway_service.v1.AttachTerminalRequest
 	16, // 12: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListListeningPorts:input_type -> malonaz.workspace.workspace_gateway_service.v1.ListListeningPortsRequest
 	17, // 13: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Exec:output_type -> google.longrunning.Operation
-	4,  // 14: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Read:output_type -> malonaz.workspace.workspace_gateway_service.v1.ReadResponse
-	6,  // 15: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.Edit:output_type -> malonaz.workspace.workspace_gateway_service.v1.EditResponse
+	4,  // 14: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ReadFiles:output_type -> malonaz.workspace.workspace_gateway_service.v1.ReadFilesResponse
+	6,  // 15: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.EditFile:output_type -> malonaz.workspace.workspace_gateway_service.v1.EditFileResponse
 	18, // 16: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.CreateTerminal:output_type -> malonaz.workspace.v1.Terminal
 	18, // 17: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.GetTerminal:output_type -> malonaz.workspace.v1.Terminal
 	19, // 18: malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService.ListTerminals:output_type -> malonaz.workspace.workspace_gateway_service.v1.ListTerminalsResponse

@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	status "google.golang.org/genproto/googleapis/rpc/status"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -126,8 +127,8 @@ type FileReadResult struct {
 	TotalLines int32 `protobuf:"varint,3,opt,name=total_lines,json=totalLines,proto3" json:"total_lines,omitempty"`
 	// More lines were available than fit in the byte budget. Request a narrower line range.
 	Truncated bool `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
-	// A failed read's diagnostic. Other files in the batch still run.
-	Error         string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	// Per-file error status if reading failed. Other files in the batch still run.
+	Error         *status.Status `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -185,11 +186,11 @@ func (x *FileReadResult) GetTruncated() bool {
 	return false
 }
 
-func (x *FileReadResult) GetError() string {
+func (x *FileReadResult) GetError() *status.Status {
 	if x != nil {
 		return x.Error
 	}
-	return ""
+	return nil
 }
 
 func (x *FileReadResult) SetPath(v string) {
@@ -208,8 +209,19 @@ func (x *FileReadResult) SetTruncated(v bool) {
 	x.Truncated = v
 }
 
-func (x *FileReadResult) SetError(v string) {
+func (x *FileReadResult) SetError(v *status.Status) {
 	x.Error = v
+}
+
+func (x *FileReadResult) HasError() bool {
+	if x == nil {
+		return false
+	}
+	return x.Error != nil
+}
+
+func (x *FileReadResult) ClearError() {
+	x.Error = nil
 }
 
 type FileReadResult_builder struct {
@@ -223,8 +235,8 @@ type FileReadResult_builder struct {
 	TotalLines int32
 	// More lines were available than fit in the byte budget. Request a narrower line range.
 	Truncated bool
-	// A failed read's diagnostic. Other files in the batch still run.
-	Error string
+	// Per-file error status if reading failed. Other files in the batch still run.
+	Error *status.Status
 }
 
 func (b0 FileReadResult_builder) Build() *FileReadResult {
@@ -242,10 +254,10 @@ func (b0 FileReadResult_builder) Build() *FileReadResult {
 // A single search-and-replace edit within a file.
 type FileEdit struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The exact text to replace, whitespace included. It must occur exactly once in the file.
-	OldStr string `protobuf:"bytes,1,opt,name=old_str,json=oldStr,proto3" json:"old_str,omitempty"`
-	// The text to replace it with. Empty deletes old_str.
-	NewStr        string `protobuf:"bytes,2,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
+	// Exact text to replace, whitespace included. Must occur exactly once in the file.
+	OldString string `protobuf:"bytes,1,opt,name=old_string,json=oldString,proto3" json:"old_string,omitempty"`
+	// Replacement text. Empty deletes old_string.
+	NewString     string `protobuf:"bytes,2,opt,name=new_string,json=newString,proto3" json:"new_string,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -275,71 +287,71 @@ func (x *FileEdit) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *FileEdit) GetOldStr() string {
+func (x *FileEdit) GetOldString() string {
 	if x != nil {
-		return x.OldStr
+		return x.OldString
 	}
 	return ""
 }
 
-func (x *FileEdit) GetNewStr() string {
+func (x *FileEdit) GetNewString() string {
 	if x != nil {
-		return x.NewStr
+		return x.NewString
 	}
 	return ""
 }
 
-func (x *FileEdit) SetOldStr(v string) {
-	x.OldStr = v
+func (x *FileEdit) SetOldString(v string) {
+	x.OldString = v
 }
 
-func (x *FileEdit) SetNewStr(v string) {
-	x.NewStr = v
+func (x *FileEdit) SetNewString(v string) {
+	x.NewString = v
 }
 
 type FileEdit_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The exact text to replace, whitespace included. It must occur exactly once in the file.
-	OldStr string
-	// The text to replace it with. Empty deletes old_str.
-	NewStr string
+	// Exact text to replace, whitespace included. Must occur exactly once in the file.
+	OldString string
+	// Replacement text. Empty deletes old_string.
+	NewString string
 }
 
 func (b0 FileEdit_builder) Build() *FileEdit {
 	m0 := &FileEdit{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.OldStr = b.OldStr
-	x.NewStr = b.NewStr
+	x.OldString = b.OldString
+	x.NewString = b.NewString
 	return m0
 }
 
-// Result of a single edit within an EditResponse.
-type EditResult struct {
+// The result of applying a single edit within a file.
+type FileEditResult struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The 1-based line of the edited file where new_str begins.
+	// 1-based line of the edited file where new_string begins.
 	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
 	Snippet       string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EditResult) Reset() {
-	*x = EditResult{}
+func (x *FileEditResult) Reset() {
+	*x = FileEditResult{}
 	mi := &file_malonaz_workspace_v1_file_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EditResult) String() string {
+func (x *FileEditResult) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EditResult) ProtoMessage() {}
+func (*FileEditResult) ProtoMessage() {}
 
-func (x *EditResult) ProtoReflect() protoreflect.Message {
+func (x *FileEditResult) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_v1_file_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -351,39 +363,39 @@ func (x *EditResult) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *EditResult) GetStartLine() int32 {
+func (x *FileEditResult) GetStartLine() int32 {
 	if x != nil {
 		return x.StartLine
 	}
 	return 0
 }
 
-func (x *EditResult) GetSnippet() string {
+func (x *FileEditResult) GetSnippet() string {
 	if x != nil {
 		return x.Snippet
 	}
 	return ""
 }
 
-func (x *EditResult) SetStartLine(v int32) {
+func (x *FileEditResult) SetStartLine(v int32) {
 	x.StartLine = v
 }
 
-func (x *EditResult) SetSnippet(v string) {
+func (x *FileEditResult) SetSnippet(v string) {
 	x.Snippet = v
 }
 
-type EditResult_builder struct {
+type FileEditResult_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The 1-based line of the edited file where new_str begins.
+	// 1-based line of the edited file where new_string begins.
 	StartLine int32
-	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
 	Snippet string
 }
 
-func (b0 EditResult_builder) Build() *EditResult {
-	m0 := &EditResult{}
+func (b0 FileEditResult_builder) Build() *FileEditResult {
+	m0 := &FileEditResult{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.StartLine = b.StartLine
@@ -395,25 +407,26 @@ var File_malonaz_workspace_v1_file_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_file_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\"\xe8\x01\n" +
+	"\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/rpc/status.proto\"\xe8\x01\n" +
 	"\bFileRead\x12\x1a\n" +
 	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12&\n" +
 	"\n" +
 	"start_line\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\tstartLine\x12\"\n" +
 	"\bend_line\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\aendLine:t\xbaHq\x1ao\n" +
-	"\x0ffile_read.range\x12$end_line must not precede start_line\x1a6this.end_line == 0 || this.end_line >= this.start_line\"\x93\x01\n" +
+	"\x0ffile_read.range\x12$end_line must not precede start_line\x1a6this.end_line == 0 || this.end_line >= this.start_line\"\xa7\x01\n" +
 	"\x0eFileReadResult\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x1f\n" +
 	"\vtotal_lines\x18\x03 \x01(\x05R\n" +
 	"totalLines\x12\x1c\n" +
-	"\ttruncated\x18\x04 \x01(\bR\ttruncated\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\"D\n" +
-	"\bFileEdit\x12\x1f\n" +
-	"\aold_str\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06oldStr\x12\x17\n" +
-	"\anew_str\x18\x02 \x01(\tR\x06newStr\"E\n" +
+	"\ttruncated\x18\x04 \x01(\bR\ttruncated\x12(\n" +
+	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusR\x05error\"P\n" +
+	"\bFileEdit\x12%\n" +
 	"\n" +
-	"EditResult\x12\x1d\n" +
+	"old_string\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\toldString\x12\x1d\n" +
+	"\n" +
+	"new_string\x18\x02 \x01(\tR\tnewString\"I\n" +
+	"\x0eFileEditResult\x12\x1d\n" +
 	"\n" +
 	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
 	"\asnippet\x18\x02 \x01(\tR\asnippetB/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3"
@@ -423,14 +436,16 @@ var file_malonaz_workspace_v1_file_proto_goTypes = []any{
 	(*FileRead)(nil),       // 0: malonaz.workspace.v1.FileRead
 	(*FileReadResult)(nil), // 1: malonaz.workspace.v1.FileReadResult
 	(*FileEdit)(nil),       // 2: malonaz.workspace.v1.FileEdit
-	(*EditResult)(nil),     // 3: malonaz.workspace.v1.EditResult
+	(*FileEditResult)(nil), // 3: malonaz.workspace.v1.FileEditResult
+	(*status.Status)(nil),  // 4: google.rpc.Status
 }
 var file_malonaz_workspace_v1_file_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4, // 0: malonaz.workspace.v1.FileReadResult.error:type_name -> google.rpc.Status
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_v1_file_proto_init() }

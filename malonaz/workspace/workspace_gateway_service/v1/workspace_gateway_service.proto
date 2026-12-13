@@ -29,9 +29,10 @@ option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gatewa
 //   when the workspace stops or restarts, so keep nothing there you need
 //   later. Files that must outlive the pod go on a LOCAL filesystem: when
 //   the workspace mounts none, add one through WorkspaceManagerService first.
-// - Batch file reads and line ranges in Read; search and list files with `rg`
-//   in Exec. Change part of a file with Edit (batching multiple edits to one
-//   file in `edits`) rather than rewriting it whole; create files with a heredoc.
+// - Batch file reads and line ranges in ReadFiles; search and list files with
+//   `rg` in Exec. Change part of a file with EditFile (batching ordered edits
+//   for one file in `edits`) rather than rewriting it whole; create new files
+//   with a heredoc.
 // - The workspace's secrets are env vars on every command: use them by
 //   name, never print their values.
 // - `git`, `gh`, `plz`, Go and python are installed, and git reaches GitHub
@@ -85,29 +86,30 @@ service WorkspaceGatewayService {
   // carrying unused bytes forward) and omits lines already returned by an
   // earlier entry in the same call. Each entry reports errors and truncation
   // independently along with total_lines.
+  //
   // See: https://google.aip.dev/136 (Custom methods).
-  rpc Read(ReadRequest) returns (ReadResponse) {
+  rpc ReadFiles(ReadFilesRequest) returns (ReadFilesResponse) {
     option (google.api.http) = {
-      post: "/v1/workspace:read"
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:readFiles"
       body: "*"
     };
     option (google.api.method_signature) = "name,files";
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Replace the one occurrence of old_str in a file with new_str, and return
-  // the edited lines with their context, numbered as by `cat -n`. old_str must
-  // match the file exactly, whitespace and indentation included, and occur
-  // exactly once: include enough surrounding lines to make it unique. When it
-  // occurs zero or several times the call fails and changes nothing. For
-  // several edits to the same file, pass `edits` in order instead of making
-  // several calls: they are validated and applied atomically (if any fails,
-  // nothing is written).
-  rpc Edit(EditRequest) returns (EditResponse) {
+  // Apply one or more search-and-replace edits sequentially and atomically to a
+  // file, returning the edited lines with their context numbered as by
+  // `cat -n`. Each old_string must match the file verbatim (whitespace and
+  // indentation included) and occur exactly once; include enough surrounding
+  // lines to make it unique. If any edit fails, nothing is written.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc EditFile(EditFileRequest) returns (EditFileResponse) {
     option (google.api.http) = {
-      post: "/v1/workspace:edit"
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:editFile"
       body: "*"
     };
+    option (google.api.method_signature) = "name,path,edits";
   }
 
   // ===================== Terminal Management =====================
@@ -241,8 +243,8 @@ message ExecMetadata {
   string output = 3;
 }
 
-// Request message for WorkspaceGatewayService.Read.
-message ReadRequest {
+// Request message for WorkspaceGatewayService.ReadFiles.
+message ReadFilesRequest {
   // The workspace selected by the server in front of the gateway.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
   string name = 1 [
@@ -263,50 +265,33 @@ message ReadRequest {
   }];
 }
 
-// Response message for WorkspaceGatewayService.Read.
-message ReadResponse {
+// Response message for WorkspaceGatewayService.ReadFiles.
+message ReadFilesResponse {
   // One result per file in request order.
   repeated malonaz.workspace.v1.FileReadResult results = 1;
 }
 
-// Request message for WorkspaceGatewayService.Edit.
-message EditRequest {
-  option (buf.validate.message).cel = {
-    id: "edit_request.edit_required"
-    message: "either old_str or edits must be set, not both"
-    expression: "(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)"
-  };
-
-  // The file to edit, absolute or relative to the workspace.
-  string path = 1 [(buf.validate.field).required = true];
-
-  // The exact text to replace, whitespace included. It must occur exactly once in the file.
-  // Mutually exclusive with edits.
-  string old_str = 2;
-
-  // The text to replace it with. Empty deletes old_str.
-  string new_str = 3;
-
+// Request message for WorkspaceGatewayService.EditFile.
+message EditFileRequest {
   // The workspace to edit in. The server in front of the gateway sets it (agents' does), so it is no tool field.
   // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
-  string name = 4 [
+  string name = 1 [
     (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
     (malonaz.ai.v1.tool_field).exclude = true
   ];
 
-  // Multiple edits applied sequentially and atomically to the file.
-  // Mutually exclusive with old_str/new_str.
-  repeated malonaz.workspace.v1.FileEdit edits = 5 [(buf.validate.field).repeated.max_items = 64];
+  // The file to edit, absolute or relative to the workspace.
+  string path = 2 [(buf.validate.field).required = true];
+
+  // Ordered search-and-replace edits applied atomically to the file.
+  repeated malonaz.workspace.v1.FileEdit edits = 3 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 64
+  }];
 }
 
-// Response message for WorkspaceGatewayService.Edit.
-message EditResponse {
-  // The 1-based line of the edited file where new_str begins (set for a single edit).
-  int32 start_line = 1;
-
-  // The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
-  string snippet = 2;
-
-  // Per-edit results in request order (set when edits was provided).
-  repeated malonaz.workspace.v1.EditResult results = 3;
+// Response message for WorkspaceGatewayService.EditFile.
+message EditFileResponse {
+  // One result per edit in request order.
+  repeated malonaz.workspace.v1.FileEditResult results = 1;
 }

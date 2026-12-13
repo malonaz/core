@@ -39,7 +39,7 @@ type runtime struct {
 	shuttingDown           bool
 	scrollbackBytes        int
 	subscriberBufferSize   int
-	// editMutex serializes Edit calls so concurrent edits compose instead of racing.
+	// editMutex serializes EditFile calls so concurrent edits compose instead of racing.
 	editMutex sync.Mutex
 	// procRoot is the procfs mount point read by ListListeningPorts (defaults to "/proc").
 	procRoot string
@@ -91,15 +91,19 @@ func (r *runtime) resolvePath(path string) string {
 }
 
 // fileError returns a filesystem error as the gRPC status its cause maps to.
-func fileError(err error) error {
-	code := codes.Internal
+func fileErrorCode(err error) codes.Code {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		code = codes.NotFound
+		return codes.NotFound
 	case errors.Is(err, fs.ErrPermission):
-		code = codes.PermissionDenied
+		return codes.PermissionDenied
 	case errors.Is(err, syscall.EISDIR), errors.Is(err, syscall.ENOTDIR):
-		code = codes.FailedPrecondition
+		return codes.FailedPrecondition
+	default:
+		return codes.Internal
 	}
-	return status.Errorf(code, "%v", err).Err()
+}
+
+func fileError(err error) error {
+	return status.Errorf(fileErrorCode(err), "%v", err).Err()
 }

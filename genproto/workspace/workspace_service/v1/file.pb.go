@@ -24,8 +24,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Request message for WorkspaceService.Read.
-type ReadRequest struct {
+// Request message for WorkspaceService.ReadFiles.
+type ReadFilesRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Files or line ranges to read together.
 	Files []*v1.FileRead `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"`
@@ -35,20 +35,20 @@ type ReadRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReadRequest) Reset() {
-	*x = ReadRequest{}
+func (x *ReadFilesRequest) Reset() {
+	*x = ReadFilesRequest{}
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReadRequest) String() string {
+func (x *ReadFilesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReadRequest) ProtoMessage() {}
+func (*ReadFilesRequest) ProtoMessage() {}
 
-func (x *ReadRequest) ProtoReflect() protoreflect.Message {
+func (x *ReadFilesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -60,29 +60,29 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ReadRequest) GetFiles() []*v1.FileRead {
+func (x *ReadFilesRequest) GetFiles() []*v1.FileRead {
 	if x != nil {
 		return x.Files
 	}
 	return nil
 }
 
-func (x *ReadRequest) GetMaxBytes() int32 {
+func (x *ReadFilesRequest) GetMaxBytes() int32 {
 	if x != nil {
 		return x.MaxBytes
 	}
 	return 0
 }
 
-func (x *ReadRequest) SetFiles(v []*v1.FileRead) {
+func (x *ReadFilesRequest) SetFiles(v []*v1.FileRead) {
 	x.Files = v
 }
 
-func (x *ReadRequest) SetMaxBytes(v int32) {
+func (x *ReadFilesRequest) SetMaxBytes(v int32) {
 	x.MaxBytes = v
 }
 
-type ReadRequest_builder struct {
+type ReadFilesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Files or line ranges to read together.
@@ -91,8 +91,8 @@ type ReadRequest_builder struct {
 	MaxBytes int32
 }
 
-func (b0 ReadRequest_builder) Build() *ReadRequest {
-	m0 := &ReadRequest{}
+func (b0 ReadFilesRequest_builder) Build() *ReadFilesRequest {
+	m0 := &ReadFilesRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Files = b.Files
@@ -100,8 +100,8 @@ func (b0 ReadRequest_builder) Build() *ReadRequest {
 	return m0
 }
 
-// Response message for WorkspaceService.Read.
-type ReadResponse struct {
+// Response message for WorkspaceService.ReadFiles.
+type ReadFilesResponse struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// One result per file in request order.
 	Results       []*v1.FileReadResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
@@ -109,20 +109,20 @@ type ReadResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReadResponse) Reset() {
-	*x = ReadResponse{}
+func (x *ReadFilesResponse) Reset() {
+	*x = ReadFilesResponse{}
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReadResponse) String() string {
+func (x *ReadFilesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReadResponse) ProtoMessage() {}
+func (*ReadFilesResponse) ProtoMessage() {}
 
-func (x *ReadResponse) ProtoReflect() protoreflect.Message {
+func (x *ReadFilesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -134,63 +134,57 @@ func (x *ReadResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ReadResponse) GetResults() []*v1.FileReadResult {
+func (x *ReadFilesResponse) GetResults() []*v1.FileReadResult {
 	if x != nil {
 		return x.Results
 	}
 	return nil
 }
 
-func (x *ReadResponse) SetResults(v []*v1.FileReadResult) {
+func (x *ReadFilesResponse) SetResults(v []*v1.FileReadResult) {
 	x.Results = v
 }
 
-type ReadResponse_builder struct {
+type ReadFilesResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// One result per file in request order.
 	Results []*v1.FileReadResult
 }
 
-func (b0 ReadResponse_builder) Build() *ReadResponse {
-	m0 := &ReadResponse{}
+func (b0 ReadFilesResponse_builder) Build() *ReadFilesResponse {
+	m0 := &ReadFilesResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Results = b.Results
 	return m0
 }
 
-// Request message for WorkspaceService.Edit.
-type EditRequest struct {
+// Request message for WorkspaceService.EditFile.
+type EditFileRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The file to edit, absolute or relative to the workspace.
 	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	// The exact text to replace, whitespace included. It must occur exactly once in the file.
-	// Mutually exclusive with edits.
-	OldStr string `protobuf:"bytes,2,opt,name=old_str,json=oldStr,proto3" json:"old_str,omitempty"`
-	// The text to replace it with. Empty deletes old_str.
-	NewStr string `protobuf:"bytes,3,opt,name=new_str,json=newStr,proto3" json:"new_str,omitempty"`
-	// Multiple edits applied sequentially and atomically to the file.
-	// Mutually exclusive with old_str/new_str.
-	Edits         []*v1.FileEdit `protobuf:"bytes,4,rep,name=edits,proto3" json:"edits,omitempty"`
+	// Ordered search-and-replace edits applied atomically to the file.
+	Edits         []*v1.FileEdit `protobuf:"bytes,2,rep,name=edits,proto3" json:"edits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EditRequest) Reset() {
-	*x = EditRequest{}
+func (x *EditFileRequest) Reset() {
+	*x = EditFileRequest{}
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EditRequest) String() string {
+func (x *EditFileRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EditRequest) ProtoMessage() {}
+func (*EditFileRequest) ProtoMessage() {}
 
-func (x *EditRequest) ProtoReflect() protoreflect.Message {
+func (x *EditFileRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -202,103 +196,69 @@ func (x *EditRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *EditRequest) GetPath() string {
+func (x *EditFileRequest) GetPath() string {
 	if x != nil {
 		return x.Path
 	}
 	return ""
 }
 
-func (x *EditRequest) GetOldStr() string {
-	if x != nil {
-		return x.OldStr
-	}
-	return ""
-}
-
-func (x *EditRequest) GetNewStr() string {
-	if x != nil {
-		return x.NewStr
-	}
-	return ""
-}
-
-func (x *EditRequest) GetEdits() []*v1.FileEdit {
+func (x *EditFileRequest) GetEdits() []*v1.FileEdit {
 	if x != nil {
 		return x.Edits
 	}
 	return nil
 }
 
-func (x *EditRequest) SetPath(v string) {
+func (x *EditFileRequest) SetPath(v string) {
 	x.Path = v
 }
 
-func (x *EditRequest) SetOldStr(v string) {
-	x.OldStr = v
-}
-
-func (x *EditRequest) SetNewStr(v string) {
-	x.NewStr = v
-}
-
-func (x *EditRequest) SetEdits(v []*v1.FileEdit) {
+func (x *EditFileRequest) SetEdits(v []*v1.FileEdit) {
 	x.Edits = v
 }
 
-type EditRequest_builder struct {
+type EditFileRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// The file to edit, absolute or relative to the workspace.
 	Path string
-	// The exact text to replace, whitespace included. It must occur exactly once in the file.
-	// Mutually exclusive with edits.
-	OldStr string
-	// The text to replace it with. Empty deletes old_str.
-	NewStr string
-	// Multiple edits applied sequentially and atomically to the file.
-	// Mutually exclusive with old_str/new_str.
+	// Ordered search-and-replace edits applied atomically to the file.
 	Edits []*v1.FileEdit
 }
 
-func (b0 EditRequest_builder) Build() *EditRequest {
-	m0 := &EditRequest{}
+func (b0 EditFileRequest_builder) Build() *EditFileRequest {
+	m0 := &EditFileRequest{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Path = b.Path
-	x.OldStr = b.OldStr
-	x.NewStr = b.NewStr
 	x.Edits = b.Edits
 	return m0
 }
 
-// Response message for WorkspaceService.Edit.
-type EditResponse struct {
+// Response message for WorkspaceService.EditFile.
+type EditFileResponse struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The 1-based line of the edited file where new_str begins (set for a single edit).
-	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
-	Snippet string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
-	// Per-edit results in request order (set when edits was provided).
-	Results       []*v1.EditResult `protobuf:"bytes,3,rep,name=results,proto3" json:"results,omitempty"`
+	// One result per edit in request order.
+	Results       []*v1.FileEditResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EditResponse) Reset() {
-	*x = EditResponse{}
+func (x *EditFileResponse) Reset() {
+	*x = EditFileResponse{}
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EditResponse) String() string {
+func (x *EditFileResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EditResponse) ProtoMessage() {}
+func (*EditFileResponse) ProtoMessage() {}
 
-func (x *EditResponse) ProtoReflect() protoreflect.Message {
+func (x *EditFileResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -310,56 +270,28 @@ func (x *EditResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *EditResponse) GetStartLine() int32 {
-	if x != nil {
-		return x.StartLine
-	}
-	return 0
-}
-
-func (x *EditResponse) GetSnippet() string {
-	if x != nil {
-		return x.Snippet
-	}
-	return ""
-}
-
-func (x *EditResponse) GetResults() []*v1.EditResult {
+func (x *EditFileResponse) GetResults() []*v1.FileEditResult {
 	if x != nil {
 		return x.Results
 	}
 	return nil
 }
 
-func (x *EditResponse) SetStartLine(v int32) {
-	x.StartLine = v
-}
-
-func (x *EditResponse) SetSnippet(v string) {
-	x.Snippet = v
-}
-
-func (x *EditResponse) SetResults(v []*v1.EditResult) {
+func (x *EditFileResponse) SetResults(v []*v1.FileEditResult) {
 	x.Results = v
 }
 
-type EditResponse_builder struct {
+type EditFileResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The 1-based line of the edited file where new_str begins (set for a single edit).
-	StartLine int32
-	// The edited lines with up to 4 lines of context either side, numbered as by `cat -n` (set for a single edit).
-	Snippet string
-	// Per-edit results in request order (set when edits was provided).
-	Results []*v1.EditResult
+	// One result per edit in request order.
+	Results []*v1.FileEditResult
 }
 
-func (b0 EditResponse_builder) Build() *EditResponse {
-	m0 := &EditResponse{}
+func (b0 EditFileResponse_builder) Build() *EditFileResponse {
+	m0 := &EditFileResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.StartLine = b.StartLine
-	x.Snippet = b.Snippet
 	x.Results = b.Results
 	return m0
 }
@@ -368,41 +300,36 @@ var File_malonaz_workspace_workspace_service_v1_file_proto protoreflect.FileDesc
 
 const file_malonaz_workspace_workspace_service_v1_file_proto_rawDesc = "" +
 	"\n" +
-	"1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fmalonaz/workspace/v1/file.proto\"y\n" +
-	"\vReadRequest\x12@\n" +
+	"1malonaz/workspace/workspace_service/v1/file.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fmalonaz/workspace/v1/file.proto\"~\n" +
+	"\x10ReadFilesRequest\x12@\n" +
 	"\x05files\x18\x01 \x03(\v2\x1e.malonaz.workspace.v1.FileReadB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x10R\x05files\x12(\n" +
-	"\tmax_bytes\x18\x02 \x01(\x05B\v\xbaH\b\x1a\x06\x18\x80\x80\x04(\x00R\bmaxBytes\"N\n" +
-	"\fReadResponse\x12>\n" +
-	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileReadResultR\aresults\"\xe5\x02\n" +
-	"\vEditRequest\x12\x1a\n" +
-	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12\x17\n" +
-	"\aold_str\x18\x02 \x01(\tR\x06oldStr\x12\x17\n" +
-	"\anew_str\x18\x03 \x01(\tR\x06newStr\x12>\n" +
-	"\x05edits\x18\x04 \x03(\v2\x1e.malonaz.workspace.v1.FileEditB\b\xbaH\x05\x92\x01\x02\x10@R\x05edits:\xc7\x01\xbaH\xc3\x01\x1a\xc0\x01\n" +
-	"\x1aedit_request.edit_required\x12-either old_str or edits must be set, not both\x1as(this.old_str != '' && size(this.edits) == 0) || (this.old_str == '' && this.new_str == '' && size(this.edits) > 0)\"\x83\x01\n" +
-	"\fEditResponse\x12\x1d\n" +
-	"\n" +
-	"start_line\x18\x01 \x01(\x05R\tstartLine\x12\x18\n" +
-	"\asnippet\x18\x02 \x01(\tR\asnippet\x12:\n" +
-	"\aresults\x18\x03 \x03(\v2 .malonaz.workspace.v1.EditResultR\aresultsBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\tmax_bytes\x18\x02 \x01(\x05B\v\xbaH\b\x1a\x06\x18\x80\x80\x04(\x00R\bmaxBytes\"S\n" +
+	"\x11ReadFilesResponse\x12>\n" +
+	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileReadResultR\aresults\"o\n" +
+	"\x0fEditFileRequest\x12\x1a\n" +
+	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12@\n" +
+	"\x05edits\x18\x02 \x03(\v2\x1e.malonaz.workspace.v1.FileEditB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10@R\x05edits\"R\n" +
+	"\x10EditFileResponse\x12>\n" +
+	"\aresults\x18\x01 \x03(\v2$.malonaz.workspace.v1.FileEditResultR\aresultsBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_service_v1_file_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_workspace_service_v1_file_proto_goTypes = []any{
-	(*ReadRequest)(nil),       // 0: malonaz.workspace.workspace_service.v1.ReadRequest
-	(*ReadResponse)(nil),      // 1: malonaz.workspace.workspace_service.v1.ReadResponse
-	(*EditRequest)(nil),       // 2: malonaz.workspace.workspace_service.v1.EditRequest
-	(*EditResponse)(nil),      // 3: malonaz.workspace.workspace_service.v1.EditResponse
+	(*ReadFilesRequest)(nil),  // 0: malonaz.workspace.workspace_service.v1.ReadFilesRequest
+	(*ReadFilesResponse)(nil), // 1: malonaz.workspace.workspace_service.v1.ReadFilesResponse
+	(*EditFileRequest)(nil),   // 2: malonaz.workspace.workspace_service.v1.EditFileRequest
+	(*EditFileResponse)(nil),  // 3: malonaz.workspace.workspace_service.v1.EditFileResponse
 	(*v1.FileRead)(nil),       // 4: malonaz.workspace.v1.FileRead
 	(*v1.FileReadResult)(nil), // 5: malonaz.workspace.v1.FileReadResult
 	(*v1.FileEdit)(nil),       // 6: malonaz.workspace.v1.FileEdit
-	(*v1.EditResult)(nil),     // 7: malonaz.workspace.v1.EditResult
+	(*v1.FileEditResult)(nil), // 7: malonaz.workspace.v1.FileEditResult
 }
 var file_malonaz_workspace_workspace_service_v1_file_proto_depIdxs = []int32{
-	4, // 0: malonaz.workspace.workspace_service.v1.ReadRequest.files:type_name -> malonaz.workspace.v1.FileRead
-	5, // 1: malonaz.workspace.workspace_service.v1.ReadResponse.results:type_name -> malonaz.workspace.v1.FileReadResult
-	6, // 2: malonaz.workspace.workspace_service.v1.EditRequest.edits:type_name -> malonaz.workspace.v1.FileEdit
-	7, // 3: malonaz.workspace.workspace_service.v1.EditResponse.results:type_name -> malonaz.workspace.v1.EditResult
+	4, // 0: malonaz.workspace.workspace_service.v1.ReadFilesRequest.files:type_name -> malonaz.workspace.v1.FileRead
+	5, // 1: malonaz.workspace.workspace_service.v1.ReadFilesResponse.results:type_name -> malonaz.workspace.v1.FileReadResult
+	6, // 2: malonaz.workspace.workspace_service.v1.EditFileRequest.edits:type_name -> malonaz.workspace.v1.FileEdit
+	7, // 3: malonaz.workspace.workspace_service.v1.EditFileResponse.results:type_name -> malonaz.workspace.v1.FileEditResult
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name

@@ -10,9 +10,9 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-// Edit implements the interface. Unlike Exec it is a plain call: an edit is quick, and a lost one is safe to
-// repeat as it fails once old_str is gone.
-func (s *Service) Edit(ctx context.Context, request *workspacegatewayservicepb.EditRequest) (*workspacegatewayservicepb.EditResponse, error) {
+// EditFile implements the interface. Unlike Exec it is a plain call: an edit is quick, and a lost one is safe to
+// repeat as it fails once old_string is gone.
+func (s *Service) EditFile(ctx context.Context, request *workspacegatewayservicepb.EditFileRequest) (*workspacegatewayservicepb.EditFileResponse, error) {
 	if request.GetName() == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "name must name the workspace to edit in").Err()
 	}
@@ -21,20 +21,16 @@ func (s *Service) Edit(ctx context.Context, request *workspacegatewayservicepb.E
 		return nil, err
 	}
 	defer session.close()
-	editRequest := &workspaceservicepb.EditRequest{
-		Path:   request.GetPath(),
-		OldStr: request.GetOldStr(),
-		NewStr: request.GetNewStr(),
-		Edits:  request.GetEdits(),
+	editFileRequest := &workspaceservicepb.EditFileRequest{
+		Path:  request.GetPath(),
+		Edits: request.GetEdits(),
 	}
 	// The pod's error passes through as is: its message tells the model how to fix the edit.
-	editResponse, err := session.client.Edit(ctx, editRequest)
+	editFileResponse, err := session.client.EditFile(ctx, editFileRequest)
 	if err != nil {
 		return nil, err
 	}
-	return &workspacegatewayservicepb.EditResponse{
-		StartLine: editResponse.GetStartLine(),
-		Snippet:   editResponse.GetSnippet(),
-		Results:   editResponse.GetResults(),
+	return &workspacegatewayservicepb.EditFileResponse{
+		Results: editFileResponse.GetResults(),
 	}, nil
 }

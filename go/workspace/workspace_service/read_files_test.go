@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 
 	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
@@ -14,13 +15,13 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-func TestRead(t *testing.T) {
+func TestReadFiles(t *testing.T) {
 	service, directory := newTestService(t)
 	writeTestFile(t, filepath.Join(directory, "file.go"), "package main\nfunc One() {}\nfunc Two() {}\nfunc Three() {}\n")
 	writeTestFile(t, filepath.Join(directory, "notes.txt"), "one\ntwo\nthree\n")
 	writeTestFile(t, filepath.Join(directory, "empty.txt"), "")
 
-	readRequest := &pb.ReadRequest{
+	readFilesRequest := &pb.ReadFilesRequest{
 		Files: []*workspacepb.FileRead{
 			{Path: "file.go", StartLine: 2, EndLine: 3},
 			{Path: "file.go", StartLine: 3, EndLine: 4},
@@ -29,9 +30,9 @@ func TestRead(t *testing.T) {
 			{Path: "empty.txt"},
 		},
 	}
-	readResponse, err := service.Read(context.Background(), readRequest)
+	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
 	require.NoError(t, err)
-	expected := &pb.ReadResponse{
+	expected := &pb.ReadFilesResponse{
 		Results: []*workspacepb.FileReadResult{
 			{
 				Path:       "file.go",
@@ -59,36 +60,36 @@ func TestRead(t *testing.T) {
 			},
 		},
 	}
-	grpcrequire.Equal(t, expected, readResponse)
+	grpcrequire.Equal(t, expected, readFilesResponse)
 }
 
-func TestReadBudgetAndDefault(t *testing.T) {
+func TestReadFilesBudgetAndDefault(t *testing.T) {
 	service, directory := newTestService(t)
 	writeTestFile(t, filepath.Join(directory, "a"), "one\ntwo\n")
 	writeTestFile(t, filepath.Join(directory, "b"), "x\n")
 
 	// Budget is split fairly and unused bytes roll forward.
-	readRequest := &pb.ReadRequest{
+	readFilesRequest := &pb.ReadFilesRequest{
 		MaxBytes: 24,
 		Files:    []*workspacepb.FileRead{{Path: "a"}, {Path: "b"}},
 	}
-	readResponse, err := service.Read(context.Background(), readRequest)
+	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
 	require.NoError(t, err)
-	expected := &pb.ReadResponse{
+	expected := &pb.ReadFilesResponse{
 		Results: []*workspacepb.FileReadResult{
 			{Path: "a", Content: "     1\tone\n", TotalLines: 2, Truncated: true},
 			{Path: "b", Content: "     1\tx\n", TotalLines: 1},
 		},
 	}
-	grpcrequire.Equal(t, expected, readResponse)
+	grpcrequire.Equal(t, expected, readFilesResponse)
 
 	// Default max_bytes is 64 KiB (a ~32 KiB file fits untruncated when max_bytes is omitted).
 	large := strings.Repeat("0123456789abcdef0123456789abcde\n", 1000)
 	writeTestFile(t, filepath.Join(directory, "large.txt"), large)
-	defaultRequest := &pb.ReadRequest{
+	defaultRequest := &pb.ReadFilesRequest{
 		Files: []*workspacepb.FileRead{{Path: "large.txt"}},
 	}
-	defaultResponse, err := service.Read(context.Background(), defaultRequest)
+	defaultResponse, err := service.ReadFiles(context.Background(), defaultRequest)
 	require.NoError(t, err)
 	require.Len(t, defaultResponse.Results, 1)
 	require.False(t, defaultResponse.Results[0].Truncated)
@@ -96,7 +97,7 @@ func TestReadBudgetAndDefault(t *testing.T) {
 	require.Greater(t, len(defaultResponse.Results[0].Content), 32<<10)
 }
 
-func TestReadErrors(t *testing.T) {
+func TestReadFilesErrors(t *testing.T) {
 	service, directory := newTestService(t)
 	writeTestFile(t, filepath.Join(directory, "ok.txt"), "alpha\nbeta\n")
 	writeTestFile(t, filepath.Join(directory, "binary"), "\x00")
@@ -104,7 +105,7 @@ func TestReadErrors(t *testing.T) {
 	writeTestFile(t, filepath.Join(directory, "empty.txt"), "")
 
 	// Per-file failures do not abort the rest of the batch.
-	readRequest := &pb.ReadRequest{
+	readFilesRequest := &pb.ReadFilesRequest{
 		Files: []*workspacepb.FileRead{
 			{Path: "."},
 			{Path: "binary"},
@@ -114,29 +115,30 @@ func TestReadErrors(t *testing.T) {
 			{Path: "ok.txt"},
 		},
 	}
-	readResponse, err := service.Read(context.Background(), readRequest)
+	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
 	require.NoError(t, err)
-	expected := &pb.ReadResponse{
+	expected := &pb.ReadFilesResponse{
 		Results: []*workspacepb.FileReadResult{
-			{Path: ".", Error: "path is a directory; pass a file path"},
-			{Path: "binary", Error: "expected UTF-8 text of at most 2 MiB"},
-			{Path: "invalid_utf8", Error: "expected UTF-8 text of at most 2 MiB"},
-			{Path: "ok.txt", TotalLines: 2, Error: "start_line 10 exceeds file length (2 lines)"},
-			{Path: "empty.txt", Error: "start_line 2 exceeds file length (0 lines)"},
+			{Path: ".", Error: &statuspb.Status{Code: int32(codes.FailedPrecondition), Message: "path is a directory; pass a file path"}},
+			{Path: "binary", Error: &statuspb.Status{Code: int32(codes.FailedPrecondition), Message: "expected UTF-8 text of at most 2 MiB"}},
+			{Path: "invalid_utf8", Error: &statuspb.Status{Code: int32(codes.FailedPrecondition), Message: "expected UTF-8 text of at most 2 MiB"}},
+			{Path: "ok.txt", TotalLines: 2, Error: &statuspb.Status{Code: int32(codes.OutOfRange), Message: "start_line 10 exceeds file length (2 lines)"}},
+			{Path: "empty.txt", Error: &statuspb.Status{Code: int32(codes.OutOfRange), Message: "start_line 2 exceeds file length (0 lines)"}},
 			{Path: "ok.txt", Content: "     1\talpha\n     2\tbeta\n", TotalLines: 2},
 		},
 	}
-	grpcrequire.Equal(t, expected, readResponse)
+	grpcrequire.Equal(t, expected, readFilesResponse)
 
-	// Missing file reports an error on that entry.
-	missingRequest := &pb.ReadRequest{Files: []*workspacepb.FileRead{{Path: "missing.txt"}}}
-	missingResponse, err := service.Read(context.Background(), missingRequest)
+	// Missing file reports NOT_FOUND on that entry.
+	missingRequest := &pb.ReadFilesRequest{Files: []*workspacepb.FileRead{{Path: "missing.txt"}}}
+	missingResponse, err := service.ReadFiles(context.Background(), missingRequest)
 	require.NoError(t, err)
 	require.Len(t, missingResponse.Results, 1)
-	require.NotEmpty(t, missingResponse.Results[0].Error)
+	require.Equal(t, int32(codes.NotFound), missingResponse.Results[0].GetError().GetCode())
+	require.NotEmpty(t, missingResponse.Results[0].GetError().GetMessage())
 
 	// Request-level validation errors.
-	for name, invalidRequest := range map[string]*pb.ReadRequest{
+	for name, invalidRequest := range map[string]*pb.ReadFilesRequest{
 		"empty files":        {},
 		"negative max_bytes": {Files: []*workspacepb.FileRead{{Path: "ok.txt"}}, MaxBytes: -1},
 		"excess max_bytes":   {Files: []*workspacepb.FileRead{{Path: "ok.txt"}}, MaxBytes: 65537},
@@ -144,13 +146,13 @@ func TestReadErrors(t *testing.T) {
 		"inverted range":     {Files: []*workspacepb.FileRead{{Path: "ok.txt", StartLine: 5, EndLine: 2}}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := service.Read(context.Background(), invalidRequest)
+			_, err := service.ReadFiles(context.Background(), invalidRequest)
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		})
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err = service.Read(ctx, missingRequest)
+	_, err = service.ReadFiles(ctx, missingRequest)
 	grpcrequire.Error(t, codes.Canceled, err)
 }

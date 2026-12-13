@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 
 	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
@@ -26,8 +27,10 @@ const (
 	maxReadFiles        = 16
 )
 
-// Read reserves a byte share for every remaining file, rolling unused bytes forward.
-func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadResponse, error) {
+var errExpectedUTF8Text = errors.New("expected UTF-8 text of at most 2 MiB")
+
+// ReadFiles reserves a byte share for every remaining file, rolling unused bytes forward.
+func (s *Service) ReadFiles(ctx context.Context, request *pb.ReadFilesRequest) (*pb.ReadFilesResponse, error) {
 	files := request.GetFiles()
 	remaining := int(request.GetMaxBytes())
 	if len(files) == 0 || len(files) > maxReadFiles || remaining < 0 || remaining > maxReadMaxBytes {
@@ -51,7 +54,7 @@ func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadRe
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	response := &pb.ReadResponse{
+	response := &pb.ReadFilesResponse{
 		Results: make([]*workspacepb.FileReadResult, 0, len(files)),
 	}
 	pathToLineSet := map[string]map[int]bool{}
@@ -61,7 +64,6 @@ func (s *Service) Read(ctx context.Context, request *pb.ReadRequest) (*pb.ReadRe
 		}
 		budget := remaining / (len(files) - index)
 		result := s.readFile(fileRead, budget, pathToLineSet)
-		result.Error = strings.ToValidUTF8(result.Error, "?")
 		response.Results = append(response.Results, result)
 		remaining -= len(result.Content)
 	}
@@ -75,21 +77,25 @@ func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLin
 	resolvedPath := filepath.Clean(s.resolvePath(fileRead.GetPath()))
 	info, err := os.Stat(resolvedPath)
 	if err != nil {
-		result.Error = err.Error()
+		result.Error = fileReadStatus(fileErrorCode(err), err.Error())
 		return result
 	}
 	if info.IsDir() {
-		result.Error = "path is a directory; pass a file path"
+		result.Error = fileReadStatus(codes.FailedPrecondition, "path is a directory; pass a file path")
 		return result
 	}
 	content, err := readTextFile(resolvedPath, info)
 	if err != nil {
-		result.Error = err.Error()
+		code := fileErrorCode(err)
+		if errors.Is(err, errExpectedUTF8Text) {
+			code = codes.FailedPrecondition
+		}
+		result.Error = fileReadStatus(code, err.Error())
 		return result
 	}
 	if content == "" {
 		if fileRead.GetStartLine() > 1 {
-			result.Error = fmt.Sprintf("start_line %d exceeds file length (0 lines)", fileRead.GetStartLine())
+			result.Error = fileReadStatus(codes.OutOfRange, fmt.Sprintf("start_line %d exceeds file length (0 lines)", fileRead.GetStartLine()))
 		}
 		return result
 	}
@@ -98,7 +104,7 @@ func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLin
 	result.TotalLines = int32(len(lines))
 	start := max(0, int(fileRead.GetStartLine())-1)
 	if start >= len(lines) {
-		result.Error = fmt.Sprintf("start_line %d exceeds file length (%d lines)", fileRead.GetStartLine(), len(lines))
+		result.Error = fileReadStatus(codes.OutOfRange, fmt.Sprintf("start_line %d exceeds file length (%d lines)", fileRead.GetStartLine(), len(lines)))
 		return result
 	}
 	end := len(lines)
@@ -136,9 +142,16 @@ func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLin
 	return result
 }
 
+func fileReadStatus(code codes.Code, message string) *statuspb.Status {
+	return &statuspb.Status{
+		Code:    int32(code),
+		Message: strings.ToValidUTF8(message, "?"),
+	}
+}
+
 func readTextFile(path string, info os.FileInfo) (string, error) {
 	if !info.Mode().IsRegular() || info.Size() > maxReadFileBytes {
-		return "", errors.New("expected a regular file of at most 2 MiB")
+		return "", errExpectedUTF8Text
 	}
 	file, err := os.Open(path)
 	if err != nil {
@@ -150,7 +163,7 @@ func readTextFile(path string, info os.FileInfo) (string, error) {
 		return "", err
 	}
 	if len(data) > maxReadFileBytes || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
-		return "", errors.New("expected UTF-8 text of at most 2 MiB")
+		return "", errExpectedUTF8Text
 	}
 	return string(data), nil
 }

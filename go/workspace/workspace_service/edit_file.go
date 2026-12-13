@@ -20,11 +20,19 @@ const (
 	maxBatchEdits       = 64
 )
 
-// Edit implements the interface. Each old_str must occur exactly once.
-func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditResponse, error) {
-	edits, batched, err := resolveFileEdits(request)
-	if err != nil {
-		return nil, err
+// EditFile implements the interface. Each old_string must occur exactly once.
+func (s *Service) EditFile(ctx context.Context, request *pb.EditFileRequest) (*pb.EditFileResponse, error) {
+	if request.GetPath() == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "path is required").Err()
+	}
+	edits := request.GetEdits()
+	if len(edits) == 0 || len(edits) > maxBatchEdits {
+		return nil, status.Errorf(codes.InvalidArgument, "expected 1–%d edits", maxBatchEdits).Err()
+	}
+	for index, edit := range edits {
+		if edit.GetOldString() == "" {
+			return nil, status.Errorf(codes.InvalidArgument, "edit %d: old_string is required", index+1).Err()
+		}
 	}
 
 	s.editMutex.Lock()
@@ -41,25 +49,25 @@ func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditRe
 	}
 
 	edited := string(content)
-	results := make([]*workspacepb.EditResult, 0, len(edits))
+	results := make([]*workspacepb.FileEditResult, 0, len(edits))
 	for index, edit := range edits {
-		oldStr, newStr := edit.GetOldStr(), edit.GetNewStr()
+		oldString, newString := edit.GetOldString(), edit.GetNewString()
 		prefix := ""
-		if batched {
+		if len(edits) > 1 {
 			prefix = fmt.Sprintf("edit %d: ", index+1)
 		}
-		switch startLines := occurrenceLines(edited, oldStr); len(startLines) {
+		switch startLines := occurrenceLines(edited, oldString); len(startLines) {
 		case 0:
-			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed, old_str `%s` did not appear verbatim in %s.", prefix, oldStr, request.GetPath()).Err()
+			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed, old_string `%s` did not appear verbatim in %s.", prefix, oldString, request.GetPath()).Err()
 		case 1:
 		default:
-			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed. Multiple occurrences of old_str `%s` in lines %v. Please ensure it is unique", prefix, oldStr, startLines).Err()
+			return nil, status.Errorf(codes.FailedPrecondition, "%sNo replacement was performed. Multiple occurrences of old_string `%s` in lines %v. Please ensure it is unique", prefix, oldString, startLines).Err()
 		}
 		// The 0-based line the edit starts on.
-		replacementLine := strings.Count(edited[:strings.Index(edited, oldStr)], "\n")
-		edited = strings.Replace(edited, oldStr, newStr, 1)
-		editSnippet := snippet(edited, replacementLine, strings.Count(newStr, "\n"))
-		results = append(results, &workspacepb.EditResult{
+		replacementLine := strings.Count(edited[:strings.Index(edited, oldString)], "\n")
+		edited = strings.Replace(edited, oldString, newString, 1)
+		editSnippet := snippet(edited, replacementLine, strings.Count(newString, "\n"))
+		results = append(results, &workspacepb.FileEditResult{
 			StartLine: int32(replacementLine + 1),
 			Snippet:   editSnippet,
 		})
@@ -67,37 +75,7 @@ func (s *Service) Edit(ctx context.Context, request *pb.EditRequest) (*pb.EditRe
 	if err := writeFileAtomically(path, []byte(edited), info.Mode().Perm()); err != nil {
 		return nil, fileError(err)
 	}
-
-	if batched {
-		return &pb.EditResponse{Results: results}, nil
-	}
-	return &pb.EditResponse{
-		StartLine: results[0].GetStartLine(),
-		Snippet:   results[0].GetSnippet(),
-	}, nil
-}
-
-func resolveFileEdits(request *pb.EditRequest) ([]*workspacepb.FileEdit, bool, error) {
-	hasSingle := request.GetOldStr() != "" || request.GetNewStr() != ""
-	hasBatch := len(request.GetEdits()) > 0
-	if hasSingle && hasBatch {
-		return nil, false, status.Errorf(codes.InvalidArgument, "either old_str or edits must be set, not both").Err()
-	}
-	if hasBatch {
-		if len(request.GetEdits()) > maxBatchEdits {
-			return nil, false, status.Errorf(codes.InvalidArgument, "at most %d edits per call", maxBatchEdits).Err()
-		}
-		for index, edit := range request.GetEdits() {
-			if edit.GetOldStr() == "" {
-				return nil, false, status.Errorf(codes.InvalidArgument, "edit %d: old_str is required", index+1).Err()
-			}
-		}
-		return request.GetEdits(), true, nil
-	}
-	if request.GetOldStr() == "" {
-		return nil, false, status.Errorf(codes.InvalidArgument, "either old_str or edits must be set").Err()
-	}
-	return []*workspacepb.FileEdit{{OldStr: request.GetOldStr(), NewStr: request.GetNewStr()}}, false, nil
+	return &pb.EditFileResponse{Results: results}, nil
 }
 
 // writeFileAtomically replaces path via a temporary file in its target directory so concurrent readers never observe a
