@@ -20,7 +20,10 @@ const (
 	defaultBrowserUserAgent    = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
 )
 
-var errChromiumNotFound = errors.New("chromium binary not found in PATH or /usr/bin/chromium")
+var (
+	errChromiumNotFound     = errors.New("chromium binary not found in PATH or /usr/bin/chromium")
+	errChromiumShuttingDown = errors.New("chromium manager is shutting down")
+)
 
 // pageRenderer renders a URL to HTML using a browser engine.
 // Overridden in tests so FetchPage unit tests run hermetically without Chromium.
@@ -128,7 +131,7 @@ func (m *chromiumManager) acquire(ctx context.Context) (context.Context, func(),
 	m.mutex.Lock()
 	if m.shuttingDown {
 		m.mutex.Unlock()
-		return nil, nil, errors.New("chromium manager is shutting down")
+		return nil, nil, errChromiumShuttingDown
 	}
 	if m.idleTimer != nil {
 		m.idleTimer.Stop()
@@ -224,12 +227,16 @@ func (m *chromiumManager) shutdown() {
 	}
 	browserCancel := m.browserCancel
 	userDataDir := m.userDataDir
+	onIdle := m.onIdle
 	m.browserCtx = nil
 	m.browserCancel = nil
 	m.userDataDir = ""
 	m.mutex.Unlock()
 
 	cleanupChromiumResources(browserCancel, userDataDir)
+	if onIdle != nil {
+		onIdle()
+	}
 }
 
 func cleanupChromiumResources(cancel func(), userDataDir string) {

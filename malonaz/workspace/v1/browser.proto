@@ -1,0 +1,187 @@
+syntax = "proto3";
+
+package malonaz.workspace.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/v1";
+
+// BrowserViewport configures the headless browser's viewport dimensions in CSS pixels.
+message BrowserViewport {
+  // Viewport width in CSS pixels. Defaults to 1280 when unset.
+  int32 width = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 4096
+  }];
+
+  // Viewport height in CSS pixels. Defaults to 800 when unset.
+  int32 height = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 4096
+  }];
+}
+
+// BrowserAction describes a single interaction to perform on the active browser tab.
+message BrowserAction {
+  // The action to execute.
+  oneof action {
+    option (buf.validate.oneof).required = true;
+
+    // Click an element identified by element_id or CSS selector.
+    BrowserClickAction click = 1;
+
+    // Type text into an element identified by element_id or CSS selector.
+    BrowserTypeAction type = 2;
+
+    // Press a keyboard key, optionally focusing an element first.
+    BrowserPressAction press = 3;
+
+    // Wait for an element or text to appear.
+    BrowserWaitForAction wait_for = 4;
+
+    // Evaluate a JavaScript expression in the page context.
+    BrowserEvaluateJavascriptAction evaluate_javascript = 5;
+
+    // Set a browser cookie via CDP Network.setCookie.
+    BrowserSetCookieAction set_cookie = 6;
+  }
+}
+
+// BrowserClickAction clicks an element by accessibility element_id or CSS selector.
+message BrowserClickAction {
+  option (buf.validate.message).cel = {
+    id: "browser_click_action.target"
+    message: "either element_id or selector must be set"
+    expression: "this.element_id != '' || this.selector != ''"
+  };
+
+  // Element ID from SnapshotBrowser (e.g. `e1`). Takes precedence over selector.
+  string element_id = 1;
+
+  // CSS selector for the element when element_id is not set.
+  string selector = 2;
+}
+
+// BrowserTypeAction enters text into an input, textarea, or contentEditable element.
+message BrowserTypeAction {
+  option (buf.validate.message).cel = {
+    id: "browser_type_action.target"
+    message: "either element_id or selector must be set"
+    expression: "this.element_id != '' || this.selector != ''"
+  };
+
+  // Element ID from SnapshotBrowser (e.g. `e1`). Takes precedence over selector.
+  string element_id = 1;
+
+  // CSS selector for the element when element_id is not set.
+  string selector = 2;
+
+  // Text to type into the element.
+  string text = 3;
+
+  // Clear existing content before typing when true.
+  bool clear = 4;
+
+  // Press Enter after typing when true.
+  bool submit = 5;
+}
+
+// BrowserPressAction dispatches a keyboard key press, optionally focusing a target first.
+message BrowserPressAction {
+  // Key name (e.g. `Enter`, `Tab`, `Escape`, `ArrowDown`, `Control+a`).
+  string key = 1 [(buf.validate.field).required = true];
+
+  // Optional element ID from SnapshotBrowser to focus before pressing.
+  string element_id = 2;
+
+  // Optional CSS selector to focus before pressing when element_id is not set.
+  string selector = 3;
+}
+
+// BrowserWaitForAction waits until an element or text appears on the page.
+message BrowserWaitForAction {
+  option (buf.validate.message).cel = {
+    id: "browser_wait_for_action.condition"
+    message: "at least one of element_id, selector, or text must be set"
+    expression: "this.element_id != '' || this.selector != '' || this.text != ''"
+  };
+
+  // Optional element ID from SnapshotBrowser to wait for.
+  string element_id = 1;
+
+  // Optional CSS selector to wait for in the DOM.
+  string selector = 2;
+
+  // Optional substring to wait for in the target element or page text.
+  string text = 3;
+}
+
+// BrowserEvaluateJavascriptAction evaluates a JavaScript expression in the active page and returns its serialized result.
+message BrowserEvaluateJavascriptAction {
+  // JavaScript expression to evaluate (promises are awaited).
+  string expression = 1 [(buf.validate.field).required = true];
+}
+
+// BrowserSetCookieAction sets a cookie in the browser session.
+message BrowserSetCookieAction {
+  // Cookie name.
+  string name = 1 [(buf.validate.field).required = true];
+
+  // Cookie value.
+  string value = 2;
+
+  // Request URI associated with the cookie (defaults to the current page URI when domain is empty).
+  string uri = 3;
+
+  // Cookie domain (e.g. `staging.example.com`).
+  string domain = 4;
+
+  // Cookie path (e.g. `/`).
+  string path = 5;
+
+  // Mark the cookie HTTP-only when true.
+  bool http_only = 6;
+
+  // Mark the cookie Secure when true.
+  bool secure = 7;
+}
+
+// BrowserConsoleEntry is a console API message or uncaught JavaScript exception from the page.
+message BrowserConsoleEntry {
+  // Console call type (e.g. `log`, `info`, `warning`, `error`, `debug`, `assert`, `exception`).
+  string level = 1;
+
+  // Formatted message text (for uncaught exceptions, includes the error message and stack trace).
+  string text = 2;
+
+  // Script URI of the top stack frame, if available.
+  string uri = 3;
+
+  // 1-based line number in the script, if available.
+  int32 line_number = 4;
+
+  // When the console entry was emitted.
+  google.protobuf.Timestamp create_time = 5;
+}
+
+// BrowserFailedRequest records a failed HTTP, gRPC-web, or network request made by the page.
+message BrowserFailedRequest {
+  // Request URI.
+  string uri = 1;
+
+  // HTTP method (e.g. `GET`, `POST`).
+  string method = 2;
+
+  // HTTP status code, or 0 for transport-level failures.
+  int32 status_code = 3;
+
+  // Network error text or gRPC error message.
+  string error_text = 4;
+
+  // Non-zero `grpc-status` response header for failed gRPC-web calls, if present.
+  string grpc_status = 5;
+
+  // When the failure was observed.
+  google.protobuf.Timestamp create_time = 6;
+}

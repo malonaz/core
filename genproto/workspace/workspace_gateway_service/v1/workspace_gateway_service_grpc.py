@@ -16,9 +16,11 @@ import google.api.resource_pb2
 import google.longrunning.operations_pb2
 import google.protobuf.empty_pb2
 import malonaz.ai.v1.options_pb2
+import malonaz.ai.v1.tool_pb2
 import malonaz.codegen.scheduler.v1.scheduler_pb2
 import malonaz.workspace.v1.file_pb2
 import malonaz.workspace.v1.terminal_pb2
+import malonaz.workspace.workspace_gateway_service.v1.browser_pb2
 import malonaz.workspace.workspace_gateway_service.v1.fetch_pb2
 import malonaz.workspace.workspace_gateway_service.v1.port_pb2
 import malonaz.workspace.workspace_gateway_service.v1.terminal_pb2
@@ -65,6 +67,26 @@ class WorkspaceGatewayServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def FetchPage(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageRequest, malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def NavigateBrowser(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserRequest, malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def SnapshotBrowser(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserRequest, malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ExecuteBrowserAction(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionRequest, malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def CaptureBrowserScreenshot(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.browser_pb2.CaptureBrowserScreenshotRequest, malonaz.ai.v1.tool_pb2.ToolResult]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ReadBrowserLogs(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsRequest, malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -128,6 +150,36 @@ class WorkspaceGatewayServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageRequest,
                 malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageResponse,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/NavigateBrowser': grpclib.const.Handler(
+                self.NavigateBrowser,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserRequest,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserResponse,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/SnapshotBrowser': grpclib.const.Handler(
+                self.SnapshotBrowser,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserRequest,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserResponse,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ExecuteBrowserAction': grpclib.const.Handler(
+                self.ExecuteBrowserAction,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionRequest,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionResponse,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/CaptureBrowserScreenshot': grpclib.const.Handler(
+                self.CaptureBrowserScreenshot,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.CaptureBrowserScreenshotRequest,
+                malonaz.ai.v1.tool_pb2.ToolResult,
+            ),
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ReadBrowserLogs': grpclib.const.Handler(
+                self.ReadBrowserLogs,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsRequest,
+                malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsResponse,
             ),
         }
 
@@ -194,4 +246,34 @@ class WorkspaceGatewayServiceStub:
             '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/FetchPage',
             malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageRequest,
             malonaz.workspace.workspace_gateway_service.v1.fetch_pb2.FetchPageResponse,
+        )
+        self.NavigateBrowser = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/NavigateBrowser',
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserRequest,
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.NavigateBrowserResponse,
+        )
+        self.SnapshotBrowser = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/SnapshotBrowser',
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserRequest,
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.SnapshotBrowserResponse,
+        )
+        self.ExecuteBrowserAction = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ExecuteBrowserAction',
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionRequest,
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ExecuteBrowserActionResponse,
+        )
+        self.CaptureBrowserScreenshot = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/CaptureBrowserScreenshot',
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.CaptureBrowserScreenshotRequest,
+            malonaz.ai.v1.tool_pb2.ToolResult,
+        )
+        self.ReadBrowserLogs = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ReadBrowserLogs',
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsRequest,
+            malonaz.workspace.workspace_gateway_service.v1.browser_pb2.ReadBrowserLogsResponse,
         )

@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_service.v1;
+
+import "buf/validate/validate.proto";
+import "malonaz/workspace/v1/browser.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
+
+// Request message for WorkspaceService.NavigateBrowser.
+message NavigateBrowserRequest {
+  // URI to navigate to (`http://` or `https://`).
+  string uri = 1 [(buf.validate.field).required = true];
+
+  // Optional viewport dimensions. Defaults to 1280x800.
+  malonaz.workspace.v1.BrowserViewport viewport = 2;
+}
+
+// Response message for WorkspaceService.NavigateBrowser.
+message NavigateBrowserResponse {
+  // Final URI after any redirects.
+  string final_uri = 1;
+
+  // HTTP status code of the main document response, or 0 if unavailable.
+  int32 status_code = 2;
+
+  // Document title after navigation.
+  string title = 3;
+
+  // Number of console errors and uncaught page exceptions captured on this page.
+  int32 console_error_count = 4;
+
+  // Number of failed HTTP, gRPC-web, and network requests captured on this page.
+  int32 failed_request_count = 5;
+}
+
+// Request message for WorkspaceService.SnapshotBrowser.
+message SnapshotBrowserRequest {
+  // Maximum output bytes for the accessibility tree. Defaults to 32768, at most 65536.
+  int32 max_bytes = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 65536
+  }];
+}
+
+// Response message for WorkspaceService.SnapshotBrowser.
+message SnapshotBrowserResponse {
+  // Current page URI.
+  string uri = 1;
+
+  // Current document title.
+  string title = 2;
+
+  // Compact indented accessibility tree with `[eN]` element IDs.
+  string snapshot = 3;
+
+  // Number of nodes emitted in `snapshot`.
+  int32 node_count = 4;
+
+  // True when `snapshot` was cut short by `max_bytes`.
+  bool truncated = 5;
+}
+
+// Request message for WorkspaceService.ExecuteBrowserAction.
+message ExecuteBrowserActionRequest {
+  // Action to execute on the active browser tab.
+  malonaz.workspace.v1.BrowserAction action = 1 [(buf.validate.field).required = true];
+}
+
+// Response message for WorkspaceService.ExecuteBrowserAction.
+message ExecuteBrowserActionResponse {
+  // Current page URI after the action.
+  string uri = 1;
+
+  // Current document title after the action.
+  string title = 2;
+
+  // Stringified evaluation result for `evaluate_javascript`, or empty for other actions.
+  string result = 3;
+
+  // Number of console errors and uncaught page exceptions captured on this page.
+  int32 console_error_count = 4;
+
+  // Number of failed HTTP, gRPC-web, and network requests captured on this page.
+  int32 failed_request_count = 5;
+}
+
+// Request message for WorkspaceService.CaptureBrowserScreenshot.
+message CaptureBrowserScreenshotRequest {
+  // Capture the entire scrollable page rather than only the viewport when true.
+  bool full_page = 1;
+}
+
+// Response message for WorkspaceService.CaptureBrowserScreenshot.
+message CaptureBrowserScreenshotResponse {
+  // File path inside the pod where the screenshot was saved.
+  string path = 1;
+
+  // Raw encoded image bytes (PNG, or JPEG fallback if PNG exceeds 5 MiB).
+  bytes data = 2;
+
+  // MIME type of `data` (`image/png` or `image/jpeg`).
+  string mime_type = 3;
+
+  // Image width in pixels.
+  int32 width = 4;
+
+  // Image height in pixels.
+  int32 height = 5;
+
+  // Byte length of `data`.
+  int32 size_bytes = 6;
+}
+
+// Request message for WorkspaceService.ReadBrowserLogs.
+message ReadBrowserLogsRequest {}
+
+// Response message for WorkspaceService.ReadBrowserLogs.
+message ReadBrowserLogsResponse {
+  // Most recent captured console messages and uncaught page exceptions (up to 100), in chronological order.
+  repeated malonaz.workspace.v1.BrowserConsoleEntry console_entries = 1;
+
+  // Most recent captured failed HTTP, gRPC-web, and network requests (up to 100), in chronological order.
+  repeated malonaz.workspace.v1.BrowserFailedRequest failed_requests = 2;
+}

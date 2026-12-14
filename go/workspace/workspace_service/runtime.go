@@ -66,6 +66,10 @@ type runtime struct {
 	fetchMutex            sync.Mutex
 	urlToFetchCacheEntry  map[string]fetchCacheEntry
 	hostToNextAllowedTime map[string]time.Time
+	// browserDriver and browserSession power the stateful Browser* RPCs on the shared Chromium instance.
+	browserDriver  browserDriver
+	browserSession *browserSession
+	screenshotsDir string
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -81,6 +85,9 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
 	chromium := newChromiumManager()
+	session := newBrowserSession()
+	chromium.setOnIdle(session.resetOnIdle)
+
 	return &runtime{
 		directory:               directory,
 		nameToCommand:           map[string]*runningCommand{},
@@ -98,6 +105,9 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		externalHostMinInterval: defaultExternalHostMinInterval,
 		urlToFetchCacheEntry:    map[string]fetchCacheEntry{},
 		hostToNextAllowedTime:   map[string]time.Time{},
+		browserDriver:           newChromedpBrowserDriver(chromium),
+		browserSession:          session,
+		screenshotsDir:          defaultScreenshotsDirectory,
 	}, nil
 }
 

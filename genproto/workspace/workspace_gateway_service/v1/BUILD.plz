@@ -1,6 +1,7 @@
 go_library(
     name = "v1",
     srcs = [
+        "browser.pb.go",
         "fetch.pb.go",
         "port.pb.go",
         "terminal.pb.go",

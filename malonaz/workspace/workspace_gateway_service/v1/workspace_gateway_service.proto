@@ -9,9 +9,11 @@ import "google/api/resource.proto";
 import "google/longrunning/operations.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/ai/v1/options.proto";
+import "malonaz/ai/v1/tool.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
 import "malonaz/workspace/v1/file.proto";
 import "malonaz/workspace/v1/terminal.proto";
+import "malonaz/workspace/workspace_gateway_service/v1/browser.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/fetch.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/port.proto";
 import "malonaz/workspace/workspace_gateway_service/v1/terminal.proto";
@@ -202,6 +204,88 @@ service WorkspaceGatewayService {
     };
     option (google.api.method_signature) = "name,uri";
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ===================== Browser Session =====================
+
+  // Navigate the workspace's stateful headless Chromium tab to a URI (such as
+  // a local dev server or staging app) and wait for `load`. Lazily starts
+  // Chromium on first use and keeps cookies, storage, and DOM state across
+  // subsequent browser calls until the browser idles out. Resets buffered
+  // console and failed-request counts for the new page. To authenticate
+  // against staging before the first navigation, set cookies via
+  // ExecuteBrowserAction's `set_cookie` first.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc NavigateBrowser(NavigateBrowserRequest) returns (NavigateBrowserResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:navigateBrowser"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,uri";
+  }
+
+  // Capture a compact indented accessibility tree snapshot of the current page.
+  // Assigns deterministic `[e1]`, `[e2]`, ... element IDs to interactive and
+  // meaningful nodes; pass those `element_id` values to ExecuteBrowserAction
+  // (click, type, press, wait_for) to target elements reliably without
+  // guessing fragile CSS selectors.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc SnapshotBrowser(SnapshotBrowserRequest) returns (SnapshotBrowserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:snapshotBrowser"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Perform a single interaction on the workspace's active browser tab: click,
+  // type (with optional clear and Enter submit), press a key, wait for an
+  // element or text, evaluate JavaScript (including localStorage/sessionStorage
+  // or dropdowns), or set cookies (useful for injecting staging auth tokens
+  // before or after navigating). Prefer `element_id` values from
+  // SnapshotBrowser over raw CSS selectors when targeting elements.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ExecuteBrowserAction(ExecuteBrowserActionRequest) returns (ExecuteBrowserActionResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:executeBrowserAction"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,action";
+  }
+
+  // Capture a screenshot of the current viewport or full scrollable page.
+  // Returns the image inline as a multimodal tool result so you can visually
+  // inspect layout and rendering directly, while also saving the image file
+  // under `/tmp/screenshots/` inside the workspace pod.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc CaptureBrowserScreenshot(CaptureBrowserScreenshotRequest) returns (malonaz.ai.v1.ToolResult) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:captureBrowserScreenshot"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Read the most recent console entries (including uncaught JavaScript
+  // exceptions as level `exception`) and failed network requests (including
+  // HTTP 4xx/5xx responses, transport errors, and gRPC-web responses with a
+  // non-zero `grpc-status` header) captured on the active browser tab. Logs
+  // reset automatically on each NavigateBrowser call.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReadBrowserLogs(ReadBrowserLogsRequest) returns (ReadBrowserLogsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/workspaces/*}:readBrowserLogs"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
   }
 }
 

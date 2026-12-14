@@ -1,6 +1,7 @@
 go_library(
     name = "model",
     srcs = [
+        "browser_model.pb.go",
         "file_model.pb.go",
         "filesystem_model.pb.go",
         "labels_model.pb.go",

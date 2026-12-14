@@ -21,21 +21,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WorkspaceService_CreateCommand_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
-	WorkspaceService_GetCommand_FullMethodName         = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
-	WorkspaceService_WaitCommand_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
-	WorkspaceService_CancelCommand_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
-	WorkspaceService_GetEnvironment_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
-	WorkspaceService_UpdateEnvironment_FullMethodName  = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
-	WorkspaceService_ReadFiles_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ReadFiles"
-	WorkspaceService_EditFile_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
-	WorkspaceService_CreateTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal"
-	WorkspaceService_GetTerminal_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal"
-	WorkspaceService_ListTerminals_FullMethodName      = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
-	WorkspaceService_DeleteTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
-	WorkspaceService_AttachTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
-	WorkspaceService_ListListeningPorts_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts"
-	WorkspaceService_FetchPage_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/FetchPage"
+	WorkspaceService_CreateCommand_FullMethodName            = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateCommand"
+	WorkspaceService_GetCommand_FullMethodName               = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetCommand"
+	WorkspaceService_WaitCommand_FullMethodName              = "/malonaz.workspace.workspace_service.v1.WorkspaceService/WaitCommand"
+	WorkspaceService_CancelCommand_FullMethodName            = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CancelCommand"
+	WorkspaceService_GetEnvironment_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetEnvironment"
+	WorkspaceService_UpdateEnvironment_FullMethodName        = "/malonaz.workspace.workspace_service.v1.WorkspaceService/UpdateEnvironment"
+	WorkspaceService_ReadFiles_FullMethodName                = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ReadFiles"
+	WorkspaceService_EditFile_FullMethodName                 = "/malonaz.workspace.workspace_service.v1.WorkspaceService/EditFile"
+	WorkspaceService_CreateTerminal_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CreateTerminal"
+	WorkspaceService_GetTerminal_FullMethodName              = "/malonaz.workspace.workspace_service.v1.WorkspaceService/GetTerminal"
+	WorkspaceService_ListTerminals_FullMethodName            = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListTerminals"
+	WorkspaceService_DeleteTerminal_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
+	WorkspaceService_AttachTerminal_FullMethodName           = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
+	WorkspaceService_ListListeningPorts_FullMethodName       = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts"
+	WorkspaceService_FetchPage_FullMethodName                = "/malonaz.workspace.workspace_service.v1.WorkspaceService/FetchPage"
+	WorkspaceService_NavigateBrowser_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/NavigateBrowser"
+	WorkspaceService_SnapshotBrowser_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/SnapshotBrowser"
+	WorkspaceService_ExecuteBrowserAction_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ExecuteBrowserAction"
+	WorkspaceService_CaptureBrowserScreenshot_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/CaptureBrowserScreenshot"
+	WorkspaceService_ReadBrowserLogs_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ReadBrowserLogs"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
@@ -129,6 +134,31 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error)
+	// Navigate the pod's stateful headless browser tab to a URI, lazily starting
+	// Chromium on first use, waiting for `load`, and resetting buffered page logs.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	NavigateBrowser(ctx context.Context, in *NavigateBrowserRequest, opts ...grpc.CallOption) (*NavigateBrowserResponse, error)
+	// Capture a compact accessibility tree snapshot of the active browser tab
+	// with deterministic `[eN]` element IDs for ExecuteBrowserAction.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SnapshotBrowser(ctx context.Context, in *SnapshotBrowserRequest, opts ...grpc.CallOption) (*SnapshotBrowserResponse, error)
+	// Perform a single interaction (click, type, press, wait_for,
+	// evaluate_javascript, or set_cookie) on the active browser tab.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ExecuteBrowserAction(ctx context.Context, in *ExecuteBrowserActionRequest, opts ...grpc.CallOption) (*ExecuteBrowserActionResponse, error)
+	// Capture a screenshot of the viewport or full scrollable page on the active
+	// browser tab and save it under `/tmp/screenshots/`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CaptureBrowserScreenshot(ctx context.Context, in *CaptureBrowserScreenshotRequest, opts ...grpc.CallOption) (*CaptureBrowserScreenshotResponse, error)
+	// Read captured console entries (including uncaught page exceptions) and
+	// failed HTTP or gRPC-web requests from the active browser tab.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ReadBrowserLogs(ctx context.Context, in *ReadBrowserLogsRequest, opts ...grpc.CallOption) (*ReadBrowserLogsResponse, error)
 }
 
 type workspaceServiceClient struct {
@@ -292,6 +322,56 @@ func (c *workspaceServiceClient) FetchPage(ctx context.Context, in *FetchPageReq
 	return out, nil
 }
 
+func (c *workspaceServiceClient) NavigateBrowser(ctx context.Context, in *NavigateBrowserRequest, opts ...grpc.CallOption) (*NavigateBrowserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NavigateBrowserResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_NavigateBrowser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) SnapshotBrowser(ctx context.Context, in *SnapshotBrowserRequest, opts ...grpc.CallOption) (*SnapshotBrowserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SnapshotBrowserResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_SnapshotBrowser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) ExecuteBrowserAction(ctx context.Context, in *ExecuteBrowserActionRequest, opts ...grpc.CallOption) (*ExecuteBrowserActionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExecuteBrowserActionResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_ExecuteBrowserAction_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) CaptureBrowserScreenshot(ctx context.Context, in *CaptureBrowserScreenshotRequest, opts ...grpc.CallOption) (*CaptureBrowserScreenshotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CaptureBrowserScreenshotResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_CaptureBrowserScreenshot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceServiceClient) ReadBrowserLogs(ctx context.Context, in *ReadBrowserLogsRequest, opts ...grpc.CallOption) (*ReadBrowserLogsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReadBrowserLogsResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_ReadBrowserLogs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WorkspaceServiceServer is the server API for WorkspaceService service.
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
@@ -383,6 +463,31 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error)
+	// Navigate the pod's stateful headless browser tab to a URI, lazily starting
+	// Chromium on first use, waiting for `load`, and resetting buffered page logs.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	NavigateBrowser(context.Context, *NavigateBrowserRequest) (*NavigateBrowserResponse, error)
+	// Capture a compact accessibility tree snapshot of the active browser tab
+	// with deterministic `[eN]` element IDs for ExecuteBrowserAction.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	SnapshotBrowser(context.Context, *SnapshotBrowserRequest) (*SnapshotBrowserResponse, error)
+	// Perform a single interaction (click, type, press, wait_for,
+	// evaluate_javascript, or set_cookie) on the active browser tab.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ExecuteBrowserAction(context.Context, *ExecuteBrowserActionRequest) (*ExecuteBrowserActionResponse, error)
+	// Capture a screenshot of the viewport or full scrollable page on the active
+	// browser tab and save it under `/tmp/screenshots/`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	CaptureBrowserScreenshot(context.Context, *CaptureBrowserScreenshotRequest) (*CaptureBrowserScreenshotResponse, error)
+	// Read captured console entries (including uncaught page exceptions) and
+	// failed HTTP or gRPC-web requests from the active browser tab.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ReadBrowserLogs(context.Context, *ReadBrowserLogsRequest) (*ReadBrowserLogsResponse, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -436,6 +541,21 @@ func (UnimplementedWorkspaceServiceServer) ListListeningPorts(context.Context, *
 }
 func (UnimplementedWorkspaceServiceServer) FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FetchPage not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) NavigateBrowser(context.Context, *NavigateBrowserRequest) (*NavigateBrowserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NavigateBrowser not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) SnapshotBrowser(context.Context, *SnapshotBrowserRequest) (*SnapshotBrowserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SnapshotBrowser not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) ExecuteBrowserAction(context.Context, *ExecuteBrowserActionRequest) (*ExecuteBrowserActionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExecuteBrowserAction not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) CaptureBrowserScreenshot(context.Context, *CaptureBrowserScreenshotRequest) (*CaptureBrowserScreenshotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CaptureBrowserScreenshot not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) ReadBrowserLogs(context.Context, *ReadBrowserLogsRequest) (*ReadBrowserLogsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReadBrowserLogs not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -716,6 +836,96 @@ func _WorkspaceService_FetchPage_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceService_NavigateBrowser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NavigateBrowserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).NavigateBrowser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_NavigateBrowser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).NavigateBrowser(ctx, req.(*NavigateBrowserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_SnapshotBrowser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SnapshotBrowserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).SnapshotBrowser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_SnapshotBrowser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).SnapshotBrowser(ctx, req.(*SnapshotBrowserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_ExecuteBrowserAction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExecuteBrowserActionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).ExecuteBrowserAction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_ExecuteBrowserAction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).ExecuteBrowserAction(ctx, req.(*ExecuteBrowserActionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_CaptureBrowserScreenshot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CaptureBrowserScreenshotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).CaptureBrowserScreenshot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_CaptureBrowserScreenshot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).CaptureBrowserScreenshot(ctx, req.(*CaptureBrowserScreenshotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkspaceService_ReadBrowserLogs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadBrowserLogsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).ReadBrowserLogs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_ReadBrowserLogs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).ReadBrowserLogs(ctx, req.(*ReadBrowserLogsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkspaceService_ServiceDesc is the grpc.ServiceDesc for WorkspaceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -778,6 +988,26 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FetchPage",
 			Handler:    _WorkspaceService_FetchPage_Handler,
+		},
+		{
+			MethodName: "NavigateBrowser",
+			Handler:    _WorkspaceService_NavigateBrowser_Handler,
+		},
+		{
+			MethodName: "SnapshotBrowser",
+			Handler:    _WorkspaceService_SnapshotBrowser_Handler,
+		},
+		{
+			MethodName: "ExecuteBrowserAction",
+			Handler:    _WorkspaceService_ExecuteBrowserAction_Handler,
+		},
+		{
+			MethodName: "CaptureBrowserScreenshot",
+			Handler:    _WorkspaceService_CaptureBrowserScreenshot_Handler,
+		},
+		{
+			MethodName: "ReadBrowserLogs",
+			Handler:    _WorkspaceService_ReadBrowserLogs_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

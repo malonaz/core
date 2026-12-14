@@ -1,6 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
+        "browser.proto",
         "command.proto",
         "environment.proto",
         "fetch.proto",
@@ -16,6 +17,7 @@ filegroup(
 grpc_library(
     name = "v1",
     srcs = [
+        "browser.proto",
         "command.proto",
         "environment.proto",
         "fetch.proto",

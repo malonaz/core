@@ -29,7 +29,7 @@ var File_malonaz_workspace_workspace_service_v1_workspace_service_proto protoref
 
 const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto\x1a2malonaz/workspace/workspace_service/v1/fetch.proto\x1a1malonaz/workspace/workspace_service/v1/file.proto\x1a1malonaz/workspace/workspace_service/v1/port.proto\x1a5malonaz/workspace/workspace_service/v1/terminal.proto2\xdb\x13\n" +
+	">malonaz/workspace/workspace_service/v1/workspace_service.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a#malonaz/workspace/v1/terminal.proto\x1a4malonaz/workspace/workspace_service/v1/browser.proto\x1a4malonaz/workspace/workspace_service/v1/command.proto\x1a8malonaz/workspace/workspace_service/v1/environment.proto\x1a2malonaz/workspace/workspace_service/v1/fetch.proto\x1a1malonaz/workspace/workspace_service/v1/file.proto\x1a1malonaz/workspace/workspace_service/v1/port.proto\x1a5malonaz/workspace/workspace_service/v1/terminal.proto2\xb9\x1b\n" +
 	"\x10WorkspaceService\x12\x9d\x01\n" +
 	"\rCreateCommand\x12<.malonaz.workspace.workspace_service.v1.CreateCommandRequest\x1a/.malonaz.workspace.workspace_service.v1.Command\"\x1d\x82\xd3\xe4\x93\x02\x17:\acommand\"\f/v1/commands\x12\x97\x01\n" +
 	"\n" +
@@ -47,34 +47,49 @@ const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDes
 	"\x0eDeleteTerminal\x12=.malonaz.workspace.workspace_service.v1.DeleteTerminalRequest\x1a\x16.google.protobuf.Empty\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/v1/{name=terminals/*}\x12\x93\x01\n" +
 	"\x0eAttachTerminal\x12=.malonaz.workspace.workspace_service.v1.AttachTerminalRequest\x1a>.malonaz.workspace.workspace_service.v1.AttachTerminalResponse(\x010\x01\x12\xba\x01\n" +
 	"\x12ListListeningPorts\x12A.malonaz.workspace.workspace_service.v1.ListListeningPortsRequest\x1aB.malonaz.workspace.workspace_service.v1.ListListeningPortsResponse\"\x1d\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/listeningPorts\x90\x02\x01\x12\xa4\x01\n" +
-	"\tFetchPage\x128.malonaz.workspace.workspace_service.v1.FetchPageRequest\x1a9.malonaz.workspace.workspace_service.v1.FetchPageResponse\"\"\xdaA\x03uri\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/page:fetch\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\tFetchPage\x128.malonaz.workspace.workspace_service.v1.FetchPageRequest\x1a9.malonaz.workspace.workspace_service.v1.FetchPageResponse\"\"\xdaA\x03uri\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/page:fetch\x90\x02\x01\x12\xb9\x01\n" +
+	"\x0fNavigateBrowser\x12>.malonaz.workspace.workspace_service.v1.NavigateBrowserRequest\x1a?.malonaz.workspace.workspace_service.v1.NavigateBrowserResponse\"%\xdaA\x03uri\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/browser:navigate\x12\xb6\x01\n" +
+	"\x0fSnapshotBrowser\x12>.malonaz.workspace.workspace_service.v1.SnapshotBrowserRequest\x1a?.malonaz.workspace.workspace_service.v1.SnapshotBrowserResponse\"\"\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/browser:snapshot\x90\x02\x01\x12\xd0\x01\n" +
+	"\x14ExecuteBrowserAction\x12C.malonaz.workspace.workspace_service.v1.ExecuteBrowserActionRequest\x1aD.malonaz.workspace.workspace_service.v1.ExecuteBrowserActionResponse\"-\xdaA\x06action\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/browser:executeAction\x12\xda\x01\n" +
+	"\x18CaptureBrowserScreenshot\x12G.malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotRequest\x1aH.malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotResponse\"+\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/browser:captureScreenshot\x90\x02\x01\x12\xb6\x01\n" +
+	"\x0fReadBrowserLogs\x12>.malonaz.workspace.workspace_service.v1.ReadBrowserLogsRequest\x1a?.malonaz.workspace.workspace_service.v1.ReadBrowserLogsResponse\"\"\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/browser:readLogs\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = []any{
-	(*CreateCommandRequest)(nil),       // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest
-	(*GetCommandRequest)(nil),          // 1: malonaz.workspace.workspace_service.v1.GetCommandRequest
-	(*WaitCommandRequest)(nil),         // 2: malonaz.workspace.workspace_service.v1.WaitCommandRequest
-	(*CancelCommandRequest)(nil),       // 3: malonaz.workspace.workspace_service.v1.CancelCommandRequest
-	(*GetEnvironmentRequest)(nil),      // 4: malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
-	(*UpdateEnvironmentRequest)(nil),   // 5: malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
-	(*ReadFilesRequest)(nil),           // 6: malonaz.workspace.workspace_service.v1.ReadFilesRequest
-	(*EditFileRequest)(nil),            // 7: malonaz.workspace.workspace_service.v1.EditFileRequest
-	(*CreateTerminalRequest)(nil),      // 8: malonaz.workspace.workspace_service.v1.CreateTerminalRequest
-	(*GetTerminalRequest)(nil),         // 9: malonaz.workspace.workspace_service.v1.GetTerminalRequest
-	(*ListTerminalsRequest)(nil),       // 10: malonaz.workspace.workspace_service.v1.ListTerminalsRequest
-	(*DeleteTerminalRequest)(nil),      // 11: malonaz.workspace.workspace_service.v1.DeleteTerminalRequest
-	(*AttachTerminalRequest)(nil),      // 12: malonaz.workspace.workspace_service.v1.AttachTerminalRequest
-	(*ListListeningPortsRequest)(nil),  // 13: malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
-	(*FetchPageRequest)(nil),           // 14: malonaz.workspace.workspace_service.v1.FetchPageRequest
-	(*Command)(nil),                    // 15: malonaz.workspace.workspace_service.v1.Command
-	(*Environment)(nil),                // 16: malonaz.workspace.workspace_service.v1.Environment
-	(*ReadFilesResponse)(nil),          // 17: malonaz.workspace.workspace_service.v1.ReadFilesResponse
-	(*EditFileResponse)(nil),           // 18: malonaz.workspace.workspace_service.v1.EditFileResponse
-	(*v1.Terminal)(nil),                // 19: malonaz.workspace.v1.Terminal
-	(*ListTerminalsResponse)(nil),      // 20: malonaz.workspace.workspace_service.v1.ListTerminalsResponse
-	(*emptypb.Empty)(nil),              // 21: google.protobuf.Empty
-	(*AttachTerminalResponse)(nil),     // 22: malonaz.workspace.workspace_service.v1.AttachTerminalResponse
-	(*ListListeningPortsResponse)(nil), // 23: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
-	(*FetchPageResponse)(nil),          // 24: malonaz.workspace.workspace_service.v1.FetchPageResponse
+	(*CreateCommandRequest)(nil),             // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest
+	(*GetCommandRequest)(nil),                // 1: malonaz.workspace.workspace_service.v1.GetCommandRequest
+	(*WaitCommandRequest)(nil),               // 2: malonaz.workspace.workspace_service.v1.WaitCommandRequest
+	(*CancelCommandRequest)(nil),             // 3: malonaz.workspace.workspace_service.v1.CancelCommandRequest
+	(*GetEnvironmentRequest)(nil),            // 4: malonaz.workspace.workspace_service.v1.GetEnvironmentRequest
+	(*UpdateEnvironmentRequest)(nil),         // 5: malonaz.workspace.workspace_service.v1.UpdateEnvironmentRequest
+	(*ReadFilesRequest)(nil),                 // 6: malonaz.workspace.workspace_service.v1.ReadFilesRequest
+	(*EditFileRequest)(nil),                  // 7: malonaz.workspace.workspace_service.v1.EditFileRequest
+	(*CreateTerminalRequest)(nil),            // 8: malonaz.workspace.workspace_service.v1.CreateTerminalRequest
+	(*GetTerminalRequest)(nil),               // 9: malonaz.workspace.workspace_service.v1.GetTerminalRequest
+	(*ListTerminalsRequest)(nil),             // 10: malonaz.workspace.workspace_service.v1.ListTerminalsRequest
+	(*DeleteTerminalRequest)(nil),            // 11: malonaz.workspace.workspace_service.v1.DeleteTerminalRequest
+	(*AttachTerminalRequest)(nil),            // 12: malonaz.workspace.workspace_service.v1.AttachTerminalRequest
+	(*ListListeningPortsRequest)(nil),        // 13: malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
+	(*FetchPageRequest)(nil),                 // 14: malonaz.workspace.workspace_service.v1.FetchPageRequest
+	(*NavigateBrowserRequest)(nil),           // 15: malonaz.workspace.workspace_service.v1.NavigateBrowserRequest
+	(*SnapshotBrowserRequest)(nil),           // 16: malonaz.workspace.workspace_service.v1.SnapshotBrowserRequest
+	(*ExecuteBrowserActionRequest)(nil),      // 17: malonaz.workspace.workspace_service.v1.ExecuteBrowserActionRequest
+	(*CaptureBrowserScreenshotRequest)(nil),  // 18: malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotRequest
+	(*ReadBrowserLogsRequest)(nil),           // 19: malonaz.workspace.workspace_service.v1.ReadBrowserLogsRequest
+	(*Command)(nil),                          // 20: malonaz.workspace.workspace_service.v1.Command
+	(*Environment)(nil),                      // 21: malonaz.workspace.workspace_service.v1.Environment
+	(*ReadFilesResponse)(nil),                // 22: malonaz.workspace.workspace_service.v1.ReadFilesResponse
+	(*EditFileResponse)(nil),                 // 23: malonaz.workspace.workspace_service.v1.EditFileResponse
+	(*v1.Terminal)(nil),                      // 24: malonaz.workspace.v1.Terminal
+	(*ListTerminalsResponse)(nil),            // 25: malonaz.workspace.workspace_service.v1.ListTerminalsResponse
+	(*emptypb.Empty)(nil),                    // 26: google.protobuf.Empty
+	(*AttachTerminalResponse)(nil),           // 27: malonaz.workspace.workspace_service.v1.AttachTerminalResponse
+	(*ListListeningPortsResponse)(nil),       // 28: malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
+	(*FetchPageResponse)(nil),                // 29: malonaz.workspace.workspace_service.v1.FetchPageResponse
+	(*NavigateBrowserResponse)(nil),          // 30: malonaz.workspace.workspace_service.v1.NavigateBrowserResponse
+	(*SnapshotBrowserResponse)(nil),          // 31: malonaz.workspace.workspace_service.v1.SnapshotBrowserResponse
+	(*ExecuteBrowserActionResponse)(nil),     // 32: malonaz.workspace.workspace_service.v1.ExecuteBrowserActionResponse
+	(*CaptureBrowserScreenshotResponse)(nil), // 33: malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotResponse
+	(*ReadBrowserLogsResponse)(nil),          // 34: malonaz.workspace.workspace_service.v1.ReadBrowserLogsResponse
 }
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs = []int32{
 	0,  // 0: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:input_type -> malonaz.workspace.workspace_service.v1.CreateCommandRequest
@@ -92,23 +107,33 @@ var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_depIdxs 
 	12, // 12: malonaz.workspace.workspace_service.v1.WorkspaceService.AttachTerminal:input_type -> malonaz.workspace.workspace_service.v1.AttachTerminalRequest
 	13, // 13: malonaz.workspace.workspace_service.v1.WorkspaceService.ListListeningPorts:input_type -> malonaz.workspace.workspace_service.v1.ListListeningPortsRequest
 	14, // 14: malonaz.workspace.workspace_service.v1.WorkspaceService.FetchPage:input_type -> malonaz.workspace.workspace_service.v1.FetchPageRequest
-	15, // 15: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	15, // 16: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	15, // 17: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	15, // 18: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
-	16, // 19: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
-	16, // 20: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
-	17, // 21: malonaz.workspace.workspace_service.v1.WorkspaceService.ReadFiles:output_type -> malonaz.workspace.workspace_service.v1.ReadFilesResponse
-	18, // 22: malonaz.workspace.workspace_service.v1.WorkspaceService.EditFile:output_type -> malonaz.workspace.workspace_service.v1.EditFileResponse
-	19, // 23: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateTerminal:output_type -> malonaz.workspace.v1.Terminal
-	19, // 24: malonaz.workspace.workspace_service.v1.WorkspaceService.GetTerminal:output_type -> malonaz.workspace.v1.Terminal
-	20, // 25: malonaz.workspace.workspace_service.v1.WorkspaceService.ListTerminals:output_type -> malonaz.workspace.workspace_service.v1.ListTerminalsResponse
-	21, // 26: malonaz.workspace.workspace_service.v1.WorkspaceService.DeleteTerminal:output_type -> google.protobuf.Empty
-	22, // 27: malonaz.workspace.workspace_service.v1.WorkspaceService.AttachTerminal:output_type -> malonaz.workspace.workspace_service.v1.AttachTerminalResponse
-	23, // 28: malonaz.workspace.workspace_service.v1.WorkspaceService.ListListeningPorts:output_type -> malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
-	24, // 29: malonaz.workspace.workspace_service.v1.WorkspaceService.FetchPage:output_type -> malonaz.workspace.workspace_service.v1.FetchPageResponse
-	15, // [15:30] is the sub-list for method output_type
-	0,  // [0:15] is the sub-list for method input_type
+	15, // 15: malonaz.workspace.workspace_service.v1.WorkspaceService.NavigateBrowser:input_type -> malonaz.workspace.workspace_service.v1.NavigateBrowserRequest
+	16, // 16: malonaz.workspace.workspace_service.v1.WorkspaceService.SnapshotBrowser:input_type -> malonaz.workspace.workspace_service.v1.SnapshotBrowserRequest
+	17, // 17: malonaz.workspace.workspace_service.v1.WorkspaceService.ExecuteBrowserAction:input_type -> malonaz.workspace.workspace_service.v1.ExecuteBrowserActionRequest
+	18, // 18: malonaz.workspace.workspace_service.v1.WorkspaceService.CaptureBrowserScreenshot:input_type -> malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotRequest
+	19, // 19: malonaz.workspace.workspace_service.v1.WorkspaceService.ReadBrowserLogs:input_type -> malonaz.workspace.workspace_service.v1.ReadBrowserLogsRequest
+	20, // 20: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	20, // 21: malonaz.workspace.workspace_service.v1.WorkspaceService.GetCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	20, // 22: malonaz.workspace.workspace_service.v1.WorkspaceService.WaitCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	20, // 23: malonaz.workspace.workspace_service.v1.WorkspaceService.CancelCommand:output_type -> malonaz.workspace.workspace_service.v1.Command
+	21, // 24: malonaz.workspace.workspace_service.v1.WorkspaceService.GetEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	21, // 25: malonaz.workspace.workspace_service.v1.WorkspaceService.UpdateEnvironment:output_type -> malonaz.workspace.workspace_service.v1.Environment
+	22, // 26: malonaz.workspace.workspace_service.v1.WorkspaceService.ReadFiles:output_type -> malonaz.workspace.workspace_service.v1.ReadFilesResponse
+	23, // 27: malonaz.workspace.workspace_service.v1.WorkspaceService.EditFile:output_type -> malonaz.workspace.workspace_service.v1.EditFileResponse
+	24, // 28: malonaz.workspace.workspace_service.v1.WorkspaceService.CreateTerminal:output_type -> malonaz.workspace.v1.Terminal
+	24, // 29: malonaz.workspace.workspace_service.v1.WorkspaceService.GetTerminal:output_type -> malonaz.workspace.v1.Terminal
+	25, // 30: malonaz.workspace.workspace_service.v1.WorkspaceService.ListTerminals:output_type -> malonaz.workspace.workspace_service.v1.ListTerminalsResponse
+	26, // 31: malonaz.workspace.workspace_service.v1.WorkspaceService.DeleteTerminal:output_type -> google.protobuf.Empty
+	27, // 32: malonaz.workspace.workspace_service.v1.WorkspaceService.AttachTerminal:output_type -> malonaz.workspace.workspace_service.v1.AttachTerminalResponse
+	28, // 33: malonaz.workspace.workspace_service.v1.WorkspaceService.ListListeningPorts:output_type -> malonaz.workspace.workspace_service.v1.ListListeningPortsResponse
+	29, // 34: malonaz.workspace.workspace_service.v1.WorkspaceService.FetchPage:output_type -> malonaz.workspace.workspace_service.v1.FetchPageResponse
+	30, // 35: malonaz.workspace.workspace_service.v1.WorkspaceService.NavigateBrowser:output_type -> malonaz.workspace.workspace_service.v1.NavigateBrowserResponse
+	31, // 36: malonaz.workspace.workspace_service.v1.WorkspaceService.SnapshotBrowser:output_type -> malonaz.workspace.workspace_service.v1.SnapshotBrowserResponse
+	32, // 37: malonaz.workspace.workspace_service.v1.WorkspaceService.ExecuteBrowserAction:output_type -> malonaz.workspace.workspace_service.v1.ExecuteBrowserActionResponse
+	33, // 38: malonaz.workspace.workspace_service.v1.WorkspaceService.CaptureBrowserScreenshot:output_type -> malonaz.workspace.workspace_service.v1.CaptureBrowserScreenshotResponse
+	34, // 39: malonaz.workspace.workspace_service.v1.WorkspaceService.ReadBrowserLogs:output_type -> malonaz.workspace.workspace_service.v1.ReadBrowserLogsResponse
+	20, // [20:40] is the sub-list for method output_type
+	0,  // [0:20] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -119,6 +144,7 @@ func file_malonaz_workspace_workspace_service_v1_workspace_service_proto_init() 
 	if File_malonaz_workspace_workspace_service_v1_workspace_service_proto != nil {
 		return
 	}
+	file_malonaz_workspace_workspace_service_v1_browser_proto_init()
 	file_malonaz_workspace_workspace_service_v1_command_proto_init()
 	file_malonaz_workspace_workspace_service_v1_environment_proto_init()
 	file_malonaz_workspace_workspace_service_v1_fetch_proto_init()

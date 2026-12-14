@@ -18,6 +18,7 @@ onyx_service_src(
 go_library(
     name = "workspace_gateway_service",
     srcs = [
+        "browser.go",
         "edit_file.go",
         "exec.go",
         "fetch.go",
@@ -32,6 +33,7 @@ go_library(
     ],
     visibility = ["PUBLIC"],
     deps = [
+        "//go/ai",
         "//go/aip",
         "//go/certs",
         "//go/grpc",
@@ -42,6 +44,7 @@ go_library(
         "//go/uuid",
         "//go/workspace/pod",
         "//go/workspace/workspace_gateway_service/rpc",
+        "//malonaz/ai/v1",
         "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/scheduler/v1",
         "//malonaz/workspace/v1",
@@ -66,6 +69,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "browser_test.go",
         "fetch_test.go",
         "port_test.go",
         "preview_test.go",
@@ -74,6 +78,7 @@ go_test(
     ],
     deps = [
         ":workspace_gateway_service",
+        "//go/ai",
         "//go/grpc/require",
         "//go/health",
         "//go/http",
@@ -87,6 +92,7 @@ go_test(
         "//malonaz/workspace/workspace_gateway_service/v1",
         "//malonaz/workspace/workspace_manager_service/v1",
         "//malonaz/workspace/workspace_service/v1",
+        "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__coder__websocket",
         "//third_party/go:github.com__google__go-cmp__cmp",
         "//third_party/go:github.com__stretchr__testify__require",
@@ -97,6 +103,7 @@ go_test(
         "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__testing__protocmp",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
+        "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:k8s.io__api__core__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__runtime",

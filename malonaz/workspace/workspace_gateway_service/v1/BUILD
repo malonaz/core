@@ -1,6 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
+        "browser.proto",
         "fetch.proto",
         "port.proto",
         "terminal.proto",
@@ -12,6 +13,7 @@ filegroup(
 grpc_library(
     name = "v1",
     srcs = [
+        "browser.proto",
         "fetch.proto",
         "port.proto",
         "terminal.proto",

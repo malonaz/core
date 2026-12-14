@@ -6,6 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/protobuf/empty.proto";
 import "malonaz/workspace/v1/terminal.proto";
+import "malonaz/workspace/workspace_service/v1/browser.proto";
 import "malonaz/workspace/workspace_service/v1/command.proto";
 import "malonaz/workspace/workspace_service/v1/environment.proto";
 import "malonaz/workspace/workspace_service/v1/fetch.proto";
@@ -184,5 +185,67 @@ service WorkspaceService {
     };
     option (google.api.method_signature) = "uri";
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ===================== Browser Session =====================
+
+  // Navigate the pod's stateful headless browser tab to a URI, lazily starting
+  // Chromium on first use, waiting for `load`, and resetting buffered page logs.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc NavigateBrowser(NavigateBrowserRequest) returns (NavigateBrowserResponse) {
+    option (google.api.http) = {
+      post: "/v1/browser:navigate"
+      body: "*"
+    };
+    option (google.api.method_signature) = "uri";
+  }
+
+  // Capture a compact accessibility tree snapshot of the active browser tab
+  // with deterministic `[eN]` element IDs for ExecuteBrowserAction.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc SnapshotBrowser(SnapshotBrowserRequest) returns (SnapshotBrowserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/browser:snapshot"
+      body: "*"
+    };
+  }
+
+  // Perform a single interaction (click, type, press, wait_for,
+  // evaluate_javascript, or set_cookie) on the active browser tab.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ExecuteBrowserAction(ExecuteBrowserActionRequest) returns (ExecuteBrowserActionResponse) {
+    option (google.api.http) = {
+      post: "/v1/browser:executeAction"
+      body: "*"
+    };
+    option (google.api.method_signature) = "action";
+  }
+
+  // Capture a screenshot of the viewport or full scrollable page on the active
+  // browser tab and save it under `/tmp/screenshots/`.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc CaptureBrowserScreenshot(CaptureBrowserScreenshotRequest) returns (CaptureBrowserScreenshotResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/browser:captureScreenshot"
+      body: "*"
+    };
+  }
+
+  // Read captured console entries (including uncaught page exceptions) and
+  // failed HTTP or gRPC-web requests from the active browser tab.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReadBrowserLogs(ReadBrowserLogsRequest) returns (ReadBrowserLogsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/browser:readLogs"
+      body: "*"
+    };
   }
 }
