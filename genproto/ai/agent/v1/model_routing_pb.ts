@@ -16,10 +16,10 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/model_routing.proto.
  */
 export const file_malonaz_ai_agent_v1_model_routing: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCLmAgoZTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbhI3Cg5kZWNpc2lvbl9tb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARI9ChBkZWNpc2lvbl90aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqABJ3Cghwb2xpY2llcxgDIAMoCzI8Lm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbi5Qb2xpY2llc0VudHJ5Qie6SCSaASEIASIdchsYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiQaWAoNUG9saWNpZXNFbnRyeRILCgNrZXkYASABKAkSNgoFdmFsdWUYAiABKAsyJy5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1BvbGljeToCOAFCLlosZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
+  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAiqAEKEU1vZGVsUm91dGluZ0xldmVsEiwKAmlkGAEgASgJQiC6SB1yGxg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJBIbCgtkZXNjcmlwdGlvbhgCIAEoCUIGukgDyAEBEkgKCmNhbmRpZGF0ZXMYAyADKAsyKi5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ0NhbmRpZGF0ZUIIukgFkgECCAEi5QMKEk1vZGVsUm91dGluZ1BvbGljeRJECh5kb3duZ3JhZGVfY29uZmlkZW5jZV90aHJlc2hvbGQYASABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASACIAQESOwoVaGlnaF9zdGFrZXNfdGhyZXNob2xkGAIgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgBiAEBEkAKBmxldmVscxgDIAMoCzImLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nTGV2ZWxCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOnK6SG8abQoebW9kZWxfcm91dGluZy51bmlxdWVfbGV2ZWxfaWRzEihsZXZlbCBpZHMgd2l0aGluIGEgcG9saWN5IG11c3QgYmUgdW5pcXVlGiF0aGlzLmxldmVscy5tYXAobCwgbC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCLmAgoZTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbhI3Cg5kZWNpc2lvbl9tb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARI9ChBkZWNpc2lvbl90aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqABJ3Cghwb2xpY2llcxgDIAMoCzI8Lm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbi5Qb2xpY2llc0VudHJ5Qie6SCSaASEIASIdchsYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiQaWAoNUG9saWNpZXNFbnRyeRILCgNrZXkYASABKAkSNgoFdmFsdWUYAiABKAsyJy5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1BvbGljeToCOAFCLlosZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
 
 /**
- * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
+ * ModelRoutingCandidate is one model and reasoning effort pair in a routing level.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidate
  */
@@ -40,7 +40,7 @@ export type ModelRoutingCandidate = Message<"malonaz.ai.agent.v1.ModelRoutingCan
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among candidates in this tier. When every
+   * Relative sampling weight among candidates in this level. When every
    * candidate has weight 0, strict list order applies. When any candidate has
    * weight > 0, selection hashes the agent name deterministically across
    * weighted candidates.
@@ -51,7 +51,7 @@ export type ModelRoutingCandidate = Message<"malonaz.ai.agent.v1.ModelRoutingCan
 };
 
 /**
- * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
+ * ModelRoutingCandidate is one model and reasoning effort pair in a routing level.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidate
  */
@@ -72,7 +72,7 @@ export type ModelRoutingCandidateValid = Message<"malonaz.ai.agent.v1.ModelRouti
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among candidates in this tier. When every
+   * Relative sampling weight among candidates in this level. When every
    * candidate has weight 0, strict list order applies. When any candidate has
    * weight > 0, selection hashes the agent name deterministically across
    * weighted candidates.
@@ -90,14 +90,14 @@ export const ModelRoutingCandidateSchema: GenMessage<ModelRoutingCandidate, {val
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 0);
 
 /**
- * ModelRoutingTier is a named tier of model candidates. The router picks by
+ * ModelRoutingLevel is a named task-complexity level of model candidates. The router picks by
  * deterministic weighted sampling (or list order when all weights are 0).
  *
- * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
+ * @generated from message malonaz.ai.agent.v1.ModelRoutingLevel
  */
-export type ModelRoutingTier = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> & {
+export type ModelRoutingLevel = Message<"malonaz.ai.agent.v1.ModelRoutingLevel"> & {
   /**
-   * Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+   * Unique level identifier within its policy, recorded on `ModelSelection.level`
    * (e.g. "low", "medium", "high").
    *
    * @generated from field: string id = 1;
@@ -105,8 +105,8 @@ export type ModelRoutingTier = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> &
   id: string;
 
   /**
-   * Description of work suited to this tier, supplied to the decision model as
-   * the tier's choice option.
+   * Description of work suited to this level, supplied to the decision model as
+   * the level's choice option.
    *
    * @generated from field: string description = 2;
    */
@@ -121,14 +121,14 @@ export type ModelRoutingTier = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> &
 };
 
 /**
- * ModelRoutingTier is a named tier of model candidates. The router picks by
+ * ModelRoutingLevel is a named task-complexity level of model candidates. The router picks by
  * deterministic weighted sampling (or list order when all weights are 0).
  *
- * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
+ * @generated from message malonaz.ai.agent.v1.ModelRoutingLevel
  */
-export type ModelRoutingTierValid = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> & {
+export type ModelRoutingLevelValid = Message<"malonaz.ai.agent.v1.ModelRoutingLevel"> & {
   /**
-   * Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+   * Unique level identifier within its policy, recorded on `ModelSelection.level`
    * (e.g. "low", "medium", "high").
    *
    * @generated from field: string id = 1;
@@ -136,8 +136,8 @@ export type ModelRoutingTierValid = Message<"malonaz.ai.agent.v1.ModelRoutingTie
   id: string;
 
   /**
-   * Description of work suited to this tier, supplied to the decision model as
-   * the tier's choice option.
+   * Description of work suited to this level, supplied to the decision model as
+   * the level's choice option.
    *
    * @generated from field: string description = 2;
    */
@@ -152,14 +152,14 @@ export type ModelRoutingTierValid = Message<"malonaz.ai.agent.v1.ModelRoutingTie
 };
 
 /**
- * Describes the message malonaz.ai.agent.v1.ModelRoutingTier.
- * Use `create(ModelRoutingTierSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.v1.ModelRoutingLevel.
+ * Use `create(ModelRoutingLevelSchema)` to create a new message.
  */
-export const ModelRoutingTierSchema: GenMessage<ModelRoutingTier, {validType: ModelRoutingTierValid}> = /*@__PURE__*/
+export const ModelRoutingLevelSchema: GenMessage<ModelRoutingLevel, {validType: ModelRoutingLevelValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 1);
 
 /**
- * ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+ * ModelRoutingPolicy defines an ordered ladder of levels (cheapest/fastest to
  * strongest) and thresholds controlling how classified tasks map onto them,
  * letting different owner groups bias toward quality or cost.
  *
@@ -168,7 +168,7 @@ export const ModelRoutingTierSchema: GenMessage<ModelRoutingTier, {validType: Mo
 export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy"> & {
   /**
    * Minimum cumulative calibrated probability (0..1) required to select a
-   * lower tier rather than escalating upward. Higher values bias toward
+   * lower level rather than escalating upward. Higher values bias toward
    * stronger models. Defaults to 0.80 when unset.
    *
    * @generated from field: optional double downgrade_confidence_threshold = 1;
@@ -176,24 +176,24 @@ export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy
   downgradeConfidenceThreshold?: number;
 
   /**
-   * Minimum high_stakes probability (0..1) that forces the strongest (last)
-   * tier. Lower values escalate sooner. Defaults to 0.30 when unset.
+   * Minimum high_stakes probability (0..1) that forces the highest (last)
+   * level. Lower values escalate sooner. Defaults to 0.30 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */
   highStakesThreshold?: number;
 
   /**
-   * Tiers ordered from cheapest/fastest to strongest. The last tier is the
+   * Levels ordered from simplest to most complex. The last level is the
    * high-stakes and fallback target.
    *
-   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingTier tiers = 3;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingLevel levels = 3;
    */
-  tiers: ModelRoutingTier[];
+  levels: ModelRoutingLevel[];
 
   /**
    * Minimum needs_context probability (0..1) that defers locking the model
-   * until after a scout round on the cheapest tier fetches referenced context
+   * until after a scout round on the first level fetches referenced context
    * (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
    * to disable scout routing.
    *
@@ -203,7 +203,7 @@ export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy
 };
 
 /**
- * ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+ * ModelRoutingPolicy defines an ordered ladder of levels (cheapest/fastest to
  * strongest) and thresholds controlling how classified tasks map onto them,
  * letting different owner groups bias toward quality or cost.
  *
@@ -212,7 +212,7 @@ export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy
 export type ModelRoutingPolicyValid = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy"> & {
   /**
    * Minimum cumulative calibrated probability (0..1) required to select a
-   * lower tier rather than escalating upward. Higher values bias toward
+   * lower level rather than escalating upward. Higher values bias toward
    * stronger models. Defaults to 0.80 when unset.
    *
    * @generated from field: optional double downgrade_confidence_threshold = 1;
@@ -220,24 +220,24 @@ export type ModelRoutingPolicyValid = Message<"malonaz.ai.agent.v1.ModelRoutingP
   downgradeConfidenceThreshold?: number;
 
   /**
-   * Minimum high_stakes probability (0..1) that forces the strongest (last)
-   * tier. Lower values escalate sooner. Defaults to 0.30 when unset.
+   * Minimum high_stakes probability (0..1) that forces the highest (last)
+   * level. Lower values escalate sooner. Defaults to 0.30 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */
   highStakesThreshold?: number;
 
   /**
-   * Tiers ordered from cheapest/fastest to strongest. The last tier is the
+   * Levels ordered from simplest to most complex. The last level is the
    * high-stakes and fallback target.
    *
-   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingTier tiers = 3;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingLevel levels = 3;
    */
-  tiers: ModelRoutingTierValid[];
+  levels: ModelRoutingLevelValid[];
 
   /**
    * Minimum needs_context probability (0..1) that defers locking the model
-   * until after a scout round on the cheapest tier fetches referenced context
+   * until after a scout round on the first level fetches referenced context
    * (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
    * to disable scout routing.
    *
@@ -271,7 +271,7 @@ export type ModelRoutingConfiguration = Message<"malonaz.ai.agent.v1.ModelRoutin
 
   /**
    * Maximum time to wait for the decision call before falling back to the
-   * strongest (last) tier. Defaults to 5s when unset.
+   * highest (last) level. Defaults to 5s when unset.
    *
    * @generated from field: google.protobuf.Duration decision_timeout = 2;
    */
@@ -304,7 +304,7 @@ export type ModelRoutingConfigurationValid = Message<"malonaz.ai.agent.v1.ModelR
 
   /**
    * Maximum time to wait for the decision call before falling back to the
-   * strongest (last) tier. Defaults to 5s when unset.
+   * highest (last) level. Defaults to 5s when unset.
    *
    * @generated from field: google.protobuf.Duration decision_timeout = 2;
    */

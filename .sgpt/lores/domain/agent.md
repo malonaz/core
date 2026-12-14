@@ -23,8 +23,8 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
     thresholds (`downgrade_confidence_threshold`, `high_stakes_threshold`, `needs_context_threshold`), `default_policy`,
     `decision_model`, and `owner_to_policy` with user > org > default inheritance): setting `spec.model` to
     `providers/auto/models/{policy}` (`ai.AutoModel(policy)`) verifies routing is configured at `CreateAgent`. Before the first
-    `StreamGenerateMessage`, `resolveAutoModel` picks a candidate per tier by deterministic `agent.name` weighted
-    sampling (or list order when weights are 0), skips classification when all tiers resolve to the same
+    `StreamGenerateMessage`, `resolveAutoModel` picks a candidate per level by deterministic `agent.name` weighted
+    sampling (or list order when weights are 0), skips classification when all levels resolve to the same
     `(model, effort)`, otherwise calls `AiService.CreateDecision` (`asService`, idempotent on `agent-route/{agent}`,
     labelled `purpose=route`, with a `ChoiceQuestion` built from the policy's tiers plus `high_stakes` and
     `needs_context`). When `needs_context >= needs_context_threshold` (e.g. a bare ticket or PR link), round 1 runs on

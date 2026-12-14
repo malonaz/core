@@ -26,7 +26,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ModelRoutingCandidate is one model and reasoning effort pair in a tier.
+// ModelRoutingCandidate is one model and reasoning effort pair in a routing level.
 type ModelRoutingCandidate struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The model to route to.
@@ -34,7 +34,7 @@ type ModelRoutingCandidate struct {
 	Model string `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
 	// The reasoning effort to use when the caller left it unset.
 	ReasoningEffort v1.ReasoningEffort `protobuf:"varint,2,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
-	// Relative sampling weight among candidates in this tier. When every
+	// Relative sampling weight among candidates in this level. When every
 	// candidate has weight 0, strict list order applies. When any candidate has
 	// weight > 0, selection hashes the agent name deterministically across
 	// weighted candidates.
@@ -109,7 +109,7 @@ type ModelRoutingCandidate_builder struct {
 	Model string
 	// The reasoning effort to use when the caller left it unset.
 	ReasoningEffort v1.ReasoningEffort
-	// Relative sampling weight among candidates in this tier. When every
+	// Relative sampling weight among candidates in this level. When every
 	// candidate has weight 0, strict list order applies. When any candidate has
 	// weight > 0, selection hashes the agent name deterministically across
 	// weighted candidates.
@@ -126,15 +126,15 @@ func (b0 ModelRoutingCandidate_builder) Build() *ModelRoutingCandidate {
 	return m0
 }
 
-// ModelRoutingTier is a named tier of model candidates. The router picks by
+// ModelRoutingLevel is a named task-complexity level of model candidates. The router picks by
 // deterministic weighted sampling (or list order when all weights are 0).
-type ModelRoutingTier struct {
+type ModelRoutingLevel struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+	// Unique level identifier within its policy, recorded on `ModelSelection.level`
 	// (e.g. "low", "medium", "high").
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Description of work suited to this tier, supplied to the decision model as
-	// the tier's choice option.
+	// Description of work suited to this level, supplied to the decision model as
+	// the level's choice option.
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	// Candidate models in preference order (or weighted when weights are set).
 	Candidates    []*ModelRoutingCandidate `protobuf:"bytes,3,rep,name=candidates,proto3" json:"candidates,omitempty"`
@@ -142,20 +142,20 @@ type ModelRoutingTier struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ModelRoutingTier) Reset() {
-	*x = ModelRoutingTier{}
+func (x *ModelRoutingLevel) Reset() {
+	*x = ModelRoutingLevel{}
 	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ModelRoutingTier) String() string {
+func (x *ModelRoutingLevel) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ModelRoutingTier) ProtoMessage() {}
+func (*ModelRoutingLevel) ProtoMessage() {}
 
-func (x *ModelRoutingTier) ProtoReflect() protoreflect.Message {
+func (x *ModelRoutingLevel) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -167,54 +167,54 @@ func (x *ModelRoutingTier) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ModelRoutingTier) GetId() string {
+func (x *ModelRoutingLevel) GetId() string {
 	if x != nil {
 		return x.Id
 	}
 	return ""
 }
 
-func (x *ModelRoutingTier) GetDescription() string {
+func (x *ModelRoutingLevel) GetDescription() string {
 	if x != nil {
 		return x.Description
 	}
 	return ""
 }
 
-func (x *ModelRoutingTier) GetCandidates() []*ModelRoutingCandidate {
+func (x *ModelRoutingLevel) GetCandidates() []*ModelRoutingCandidate {
 	if x != nil {
 		return x.Candidates
 	}
 	return nil
 }
 
-func (x *ModelRoutingTier) SetId(v string) {
+func (x *ModelRoutingLevel) SetId(v string) {
 	x.Id = v
 }
 
-func (x *ModelRoutingTier) SetDescription(v string) {
+func (x *ModelRoutingLevel) SetDescription(v string) {
 	x.Description = v
 }
 
-func (x *ModelRoutingTier) SetCandidates(v []*ModelRoutingCandidate) {
+func (x *ModelRoutingLevel) SetCandidates(v []*ModelRoutingCandidate) {
 	x.Candidates = v
 }
 
-type ModelRoutingTier_builder struct {
+type ModelRoutingLevel_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+	// Unique level identifier within its policy, recorded on `ModelSelection.level`
 	// (e.g. "low", "medium", "high").
 	Id string
-	// Description of work suited to this tier, supplied to the decision model as
-	// the tier's choice option.
+	// Description of work suited to this level, supplied to the decision model as
+	// the level's choice option.
 	Description string
 	// Candidate models in preference order (or weighted when weights are set).
 	Candidates []*ModelRoutingCandidate
 }
 
-func (b0 ModelRoutingTier_builder) Build() *ModelRoutingTier {
-	m0 := &ModelRoutingTier{}
+func (b0 ModelRoutingLevel_builder) Build() *ModelRoutingLevel {
+	m0 := &ModelRoutingLevel{}
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Id = b.Id
@@ -223,23 +223,23 @@ func (b0 ModelRoutingTier_builder) Build() *ModelRoutingTier {
 	return m0
 }
 
-// ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+// ModelRoutingPolicy defines an ordered ladder of levels (cheapest/fastest to
 // strongest) and thresholds controlling how classified tasks map onto them,
 // letting different owner groups bias toward quality or cost.
 type ModelRoutingPolicy struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Minimum cumulative calibrated probability (0..1) required to select a
-	// lower tier rather than escalating upward. Higher values bias toward
+	// lower level rather than escalating upward. Higher values bias toward
 	// stronger models. Defaults to 0.80 when unset.
 	DowngradeConfidenceThreshold *float64 `protobuf:"fixed64,1,opt,name=downgrade_confidence_threshold,json=downgradeConfidenceThreshold,proto3,oneof" json:"downgrade_confidence_threshold,omitempty"`
-	// Minimum high_stakes probability (0..1) that forces the strongest (last)
-	// tier. Lower values escalate sooner. Defaults to 0.30 when unset.
+	// Minimum high_stakes probability (0..1) that forces the highest (last)
+	// level. Lower values escalate sooner. Defaults to 0.30 when unset.
 	HighStakesThreshold *float64 `protobuf:"fixed64,2,opt,name=high_stakes_threshold,json=highStakesThreshold,proto3,oneof" json:"high_stakes_threshold,omitempty"`
-	// Tiers ordered from cheapest/fastest to strongest. The last tier is the
+	// Levels ordered from simplest to most complex. The last level is the
 	// high-stakes and fallback target.
-	Tiers []*ModelRoutingTier `protobuf:"bytes,3,rep,name=tiers,proto3" json:"tiers,omitempty"`
+	Levels []*ModelRoutingLevel `protobuf:"bytes,3,rep,name=levels,proto3" json:"levels,omitempty"`
 	// Minimum needs_context probability (0..1) that defers locking the model
-	// until after a scout round on the cheapest tier fetches referenced context
+	// until after a scout round on the first level fetches referenced context
 	// (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
 	// to disable scout routing.
 	NeedsContextThreshold *float64 `protobuf:"fixed64,4,opt,name=needs_context_threshold,json=needsContextThreshold,proto3,oneof" json:"needs_context_threshold,omitempty"`
@@ -286,9 +286,9 @@ func (x *ModelRoutingPolicy) GetHighStakesThreshold() float64 {
 	return 0
 }
 
-func (x *ModelRoutingPolicy) GetTiers() []*ModelRoutingTier {
+func (x *ModelRoutingPolicy) GetLevels() []*ModelRoutingLevel {
 	if x != nil {
-		return x.Tiers
+		return x.Levels
 	}
 	return nil
 }
@@ -308,8 +308,8 @@ func (x *ModelRoutingPolicy) SetHighStakesThreshold(v float64) {
 	x.HighStakesThreshold = &v
 }
 
-func (x *ModelRoutingPolicy) SetTiers(v []*ModelRoutingTier) {
-	x.Tiers = v
+func (x *ModelRoutingPolicy) SetLevels(v []*ModelRoutingLevel) {
+	x.Levels = v
 }
 
 func (x *ModelRoutingPolicy) SetNeedsContextThreshold(v float64) {
@@ -353,17 +353,17 @@ type ModelRoutingPolicy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Minimum cumulative calibrated probability (0..1) required to select a
-	// lower tier rather than escalating upward. Higher values bias toward
+	// lower level rather than escalating upward. Higher values bias toward
 	// stronger models. Defaults to 0.80 when unset.
 	DowngradeConfidenceThreshold *float64
-	// Minimum high_stakes probability (0..1) that forces the strongest (last)
-	// tier. Lower values escalate sooner. Defaults to 0.30 when unset.
+	// Minimum high_stakes probability (0..1) that forces the highest (last)
+	// level. Lower values escalate sooner. Defaults to 0.30 when unset.
 	HighStakesThreshold *float64
-	// Tiers ordered from cheapest/fastest to strongest. The last tier is the
+	// Levels ordered from simplest to most complex. The last level is the
 	// high-stakes and fallback target.
-	Tiers []*ModelRoutingTier
+	Levels []*ModelRoutingLevel
 	// Minimum needs_context probability (0..1) that defers locking the model
-	// until after a scout round on the cheapest tier fetches referenced context
+	// until after a scout round on the first level fetches referenced context
 	// (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
 	// to disable scout routing.
 	NeedsContextThreshold *float64
@@ -375,7 +375,7 @@ func (b0 ModelRoutingPolicy_builder) Build() *ModelRoutingPolicy {
 	_, _ = b, x
 	x.DowngradeConfidenceThreshold = b.DowngradeConfidenceThreshold
 	x.HighStakesThreshold = b.HighStakesThreshold
-	x.Tiers = b.Tiers
+	x.Levels = b.Levels
 	x.NeedsContextThreshold = b.NeedsContextThreshold
 	return m0
 }
@@ -389,7 +389,7 @@ type ModelRoutingConfiguration struct {
 	// Format: providers/{provider}/models/{model}
 	DecisionModel string `protobuf:"bytes,1,opt,name=decision_model,json=decisionModel,proto3" json:"decision_model,omitempty"`
 	// Maximum time to wait for the decision call before falling back to the
-	// strongest (last) tier. Defaults to 5s when unset.
+	// highest (last) level. Defaults to 5s when unset.
 	DecisionTimeout *durationpb.Duration `protobuf:"bytes,2,opt,name=decision_timeout,json=decisionTimeout,proto3" json:"decision_timeout,omitempty"`
 	// Named routing policies (e.g. "quality", "cost"), selected by launching an
 	// agent with `spec.model = "providers/auto/models/{policy}"`.
@@ -474,7 +474,7 @@ type ModelRoutingConfiguration_builder struct {
 	// Format: providers/{provider}/models/{model}
 	DecisionModel string
 	// Maximum time to wait for the decision call before falling back to the
-	// strongest (last) tier. Defaults to 5s when unset.
+	// highest (last) level. Defaults to 5s when unset.
 	DecisionTimeout *durationpb.Duration
 	// Named routing policies (e.g. "quality", "cost"), selected by launching an
 	// agent with `spec.model = "providers/auto/models/{policy}"`.
@@ -500,19 +500,19 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12S\n" +
 	"\x10reasoning_effort\x18\x02 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12&\n" +
-	"\x06weight\x18\x03 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\x06weight\"\xc4\x01\n" +
-	"\x10ModelRoutingTier\x120\n" +
+	"\x06weight\x18\x03 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\x06weight\"\xc5\x01\n" +
+	"\x11ModelRoutingLevel\x120\n" +
 	"\x02id\x18\x01 \x01(\tB \xbaH\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\x02id\x12(\n" +
 	"\vdescription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vdescription\x12T\n" +
 	"\n" +
 	"candidates\x18\x03 \x03(\v2*.malonaz.ai.agent.v1.ModelRoutingCandidateB\b\xbaH\x05\x92\x01\x02\b\x01R\n" +
-	"candidates\"\xb1\x04\n" +
+	"candidates\"\xb7\x04\n" +
 	"\x12ModelRoutingPolicy\x12b\n" +
 	"\x1edowngrade_confidence_threshold\x18\x01 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x00R\x1cdowngradeConfidenceThreshold\x88\x01\x01\x12P\n" +
-	"\x15high_stakes_threshold\x18\x02 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x01R\x13highStakesThreshold\x88\x01\x01\x12E\n" +
-	"\x05tiers\x18\x03 \x03(\v2%.malonaz.ai.agent.v1.ModelRoutingTierB\b\xbaH\x05\x92\x01\x02\b\x01R\x05tiers\x12T\n" +
-	"\x17needs_context_threshold\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x02R\x15needsContextThreshold\x88\x01\x01:o\xbaHl\x1aj\n" +
-	"\x1dmodel_routing.unique_tier_ids\x12'tier ids within a policy must be unique\x1a this.tiers.map(t, t.id).unique()B!\n" +
+	"\x15high_stakes_threshold\x18\x02 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x01R\x13highStakesThreshold\x88\x01\x01\x12H\n" +
+	"\x06levels\x18\x03 \x03(\v2&.malonaz.ai.agent.v1.ModelRoutingLevelB\b\xbaH\x05\x92\x01\x02\b\x01R\x06levels\x12T\n" +
+	"\x17needs_context_threshold\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x02R\x15needsContextThreshold\x88\x01\x01:r\xbaHo\x1am\n" +
+	"\x1emodel_routing.unique_level_ids\x12(level ids within a policy must be unique\x1a!this.levels.map(l, l.id).unique()B!\n" +
 	"\x1f_downgrade_confidence_thresholdB\x18\n" +
 	"\x16_high_stakes_thresholdB\x1a\n" +
 	"\x18_needs_context_threshold\"\x9d\x03\n" +
@@ -528,7 +528,7 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 	(*ModelRoutingCandidate)(nil),     // 0: malonaz.ai.agent.v1.ModelRoutingCandidate
-	(*ModelRoutingTier)(nil),          // 1: malonaz.ai.agent.v1.ModelRoutingTier
+	(*ModelRoutingLevel)(nil),         // 1: malonaz.ai.agent.v1.ModelRoutingLevel
 	(*ModelRoutingPolicy)(nil),        // 2: malonaz.ai.agent.v1.ModelRoutingPolicy
 	(*ModelRoutingConfiguration)(nil), // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration
 	nil,                               // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
@@ -537,8 +537,8 @@ var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 }
 var file_malonaz_ai_agent_v1_model_routing_proto_depIdxs = []int32{
 	5, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	0, // 1: malonaz.ai.agent.v1.ModelRoutingTier.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
-	1, // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.tiers:type_name -> malonaz.ai.agent.v1.ModelRoutingTier
+	0, // 1: malonaz.ai.agent.v1.ModelRoutingLevel.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
+	1, // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.levels:type_name -> malonaz.ai.agent.v1.ModelRoutingLevel
 	6, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
 	4, // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
 	2, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy

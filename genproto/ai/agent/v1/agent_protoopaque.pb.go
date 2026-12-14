@@ -660,7 +660,7 @@ func (b0 Agent_builder) Build() *Agent {
 type ModelSelection struct {
 	state                      protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Decision        string                 `protobuf:"bytes,1,opt,name=decision,proto3"`
-	xxx_hidden_Tier            string                 `protobuf:"bytes,2,opt,name=tier,proto3"`
+	xxx_hidden_Level           string                 `protobuf:"bytes,2,opt,name=level,proto3"`
 	xxx_hidden_Model           string                 `protobuf:"bytes,3,opt,name=model,proto3"`
 	xxx_hidden_ReasoningEffort v1.ReasoningEffort     `protobuf:"varint,4,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort"`
 	xxx_hidden_Reason          string                 `protobuf:"bytes,5,opt,name=reason,proto3"`
@@ -703,9 +703,9 @@ func (x *ModelSelection) GetDecision() string {
 	return ""
 }
 
-func (x *ModelSelection) GetTier() string {
+func (x *ModelSelection) GetLevel() string {
 	if x != nil {
-		return x.xxx_hidden_Tier
+		return x.xxx_hidden_Level
 	}
 	return ""
 }
@@ -756,8 +756,8 @@ func (x *ModelSelection) SetDecision(v string) {
 	x.xxx_hidden_Decision = v
 }
 
-func (x *ModelSelection) SetTier(v string) {
-	x.xxx_hidden_Tier = v
+func (x *ModelSelection) SetLevel(v string) {
+	x.xxx_hidden_Level = v
 }
 
 func (x *ModelSelection) SetModel(v string) {
@@ -791,8 +791,8 @@ type ModelSelection_builder struct {
 	// skipped classification (only one candidate available) or fell back.
 	// Format: organizations/{organization}/users/{user}/decisions/{decision}
 	Decision string
-	// The tier selected by the routing policy (e.g. "low", "medium", "high").
-	Tier string
+	// The complexity level selected by the routing policy (e.g. "low", "medium", "high").
+	Level string
 	// The model resolved by the router.
 	// Format: providers/{provider}/models/{model}
 	Model string
@@ -800,7 +800,7 @@ type ModelSelection_builder struct {
 	ReasoningEffort v1.ReasoningEffort
 	// A short human-readable summary of why this model was chosen.
 	Reason string
-	// True when the router fell back to the default (strongest) tier (e.g.
+	// True when the router fell back to the default (highest) level (e.g.
 	// decision service error or timeout) rather than classifying the task.
 	Fallback bool
 	// The routing policy applied (e.g. "quality", "cost").
@@ -815,7 +815,7 @@ func (b0 ModelSelection_builder) Build() *ModelSelection {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Decision = b.Decision
-	x.xxx_hidden_Tier = b.Tier
+	x.xxx_hidden_Level = b.Level
 	x.xxx_hidden_Model = b.Model
 	x.xxx_hidden_ReasoningEffort = b.ReasoningEffort
 	x.xxx_hidden_Reason = b.Reason
@@ -1485,11 +1485,11 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x06labels\n" +
 	"\x15\x10\x03\n" +
 	"\x11spec.instructions\xa2\xf3-%\n" +
-	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xca\x02\n" +
+	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xcc\x02\n" +
 	"\x0eModelSelection\x128\n" +
 	"\bdecision\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
-	"\x17ai.malonaz.com/DecisionR\bdecision\x12\x12\n" +
-	"\x04tier\x18\x02 \x01(\tR\x04tier\x12/\n" +
+	"\x17ai.malonaz.com/DecisionR\bdecision\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\tR\x05level\x12/\n" +
 	"\x05model\x18\x03 \x01(\tB\x19\xfaA\x16\n" +
 	"\x14ai.malonaz.com/ModelR\x05model\x12S\n" +
 	"\x10reasoning_effort\x18\x04 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12\x16\n" +

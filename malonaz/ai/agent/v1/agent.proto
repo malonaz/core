@@ -231,8 +231,8 @@ message ModelSelection {
   // Format: organizations/{organization}/users/{user}/decisions/{decision}
   string decision = 1 [(google.api.resource_reference).type = "ai.malonaz.com/Decision"];
 
-  // The tier selected by the routing policy (e.g. "low", "medium", "high").
-  string tier = 2;
+  // The complexity level selected by the routing policy (e.g. "low", "medium", "high").
+  string level = 2;
 
   // The model resolved by the router.
   // Format: providers/{provider}/models/{model}
@@ -244,7 +244,7 @@ message ModelSelection {
   // A short human-readable summary of why this model was chosen.
   string reason = 5;
 
-  // True when the router fell back to the default (strongest) tier (e.g.
+  // True when the router fell back to the default (highest) level (e.g.
   // decision service error or timeout) rather than classifying the task.
   bool fallback = 6;
 
