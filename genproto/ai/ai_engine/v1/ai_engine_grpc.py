@@ -11,6 +11,7 @@ if typing.TYPE_CHECKING:
 
 import buf.validate.validate_pb2
 import google.api.client_pb2
+import google.protobuf.any_pb2
 import google.protobuf.field_mask_pb2
 import google.protobuf.struct_pb2
 import malonaz.ai.v1.tool_pb2

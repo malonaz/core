@@ -24,6 +24,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//third_party/go:google.golang.org__protobuf__types__descriptorpb",
         "//third_party/go:google.golang.org__protobuf__types__dynamicpb",
+        "//third_party/go:google.golang.org__protobuf__types__known__anypb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
     ],
 )
@@ -37,7 +38,9 @@ go_test(
     ],
     deps = [
         ":tool",
+        "//go/grpc/require",
         "//go/grpc/status",
+        "//go/pbutil",
         "//go/pbutil/pbfieldmask",
         "//go/pbutil/pbjson",
         "//go/pbutil/pbreflection",
@@ -49,6 +52,7 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
         "//third_party/go:google.golang.org__protobuf__testing__protocmp",
+        "//third_party/go:google.golang.org__protobuf__types__known__anypb",
         "//third_party/go:google.golang.org__protobuf__types__known__fieldmaskpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
     ],

@@ -6,12 +6,16 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aienginepb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	aitool "github.com/malonaz/core/go/ai/tool"
 	"github.com/malonaz/core/go/aip"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/pbutil"
 )
 
 const serviceFullName = "malonaz.ai.ai_engine.v1.AiEngine"
@@ -178,4 +182,144 @@ func TestParseToolCallInvalidFieldMask(t *testing.T) {
 			require.Equal(t, codes.InvalidArgument, status.Code(err))
 		})
 	}
+}
+
+func TestParseToolCallAnyEncodingMessage(t *testing.T) {
+	createToolRequest := &aienginepb.CreateToolRequest{
+		DescriptorReference: &aienginepb.DescriptorReference{
+			FullName: &aienginepb.DescriptorReference_Message{
+				Message: "malonaz.ai.ai_engine.v1.SchemaConfiguration",
+			},
+		},
+		SchemaConfiguration: &aienginepb.SchemaConfiguration{
+			WithTitle: "Short title",
+		},
+	}
+	tool, err := aiEngineClient.CreateTool(ctx, createToolRequest)
+	require.NoError(t, err)
+
+	for _, testCase := range []struct {
+		name      string
+		fieldMask string
+	}{
+		{name: "valid path", fieldMask: "labels.payment_terms"},
+		{name: "hyphenated path", fieldMask: "labels.payment-terms"},
+		{name: "backtick-quoted path", fieldMask: "labels.`payment-terms`"},
+		{name: "namespaced path", fieldMask: "labels.onikisu.com/source"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			arguments, err := structpb.NewStruct(map[string]any{
+				"field_mask":      testCase.fieldMask,
+				"tool_call_title": "Update field mask",
+			})
+			require.NoError(t, err)
+			parseToolCallRequest := &aienginepb.ParseToolCallRequest{
+				ToolCall: &aipb.ToolCall{
+					Id:          "call-1",
+					Name:        tool.GetName(),
+					Arguments:   arguments,
+					Annotations: tool.GetAnnotations(),
+				},
+				PayloadEncoding: aienginepb.PayloadEncoding_PAYLOAD_ENCODING_ANY,
+			}
+			parseToolCallResponse, err := aiEngineClient.ParseToolCall(ctx, parseToolCallRequest)
+			require.NoError(t, err)
+
+			expectedMessage := &aienginepb.SchemaConfiguration{
+				FieldMask: &fieldmaskpb.FieldMask{Paths: []string{testCase.fieldMask}},
+			}
+			expectedAny, err := anypb.New(expectedMessage)
+			require.NoError(t, err)
+			expectedResponse := &aienginepb.ParseToolCallResponse{
+				Result: &aienginepb.ParseToolCallResponse_AnyMessage{AnyMessage: expectedAny},
+				Title:  "Update field mask",
+			}
+			grpcrequire.Equal(t, expectedResponse, parseToolCallResponse)
+
+			actualMessage, err := pbutil.ParseAny[*aienginepb.SchemaConfiguration](parseToolCallResponse.GetAnyMessage())
+			require.NoError(t, err)
+			grpcrequire.Equal(t, expectedMessage, actualMessage)
+		})
+	}
+}
+
+func TestParseToolCallAnyEncodingRPC(t *testing.T) {
+	toolSet := createServiceToolSet(t)
+	tool := toolByName(t, toolSet, "AiEngine_CreateTool")
+
+	for _, testCase := range []struct {
+		name      string
+		fieldMask string
+	}{
+		{name: "valid path", fieldMask: "labels.payment_terms"},
+		{name: "hyphenated path", fieldMask: "labels.payment-terms"},
+		{name: "backtick-quoted path", fieldMask: "labels.`payment-terms`"},
+		{name: "namespaced path", fieldMask: "labels.onikisu.com/source"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			arguments, err := structpb.NewStruct(map[string]any{
+				"descriptor_reference": map[string]any{"message": "malonaz.ai.v1.ToolCall"},
+				"schema_configuration": map[string]any{"field_mask": testCase.fieldMask},
+			})
+			require.NoError(t, err)
+			parseToolCallRequest := &aienginepb.ParseToolCallRequest{
+				ToolCall: &aipb.ToolCall{
+					Id:          "call-1",
+					Name:        tool.GetName(),
+					Arguments:   arguments,
+					Annotations: tool.GetAnnotations(),
+				},
+				ToolSets:        []*aipb.ToolSet{toolSet},
+				PayloadEncoding: aienginepb.PayloadEncoding_PAYLOAD_ENCODING_ANY,
+			}
+			parseToolCallResponse, err := aiEngineClient.ParseToolCall(ctx, parseToolCallRequest)
+			require.NoError(t, err)
+
+			expectedCreateToolRequest := &aienginepb.CreateToolRequest{
+				DescriptorReference: &aienginepb.DescriptorReference{
+					FullName: &aienginepb.DescriptorReference_Message{Message: "malonaz.ai.v1.ToolCall"},
+				},
+				SchemaConfiguration: &aienginepb.SchemaConfiguration{
+					FieldMask: &fieldmaskpb.FieldMask{Paths: []string{testCase.fieldMask}},
+				},
+			}
+			expectedAny, err := anypb.New(expectedCreateToolRequest)
+			require.NoError(t, err)
+			expectedResponse := &aienginepb.ParseToolCallResponse{
+				Result: &aienginepb.ParseToolCallResponse_Rpc{
+					Rpc: &aipb.ToolCallRpc{
+						ServiceFullName: serviceFullName,
+						MethodFullName:  serviceFullName + ".CreateTool",
+						AnyRequest:      expectedAny,
+					},
+				},
+			}
+			grpcrequire.Equal(t, expectedResponse, parseToolCallResponse)
+
+			actualCreateToolRequest, err := pbutil.ParseAny[*aienginepb.CreateToolRequest](parseToolCallResponse.GetRpc().GetAnyRequest())
+			require.NoError(t, err)
+			grpcrequire.Equal(t, expectedCreateToolRequest, actualCreateToolRequest)
+		})
+	}
+}
+
+func TestParseToolCallInvalidPayloadEncoding(t *testing.T) {
+	toolSet := createServiceToolSet(t)
+	tool := toolByName(t, toolSet, "AiEngine_CreateTool")
+	arguments, err := structpb.NewStruct(map[string]any{
+		"descriptor_reference": map[string]any{"message": "malonaz.ai.v1.ToolCall"},
+	})
+	require.NoError(t, err)
+	parseToolCallRequest := &aienginepb.ParseToolCallRequest{
+		ToolCall: &aipb.ToolCall{
+			Id:          "call-1",
+			Name:        tool.GetName(),
+			Arguments:   arguments,
+			Annotations: tool.GetAnnotations(),
+		},
+		ToolSets:        []*aipb.ToolSet{toolSet},
+		PayloadEncoding: aienginepb.PayloadEncoding(99),
+	}
+	_, err = aiEngineClient.ParseToolCall(ctx, parseToolCallRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
 }

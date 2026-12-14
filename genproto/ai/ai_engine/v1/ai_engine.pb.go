@@ -14,6 +14,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	anypb "google.golang.org/protobuf/types/known/anypb"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	reflect "reflect"
@@ -26,6 +27,54 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// Encoding used for parsed tool call payloads.
+type PayloadEncoding int32
+
+const (
+	// Used to detect an unset field.
+	PayloadEncoding_PAYLOAD_ENCODING_UNSPECIFIED PayloadEncoding = 0
+	// Encodes payloads as JSON-backed google.protobuf.Struct.
+	PayloadEncoding_PAYLOAD_ENCODING_STRUCT PayloadEncoding = 1
+	// Encodes payloads as binary google.protobuf.Any without protojson.
+	PayloadEncoding_PAYLOAD_ENCODING_ANY PayloadEncoding = 2
+)
+
+// Enum value maps for PayloadEncoding.
+var (
+	PayloadEncoding_name = map[int32]string{
+		0: "PAYLOAD_ENCODING_UNSPECIFIED",
+		1: "PAYLOAD_ENCODING_STRUCT",
+		2: "PAYLOAD_ENCODING_ANY",
+	}
+	PayloadEncoding_value = map[string]int32{
+		"PAYLOAD_ENCODING_UNSPECIFIED": 0,
+		"PAYLOAD_ENCODING_STRUCT":      1,
+		"PAYLOAD_ENCODING_ANY":         2,
+	}
+)
+
+func (x PayloadEncoding) Enum() *PayloadEncoding {
+	p := new(PayloadEncoding)
+	*p = x
+	return p
+}
+
+func (x PayloadEncoding) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PayloadEncoding) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_ai_ai_engine_v1_ai_engine_proto_enumTypes[0].Descriptor()
+}
+
+func (PayloadEncoding) Type() protoreflect.EnumType {
+	return &file_malonaz_ai_ai_engine_v1_ai_engine_proto_enumTypes[0]
+}
+
+func (x PayloadEncoding) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
 
 // Request message for AiEngine.CreateTool
 type CreateToolRequest struct {
@@ -257,9 +306,11 @@ type ParseToolCallRequest struct {
 	// Already discovered tools are simply omitted from the discovery result.
 	// if `RpcRequest`:
 	//  - targets a non-discovered method => FailedPrecondition.
-	ToolSets      []*v1.ToolSet `protobuf:"bytes,2,rep,name=tool_sets,json=toolSets,proto3" json:"tool_sets,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ToolSets []*v1.ToolSet `protobuf:"bytes,2,rep,name=tool_sets,json=toolSets,proto3" json:"tool_sets,omitempty"`
+	// Encoding for parsed message and RPC request payloads.
+	PayloadEncoding PayloadEncoding `protobuf:"varint,3,opt,name=payload_encoding,json=payloadEncoding,proto3,enum=malonaz.ai.ai_engine.v1.PayloadEncoding" json:"payload_encoding,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ParseToolCallRequest) Reset() {
@@ -301,12 +352,23 @@ func (x *ParseToolCallRequest) GetToolSets() []*v1.ToolSet {
 	return nil
 }
 
+func (x *ParseToolCallRequest) GetPayloadEncoding() PayloadEncoding {
+	if x != nil {
+		return x.PayloadEncoding
+	}
+	return PayloadEncoding_PAYLOAD_ENCODING_UNSPECIFIED
+}
+
 func (x *ParseToolCallRequest) SetToolCall(v *v1.ToolCall) {
 	x.ToolCall = v
 }
 
 func (x *ParseToolCallRequest) SetToolSets(v []*v1.ToolSet) {
 	x.ToolSets = v
+}
+
+func (x *ParseToolCallRequest) SetPayloadEncoding(v PayloadEncoding) {
+	x.PayloadEncoding = v
 }
 
 func (x *ParseToolCallRequest) HasToolCall() bool {
@@ -333,6 +395,8 @@ type ParseToolCallRequest_builder struct {
 	// if `RpcRequest`:
 	//  - targets a non-discovered method => FailedPrecondition.
 	ToolSets []*v1.ToolSet
+	// Encoding for parsed message and RPC request payloads.
+	PayloadEncoding PayloadEncoding
 }
 
 func (b0 ParseToolCallRequest_builder) Build() *ParseToolCallRequest {
@@ -341,6 +405,7 @@ func (b0 ParseToolCallRequest_builder) Build() *ParseToolCallRequest {
 	_, _ = b, x
 	x.ToolCall = b.ToolCall
 	x.ToolSets = b.ToolSets
+	x.PayloadEncoding = b.PayloadEncoding
 	return m0
 }
 
@@ -354,6 +419,7 @@ type ParseToolCallResponse struct {
 	//	*ParseToolCallResponse_Message
 	//	*ParseToolCallResponse_Discovery
 	//	*ParseToolCallResponse_Rpc
+	//	*ParseToolCallResponse_AnyMessage
 	Result isParseToolCallResponse_Result `protobuf_oneof:"result"`
 	// Short human-readable summary of what this tool call does,
 	// if the tool was created with `SchemaConfiguration.with_title`.
@@ -421,6 +487,15 @@ func (x *ParseToolCallResponse) GetRpc() *v1.ToolCallRpc {
 	return nil
 }
 
+func (x *ParseToolCallResponse) GetAnyMessage() *anypb.Any {
+	if x != nil {
+		if x, ok := x.Result.(*ParseToolCallResponse_AnyMessage); ok {
+			return x.AnyMessage
+		}
+	}
+	return nil
+}
+
 func (x *ParseToolCallResponse) GetTitle() string {
 	if x != nil {
 		return x.Title
@@ -450,6 +525,14 @@ func (x *ParseToolCallResponse) SetRpc(v *v1.ToolCallRpc) {
 		return
 	}
 	x.Result = &ParseToolCallResponse_Rpc{v}
+}
+
+func (x *ParseToolCallResponse) SetAnyMessage(v *anypb.Any) {
+	if v == nil {
+		x.Result = nil
+		return
+	}
+	x.Result = &ParseToolCallResponse_AnyMessage{v}
 }
 
 func (x *ParseToolCallResponse) SetTitle(v string) {
@@ -487,6 +570,14 @@ func (x *ParseToolCallResponse) HasRpc() bool {
 	return ok
 }
 
+func (x *ParseToolCallResponse) HasAnyMessage() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.Result.(*ParseToolCallResponse_AnyMessage)
+	return ok
+}
+
 func (x *ParseToolCallResponse) ClearResult() {
 	x.Result = nil
 }
@@ -509,10 +600,17 @@ func (x *ParseToolCallResponse) ClearRpc() {
 	}
 }
 
+func (x *ParseToolCallResponse) ClearAnyMessage() {
+	if _, ok := x.Result.(*ParseToolCallResponse_AnyMessage); ok {
+		x.Result = nil
+	}
+}
+
 const ParseToolCallResponse_Result_not_set_case case_ParseToolCallResponse_Result = 0
 const ParseToolCallResponse_Message_case case_ParseToolCallResponse_Result = 1
 const ParseToolCallResponse_Discovery_case case_ParseToolCallResponse_Result = 2
 const ParseToolCallResponse_Rpc_case case_ParseToolCallResponse_Result = 3
+const ParseToolCallResponse_AnyMessage_case case_ParseToolCallResponse_Result = 5
 
 func (x *ParseToolCallResponse) WhichResult() case_ParseToolCallResponse_Result {
 	if x == nil {
@@ -525,6 +623,8 @@ func (x *ParseToolCallResponse) WhichResult() case_ParseToolCallResponse_Result 
 		return ParseToolCallResponse_Discovery_case
 	case *ParseToolCallResponse_Rpc:
 		return ParseToolCallResponse_Rpc_case
+	case *ParseToolCallResponse_AnyMessage:
+		return ParseToolCallResponse_AnyMessage_case
 	default:
 		return ParseToolCallResponse_Result_not_set_case
 	}
@@ -536,12 +636,14 @@ type ParseToolCallResponse_builder struct {
 	// The parsed result based on the tool call type.
 
 	// Fields of oneof Result:
-	// A generic parsed message.
+	// A generic parsed message encoded as a JSON-backed Struct.
 	Message *structpb.Struct
 	// A request to discover additional tools from a tool set.
 	Discovery *v1.ToolCallDiscovery
 	// A request to execute a gRPC method.
 	Rpc *v1.ToolCallRpc
+	// A generic parsed message encoded as a binary protobuf Any.
+	AnyMessage *anypb.Any
 	// -- end of Result
 	// Short human-readable summary of what this tool call does,
 	// if the tool was created with `SchemaConfiguration.with_title`.
@@ -560,6 +662,9 @@ func (b0 ParseToolCallResponse_builder) Build() *ParseToolCallResponse {
 	}
 	if b.Rpc != nil {
 		x.Result = &ParseToolCallResponse_Rpc{b.Rpc}
+	}
+	if b.AnyMessage != nil {
+		x.Result = &ParseToolCallResponse_AnyMessage{b.AnyMessage}
 	}
 	x.Title = b.Title
 	return m0
@@ -580,7 +685,7 @@ type isParseToolCallResponse_Result interface {
 }
 
 type ParseToolCallResponse_Message struct {
-	// A generic parsed message.
+	// A generic parsed message encoded as a JSON-backed Struct.
 	Message *structpb.Struct `protobuf:"bytes,1,opt,name=message,proto3,oneof"`
 }
 
@@ -594,11 +699,18 @@ type ParseToolCallResponse_Rpc struct {
 	Rpc *v1.ToolCallRpc `protobuf:"bytes,3,opt,name=rpc,proto3,oneof"`
 }
 
+type ParseToolCallResponse_AnyMessage struct {
+	// A generic parsed message encoded as a binary protobuf Any.
+	AnyMessage *anypb.Any `protobuf:"bytes,5,opt,name=any_message,json=anyMessage,proto3,oneof"`
+}
+
 func (*ParseToolCallResponse_Message) isParseToolCallResponse_Result() {}
 
 func (*ParseToolCallResponse_Discovery) isParseToolCallResponse_Result() {}
 
 func (*ParseToolCallResponse_Rpc) isParseToolCallResponse_Result() {}
+
+func (*ParseToolCallResponse_AnyMessage) isParseToolCallResponse_Result() {}
 
 // Request message for AiEngine.CreateDiscoveryTool.
 type CreateDiscoveryToolRequest struct {
@@ -1279,7 +1391,7 @@ var File_malonaz_ai_ai_engine_v1_ai_engine_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\n" +
-	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\x98\x05\n" +
+	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a\x19google/protobuf/any.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\x98\x05\n" +
 	"\x11CreateToolRequest\x12g\n" +
 	"\x14descriptor_reference\x18\x01 \x01(\v2,.malonaz.ai.ai_engine.v1.DescriptorReferenceB\x06\xbaH\x03\xc8\x01\x01R\x13descriptorReference\x12_\n" +
 	"\x14schema_configuration\x18\x02 \x01(\v2,.malonaz.ai.ai_engine.v1.SchemaConfigurationR\x13schemaConfiguration:\xb8\x03\xbaH\xb4\x03\x1a\xb1\x03\n" +
@@ -1287,14 +1399,17 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\x17BatchCreateToolsRequest\x12P\n" +
 	"\brequests\x18\x01 \x03(\v2*.malonaz.ai.ai_engine.v1.CreateToolRequestB\b\xbaH\x05\x92\x01\x02\b\x01R\brequests\"E\n" +
 	"\x18BatchCreateToolsResponse\x12)\n" +
-	"\x05tools\x18\x01 \x03(\v2\x13.malonaz.ai.v1.ToolR\x05tools\"\x89\x01\n" +
+	"\x05tools\x18\x01 \x03(\v2\x13.malonaz.ai.v1.ToolR\x05tools\"\xe8\x01\n" +
 	"\x14ParseToolCallRequest\x12<\n" +
 	"\ttool_call\x18\x01 \x01(\v2\x17.malonaz.ai.v1.ToolCallB\x06\xbaH\x03\xc8\x01\x01R\btoolCall\x123\n" +
-	"\ttool_sets\x18\x02 \x03(\v2\x16.malonaz.ai.v1.ToolSetR\btoolSets\"\xde\x01\n" +
+	"\ttool_sets\x18\x02 \x03(\v2\x16.malonaz.ai.v1.ToolSetR\btoolSets\x12]\n" +
+	"\x10payload_encoding\x18\x03 \x01(\x0e2(.malonaz.ai.ai_engine.v1.PayloadEncodingB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0fpayloadEncoding\"\x97\x02\n" +
 	"\x15ParseToolCallResponse\x123\n" +
 	"\amessage\x18\x01 \x01(\v2\x17.google.protobuf.StructH\x00R\amessage\x12@\n" +
 	"\tdiscovery\x18\x02 \x01(\v2 .malonaz.ai.v1.ToolCallDiscoveryH\x00R\tdiscovery\x12.\n" +
-	"\x03rpc\x18\x03 \x01(\v2\x1a.malonaz.ai.v1.ToolCallRpcH\x00R\x03rpc\x12\x14\n" +
+	"\x03rpc\x18\x03 \x01(\v2\x1a.malonaz.ai.v1.ToolCallRpcH\x00R\x03rpc\x127\n" +
+	"\vany_message\x18\x05 \x01(\v2\x14.google.protobuf.AnyH\x00R\n" +
+	"anyMessage\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05titleB\b\n" +
 	"\x06result\"\x95\x01\n" +
 	"\x1aCreateDiscoveryToolRequest\x12\x1a\n" +
@@ -1328,7 +1443,11 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\x13DescriptorReference\x12\x1a\n" +
 	"\amessage\x18\x01 \x01(\tH\x00R\amessage\x12\x18\n" +
 	"\x06method\x18\x02 \x01(\tH\x00R\x06methodB\x12\n" +
-	"\tfull_name\x12\x05\xbaH\x02\b\x012\xb5\x04\n" +
+	"\tfull_name\x12\x05\xbaH\x02\b\x01*j\n" +
+	"\x0fPayloadEncoding\x12 \n" +
+	"\x1cPAYLOAD_ENCODING_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17PAYLOAD_ENCODING_STRUCT\x10\x01\x12\x18\n" +
+	"\x14PAYLOAD_ENCODING_ANY\x10\x022\xb5\x04\n" +
 	"\bAiEngine\x12R\n" +
 	"\n" +
 	"CreateTool\x12*.malonaz.ai.ai_engine.v1.CreateToolRequest\x1a\x13.malonaz.ai.v1.Tool\"\x03\x90\x02\x01\x12|\n" +
@@ -1337,59 +1456,64 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\x13CreateDiscoveryTool\x123.malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest\x1a\x13.malonaz.ai.v1.Tool\"\x03\x90\x02\x01\x12i\n" +
 	"\x14CreateServiceToolSet\x124.malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest\x1a\x16.malonaz.ai.v1.ToolSet\"\x03\x90\x02\x01\x1a\x11\xcaA\x0eai.malonaz.comB2Z0github.com/malonaz/core/genproto/ai/ai_engine/v1b\x06proto3"
 
+var file_malonaz_ai_ai_engine_v1_ai_engine_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_malonaz_ai_ai_engine_v1_ai_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_malonaz_ai_ai_engine_v1_ai_engine_proto_goTypes = []any{
-	(*CreateToolRequest)(nil),             // 0: malonaz.ai.ai_engine.v1.CreateToolRequest
-	(*BatchCreateToolsRequest)(nil),       // 1: malonaz.ai.ai_engine.v1.BatchCreateToolsRequest
-	(*BatchCreateToolsResponse)(nil),      // 2: malonaz.ai.ai_engine.v1.BatchCreateToolsResponse
-	(*ParseToolCallRequest)(nil),          // 3: malonaz.ai.ai_engine.v1.ParseToolCallRequest
-	(*ParseToolCallResponse)(nil),         // 4: malonaz.ai.ai_engine.v1.ParseToolCallResponse
-	(*CreateDiscoveryToolRequest)(nil),    // 5: malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest
-	(*CreateServiceToolSetRequest)(nil),   // 6: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest
-	(*ParseToolCallRecoverableError)(nil), // 7: malonaz.ai.ai_engine.v1.ParseToolCallRecoverableError
-	(*SchemaConfiguration)(nil),           // 8: malonaz.ai.ai_engine.v1.SchemaConfiguration
-	(*DescriptorReference)(nil),           // 9: malonaz.ai.ai_engine.v1.DescriptorReference
-	nil,                                   // 10: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry
-	(*v1.Tool)(nil),                       // 11: malonaz.ai.v1.Tool
-	(*v1.ToolCall)(nil),                   // 12: malonaz.ai.v1.ToolCall
-	(*v1.ToolSet)(nil),                    // 13: malonaz.ai.v1.ToolSet
-	(*structpb.Struct)(nil),               // 14: google.protobuf.Struct
-	(*v1.ToolCallDiscovery)(nil),          // 15: malonaz.ai.v1.ToolCallDiscovery
-	(*v1.ToolCallRpc)(nil),                // 16: malonaz.ai.v1.ToolCallRpc
-	(*v1.ToolResult)(nil),                 // 17: malonaz.ai.v1.ToolResult
-	(*fieldmaskpb.FieldMask)(nil),         // 18: google.protobuf.FieldMask
+	(PayloadEncoding)(0),                  // 0: malonaz.ai.ai_engine.v1.PayloadEncoding
+	(*CreateToolRequest)(nil),             // 1: malonaz.ai.ai_engine.v1.CreateToolRequest
+	(*BatchCreateToolsRequest)(nil),       // 2: malonaz.ai.ai_engine.v1.BatchCreateToolsRequest
+	(*BatchCreateToolsResponse)(nil),      // 3: malonaz.ai.ai_engine.v1.BatchCreateToolsResponse
+	(*ParseToolCallRequest)(nil),          // 4: malonaz.ai.ai_engine.v1.ParseToolCallRequest
+	(*ParseToolCallResponse)(nil),         // 5: malonaz.ai.ai_engine.v1.ParseToolCallResponse
+	(*CreateDiscoveryToolRequest)(nil),    // 6: malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest
+	(*CreateServiceToolSetRequest)(nil),   // 7: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest
+	(*ParseToolCallRecoverableError)(nil), // 8: malonaz.ai.ai_engine.v1.ParseToolCallRecoverableError
+	(*SchemaConfiguration)(nil),           // 9: malonaz.ai.ai_engine.v1.SchemaConfiguration
+	(*DescriptorReference)(nil),           // 10: malonaz.ai.ai_engine.v1.DescriptorReference
+	nil,                                   // 11: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry
+	(*v1.Tool)(nil),                       // 12: malonaz.ai.v1.Tool
+	(*v1.ToolCall)(nil),                   // 13: malonaz.ai.v1.ToolCall
+	(*v1.ToolSet)(nil),                    // 14: malonaz.ai.v1.ToolSet
+	(*structpb.Struct)(nil),               // 15: google.protobuf.Struct
+	(*v1.ToolCallDiscovery)(nil),          // 16: malonaz.ai.v1.ToolCallDiscovery
+	(*v1.ToolCallRpc)(nil),                // 17: malonaz.ai.v1.ToolCallRpc
+	(*anypb.Any)(nil),                     // 18: google.protobuf.Any
+	(*v1.ToolResult)(nil),                 // 19: malonaz.ai.v1.ToolResult
+	(*fieldmaskpb.FieldMask)(nil),         // 20: google.protobuf.FieldMask
 }
 var file_malonaz_ai_ai_engine_v1_ai_engine_proto_depIdxs = []int32{
-	9,  // 0: malonaz.ai.ai_engine.v1.CreateToolRequest.descriptor_reference:type_name -> malonaz.ai.ai_engine.v1.DescriptorReference
-	8,  // 1: malonaz.ai.ai_engine.v1.CreateToolRequest.schema_configuration:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
-	0,  // 2: malonaz.ai.ai_engine.v1.BatchCreateToolsRequest.requests:type_name -> malonaz.ai.ai_engine.v1.CreateToolRequest
-	11, // 3: malonaz.ai.ai_engine.v1.BatchCreateToolsResponse.tools:type_name -> malonaz.ai.v1.Tool
-	12, // 4: malonaz.ai.ai_engine.v1.ParseToolCallRequest.tool_call:type_name -> malonaz.ai.v1.ToolCall
-	13, // 5: malonaz.ai.ai_engine.v1.ParseToolCallRequest.tool_sets:type_name -> malonaz.ai.v1.ToolSet
-	14, // 6: malonaz.ai.ai_engine.v1.ParseToolCallResponse.message:type_name -> google.protobuf.Struct
-	15, // 7: malonaz.ai.ai_engine.v1.ParseToolCallResponse.discovery:type_name -> malonaz.ai.v1.ToolCallDiscovery
-	16, // 8: malonaz.ai.ai_engine.v1.ParseToolCallResponse.rpc:type_name -> malonaz.ai.v1.ToolCallRpc
-	11, // 9: malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest.tools:type_name -> malonaz.ai.v1.Tool
-	8,  // 10: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.schema_configuration:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
-	10, // 11: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.method_name_to_schema_configuration:type_name -> malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry
-	17, // 12: malonaz.ai.ai_engine.v1.ParseToolCallRecoverableError.tool_result:type_name -> malonaz.ai.v1.ToolResult
-	18, // 13: malonaz.ai.ai_engine.v1.SchemaConfiguration.field_mask:type_name -> google.protobuf.FieldMask
-	8,  // 14: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry.value:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
-	0,  // 15: malonaz.ai.ai_engine.v1.AiEngine.CreateTool:input_type -> malonaz.ai.ai_engine.v1.CreateToolRequest
-	1,  // 16: malonaz.ai.ai_engine.v1.AiEngine.BatchCreateTools:input_type -> malonaz.ai.ai_engine.v1.BatchCreateToolsRequest
-	3,  // 17: malonaz.ai.ai_engine.v1.AiEngine.ParseToolCall:input_type -> malonaz.ai.ai_engine.v1.ParseToolCallRequest
-	5,  // 18: malonaz.ai.ai_engine.v1.AiEngine.CreateDiscoveryTool:input_type -> malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest
-	6,  // 19: malonaz.ai.ai_engine.v1.AiEngine.CreateServiceToolSet:input_type -> malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest
-	11, // 20: malonaz.ai.ai_engine.v1.AiEngine.CreateTool:output_type -> malonaz.ai.v1.Tool
-	2,  // 21: malonaz.ai.ai_engine.v1.AiEngine.BatchCreateTools:output_type -> malonaz.ai.ai_engine.v1.BatchCreateToolsResponse
-	4,  // 22: malonaz.ai.ai_engine.v1.AiEngine.ParseToolCall:output_type -> malonaz.ai.ai_engine.v1.ParseToolCallResponse
-	11, // 23: malonaz.ai.ai_engine.v1.AiEngine.CreateDiscoveryTool:output_type -> malonaz.ai.v1.Tool
-	13, // 24: malonaz.ai.ai_engine.v1.AiEngine.CreateServiceToolSet:output_type -> malonaz.ai.v1.ToolSet
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	10, // 0: malonaz.ai.ai_engine.v1.CreateToolRequest.descriptor_reference:type_name -> malonaz.ai.ai_engine.v1.DescriptorReference
+	9,  // 1: malonaz.ai.ai_engine.v1.CreateToolRequest.schema_configuration:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
+	1,  // 2: malonaz.ai.ai_engine.v1.BatchCreateToolsRequest.requests:type_name -> malonaz.ai.ai_engine.v1.CreateToolRequest
+	12, // 3: malonaz.ai.ai_engine.v1.BatchCreateToolsResponse.tools:type_name -> malonaz.ai.v1.Tool
+	13, // 4: malonaz.ai.ai_engine.v1.ParseToolCallRequest.tool_call:type_name -> malonaz.ai.v1.ToolCall
+	14, // 5: malonaz.ai.ai_engine.v1.ParseToolCallRequest.tool_sets:type_name -> malonaz.ai.v1.ToolSet
+	0,  // 6: malonaz.ai.ai_engine.v1.ParseToolCallRequest.payload_encoding:type_name -> malonaz.ai.ai_engine.v1.PayloadEncoding
+	15, // 7: malonaz.ai.ai_engine.v1.ParseToolCallResponse.message:type_name -> google.protobuf.Struct
+	16, // 8: malonaz.ai.ai_engine.v1.ParseToolCallResponse.discovery:type_name -> malonaz.ai.v1.ToolCallDiscovery
+	17, // 9: malonaz.ai.ai_engine.v1.ParseToolCallResponse.rpc:type_name -> malonaz.ai.v1.ToolCallRpc
+	18, // 10: malonaz.ai.ai_engine.v1.ParseToolCallResponse.any_message:type_name -> google.protobuf.Any
+	12, // 11: malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest.tools:type_name -> malonaz.ai.v1.Tool
+	9,  // 12: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.schema_configuration:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
+	11, // 13: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.method_name_to_schema_configuration:type_name -> malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry
+	19, // 14: malonaz.ai.ai_engine.v1.ParseToolCallRecoverableError.tool_result:type_name -> malonaz.ai.v1.ToolResult
+	20, // 15: malonaz.ai.ai_engine.v1.SchemaConfiguration.field_mask:type_name -> google.protobuf.FieldMask
+	9,  // 16: malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest.MethodNameToSchemaConfigurationEntry.value:type_name -> malonaz.ai.ai_engine.v1.SchemaConfiguration
+	1,  // 17: malonaz.ai.ai_engine.v1.AiEngine.CreateTool:input_type -> malonaz.ai.ai_engine.v1.CreateToolRequest
+	2,  // 18: malonaz.ai.ai_engine.v1.AiEngine.BatchCreateTools:input_type -> malonaz.ai.ai_engine.v1.BatchCreateToolsRequest
+	4,  // 19: malonaz.ai.ai_engine.v1.AiEngine.ParseToolCall:input_type -> malonaz.ai.ai_engine.v1.ParseToolCallRequest
+	6,  // 20: malonaz.ai.ai_engine.v1.AiEngine.CreateDiscoveryTool:input_type -> malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest
+	7,  // 21: malonaz.ai.ai_engine.v1.AiEngine.CreateServiceToolSet:input_type -> malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest
+	12, // 22: malonaz.ai.ai_engine.v1.AiEngine.CreateTool:output_type -> malonaz.ai.v1.Tool
+	3,  // 23: malonaz.ai.ai_engine.v1.AiEngine.BatchCreateTools:output_type -> malonaz.ai.ai_engine.v1.BatchCreateToolsResponse
+	5,  // 24: malonaz.ai.ai_engine.v1.AiEngine.ParseToolCall:output_type -> malonaz.ai.ai_engine.v1.ParseToolCallResponse
+	12, // 25: malonaz.ai.ai_engine.v1.AiEngine.CreateDiscoveryTool:output_type -> malonaz.ai.v1.Tool
+	14, // 26: malonaz.ai.ai_engine.v1.AiEngine.CreateServiceToolSet:output_type -> malonaz.ai.v1.ToolSet
+	22, // [22:27] is the sub-list for method output_type
+	17, // [17:22] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_ai_engine_v1_ai_engine_proto_init() }
@@ -1401,6 +1525,7 @@ func file_malonaz_ai_ai_engine_v1_ai_engine_proto_init() {
 		(*ParseToolCallResponse_Message)(nil),
 		(*ParseToolCallResponse_Discovery)(nil),
 		(*ParseToolCallResponse_Rpc)(nil),
+		(*ParseToolCallResponse_AnyMessage)(nil),
 	}
 	file_malonaz_ai_ai_engine_v1_ai_engine_proto_msgTypes[9].OneofWrappers = []any{
 		(*DescriptorReference_Message)(nil),
@@ -1411,13 +1536,14 @@ func file_malonaz_ai_ai_engine_v1_ai_engine_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc), len(file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_malonaz_ai_ai_engine_v1_ai_engine_proto_goTypes,
 		DependencyIndexes: file_malonaz_ai_ai_engine_v1_ai_engine_proto_depIdxs,
+		EnumInfos:         file_malonaz_ai_ai_engine_v1_ai_engine_proto_enumTypes,
 		MessageInfos:      file_malonaz_ai_ai_engine_v1_ai_engine_proto_msgTypes,
 	}.Build()
 	File_malonaz_ai_ai_engine_v1_ai_engine_proto = out.File

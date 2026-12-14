@@ -2,12 +2,12 @@
 // @generated from file malonaz/ai/ai_engine/v1/ai_engine.proto (package malonaz.ai.ai_engine.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_client } from "../../../../google/api/client_pb";
-import type { FieldMask } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_field_mask, file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
+import type { Any, FieldMask } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_any, file_google_protobuf_field_mask, file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
 import type { Tool, ToolCall, ToolCallDiscovery, ToolCallDiscoveryValid, ToolCallRpc, ToolCallRpcValid, ToolCallValid, ToolResult, ToolResultValid, ToolSchema, ToolSet, ToolSetSchema, ToolSetValid, ToolValid } from "../../v1/tool_pb";
 import { file_malonaz_ai_v1_tool } from "../../v1/tool_pb";
 import type { JsonObject, Message } from "@bufbuild/protobuf";
@@ -16,7 +16,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/ai_engine/v1/ai_engine.proto.
  */
 export const file_malonaz_ai_ai_engine_v1_ai_engine: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2FpL2FpX2VuZ2luZS92MS9haV9lbmdpbmUucHJvdG8SF21hbG9uYXouYWkuYWlfZW5naW5lLnYxIu4EChFDcmVhdGVUb29sUmVxdWVzdBJSChRkZXNjcmlwdG9yX3JlZmVyZW5jZRgBIAEoCzIsLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkRlc2NyaXB0b3JSZWZlcmVuY2VCBrpIA8gBARJKChRzY2hlbWFfY29uZmlndXJhdGlvbhgCIAEoCzIsLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLlNjaGVtYUNvbmZpZ3VyYXRpb246uAO6SLQDGrEDCh1zY2hlbWFfY29uZmlnX3JlcXVpcmVzX21ldGhvZBJsd2l0aF9yZXNwb25zZV9yZWFkX21hc2ssIHdpdGhfcmVzcG9uc2Vfc2NoZW1hX21heF9kZXB0aCBhbmQgd2l0aF9ydW5faW5fYmFja2dyb3VuZCByZXF1aXJlIG1ldGhvZCBkZXNjcmlwdG9yGqECKCFoYXModGhpcy5zY2hlbWFfY29uZmlndXJhdGlvbikgfHwgKCF0aGlzLnNjaGVtYV9jb25maWd1cmF0aW9uLndpdGhfcmVzcG9uc2VfcmVhZF9tYXNrICYmIHRoaXMuc2NoZW1hX2NvbmZpZ3VyYXRpb24ud2l0aF9yZXNwb25zZV9zY2hlbWFfbWF4X2RlcHRoID09IDAgJiYgdGhpcy5zY2hlbWFfY29uZmlndXJhdGlvbi53aXRoX3J1bl9pbl9iYWNrZ3JvdW5kID09ICcnKSkgfHwgKGhhcyh0aGlzLmRlc2NyaXB0b3JfcmVmZXJlbmNlKSAmJiBoYXModGhpcy5kZXNjcmlwdG9yX3JlZmVyZW5jZS5tZXRob2QpKSJhChdCYXRjaENyZWF0ZVRvb2xzUmVxdWVzdBJGCghyZXF1ZXN0cxgBIAMoCzIqLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkNyZWF0ZVRvb2xSZXF1ZXN0Qgi6SAWSAQIIASI+ChhCYXRjaENyZWF0ZVRvb2xzUmVzcG9uc2USIgoFdG9vbHMYASADKAsyEy5tYWxvbmF6LmFpLnYxLlRvb2widQoUUGFyc2VUb29sQ2FsbFJlcXVlc3QSMgoJdG9vbF9jYWxsGAEgASgLMhcubWFsb25hei5haS52MS5Ub29sQ2FsbEIGukgDyAEBEikKCXRvb2xfc2V0cxgCIAMoCzIWLm1hbG9uYXouYWkudjEuVG9vbFNldCK+AQoVUGFyc2VUb29sQ2FsbFJlc3BvbnNlEioKB21lc3NhZ2UYASABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0SAASNQoJZGlzY292ZXJ5GAIgASgLMiAubWFsb25hei5haS52MS5Ub29sQ2FsbERpc2NvdmVyeUgAEikKA3JwYxgDIAEoCzIaLm1hbG9uYXouYWkudjEuVG9vbENhbGxScGNIABINCgV0aXRsZRgEIAEoCUIICgZyZXN1bHQiewoaQ3JlYXRlRGlzY292ZXJ5VG9vbFJlcXVlc3QSFAoEbmFtZRgBIAEoCUIGukgDyAEBEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESKgoFdG9vbHMYAyADKAsyEy5tYWxvbmF6LmFpLnYxLlRvb2xCBrpIA8gBASLCAwobQ3JlYXRlU2VydmljZVRvb2xTZXRSZXF1ZXN0EiEKEXNlcnZpY2VfZnVsbF9uYW1lGAEgASgJQga6SAPIAQESFAoMbWV0aG9kX25hbWVzGAIgAygJEkoKFHNjaGVtYV9jb25maWd1cmF0aW9uGAMgASgLMiwubWFsb25hei5haS5haV9lbmdpbmUudjEuU2NoZW1hQ29uZmlndXJhdGlvbhKGAQojbWV0aG9kX25hbWVfdG9fc2NoZW1hX2NvbmZpZ3VyYXRpb24YBCADKAsyWS5tYWxvbmF6LmFpLmFpX2VuZ2luZS52MS5DcmVhdGVTZXJ2aWNlVG9vbFNldFJlcXVlc3QuTWV0aG9kTmFtZVRvU2NoZW1hQ29uZmlndXJhdGlvbkVudHJ5Eh8KF2Rpc2NvdmVyZWRfbWV0aG9kX25hbWVzGAUgAygJGnQKJE1ldGhvZE5hbWVUb1NjaGVtYUNvbmZpZ3VyYXRpb25FbnRyeRILCgNrZXkYASABKAkSOwoFdmFsdWUYAiABKAsyLC5tYWxvbmF6LmFpLmFpX2VuZ2luZS52MS5TY2hlbWFDb25maWd1cmF0aW9uOgI4ASJXCh1QYXJzZVRvb2xDYWxsUmVjb3ZlcmFibGVFcnJvchI2Cgt0b29sX3Jlc3VsdBgBIAEoCzIZLm1hbG9uYXouYWkudjEuVG9vbFJlc3VsdEIGukgDyAEBIoYCChNTY2hlbWFDb25maWd1cmF0aW9uEi4KCmZpZWxkX21hc2sYASABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrEiEKDndpdGhfbWF4X2RlcHRoGAIgASgFQgm6SAYaBBgKKAASHwoXd2l0aF9yZXNwb25zZV9yZWFkX21hc2sYAyABKAgSMQoed2l0aF9yZXNwb25zZV9zY2hlbWFfbWF4X2RlcHRoGAQgASgFQgm6SAYaBBgKKAASEgoKd2l0aF90aXRsZRgFIAEoCRIUCgx3aXRoX3N1bW1hcnkYBiABKAkSHgoWd2l0aF9ydW5faW5fYmFja2dyb3VuZBgHIAEoCSJOChNEZXNjcmlwdG9yUmVmZXJlbmNlEhEKB21lc3NhZ2UYASABKAlIABIQCgZtZXRob2QYAiABKAlIAEISCglmdWxsX25hbWUSBbpIAggBMrUECghBaUVuZ2luZRJSCgpDcmVhdGVUb29sEioubWFsb25hei5haS5haV9lbmdpbmUudjEuQ3JlYXRlVG9vbFJlcXVlc3QaEy5tYWxvbmF6LmFpLnYxLlRvb2wiA5ACARJ8ChBCYXRjaENyZWF0ZVRvb2xzEjAubWFsb25hei5haS5haV9lbmdpbmUudjEuQmF0Y2hDcmVhdGVUb29sc1JlcXVlc3QaMS5tYWxvbmF6LmFpLmFpX2VuZ2luZS52MS5CYXRjaENyZWF0ZVRvb2xzUmVzcG9uc2UiA5ACARJzCg1QYXJzZVRvb2xDYWxsEi0ubWFsb25hei5haS5haV9lbmdpbmUudjEuUGFyc2VUb29sQ2FsbFJlcXVlc3QaLi5tYWxvbmF6LmFpLmFpX2VuZ2luZS52MS5QYXJzZVRvb2xDYWxsUmVzcG9uc2UiA5ACARJkChNDcmVhdGVEaXNjb3ZlcnlUb29sEjMubWFsb25hei5haS5haV9lbmdpbmUudjEuQ3JlYXRlRGlzY292ZXJ5VG9vbFJlcXVlc3QaEy5tYWxvbmF6LmFpLnYxLlRvb2wiA5ACARJpChRDcmVhdGVTZXJ2aWNlVG9vbFNldBI0Lm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkNyZWF0ZVNlcnZpY2VUb29sU2V0UmVxdWVzdBoWLm1hbG9uYXouYWkudjEuVG9vbFNldCIDkAIBGhHKQQ5haS5tYWxvbmF6LmNvbUIyWjBnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9haV9lbmdpbmUvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_client, file_google_protobuf_field_mask, file_google_protobuf_struct, file_malonaz_ai_v1_tool]);
+  fileDesc("CidtYWxvbmF6L2FpL2FpX2VuZ2luZS92MS9haV9lbmdpbmUucHJvdG8SF21hbG9uYXouYWkuYWlfZW5naW5lLnYxIu4EChFDcmVhdGVUb29sUmVxdWVzdBJSChRkZXNjcmlwdG9yX3JlZmVyZW5jZRgBIAEoCzIsLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkRlc2NyaXB0b3JSZWZlcmVuY2VCBrpIA8gBARJKChRzY2hlbWFfY29uZmlndXJhdGlvbhgCIAEoCzIsLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLlNjaGVtYUNvbmZpZ3VyYXRpb246uAO6SLQDGrEDCh1zY2hlbWFfY29uZmlnX3JlcXVpcmVzX21ldGhvZBJsd2l0aF9yZXNwb25zZV9yZWFkX21hc2ssIHdpdGhfcmVzcG9uc2Vfc2NoZW1hX21heF9kZXB0aCBhbmQgd2l0aF9ydW5faW5fYmFja2dyb3VuZCByZXF1aXJlIG1ldGhvZCBkZXNjcmlwdG9yGqECKCFoYXModGhpcy5zY2hlbWFfY29uZmlndXJhdGlvbikgfHwgKCF0aGlzLnNjaGVtYV9jb25maWd1cmF0aW9uLndpdGhfcmVzcG9uc2VfcmVhZF9tYXNrICYmIHRoaXMuc2NoZW1hX2NvbmZpZ3VyYXRpb24ud2l0aF9yZXNwb25zZV9zY2hlbWFfbWF4X2RlcHRoID09IDAgJiYgdGhpcy5zY2hlbWFfY29uZmlndXJhdGlvbi53aXRoX3J1bl9pbl9iYWNrZ3JvdW5kID09ICcnKSkgfHwgKGhhcyh0aGlzLmRlc2NyaXB0b3JfcmVmZXJlbmNlKSAmJiBoYXModGhpcy5kZXNjcmlwdG9yX3JlZmVyZW5jZS5tZXRob2QpKSJhChdCYXRjaENyZWF0ZVRvb2xzUmVxdWVzdBJGCghyZXF1ZXN0cxgBIAMoCzIqLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkNyZWF0ZVRvb2xSZXF1ZXN0Qgi6SAWSAQIIASI+ChhCYXRjaENyZWF0ZVRvb2xzUmVzcG9uc2USIgoFdG9vbHMYASADKAsyEy5tYWxvbmF6LmFpLnYxLlRvb2wiwwEKFFBhcnNlVG9vbENhbGxSZXF1ZXN0EjIKCXRvb2xfY2FsbBgBIAEoCzIXLm1hbG9uYXouYWkudjEuVG9vbENhbGxCBrpIA8gBARIpCgl0b29sX3NldHMYAiADKAsyFi5tYWxvbmF6LmFpLnYxLlRvb2xTZXQSTAoQcGF5bG9hZF9lbmNvZGluZxgDIAEoDjIoLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLlBheWxvYWRFbmNvZGluZ0IIukgFggECEAEi6wEKFVBhcnNlVG9vbENhbGxSZXNwb25zZRIqCgdtZXNzYWdlGAEgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEgAEjUKCWRpc2NvdmVyeRgCIAEoCzIgLm1hbG9uYXouYWkudjEuVG9vbENhbGxEaXNjb3ZlcnlIABIpCgNycGMYAyABKAsyGi5tYWxvbmF6LmFpLnYxLlRvb2xDYWxsUnBjSAASKwoLYW55X21lc3NhZ2UYBSABKAsyFC5nb29nbGUucHJvdG9idWYuQW55SAASDQoFdGl0bGUYBCABKAlCCAoGcmVzdWx0InsKGkNyZWF0ZURpc2NvdmVyeVRvb2xSZXF1ZXN0EhQKBG5hbWUYASABKAlCBrpIA8gBARIbCgtkZXNjcmlwdGlvbhgCIAEoCUIGukgDyAEBEioKBXRvb2xzGAMgAygLMhMubWFsb25hei5haS52MS5Ub29sQga6SAPIAQEiwgMKG0NyZWF0ZVNlcnZpY2VUb29sU2V0UmVxdWVzdBIhChFzZXJ2aWNlX2Z1bGxfbmFtZRgBIAEoCUIGukgDyAEBEhQKDG1ldGhvZF9uYW1lcxgCIAMoCRJKChRzY2hlbWFfY29uZmlndXJhdGlvbhgDIAEoCzIsLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLlNjaGVtYUNvbmZpZ3VyYXRpb24ShgEKI21ldGhvZF9uYW1lX3RvX3NjaGVtYV9jb25maWd1cmF0aW9uGAQgAygLMlkubWFsb25hei5haS5haV9lbmdpbmUudjEuQ3JlYXRlU2VydmljZVRvb2xTZXRSZXF1ZXN0Lk1ldGhvZE5hbWVUb1NjaGVtYUNvbmZpZ3VyYXRpb25FbnRyeRIfChdkaXNjb3ZlcmVkX21ldGhvZF9uYW1lcxgFIAMoCRp0CiRNZXRob2ROYW1lVG9TY2hlbWFDb25maWd1cmF0aW9uRW50cnkSCwoDa2V5GAEgASgJEjsKBXZhbHVlGAIgASgLMiwubWFsb25hei5haS5haV9lbmdpbmUudjEuU2NoZW1hQ29uZmlndXJhdGlvbjoCOAEiVwodUGFyc2VUb29sQ2FsbFJlY292ZXJhYmxlRXJyb3ISNgoLdG9vbF9yZXN1bHQYASABKAsyGS5tYWxvbmF6LmFpLnYxLlRvb2xSZXN1bHRCBrpIA8gBASKGAgoTU2NoZW1hQ29uZmlndXJhdGlvbhIuCgpmaWVsZF9tYXNrGAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFzaxIhCg53aXRoX21heF9kZXB0aBgCIAEoBUIJukgGGgQYCigAEh8KF3dpdGhfcmVzcG9uc2VfcmVhZF9tYXNrGAMgASgIEjEKHndpdGhfcmVzcG9uc2Vfc2NoZW1hX21heF9kZXB0aBgEIAEoBUIJukgGGgQYCigAEhIKCndpdGhfdGl0bGUYBSABKAkSFAoMd2l0aF9zdW1tYXJ5GAYgASgJEh4KFndpdGhfcnVuX2luX2JhY2tncm91bmQYByABKAkiTgoTRGVzY3JpcHRvclJlZmVyZW5jZRIRCgdtZXNzYWdlGAEgASgJSAASEAoGbWV0aG9kGAIgASgJSABCEgoJZnVsbF9uYW1lEgW6SAIIASpqCg9QYXlsb2FkRW5jb2RpbmcSIAocUEFZTE9BRF9FTkNPRElOR19VTlNQRUNJRklFRBAAEhsKF1BBWUxPQURfRU5DT0RJTkdfU1RSVUNUEAESGAoUUEFZTE9BRF9FTkNPRElOR19BTlkQAjK1BAoIQWlFbmdpbmUSUgoKQ3JlYXRlVG9vbBIqLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkNyZWF0ZVRvb2xSZXF1ZXN0GhMubWFsb25hei5haS52MS5Ub29sIgOQAgESfAoQQmF0Y2hDcmVhdGVUb29scxIwLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkJhdGNoQ3JlYXRlVG9vbHNSZXF1ZXN0GjEubWFsb25hei5haS5haV9lbmdpbmUudjEuQmF0Y2hDcmVhdGVUb29sc1Jlc3BvbnNlIgOQAgEScwoNUGFyc2VUb29sQ2FsbBItLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLlBhcnNlVG9vbENhbGxSZXF1ZXN0Gi4ubWFsb25hei5haS5haV9lbmdpbmUudjEuUGFyc2VUb29sQ2FsbFJlc3BvbnNlIgOQAgESZAoTQ3JlYXRlRGlzY292ZXJ5VG9vbBIzLm1hbG9uYXouYWkuYWlfZW5naW5lLnYxLkNyZWF0ZURpc2NvdmVyeVRvb2xSZXF1ZXN0GhMubWFsb25hei5haS52MS5Ub29sIgOQAgESaQoUQ3JlYXRlU2VydmljZVRvb2xTZXQSNC5tYWxvbmF6LmFpLmFpX2VuZ2luZS52MS5DcmVhdGVTZXJ2aWNlVG9vbFNldFJlcXVlc3QaFi5tYWxvbmF6LmFpLnYxLlRvb2xTZXQiA5ACARoRykEOYWkubWFsb25hei5jb21CMlowZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWlfZW5naW5lL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_client, file_google_protobuf_any, file_google_protobuf_field_mask, file_google_protobuf_struct, file_malonaz_ai_v1_tool]);
 
 /**
  * Request message for AiEngine.CreateTool
@@ -162,6 +162,13 @@ export type ParseToolCallRequest = Message<"malonaz.ai.ai_engine.v1.ParseToolCal
    * @generated from field: repeated malonaz.ai.v1.ToolSet tool_sets = 2;
    */
   toolSets: ToolSet[];
+
+  /**
+   * Encoding for parsed message and RPC request payloads.
+   *
+   * @generated from field: malonaz.ai.ai_engine.v1.PayloadEncoding payload_encoding = 3;
+   */
+  payloadEncoding: PayloadEncoding;
 };
 
 /**
@@ -189,6 +196,13 @@ export type ParseToolCallRequestValid = Message<"malonaz.ai.ai_engine.v1.ParseTo
    * @generated from field: repeated malonaz.ai.v1.ToolSet tool_sets = 2;
    */
   toolSets: ToolSetValid[];
+
+  /**
+   * Encoding for parsed message and RPC request payloads.
+   *
+   * @generated from field: malonaz.ai.ai_engine.v1.PayloadEncoding payload_encoding = 3;
+   */
+  payloadEncoding: PayloadEncoding;
 };
 
 /**
@@ -211,7 +225,7 @@ export type ParseToolCallResponse = Message<"malonaz.ai.ai_engine.v1.ParseToolCa
    */
   result: {
     /**
-     * A generic parsed message.
+     * A generic parsed message encoded as a JSON-backed Struct.
      *
      * @generated from field: google.protobuf.Struct message = 1;
      */
@@ -233,6 +247,14 @@ export type ParseToolCallResponse = Message<"malonaz.ai.ai_engine.v1.ParseToolCa
      */
     value: ToolCallRpc;
     case: "rpc";
+  } | {
+    /**
+     * A generic parsed message encoded as a binary protobuf Any.
+     *
+     * @generated from field: google.protobuf.Any any_message = 5;
+     */
+    value: Any;
+    case: "anyMessage";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -257,7 +279,7 @@ export type ParseToolCallResponseValid = Message<"malonaz.ai.ai_engine.v1.ParseT
    */
   result: {
     /**
-     * A generic parsed message.
+     * A generic parsed message encoded as a JSON-backed Struct.
      *
      * @generated from field: google.protobuf.Struct message = 1;
      */
@@ -279,6 +301,14 @@ export type ParseToolCallResponseValid = Message<"malonaz.ai.ai_engine.v1.ParseT
      */
     value: ToolCallRpcValid;
     case: "rpc";
+  } | {
+    /**
+     * A generic parsed message encoded as a binary protobuf Any.
+     *
+     * @generated from field: google.protobuf.Any any_message = 5;
+     */
+    value: Any;
+    case: "anyMessage";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -607,6 +637,40 @@ export type DescriptorReferenceValid = DescriptorReference;
  */
 export const DescriptorReferenceSchema: GenMessage<DescriptorReference, {validType: DescriptorReferenceValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_ai_engine_v1_ai_engine, 9);
+
+/**
+ * Encoding used for parsed tool call payloads.
+ *
+ * @generated from enum malonaz.ai.ai_engine.v1.PayloadEncoding
+ */
+export enum PayloadEncoding {
+  /**
+   * Used to detect an unset field.
+   *
+   * @generated from enum value: PAYLOAD_ENCODING_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Encodes payloads as JSON-backed google.protobuf.Struct.
+   *
+   * @generated from enum value: PAYLOAD_ENCODING_STRUCT = 1;
+   */
+  STRUCT = 1,
+
+  /**
+   * Encodes payloads as binary google.protobuf.Any without protojson.
+   *
+   * @generated from enum value: PAYLOAD_ENCODING_ANY = 2;
+   */
+  ANY = 2,
+}
+
+/**
+ * Describes the enum malonaz.ai.ai_engine.v1.PayloadEncoding.
+ */
+export const PayloadEncodingSchema: GenEnum<PayloadEncoding> = /*@__PURE__*/
+  enumDesc(file_malonaz_ai_ai_engine_v1_ai_engine, 0);
 
 /**
  * This API represents an AI Engine service for structured, proto-driven tool

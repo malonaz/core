@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
+	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	pb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
@@ -38,7 +39,18 @@ func ParseDiscoveryToolCall(toolCall *aipb.ToolCall) (*aipb.ToolCallDiscovery, e
 	}, nil
 }
 
-func ParseToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, toolSets []*aipb.ToolSet) (*pb.ParseToolCallResponse, error) {
+func ParseToolCall(schema *pbjson.SchemaBuilder, request *pb.ParseToolCallRequest) (*pb.ParseToolCallResponse, error) {
+	toolCall := request.GetToolCall()
+	toolSets := request.GetToolSets()
+	payloadEncoding := request.GetPayloadEncoding()
+	switch payloadEncoding {
+	case pb.PayloadEncoding_PAYLOAD_ENCODING_UNSPECIFIED,
+		pb.PayloadEncoding_PAYLOAD_ENCODING_STRUCT,
+		pb.PayloadEncoding_PAYLOAD_ENCODING_ANY:
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "unknown payload encoding %v", payloadEncoding).Err()
+	}
+
 	toolType, ok := aipb.Annotations.ToolType.Get(toolCall)
 	if !ok {
 		return nil, status.Errorf(codes.InvalidArgument, "missing annotations on tool call").Err()
@@ -48,21 +60,41 @@ func ParseToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, toolSe
 		return parseDiscoveryToolCall(toolCall, toolSets)
 
 	case ToolTypeGenerateRPCRequest:
-		return parseRPCToolCall(schema, toolCall, toolSets)
+		return parseRPCToolCall(schema, toolCall, toolSets, payloadEncoding)
 
 	case ToolTypeGenerateMessage:
+		return parseMessageToolCall(schema, toolCall, payloadEncoding)
+
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "unknown tool type %s", toolType).Err()
+	}
+}
+
+func parseMessageToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, payloadEncoding pb.PayloadEncoding) (*pb.ParseToolCallResponse, error) {
+	title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
+	switch payloadEncoding {
+	case pb.PayloadEncoding_PAYLOAD_ENCODING_UNSPECIFIED, pb.PayloadEncoding_PAYLOAD_ENCODING_STRUCT:
 		message, err := ParseToolCallMessage(schema, toolCall)
 		if err != nil {
 			return nil, err
 		}
-		title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
 		return &pb.ParseToolCallResponse{
 			Result: &pb.ParseToolCallResponse_Message{Message: message},
 			Title:  title,
 		}, nil
 
+	case pb.PayloadEncoding_PAYLOAD_ENCODING_ANY:
+		anyMessage, err := ParseToolCallAny(schema, toolCall)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.ParseToolCallResponse{
+			Result: &pb.ParseToolCallResponse_AnyMessage{AnyMessage: anyMessage},
+			Title:  title,
+		}, nil
+
 	default:
-		return nil, status.Errorf(codes.InvalidArgument, "unknown tool type %s", toolType).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "unknown payload encoding %v", payloadEncoding).Err()
 	}
 }
 
@@ -97,7 +129,7 @@ func parseDiscoveryToolCall(toolCall *aipb.ToolCall, toolSets []*aipb.ToolSet) (
 	}, nil
 }
 
-func parseRPCToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, toolSets []*aipb.ToolSet) (*pb.ParseToolCallResponse, error) {
+func parseRPCToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, toolSets []*aipb.ToolSet, payloadEncoding pb.PayloadEncoding) (*pb.ParseToolCallResponse, error) {
 	toolType, _ := aipb.Annotations.ToolType.Get(toolCall)
 	methodFullName, ok := aipb.Annotations.GrpcMethod.Get(toolCall)
 	if !ok {
@@ -123,21 +155,36 @@ func parseRPCToolCall(schema *pbjson.SchemaBuilder, toolCall *aipb.ToolCall, too
 		}
 	}
 
-	request, err := ParseToolCallMessage(schema, toolCall)
-	if err != nil {
-		return nil, err
+	rpc := &aipb.ToolCallRpc{
+		ServiceFullName: serviceFullName,
+		MethodFullName:  methodFullName,
 	}
+	switch payloadEncoding {
+	case pb.PayloadEncoding_PAYLOAD_ENCODING_UNSPECIFIED, pb.PayloadEncoding_PAYLOAD_ENCODING_STRUCT:
+		rpcRequest, err := ParseToolCallMessage(schema, toolCall)
+		if err != nil {
+			return nil, err
+		}
+		rpc.Request = rpcRequest
+
+	case pb.PayloadEncoding_PAYLOAD_ENCODING_ANY:
+		anyRequest, err := ParseToolCallAny(schema, toolCall)
+		if err != nil {
+			return nil, err
+		}
+		rpc.AnyRequest = anyRequest
+
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "unknown payload encoding %v", payloadEncoding).Err()
+	}
+
 	readMask, _ := pbjson.GetResponseReadMask(toolCall.GetArguments().AsMap())
 	title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
+	rpc.ReadMask = readMask
 
 	return &pb.ParseToolCallResponse{
 		Result: &pb.ParseToolCallResponse_Rpc{
-			Rpc: &aipb.ToolCallRpc{
-				ServiceFullName: serviceFullName,
-				MethodFullName:  methodFullName,
-				Request:         request,
-				ReadMask:        readMask,
-			},
+			Rpc: rpc,
 		},
 		Title: title,
 	}, nil
@@ -153,6 +200,18 @@ func ParseToolCallMessage(schemaBuilder *pbjson.SchemaBuilder, toolCall *aipb.To
 		return nil, status.Errorf(codes.InvalidArgument, "marshaling to struct: %v", err).Err()
 	}
 	return message, nil
+}
+
+func ParseToolCallAny(schemaBuilder *pbjson.SchemaBuilder, toolCall *aipb.ToolCall) (*anypb.Any, error) {
+	dynamicMessage, err := BuildToolCallMessage(schemaBuilder, toolCall)
+	if err != nil {
+		return nil, err
+	}
+	anyMessage, err := anypb.New(dynamicMessage)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "marshaling to any: %v", err).Err()
+	}
+	return anyMessage, nil
 }
 
 // BuildToolCallMessage builds the message a tool call generates, named by its proto message annotation, from its

@@ -175,7 +175,7 @@ func (s *Service) ParseToolCall(ctx context.Context, request *pb.ParseToolCallRe
 		return nil, err
 	}
 	schemaBuilder := pbjson.NewSchemaBuilder(schema)
-	return aitool.ParseToolCall(schemaBuilder, request.GetToolCall(), request.GetToolSets())
+	return aitool.ParseToolCall(schemaBuilder, request)
 }
 
 func (s *Service) CreateDiscoveryTool(ctx context.Context, request *pb.CreateDiscoveryToolRequest) (*aipb.Tool, error) {

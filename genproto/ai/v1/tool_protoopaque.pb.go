@@ -14,6 +14,7 @@ import (
 	status "google.golang.org/genproto/googleapis/rpc/status"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	anypb "google.golang.org/protobuf/types/known/anypb"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	reflect "reflect"
@@ -1402,6 +1403,7 @@ type ToolCallRpc struct {
 	xxx_hidden_MethodFullName  string                 `protobuf:"bytes,2,opt,name=method_full_name,json=methodFullName,proto3"`
 	xxx_hidden_Request         *structpb.Struct       `protobuf:"bytes,3,opt,name=request,proto3"`
 	xxx_hidden_ReadMask        *fieldmaskpb.FieldMask `protobuf:"bytes,4,opt,name=read_mask,json=readMask,proto3"`
+	xxx_hidden_AnyRequest      *anypb.Any             `protobuf:"bytes,5,opt,name=any_request,json=anyRequest,proto3"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -1459,6 +1461,13 @@ func (x *ToolCallRpc) GetReadMask() *fieldmaskpb.FieldMask {
 	return nil
 }
 
+func (x *ToolCallRpc) GetAnyRequest() *anypb.Any {
+	if x != nil {
+		return x.xxx_hidden_AnyRequest
+	}
+	return nil
+}
+
 func (x *ToolCallRpc) SetServiceFullName(v string) {
 	x.xxx_hidden_ServiceFullName = v
 }
@@ -1475,6 +1484,10 @@ func (x *ToolCallRpc) SetReadMask(v *fieldmaskpb.FieldMask) {
 	x.xxx_hidden_ReadMask = v
 }
 
+func (x *ToolCallRpc) SetAnyRequest(v *anypb.Any) {
+	x.xxx_hidden_AnyRequest = v
+}
+
 func (x *ToolCallRpc) HasRequest() bool {
 	if x == nil {
 		return false
@@ -1489,12 +1502,23 @@ func (x *ToolCallRpc) HasReadMask() bool {
 	return x.xxx_hidden_ReadMask != nil
 }
 
+func (x *ToolCallRpc) HasAnyRequest() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_AnyRequest != nil
+}
+
 func (x *ToolCallRpc) ClearRequest() {
 	x.xxx_hidden_Request = nil
 }
 
 func (x *ToolCallRpc) ClearReadMask() {
 	x.xxx_hidden_ReadMask = nil
+}
+
+func (x *ToolCallRpc) ClearAnyRequest() {
+	x.xxx_hidden_AnyRequest = nil
 }
 
 type ToolCallRpc_builder struct {
@@ -1504,10 +1528,12 @@ type ToolCallRpc_builder struct {
 	ServiceFullName string
 	// The full name of the method (e.g. "malonaz.ai.v1.AiEngine.CreateTool").
 	MethodFullName string
-	// The request payload for the method.
+	// The request payload for the method encoded as a JSON-backed Struct.
 	Request *structpb.Struct
 	// Optional field mask to filter which fields are included in the response.
 	ReadMask *fieldmaskpb.FieldMask
+	// The request payload for the method encoded as a binary protobuf Any.
+	AnyRequest *anypb.Any
 }
 
 func (b0 ToolCallRpc_builder) Build() *ToolCallRpc {
@@ -1518,6 +1544,7 @@ func (b0 ToolCallRpc_builder) Build() *ToolCallRpc {
 	x.xxx_hidden_MethodFullName = b.MethodFullName
 	x.xxx_hidden_Request = b.Request
 	x.xxx_hidden_ReadMask = b.ReadMask
+	x.xxx_hidden_AnyRequest = b.AnyRequest
 	return m0
 }
 
@@ -1525,7 +1552,7 @@ var File_malonaz_ai_v1_tool_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\n" +
-	"\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\x8e\x02\n" +
+	"\x18malonaz/ai/v1/tool.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/protobuf/any.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1cmalonaz/json/v1/schema.proto\"\x8e\x02\n" +
 	"\x04Tool\x12\x1a\n" +
 	"\x04name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04name\x12(\n" +
 	"\vdescription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vdescription\x128\n" +
@@ -1594,12 +1621,14 @@ const file_malonaz_ai_v1_tool_proto_rawDesc = "" +
 	"\x12unknown_tool_names\x18\x04 \x03(\tR\x10unknownToolNames\"m\n" +
 	"\x0fToolCallExecute\x12#\n" +
 	"\ttool_name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\btoolName\x125\n" +
-	"\targuments\x18\x02 \x01(\v2\x17.google.protobuf.StructR\targuments\"\xcf\x01\n" +
+	"\targuments\x18\x02 \x01(\v2\x17.google.protobuf.StructR\targuments\"\x86\x02\n" +
 	"\vToolCallRpc\x12*\n" +
 	"\x11service_full_name\x18\x01 \x01(\tR\x0fserviceFullName\x12(\n" +
 	"\x10method_full_name\x18\x02 \x01(\tR\x0emethodFullName\x121\n" +
 	"\arequest\x18\x03 \x01(\v2\x17.google.protobuf.StructR\arequest\x127\n" +
-	"\tread_mask\x18\x04 \x01(\v2\x1a.google.protobuf.FieldMaskR\breadMask*\x87\x01\n" +
+	"\tread_mask\x18\x04 \x01(\v2\x1a.google.protobuf.FieldMaskR\breadMask\x125\n" +
+	"\vany_request\x18\x05 \x01(\v2\x14.google.protobuf.AnyR\n" +
+	"anyRequest*\x87\x01\n" +
 	"\x0eToolChoiceMode\x12 \n" +
 	"\x1cTOOL_CHOICE_MODE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15TOOL_CHOICE_MODE_NONE\x10\x01\x12\x19\n" +
@@ -1629,6 +1658,7 @@ var file_malonaz_ai_v1_tool_proto_goTypes = []any{
 	(*status.Status)(nil),         // 17: google.rpc.Status
 	(*Image)(nil),                 // 18: malonaz.ai.v1.Image
 	(*fieldmaskpb.FieldMask)(nil), // 19: google.protobuf.FieldMask
+	(*anypb.Any)(nil),             // 20: google.protobuf.Any
 }
 var file_malonaz_ai_v1_tool_proto_depIdxs = []int32{
 	14, // 0: malonaz.ai.v1.Tool.json_schema:type_name -> malonaz.json.v1.Schema
@@ -1650,11 +1680,12 @@ var file_malonaz_ai_v1_tool_proto_depIdxs = []int32{
 	15, // 16: malonaz.ai.v1.ToolCallExecute.arguments:type_name -> google.protobuf.Struct
 	15, // 17: malonaz.ai.v1.ToolCallRpc.request:type_name -> google.protobuf.Struct
 	19, // 18: malonaz.ai.v1.ToolCallRpc.read_mask:type_name -> google.protobuf.FieldMask
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	20, // 19: malonaz.ai.v1.ToolCallRpc.any_request:type_name -> google.protobuf.Any
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_tool_proto_init() }
