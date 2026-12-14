@@ -1,6 +1,8 @@
 package workspace_gateway_service
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -499,4 +501,170 @@ func TestPreviewDirectWebSocketProxyAndUpgradeOriginCheck(t *testing.T) {
 			require.Equal(t, http.StatusForbidden, response.StatusCode)
 		})
 	}
+}
+
+func TestPreviewGzipCompression(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+
+	largeJS := strings.Repeat("export const previewModule = 'hello world from vite dev server';\n", 40)
+	tinyJS := "export const x = 1;"
+	pngBytes := bytes.Repeat([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}, 64)
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/app.js":
+			responseWriter.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			responseWriter.Header().Set("ETag", `"strong-etag"`)
+			responseWriter.Header().Set("Content-Length", strconv.Itoa(len(largeJS)))
+			responseWriter.WriteHeader(http.StatusOK)
+			if request.Method != http.MethodHead {
+				_, _ = io.WriteString(responseWriter, largeJS)
+			}
+		case "/tiny.js":
+			responseWriter.Header().Set("Content-Type", "text/javascript")
+			responseWriter.Header().Set("Content-Length", strconv.Itoa(len(tinyJS)))
+			responseWriter.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(responseWriter, tinyJS)
+		case "/image.png":
+			responseWriter.Header().Set("Content-Type", "image/png")
+			responseWriter.WriteHeader(http.StatusOK)
+			_, _ = responseWriter.Write(pngBytes)
+		case "/events":
+			responseWriter.Header().Set("Content-Type", "text/event-stream")
+			responseWriter.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(responseWriter, strings.Repeat("data: tick\n\n", 40))
+		case "/already-encoded":
+			responseWriter.Header().Set("Content-Type", "text/javascript")
+			responseWriter.Header().Set("Content-Encoding", "br")
+			responseWriter.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(responseWriter, largeJS)
+		case "/not-modified":
+			responseWriter.Header().Set("Content-Type", "text/javascript")
+			responseWriter.WriteHeader(http.StatusNotModified)
+		}
+	}))
+	defer upstream.Close()
+
+	upstreamHost, upstreamPortText, err := net.SplitHostPort(upstream.Listener.Addr().String())
+	require.NoError(t, err)
+	previewHost := fmt.Sprintf("%s-agent-1.ws.internal", upstreamPortText)
+
+	service, clientset := newPreviewTestService(t, func() time.Time { return now })
+	_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPreviewPod(testWorkspace, upstreamHost), metav1.CreateOptions{})
+	require.NoError(t, err)
+	mux := newPreviewMux(service)
+
+	t.Run("compresses compressible JS, weakens strong ETag, and sets Vary", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "https://"+previewHost+"/app.js", nil)
+		request.Host = previewHost
+		request.Header.Set("Accept-Encoding", "gzip, deflate, br")
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, request)
+
+		require.Equal(t, http.StatusOK, recorder.Code)
+		require.Equal(t, "gzip", recorder.Header().Get("Content-Encoding"))
+		require.Equal(t, `W/"strong-etag"`, recorder.Header().Get("ETag"))
+		require.Contains(t, recorder.Header().Values("Vary"), "Accept-Encoding")
+		require.Less(t, recorder.Body.Len(), len(largeJS)/4)
+
+		gzipReader, err := gzip.NewReader(recorder.Body)
+		require.NoError(t, err)
+		defer gzipReader.Close()
+		decoded, err := io.ReadAll(gzipReader)
+		require.NoError(t, err)
+		require.Equal(t, largeJS, string(decoded))
+	})
+
+	for _, testCase := range []struct {
+		name           string
+		method         string
+		path           string
+		acceptEncoding string
+		rangeHeader    string
+		wantStatus     int
+		wantEncoding   string
+	}{
+		{name: "no accept-encoding", method: http.MethodGet, path: "/app.js", acceptEncoding: "", wantStatus: http.StatusOK},
+		{name: "gzip q=0 rejected", method: http.MethodGet, path: "/app.js", acceptEncoding: "gzip;q=0, br", wantStatus: http.StatusOK},
+		{name: "head request", method: http.MethodHead, path: "/app.js", acceptEncoding: "gzip", wantStatus: http.StatusOK},
+		{name: "range request", method: http.MethodGet, path: "/app.js", acceptEncoding: "gzip", rangeHeader: "bytes=0-100", wantStatus: http.StatusOK},
+		{name: "below min length", method: http.MethodGet, path: "/tiny.js", acceptEncoding: "gzip", wantStatus: http.StatusOK},
+		{name: "binary png", method: http.MethodGet, path: "/image.png", acceptEncoding: "gzip", wantStatus: http.StatusOK},
+		{name: "sse event stream", method: http.MethodGet, path: "/events", acceptEncoding: "gzip", wantStatus: http.StatusOK},
+		{name: "already encoded", method: http.MethodGet, path: "/already-encoded", acceptEncoding: "gzip", wantStatus: http.StatusOK, wantEncoding: "br"},
+		{name: "304 not modified", method: http.MethodGet, path: "/not-modified", acceptEncoding: "gzip", wantStatus: http.StatusNotModified},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			request := httptest.NewRequest(testCase.method, "https://"+previewHost+testCase.path, nil)
+			request.Host = previewHost
+			if testCase.acceptEncoding != "" {
+				request.Header.Set("Accept-Encoding", testCase.acceptEncoding)
+			}
+			if testCase.rangeHeader != "" {
+				request.Header.Set("Range", testCase.rangeHeader)
+			}
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, request)
+
+			require.Equal(t, testCase.wantStatus, recorder.Code)
+			require.Equal(t, testCase.wantEncoding, recorder.Header().Get("Content-Encoding"))
+		})
+	}
+}
+
+func TestPreviewRegisterRoutesHTTP2AndGzip(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+
+	payload := strings.Repeat("console.log('multiplexed h2c preview module');\n", 30)
+	upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
+		responseWriter.Header().Set("Content-Type", "application/javascript")
+		responseWriter.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(responseWriter, payload)
+	}))
+	defer upstream.Close()
+	upstreamHost, upstreamPortText, err := net.SplitHostPort(upstream.Listener.Addr().String())
+	require.NoError(t, err)
+
+	service, clientset := newPreviewTestService(t, func() time.Time { return now })
+	_, err = clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPreviewPod(testWorkspace, upstreamHost), metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	serverPort := freeTCPPort(t)
+	server := corehttp.NewServer(&corehttp.Opts{
+		Port:   serverPort,
+		Health: &health.GRPCOpts{},
+	}, nil, "workspace-gateway-preview-h2c", func(httpServer *corehttp.Server) {
+		service.RegisterRoutes(httpServer)
+	})
+	require.NoError(t, server.Listen(ctx))
+	go func() { _ = server.Serve(ctx) }()
+	defer func() { _ = server.Stop() }()
+
+	h2cProtocols := new(http.Protocols)
+	h2cProtocols.SetUnencryptedHTTP2(true)
+	h2cClient := &http.Client{Transport: &http.Transport{
+		Protocols:          h2cProtocols,
+		DisableCompression: true,
+	}}
+
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/main.js", serverPort), nil)
+	require.NoError(t, err)
+	request.Host = fmt.Sprintf("%s-agent-1.ws.internal", upstreamPortText)
+	request.Header.Set("Accept-Encoding", "gzip")
+
+	response, err := h2cClient.Do(request)
+	require.NoError(t, err)
+	defer response.Body.Close()
+	require.Equal(t, http.StatusOK, response.StatusCode)
+	require.Equal(t, "HTTP/2.0", response.Proto)
+	require.Equal(t, "gzip", response.Header.Get("Content-Encoding"))
+
+	gzipReader, err := gzip.NewReader(response.Body)
+	require.NoError(t, err)
+	defer gzipReader.Close()
+	decoded, err := io.ReadAll(gzipReader)
+	require.NoError(t, err)
+	require.Equal(t, payload, string(decoded))
 }
