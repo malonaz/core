@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package malonaz.workspace.workspace_gateway_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/resource.proto";
+import "malonaz/ai/v1/options.proto";
+
+option go_package = "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1";
+
+// Request message for WorkspaceGatewayService.FetchPage.
+message FetchPageRequest {
+  // The workspace to fetch in. The server in front of the gateway sets it (agents' does), so it is no tool field.
+  // Format: organizations/{organization}/users/{user}/workspaces/{workspace}
+  string name = 1 [
+    (google.api.resource_reference).type = "workspace.malonaz.com/Workspace",
+    (malonaz.ai.v1.tool_field).exclude = true
+  ];
+
+  // The http or https URI to fetch (including localhost and loopback dev servers).
+  string uri = 2 [(buf.validate.field).required = true];
+}
+
+// Response message for WorkspaceGatewayService.FetchPage.
+message FetchPageResponse {
+  // Path where the extracted markdown or text content was saved inside the workspace pod.
+  string path = 1;
+
+  // Path where the raw HTML was saved inside the workspace pod, or empty for non-HTML responses.
+  string html_path = 2;
+
+  // Final URI after following redirects.
+  string final_uri = 3;
+
+  // HTTP status code returned by the server.
+  int32 status_code = 4;
+
+  // Response MIME media type without parameters.
+  string content_type = 5;
+
+  // Extracted HTML `<title>`, or empty for non-HTML responses.
+  string title = 6;
+
+  // Byte length of the full saved markdown or text content.
+  int32 size_bytes = 7;
+
+  // Line count of the full saved markdown or text content.
+  int32 line_count = 8;
+
+  // Document headings extracted from HTML (`# ...` through `###### ...`).
+  repeated string outline = 9;
+
+  // Full extracted text when at most 8 KiB, otherwise a truncated preview.
+  string content = 10;
+
+  // True when `content` is a truncated preview; read the full file at `path` with ReadFiles or `rg`.
+  bool truncated = 11;
+
+  // True when the page was rendered using headless Chromium.
+  bool rendered_by_browser = 12;
+}

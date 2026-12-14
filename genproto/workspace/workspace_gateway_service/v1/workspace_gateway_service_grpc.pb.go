@@ -31,6 +31,7 @@ const (
 	WorkspaceGatewayService_DeleteTerminal_FullMethodName     = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/DeleteTerminal"
 	WorkspaceGatewayService_AttachTerminal_FullMethodName     = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/AttachTerminal"
 	WorkspaceGatewayService_ListListeningPorts_FullMethodName = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/ListListeningPorts"
+	WorkspaceGatewayService_FetchPage_FullMethodName          = "/malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService/FetchPage"
 )
 
 // WorkspaceGatewayServiceClient is the client API for WorkspaceGatewayService service.
@@ -132,6 +133,18 @@ type WorkspaceGatewayServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error)
+	// Fetch a web page from inside the workspace and return clean markdown for
+	// HTML or raw text for plain text, JSON, and XML responses. Always fetches
+	// via static HTTP first and automatically falls back to headless Chromium
+	// when a 2xx HTML response looks like a thin JavaScript shell. Full
+	// extracted content (and raw HTML for HTML responses) is saved under
+	// `/tmp/fetched/` at `path` (and `html_path`). When `truncated` is true,
+	// `content` holds an ~8 KiB preview and `outline` lists the document
+	// headings: use ReadFiles with line ranges or `rg` in Exec on `path` to
+	// inspect the rest.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error)
 }
 
 type workspaceGatewayServiceClient struct {
@@ -229,6 +242,16 @@ func (c *workspaceGatewayServiceClient) ListListeningPorts(ctx context.Context, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListListeningPortsResponse)
 	err := c.cc.Invoke(ctx, WorkspaceGatewayService_ListListeningPorts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workspaceGatewayServiceClient) FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FetchPageResponse)
+	err := c.cc.Invoke(ctx, WorkspaceGatewayService_FetchPage_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -334,6 +357,18 @@ type WorkspaceGatewayServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error)
+	// Fetch a web page from inside the workspace and return clean markdown for
+	// HTML or raw text for plain text, JSON, and XML responses. Always fetches
+	// via static HTTP first and automatically falls back to headless Chromium
+	// when a 2xx HTML response looks like a thin JavaScript shell. Full
+	// extracted content (and raw HTML for HTML responses) is saved under
+	// `/tmp/fetched/` at `path` (and `html_path`). When `truncated` is true,
+	// `content` holds an ~8 KiB preview and `outline` lists the document
+	// headings: use ReadFiles with line ranges or `rg` in Exec on `path` to
+	// inspect the rest.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error)
 }
 
 // UnimplementedWorkspaceGatewayServiceServer should be embedded to have
@@ -369,6 +404,9 @@ func (UnimplementedWorkspaceGatewayServiceServer) AttachTerminal(grpc.BidiStream
 }
 func (UnimplementedWorkspaceGatewayServiceServer) ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListListeningPorts not implemented")
+}
+func (UnimplementedWorkspaceGatewayServiceServer) FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FetchPage not implemented")
 }
 func (UnimplementedWorkspaceGatewayServiceServer) testEmbeddedByValue() {}
 
@@ -541,6 +579,24 @@ func _WorkspaceGatewayService_ListListeningPorts_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceGatewayService_FetchPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FetchPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceGatewayServiceServer).FetchPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceGatewayService_FetchPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceGatewayServiceServer).FetchPage(ctx, req.(*FetchPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkspaceGatewayService_ServiceDesc is the grpc.ServiceDesc for WorkspaceGatewayService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -579,6 +635,10 @@ var WorkspaceGatewayService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListListeningPorts",
 			Handler:    _WorkspaceGatewayService_ListListeningPorts_Handler,
+		},
+		{
+			MethodName: "FetchPage",
+			Handler:    _WorkspaceGatewayService_FetchPage_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

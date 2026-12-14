@@ -42,6 +42,8 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__buger__jsonparser",
         "github.com__cenkalti__backoff__v4",
         "github.com__cespare__xxhash__v2",
+        "github.com__chromedp__cdproto",
+        "github.com__chromedp__chromedp",
         "github.com__coder__websocket",
         "github.com__container-storage-interface__spec",
         "github.com__creack__pty",
@@ -407,6 +409,69 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__buger__jsonparser",
         "github.com__cenkalti__backoff__v4",
         "github.com__cespare__xxhash__v2",
+        "github.com__chromedp__cdproto",
+        "github.com__chromedp__cdproto__accessibility",
+        "github.com__chromedp__cdproto__ads",
+        "github.com__chromedp__cdproto__animation",
+        "github.com__chromedp__cdproto__audits",
+        "github.com__chromedp__cdproto__autofill",
+        "github.com__chromedp__cdproto__backgroundservice",
+        "github.com__chromedp__cdproto__bluetoothemulation",
+        "github.com__chromedp__cdproto__browser",
+        "github.com__chromedp__cdproto__cachestorage",
+        "github.com__chromedp__cdproto__cast",
+        "github.com__chromedp__cdproto__cdp",
+        "github.com__chromedp__cdproto__cdp__jsonv2",
+        "github.com__chromedp__cdproto__crashreportcontext",
+        "github.com__chromedp__cdproto__css",
+        "github.com__chromedp__cdproto__debugger",
+        "github.com__chromedp__cdproto__deviceaccess",
+        "github.com__chromedp__cdproto__deviceorientation",
+        "github.com__chromedp__cdproto__digitalcredentials",
+        "github.com__chromedp__cdproto__dom",
+        "github.com__chromedp__cdproto__domdebugger",
+        "github.com__chromedp__cdproto__domsnapshot",
+        "github.com__chromedp__cdproto__domstorage",
+        "github.com__chromedp__cdproto__emulation",
+        "github.com__chromedp__cdproto__eventbreakpoints",
+        "github.com__chromedp__cdproto__extensions",
+        "github.com__chromedp__cdproto__fedcm",
+        "github.com__chromedp__cdproto__fetch",
+        "github.com__chromedp__cdproto__filesystem",
+        "github.com__chromedp__cdproto__findinpage",
+        "github.com__chromedp__cdproto__headlessexperimental",
+        "github.com__chromedp__cdproto__heapprofiler",
+        "github.com__chromedp__cdproto__indexeddb",
+        "github.com__chromedp__cdproto__input",
+        "github.com__chromedp__cdproto__inspector",
+        "github.com__chromedp__cdproto__io",
+        "github.com__chromedp__cdproto__layertree",
+        "github.com__chromedp__cdproto__log",
+        "github.com__chromedp__cdproto__media",
+        "github.com__chromedp__cdproto__memory",
+        "github.com__chromedp__cdproto__network",
+        "github.com__chromedp__cdproto__overlay",
+        "github.com__chromedp__cdproto__page",
+        "github.com__chromedp__cdproto__performance",
+        "github.com__chromedp__cdproto__performancetimeline",
+        "github.com__chromedp__cdproto__preload",
+        "github.com__chromedp__cdproto__profiler",
+        "github.com__chromedp__cdproto__pwa",
+        "github.com__chromedp__cdproto__runtime",
+        "github.com__chromedp__cdproto__security",
+        "github.com__chromedp__cdproto__serviceworker",
+        "github.com__chromedp__cdproto__smartcardemulation",
+        "github.com__chromedp__cdproto__storage",
+        "github.com__chromedp__cdproto__systeminfo",
+        "github.com__chromedp__cdproto__target",
+        "github.com__chromedp__cdproto__tethering",
+        "github.com__chromedp__cdproto__tracing",
+        "github.com__chromedp__cdproto__webaudio",
+        "github.com__chromedp__cdproto__webauthn",
+        "github.com__chromedp__cdproto__webmcp",
+        "github.com__chromedp__chromedp",
+        "github.com__chromedp__chromedp__device",
+        "github.com__chromedp__chromedp__kb",
         "github.com__coder__websocket",
         "github.com__coder__websocket__internal__bpool",
         "github.com__coder__websocket__internal__errd",
@@ -892,6 +957,8 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "golang.org__x__mod__module",
         "golang.org__x__mod__semver",
         "golang.org__x__net__context",
+        "golang.org__x__net__html",
+        "golang.org__x__net__html__atom",
         "golang.org__x__net__http2",
         "golang.org__x__net__http2__hpack",
         "golang.org__x__net__http__httpguts",
@@ -1671,6 +1738,71 @@ else:
     go_module(name = "github.com__cenkalti__backoff__v4", download = ":_github.com__cenkalti__backoff__v4#download", install = ["."], module = "github.com/cenkalti/backoff/v4", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "github.com__cespare__xxhash__v2", _tag = "download", module = "github.com/cespare/xxhash/v2", version = "v2.3.0", visibility = ["PUBLIC"])
     go_module(name = "github.com__cespare__xxhash__v2", download = ":_github.com__cespare__xxhash__v2#download", install = ["."], module = "github.com/cespare/xxhash/v2", visibility = ["PUBLIC"], deps = [])
+    go_mod_download(name = "github.com__chromedp__cdproto", _tag = "download", module = "github.com/chromedp/cdproto", version = "v0.161.4", visibility = ["PUBLIC"])
+    go_module(name = "github.com__chromedp__cdproto", download = ":_github.com__chromedp__cdproto#download", install = ["."], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__accessibility", ":github.com__chromedp__cdproto__ads", ":github.com__chromedp__cdproto__animation", ":github.com__chromedp__cdproto__audits", ":github.com__chromedp__cdproto__autofill", ":github.com__chromedp__cdproto__backgroundservice", ":github.com__chromedp__cdproto__bluetoothemulation", ":github.com__chromedp__cdproto__browser", ":github.com__chromedp__cdproto__cachestorage", ":github.com__chromedp__cdproto__cast", ":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__crashreportcontext", ":github.com__chromedp__cdproto__css", ":github.com__chromedp__cdproto__debugger", ":github.com__chromedp__cdproto__deviceaccess", ":github.com__chromedp__cdproto__deviceorientation", ":github.com__chromedp__cdproto__digitalcredentials", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__domdebugger", ":github.com__chromedp__cdproto__domsnapshot", ":github.com__chromedp__cdproto__domstorage", ":github.com__chromedp__cdproto__emulation", ":github.com__chromedp__cdproto__eventbreakpoints", ":github.com__chromedp__cdproto__extensions", ":github.com__chromedp__cdproto__fedcm", ":github.com__chromedp__cdproto__fetch", ":github.com__chromedp__cdproto__filesystem", ":github.com__chromedp__cdproto__findinpage", ":github.com__chromedp__cdproto__headlessexperimental", ":github.com__chromedp__cdproto__heapprofiler", ":github.com__chromedp__cdproto__indexeddb", ":github.com__chromedp__cdproto__input", ":github.com__chromedp__cdproto__inspector", ":github.com__chromedp__cdproto__io", ":github.com__chromedp__cdproto__layertree", ":github.com__chromedp__cdproto__log", ":github.com__chromedp__cdproto__media", ":github.com__chromedp__cdproto__memory", ":github.com__chromedp__cdproto__network", ":github.com__chromedp__cdproto__overlay", ":github.com__chromedp__cdproto__page", ":github.com__chromedp__cdproto__performance", ":github.com__chromedp__cdproto__performancetimeline", ":github.com__chromedp__cdproto__preload", ":github.com__chromedp__cdproto__profiler", ":github.com__chromedp__cdproto__pwa", ":github.com__chromedp__cdproto__runtime", ":github.com__chromedp__cdproto__security", ":github.com__chromedp__cdproto__serviceworker", ":github.com__chromedp__cdproto__smartcardemulation", ":github.com__chromedp__cdproto__storage", ":github.com__chromedp__cdproto__systeminfo", ":github.com__chromedp__cdproto__target", ":github.com__chromedp__cdproto__tethering", ":github.com__chromedp__cdproto__tracing", ":github.com__chromedp__cdproto__webaudio", ":github.com__chromedp__cdproto__webauthn", ":github.com__chromedp__cdproto__webmcp"])
+    go_module(name = "github.com__chromedp__cdproto__accessibility", download = ":_github.com__chromedp__cdproto#download", install = ["accessibility"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__ads", download = ":_github.com__chromedp__cdproto#download", install = ["ads"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__animation", download = ":_github.com__chromedp__cdproto#download", install = ["animation"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__audits", download = ":_github.com__chromedp__cdproto#download", install = ["audits"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__network", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__autofill", download = ":_github.com__chromedp__cdproto#download", install = ["autofill"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__backgroundservice", download = ":_github.com__chromedp__cdproto#download", install = ["backgroundservice"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__serviceworker"])
+    go_module(name = "github.com__chromedp__cdproto__bluetoothemulation", download = ":_github.com__chromedp__cdproto#download", install = ["bluetoothemulation"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__browser", download = ":_github.com__chromedp__cdproto#download", install = ["browser"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__target"])
+    go_module(name = "github.com__chromedp__cdproto__cachestorage", download = ":_github.com__chromedp__cdproto#download", install = ["cachestorage"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__storage"])
+    go_module(name = "github.com__chromedp__cdproto__cast", download = ":_github.com__chromedp__cdproto#download", install = ["cast"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__cdp", download = ":_github.com__chromedp__cdproto#download", install = ["cdp"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__cdp__jsonv2", download = ":_github.com__chromedp__cdproto#download", install = ["cdp/jsonv2"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [])
+    go_module(name = "github.com__chromedp__cdproto__crashreportcontext", download = ":_github.com__chromedp__cdproto#download", install = ["crashreportcontext"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__css", download = ":_github.com__chromedp__cdproto#download", install = ["css"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__dom"])
+    go_module(name = "github.com__chromedp__cdproto__debugger", download = ":_github.com__chromedp__cdproto#download", install = ["debugger"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__deviceaccess", download = ":_github.com__chromedp__cdproto#download", install = ["deviceaccess"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__deviceorientation", download = ":_github.com__chromedp__cdproto#download", install = ["deviceorientation"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__digitalcredentials", download = ":_github.com__chromedp__cdproto#download", install = ["digitalcredentials"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__dom", download = ":_github.com__chromedp__cdproto#download", install = ["dom"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__domdebugger", download = ":_github.com__chromedp__cdproto#download", install = ["domdebugger"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__domsnapshot", download = ":_github.com__chromedp__cdproto#download", install = ["domsnapshot"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__domdebugger"])
+    go_module(name = "github.com__chromedp__cdproto__domstorage", download = ":_github.com__chromedp__cdproto#download", install = ["domstorage"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__emulation", download = ":_github.com__chromedp__cdproto#download", install = ["emulation"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__page"])
+    go_module(name = "github.com__chromedp__cdproto__eventbreakpoints", download = ":_github.com__chromedp__cdproto#download", install = ["eventbreakpoints"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__extensions", download = ":_github.com__chromedp__cdproto#download", install = ["extensions"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__fedcm", download = ":_github.com__chromedp__cdproto#download", install = ["fedcm"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__fetch", download = ":_github.com__chromedp__cdproto#download", install = ["fetch"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__io", ":github.com__chromedp__cdproto__network"])
+    go_module(name = "github.com__chromedp__cdproto__filesystem", download = ":_github.com__chromedp__cdproto#download", install = ["filesystem"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__storage"])
+    go_module(name = "github.com__chromedp__cdproto__findinpage", download = ":_github.com__chromedp__cdproto#download", install = ["findinpage"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__headlessexperimental", download = ":_github.com__chromedp__cdproto#download", install = ["headlessexperimental"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__heapprofiler", download = ":_github.com__chromedp__cdproto#download", install = ["heapprofiler"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__indexeddb", download = ":_github.com__chromedp__cdproto#download", install = ["indexeddb"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__runtime", ":github.com__chromedp__cdproto__storage"])
+    go_module(name = "github.com__chromedp__cdproto__input", download = ":_github.com__chromedp__cdproto#download", install = ["input"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__inspector", download = ":_github.com__chromedp__cdproto#download", install = ["inspector"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__io", download = ":_github.com__chromedp__cdproto#download", install = ["io"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__layertree", download = ":_github.com__chromedp__cdproto#download", install = ["layertree"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__dom"])
+    go_module(name = "github.com__chromedp__cdproto__log", download = ":_github.com__chromedp__cdproto#download", install = ["log"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__network", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__media", download = ":_github.com__chromedp__cdproto#download", install = ["media"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__memory", download = ":_github.com__chromedp__cdproto#download", install = ["memory"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__network", download = ":_github.com__chromedp__cdproto#download", install = ["network"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__debugger", ":github.com__chromedp__cdproto__io", ":github.com__chromedp__cdproto__runtime", ":github.com__chromedp__cdproto__security"])
+    go_module(name = "github.com__chromedp__cdproto__overlay", download = ":_github.com__chromedp__cdproto#download", install = ["overlay"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__page", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__page", download = ":_github.com__chromedp__cdproto#download", install = ["page"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__debugger", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__io", ":github.com__chromedp__cdproto__network", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__performance", download = ":_github.com__chromedp__cdproto#download", install = ["performance"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__performancetimeline", download = ":_github.com__chromedp__cdproto#download", install = ["performancetimeline"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__dom"])
+    go_module(name = "github.com__chromedp__cdproto__preload", download = ":_github.com__chromedp__cdproto#download", install = ["preload"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__network"])
+    go_module(name = "github.com__chromedp__cdproto__profiler", download = ":_github.com__chromedp__cdproto#download", install = ["profiler"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__debugger", ":github.com__chromedp__cdproto__runtime"])
+    go_module(name = "github.com__chromedp__cdproto__pwa", download = ":_github.com__chromedp__cdproto#download", install = ["pwa"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__target"])
+    go_module(name = "github.com__chromedp__cdproto__runtime", download = ":_github.com__chromedp__cdproto#download", install = ["runtime"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__security", download = ":_github.com__chromedp__cdproto#download", install = ["security"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__serviceworker", download = ":_github.com__chromedp__cdproto#download", install = ["serviceworker"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__target"])
+    go_module(name = "github.com__chromedp__cdproto__smartcardemulation", download = ":_github.com__chromedp__cdproto#download", install = ["smartcardemulation"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__storage", download = ":_github.com__chromedp__cdproto#download", install = ["storage"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__network"])
+    go_module(name = "github.com__chromedp__cdproto__systeminfo", download = ":_github.com__chromedp__cdproto#download", install = ["systeminfo"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__target", download = ":_github.com__chromedp__cdproto#download", install = ["target"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2"])
+    go_module(name = "github.com__chromedp__cdproto__tethering", download = ":_github.com__chromedp__cdproto#download", install = ["tethering"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__tracing", download = ":_github.com__chromedp__cdproto#download", install = ["tracing"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__io"])
+    go_module(name = "github.com__chromedp__cdproto__webaudio", download = ":_github.com__chromedp__cdproto#download", install = ["webaudio"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__webauthn", download = ":_github.com__chromedp__cdproto#download", install = ["webauthn"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp"])
+    go_module(name = "github.com__chromedp__cdproto__webmcp", download = ":_github.com__chromedp__cdproto#download", install = ["webmcp"], module = "github.com/chromedp/cdproto", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__runtime"])
+    go_mod_download(name = "github.com__chromedp__chromedp", _tag = "download", module = "github.com/chromedp/chromedp", version = "v0.24.8", visibility = ["PUBLIC"])
+    go_module(name = "github.com__chromedp__chromedp", download = ":_github.com__chromedp__chromedp#download", install = ["."], module = "github.com/chromedp/chromedp", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto", ":github.com__chromedp__cdproto__browser", ":github.com__chromedp__cdproto__cdp", ":github.com__chromedp__cdproto__cdp__jsonv2", ":github.com__chromedp__cdproto__css", ":github.com__chromedp__cdproto__dom", ":github.com__chromedp__cdproto__emulation", ":github.com__chromedp__cdproto__input", ":github.com__chromedp__cdproto__inspector", ":github.com__chromedp__cdproto__io", ":github.com__chromedp__cdproto__log", ":github.com__chromedp__cdproto__network", ":github.com__chromedp__cdproto__page", ":github.com__chromedp__cdproto__runtime", ":github.com__chromedp__cdproto__target", ":github.com__chromedp__chromedp__device", ":github.com__chromedp__chromedp__kb"])
+    go_module(name = "github.com__chromedp__chromedp__device", download = ":_github.com__chromedp__chromedp#download", install = ["device"], module = "github.com/chromedp/chromedp", visibility = ["PUBLIC"], deps = [])
+    go_module(name = "github.com__chromedp__chromedp__kb", download = ":_github.com__chromedp__chromedp#download", install = ["kb"], module = "github.com/chromedp/chromedp", visibility = ["PUBLIC"], deps = [":github.com__chromedp__cdproto__input"])
     go_mod_download(name = "github.com__coder__websocket", _tag = "download", module = "github.com/coder/websocket", version = "v1.8.15", visibility = ["PUBLIC"])
     go_module(name = "github.com__coder__websocket", download = ":_github.com__coder__websocket#download", install = ["."], module = "github.com/coder/websocket", visibility = ["PUBLIC"], deps = [":github.com__coder__websocket__internal__bpool", ":github.com__coder__websocket__internal__errd", ":github.com__coder__websocket__internal__util"])
     go_module(name = "github.com__coder__websocket__internal__bpool", download = ":_github.com__coder__websocket#download", install = ["internal/bpool"], module = "github.com/coder/websocket", visibility = ["PUBLIC"], deps = [])
@@ -2304,6 +2436,8 @@ else:
     go_module(name = "golang.org__x__mod__semver", download = ":_golang.org__x__mod#download", install = ["semver"], module = "golang.org/x/mod", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "golang.org__x__net", _tag = "download", module = "golang.org/x/net", version = "v0.62.0", visibility = ["PUBLIC"])
     go_module(name = "golang.org__x__net__context", download = ":_golang.org__x__net#download", install = ["context"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [])
+    go_module(name = "golang.org__x__net__html", download = ":_golang.org__x__net#download", install = ["html"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [":golang.org__x__net__html__atom"])
+    go_module(name = "golang.org__x__net__html__atom", download = ":_golang.org__x__net#download", install = ["html/atom"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [])
     go_module(name = "golang.org__x__net__http__httpguts", download = ":_golang.org__x__net#download", install = ["http/httpguts"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [":golang.org__x__net__idna"])
     go_module(name = "golang.org__x__net__http2", download = ":_golang.org__x__net#download", install = ["http2"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [":golang.org__x__net__http2__hpack", ":golang.org__x__net__http__httpguts", ":golang.org__x__net__idna", ":golang.org__x__net__internal__httpcommon", ":golang.org__x__net__internal__httpsfv"])
     go_module(name = "golang.org__x__net__http2__hpack", download = ":_golang.org__x__net#download", install = ["http2/hpack"], module = "golang.org/x/net", visibility = ["PUBLIC"], deps = [])

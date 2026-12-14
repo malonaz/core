@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
 	"syscall"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -46,6 +48,24 @@ type runtime struct {
 	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts.
 	// Defaults to os.Getpid().
 	selfPID int
+	// chromium manages the lazily started headless Chromium browser shared across FetchPage and browser RPCs.
+	chromium *chromiumManager
+	// renderer executes browser rendering for FetchPage (defaults to chromium; overridden in tests).
+	renderer pageRenderer
+	// fetchedDir is the root directory where FetchPage saves extracted content (defaults to "/tmp/fetched").
+	fetchedDir string
+	// maxFetchBodyBytes caps the static HTTP response body read by FetchPage (defaults to 10 MiB).
+	maxFetchBodyBytes int64
+	// httpTransport overrides http.DefaultTransport for FetchPage static HTTP requests in tests.
+	httpTransport http.RoundTripper
+	// fetchCacheTTL controls how long external-host 2xx FetchPage responses are cached (defaults to 15m).
+	fetchCacheTTL time.Duration
+	// externalHostMinInterval sets the minimum delay between requests to the same external host (defaults to 1s).
+	externalHostMinInterval time.Duration
+	// fetchMutex guards urlToFetchCacheEntry and hostToNextAllowedTime.
+	fetchMutex            sync.Mutex
+	urlToFetchCacheEntry  map[string]fetchCacheEntry
+	hostToNextAllowedTime map[string]time.Time
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -60,15 +80,24 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
+	chromium := newChromiumManager()
 	return &runtime{
-		directory:              directory,
-		nameToCommand:          map[string]*runningCommand{},
-		nameToTerminal:         map[string]*managedTerminal{},
-		pendingTerminalNameSet: map[string]struct{}{},
-		scrollbackBytes:        defaultScrollbackBytes,
-		subscriberBufferSize:   defaultSubscriberChannelSize,
-		procRoot:               "/proc",
-		selfPID:                os.Getpid(),
+		directory:               directory,
+		nameToCommand:           map[string]*runningCommand{},
+		nameToTerminal:          map[string]*managedTerminal{},
+		pendingTerminalNameSet:  map[string]struct{}{},
+		scrollbackBytes:         defaultScrollbackBytes,
+		subscriberBufferSize:    defaultSubscriberChannelSize,
+		procRoot:                "/proc",
+		selfPID:                 os.Getpid(),
+		chromium:                chromium,
+		renderer:                chromium,
+		fetchedDir:              defaultFetchedDir,
+		maxFetchBodyBytes:       defaultMaxFetchBodyBytes,
+		fetchCacheTTL:           defaultFetchCacheTTL,
+		externalHostMinInterval: defaultExternalHostMinInterval,
+		urlToFetchCacheEntry:    map[string]fetchCacheEntry{},
+		hostToNextAllowedTime:   map[string]time.Time{},
 	}, nil
 }
 
@@ -78,7 +107,10 @@ func (s *Service) SetSelfPID(pid int) {
 }
 
 func (s *Service) start(context.Context) (func(), error) {
-	return s.shutdownTerminals, nil
+	return func() {
+		s.shutdownTerminals()
+		s.chromium.shutdown()
+	}, nil
 }
 
 // resolvePath resolves a path against the workspace, unless absolute. It

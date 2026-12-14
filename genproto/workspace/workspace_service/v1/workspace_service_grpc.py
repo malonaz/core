@@ -15,6 +15,7 @@ import google.protobuf.empty_pb2
 import malonaz.workspace.v1.terminal_pb2
 import malonaz.workspace.workspace_service.v1.command_pb2
 import malonaz.workspace.workspace_service.v1.environment_pb2
+import malonaz.workspace.workspace_service.v1.fetch_pb2
 import malonaz.workspace.workspace_service.v1.file_pb2
 import malonaz.workspace.workspace_service.v1.port_pb2
 import malonaz.workspace.workspace_service.v1.terminal_pb2
@@ -77,6 +78,10 @@ class WorkspaceServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def ListListeningPorts(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsRequest, malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def FetchPage(self, stream: 'grpclib.server.Stream[malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageRequest, malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -164,6 +169,12 @@ class WorkspaceServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsRequest,
                 malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsResponse,
+            ),
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/FetchPage': grpclib.const.Handler(
+                self.FetchPage,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageRequest,
+                malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageResponse,
             ),
         }
 
@@ -254,4 +265,10 @@ class WorkspaceServiceStub:
             '/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts',
             malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsRequest,
             malonaz.workspace.workspace_service.v1.port_pb2.ListListeningPortsResponse,
+        )
+        self.FetchPage = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.workspace.workspace_service.v1.WorkspaceService/FetchPage',
+            malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageRequest,
+            malonaz.workspace.workspace_service.v1.fetch_pb2.FetchPageResponse,
         )
