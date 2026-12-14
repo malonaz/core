@@ -21,6 +21,7 @@ go_library(
     deps = [
         "//go/aip",
         "//go/grpc/status",
+        "//go/pbutil",
         "//go/scheduler/longrunning",
         "//go/uuid",
         "//go/workspace/model",

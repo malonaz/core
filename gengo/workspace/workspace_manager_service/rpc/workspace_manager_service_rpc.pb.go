@@ -13,6 +13,7 @@ import (
 	v12 "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	longrunning "github.com/malonaz/core/go/scheduler/longrunning"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
@@ -78,6 +79,10 @@ func newWorkspaceManagerService_WorkspaceServer(store workspaceManagerService_Wo
 }
 
 func (s *workspaceManagerService_WorkspaceServer) prepareCreateWorkspace(ctx context.Context, request *v12.CreateWorkspaceRequest, importing bool) (*model.Workspace, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Workspace); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -281,6 +286,9 @@ func (s *workspaceManagerService_WorkspaceServer) updateWorkspace(ctx context.Co
 	// STEP 3: Patch the existing resource.
 	patchedWorkspace := proto.CloneOf(existingWorkspace)
 	parsedRequest.ApplyFieldMask(patchedWorkspace, request.Workspace)
+	if err := pbutil.ValidateNoNulBytes(patchedWorkspace); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedWorkspace); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

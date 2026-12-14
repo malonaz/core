@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"buf.build/go/protovalidate"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -161,8 +162,15 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 	}
 
 	// Persist the input messages, in order. They are not echoed back to the client.
+	// Strip NUL bytes (pasted text, tool output) and re-validate if modified so
+	// required fields cannot become empty.
 	inputMessages := make([]*aipb.Message, 0, len(request.GetMessages()))
 	for _, message := range request.GetMessages() {
+		if pbutil.StripNulBytes(message) {
+			if err := protovalidate.Validate(message); err != nil {
+				return status.Errorf(codes.InvalidArgument, "validating message: %v", err).Err()
+			}
+		}
 		createMessageRequest := &pb.CreateMessageRequest{
 			Parent:  chatRn.String(),
 			Message: message,
@@ -476,6 +484,7 @@ func (s *Service) markGenerationFailure(
 	// so detach from it to ensure the failure is still persisted.
 	ctx = context.WithoutCancel(ctx)
 	errorStatus := grpcstatus.Convert(generationError).Proto()
+	pbutil.StripNulBytes(errorStatus)
 
 	for _, inputMessage := range inputMessages {
 		inputMessage.Status = errorStatus
@@ -520,6 +529,8 @@ type generateMessageWrapper struct {
 func (w *generateMessageWrapper) Send(response *pb.StreamGenerateMessageResponse) error {
 	switch c := response.GetContent().(type) {
 	case *pb.StreamGenerateMessageResponse_Block:
+		// Strip NUL bytes up front so streamed deltas match the persisted message.
+		pbutil.StripNulBytes(c.Block)
 		var toolCall *aipb.ToolCall
 		if c.Block.GetToolCall() != nil {
 			toolCall = c.Block.GetToolCall()

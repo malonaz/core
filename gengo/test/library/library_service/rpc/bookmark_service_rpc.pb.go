@@ -12,6 +12,7 @@ import (
 	v11 "github.com/malonaz/core/genproto/test/library/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -65,6 +66,10 @@ func newBookmarkService_BookmarkServer(store bookmarkService_BookmarkStore) *boo
 }
 
 func (s *bookmarkService_BookmarkServer) prepareCreateBookmark(ctx context.Context, request *v1.CreateBookmarkRequest, importing bool) (*model.Bookmark, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Bookmark); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -232,6 +237,9 @@ func (s *bookmarkService_BookmarkServer) updateBookmark(ctx context.Context, req
 	// STEP 3: Patch the existing resource.
 	patchedBookmark := proto.CloneOf(existingBookmark)
 	parsedRequest.ApplyFieldMask(patchedBookmark, request.Bookmark)
+	if err := pbutil.ValidateNoNulBytes(patchedBookmark); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedBookmark); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

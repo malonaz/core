@@ -11,6 +11,7 @@ import (
 	v11 "github.com/malonaz/core/genproto/scheduler/v1"
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
+	pbutil "github.com/malonaz/core/go/pbutil"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -68,6 +69,10 @@ func newSchedulerService_QueueServer(store schedulerService_QueueStore) *schedul
 }
 
 func (s *schedulerService_QueueServer) prepareCreateQueue(ctx context.Context, request *v1.CreateQueueRequest, importing bool) (*model.Queue, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Queue); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -223,6 +228,9 @@ func (s *schedulerService_QueueServer) updateQueue(ctx context.Context, request 
 	// STEP 3: Patch the existing resource.
 	patchedQueue := proto.CloneOf(existingQueue)
 	parsedRequest.ApplyFieldMask(patchedQueue, request.Queue)
+	if err := pbutil.ValidateNoNulBytes(patchedQueue); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedQueue); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -393,6 +401,10 @@ func newSchedulerService_JobServer(store schedulerService_JobStore) *schedulerSe
 }
 
 func (s *schedulerService_JobServer) prepareCreateJob(ctx context.Context, request *v1.CreateJobRequest, importing bool) (*model.Job, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Job); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -567,6 +579,9 @@ func (s *schedulerService_JobServer) updateJob(ctx context.Context, request *v1.
 	// STEP 3: Patch the existing resource.
 	patchedJob := proto.CloneOf(existingJob)
 	parsedRequest.ApplyFieldMask(patchedJob, request.Job)
+	if err := pbutil.ValidateNoNulBytes(patchedJob); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedJob); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}
@@ -777,6 +792,10 @@ func newSchedulerService_ScheduleServer(store schedulerService_ScheduleStore) *s
 }
 
 func (s *schedulerService_ScheduleServer) prepareCreateSchedule(ctx context.Context, request *v1.CreateScheduleRequest, importing bool) (*model.Schedule, error) {
+	if err := pbutil.ValidateNoNulBytes(request.Schedule); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
+	}
+
 	// STEP 1: Set identifiers.
 	if request.RequestId == "" { // We always set a request id
 		request.RequestId = uuid.MustNewV7().String()
@@ -951,6 +970,9 @@ func (s *schedulerService_ScheduleServer) updateSchedule(ctx context.Context, re
 	// STEP 3: Patch the existing resource.
 	patchedSchedule := proto.CloneOf(existingSchedule)
 	parsedRequest.ApplyFieldMask(patchedSchedule, request.Schedule)
+	if err := pbutil.ValidateNoNulBytes(patchedSchedule); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
 	if err := protovalidate.Validate(patchedSchedule); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
 	}

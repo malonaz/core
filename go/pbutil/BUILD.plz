@@ -7,6 +7,7 @@ go_library(
         "marshaller.go",
         "options.go",
         "pretty.go",
+        "sanitize.go",
     ],
     visibility = ["PUBLIC"],
     deps = [
@@ -29,10 +30,21 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["format_test.go"],
+    srcs = [
+        "format_test.go",
+        "sanitize_test.go",
+    ],
     deps = [
         ":pbutil",
+        "//malonaz/ai/v1",
         "//malonaz/test/library/v1",
+        "//third_party/go:github.com__google__go-cmp__cmp",
         "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",
+        "//third_party/go:google.golang.org__protobuf__proto",
+        "//third_party/go:google.golang.org__protobuf__testing__protocmp",
+        "//third_party/go:google.golang.org__protobuf__types__known__anypb",
+        "//third_party/go:google.golang.org__protobuf__types__known__structpb",
+        "//third_party/proto:google__rpc__status",
     ],
 )

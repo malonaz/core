@@ -21,6 +21,7 @@ go_library(
     deps = [
         "//go/aip",
         "//go/grpc/status",
+        "//go/pbutil",
         "//go/scheduler/model",
         "//go/uuid",
         "//malonaz/scheduler/scheduler_service/v1",

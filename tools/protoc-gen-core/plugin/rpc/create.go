@@ -49,6 +49,12 @@ func (mc *methodCtx) generatePrepareCreate(createRequest string) error {
 	g.P(fmt.Sprintf("func (s *%s) %s(ctx %s, request *%s, importing bool) (%s, error) {",
 		mc.serverGoName, mc.prepareGoName(), mc.gen.ident(contextPkg, "Context"), createRequest, strings.Join(returns, ", ")))
 
+	// Reject NUL bytes (PostgreSQL rejects \x00 in TEXT and \u0000 in JSONB).
+	g.P(fmt.Sprintf("  if err := %s(request.%s); err != nil {", mc.gen.ident(pbutilPkg, "ValidateNoNulBytes"), resourceGoName))
+	g.P(fmt.Sprintf("    %s%s(%s, \"validating resource: %%v\", err).Err()", errReturn, mc.statusErrorf(), mc.codes("InvalidArgument")))
+	g.P("  }")
+	g.P()
+
 	// STEP 1: Set identifiers.
 	g.P("  // STEP 1: Set identifiers.")
 	g.P("  if request.RequestId == \"\" { // We always set a request id")

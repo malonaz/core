@@ -48,6 +48,7 @@ go_library(
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
         "//malonaz/audio/v1",
+        "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__prometheus__client_golang__prometheus__promauto",
         "//third_party/go:golang.org__x__sync__errgroup",

@@ -22,6 +22,7 @@ go_library(
         "//go/ai/agent/model",
         "//go/aip",
         "//go/grpc/status",
+        "//go/pbutil",
         "//go/postgres",
         "//go/uuid",
         "//malonaz/ai/agent/agent_service/v1",
