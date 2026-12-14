@@ -8,9 +8,11 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"buf.build/go/protovalidate"
 	"golang.org/x/sync/errgroup"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -26,6 +28,14 @@ import (
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 	grpcstatus "google.golang.org/grpc/status"
+)
+
+const (
+	// maxFailedPartialMessageBytes bounds a failed generation's persisted partial
+	// assistant message so it can never push GetMessage or ListMessages past the
+	// 20 MiB gRPC limit.
+	maxFailedPartialMessageBytes = 1 << 20
+	failedPartialTruncatedSuffix = "... [truncated]"
 )
 
 type generateMessageAccumulatorKey struct{}
@@ -497,15 +507,13 @@ func (s *Service) markGenerationFailure(
 		}
 	}
 
-	// Persist the partial assistant message for debugging. Partial tool call
-	// blocks are dropped: they are invalid on a persisted message.
-	partialMessage := accumulator.Message
-	partialMessage.Blocks = ai.FilterBlocks(partialMessage.GetBlocks(), ai.BlockTypeText, ai.BlockTypeThought, ai.BlockTypeToolCall, ai.BlockTypeImage)
-	if len(partialMessage.GetBlocks()) == 0 {
+	// Persist the partial assistant message for debugging. Failed partials are
+	// never replayed to providers, so replay-only metadata (signatures, extra
+	// fields, empty thought/text blocks) is stripped and total size is bounded.
+	partialMessage := buildFailedPartialMessage(accumulator.Message, errorStatus, maxFailedPartialMessageBytes)
+	if partialMessage == nil {
 		return
 	}
-	partialMessage.Model = "" // Keep pricing off failed partials; usage was not finalized.
-	partialMessage.Status = errorStatus
 	createMessageRequest := &pb.CreateMessageRequest{
 		Parent:  chatRn.String(),
 		Message: partialMessage,
@@ -513,6 +521,124 @@ func (s *Service) markGenerationFailure(
 	if _, err := s.CreateMessage(ctx, createMessageRequest); err != nil {
 		s.log.Error("persisting partial assistant message", "chat", chatRn.String(), "error", err)
 	}
+}
+
+// buildFailedPartialMessage prepares a failed generation's accumulated assistant
+// message for persistence: drops partial tool calls, replay-only signatures and
+// extra fields, empty thought/text blocks, and bounds the serialized proto size
+// to maxBytes so reading the chat over gRPC can never hit RESOURCE_EXHAUSTED.
+// Returns nil when nothing remains to persist.
+func buildFailedPartialMessage(
+	accumulated *aipb.Message,
+	errorStatus *statuspb.Status,
+	maxBytes int,
+) *aipb.Message {
+	partialMessage := ai.NewAssistantMessage()
+	partialMessage.Status = errorStatus
+	usedBytes := proto.Size(partialMessage)
+	if usedBytes >= maxBytes {
+		return nil
+	}
+
+	filteredBlocks := ai.FilterBlocks(
+		accumulated.GetBlocks(),
+		ai.BlockTypeText,
+		ai.BlockTypeThought,
+		ai.BlockTypeToolCall,
+		ai.BlockTypeImage,
+	)
+	for _, block := range filteredBlocks {
+		switch content := block.Content.(type) {
+		case *aipb.Block_Thought:
+			if content.Thought == "" {
+				continue
+			}
+		case *aipb.Block_Text:
+			if content.Text == "" {
+				continue
+			}
+		}
+
+		sanitizedBlock := proto.CloneOf(block)
+		sanitizedBlock.Signature = ""
+		sanitizedBlock.ExtraFields = nil
+
+		blockWireBytes := messageBlockWireSize(sanitizedBlock)
+		if usedBytes+blockWireBytes <= maxBytes {
+			partialMessage.Blocks = append(partialMessage.Blocks, sanitizedBlock)
+			usedBytes += blockWireBytes
+			continue
+		}
+
+		switch sanitizedBlock.Content.(type) {
+		case *aipb.Block_Text, *aipb.Block_Thought:
+			if truncatedBlock := truncateBlockToFit(sanitizedBlock, maxBytes-usedBytes); truncatedBlock != nil {
+				partialMessage.Blocks = append(partialMessage.Blocks, truncatedBlock)
+			}
+			return finalizeFailedPartialMessage(partialMessage)
+		}
+	}
+
+	return finalizeFailedPartialMessage(partialMessage)
+}
+
+func finalizeFailedPartialMessage(partialMessage *aipb.Message) *aipb.Message {
+	if len(partialMessage.Blocks) == 0 {
+		return nil
+	}
+	return partialMessage
+}
+
+func messageBlockWireSize(block *aipb.Block) int {
+	return proto.Size(&aipb.Message{Blocks: []*aipb.Block{block}})
+}
+
+// truncateBlockToFit trims a text or thought block's content to fit within
+// maxBlockWireBytes of serialized Message wire size, returning nil when the
+// remaining budget cannot hold the truncation suffix.
+func truncateBlockToFit(block *aipb.Block, maxBlockWireBytes int) *aipb.Block {
+	var (
+		text       string
+		emptyBlock *aipb.Block
+		setText    func(*aipb.Block, string)
+	)
+	switch content := block.Content.(type) {
+	case *aipb.Block_Text:
+		text = content.Text
+		emptyBlock = &aipb.Block{Index: block.Index, Content: &aipb.Block_Text{}}
+		setText = func(target *aipb.Block, value string) { target.Content = &aipb.Block_Text{Text: value} }
+	case *aipb.Block_Thought:
+		text = content.Thought
+		emptyBlock = &aipb.Block{Index: block.Index, Content: &aipb.Block_Thought{}}
+		setText = func(target *aipb.Block, value string) { target.Content = &aipb.Block_Thought{Thought: value} }
+	default:
+		return nil
+	}
+
+	// Reserve 10 bytes for varint length growth on the string field and outer Block entry.
+	const maxVarintGrowth = 10
+	maxContentBytes := maxBlockWireBytes - messageBlockWireSize(emptyBlock) - maxVarintGrowth
+	if maxContentBytes <= len(failedPartialTruncatedSuffix) {
+		return nil
+	}
+
+	truncatedText := truncateUTF8(text, maxContentBytes-len(failedPartialTruncatedSuffix)) + failedPartialTruncatedSuffix
+	setText(emptyBlock, truncatedText)
+	return emptyBlock
+}
+
+func truncateUTF8(value string, maxBytes int) string {
+	if len(value) <= maxBytes {
+		return value
+	}
+	if maxBytes <= 0 {
+		return ""
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(value[cut]) {
+		cut--
+	}
+	return value[:cut]
 }
 
 type generateMessageWrapper struct {

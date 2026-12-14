@@ -1,10 +1,15 @@
 package ai_service
 
 import (
+	"strings"
 	"testing"
+	"unicode/utf8"
 
+	"buf.build/go/protovalidate"
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -625,4 +630,112 @@ func TestPairToolCalls(t *testing.T) {
 			require.Empty(t, diff, diff)
 		})
 	}
+}
+
+func TestBuildFailedPartialMessage(t *testing.T) {
+	errorStatus := &statuspb.Status{
+		Code:    int32(codes.Canceled),
+		Message: "context canceled",
+	}
+	extraFields, err := structpb.NewStruct(map[string]any{"id": "rs_1", "phase": "commentary"})
+	require.NoError(t, err)
+
+	t.Run("drops empty signature-only thoughts and returns nil when nothing remains", func(t *testing.T) {
+		blocks := make([]*aipb.Block, 0, 500)
+		largeSignature := strings.Repeat("a", 4096)
+		for i := range 500 {
+			blocks = append(blocks, &aipb.Block{
+				Index:       int64(i),
+				Signature:   largeSignature,
+				ExtraFields: extraFields,
+				Content:     &aipb.Block_Thought{Thought: ""},
+			})
+		}
+		accumulated := ai.NewAssistantMessage(blocks...)
+		require.Nil(t, buildFailedPartialMessage(accumulated, errorStatus, maxFailedPartialMessageBytes))
+	})
+
+	t.Run("strips signatures, extra fields, empty blocks, and partial tool calls without mutating input", func(t *testing.T) {
+		toolCall := newTestToolCall("call-1")
+		toolCall.Arguments = &structpb.Struct{}
+		accumulated := ai.NewAssistantMessage(
+			&aipb.Block{Index: 0, Signature: "enc-1", ExtraFields: extraFields, Content: &aipb.Block_Thought{Thought: ""}},
+			&aipb.Block{Index: 1, Signature: "enc-2", ExtraFields: extraFields, Content: &aipb.Block_Thought{Thought: "reasoning summary"}},
+			&aipb.Block{Index: 2, ExtraFields: extraFields, Content: &aipb.Block_Text{Text: ""}},
+			&aipb.Block{Index: 3, Signature: "sig-text", ExtraFields: extraFields, Content: &aipb.Block_Text{Text: "commentary"}},
+			&aipb.Block{Index: 4, Signature: "sig-call", Content: &aipb.Block_ToolCall{ToolCall: toolCall}},
+			&aipb.Block{Index: 5, Content: &aipb.Block_PartialToolCall{PartialToolCall: &aipb.ToolCall{Id: "call-2", Name: "partial", Partial: true}}},
+		)
+		accumulated.Model = "providers/openai/models/gpt-6-astra"
+		before := proto.CloneOf(accumulated)
+
+		actual := buildFailedPartialMessage(accumulated, errorStatus, maxFailedPartialMessageBytes)
+		expected := &aipb.Message{
+			Role:   aipb.Role_ROLE_ASSISTANT,
+			Status: errorStatus,
+			Blocks: []*aipb.Block{
+				{Index: 1, Content: &aipb.Block_Thought{Thought: "reasoning summary"}},
+				{Index: 3, Content: &aipb.Block_Text{Text: "commentary"}},
+				{Index: 4, Content: &aipb.Block_ToolCall{ToolCall: toolCall}},
+			},
+		}
+		require.Empty(t, cmp.Diff(expected, actual, protocmp.Transform()))
+		require.NoError(t, protovalidate.Validate(actual))
+		require.Empty(t, cmp.Diff(before, accumulated, protocmp.Transform()))
+	})
+
+	t.Run("truncates oversized text on a valid UTF-8 boundary within maxBytes", func(t *testing.T) {
+		// Repeat a 3-byte rune so a naive byte cut would split a rune.
+		accumulated := ai.NewAssistantMessage(
+			&aipb.Block{Index: 0, Content: &aipb.Block_Text{Text: strings.Repeat("語", 100)}},
+			&aipb.Block{Index: 1, Content: &aipb.Block_Text{Text: "dropped trailing block"}},
+		)
+		const maxBytes = 128
+		actual := buildFailedPartialMessage(accumulated, errorStatus, maxBytes)
+		require.NotNil(t, actual)
+		require.LessOrEqual(t, proto.Size(actual), maxBytes)
+		require.NoError(t, protovalidate.Validate(actual))
+		require.Len(t, actual.Blocks, 1)
+		text := actual.Blocks[0].GetText()
+		require.True(t, utf8.ValidString(text))
+		require.True(t, strings.HasSuffix(text, failedPartialTruncatedSuffix))
+		require.True(t, strings.HasPrefix(text, "語"))
+	})
+
+	t.Run("truncates oversized thought within maxBytes", func(t *testing.T) {
+		accumulated := ai.NewAssistantMessage(
+			&aipb.Block{Index: 0, Content: &aipb.Block_Thought{Thought: strings.Repeat("x", 500)}},
+		)
+		const maxBytes = 128
+		actual := buildFailedPartialMessage(accumulated, errorStatus, maxBytes)
+		require.NotNil(t, actual)
+		require.LessOrEqual(t, proto.Size(actual), maxBytes)
+		require.NoError(t, protovalidate.Validate(actual))
+		require.Len(t, actual.Blocks, 1)
+		require.True(t, strings.HasSuffix(actual.Blocks[0].GetThought(), failedPartialTruncatedSuffix))
+	})
+
+	t.Run("skips oversized non-truncatable block and keeps subsequent smaller text", func(t *testing.T) {
+		accumulated := ai.NewAssistantMessage(
+			&aipb.Block{Index: 0, Content: &aipb.Block_Image{Image: ai.NewImageFromData(make([]byte, 512), "image/png")}},
+			&aipb.Block{Index: 1, Content: &aipb.Block_Text{Text: "kept"}},
+		)
+		const maxBytes = 128
+		actual := buildFailedPartialMessage(accumulated, errorStatus, maxBytes)
+		expected := &aipb.Message{
+			Role:   aipb.Role_ROLE_ASSISTANT,
+			Status: errorStatus,
+			Blocks: []*aipb.Block{
+				{Index: 1, Content: &aipb.Block_Text{Text: "kept"}},
+			},
+		}
+		require.Empty(t, cmp.Diff(expected, actual, protocmp.Transform()))
+		require.LessOrEqual(t, proto.Size(actual), maxBytes)
+		require.NoError(t, protovalidate.Validate(actual))
+	})
+
+	t.Run("returns nil when status alone exceeds maxBytes", func(t *testing.T) {
+		accumulated := ai.NewAssistantMessage(ai.NewTextBlock("hello"))
+		require.Nil(t, buildFailedPartialMessage(accumulated, errorStatus, 8))
+	})
 }
