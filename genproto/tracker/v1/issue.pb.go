@@ -47,8 +47,12 @@ const (
 	// The work will not be done. Closed.
 	IssueState_ISSUE_STATE_CANCELED IssueState = 6
 	// Filed in a space that triages, awaiting a person's decision: accepted
-	// into TODO or CANCELED. Only a user moves an issue out of it.
+	// into TODO or BACKLOG, or CANCELED. Only a user moves an issue out of it.
 	IssueState_ISSUE_STATE_TRIAGE IssueState = 7
+	// Agreed on, not scheduled: work that will be done but is not up next.
+	// Moved to TODO when scheduled. Kept apart from TODO so a board of
+	// committed work, and anyone looking for work to claim, never sees it.
+	IssueState_ISSUE_STATE_BACKLOG IssueState = 8
 )
 
 // Enum value maps for IssueState.
@@ -62,6 +66,7 @@ var (
 		5: "ISSUE_STATE_DONE",
 		6: "ISSUE_STATE_CANCELED",
 		7: "ISSUE_STATE_TRIAGE",
+		8: "ISSUE_STATE_BACKLOG",
 	}
 	IssueState_value = map[string]int32{
 		"ISSUE_STATE_UNSPECIFIED": 0,
@@ -72,6 +77,7 @@ var (
 		"ISSUE_STATE_DONE":        5,
 		"ISSUE_STATE_CANCELED":    6,
 		"ISSUE_STATE_TRIAGE":      7,
+		"ISSUE_STATE_BACKLOG":     8,
 	}
 )
 
@@ -818,7 +824,7 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\t\x10\x01\n" +
 	"\x05title\n" +
 	"\x0f\x10\x03\n" +
-	"\vdescription\x12\x19tracker.malonaz.com/Space*\xd8\x01\n" +
+	"\vdescription\x12\x19tracker.malonaz.com/Space*\xf1\x01\n" +
 	"\n" +
 	"IssueState\x12\x1b\n" +
 	"\x17ISSUE_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -828,7 +834,8 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\x15ISSUE_STATE_IN_REVIEW\x10\x04\x12\x14\n" +
 	"\x10ISSUE_STATE_DONE\x10\x05\x12\x18\n" +
 	"\x14ISSUE_STATE_CANCELED\x10\x06\x12\x16\n" +
-	"\x12ISSUE_STATE_TRIAGE\x10\a*\x90\x01\n" +
+	"\x12ISSUE_STATE_TRIAGE\x10\a\x12\x17\n" +
+	"\x13ISSUE_STATE_BACKLOG\x10\b*\x90\x01\n" +
 	"\tIssueKind\x12\x1a\n" +
 	"\x16ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fISSUE_KIND_IDEA\x10\x01\x12\x13\n" +

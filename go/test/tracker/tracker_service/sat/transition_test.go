@@ -143,3 +143,27 @@ func TestTransition_Event(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, issue.GetName()+"/transitions/2", published.GetName())
 }
+
+// Backlogged work is agreed on but not scheduled: a search for work to claim never sees it until it is scheduled.
+func TestTransition_Backlog(t *testing.T) {
+	t.Parallel()
+	space := createSpace(t)
+	backlogged := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Agreed on"})
+	transition(t, backlogged.GetName(), trackerpb.IssueState_ISSUE_STATE_BACKLOG)
+	committed := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Up next"})
+	claimable := func() []string {
+		listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "state = ISSUE_STATE_TODO"}
+		response, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+		require.NoError(t, err)
+		var names []string
+		for _, issue := range response.GetIssues() {
+			names = append(names, issue.GetName())
+		}
+		return names
+	}
+
+	require.Equal(t, []string{committed.GetName()}, claimable())
+	scheduled := transition(t, backlogged.GetName(), trackerpb.IssueState_ISSUE_STATE_TODO)
+	require.EqualValues(t, 3, scheduled.GetTransitionCount())
+	require.ElementsMatch(t, []string{committed.GetName(), backlogged.GetName()}, claimable())
+}

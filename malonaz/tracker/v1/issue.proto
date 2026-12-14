@@ -354,8 +354,13 @@ enum IssueState {
   ISSUE_STATE_CANCELED = 6;
 
   // Filed in a space that triages, awaiting a person's decision: accepted
-  // into TODO or CANCELED. Only a user moves an issue out of it.
+  // into TODO or BACKLOG, or CANCELED. Only a user moves an issue out of it.
   ISSUE_STATE_TRIAGE = 7;
+
+  // Agreed on, not scheduled: work that will be done but is not up next.
+  // Moved to TODO when scheduled. Kept apart from TODO so a board of
+  // committed work, and anyone looking for work to claim, never sees it.
+  ISSUE_STATE_BACKLOG = 8;
 }
 
 // What kind of work an issue is.
