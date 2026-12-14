@@ -705,15 +705,15 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 }
 
 // shouldRetryWithoutPartialToolCalls reports whether a generation aborted mid-tool-call under
-// stream_partial_tool_calls (e.g. Vertex MALFORMED_FUNCTION_CALL or a cut stream) and should be
-// retried once without partial tool call streaming.
+// stream_partial_tool_calls (e.g. Vertex MALFORMED_FUNCTION_CALL, MALFORMED_RESPONSE, or a cut
+// stream) and should be retried once without partial tool call streaming.
 func shouldRetryWithoutPartialToolCalls(err error) bool {
 	for errorInfo := range status.ErrorDetails[*errdetails.ErrorInfo](err) {
 		if errorInfo.GetReason() != ai.ErrorInfoReasonToolCallUnfinished {
 			continue
 		}
 		switch errorInfo.GetMetadata()["finish_reason"] {
-		case "MALFORMED_FUNCTION_CALL", "":
+		case "MALFORMED_FUNCTION_CALL", "MALFORMED_RESPONSE", "":
 			return true
 		}
 	}

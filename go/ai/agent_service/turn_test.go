@@ -298,6 +298,24 @@ func TestTurn_RetriesUnfinishedToolCallWithoutPartialToolCalls(t *testing.T) {
 		require.False(t, requests[1].GetConfiguration().GetStreamPartialToolCalls())
 	})
 
+	t.Run("malformed response retries once without partial tool calls", func(t *testing.T) {
+		service := newTestService(t)
+		agent := createTestAgent(t, service)
+		service.aiService.script(
+			agent.Chat,
+			&fakeGeneration{err: unfinishedErr("MALFORMED_RESPONSE")},
+			textGeneration("recovered"),
+		)
+
+		sendText(t, service, agent.Name, "go")
+		waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+
+		requests := service.aiService.generateMessageRequests(agent.Chat)
+		require.Len(t, requests, 2)
+		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
+		require.False(t, requests[1].GetConfiguration().GetStreamPartialToolCalls())
+	})
+
 	t.Run("cut stream retries once without partial tool calls", func(t *testing.T) {
 		service := newTestService(t)
 		agent := createTestAgent(t, service)
