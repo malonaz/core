@@ -47,7 +47,7 @@ const file_malonaz_workspace_workspace_service_v1_workspace_service_proto_rawDes
 	"\x0eDeleteTerminal\x12=.malonaz.workspace.workspace_service.v1.DeleteTerminalRequest\x1a\x16.google.protobuf.Empty\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/v1/{name=terminals/*}\x12\x93\x01\n" +
 	"\x0eAttachTerminal\x12=.malonaz.workspace.workspace_service.v1.AttachTerminalRequest\x1a>.malonaz.workspace.workspace_service.v1.AttachTerminalResponse(\x010\x01\x12\xba\x01\n" +
 	"\x12ListListeningPorts\x12A.malonaz.workspace.workspace_service.v1.ListListeningPortsRequest\x1aB.malonaz.workspace.workspace_service.v1.ListListeningPortsResponse\"\x1d\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/listeningPorts\x90\x02\x01\x12\xa4\x01\n" +
-	"\tFetchPage\x128.malonaz.workspace.workspace_service.v1.FetchPageRequest\x1a9.malonaz.workspace.workspace_service.v1.FetchPageResponse\"\"\xdaA\x03url\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/page:fetch\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
+	"\tFetchPage\x128.malonaz.workspace.workspace_service.v1.FetchPageRequest\x1a9.malonaz.workspace.workspace_service.v1.FetchPageResponse\"\"\xdaA\x03uri\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/page:fetch\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comBAZ?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3"
 
 var file_malonaz_workspace_workspace_service_v1_workspace_service_proto_goTypes = []any{
 	(*CreateCommandRequest)(nil),       // 0: malonaz.workspace.workspace_service.v1.CreateCommandRequest

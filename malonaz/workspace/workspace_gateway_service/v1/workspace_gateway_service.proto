@@ -200,7 +200,7 @@ service WorkspaceGatewayService {
       post: "/v1/{name=organizations/*/users/*/workspaces/*}:fetchPage"
       body: "*"
     };
-    option (google.api.method_signature) = "name,url";
+    option (google.api.method_signature) = "name,uri";
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

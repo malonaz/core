@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/fetch.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_fetch: GenFile = /*@__PURE__*/
-  fileDesc("CjJtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9mZXRjaC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiSwoQRmV0Y2hQYWdlUmVxdWVzdBITCgN1cmwYASABKAlCBrpIA8gBARIiCg90aW1lb3V0X3NlY29uZHMYAiABKAVCCbpIBhoEGHgoACLxAQoRRmV0Y2hQYWdlUmVzcG9uc2USDAoEcGF0aBgBIAEoCRIRCglodG1sX3BhdGgYAiABKAkSEQoJZmluYWxfdXJsGAMgASgJEhMKC3N0YXR1c19jb2RlGAQgASgFEhQKDGNvbnRlbnRfdHlwZRgFIAEoCRINCgV0aXRsZRgGIAEoCRINCgVieXRlcxgHIAEoBRINCgVsaW5lcxgIIAEoBRIPCgdvdXRsaW5lGAkgAygJEg8KB2NvbnRlbnQYCiABKAkSEQoJdHJ1bmNhdGVkGAsgASgIEhsKE3JlbmRlcmVkX2J5X2Jyb3dzZXIYDCABKAhCQVo/Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("CjJtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9mZXRjaC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiSwoQRmV0Y2hQYWdlUmVxdWVzdBITCgN1cmkYASABKAlCBrpIA8gBARIiCg90aW1lb3V0X3NlY29uZHMYAiABKAVCCbpIBhoEGHgoACL7AQoRRmV0Y2hQYWdlUmVzcG9uc2USDAoEcGF0aBgBIAEoCRIRCglodG1sX3BhdGgYAiABKAkSEQoJZmluYWxfdXJpGAMgASgJEhMKC3N0YXR1c19jb2RlGAQgASgFEhQKDGNvbnRlbnRfdHlwZRgFIAEoCRINCgV0aXRsZRgGIAEoCRISCgpzaXplX2J5dGVzGAcgASgFEhIKCmxpbmVfY291bnQYCCABKAUSDwoHb3V0bGluZRgJIAMoCRIPCgdjb250ZW50GAogASgJEhEKCXRydW5jYXRlZBgLIAEoCBIbChNyZW5kZXJlZF9ieV9icm93c2VyGAwgASgIQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate]);
 
 /**
  * Request message for WorkspaceService.FetchPage.
@@ -20,11 +20,11 @@ export const file_malonaz_workspace_workspace_service_v1_fetch: GenFile = /*@__P
  */
 export type FetchPageRequest = Message<"malonaz.workspace.workspace_service.v1.FetchPageRequest"> & {
   /**
-   * The http or https URL to fetch (including localhost and loopback dev servers).
+   * The http or https URI to fetch (including localhost and loopback dev servers).
    *
-   * @generated from field: string url = 1;
+   * @generated from field: string uri = 1;
    */
-  url: string;
+  uri: string;
 
   /**
    * Request timeout in seconds. Defaults to 30, at most 120.
@@ -41,11 +41,11 @@ export type FetchPageRequest = Message<"malonaz.workspace.workspace_service.v1.F
  */
 export type FetchPageRequestValid = Message<"malonaz.workspace.workspace_service.v1.FetchPageRequest"> & {
   /**
-   * The http or https URL to fetch (including localhost and loopback dev servers).
+   * The http or https URI to fetch (including localhost and loopback dev servers).
    *
-   * @generated from field: string url = 1;
+   * @generated from field: string uri = 1;
    */
-  url: string;
+  uri: string;
 
   /**
    * Request timeout in seconds. Defaults to 30, at most 120.
@@ -83,11 +83,11 @@ export type FetchPageResponse = Message<"malonaz.workspace.workspace_service.v1.
   htmlPath: string;
 
   /**
-   * Final URL after following redirects.
+   * Final URI after following redirects.
    *
-   * @generated from field: string final_url = 3;
+   * @generated from field: string final_uri = 3;
    */
-  finalUrl: string;
+  finalUri: string;
 
   /**
    * HTTP status code returned by the server.
@@ -113,16 +113,16 @@ export type FetchPageResponse = Message<"malonaz.workspace.workspace_service.v1.
   /**
    * Byte length of the full saved markdown or text content.
    *
-   * @generated from field: int32 bytes = 7;
+   * @generated from field: int32 size_bytes = 7;
    */
-  bytes: number;
+  sizeBytes: number;
 
   /**
    * Line count of the full saved markdown or text content.
    *
-   * @generated from field: int32 lines = 8;
+   * @generated from field: int32 line_count = 8;
    */
-  lines: number;
+  lineCount: number;
 
   /**
    * Document headings extracted from HTML (`# ...` through `###### ...`).

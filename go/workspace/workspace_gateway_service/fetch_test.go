@@ -46,12 +46,12 @@ func TestGatewayFetchPage(t *testing.T) {
 			response: &workspaceservicepb.FetchPageResponse{
 				Path:              "/tmp/fetched/example.com/docs-deadbeef.md",
 				HtmlPath:          "/tmp/fetched/example.com/docs-deadbeef.html",
-				FinalUrl:          "https://example.com/docs",
+				FinalUri:          "https://example.com/docs",
 				StatusCode:        200,
 				ContentType:       "text/html",
 				Title:             "Example Docs",
-				Bytes:             42,
-				Lines:             3,
+				SizeBytes:         42,
+				LineCount:         3,
 				Outline:           []string{"# Example Docs"},
 				Content:           "# Example Docs\n\nHello from workspace.\n",
 				Truncated:         false,
@@ -62,7 +62,7 @@ func TestGatewayFetchPage(t *testing.T) {
 
 		fetchPageRequest := &workspacegatewayservicepb.FetchPageRequest{
 			Name:           testWorkspace,
-			Url:            "https://example.com/docs",
+			Uri:            "https://example.com/docs",
 			TimeoutSeconds: 45,
 		}
 		fetchPageResponse, err := environment.service.FetchPage(ctx, fetchPageRequest)
@@ -70,19 +70,19 @@ func TestGatewayFetchPage(t *testing.T) {
 		require.Len(t, environment.manager.starts, 1)
 
 		grpcrequire.Equal(t, &workspaceservicepb.FetchPageRequest{
-			Url:            "https://example.com/docs",
+			Uri:            "https://example.com/docs",
 			TimeoutSeconds: 45,
 		}, fakePod.receivedRequest)
 
 		grpcrequire.Equal(t, &workspacegatewayservicepb.FetchPageResponse{
 			Path:              "/tmp/fetched/example.com/docs-deadbeef.md",
 			HtmlPath:          "/tmp/fetched/example.com/docs-deadbeef.html",
-			FinalUrl:          "https://example.com/docs",
+			FinalUri:          "https://example.com/docs",
 			StatusCode:        200,
 			ContentType:       "text/html",
 			Title:             "Example Docs",
-			Bytes:             42,
-			Lines:             3,
+			SizeBytes:         42,
+			LineCount:         3,
 			Outline:           []string{"# Example Docs"},
 			Content:           "# Example Docs\n\nHello from workspace.\n",
 			Truncated:         false,
@@ -101,21 +101,21 @@ func TestGatewayFetchPage(t *testing.T) {
 		environment.service.dialExec = fakePod.dial
 
 		missingNameRequest := &workspacegatewayservicepb.FetchPageRequest{
-			Url: "https://example.com",
+			Uri: "https://example.com",
 		}
 		_, err = environment.service.FetchPage(ctx, missingNameRequest)
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 
 		unknownWorkspaceRequest := &workspacegatewayservicepb.FetchPageRequest{
 			Name: "organizations/o/users/u/workspaces/missing",
-			Url:  "https://example.com",
+			Uri:  "https://example.com",
 		}
 		_, err = environment.service.FetchPage(ctx, unknownWorkspaceRequest)
 		grpcrequire.Error(t, codes.NotFound, err)
 
 		podErrorRequest := &workspacegatewayservicepb.FetchPageRequest{
 			Name: testWorkspace,
-			Url:  "https://example.com/image.png",
+			Uri:  "https://example.com/image.png",
 		}
 		_, err = environment.service.FetchPage(ctx, podErrorRequest)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)

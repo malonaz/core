@@ -182,7 +182,7 @@ service WorkspaceService {
       post: "/v1/page:fetch"
       body: "*"
     };
-    option (google.api.method_signature) = "url";
+    option (google.api.method_signature) = "uri";
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

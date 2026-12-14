@@ -52,11 +52,11 @@ type staticFetchResult struct {
 	contentType string
 }
 
-// FetchPage fetches a URL via static HTTP first with automatic headless Chromium fallback on 2xx
+// FetchPage fetches a URI via static HTTP first with automatic headless Chromium fallback on 2xx
 // thin JS shells, extracts markdown for HTML responses, saves the full content under fetchedDir,
 // and returns inline content or an 8 KiB preview.
 func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (*pb.FetchPageResponse, error) {
-	parsedURL, err := validateFetchURL(request.GetUrl())
+	parsedURL, err := validateFetchURI(request.GetUri())
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
@@ -150,11 +150,11 @@ func (s *Service) fetchStaticWithFallback(
 	inlineContent, truncated := buildInlinePreview(textContent, maxInlineContentBytes)
 	return &pb.FetchPageResponse{
 		Path:        filePath,
-		FinalUrl:    staticResult.finalURL,
+		FinalUri:    staticResult.finalURL,
 		StatusCode:  int32(staticResult.statusCode),
 		ContentType: staticResult.contentType,
-		Bytes:       int32(len(textContent)),
-		Lines:       int32(countContentLines(textContent)),
+		SizeBytes:   int32(len(textContent)),
+		LineCount:   int32(countContentLines(textContent)),
 		Content:     inlineContent,
 		Truncated:   truncated,
 	}, nil
@@ -181,12 +181,12 @@ func (s *Service) saveAndBuildHTMLResponse(
 	return &pb.FetchPageResponse{
 		Path:              markdownPath,
 		HtmlPath:          htmlPath,
-		FinalUrl:          finalURL,
+		FinalUri:          finalURL,
 		StatusCode:        int32(statusCode),
 		ContentType:       contentType,
 		Title:             extracted.title,
-		Bytes:             int32(len(extracted.markdown)),
-		Lines:             int32(countContentLines(extracted.markdown)),
+		SizeBytes:         int32(len(extracted.markdown)),
+		LineCount:         int32(countContentLines(extracted.markdown)),
 		Outline:           extracted.outline,
 		Content:           inlineContent,
 		Truncated:         truncated,
@@ -246,21 +246,21 @@ func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string, timeout ti
 	}, nil
 }
 
-func validateFetchURL(rawURL string) (*url.URL, error) {
-	trimmed := strings.TrimSpace(rawURL)
+func validateFetchURI(rawURI string) (*url.URL, error) {
+	trimmed := strings.TrimSpace(rawURI)
 	if trimmed == "" {
-		return nil, errors.New("url is required")
+		return nil, errors.New("uri is required")
 	}
 	parsedURL, err := url.Parse(trimmed)
 	if err != nil {
-		return nil, fmt.Errorf("invalid url %q: %w", rawURL, err)
+		return nil, fmt.Errorf("invalid uri %q: %w", rawURI, err)
 	}
 	scheme := strings.ToLower(parsedURL.Scheme)
 	if scheme != "http" && scheme != "https" {
-		return nil, fmt.Errorf("unsupported url scheme %q: expected http or https", parsedURL.Scheme)
+		return nil, fmt.Errorf("unsupported uri scheme %q: expected http or https", parsedURL.Scheme)
 	}
 	if parsedURL.Host == "" || parsedURL.Hostname() == "" {
-		return nil, fmt.Errorf("url %q must include a host", rawURL)
+		return nil, fmt.Errorf("uri %q must include a host", rawURI)
 	}
 	return parsedURL, nil
 }

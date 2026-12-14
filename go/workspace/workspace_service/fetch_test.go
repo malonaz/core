@@ -119,7 +119,7 @@ func TestFetchPageStaticHTMLAndOutline(t *testing.T) {
 	service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
 
 	targetURL := httpServer.URL + "/docs/guide"
-	fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+	fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
 	require.Equal(t, 0, fakeRenderer.callCount())
@@ -176,12 +176,12 @@ func TestFetchPageStaticHTMLAndOutline(t *testing.T) {
 	expectedResponse := &pb.FetchPageResponse{
 		Path:              expectedPath,
 		HtmlPath:          expectedHTMLPath,
-		FinalUrl:          targetURL,
+		FinalUri:          targetURL,
 		StatusCode:        http.StatusOK,
 		ContentType:       "text/html",
 		Title:             "Workspace Guide",
-		Bytes:             int32(len(expectedMarkdown)),
-		Lines:             int32(countContentLines(expectedMarkdown)),
+		SizeBytes:         int32(len(expectedMarkdown)),
+		LineCount:         int32(countContentLines(expectedMarkdown)),
 		Outline:           []string{"# Getting Started", "## Steps", "### Options"},
 		Content:           expectedMarkdown,
 		Truncated:         false,
@@ -215,7 +215,7 @@ func TestFetchPageBodyBoilerplateSkipping(t *testing.T) {
 
 	service, fetchedDirectory := newFetchTestService(t, &fakePageRenderer{})
 	fetchPageRequest := &pb.FetchPageRequest{
-		Url: httpServer.URL,
+		Uri: httpServer.URL,
 	}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
@@ -224,12 +224,12 @@ func TestFetchPageBodyBoilerplateSkipping(t *testing.T) {
 	expectedResponse := &pb.FetchPageResponse{
 		Path:        fetchedFilePath(fetchedDirectory, httpServer.URL, ".md"),
 		HtmlPath:    fetchedFilePath(fetchedDirectory, httpServer.URL, ".html"),
-		FinalUrl:    httpServer.URL,
+		FinalUri:    httpServer.URL,
 		StatusCode:  http.StatusOK,
 		ContentType: "text/html",
 		Title:       "Plain Body",
-		Bytes:       int32(len(expectedMarkdown)),
-		Lines:       int32(countContentLines(expectedMarkdown)),
+		SizeBytes:   int32(len(expectedMarkdown)),
+		LineCount:   int32(countContentLines(expectedMarkdown)),
 		Outline:     []string{"# Body Heading"},
 		Content:     expectedMarkdown,
 	}
@@ -251,7 +251,7 @@ func TestFetchPageTruncationAndSavedFiles(t *testing.T) {
 
 	service, fetchedDirectory := newFetchTestService(t, &fakePageRenderer{})
 	targetURL := httpServer.URL + "/long"
-	fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+	fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
 
@@ -270,12 +270,12 @@ func TestFetchPageTruncationAndSavedFiles(t *testing.T) {
 	expectedResponse := &pb.FetchPageResponse{
 		Path:        expectedPath,
 		HtmlPath:    expectedHTMLPath,
-		FinalUrl:    targetURL,
+		FinalUri:    targetURL,
 		StatusCode:  http.StatusOK,
 		ContentType: "text/html",
 		Title:       "Long Page",
-		Bytes:       int32(len(savedMarkdown)),
-		Lines:       int32(countContentLines(savedMarkdown)),
+		SizeBytes:   int32(len(savedMarkdown)),
+		LineCount:   int32(countContentLines(savedMarkdown)),
 		Outline:     []string{"# Long Article"},
 		Content:     expectedPreview,
 		Truncated:   true,
@@ -316,7 +316,7 @@ func TestFetchPageNonHTMLTextAndUnsupportedBinary(t *testing.T) {
 
 	t.Run("json response", func(t *testing.T) {
 		targetURL := httpServer.URL + "/api/data"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
 
@@ -324,11 +324,11 @@ func TestFetchPageNonHTMLTextAndUnsupportedBinary(t *testing.T) {
 		expectedPath := fetchedFilePath(fetchedDirectory, targetURL, ".json")
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:        expectedPath,
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "application/json",
-			Bytes:       int32(len(expectedContent)),
-			Lines:       1,
+			SizeBytes:   int32(len(expectedContent)),
+			LineCount:   1,
 			Content:     expectedContent,
 		}, fetchPageResponse)
 
@@ -339,7 +339,7 @@ func TestFetchPageNonHTMLTextAndUnsupportedBinary(t *testing.T) {
 
 	t.Run("plain text response", func(t *testing.T) {
 		targetURL := httpServer.URL + "/notes"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
 
@@ -347,18 +347,18 @@ func TestFetchPageNonHTMLTextAndUnsupportedBinary(t *testing.T) {
 		expectedPath := fetchedFilePath(fetchedDirectory, targetURL, ".txt")
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:        expectedPath,
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "text/plain",
-			Bytes:       int32(len(expectedContent)),
-			Lines:       2,
+			SizeBytes:   int32(len(expectedContent)),
+			LineCount:   2,
 			Content:     expectedContent,
 		}, fetchPageResponse)
 	})
 
 	t.Run("plus-xml response", func(t *testing.T) {
 		targetURL := httpServer.URL + "/feed"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
 
@@ -366,18 +366,18 @@ func TestFetchPageNonHTMLTextAndUnsupportedBinary(t *testing.T) {
 		expectedPath := fetchedFilePath(fetchedDirectory, targetURL, ".xml")
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:        expectedPath,
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "application/atom+xml",
-			Bytes:       int32(len(expectedContent)),
-			Lines:       1,
+			SizeBytes:   int32(len(expectedContent)),
+			LineCount:   1,
 			Content:     expectedContent,
 		}, fetchPageResponse)
 	})
 
 	for _, binaryPath := range []string{"/image", "/doc", "/blob"} {
 		t.Run("rejects binary "+binaryPath, func(t *testing.T) {
-			fetchPageRequest := &pb.FetchPageRequest{Url: httpServer.URL + binaryPath}
+			fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + binaryPath}
 			_, err := service.FetchPage(context.Background(), fetchPageRequest)
 			grpcrequire.Error(t, codes.FailedPrecondition, err)
 		})
@@ -392,12 +392,12 @@ func TestFetchPageValidationErrors(t *testing.T) {
 		request *pb.FetchPageRequest
 	}{
 		{name: "empty url", request: &pb.FetchPageRequest{}},
-		{name: "missing scheme", request: &pb.FetchPageRequest{Url: "example.com/page"}},
-		{name: "ftp scheme", request: &pb.FetchPageRequest{Url: "ftp://example.com/file"}},
-		{name: "file scheme", request: &pb.FetchPageRequest{Url: "file:///etc/passwd"}},
-		{name: "missing host", request: &pb.FetchPageRequest{Url: "https:///only-path"}},
-		{name: "negative timeout", request: &pb.FetchPageRequest{Url: "https://example.com", TimeoutSeconds: -1}},
-		{name: "excessive timeout", request: &pb.FetchPageRequest{Url: "https://example.com", TimeoutSeconds: 121}},
+		{name: "missing scheme", request: &pb.FetchPageRequest{Uri: "example.com/page"}},
+		{name: "ftp scheme", request: &pb.FetchPageRequest{Uri: "ftp://example.com/file"}},
+		{name: "file scheme", request: &pb.FetchPageRequest{Uri: "file:///etc/passwd"}},
+		{name: "missing host", request: &pb.FetchPageRequest{Uri: "https:///only-path"}},
+		{name: "negative timeout", request: &pb.FetchPageRequest{Uri: "https://example.com", TimeoutSeconds: -1}},
+		{name: "excessive timeout", request: &pb.FetchPageRequest{Uri: "https://example.com", TimeoutSeconds: 121}},
 	}
 
 	for _, testCase := range testCases {
@@ -428,24 +428,24 @@ func TestFetchPageRedirectsAndOversizeBody(t *testing.T) {
 	service, fetchedDirectory := newFetchTestService(t, &fakePageRenderer{})
 
 	t.Run("follows redirect and records final url", func(t *testing.T) {
-		fetchPageRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/start"}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/start"}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
 
 		expectedFinalURL := httpServer.URL + "/final"
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:        fetchedFilePath(fetchedDirectory, expectedFinalURL, ".txt"),
-			FinalUrl:    expectedFinalURL,
+			FinalUri:    expectedFinalURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "text/plain",
-			Bytes:       8,
-			Lines:       1,
+			SizeBytes:   8,
+			LineCount:   1,
 			Content:     "arrived\n",
 		}, fetchPageResponse)
 	})
 
 	t.Run("stops after redirect limit", func(t *testing.T) {
-		fetchPageRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/loop"}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/loop"}
 		_, err := service.FetchPage(context.Background(), fetchPageRequest)
 		grpcrequire.Error(t, codes.Unavailable, err)
 	})
@@ -453,18 +453,18 @@ func TestFetchPageRedirectsAndOversizeBody(t *testing.T) {
 	t.Run("caps oversize response body cleanly", func(t *testing.T) {
 		service.maxFetchBodyBytes = 1024
 		targetURL := httpServer.URL + "/huge"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
 
 		expectedContent := strings.Repeat("a", 1024)
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:        fetchedFilePath(fetchedDirectory, targetURL, ".txt"),
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "text/plain",
-			Bytes:       1024,
-			Lines:       1,
+			SizeBytes:   1024,
+			LineCount:   1,
 			Content:     expectedContent,
 		}, fetchPageResponse)
 	})
@@ -497,7 +497,7 @@ func TestFetchPageBrowserFallback(t *testing.T) {
 		service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
 
 		fetchPageRequest := &pb.FetchPageRequest{
-			Url: httpServer.URL + "/app",
+			Uri: httpServer.URL + "/app",
 		}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
@@ -508,12 +508,12 @@ func TestFetchPageBrowserFallback(t *testing.T) {
 		grpcrequire.Equal(t, &pb.FetchPageResponse{
 			Path:              fetchedFilePath(fetchedDirectory, expectedFinalURL, ".md"),
 			HtmlPath:          fetchedFilePath(fetchedDirectory, expectedFinalURL, ".html"),
-			FinalUrl:          expectedFinalURL,
+			FinalUri:          expectedFinalURL,
 			StatusCode:        http.StatusOK,
 			ContentType:       "text/html",
 			Title:             "Hydrated App",
-			Bytes:             int32(len(expectedMarkdown)),
-			Lines:             int32(countContentLines(expectedMarkdown)),
+			SizeBytes:         int32(len(expectedMarkdown)),
+			LineCount:         int32(countContentLines(expectedMarkdown)),
 			Outline:           []string{"# Dashboard"},
 			Content:           expectedMarkdown,
 			RenderedByBrowser: true,
@@ -534,7 +534,7 @@ func TestFetchPageBrowserFallback(t *testing.T) {
 			service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
 
 			targetURL := httpServer.URL + statusCase.path
-			fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+			fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 			fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 			require.NoError(t, err)
 			require.Equal(t, 0, fakeRenderer.callCount())
@@ -542,7 +542,7 @@ func TestFetchPageBrowserFallback(t *testing.T) {
 			grpcrequire.Equal(t, &pb.FetchPageResponse{
 				Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
 				HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
-				FinalUrl:          targetURL,
+				FinalUri:          targetURL,
 				StatusCode:        statusCase.statusCode,
 				ContentType:       "text/html",
 				Title:             "App",
@@ -579,7 +579,7 @@ func TestFetchPageBrowserFallback(t *testing.T) {
 				fakeRenderer := &fakePageRenderer{renderErr: errorCase.renderErr}
 				service, _ := newFetchTestService(t, fakeRenderer)
 				fetchPageRequest := &pb.FetchPageRequest{
-					Url: httpServer.URL + "/app",
+					Uri: httpServer.URL + "/app",
 				}
 				_, err := service.FetchPage(context.Background(), fetchPageRequest)
 				grpcrequire.Error(t, errorCase.expectedCode, err)
@@ -641,7 +641,7 @@ func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
 	t.Run("caches external 2xx response and serves subsequent call from cache", func(t *testing.T) {
 		requestCount.Store(0)
 		targetURL := "http://example.com/cached"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 
 		firstResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
@@ -651,11 +651,11 @@ func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
 		require.Equal(t, int32(1), requestCount.Load())
 		expectedResponse := &pb.FetchPageResponse{
 			Path:        fetchedFilePath(fetchedDirectory, targetURL, ".txt"),
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "text/plain",
-			Bytes:       11,
-			Lines:       1,
+			SizeBytes:   11,
+			LineCount:   1,
 			Content:     "response-1\n",
 		}
 		grpcrequire.Equal(t, expectedResponse, firstResponse)
@@ -668,11 +668,11 @@ func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
 		require.Equal(t, int32(2), requestCount.Load())
 		expectedRefreshed := &pb.FetchPageResponse{
 			Path:        fetchedFilePath(fetchedDirectory, targetURL, ".txt"),
-			FinalUrl:    targetURL,
+			FinalUri:    targetURL,
 			StatusCode:  http.StatusOK,
 			ContentType: "text/plain",
-			Bytes:       11,
-			Lines:       1,
+			SizeBytes:   11,
+			LineCount:   1,
 			Content:     "response-2\n",
 		}
 		grpcrequire.Equal(t, expectedRefreshed, thirdResponse)
@@ -681,7 +681,7 @@ func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
 	t.Run("does not cache non-2xx external responses", func(t *testing.T) {
 		requestCount.Store(0)
 		targetURL := "http://example.com/rate-limited"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 
 		_, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
@@ -693,7 +693,7 @@ func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
 	t.Run("never caches loopback hosts", func(t *testing.T) {
 		requestCount.Store(0)
 		targetURL := httpServer.URL + "/dev"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+		fetchPageRequest := &pb.FetchPageRequest{Uri: targetURL}
 
 		firstResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
@@ -728,8 +728,8 @@ func TestFetchPageExternalHostPacingAndLoopbackBypass(t *testing.T) {
 		arrivalTimes = nil
 		mutex.Unlock()
 
-		firstRequest := &pb.FetchPageRequest{Url: "http://example.com/one"}
-		secondRequest := &pb.FetchPageRequest{Url: "http://example.com/two"}
+		firstRequest := &pb.FetchPageRequest{Uri: "http://example.com/one"}
+		secondRequest := &pb.FetchPageRequest{Uri: "http://example.com/two"}
 		_, err := service.FetchPage(context.Background(), firstRequest)
 		require.NoError(t, err)
 		_, err = service.FetchPage(context.Background(), secondRequest)
@@ -744,13 +744,13 @@ func TestFetchPageExternalHostPacingAndLoopbackBypass(t *testing.T) {
 
 	t.Run("cancelling context aborts pacing wait", func(t *testing.T) {
 		service.externalHostMinInterval = 5 * time.Second
-		firstRequest := &pb.FetchPageRequest{Url: "http://paced-cancel.example/one"}
+		firstRequest := &pb.FetchPageRequest{Uri: "http://paced-cancel.example/one"}
 		_, err := service.FetchPage(context.Background(), firstRequest)
 		require.NoError(t, err)
 
 		cancelledCtx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 		defer cancel()
-		secondRequest := &pb.FetchPageRequest{Url: "http://paced-cancel.example/two"}
+		secondRequest := &pb.FetchPageRequest{Uri: "http://paced-cancel.example/two"}
 		_, err = service.FetchPage(cancelledCtx, secondRequest)
 		grpcrequire.Error(t, codes.DeadlineExceeded, err)
 	})
@@ -758,8 +758,8 @@ func TestFetchPageExternalHostPacingAndLoopbackBypass(t *testing.T) {
 	t.Run("loopback hosts bypass pacing completely", func(t *testing.T) {
 		service.externalHostMinInterval = 10 * time.Second
 		start := time.Now()
-		firstRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/local-1"}
-		secondRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/local-2"}
+		firstRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/local-1"}
+		secondRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/local-2"}
 		_, err := service.FetchPage(context.Background(), firstRequest)
 		require.NoError(t, err)
 		_, err = service.FetchPage(context.Background(), secondRequest)
@@ -803,7 +803,7 @@ func TestFetchPageLiveChromium(t *testing.T) {
 
 	targetURL := httpServer.URL + "/spa"
 	fetchPageRequest := &pb.FetchPageRequest{
-		Url:            targetURL,
+		Uri:            targetURL,
 		TimeoutSeconds: 30,
 	}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
@@ -813,12 +813,12 @@ func TestFetchPageLiveChromium(t *testing.T) {
 	expectedResponse := &pb.FetchPageResponse{
 		Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
 		HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
-		FinalUrl:          targetURL,
+		FinalUri:          targetURL,
 		StatusCode:        http.StatusOK,
 		ContentType:       "text/html",
 		Title:             "Live Rendered Page",
-		Bytes:             int32(len(expectedMarkdown)),
-		Lines:             int32(countContentLines(expectedMarkdown)),
+		SizeBytes:         int32(len(expectedMarkdown)),
+		LineCount:         int32(countContentLines(expectedMarkdown)),
 		Outline:           []string{"# Client Rendered Heading"},
 		Content:           expectedMarkdown,
 		Truncated:         false,
@@ -830,7 +830,7 @@ func TestFetchPageLiveChromium(t *testing.T) {
 	// Verify a second thin JS-shell URL reuses the live shared Chromium process.
 	secondURL := httpServer.URL + "/spa-second"
 	secondRequest := &pb.FetchPageRequest{
-		Url:            secondURL,
+		Uri:            secondURL,
 		TimeoutSeconds: 30,
 	}
 	secondResponse, err := service.FetchPage(context.Background(), secondRequest)
@@ -838,12 +838,12 @@ func TestFetchPageLiveChromium(t *testing.T) {
 	expectedSecondResponse := &pb.FetchPageResponse{
 		Path:              fetchedFilePath(fetchedDirectory, secondURL, ".md"),
 		HtmlPath:          fetchedFilePath(fetchedDirectory, secondURL, ".html"),
-		FinalUrl:          secondURL,
+		FinalUri:          secondURL,
 		StatusCode:        http.StatusOK,
 		ContentType:       "text/html",
 		Title:             "Live Rendered Page",
-		Bytes:             int32(len(expectedMarkdown)),
-		Lines:             int32(countContentLines(expectedMarkdown)),
+		SizeBytes:         int32(len(expectedMarkdown)),
+		LineCount:         int32(countContentLines(expectedMarkdown)),
 		Outline:           []string{"# Client Rendered Heading"},
 		Content:           expectedMarkdown,
 		Truncated:         false,

@@ -22,7 +22,7 @@ func (s *Service) FetchPage(ctx context.Context, request *workspacegatewayservic
 	defer session.close()
 
 	fetchPageRequest := &workspaceservicepb.FetchPageRequest{
-		Url:            request.GetUrl(),
+		Uri:            request.GetUri(),
 		TimeoutSeconds: request.GetTimeoutSeconds(),
 	}
 	fetchPageResponse, err := session.client.FetchPage(ctx, fetchPageRequest)
@@ -32,12 +32,12 @@ func (s *Service) FetchPage(ctx context.Context, request *workspacegatewayservic
 	return &workspacegatewayservicepb.FetchPageResponse{
 		Path:              fetchPageResponse.GetPath(),
 		HtmlPath:          fetchPageResponse.GetHtmlPath(),
-		FinalUrl:          fetchPageResponse.GetFinalUrl(),
+		FinalUri:          fetchPageResponse.GetFinalUri(),
 		StatusCode:        fetchPageResponse.GetStatusCode(),
 		ContentType:       fetchPageResponse.GetContentType(),
 		Title:             fetchPageResponse.GetTitle(),
-		Bytes:             fetchPageResponse.GetBytes(),
-		Lines:             fetchPageResponse.GetLines(),
+		SizeBytes:         fetchPageResponse.GetSizeBytes(),
+		LineCount:         fetchPageResponse.GetLineCount(),
 		Outline:           fetchPageResponse.GetOutline(),
 		Content:           fetchPageResponse.GetContent(),
 		Truncated:         fetchPageResponse.GetTruncated(),

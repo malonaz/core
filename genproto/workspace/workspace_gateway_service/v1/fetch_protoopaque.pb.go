@@ -29,7 +29,7 @@ const (
 type FetchPageRequest struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name           string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_Url            string                 `protobuf:"bytes,2,opt,name=url,proto3"`
+	xxx_hidden_Uri            string                 `protobuf:"bytes,2,opt,name=uri,proto3"`
 	xxx_hidden_TimeoutSeconds int32                  `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
@@ -67,9 +67,9 @@ func (x *FetchPageRequest) GetName() string {
 	return ""
 }
 
-func (x *FetchPageRequest) GetUrl() string {
+func (x *FetchPageRequest) GetUri() string {
 	if x != nil {
-		return x.xxx_hidden_Url
+		return x.xxx_hidden_Uri
 	}
 	return ""
 }
@@ -85,8 +85,8 @@ func (x *FetchPageRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
-func (x *FetchPageRequest) SetUrl(v string) {
-	x.xxx_hidden_Url = v
+func (x *FetchPageRequest) SetUri(v string) {
+	x.xxx_hidden_Uri = v
 }
 
 func (x *FetchPageRequest) SetTimeoutSeconds(v int32) {
@@ -99,8 +99,8 @@ type FetchPageRequest_builder struct {
 	// The workspace to fetch in. The server in front of the gateway sets it (agents' does), so it is no tool field.
 	// Format: organizations/{organization}/users/{user}/workspaces/{workspace}
 	Name string
-	// The http or https URL to fetch (including localhost and loopback dev servers).
-	Url string
+	// The http or https URI to fetch (including localhost and loopback dev servers).
+	Uri string
 	// Request timeout in seconds. Defaults to 30, at most 120.
 	TimeoutSeconds int32
 }
@@ -110,7 +110,7 @@ func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
-	x.xxx_hidden_Url = b.Url
+	x.xxx_hidden_Uri = b.Uri
 	x.xxx_hidden_TimeoutSeconds = b.TimeoutSeconds
 	return m0
 }
@@ -120,12 +120,12 @@ type FetchPageResponse struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Path              string                 `protobuf:"bytes,1,opt,name=path,proto3"`
 	xxx_hidden_HtmlPath          string                 `protobuf:"bytes,2,opt,name=html_path,json=htmlPath,proto3"`
-	xxx_hidden_FinalUrl          string                 `protobuf:"bytes,3,opt,name=final_url,json=finalUrl,proto3"`
+	xxx_hidden_FinalUri          string                 `protobuf:"bytes,3,opt,name=final_uri,json=finalUri,proto3"`
 	xxx_hidden_StatusCode        int32                  `protobuf:"varint,4,opt,name=status_code,json=statusCode,proto3"`
 	xxx_hidden_ContentType       string                 `protobuf:"bytes,5,opt,name=content_type,json=contentType,proto3"`
 	xxx_hidden_Title             string                 `protobuf:"bytes,6,opt,name=title,proto3"`
-	xxx_hidden_Bytes             int32                  `protobuf:"varint,7,opt,name=bytes,proto3"`
-	xxx_hidden_Lines             int32                  `protobuf:"varint,8,opt,name=lines,proto3"`
+	xxx_hidden_SizeBytes         int32                  `protobuf:"varint,7,opt,name=size_bytes,json=sizeBytes,proto3"`
+	xxx_hidden_LineCount         int32                  `protobuf:"varint,8,opt,name=line_count,json=lineCount,proto3"`
 	xxx_hidden_Outline           []string               `protobuf:"bytes,9,rep,name=outline,proto3"`
 	xxx_hidden_Content           string                 `protobuf:"bytes,10,opt,name=content,proto3"`
 	xxx_hidden_Truncated         bool                   `protobuf:"varint,11,opt,name=truncated,proto3"`
@@ -173,9 +173,9 @@ func (x *FetchPageResponse) GetHtmlPath() string {
 	return ""
 }
 
-func (x *FetchPageResponse) GetFinalUrl() string {
+func (x *FetchPageResponse) GetFinalUri() string {
 	if x != nil {
-		return x.xxx_hidden_FinalUrl
+		return x.xxx_hidden_FinalUri
 	}
 	return ""
 }
@@ -201,16 +201,16 @@ func (x *FetchPageResponse) GetTitle() string {
 	return ""
 }
 
-func (x *FetchPageResponse) GetBytes() int32 {
+func (x *FetchPageResponse) GetSizeBytes() int32 {
 	if x != nil {
-		return x.xxx_hidden_Bytes
+		return x.xxx_hidden_SizeBytes
 	}
 	return 0
 }
 
-func (x *FetchPageResponse) GetLines() int32 {
+func (x *FetchPageResponse) GetLineCount() int32 {
 	if x != nil {
-		return x.xxx_hidden_Lines
+		return x.xxx_hidden_LineCount
 	}
 	return 0
 }
@@ -251,8 +251,8 @@ func (x *FetchPageResponse) SetHtmlPath(v string) {
 	x.xxx_hidden_HtmlPath = v
 }
 
-func (x *FetchPageResponse) SetFinalUrl(v string) {
-	x.xxx_hidden_FinalUrl = v
+func (x *FetchPageResponse) SetFinalUri(v string) {
+	x.xxx_hidden_FinalUri = v
 }
 
 func (x *FetchPageResponse) SetStatusCode(v int32) {
@@ -267,12 +267,12 @@ func (x *FetchPageResponse) SetTitle(v string) {
 	x.xxx_hidden_Title = v
 }
 
-func (x *FetchPageResponse) SetBytes(v int32) {
-	x.xxx_hidden_Bytes = v
+func (x *FetchPageResponse) SetSizeBytes(v int32) {
+	x.xxx_hidden_SizeBytes = v
 }
 
-func (x *FetchPageResponse) SetLines(v int32) {
-	x.xxx_hidden_Lines = v
+func (x *FetchPageResponse) SetLineCount(v int32) {
+	x.xxx_hidden_LineCount = v
 }
 
 func (x *FetchPageResponse) SetOutline(v []string) {
@@ -298,8 +298,8 @@ type FetchPageResponse_builder struct {
 	Path string
 	// Path where the raw HTML was saved inside the workspace pod, or empty for non-HTML responses.
 	HtmlPath string
-	// Final URL after following redirects.
-	FinalUrl string
+	// Final URI after following redirects.
+	FinalUri string
 	// HTTP status code returned by the server.
 	StatusCode int32
 	// Response MIME media type without parameters.
@@ -307,9 +307,9 @@ type FetchPageResponse_builder struct {
 	// Extracted HTML `<title>`, or empty for non-HTML responses.
 	Title string
 	// Byte length of the full saved markdown or text content.
-	Bytes int32
+	SizeBytes int32
 	// Line count of the full saved markdown or text content.
-	Lines int32
+	LineCount int32
 	// Document headings extracted from HTML (`# ...` through `###### ...`).
 	Outline []string
 	// Full extracted text when at most 8 KiB, otherwise a truncated preview.
@@ -326,12 +326,12 @@ func (b0 FetchPageResponse_builder) Build() *FetchPageResponse {
 	_, _ = b, x
 	x.xxx_hidden_Path = b.Path
 	x.xxx_hidden_HtmlPath = b.HtmlPath
-	x.xxx_hidden_FinalUrl = b.FinalUrl
+	x.xxx_hidden_FinalUri = b.FinalUri
 	x.xxx_hidden_StatusCode = b.StatusCode
 	x.xxx_hidden_ContentType = b.ContentType
 	x.xxx_hidden_Title = b.Title
-	x.xxx_hidden_Bytes = b.Bytes
-	x.xxx_hidden_Lines = b.Lines
+	x.xxx_hidden_SizeBytes = b.SizeBytes
+	x.xxx_hidden_LineCount = b.LineCount
 	x.xxx_hidden_Outline = b.Outline
 	x.xxx_hidden_Content = b.Content
 	x.xxx_hidden_Truncated = b.Truncated
@@ -347,18 +347,20 @@ const file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_rawDesc = 
 	"\x10FetchPageRequest\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12\x18\n" +
-	"\x03url\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03url\x122\n" +
-	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xe9\x02\n" +
+	"\x03uri\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03uri\x122\n" +
+	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xfb\x02\n" +
 	"\x11FetchPageResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1b\n" +
 	"\thtml_path\x18\x02 \x01(\tR\bhtmlPath\x12\x1b\n" +
-	"\tfinal_url\x18\x03 \x01(\tR\bfinalUrl\x12\x1f\n" +
+	"\tfinal_uri\x18\x03 \x01(\tR\bfinalUri\x12\x1f\n" +
 	"\vstatus_code\x18\x04 \x01(\x05R\n" +
 	"statusCode\x12!\n" +
 	"\fcontent_type\x18\x05 \x01(\tR\vcontentType\x12\x14\n" +
-	"\x05title\x18\x06 \x01(\tR\x05title\x12\x14\n" +
-	"\x05bytes\x18\a \x01(\x05R\x05bytes\x12\x14\n" +
-	"\x05lines\x18\b \x01(\x05R\x05lines\x12\x18\n" +
+	"\x05title\x18\x06 \x01(\tR\x05title\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\a \x01(\x05R\tsizeBytes\x12\x1d\n" +
+	"\n" +
+	"line_count\x18\b \x01(\x05R\tlineCount\x12\x18\n" +
 	"\aoutline\x18\t \x03(\tR\aoutline\x12\x18\n" +
 	"\acontent\x18\n" +
 	" \x01(\tR\acontent\x12\x1c\n" +

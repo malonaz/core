@@ -17,8 +17,8 @@ message FetchPageRequest {
     (malonaz.ai.v1.tool_field).exclude = true
   ];
 
-  // The http or https URL to fetch (including localhost and loopback dev servers).
-  string url = 2 [(buf.validate.field).required = true];
+  // The http or https URI to fetch (including localhost and loopback dev servers).
+  string uri = 2 [(buf.validate.field).required = true];
 
   // Request timeout in seconds. Defaults to 30, at most 120.
   int32 timeout_seconds = 3 [(buf.validate.field).int32 = {
@@ -35,8 +35,8 @@ message FetchPageResponse {
   // Path where the raw HTML was saved inside the workspace pod, or empty for non-HTML responses.
   string html_path = 2;
 
-  // Final URL after following redirects.
-  string final_url = 3;
+  // Final URI after following redirects.
+  string final_uri = 3;
 
   // HTTP status code returned by the server.
   int32 status_code = 4;
@@ -48,10 +48,10 @@ message FetchPageResponse {
   string title = 6;
 
   // Byte length of the full saved markdown or text content.
-  int32 bytes = 7;
+  int32 size_bytes = 7;
 
   // Line count of the full saved markdown or text content.
-  int32 lines = 8;
+  int32 line_count = 8;
 
   // Document headings extracted from HTML (`# ...` through `###### ...`).
   repeated string outline = 9;
