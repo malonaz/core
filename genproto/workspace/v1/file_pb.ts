@@ -92,7 +92,7 @@ export type FileReadResult = Message<"malonaz.workspace.v1.FileReadResult"> & {
   path: string;
 
   /**
-   * Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+   * Numbered lines (`<line>→<text>`), omitting lines already returned by earlier entries in the same call.
    *
    * @generated from field: string content = 2;
    */
@@ -192,7 +192,7 @@ export type FileEditResult = Message<"malonaz.workspace.v1.FileEditResult"> & {
   startLine: number;
 
   /**
-   * Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+   * Edited lines with up to 4 lines of context either side, numbered as `<line>→<text>`.
    *
    * @generated from field: string snippet = 2;
    */

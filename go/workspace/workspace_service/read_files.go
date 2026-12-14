@@ -25,6 +25,8 @@ const (
 	maxReadMaxBytes     = 64 << 10
 	maxReadFileBytes    = 2 << 20
 	maxReadFiles        = 16
+	// Arrow separates the line number from tab-indented code unambiguously.
+	lineNumberFormat = "%6d→%s\n"
 )
 
 var errExpectedUTF8Text = errors.New("expected UTF-8 text of at most 2 MiB")
@@ -128,7 +130,7 @@ func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLin
 		if previousLine >= 0 && line > previousLine+1 {
 			gap = "     ...\n"
 		}
-		text := fmt.Sprintf("%6d\t%s\n", line+1, lines[line])
+		text := fmt.Sprintf(lineNumberFormat, line+1, lines[line])
 		if output.Len()+len(gap)+len(text) > budget {
 			result.Truncated = true
 			break

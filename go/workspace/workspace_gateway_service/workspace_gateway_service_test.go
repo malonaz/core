@@ -181,7 +181,7 @@ func (f *fakeCommandServer) EditFile(ctx context.Context, request *workspaceserv
 		return nil, f.editError
 	}
 	return &workspaceservicepb.EditFileResponse{
-		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3\tnew\n"}},
+		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3→new\n"}},
 	}, nil
 }
 
@@ -420,7 +420,7 @@ func (f *fakeCommandServer) ReadFiles(ctx context.Context, request *workspaceser
 	if f.readFilesError != nil {
 		return nil, f.readFilesError
 	}
-	return &workspaceservicepb.ReadFilesResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1\ttext\n", TotalLines: 1}}}, nil
+	return &workspaceservicepb.ReadFilesResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1→text\n", TotalLines: 1}}}, nil
 }
 
 func TestReadFiles(t *testing.T) {
@@ -437,7 +437,7 @@ func TestReadFiles(t *testing.T) {
 	response, err := environment.service.ReadFiles(ctx, request)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspaceservicepb.ReadFilesRequest{Files: request.Files, MaxBytes: 100}, environment.server.readFilesRequest)
-	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadFilesResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1\ttext\n", TotalLines: 1}}}, response)
+	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadFilesResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1→text\n", TotalLines: 1}}}, response)
 	environment.server.readFilesError = grpcstatus.Error(codes.Unavailable, "lost pod")
 	_, err = environment.service.ReadFiles(ctx, request)
 	require.Equal(t, environment.server.readFilesError, err)
@@ -456,7 +456,7 @@ func TestEditFile(t *testing.T) {
 	response, err := environment.service.EditFile(context.Background(), editFileRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.EditFileResponse{
-		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3\tnew\n"}},
+		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3→new\n"}},
 	}, response)
 	require.Empty(t, environment.manager.starts)
 	expected := []*workspaceservicepb.EditFileRequest{{

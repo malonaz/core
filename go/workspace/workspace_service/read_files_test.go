@@ -17,7 +17,7 @@ import (
 
 func TestReadFiles(t *testing.T) {
 	service, directory := newTestService(t)
-	writeTestFile(t, filepath.Join(directory, "file.go"), "package main\nfunc One() {}\nfunc Two() {}\nfunc Three() {}\n")
+	writeTestFile(t, filepath.Join(directory, "file.go"), "package main\n\tfunc One() {}\nfunc Two() {}\nfunc Three() {}\n")
 	writeTestFile(t, filepath.Join(directory, "notes.txt"), "one\ntwo\nthree\n")
 	writeTestFile(t, filepath.Join(directory, "empty.txt"), "")
 
@@ -36,22 +36,22 @@ func TestReadFiles(t *testing.T) {
 		Results: []*workspacepb.FileReadResult{
 			{
 				Path:       "file.go",
-				Content:    "     2\tfunc One() {}\n     3\tfunc Two() {}\n",
+				Content:    "     2→\tfunc One() {}\n     3→func Two() {}\n",
 				TotalLines: 4,
 			},
 			{
 				Path:       "file.go",
-				Content:    "     4\tfunc Three() {}\n",
+				Content:    "     4→func Three() {}\n",
 				TotalLines: 4,
 			},
 			{
 				Path:       "notes.txt",
-				Content:    "     2\ttwo\n",
+				Content:    "     2→two\n",
 				TotalLines: 3,
 			},
 			{
 				Path:       "notes.txt",
-				Content:    "     1\tone\n     ...\n     3\tthree\n",
+				Content:    "     1→one\n     ...\n     3→three\n",
 				TotalLines: 3,
 			},
 			{
@@ -70,15 +70,15 @@ func TestReadFilesBudgetAndDefault(t *testing.T) {
 
 	// Budget is split fairly and unused bytes roll forward.
 	readFilesRequest := &pb.ReadFilesRequest{
-		MaxBytes: 24,
+		MaxBytes: 28,
 		Files:    []*workspacepb.FileRead{{Path: "a"}, {Path: "b"}},
 	}
 	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
 	require.NoError(t, err)
 	expected := &pb.ReadFilesResponse{
 		Results: []*workspacepb.FileReadResult{
-			{Path: "a", Content: "     1\tone\n", TotalLines: 2, Truncated: true},
-			{Path: "b", Content: "     1\tx\n", TotalLines: 1},
+			{Path: "a", Content: "     1→one\n", TotalLines: 2, Truncated: true},
+			{Path: "b", Content: "     1→x\n", TotalLines: 1},
 		},
 	}
 	grpcrequire.Equal(t, expected, readFilesResponse)
@@ -124,7 +124,7 @@ func TestReadFilesErrors(t *testing.T) {
 			{Path: "invalid_utf8", Error: &statuspb.Status{Code: int32(codes.FailedPrecondition), Message: "expected UTF-8 text of at most 2 MiB"}},
 			{Path: "ok.txt", TotalLines: 2, Error: &statuspb.Status{Code: int32(codes.OutOfRange), Message: "start_line 10 exceeds file length (2 lines)"}},
 			{Path: "empty.txt", Error: &statuspb.Status{Code: int32(codes.OutOfRange), Message: "start_line 2 exceeds file length (0 lines)"}},
-			{Path: "ok.txt", Content: "     1\talpha\n     2\tbeta\n", TotalLines: 2},
+			{Path: "ok.txt", Content: "     1→alpha\n     2→beta\n", TotalLines: 2},
 		},
 	}
 	grpcrequire.Equal(t, expected, readFilesResponse)

@@ -39,7 +39,7 @@ func TestEditFile(t *testing.T) {
 	expected := &pb.EditFileResponse{
 		Results: []*workspacepb.FileEditResult{{
 			StartLine: 6,
-			Snippet:   "     2\t2\n     3\t3\n     4\t4\n     5\t5\n     6\tsix\n     7\tsix\n     8\t7\n     9\t8\n    10\t9\n    11\t10\n    12\t11\n",
+			Snippet:   "     2→2\n     3→3\n     4→4\n     5→5\n     6→six\n     7→six\n     8→7\n     9→8\n    10→9\n    11→10\n    12→11\n",
 		}},
 	}
 	grpcrequire.Equal(t, expected, editFileResponse)
@@ -55,7 +55,7 @@ func TestEditFile(t *testing.T) {
 	grpcrequire.Equal(t, &pb.EditFileResponse{
 		Results: []*workspacepb.FileEditResult{{
 			StartLine: 1,
-			Snippet:   "     1\tone\n     2\t3\n     3\t4\n     4\t5\n     5\tsix\n",
+			Snippet:   "     1→one\n     2→3\n     3→4\n     4→5\n     5→six\n",
 		}},
 	}, editFileResponse)
 }
@@ -181,8 +181,8 @@ func TestEditFileBatch(t *testing.T) {
 	}
 	editFileResponse, err := service.EditFile(context.Background(), editFileRequest)
 	require.NoError(t, err)
-	snippet1 := "     1\t1\n     2\ttwo\n     3\t3\n     4\t4\n     5\t5\n     6\t6\n     7\t7\n"
-	snippet2 := "     5\t5\n     6\t6\n     7\t7\n     8\t8\n     9\tnine\n    10\t10\n    11\t\n"
+	snippet1 := "     1→1\n     2→two\n     3→3\n     4→4\n     5→5\n     6→6\n     7→7\n"
+	snippet2 := "     5→5\n     6→6\n     7→7\n     8→8\n     9→nine\n    10→10\n    11→\n"
 	expected := &pb.EditFileResponse{
 		Results: []*workspacepb.FileEditResult{
 			{StartLine: 2, Snippet: snippet1},

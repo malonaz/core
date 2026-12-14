@@ -121,7 +121,7 @@ type FileReadResult struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// File path as requested.
 	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	// Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+	// Numbered lines (`<line>→<text>`), omitting lines already returned by earlier entries in the same call.
 	Content string `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	// Total number of lines in the file.
 	TotalLines int32 `protobuf:"varint,3,opt,name=total_lines,json=totalLines,proto3" json:"total_lines,omitempty"`
@@ -229,7 +229,7 @@ type FileReadResult_builder struct {
 
 	// File path as requested.
 	Path string
-	// Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+	// Numbered lines (`<line>→<text>`), omitting lines already returned by earlier entries in the same call.
 	Content string
 	// Total number of lines in the file.
 	TotalLines int32
@@ -332,7 +332,7 @@ type FileEditResult struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// 1-based line of the edited file where new_string begins.
 	StartLine int32 `protobuf:"varint,1,opt,name=start_line,json=startLine,proto3" json:"start_line,omitempty"`
-	// Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// Edited lines with up to 4 lines of context either side, numbered as `<line>→<text>`.
 	Snippet       string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -390,7 +390,7 @@ type FileEditResult_builder struct {
 
 	// 1-based line of the edited file where new_string begins.
 	StartLine int32
-	// Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// Edited lines with up to 4 lines of context either side, numbered as `<line>→<text>`.
 	Snippet string
 }
 
