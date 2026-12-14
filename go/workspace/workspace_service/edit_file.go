@@ -132,14 +132,14 @@ func occurrenceLines(content, substr string) []int32 {
 }
 
 // snippet returns the edited lines, from the 0-based replacementLine over newLineCount more, with
-// snippetContextLines either side, numbered as by `cat -n`.
+// snippetContextLines either side, numbered as <line>→<text>.
 func snippet(content string, replacementLine, newLineCount int) string {
 	lines := strings.Split(content, "\n")
 	start := max(0, replacementLine-snippetContextLines)
 	end := min(len(lines), replacementLine+snippetContextLines+newLineCount+1)
 	var builder strings.Builder
 	for index := start; index < end; index++ {
-		fmt.Fprintf(&builder, "%6d\t%s\n", index+1, lines[index])
+		fmt.Fprintf(&builder, lineNumberFormat, index+1, lines[index])
 	}
 	return builder.String()
 }

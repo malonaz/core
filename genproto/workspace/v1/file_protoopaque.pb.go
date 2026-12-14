@@ -221,7 +221,7 @@ type FileReadResult_builder struct {
 
 	// File path as requested.
 	Path string
-	// Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+	// Numbered lines (`<line>→<text>`), omitting lines already returned by earlier entries in the same call.
 	Content string
 	// Total number of lines in the file.
 	TotalLines int32
@@ -378,7 +378,7 @@ type FileEditResult_builder struct {
 
 	// 1-based line of the edited file where new_string begins.
 	StartLine int32
-	// Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+	// Edited lines with up to 4 lines of context either side, numbered as `<line>→<text>`.
 	Snippet string
 }
 

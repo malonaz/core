@@ -30,7 +30,7 @@ message FileReadResult {
   // File path as requested.
   string path = 1;
 
-  // Numbered lines (`cat -n` format), omitting lines already returned by earlier entries in the same call.
+  // Numbered lines (`<line>→<text>`), omitting lines already returned by earlier entries in the same call.
   string content = 2;
 
   // Total number of lines in the file.
@@ -57,6 +57,6 @@ message FileEditResult {
   // 1-based line of the edited file where new_string begins.
   int32 start_line = 1;
 
-  // Edited lines with up to 4 lines of context either side, numbered as by `cat -n`.
+  // Edited lines with up to 4 lines of context either side, numbered as `<line>→<text>`.
   string snippet = 2;
 }

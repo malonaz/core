@@ -79,18 +79,19 @@ type WorkspaceGatewayServiceClient interface {
 	// never retried.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// Read one or more files or line ranges in a single call, returning lines
-	// numbered as by `cat -n`. Budgets output across files (default 64 KiB,
-	// carrying unused bytes forward) and omits lines already returned by an
-	// earlier entry in the same call. Each entry reports errors and truncation
-	// independently along with total_lines.
+	// numbered as `<line>→<text>` (strip through `→` when copying into
+	// EditFile). Budgets output across files (default 64 KiB, carrying unused
+	// bytes forward) and omits lines already returned by an earlier entry in the
+	// same call. Each entry reports errors and truncation independently along
+	// with total_lines.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReadFiles(ctx context.Context, in *ReadFilesRequest, opts ...grpc.CallOption) (*ReadFilesResponse, error)
 	// Apply one or more search-and-replace edits sequentially and atomically to a
-	// file, returning the edited lines with their context numbered as by
-	// `cat -n`. Each old_string must match the file verbatim (whitespace and
-	// indentation included) and occur exactly once; include enough surrounding
-	// lines to make it unique. If any edit fails, nothing is written.
+	// file, returning the edited lines with their context numbered as
+	// `<line>→<text>`. Each old_string must match the file verbatim (whitespace
+	// and indentation included) and occur exactly once; include enough
+	// surrounding lines to make it unique. If any edit fails, nothing is written.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	EditFile(ctx context.Context, in *EditFileRequest, opts ...grpc.CallOption) (*EditFileResponse, error)
@@ -280,18 +281,19 @@ type WorkspaceGatewayServiceServer interface {
 	// never retried.
 	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
 	// Read one or more files or line ranges in a single call, returning lines
-	// numbered as by `cat -n`. Budgets output across files (default 64 KiB,
-	// carrying unused bytes forward) and omits lines already returned by an
-	// earlier entry in the same call. Each entry reports errors and truncation
-	// independently along with total_lines.
+	// numbered as `<line>→<text>` (strip through `→` when copying into
+	// EditFile). Budgets output across files (default 64 KiB, carrying unused
+	// bytes forward) and omits lines already returned by an earlier entry in the
+	// same call. Each entry reports errors and truncation independently along
+	// with total_lines.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReadFiles(context.Context, *ReadFilesRequest) (*ReadFilesResponse, error)
 	// Apply one or more search-and-replace edits sequentially and atomically to a
-	// file, returning the edited lines with their context numbered as by
-	// `cat -n`. Each old_string must match the file verbatim (whitespace and
-	// indentation included) and occur exactly once; include enough surrounding
-	// lines to make it unique. If any edit fails, nothing is written.
+	// file, returning the edited lines with their context numbered as
+	// `<line>→<text>`. Each old_string must match the file verbatim (whitespace
+	// and indentation included) and occur exactly once; include enough
+	// surrounding lines to make it unique. If any edit fails, nothing is written.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	EditFile(context.Context, *EditFileRequest) (*EditFileResponse, error)
