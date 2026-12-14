@@ -23,10 +23,9 @@ _sym_db = _symbol_database.Default()
 
 
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
-from malonaz.workspace.v1 import fetch_pb2 as malonaz_dot_workspace_dot_v1_dot_fetch__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2malonaz/workspace/workspace_service/v1/fetch.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a malonaz/workspace/v1/fetch.proto\"\x8c\x01\n\x10\x46\x65tchPageRequest\x12\x13\n\x03url\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12?\n\x0brender_mode\x18\x02 \x01(\x0e\x32 .malonaz.workspace.v1.RenderModeB\x08\xbaH\x05\x82\x01\x02\x10\x01\x12\"\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\t\xbaH\x06\x1a\x04\x18x(\x00\"\xf1\x01\n\x11\x46\x65tchPageResponse\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x11\n\thtml_path\x18\x02 \x01(\t\x12\x11\n\tfinal_url\x18\x03 \x01(\t\x12\x13\n\x0bstatus_code\x18\x04 \x01(\x05\x12\x14\n\x0c\x63ontent_type\x18\x05 \x01(\t\x12\r\n\x05title\x18\x06 \x01(\t\x12\r\n\x05\x62ytes\x18\x07 \x01(\x05\x12\r\n\x05lines\x18\x08 \x01(\x05\x12\x0f\n\x07outline\x18\t \x03(\t\x12\x0f\n\x07\x63ontent\x18\n \x01(\t\x12\x11\n\ttruncated\x18\x0b \x01(\x08\x12\x1b\n\x13rendered_by_browser\x18\x0c \x01(\x08\x42\x41Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2malonaz/workspace/workspace_service/v1/fetch.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1b\x62uf/validate/validate.proto\"K\n\x10\x46\x65tchPageRequest\x12\x13\n\x03url\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\"\n\x0ftimeout_seconds\x18\x02 \x01(\x05\x42\t\xbaH\x06\x1a\x04\x18x(\x00\"\xf1\x01\n\x11\x46\x65tchPageResponse\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x11\n\thtml_path\x18\x02 \x01(\t\x12\x11\n\tfinal_url\x18\x03 \x01(\t\x12\x13\n\x0bstatus_code\x18\x04 \x01(\x05\x12\x14\n\x0c\x63ontent_type\x18\x05 \x01(\t\x12\r\n\x05title\x18\x06 \x01(\t\x12\r\n\x05\x62ytes\x18\x07 \x01(\x05\x12\r\n\x05lines\x18\x08 \x01(\x05\x12\x0f\n\x07outline\x18\t \x03(\t\x12\x0f\n\x07\x63ontent\x18\n \x01(\t\x12\x11\n\ttruncated\x18\x0b \x01(\x08\x12\x1b\n\x13rendered_by_browser\x18\x0c \x01(\x08\x42\x41Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,12 +35,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'Z?github.com/malonaz/core/genproto/workspace/workspace_service/v1'
   _globals['_FETCHPAGEREQUEST'].fields_by_name['url']._loaded_options = None
   _globals['_FETCHPAGEREQUEST'].fields_by_name['url']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_FETCHPAGEREQUEST'].fields_by_name['render_mode']._loaded_options = None
-  _globals['_FETCHPAGEREQUEST'].fields_by_name['render_mode']._serialized_options = b'\272H\005\202\001\002\020\001'
   _globals['_FETCHPAGEREQUEST'].fields_by_name['timeout_seconds']._loaded_options = None
   _globals['_FETCHPAGEREQUEST'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\006\032\004\030x(\000'
-  _globals['_FETCHPAGEREQUEST']._serialized_start=158
-  _globals['_FETCHPAGEREQUEST']._serialized_end=298
-  _globals['_FETCHPAGERESPONSE']._serialized_start=301
-  _globals['_FETCHPAGERESPONSE']._serialized_end=542
+  _globals['_FETCHPAGEREQUEST']._serialized_start=123
+  _globals['_FETCHPAGEREQUEST']._serialized_end=198
+  _globals['_FETCHPAGERESPONSE']._serialized_start=201
+  _globals['_FETCHPAGERESPONSE']._serialized_end=442
 # @@protoc_insertion_point(module_scope)

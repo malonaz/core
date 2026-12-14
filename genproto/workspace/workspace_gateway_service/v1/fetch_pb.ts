@@ -7,15 +7,13 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb";
 import { file_google_api_resource } from "../../../../google/api/resource_pb";
 import { file_malonaz_ai_v1_options } from "../../../ai/v1/options_pb";
-import type { RenderMode } from "../../v1/fetch_pb";
-import { file_malonaz_workspace_v1_fetch } from "../../v1/fetch_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/workspace_gateway_service/v1/fetch.proto.
  */
 export const file_malonaz_workspace_workspace_gateway_service_v1_fetch: GenFile = /*@__PURE__*/
-  fileDesc("CjptYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2ZldGNoLnByb3RvEi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxIsYBChBGZXRjaFBhZ2VSZXF1ZXN0EjgKBG5hbWUYASABKAlCKvpBIQofd29ya3NwYWNlLm1hbG9uYXouY29tL1dvcmtzcGFjZYqOJQIIARITCgN1cmwYAiABKAlCBrpIA8gBARI/CgtyZW5kZXJfbW9kZRgDIAEoDjIgLm1hbG9uYXoud29ya3NwYWNlLnYxLlJlbmRlck1vZGVCCLpIBYIBAhABEiIKD3RpbWVvdXRfc2Vjb25kcxgEIAEoBUIJukgGGgQYeCgAIvEBChFGZXRjaFBhZ2VSZXNwb25zZRIMCgRwYXRoGAEgASgJEhEKCWh0bWxfcGF0aBgCIAEoCRIRCglmaW5hbF91cmwYAyABKAkSEwoLc3RhdHVzX2NvZGUYBCABKAUSFAoMY29udGVudF90eXBlGAUgASgJEg0KBXRpdGxlGAYgASgJEg0KBWJ5dGVzGAcgASgFEg0KBWxpbmVzGAggASgFEg8KB291dGxpbmUYCSADKAkSDwoHY29udGVudBgKIAEoCRIRCgl0cnVuY2F0ZWQYCyABKAgSGwoTcmVuZGVyZWRfYnlfYnJvd3NlchgMIAEoCEJJWkdnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2Uvd29ya3NwYWNlX2dhdGV3YXlfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_resource, file_malonaz_ai_v1_options, file_malonaz_workspace_v1_fetch]);
+  fileDesc("CjptYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlL3YxL2ZldGNoLnByb3RvEi5tYWxvbmF6LndvcmtzcGFjZS53b3Jrc3BhY2VfZ2F0ZXdheV9zZXJ2aWNlLnYxIoUBChBGZXRjaFBhZ2VSZXF1ZXN0EjgKBG5hbWUYASABKAlCKvpBIQofd29ya3NwYWNlLm1hbG9uYXouY29tL1dvcmtzcGFjZYqOJQIIARITCgN1cmwYAiABKAlCBrpIA8gBARIiCg90aW1lb3V0X3NlY29uZHMYAyABKAVCCbpIBhoEGHgoACLxAQoRRmV0Y2hQYWdlUmVzcG9uc2USDAoEcGF0aBgBIAEoCRIRCglodG1sX3BhdGgYAiABKAkSEQoJZmluYWxfdXJsGAMgASgJEhMKC3N0YXR1c19jb2RlGAQgASgFEhQKDGNvbnRlbnRfdHlwZRgFIAEoCRINCgV0aXRsZRgGIAEoCRINCgVieXRlcxgHIAEoBRINCgVsaW5lcxgIIAEoBRIPCgdvdXRsaW5lGAkgAygJEg8KB2NvbnRlbnQYCiABKAkSEQoJdHJ1bmNhdGVkGAsgASgIEhsKE3JlbmRlcmVkX2J5X2Jyb3dzZXIYDCABKAhCSVpHZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3dvcmtzcGFjZV9nYXRld2F5X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_resource, file_malonaz_ai_v1_options]);
 
 /**
  * Request message for WorkspaceGatewayService.FetchPage.
@@ -39,16 +37,9 @@ export type FetchPageRequest = Message<"malonaz.workspace.workspace_gateway_serv
   url: string;
 
   /**
-   * Controls static HTTP vs headless Chromium rendering. Defaults to RENDER_MODE_AUTO.
-   *
-   * @generated from field: malonaz.workspace.v1.RenderMode render_mode = 3;
-   */
-  renderMode: RenderMode;
-
-  /**
    * Request timeout in seconds. Defaults to 30, at most 120.
    *
-   * @generated from field: int32 timeout_seconds = 4;
+   * @generated from field: int32 timeout_seconds = 3;
    */
   timeoutSeconds: number;
 };
@@ -75,16 +66,9 @@ export type FetchPageRequestValid = Message<"malonaz.workspace.workspace_gateway
   url: string;
 
   /**
-   * Controls static HTTP vs headless Chromium rendering. Defaults to RENDER_MODE_AUTO.
-   *
-   * @generated from field: malonaz.workspace.v1.RenderMode render_mode = 3;
-   */
-  renderMode: RenderMode;
-
-  /**
    * Request timeout in seconds. Defaults to 30, at most 120.
    *
-   * @generated from field: int32 timeout_seconds = 4;
+   * @generated from field: int32 timeout_seconds = 3;
    */
   timeoutSeconds: number;
 };

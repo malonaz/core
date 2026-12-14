@@ -23,7 +23,6 @@ func (s *Service) FetchPage(ctx context.Context, request *workspacegatewayservic
 
 	fetchPageRequest := &workspaceservicepb.FetchPageRequest{
 		Url:            request.GetUrl(),
-		RenderMode:     request.GetRenderMode(),
 		TimeoutSeconds: request.GetTimeoutSeconds(),
 	}
 	fetchPageResponse, err := session.client.FetchPage(ctx, fetchPageRequest)

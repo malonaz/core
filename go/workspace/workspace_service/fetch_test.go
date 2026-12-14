@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -16,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 
-	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
@@ -106,8 +107,9 @@ func TestFetchPageStaticHTMLAndOutline(t *testing.T) {
 </body>
 </html>`
 
+	var capturedHeaders http.Header
 	httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		require.Equal(t, fetchUserAgent, request.Header.Get("User-Agent"))
+		capturedHeaders = request.Header.Clone()
 		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = writer.Write([]byte(rawHTML))
 	}))
@@ -121,6 +123,28 @@ func TestFetchPageStaticHTMLAndOutline(t *testing.T) {
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
 	require.Equal(t, 0, fakeRenderer.callCount())
+
+	require.Equal(t, map[string]string{
+		"User-Agent":                defaultBrowserUserAgent,
+		"Accept":                    defaultBrowserAcceptHeader,
+		"Accept-Language":           defaultBrowserAcceptLanguageHeader,
+		"Upgrade-Insecure-Requests": "1",
+		"Sec-Fetch-Dest":            "document",
+		"Sec-Fetch-Mode":            "navigate",
+		"Sec-Fetch-Site":            "none",
+		"Sec-Fetch-User":            "?1",
+		"Accept-Encoding":           "gzip",
+	}, map[string]string{
+		"User-Agent":                capturedHeaders.Get("User-Agent"),
+		"Accept":                    capturedHeaders.Get("Accept"),
+		"Accept-Language":           capturedHeaders.Get("Accept-Language"),
+		"Upgrade-Insecure-Requests": capturedHeaders.Get("Upgrade-Insecure-Requests"),
+		"Sec-Fetch-Dest":            capturedHeaders.Get("Sec-Fetch-Dest"),
+		"Sec-Fetch-Mode":            capturedHeaders.Get("Sec-Fetch-Mode"),
+		"Sec-Fetch-Site":            capturedHeaders.Get("Sec-Fetch-Site"),
+		"Sec-Fetch-User":            capturedHeaders.Get("Sec-Fetch-User"),
+		"Accept-Encoding":           capturedHeaders.Get("Accept-Encoding"),
+	})
 
 	expectedMarkdown := strings.Join([]string{
 		"# Getting Started",
@@ -191,8 +215,7 @@ func TestFetchPageBodyBoilerplateSkipping(t *testing.T) {
 
 	service, fetchedDirectory := newFetchTestService(t, &fakePageRenderer{})
 	fetchPageRequest := &pb.FetchPageRequest{
-		Url:        httpServer.URL,
-		RenderMode: workspacepb.RenderMode_RENDER_MODE_STATIC,
+		Url: httpServer.URL,
 	}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
@@ -375,7 +398,6 @@ func TestFetchPageValidationErrors(t *testing.T) {
 		{name: "missing host", request: &pb.FetchPageRequest{Url: "https:///only-path"}},
 		{name: "negative timeout", request: &pb.FetchPageRequest{Url: "https://example.com", TimeoutSeconds: -1}},
 		{name: "excessive timeout", request: &pb.FetchPageRequest{Url: "https://example.com", TimeoutSeconds: 121}},
-		{name: "unknown render mode", request: &pb.FetchPageRequest{Url: "https://example.com", RenderMode: workspacepb.RenderMode(99)}},
 	}
 
 	for _, testCase := range testCases {
@@ -448,20 +470,25 @@ func TestFetchPageRedirectsAndOversizeBody(t *testing.T) {
 	})
 }
 
-func TestFetchPageRenderModesAndFallback(t *testing.T) {
+func TestFetchPageBrowserFallback(t *testing.T) {
 	const spaShellHTML = `<!doctype html><html><head><title>App</title></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`
 	const renderedHTML = `<!doctype html><html><head><title>Hydrated App</title></head><body><main><h1>Dashboard</h1><p>Hydrated client-side content.</p></main></body></html>`
 
 	httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("Content-Type", "text/html")
-		if request.URL.Path == "/missing" {
+		switch request.URL.Path {
+		case "/missing":
 			writer.WriteHeader(http.StatusNotFound)
+		case "/rate-limited":
+			writer.WriteHeader(http.StatusTooManyRequests)
+		case "/forbidden":
+			writer.WriteHeader(http.StatusForbidden)
 		}
 		_, _ = writer.Write([]byte(spaShellHTML))
 	}))
 	defer httpServer.Close()
 
-	t.Run("AUTO falls back to browser on thin JS shell", func(t *testing.T) {
+	t.Run("falls back to browser on 2xx thin JS shell", func(t *testing.T) {
 		fakeRenderer := &fakePageRenderer{
 			renderedHTML: renderedHTML,
 			finalURL:     httpServer.URL + "/app/dashboard",
@@ -470,8 +497,7 @@ func TestFetchPageRenderModesAndFallback(t *testing.T) {
 		service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
 
 		fetchPageRequest := &pb.FetchPageRequest{
-			Url:        httpServer.URL + "/app",
-			RenderMode: workspacepb.RenderMode_RENDER_MODE_AUTO,
+			Url: httpServer.URL + "/app",
 		}
 		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 		require.NoError(t, err)
@@ -494,106 +520,56 @@ func TestFetchPageRenderModesAndFallback(t *testing.T) {
 		}, fetchPageResponse)
 	})
 
-	t.Run("AUTO does not fall back on non-2xx HTML", func(t *testing.T) {
-		fakeRenderer := &fakePageRenderer{renderedHTML: renderedHTML}
-		service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
-
-		targetURL := httpServer.URL + "/missing"
-		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
-		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
-		require.NoError(t, err)
-		require.Equal(t, 0, fakeRenderer.callCount())
-
-		grpcrequire.Equal(t, &pb.FetchPageResponse{
-			Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
-			HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
-			FinalUrl:          targetURL,
-			StatusCode:        http.StatusNotFound,
-			ContentType:       "text/html",
-			Title:             "App",
-			RenderedByBrowser: false,
-		}, fetchPageResponse)
-	})
-
-	t.Run("STATIC never calls browser even on thin JS shell", func(t *testing.T) {
-		fakeRenderer := &fakePageRenderer{renderedHTML: renderedHTML}
-		service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
-
-		targetURL := httpServer.URL + "/app"
-		fetchPageRequest := &pb.FetchPageRequest{
-			Url:        targetURL,
-			RenderMode: workspacepb.RenderMode_RENDER_MODE_STATIC,
+	t.Run("does not fall back on 403, 404, or 429 HTML", func(t *testing.T) {
+		statusCases := []struct {
+			path       string
+			statusCode int32
+		}{
+			{path: "/forbidden", statusCode: http.StatusForbidden},
+			{path: "/missing", statusCode: http.StatusNotFound},
+			{path: "/rate-limited", statusCode: http.StatusTooManyRequests},
 		}
-		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
-		require.NoError(t, err)
-		require.Equal(t, 0, fakeRenderer.callCount())
+		for _, statusCase := range statusCases {
+			fakeRenderer := &fakePageRenderer{renderedHTML: renderedHTML}
+			service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
 
-		grpcrequire.Equal(t, &pb.FetchPageResponse{
-			Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
-			HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
-			FinalUrl:          targetURL,
-			StatusCode:        http.StatusOK,
-			ContentType:       "text/html",
-			Title:             "App",
-			RenderedByBrowser: false,
-		}, fetchPageResponse)
-	})
+			targetURL := httpServer.URL + statusCase.path
+			fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+			fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+			require.NoError(t, err)
+			require.Equal(t, 0, fakeRenderer.callCount())
 
-	t.Run("BROWSER calls renderer directly without static HTTP", func(t *testing.T) {
-		fakeRenderer := &fakePageRenderer{
-			renderedHTML: renderedHTML,
-			finalURL:     "http://127.0.0.1:9999/direct",
-			statusCode:   http.StatusOK,
+			grpcrequire.Equal(t, &pb.FetchPageResponse{
+				Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
+				HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
+				FinalUrl:          targetURL,
+				StatusCode:        statusCase.statusCode,
+				ContentType:       "text/html",
+				Title:             "App",
+				RenderedByBrowser: false,
+			}, fetchPageResponse)
 		}
-		service, fetchedDirectory := newFetchTestService(t, fakeRenderer)
-
-		fetchPageRequest := &pb.FetchPageRequest{
-			Url:        "http://127.0.0.1:9999/direct",
-			RenderMode: workspacepb.RenderMode_RENDER_MODE_BROWSER,
-		}
-		fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
-		require.NoError(t, err)
-		require.Equal(t, 1, fakeRenderer.callCount())
-
-		expectedMarkdown := "# Dashboard\n\nHydrated client-side content.\n"
-		grpcrequire.Equal(t, &pb.FetchPageResponse{
-			Path:              fetchedFilePath(fetchedDirectory, "http://127.0.0.1:9999/direct", ".md"),
-			HtmlPath:          fetchedFilePath(fetchedDirectory, "http://127.0.0.1:9999/direct", ".html"),
-			FinalUrl:          "http://127.0.0.1:9999/direct",
-			StatusCode:        http.StatusOK,
-			ContentType:       "text/html",
-			Title:             "Hydrated App",
-			Bytes:             int32(len(expectedMarkdown)),
-			Lines:             int32(countContentLines(expectedMarkdown)),
-			Outline:           []string{"# Dashboard"},
-			Content:           expectedMarkdown,
-			RenderedByBrowser: true,
-		}, fetchPageResponse)
 	})
 
 	t.Run("browser failure paths map errors cleanly", func(t *testing.T) {
 		errorCases := []struct {
 			name         string
 			renderErr    error
-			renderMode   workspacepb.RenderMode
 			expectedCode codes.Code
 		}{
 			{
-				name:         "AUTO fallback missing chromium",
+				name:         "missing chromium",
 				renderErr:    errChromiumNotFound,
-				renderMode:   workspacepb.RenderMode_RENDER_MODE_AUTO,
 				expectedCode: codes.FailedPrecondition,
 			},
 			{
-				name:         "BROWSER timeout",
+				name:         "browser timeout",
 				renderErr:    context.DeadlineExceeded,
-				renderMode:   workspacepb.RenderMode_RENDER_MODE_BROWSER,
 				expectedCode: codes.DeadlineExceeded,
 			},
 			{
-				name:         "BROWSER generic failure",
+				name:         "generic failure",
 				renderErr:    errors.New("cdp target crashed"),
-				renderMode:   workspacepb.RenderMode_RENDER_MODE_BROWSER,
 				expectedCode: codes.Internal,
 			},
 		}
@@ -603,13 +579,192 @@ func TestFetchPageRenderModesAndFallback(t *testing.T) {
 				fakeRenderer := &fakePageRenderer{renderErr: errorCase.renderErr}
 				service, _ := newFetchTestService(t, fakeRenderer)
 				fetchPageRequest := &pb.FetchPageRequest{
-					Url:        httpServer.URL + "/app",
-					RenderMode: errorCase.renderMode,
+					Url: httpServer.URL + "/app",
 				}
 				_, err := service.FetchPage(context.Background(), fetchPageRequest)
 				grpcrequire.Error(t, errorCase.expectedCode, err)
 			})
 		}
+	})
+}
+
+func newExternalHostTestTransport(serverAddress string) *http.Transport {
+	dialer := &net.Dialer{Timeout: 5 * time.Second}
+	return &http.Transport{
+		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			return dialer.DialContext(ctx, network, serverAddress)
+		},
+	}
+}
+
+func TestIsLoopbackHost(t *testing.T) {
+	testCases := []struct {
+		host     string
+		expected bool
+	}{
+		{host: "localhost", expected: true},
+		{host: "localhost:3000", expected: true},
+		{host: "api.localhost:8080", expected: true},
+		{host: "LOCALHOST.", expected: true},
+		{host: "127.0.0.1", expected: true},
+		{host: "127.0.0.1:8080", expected: true},
+		{host: "127.0.0.2", expected: true},
+		{host: "::1", expected: true},
+		{host: "[::1]:8080", expected: true},
+		{host: "example.com", expected: false},
+		{host: "example.com:443", expected: false},
+		{host: "notlocalhost.com", expected: false},
+		{host: "10.0.0.1:8080", expected: false},
+	}
+	for _, testCase := range testCases {
+		require.Equal(t, testCase.expected, isLoopbackHost(testCase.host), testCase.host)
+	}
+}
+
+func TestFetchPageExternalCacheAndLoopbackBypass(t *testing.T) {
+	var requestCount atomic.Int32
+	httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		count := requestCount.Add(1)
+		writer.Header().Set("Content-Type", "text/plain")
+		if request.URL.Path == "/rate-limited" {
+			writer.WriteHeader(http.StatusTooManyRequests)
+		}
+		_, _ = fmt.Fprintf(writer, "response-%d\n", count)
+	}))
+	defer httpServer.Close()
+
+	service, fetchedDirectory := newFetchTestService(t, &fakePageRenderer{})
+	service.httpTransport = newExternalHostTestTransport(httpServer.Listener.Addr().String())
+	service.externalHostMinInterval = 0
+	service.fetchCacheTTL = 80 * time.Millisecond
+
+	t.Run("caches external 2xx response and serves subsequent call from cache", func(t *testing.T) {
+		requestCount.Store(0)
+		targetURL := "http://example.com/cached"
+		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+
+		firstResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+		secondResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+
+		require.Equal(t, int32(1), requestCount.Load())
+		expectedResponse := &pb.FetchPageResponse{
+			Path:        fetchedFilePath(fetchedDirectory, targetURL, ".txt"),
+			FinalUrl:    targetURL,
+			StatusCode:  http.StatusOK,
+			ContentType: "text/plain",
+			Bytes:       11,
+			Lines:       1,
+			Content:     "response-1\n",
+		}
+		grpcrequire.Equal(t, expectedResponse, firstResponse)
+		grpcrequire.Equal(t, expectedResponse, secondResponse)
+
+		// After TTL expires, the next request fetches fresh content.
+		time.Sleep(100 * time.Millisecond)
+		thirdResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+		require.Equal(t, int32(2), requestCount.Load())
+		expectedRefreshed := &pb.FetchPageResponse{
+			Path:        fetchedFilePath(fetchedDirectory, targetURL, ".txt"),
+			FinalUrl:    targetURL,
+			StatusCode:  http.StatusOK,
+			ContentType: "text/plain",
+			Bytes:       11,
+			Lines:       1,
+			Content:     "response-2\n",
+		}
+		grpcrequire.Equal(t, expectedRefreshed, thirdResponse)
+	})
+
+	t.Run("does not cache non-2xx external responses", func(t *testing.T) {
+		requestCount.Store(0)
+		targetURL := "http://example.com/rate-limited"
+		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+
+		_, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+		_, err = service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+		require.Equal(t, int32(2), requestCount.Load())
+	})
+
+	t.Run("never caches loopback hosts", func(t *testing.T) {
+		requestCount.Store(0)
+		targetURL := httpServer.URL + "/dev"
+		fetchPageRequest := &pb.FetchPageRequest{Url: targetURL}
+
+		firstResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+		secondResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
+		require.NoError(t, err)
+
+		require.Equal(t, int32(2), requestCount.Load())
+		require.NotEqual(t, firstResponse.GetContent(), secondResponse.GetContent())
+	})
+}
+
+func TestFetchPageExternalHostPacingAndLoopbackBypass(t *testing.T) {
+	var mutex sync.Mutex
+	var arrivalTimes []time.Time
+
+	httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mutex.Lock()
+		arrivalTimes = append(arrivalTimes, time.Now())
+		mutex.Unlock()
+		writer.Header().Set("Content-Type", "text/plain")
+		_, _ = writer.Write([]byte("ok\n"))
+	}))
+	defer httpServer.Close()
+
+	service, _ := newFetchTestService(t, &fakePageRenderer{})
+	service.httpTransport = newExternalHostTestTransport(httpServer.Listener.Addr().String())
+	service.fetchCacheTTL = 0
+
+	t.Run("spaces consecutive requests to the same external host", func(t *testing.T) {
+		service.externalHostMinInterval = 50 * time.Millisecond
+		mutex.Lock()
+		arrivalTimes = nil
+		mutex.Unlock()
+
+		firstRequest := &pb.FetchPageRequest{Url: "http://example.com/one"}
+		secondRequest := &pb.FetchPageRequest{Url: "http://example.com/two"}
+		_, err := service.FetchPage(context.Background(), firstRequest)
+		require.NoError(t, err)
+		_, err = service.FetchPage(context.Background(), secondRequest)
+		require.NoError(t, err)
+
+		mutex.Lock()
+		require.Len(t, arrivalTimes, 2)
+		gap := arrivalTimes[1].Sub(arrivalTimes[0])
+		mutex.Unlock()
+		require.GreaterOrEqual(t, gap, 40*time.Millisecond)
+	})
+
+	t.Run("cancelling context aborts pacing wait", func(t *testing.T) {
+		service.externalHostMinInterval = 5 * time.Second
+		firstRequest := &pb.FetchPageRequest{Url: "http://paced-cancel.example/one"}
+		_, err := service.FetchPage(context.Background(), firstRequest)
+		require.NoError(t, err)
+
+		cancelledCtx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+		defer cancel()
+		secondRequest := &pb.FetchPageRequest{Url: "http://paced-cancel.example/two"}
+		_, err = service.FetchPage(cancelledCtx, secondRequest)
+		grpcrequire.Error(t, codes.DeadlineExceeded, err)
+	})
+
+	t.Run("loopback hosts bypass pacing completely", func(t *testing.T) {
+		service.externalHostMinInterval = 10 * time.Second
+		start := time.Now()
+		firstRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/local-1"}
+		secondRequest := &pb.FetchPageRequest{Url: httpServer.URL + "/local-2"}
+		_, err := service.FetchPage(context.Background(), firstRequest)
+		require.NoError(t, err)
+		_, err = service.FetchPage(context.Background(), secondRequest)
+		require.NoError(t, err)
+		require.Less(t, time.Since(start), time.Second)
 	})
 }
 
@@ -627,12 +782,18 @@ func TestFetchPageLiveChromium(t *testing.T) {
   <script>
     document.title = "Live Rendered Page";
     document.getElementById("root").innerHTML =
-      "<main><h1>Client Rendered Heading</h1><p>This paragraph was created dynamically by JavaScript inside headless Chromium.</p></main>";
+      "<main><h1>Client Rendered Heading</h1>" +
+      "<p>webdriver=" + String(navigator.webdriver) + " ua=" + navigator.userAgent + "</p></main>";
   </script>
 </body>
 </html>`
 
+	var mutex sync.Mutex
+	var observedUserAgents []string
 	httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mutex.Lock()
+		observedUserAgents = append(observedUserAgents, request.Header.Get("User-Agent"))
+		mutex.Unlock()
 		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = writer.Write([]byte(jsRenderedPage))
 	}))
@@ -643,13 +804,12 @@ func TestFetchPageLiveChromium(t *testing.T) {
 	targetURL := httpServer.URL + "/spa"
 	fetchPageRequest := &pb.FetchPageRequest{
 		Url:            targetURL,
-		RenderMode:     workspacepb.RenderMode_RENDER_MODE_AUTO,
 		TimeoutSeconds: 30,
 	}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
 
-	expectedMarkdown := "# Client Rendered Heading\n\nThis paragraph was created dynamically by JavaScript inside headless Chromium.\n"
+	expectedMarkdown := fmt.Sprintf("# Client Rendered Heading\n\nwebdriver=false ua=%s\n", defaultBrowserUserAgent)
 	expectedResponse := &pb.FetchPageResponse{
 		Path:              fetchedFilePath(fetchedDirectory, targetURL, ".md"),
 		HtmlPath:          fetchedFilePath(fetchedDirectory, targetURL, ".html"),
@@ -665,12 +825,12 @@ func TestFetchPageLiveChromium(t *testing.T) {
 		RenderedByBrowser: true,
 	}
 	grpcrequire.Equal(t, expectedResponse, fetchPageResponse)
+	require.NotContains(t, fetchPageResponse.GetContent(), "HeadlessChrome")
 
-	// Verify a second call reuses the live shared Chromium process via RENDER_MODE_BROWSER.
-	secondURL := httpServer.URL + "/spa-direct"
+	// Verify a second thin JS-shell URL reuses the live shared Chromium process.
+	secondURL := httpServer.URL + "/spa-second"
 	secondRequest := &pb.FetchPageRequest{
 		Url:            secondURL,
-		RenderMode:     workspacepb.RenderMode_RENDER_MODE_BROWSER,
 		TimeoutSeconds: 30,
 	}
 	secondResponse, err := service.FetchPage(context.Background(), secondRequest)
@@ -690,4 +850,12 @@ func TestFetchPageLiveChromium(t *testing.T) {
 		RenderedByBrowser: true,
 	}
 	grpcrequire.Equal(t, expectedSecondResponse, secondResponse)
+
+	mutex.Lock()
+	defer mutex.Unlock()
+	require.NotEmpty(t, observedUserAgents)
+	for _, observedUserAgent := range observedUserAgents {
+		require.Equal(t, defaultBrowserUserAgent, observedUserAgent)
+		require.NotContains(t, observedUserAgent, "HeadlessChrome")
+	}
 }

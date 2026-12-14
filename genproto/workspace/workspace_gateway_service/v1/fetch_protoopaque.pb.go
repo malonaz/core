@@ -11,7 +11,6 @@ package v1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/malonaz/core/genproto/ai/v1"
-	v1 "github.com/malonaz/core/genproto/workspace/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -31,8 +30,7 @@ type FetchPageRequest struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name           string                 `protobuf:"bytes,1,opt,name=name,proto3"`
 	xxx_hidden_Url            string                 `protobuf:"bytes,2,opt,name=url,proto3"`
-	xxx_hidden_RenderMode     v1.RenderMode          `protobuf:"varint,3,opt,name=render_mode,json=renderMode,proto3,enum=malonaz.workspace.v1.RenderMode"`
-	xxx_hidden_TimeoutSeconds int32                  `protobuf:"varint,4,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
+	xxx_hidden_TimeoutSeconds int32                  `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -76,13 +74,6 @@ func (x *FetchPageRequest) GetUrl() string {
 	return ""
 }
 
-func (x *FetchPageRequest) GetRenderMode() v1.RenderMode {
-	if x != nil {
-		return x.xxx_hidden_RenderMode
-	}
-	return v1.RenderMode(0)
-}
-
 func (x *FetchPageRequest) GetTimeoutSeconds() int32 {
 	if x != nil {
 		return x.xxx_hidden_TimeoutSeconds
@@ -98,10 +89,6 @@ func (x *FetchPageRequest) SetUrl(v string) {
 	x.xxx_hidden_Url = v
 }
 
-func (x *FetchPageRequest) SetRenderMode(v v1.RenderMode) {
-	x.xxx_hidden_RenderMode = v
-}
-
 func (x *FetchPageRequest) SetTimeoutSeconds(v int32) {
 	x.xxx_hidden_TimeoutSeconds = v
 }
@@ -114,8 +101,6 @@ type FetchPageRequest_builder struct {
 	Name string
 	// The http or https URL to fetch (including localhost and loopback dev servers).
 	Url string
-	// Controls static HTTP vs headless Chromium rendering. Defaults to RENDER_MODE_AUTO.
-	RenderMode v1.RenderMode
 	// Request timeout in seconds. Defaults to 30, at most 120.
 	TimeoutSeconds int32
 }
@@ -126,7 +111,6 @@ func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Url = b.Url
-	x.xxx_hidden_RenderMode = b.RenderMode
 	x.xxx_hidden_TimeoutSeconds = b.TimeoutSeconds
 	return m0
 }
@@ -359,14 +343,12 @@ var File_malonaz_workspace_workspace_gateway_service_v1_fetch_proto protoreflect
 
 const file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_rawDesc = "" +
 	"\n" +
-	":malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\x1a malonaz/workspace/v1/fetch.proto\"\xed\x01\n" +
+	":malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\"\xa0\x01\n" +
 	"\x10FetchPageRequest\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12\x18\n" +
-	"\x03url\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03url\x12K\n" +
-	"\vrender_mode\x18\x03 \x01(\x0e2 .malonaz.workspace.v1.RenderModeB\b\xbaH\x05\x82\x01\x02\x10\x01R\n" +
-	"renderMode\x122\n" +
-	"\x0ftimeout_seconds\x18\x04 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xe9\x02\n" +
+	"\x03url\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03url\x122\n" +
+	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xe9\x02\n" +
 	"\x11FetchPageResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1b\n" +
 	"\thtml_path\x18\x02 \x01(\tR\bhtmlPath\x12\x1b\n" +
@@ -387,15 +369,13 @@ var file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_msgTypes = m
 var file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_goTypes = []any{
 	(*FetchPageRequest)(nil),  // 0: malonaz.workspace.workspace_gateway_service.v1.FetchPageRequest
 	(*FetchPageResponse)(nil), // 1: malonaz.workspace.workspace_gateway_service.v1.FetchPageResponse
-	(v1.RenderMode)(0),        // 2: malonaz.workspace.v1.RenderMode
 }
 var file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_depIdxs = []int32{
-	2, // 0: malonaz.workspace.workspace_gateway_service.v1.FetchPageRequest.render_mode:type_name -> malonaz.workspace.v1.RenderMode
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0, // [0:0] is the sub-list for method output_type
+	0, // [0:0] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_init() }

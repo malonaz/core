@@ -17,6 +17,7 @@ const (
 	defaultChromiumIdleTimeout = 5 * time.Minute
 	chromiumCancelGracePeriod  = 5 * time.Second
 	chromiumRenderSettleDelay  = 250 * time.Millisecond
+	defaultBrowserUserAgent    = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
 )
 
 var errChromiumNotFound = errors.New("chromium binary not found in PATH or /usr/bin/chromium")
@@ -76,7 +77,7 @@ func startChromiumBrowser(userDataDir string) (context.Context, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	allocatorOptions := make([]chromedp.ExecAllocatorOption, 0, len(chromedp.DefaultExecAllocatorOptions)+7)
+	allocatorOptions := make([]chromedp.ExecAllocatorOption, 0, len(chromedp.DefaultExecAllocatorOptions)+12)
 	allocatorOptions = append(allocatorOptions, chromedp.DefaultExecAllocatorOptions[:]...)
 	allocatorOptions = append(allocatorOptions,
 		chromedp.ExecPath(binaryPath),
@@ -86,6 +87,11 @@ func startChromiumBrowser(userDataDir string) (context.Context, func(), error) {
 		chromedp.Flag("disable-dev-shm-usage", true),
 		chromedp.DisableGPU,
 		chromedp.Flag("disable-crash-reporter", true),
+		chromedp.Flag("enable-automation", false),
+		chromedp.Flag("disable-blink-features", "AutomationControlled"),
+		chromedp.UserAgent(defaultBrowserUserAgent),
+		chromedp.Flag("lang", "en-US,en"),
+		chromedp.WindowSize(1280, 800),
 	)
 	allocatorCtx, allocatorCancel := chromedp.NewExecAllocator(context.Background(), allocatorOptions...)
 	browserCtx, browserCancel := chromedp.NewContext(allocatorCtx)

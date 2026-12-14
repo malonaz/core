@@ -3,7 +3,6 @@ syntax = "proto3";
 package malonaz.workspace.workspace_service.v1;
 
 import "buf/validate/validate.proto";
-import "malonaz/workspace/v1/fetch.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/workspace_service/v1";
 
@@ -12,11 +11,8 @@ message FetchPageRequest {
   // The http or https URL to fetch (including localhost and loopback dev servers).
   string url = 1 [(buf.validate.field).required = true];
 
-  // Controls static HTTP vs headless Chromium rendering. Defaults to RENDER_MODE_AUTO.
-  malonaz.workspace.v1.RenderMode render_mode = 2 [(buf.validate.field).enum.defined_only = true];
-
   // Request timeout in seconds. Defaults to 30, at most 120.
-  int32 timeout_seconds = 3 [(buf.validate.field).int32 = {
+  int32 timeout_seconds = 2 [(buf.validate.field).int32 = {
     gte: 0
     lte: 120
   }];

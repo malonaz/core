@@ -134,15 +134,14 @@ type WorkspaceGatewayServiceClient interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error)
 	// Fetch a web page from inside the workspace and return clean markdown for
-	// HTML or raw text for plain text, JSON, and XML responses. Fetches via
-	// static HTTP first and automatically falls back to headless Chromium when an
-	// HTML page looks like a thin JavaScript shell (`RENDER_MODE_AUTO`, the
-	// default); set `render_mode` to `RENDER_MODE_STATIC` or
-	// `RENDER_MODE_BROWSER` to force one path. Full extracted content (and raw
-	// HTML for HTML responses) is saved under `/tmp/fetched/` at `path` (and
-	// `html_path`). When `truncated` is true, `content` holds an ~8 KiB preview
-	// and `outline` lists the document headings: use ReadFiles with line ranges
-	// or `rg` in Exec on `path` to inspect the rest.
+	// HTML or raw text for plain text, JSON, and XML responses. Always fetches
+	// via static HTTP first and automatically falls back to headless Chromium
+	// when a 2xx HTML response looks like a thin JavaScript shell. Full
+	// extracted content (and raw HTML for HTML responses) is saved under
+	// `/tmp/fetched/` at `path` (and `html_path`). When `truncated` is true,
+	// `content` holds an ~8 KiB preview and `outline` lists the document
+	// headings: use ReadFiles with line ranges or `rg` in Exec on `path` to
+	// inspect the rest.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error)
@@ -359,15 +358,14 @@ type WorkspaceGatewayServiceServer interface {
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error)
 	// Fetch a web page from inside the workspace and return clean markdown for
-	// HTML or raw text for plain text, JSON, and XML responses. Fetches via
-	// static HTTP first and automatically falls back to headless Chromium when an
-	// HTML page looks like a thin JavaScript shell (`RENDER_MODE_AUTO`, the
-	// default); set `render_mode` to `RENDER_MODE_STATIC` or
-	// `RENDER_MODE_BROWSER` to force one path. Full extracted content (and raw
-	// HTML for HTML responses) is saved under `/tmp/fetched/` at `path` (and
-	// `html_path`). When `truncated` is true, `content` holds an ~8 KiB preview
-	// and `outline` lists the document headings: use ReadFiles with line ranges
-	// or `rg` in Exec on `path` to inspect the rest.
+	// HTML or raw text for plain text, JSON, and XML responses. Always fetches
+	// via static HTTP first and automatically falls back to headless Chromium
+	// when a 2xx HTML response looks like a thin JavaScript shell. Full
+	// extracted content (and raw HTML for HTML responses) is saved under
+	// `/tmp/fetched/` at `path` (and `html_path`). When `truncated` is true,
+	// `content` holds an ~8 KiB preview and `outline` lists the document
+	// headings: use ReadFiles with line ranges or `rg` in Exec on `path` to
+	// inspect the rest.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error)

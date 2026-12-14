@@ -18,22 +18,32 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 
-	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
 const (
-	defaultFetchTimeoutSeconds = 30
-	maxFetchTimeoutSeconds     = 120
-	maxFetchRedirects          = 10
-	defaultMaxFetchBodyBytes   = 10 << 20
-	maxInlineContentBytes      = 8 << 10
-	maxSlugLength              = 64
-	defaultFetchedDir          = "/tmp/fetched"
-	fetchUserAgent             = "malonaz-workspace-fetch/1.0"
+	defaultFetchTimeoutSeconds     = 30
+	maxFetchTimeoutSeconds         = 120
+	maxFetchRedirects              = 10
+	defaultMaxFetchBodyBytes       = 10 << 20
+	maxInlineContentBytes          = 8 << 10
+	maxSlugLength                  = 64
+	defaultFetchedDir              = "/tmp/fetched"
+	defaultFetchCacheTTL           = 15 * time.Minute
+	maxFetchCacheEntries           = 256
+	defaultExternalHostMinInterval = time.Second
+
+	defaultBrowserAcceptHeader         = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8"
+	defaultBrowserAcceptLanguageHeader = "en-US,en;q=0.9"
 )
+
+type fetchCacheEntry struct {
+	response  *pb.FetchPageResponse
+	expiresAt time.Time
+}
 
 type staticFetchResult struct {
 	body        []byte
@@ -42,15 +52,11 @@ type staticFetchResult struct {
 	contentType string
 }
 
-// FetchPage fetches a URL via static HTTP and/or headless Chromium, extracts markdown for HTML
-// responses, saves the full content under fetchedDir, and returns inline content or an 8 KiB preview.
+// FetchPage fetches a URL via static HTTP first with automatic headless Chromium fallback on 2xx
+// thin JS shells, extracts markdown for HTML responses, saves the full content under fetchedDir,
+// and returns inline content or an 8 KiB preview.
 func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (*pb.FetchPageResponse, error) {
 	parsedURL, err := validateFetchURL(request.GetUrl())
-	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
-	}
-
-	renderMode, err := normalizeRenderMode(request.GetRenderMode())
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
@@ -64,11 +70,34 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 	}
 	timeout := time.Duration(timeoutSeconds) * time.Second
 
-	if renderMode == workspacepb.RenderMode_RENDER_MODE_BROWSER {
-		return s.fetchViaBrowser(ctx, parsedURL.String(), timeout)
+	normalizedURL := parsedURL.String()
+	externalHost := !isLoopbackHost(parsedURL.Host)
+	if externalHost {
+		if cachedResponse := s.lookupFetchCache(normalizedURL); cachedResponse != nil {
+			return cachedResponse, nil
+		}
+		if err := s.paceExternalHost(ctx, parsedURL.Host); err != nil {
+			return nil, err
+		}
 	}
 
-	staticResult, err := s.fetchStaticHTTP(ctx, parsedURL.String(), timeout)
+	fetchPageResponse, err := s.fetchStaticWithFallback(ctx, normalizedURL, timeout)
+	if err != nil {
+		return nil, err
+	}
+
+	if externalHost && fetchPageResponse.GetStatusCode() >= 200 && fetchPageResponse.GetStatusCode() < 300 {
+		s.storeFetchCache(normalizedURL, fetchPageResponse)
+	}
+	return fetchPageResponse, nil
+}
+
+func (s *Service) fetchStaticWithFallback(
+	ctx context.Context,
+	rawURL string,
+	timeout time.Duration,
+) (*pb.FetchPageResponse, error) {
+	staticResult, err := s.fetchStaticHTTP(ctx, rawURL, timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +113,12 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 		statusCode := staticResult.statusCode
 		renderedByBrowser := false
 
-		if renderMode == workspacepb.RenderMode_RENDER_MODE_AUTO && shouldFallbackToBrowser(statusCode, extracted.markdown, rawHTML) {
+		if shouldFallbackToBrowser(statusCode, extracted.markdown, rawHTML) {
+			if finalParsedURL, parseErr := url.Parse(finalURL); parseErr == nil && !isLoopbackHost(finalParsedURL.Host) {
+				if err := s.paceExternalHost(ctx, finalParsedURL.Host); err != nil {
+					return nil, err
+				}
+			}
 			renderedHTML, browserFinalURL, browserStatusCode, err := s.renderer.renderHTML(ctx, finalURL, timeout)
 			if err != nil {
 				return nil, browserError(finalURL, err)
@@ -126,19 +160,6 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 	}, nil
 }
 
-func (s *Service) fetchViaBrowser(ctx context.Context, rawURL string, timeout time.Duration) (*pb.FetchPageResponse, error) {
-	renderedHTML, finalURL, statusCode, err := s.renderer.renderHTML(ctx, rawURL, timeout)
-	if err != nil {
-		return nil, browserError(rawURL, err)
-	}
-	rawHTML := strings.ToValidUTF8(renderedHTML, "\uFFFD")
-	extracted, err := extractHTMLToMarkdown(rawHTML)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "extracting rendered html: %v", err).Err()
-	}
-	return s.saveAndBuildHTMLResponse(finalURL, statusCode, "text/html", rawHTML, extracted, true)
-}
-
 func (s *Service) saveAndBuildHTMLResponse(
 	finalURL string,
 	statusCode int,
@@ -175,7 +196,8 @@ func (s *Service) saveAndBuildHTMLResponse(
 
 func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string, timeout time.Duration) (*staticFetchResult, error) {
 	httpClient := &http.Client{
-		Timeout: timeout,
+		Timeout:   timeout,
+		Transport: s.httpTransport,
 		CheckRedirect: func(redirectRequest *http.Request, via []*http.Request) error {
 			if len(via) >= maxFetchRedirects {
 				return fmt.Errorf("stopped after %d redirects", maxFetchRedirects)
@@ -188,8 +210,16 @@ func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string, timeout ti
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "building request for %q: %v", rawURL, err).Err()
 	}
-	httpRequest.Header.Set("User-Agent", fetchUserAgent)
-	httpRequest.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,text/plain;q=0.7,*/*;q=0.5")
+	// Match normal Chrome document navigation headers without setting Accept-Encoding so
+	// Go's DefaultTransport negotiates and decompresses gzip transparently.
+	httpRequest.Header.Set("User-Agent", defaultBrowserUserAgent)
+	httpRequest.Header.Set("Accept", defaultBrowserAcceptHeader)
+	httpRequest.Header.Set("Accept-Language", defaultBrowserAcceptLanguageHeader)
+	httpRequest.Header.Set("Upgrade-Insecure-Requests", "1")
+	httpRequest.Header.Set("Sec-Fetch-Dest", "document")
+	httpRequest.Header.Set("Sec-Fetch-Mode", "navigate")
+	httpRequest.Header.Set("Sec-Fetch-Site", "none")
+	httpRequest.Header.Set("Sec-Fetch-User", "?1")
 
 	httpResponse, err := httpClient.Do(httpRequest)
 	if err != nil {
@@ -233,17 +263,6 @@ func validateFetchURL(rawURL string) (*url.URL, error) {
 		return nil, fmt.Errorf("url %q must include a host", rawURL)
 	}
 	return parsedURL, nil
-}
-
-func normalizeRenderMode(mode workspacepb.RenderMode) (workspacepb.RenderMode, error) {
-	switch mode {
-	case workspacepb.RenderMode_RENDER_MODE_UNSPECIFIED, workspacepb.RenderMode_RENDER_MODE_AUTO:
-		return workspacepb.RenderMode_RENDER_MODE_AUTO, nil
-	case workspacepb.RenderMode_RENDER_MODE_STATIC, workspacepb.RenderMode_RENDER_MODE_BROWSER:
-		return mode, nil
-	default:
-		return workspacepb.RenderMode_RENDER_MODE_UNSPECIFIED, fmt.Errorf("unsupported render_mode %v", mode)
-	}
 }
 
 func detectMediaType(contentTypeHeader string, body []byte) string {
@@ -417,4 +436,126 @@ func browserError(rawURL string, err error) error {
 		return status.Errorf(codes.FailedPrecondition, "rendering %s: %v", rawURL, err).Err()
 	}
 	return status.Errorf(codes.Internal, "rendering %s: %v", rawURL, err).Err()
+}
+
+func extractHostname(host string) string {
+	if hostname, _, err := net.SplitHostPort(host); err == nil {
+		return hostname
+	}
+	return strings.Trim(host, "[]")
+}
+
+func isLoopbackHost(host string) bool {
+	hostname := strings.ToLower(strings.TrimSuffix(extractHostname(host), "."))
+	if hostname == "localhost" || strings.HasSuffix(hostname, ".localhost") {
+		return true
+	}
+	ipAddress := net.ParseIP(hostname)
+	return ipAddress != nil && ipAddress.IsLoopback()
+}
+
+func (s *Service) lookupFetchCache(normalizedURL string) *pb.FetchPageResponse {
+	if s.fetchCacheTTL <= 0 {
+		return nil
+	}
+	now := time.Now()
+	s.fetchMutex.Lock()
+	entry, ok := s.urlToFetchCacheEntry[normalizedURL]
+	if !ok {
+		s.fetchMutex.Unlock()
+		return nil
+	}
+	if !now.Before(entry.expiresAt) {
+		delete(s.urlToFetchCacheEntry, normalizedURL)
+		s.fetchMutex.Unlock()
+		return nil
+	}
+	cachedResponse := proto.Clone(entry.response).(*pb.FetchPageResponse)
+	s.fetchMutex.Unlock()
+
+	if cachedResponse.GetPath() != "" {
+		if _, err := os.Stat(cachedResponse.GetPath()); err != nil {
+			s.evictFetchCache(normalizedURL)
+			return nil
+		}
+	}
+	if cachedResponse.GetHtmlPath() != "" {
+		if _, err := os.Stat(cachedResponse.GetHtmlPath()); err != nil {
+			s.evictFetchCache(normalizedURL)
+			return nil
+		}
+	}
+	return cachedResponse
+}
+
+func (s *Service) evictFetchCache(normalizedURL string) {
+	s.fetchMutex.Lock()
+	delete(s.urlToFetchCacheEntry, normalizedURL)
+	s.fetchMutex.Unlock()
+}
+
+func (s *Service) storeFetchCache(normalizedURL string, response *pb.FetchPageResponse) {
+	if s.fetchCacheTTL <= 0 {
+		return
+	}
+	now := time.Now()
+	s.fetchMutex.Lock()
+	defer s.fetchMutex.Unlock()
+
+	if _, exists := s.urlToFetchCacheEntry[normalizedURL]; !exists && len(s.urlToFetchCacheEntry) >= maxFetchCacheEntries {
+		for candidateURL, candidateEntry := range s.urlToFetchCacheEntry {
+			if !now.Before(candidateEntry.expiresAt) {
+				delete(s.urlToFetchCacheEntry, candidateURL)
+			}
+		}
+		if len(s.urlToFetchCacheEntry) >= maxFetchCacheEntries {
+			var oldestURL string
+			var oldestExpiry time.Time
+			first := true
+			for candidateURL, candidateEntry := range s.urlToFetchCacheEntry {
+				if first || candidateEntry.expiresAt.Before(oldestExpiry) {
+					oldestURL = candidateURL
+					oldestExpiry = candidateEntry.expiresAt
+					first = false
+				}
+			}
+			delete(s.urlToFetchCacheEntry, oldestURL)
+		}
+	}
+
+	s.urlToFetchCacheEntry[normalizedURL] = fetchCacheEntry{
+		response:  proto.Clone(response).(*pb.FetchPageResponse),
+		expiresAt: now.Add(s.fetchCacheTTL),
+	}
+}
+
+func (s *Service) paceExternalHost(ctx context.Context, host string) error {
+	if s.externalHostMinInterval <= 0 || isLoopbackHost(host) {
+		return nil
+	}
+	hostKey := strings.ToLower(strings.TrimSuffix(extractHostname(host), "."))
+	now := time.Now()
+
+	s.fetchMutex.Lock()
+	nextAllowed := s.hostToNextAllowedTime[hostKey]
+	var waitDuration time.Duration
+	if nextAllowed.After(now) {
+		waitDuration = nextAllowed.Sub(now)
+		s.hostToNextAllowedTime[hostKey] = nextAllowed.Add(s.externalHostMinInterval)
+	} else {
+		s.hostToNextAllowedTime[hostKey] = now.Add(s.externalHostMinInterval)
+	}
+	s.fetchMutex.Unlock()
+
+	if waitDuration <= 0 {
+		return nil
+	}
+	timer := time.NewTimer(waitDuration)
+	select {
+	case <-ctx.Done():
+		timer.Stop()
+		return status.FromError(ctx.Err(), fmt.Sprintf("pacing requests to %s", hostKey)).Err()
+	case <-timer.C:
+		return nil
+	}
 }

@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
 	"syscall"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -54,6 +56,16 @@ type runtime struct {
 	fetchedDir string
 	// maxFetchBodyBytes caps the static HTTP response body read by FetchPage (defaults to 10 MiB).
 	maxFetchBodyBytes int64
+	// httpTransport overrides http.DefaultTransport for FetchPage static HTTP requests in tests.
+	httpTransport http.RoundTripper
+	// fetchCacheTTL controls how long external-host 2xx FetchPage responses are cached (defaults to 15m).
+	fetchCacheTTL time.Duration
+	// externalHostMinInterval sets the minimum delay between requests to the same external host (defaults to 1s).
+	externalHostMinInterval time.Duration
+	// fetchMutex guards urlToFetchCacheEntry and hostToNextAllowedTime.
+	fetchMutex            sync.Mutex
+	urlToFetchCacheEntry  map[string]fetchCacheEntry
+	hostToNextAllowedTime map[string]time.Time
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -70,18 +82,22 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	}
 	chromium := newChromiumManager()
 	return &runtime{
-		directory:              directory,
-		nameToCommand:          map[string]*runningCommand{},
-		nameToTerminal:         map[string]*managedTerminal{},
-		pendingTerminalNameSet: map[string]struct{}{},
-		scrollbackBytes:        defaultScrollbackBytes,
-		subscriberBufferSize:   defaultSubscriberChannelSize,
-		procRoot:               "/proc",
-		selfPID:                os.Getpid(),
-		chromium:               chromium,
-		renderer:               chromium,
-		fetchedDir:             defaultFetchedDir,
-		maxFetchBodyBytes:      defaultMaxFetchBodyBytes,
+		directory:               directory,
+		nameToCommand:           map[string]*runningCommand{},
+		nameToTerminal:          map[string]*managedTerminal{},
+		pendingTerminalNameSet:  map[string]struct{}{},
+		scrollbackBytes:         defaultScrollbackBytes,
+		subscriberBufferSize:    defaultSubscriberChannelSize,
+		procRoot:                "/proc",
+		selfPID:                 os.Getpid(),
+		chromium:                chromium,
+		renderer:                chromium,
+		fetchedDir:              defaultFetchedDir,
+		maxFetchBodyBytes:       defaultMaxFetchBodyBytes,
+		fetchCacheTTL:           defaultFetchCacheTTL,
+		externalHostMinInterval: defaultExternalHostMinInterval,
+		urlToFetchCacheEntry:    map[string]fetchCacheEntry{},
+		hostToNextAllowedTime:   map[string]time.Time{},
 	}, nil
 }
 

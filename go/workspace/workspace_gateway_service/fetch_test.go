@@ -63,7 +63,6 @@ func TestGatewayFetchPage(t *testing.T) {
 		fetchPageRequest := &workspacegatewayservicepb.FetchPageRequest{
 			Name:           testWorkspace,
 			Url:            "https://example.com/docs",
-			RenderMode:     pb.RenderMode_RENDER_MODE_BROWSER,
 			TimeoutSeconds: 45,
 		}
 		fetchPageResponse, err := environment.service.FetchPage(ctx, fetchPageRequest)
@@ -72,7 +71,6 @@ func TestGatewayFetchPage(t *testing.T) {
 
 		grpcrequire.Equal(t, &workspaceservicepb.FetchPageRequest{
 			Url:            "https://example.com/docs",
-			RenderMode:     pb.RenderMode_RENDER_MODE_BROWSER,
 			TimeoutSeconds: 45,
 		}, fakePod.receivedRequest)
 
