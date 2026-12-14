@@ -35,6 +35,7 @@ const (
 	WorkspaceService_DeleteTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/DeleteTerminal"
 	WorkspaceService_AttachTerminal_FullMethodName     = "/malonaz.workspace.workspace_service.v1.WorkspaceService/AttachTerminal"
 	WorkspaceService_ListListeningPorts_FullMethodName = "/malonaz.workspace.workspace_service.v1.WorkspaceService/ListListeningPorts"
+	WorkspaceService_FetchPage_FullMethodName          = "/malonaz.workspace.workspace_service.v1.WorkspaceService/FetchPage"
 )
 
 // WorkspaceServiceClient is the client API for WorkspaceService service.
@@ -123,6 +124,11 @@ type WorkspaceServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(ctx context.Context, in *ListListeningPortsRequest, opts ...grpc.CallOption) (*ListListeningPortsResponse, error)
+	// Fetch a web page via static HTTP or headless Chromium, extract clean
+	// markdown for HTML responses, and save the full content under `/tmp/fetched/`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error)
 }
 
 type workspaceServiceClient struct {
@@ -276,6 +282,16 @@ func (c *workspaceServiceClient) ListListeningPorts(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *workspaceServiceClient) FetchPage(ctx context.Context, in *FetchPageRequest, opts ...grpc.CallOption) (*FetchPageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FetchPageResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_FetchPage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WorkspaceServiceServer is the server API for WorkspaceService service.
 // All implementations should embed UnimplementedWorkspaceServiceServer
 // for forward compatibility.
@@ -362,6 +378,11 @@ type WorkspaceServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error)
+	// Fetch a web page via static HTTP or headless Chromium, extract clean
+	// markdown for HTML responses, and save the full content under `/tmp/fetched/`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error)
 }
 
 // UnimplementedWorkspaceServiceServer should be embedded to have
@@ -412,6 +433,9 @@ func (UnimplementedWorkspaceServiceServer) AttachTerminal(grpc.BidiStreamingServ
 }
 func (UnimplementedWorkspaceServiceServer) ListListeningPorts(context.Context, *ListListeningPortsRequest) (*ListListeningPortsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListListeningPorts not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) FetchPage(context.Context, *FetchPageRequest) (*FetchPageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FetchPage not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) testEmbeddedByValue() {}
 
@@ -674,6 +698,24 @@ func _WorkspaceService_ListListeningPorts_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceService_FetchPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FetchPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).FetchPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_FetchPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).FetchPage(ctx, req.(*FetchPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkspaceService_ServiceDesc is the grpc.ServiceDesc for WorkspaceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -732,6 +774,10 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListListeningPorts",
 			Handler:    _WorkspaceService_ListListeningPorts_Handler,
+		},
+		{
+			MethodName: "FetchPage",
+			Handler:    _WorkspaceService_FetchPage_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

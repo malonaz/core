@@ -1,6 +1,7 @@
 filegroup(
     name = "proto",
     srcs = [
+        "fetch.proto",
         "file.proto",
         "filesystem.proto",
         "labels.proto",
@@ -16,6 +17,7 @@ filegroup(
 proto_library(
     name = "v1",
     srcs = [
+        "fetch.proto",
         "file.proto",
         "filesystem.proto",
         "labels.proto",

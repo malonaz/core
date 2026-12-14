@@ -3,6 +3,7 @@ go_library(
     srcs = [
         "command.pb.go",
         "environment.pb.go",
+        "fetch.pb.go",
         "file.pb.go",
         "port.pb.go",
         "secret.pb.go",

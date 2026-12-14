@@ -8,6 +8,7 @@ import "google/protobuf/empty.proto";
 import "malonaz/workspace/v1/terminal.proto";
 import "malonaz/workspace/workspace_service/v1/command.proto";
 import "malonaz/workspace/workspace_service/v1/environment.proto";
+import "malonaz/workspace/workspace_service/v1/fetch.proto";
 import "malonaz/workspace/workspace_service/v1/file.proto";
 import "malonaz/workspace/workspace_service/v1/port.proto";
 import "malonaz/workspace/workspace_service/v1/terminal.proto";
@@ -168,5 +169,20 @@ service WorkspaceService {
   rpc ListListeningPorts(ListListeningPortsRequest) returns (ListListeningPortsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/listeningPorts"};
+  }
+
+  // ===================== Web Fetching =====================
+
+  // Fetch a web page via static HTTP or headless Chromium, extract clean
+  // markdown for HTML responses, and save the full content under `/tmp/fetched/`.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc FetchPage(FetchPageRequest) returns (FetchPageResponse) {
+    option (google.api.http) = {
+      post: "/v1/page:fetch"
+      body: "*"
+    };
+    option (google.api.method_signature) = "url";
+    option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

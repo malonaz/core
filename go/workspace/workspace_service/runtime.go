@@ -46,6 +46,14 @@ type runtime struct {
 	// selfPID is workspace-server's own PID whose listening ports are hidden from ListListeningPorts.
 	// Defaults to os.Getpid().
 	selfPID int
+	// chromium manages the lazily started headless Chromium browser shared across FetchPage and browser RPCs.
+	chromium *chromiumManager
+	// renderer executes browser rendering for FetchPage (defaults to chromium; overridden in tests).
+	renderer pageRenderer
+	// fetchedDir is the root directory where FetchPage saves extracted content (defaults to "/tmp/fetched").
+	fetchedDir string
+	// maxFetchBodyBytes caps the static HTTP response body read by FetchPage (defaults to 10 MiB).
+	maxFetchBodyBytes int64
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -60,6 +68,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", directory)
 	}
+	chromium := newChromiumManager()
 	return &runtime{
 		directory:              directory,
 		nameToCommand:          map[string]*runningCommand{},
@@ -69,6 +78,10 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		subscriberBufferSize:   defaultSubscriberChannelSize,
 		procRoot:               "/proc",
 		selfPID:                os.Getpid(),
+		chromium:               chromium,
+		renderer:               chromium,
+		fetchedDir:             defaultFetchedDir,
+		maxFetchBodyBytes:      defaultMaxFetchBodyBytes,
 	}, nil
 }
 
@@ -78,7 +91,10 @@ func (s *Service) SetSelfPID(pid int) {
 }
 
 func (s *Service) start(context.Context) (func(), error) {
-	return s.shutdownTerminals, nil
+	return func() {
+		s.shutdownTerminals()
+		s.chromium.shutdown()
+	}, nil
 }
 
 // resolvePath resolves a path against the workspace, unless absolute. It

@@ -20,6 +20,7 @@ go_library(
     srcs = [
         "edit_file.go",
         "exec.go",
+        "fetch.go",
         "pod_session.go",
         "port.go",
         "preview.go",
@@ -65,6 +66,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "fetch_test.go",
         "port_test.go",
         "preview_test.go",
         "terminal_test.go",
