@@ -200,6 +200,9 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 	}
 
 	lines := make([]string, len(subAgents))
+	createdAgents := make([]*agentpb.Agent, len(subAgents))
+	// Create all sub-agents before sending their tasks so a launched sibling cannot race ahead and make CreateAgent
+	// refuse the rest at the session's running cap.
 	var eg errgroup.Group
 	for i, subAgent := range subAgents {
 		eg.Go(func() error {
@@ -218,18 +221,30 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 				lines[i] = fmt.Sprintf("- %q: launch failed: %v", subAgent.GetTitle(), err)
 				return nil
 			}
+			createdAgents[i] = createdAgent
+			return nil
+		})
+	}
+	_ = eg.Wait()
+
+	for i, createdAgent := range createdAgents {
+		if createdAgent == nil {
+			continue
+		}
+		eg.Go(func() error {
+			title := subAgents[i].GetTitle()
 			task := arguments.GetAgents()[i].GetTask()
 			// Sending the task starts it running, so the session's running cap applies here too.
-			err = s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
+			err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
 			if status.HasCode(err, codes.ResourceExhausted) {
-				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), subAgent.GetTitle(), grpcstatus.Convert(err).Message())
+				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), title, grpcstatus.Convert(err).Message())
 				return nil
 			}
 			if err != nil {
-				lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), subAgent.GetTitle(), err)
+				lines[i] = fmt.Sprintf("- %s (%q): created, but sending its task failed, so it is idle; retry with message_agent: %v", createdAgent.GetName(), title, err)
 				return nil
 			}
-			lines[i] = fmt.Sprintf("- %s (%q): launched", createdAgent.GetName(), subAgent.GetTitle())
+			lines[i] = fmt.Sprintf("- %s (%q): launched", createdAgent.GetName(), title)
 			return nil
 		})
 	}
