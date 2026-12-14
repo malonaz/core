@@ -13,7 +13,7 @@ go_binary(
     ],
 )
 
-BUF_VERSION = "v1.59.0"
+BUF_VERSION = "v1.76.0"
 
 genrule(
     name = "buf",

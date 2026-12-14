@@ -4,7 +4,6 @@ package malonaz.ai.v1;
 
 import "buf/validate/validate.proto";
 import "google/api/resource.proto";
-import "google/protobuf/descriptor.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "malonaz/audio/v1/audio.proto";
