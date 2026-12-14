@@ -41,9 +41,8 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 - **Streams map onto the model, not new fields**: an external record synced in (a CRM case) is an issue created
   with a request id derived from the record's id (a replay returns it) and a label to find it again.
 - **Triage is a state, set by the space**: `ISSUE_STATE_TRIAGE` (7, appended) is where an issue filed in a space with
-  `Space.triage` starts (transition 1), awaiting a person's decision: accepted into TODO or BACKLOG, or CANCELED. Only a user moves
-  an issue out of it (`TransitionIssue` refuses any other `actor`, empty included, with PERMISSION_DENIED; a host
-  stamping the actor from the session makes it the caller's); anyone may move one back into it. The flag sits on the
+  `Space.triage` starts (transition 1), awaiting triage: accepted into TODO or BACKLOG, or CANCELED. Both users and
+  agents may move an issue into or out of it. The flag sits on the
   space, not the request, so a filer cannot skip triage; changing it affects only issues filed after. Agents looking
   for work (`state = ISSUE_STATE_TODO`) never see an untriaged issue. It replaced triaging ideas by
   `kind = ISSUE_KIND_IDEA AND state = ISSUE_STATE_TODO`, which nothing kept an agent from claiming.

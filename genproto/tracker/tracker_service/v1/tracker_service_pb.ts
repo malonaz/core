@@ -241,9 +241,8 @@ export const TrackerService: GenService<{
   },
   /**
    * Moves an issue to another state by writing its next transition. Moving
-   * it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
-   * with an `actor` that is not a user is PERMISSION_DENIED; with
-   * `transition_count`, a transition landing first is ABORTED.
+   * it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
+   * a transition landing first is ABORTED.
    *
    * See: https://google.aip.dev/216 (States).
    *
