@@ -26,12 +26,14 @@ go_test(
     srcs = [
         "errors_test.go",
         "nats_test.go",
+        "processor_test.go",
         "retry_test.go",
         "stream_test.go",
     ],
     deps = [
         ":nats",
         "//go/certs",
+        "//go/pbutil",
         "//malonaz/nats/v1",
         "//third_party/go:github.com__cenkalti__backoff__v4",
         "//third_party/go:github.com__nats-io__nats.go",
