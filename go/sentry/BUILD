@@ -7,6 +7,7 @@ go_library(
     visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/middleware",
+        "//go/logging",
         "//go/scheduler",
         "//third_party/go:github.com__getsentry__sentry-go",
         "//third_party/go:go.einride.tech__aip__resourcename",
@@ -26,6 +27,7 @@ go_test(
     deps = [
         "//go/grpc/middleware",
         "//go/grpc/status",
+        "//go/logging",
         "//go/scheduler",
         "//third_party/go:github.com__getsentry__sentry-go",
         "//third_party/go:github.com__google__go-cmp__cmp",

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/malonaz/core/go/logging"
 )
 
 var (
@@ -51,8 +52,9 @@ func clientOptions(dsn, environment, release string) sentry.ClientOptions {
 	}
 }
 
-// scrub masks emails and phone numbers.
+// scrub masks URL credentials, emails and phone numbers.
 func scrub(s string) string {
+	s = logging.Redact(s)
 	s = emailRegexp.ReplaceAllString(s, "[email]")
 	return phoneRegexp.ReplaceAllString(s, "[phone]")
 }
