@@ -3,7 +3,6 @@ package tracker_service
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strconv"
 
 	"google.golang.org/grpc/codes"
@@ -18,11 +17,7 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-var (
-	transitionNamespace = aip.MustGetUUIDNamespace(&trackerpb.Transition{})
-	// userPattern matches a user's name, never one of their agents'.
-	userPattern = regexp.MustCompile(`^organizations/[^/]+/users/[^/]+$`)
-)
+var transitionNamespace = aip.MustGetUUIDNamespace(&trackerpb.Transition{})
 
 // TransitionIssue moves an issue to another state by writing its next transition.
 func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIssueRequest) (*trackerpb.Issue, error) {
@@ -37,9 +32,6 @@ func (s *Service) TransitionIssue(ctx context.Context, request *pb.TransitionIss
 		}
 		if issue.GetState() == request.GetState() {
 			return nil, status.Errorf(codes.FailedPrecondition, "issue is already %s", request.GetState()).Err()
-		}
-		if issue.GetState() == trackerpb.IssueState_ISSUE_STATE_TRIAGE && !userPattern.MatchString(request.GetActor()) {
-			return nil, status.Errorf(codes.PermissionDenied, "only a user moves an issue out of triage, not actor %q", request.GetActor()).Err()
 		}
 		name, err := transitionName(issue.GetName(), issue.GetTransitionCount()+1)
 		if err != nil {

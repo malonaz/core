@@ -149,9 +149,8 @@ type TrackerServiceClient interface {
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(ctx context.Context, in *UpdateIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
 	// Moves an issue to another state by writing its next transition. Moving
-	// it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
-	// with an `actor` that is not a user is PERMISSION_DENIED; with
-	// `transition_count`, a transition landing first is ABORTED.
+	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
+	// a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(ctx context.Context, in *TransitionIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
@@ -624,9 +623,8 @@ type TrackerServiceServer interface {
 	// See: https://google.aip.dev/134 (Standard methods: Update).
 	UpdateIssue(context.Context, *UpdateIssueRequest) (*v1.Issue, error)
 	// Moves an issue to another state by writing its next transition. Moving
-	// it to the state it is in is FAILED_PRECONDITION; moving it out of TRIAGE
-	// with an `actor` that is not a user is PERMISSION_DENIED; with
-	// `transition_count`, a transition landing first is ABORTED.
+	// it to the state it is in is FAILED_PRECONDITION; with `transition_count`,
+	// a transition landing first is ABORTED.
 	//
 	// See: https://google.aip.dev/216 (States).
 	TransitionIssue(context.Context, *TransitionIssueRequest) (*v1.Issue, error)

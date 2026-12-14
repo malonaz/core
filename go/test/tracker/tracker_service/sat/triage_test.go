@@ -4,12 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
-	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
 // createTriageSpace creates a space whose issues start in triage.
@@ -59,8 +57,8 @@ func TestTriage_FiledIntoTriage(t *testing.T) {
 	})
 }
 
-// Leaving triage is a person's decision: an agent, or no one, is refused; a user accepts or declines.
-func TestTriage_OnlyUsersDecide(t *testing.T) {
+// Both users and agents can move an issue out of triage and back into it.
+func TestTriage_TransitionOutOfTriage(t *testing.T) {
 	t.Parallel()
 	space := createTriageSpace(t)
 	user := userOf(t, space.GetName(), "malon")
@@ -71,23 +69,16 @@ func TestTriage_OnlyUsersDecide(t *testing.T) {
 	}
 
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Awaiting", Creator: agent})
-	for _, actor := range []string{agent, ""} {
-		for _, state := range []trackerpb.IssueState{trackerpb.IssueState_ISSUE_STATE_TODO, trackerpb.IssueState_ISSUE_STATE_CANCELED} {
-			_, err := transitionAs(issue.GetName(), state, actor)
-			grpcrequire.Error(t, codes.PermissionDenied, err)
-		}
-	}
-	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TRIAGE, getIssue(t, issue.GetName()).GetState())
-
-	accepted, err := transitionAs(issue.GetName(), trackerpb.IssueState_ISSUE_STATE_TODO, user)
+	acceptedByAgent, err := transitionAs(issue.GetName(), trackerpb.IssueState_ISSUE_STATE_TODO, agent)
 	require.NoError(t, err)
-	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, accepted.GetState())
+	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, acceptedByAgent.GetState())
 
 	// Anyone may send an issue back for a decision.
 	returned, err := transitionAs(issue.GetName(), trackerpb.IssueState_ISSUE_STATE_TRIAGE, agent)
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TRIAGE, returned.GetState())
-	declined, err := transitionAs(issue.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED, user)
+
+	declinedByUser, err := transitionAs(issue.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED, user)
 	require.NoError(t, err)
-	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_CANCELED, declined.GetState())
+	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_CANCELED, declinedByUser.GetState())
 }
