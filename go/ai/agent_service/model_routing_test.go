@@ -44,7 +44,7 @@ func defaultRoutingConfigJSON() string {
 		policies: {
 			default: {
 				downgrade_confidence_threshold: 0.80,
-				tiers: [
+				levels: [
 					{
 						id: "quick",
 						description: "Simple factual lookup, status check, short explanation, or quick one-step question.",
@@ -75,7 +75,7 @@ func defaultRoutingConfigJSON() string {
 			quality: {
 				downgrade_confidence_threshold: 0.90,
 				high_stakes_threshold: 0.25,
-				tiers: [
+				levels: [
 					{
 						id: "quick",
 						description: "Simple factual lookup or status check.",
@@ -105,7 +105,7 @@ func defaultRoutingConfigJSON() string {
 			cost: {
 				downgrade_confidence_threshold: 0.55,
 				high_stakes_threshold: 0.50,
-				tiers: [
+				levels: [
 					{
 						id: "quick",
 						description: "Simple lookup or short answer.",
@@ -146,7 +146,7 @@ func scriptedRoutingAnswers(tierIDToProbability map[string]float64, highStakesPr
 	}
 	return []*aipb.Answer{
 		{
-			QuestionId: "tier",
+			QuestionId: "level",
 			Kind: &aipb.Answer_Choice{
 				Choice: &aipb.ChoiceAnswer{
 					Option:        topOption,
@@ -166,12 +166,12 @@ func scriptedRoutingAnswers(tierIDToProbability map[string]float64, highStakesPr
 }
 
 func TestAutoModelRouting_ConfigValidation(t *testing.T) {
-	t.Run("rejects duplicate tier ids within policy", func(t *testing.T) {
+	t.Run("rejects duplicate level ids within policy", func(t *testing.T) {
 		configuration := &agentpb.ModelRoutingConfiguration{
 			DecisionModel: routingDecisionModel,
 			Policies: map[string]*agentpb.ModelRoutingPolicy{
 				"dup": {
-					Tiers: []*agentpb.ModelRoutingTier{
+					Levels: []*agentpb.ModelRoutingLevel{
 						{Id: "fast", Description: "A", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingFastModel}}},
 						{Id: "fast", Description: "B", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingDeepModel}}},
 					},
@@ -181,7 +181,7 @@ func TestAutoModelRouting_ConfigValidation(t *testing.T) {
 		require.Error(t, protovalidate.Validate(configuration))
 	})
 
-	t.Run("rejects policy with no tiers", func(t *testing.T) {
+	t.Run("rejects policy with no levels", func(t *testing.T) {
 		configuration := &agentpb.ModelRoutingConfiguration{
 			DecisionModel: routingDecisionModel,
 			Policies: map[string]*agentpb.ModelRoutingPolicy{
@@ -264,10 +264,10 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.92, "standard": 0.06, "complex": 0.02}, 0.05),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
-				Tier:            "quick",
+				Level:           "quick",
 				Model:           routingFastModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW,
-				Reason:          "Matched quick tier (92% confidence)",
+				Reason:          "Matched quick level (92% confidence)",
 			},
 			expectedModel:  routingFastModel,
 			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW,
@@ -277,10 +277,10 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.15, "standard": 0.72, "complex": 0.13}, 0.08),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
-				Tier:            "standard",
+				Level:           "standard",
 				Model:           routingBalancedModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_MEDIUM,
-				Reason:          "Matched standard tier (87% confidence)",
+				Reason:          "Matched standard level (87% confidence)",
 			},
 			expectedModel:  routingBalancedModel,
 			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_MEDIUM,
@@ -290,10 +290,10 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.65, "standard": 0.10, "complex": 0.25}, 0.10),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
-				Tier:            "complex",
+				Level:           "complex",
 				Model:           routingDeepModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
-				Reason:          "Escalated to complex tier (25%)",
+				Reason:          "Escalated to complex level (25%)",
 			},
 			expectedModel:  routingDeepModel,
 			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
@@ -303,7 +303,7 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.45),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
-				Tier:            "complex",
+				Level:           "complex",
 				Model:           routingDeepModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
 				Reason:          "High-stakes task (45%)",
@@ -317,10 +317,10 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 			answers:      scriptedRoutingAnswers(map[string]float64{"quick": 0.94, "standard": 0.04, "complex": 0.02}, 0.02),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
-				Tier:            "quick",
+				Level:           "quick",
 				Model:           routingFastModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_MEDIUM,
-				Reason:          "Matched quick tier (94% confidence)",
+				Reason:          "Matched quick level (94% confidence)",
 			},
 			expectedModel:  routingFastModel,
 			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_MEDIUM,
@@ -395,7 +395,7 @@ func TestAutoModelRouting_PolicyBias(t *testing.T) {
 	sendText(t, service, engineerAgent.GetName(), "summarize the payment webhook flow")
 	finishedEngineer := waitForIdle(t, service, engineerAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
 	require.Equal(t, "quality", finishedEngineer.GetModelSelection().GetPolicy())
-	require.Equal(t, "complex", finishedEngineer.GetModelSelection().GetTier())
+	require.Equal(t, "complex", finishedEngineer.GetModelSelection().GetLevel())
 	require.Equal(t, routingDeepModel, finishedEngineer.GetSpec().GetModel())
 
 	operatorAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
@@ -406,7 +406,7 @@ func TestAutoModelRouting_PolicyBias(t *testing.T) {
 	sendText(t, service, operatorAgent.GetName(), "summarize the payment webhook flow")
 	finishedOperator := waitForIdle(t, service, operatorAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
 	require.Equal(t, "cost", finishedOperator.GetModelSelection().GetPolicy())
-	require.Equal(t, "quick", finishedOperator.GetModelSelection().GetTier())
+	require.Equal(t, "quick", finishedOperator.GetModelSelection().GetLevel())
 	require.Equal(t, routingFastModel, finishedOperator.GetSpec().GetModel())
 }
 
@@ -418,7 +418,7 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 		policies: {
 			"two-tier": {
 				downgrade_confidence_threshold: 0.75,
-				tiers: [
+				levels: [
 					{
 						id: "cheap",
 						description: "Simple lookup.",
@@ -449,7 +449,7 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 	require.NoError(t, err)
 	sendText(t, service, cheapAgent.GetName(), "what time is it")
 	finishedCheap := waitForIdle(t, service, cheapAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
-	require.Equal(t, "cheap", finishedCheap.GetModelSelection().GetTier())
+	require.Equal(t, "cheap", finishedCheap.GetModelSelection().GetLevel())
 	require.Equal(t, routingFastModel, finishedCheap.GetSpec().GetModel())
 
 	frontierAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
@@ -459,12 +459,12 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 	require.NoError(t, err)
 	sendText(t, service, frontierAgent.GetName(), "design a distributed lock")
 	finishedFrontier := waitForIdle(t, service, frontierAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
-	require.Equal(t, "frontier", finishedFrontier.GetModelSelection().GetTier())
+	require.Equal(t, "frontier", finishedFrontier.GetModelSelection().GetLevel())
 	require.Equal(t, routingDeepModel, finishedFrontier.GetSpec().GetModel())
 }
 
 func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
-	complexTier := &agentpb.ModelRoutingTier{
+	complexLevel := &agentpb.ModelRoutingLevel{
 		Id:          "complex",
 		Description: "Complex work",
 		Candidates: []*agentpb.ModelRoutingCandidate{
@@ -477,28 +477,28 @@ func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
 		DecisionModel: routingDecisionModel,
 		Policies: map[string]*agentpb.ModelRoutingPolicy{
 			"quality": {
-				Tiers: []*agentpb.ModelRoutingTier{
+				Levels: []*agentpb.ModelRoutingLevel{
 					{Id: "quick", Description: "Simple lookup", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingFastModel}}},
 					{Id: "standard", Description: "Routine work", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingNeonModel}}},
-					complexTier,
+					complexLevel,
 				},
 			},
 		},
 	})
 
 	// Deterministic across repeated calls for the same agent name.
-	first, err := router.resolveTiers("quality", "organizations/hearth/users/eng/agents/a-1")
+	first, err := router.resolveLevels("quality", "organizations/hearth/users/eng/agents/a-1")
 	require.NoError(t, err)
-	second, err := router.resolveTiers("quality", "organizations/hearth/users/eng/agents/a-1")
+	second, err := router.resolveLevels("quality", "organizations/hearth/users/eng/agents/a-1")
 	require.NoError(t, err)
-	require.Equal(t, first.tiers[2].candidate.GetModel(), second.tiers[2].candidate.GetModel())
+	require.Equal(t, first.levels[2].candidate.GetModel(), second.levels[2].candidate.GetModel())
 
 	// Distributes across weighted candidates (never picking the 0-weight fallback while weighted ones are healthy).
 	modelToCount := map[string]int{}
 	for i := range 200 {
-		resolved, err := router.resolveTiers("quality", fmt.Sprintf("organizations/hearth/users/eng/agents/sample-%d", i))
+		resolved, err := router.resolveLevels("quality", fmt.Sprintf("organizations/hearth/users/eng/agents/sample-%d", i))
 		require.NoError(t, err)
-		modelToCount[resolved.tiers[2].candidate.GetModel()]++
+		modelToCount[resolved.levels[2].candidate.GetModel()]++
 	}
 	require.Greater(t, modelToCount[routingDeepModel], 100)
 	require.Greater(t, modelToCount[routingNeonModel], 30)
@@ -512,7 +512,7 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 		decision_model: "` + routingDecisionModel + `",
 		policies: {
 			single: {
-				tiers: [
+				levels: [
 					{
 						id: "only",
 						description: "All tasks.",
@@ -546,7 +546,7 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 	require.Equal(t, 0, aiService.decisionCallCount())
 	expectedRoute := &agentpb.ModelSelection{
 		Policy:          "single",
-		Tier:            "only",
+		Level:           "only",
 		Model:           routingFastModel,
 		ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
 		Reason:          "Only one eligible model",
@@ -578,10 +578,10 @@ func TestAutoModelRouting_DecisionErrorFallsBackGracefully(t *testing.T) {
 
 	expectedRoute := &agentpb.ModelSelection{
 		Policy:          "default",
-		Tier:            "complex",
+		Level:           "complex",
 		Model:           routingDeepModel,
 		ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
-		Reason:          "Router unavailable; using default tier",
+		Reason:          "Router unavailable; using default level",
 		Fallback:        true,
 	}
 	require.Empty(t, cmp.Diff(expectedRoute, finished.GetModelSelection(), protocmp.Transform()))
@@ -734,7 +734,7 @@ func TestAutoModelRouting_CreateAgentsAutoSubAgent(t *testing.T) {
 	finished := waitForIdle(t, service, children[0].GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
 	require.Equal(t, routingFastModel, finished.GetSpec().GetModel())
 	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, finished.GetSpec().GetReasoningEffort())
-	require.Equal(t, "quick", finished.GetModelSelection().GetTier())
+	require.Equal(t, "quick", finished.GetModelSelection().GetLevel())
 	require.Equal(t, "default", finished.GetModelSelection().GetPolicy())
 }
 
@@ -787,10 +787,10 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		expectedRoute := &agentpb.ModelSelection{
 			Decision:        finished.GetModelSelection().GetDecision(),
 			Policy:          "default",
-			Tier:            "complex",
+			Level:           "complex",
 			Model:           routingDeepModel,
 			ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
-			Reason:          "Escalated to complex tier (80%)",
+			Reason:          "Escalated to complex level (80%)",
 			Scouted:         true,
 		}
 		require.Empty(t, cmp.Diff(expectedRoute, finished.GetModelSelection(), protocmp.Transform()))
@@ -838,7 +838,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 
 		require.Equal(t, 1, aiService.decisionCallCount())
 		require.Equal(t, routingFastModel, finished.GetSpec().GetModel())
-		require.Equal(t, "quick", finished.GetModelSelection().GetTier())
+		require.Equal(t, "quick", finished.GetModelSelection().GetLevel())
 		require.True(t, finished.GetModelSelection().GetScouted())
 	})
 
@@ -849,7 +849,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 			policies: {
 				"no-scout": {
 					needs_context_threshold: 1.0,
-					tiers: [
+					levels: [
 						{ id: "quick", description: "Simple", candidates: [{ model: "` + routingFastModel + `" }] },
 						{ id: "complex", description: "Deep", candidates: [{ model: "` + routingDeepModel + `" }] },
 					],
