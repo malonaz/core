@@ -172,3 +172,36 @@ func TestServeTLSWithoutKeyPair(t *testing.T) {
 	_, err := server.listen()
 	require.ErrorContains(t, err, "loading server TLS config")
 }
+
+func TestServeUnencryptedHTTP2(t *testing.T) {
+	server := NewServer(&Opts{GracefulStopTimeout: 5}, nil, "test", func(server *Server) {
+		server.RegisterRoute("/proto", func(responseWriter http.ResponseWriter, request *http.Request) {
+			_, _ = fmt.Fprint(responseWriter, request.Proto)
+		})
+	})
+	listener, err := server.listen()
+	require.NoError(t, err)
+	go server.httpServer.Serve(listener)
+	defer server.Stop()
+
+	serverURL := fmt.Sprintf("http://%s/proto", listener.Addr().String())
+
+	// Prior-knowledge h2c client speaks HTTP/2.0.
+	h2cProtocols := new(http.Protocols)
+	h2cProtocols.SetUnencryptedHTTP2(true)
+	h2cClient := &http.Client{Transport: &http.Transport{Protocols: h2cProtocols}}
+	h2cResponse, err := h2cClient.Get(serverURL)
+	require.NoError(t, err)
+	defer h2cResponse.Body.Close()
+	h2cBody, err := io.ReadAll(h2cResponse.Body)
+	require.NoError(t, err)
+	require.Equal(t, "HTTP/2.0", string(h2cBody))
+
+	// Plain HTTP/1.1 client continues speaking HTTP/1.1 on the same port.
+	http1Response, err := http.Get(serverURL)
+	require.NoError(t, err)
+	defer http1Response.Body.Close()
+	http1Body, err := io.ReadAll(http1Response.Body)
+	require.NoError(t, err)
+	require.Equal(t, "HTTP/1.1", string(http1Body))
+}

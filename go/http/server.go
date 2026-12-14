@@ -45,6 +45,13 @@ type Server struct {
 // with opts.TLS.
 func NewServer(opts *Opts, certsOpts *certs.Opts, name string, register func(*Server)) *Server {
 	mux := http.NewServeMux()
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetHTTP2(true)
+	if !opts.TLS {
+		// Support prior-knowledge HTTP/2 (h2c) behind TLS-terminating L4 load balancers (e.g. NLB HTTP2Preferred).
+		protocols.SetUnencryptedHTTP2(true)
+	}
 	s := &Server{
 		opts:         opts,
 		certsOpts:    certsOpts,
@@ -57,6 +64,7 @@ func NewServer(opts *Opts, certsOpts *certs.Opts, name string, register func(*Se
 			ReadTimeout:  opts.ReadTimeout,
 			WriteTimeout: opts.WriteTimeout,
 			IdleTimeout:  opts.IdleTimeout,
+			Protocols:    protocols,
 		},
 	}
 	s.httpServer.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

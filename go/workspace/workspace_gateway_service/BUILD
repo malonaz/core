@@ -23,6 +23,7 @@ go_library(
         "pod_session.go",
         "port.go",
         "preview.go",
+        "preview_gzip.go",
         "read_files.go",
         "runtime.go",
         "terminal.go",

@@ -176,7 +176,13 @@ func (s *Service) handlePreviewProxy(responseWriter http.ResponseWriter, request
 			writePreviewErrorPage(errorWriter, http.StatusBadGateway, "Bad Gateway", fmt.Sprintf("Could not reach port %d inside the workspace.", port))
 		},
 	}
-	reverseProxy.ServeHTTP(responseWriter, request)
+	targetWriter := responseWriter
+	if !isWebSocket && shouldTryPreviewGzip(request) {
+		gzipResponseWriter := &previewGzipResponseWriter{ResponseWriter: responseWriter}
+		defer gzipResponseWriter.Close()
+		targetWriter = gzipResponseWriter
+	}
+	reverseProxy.ServeHTTP(targetWriter, request)
 }
 
 func (s *Service) resolvePreviewPod(ctx context.Context, workspaceID string) (*corev1.Pod, error) {
