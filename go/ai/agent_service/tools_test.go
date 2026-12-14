@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -26,6 +27,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
+	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	"github.com/malonaz/core/go/ai"
 	authentication "github.com/malonaz/core/go/authentication/v2"
@@ -436,38 +438,103 @@ func TestTools_OversizedResponsesAreRefused(t *testing.T) {
 	require.Equal(t, "small", content.GetStringValue())
 }
 
-func TestTools_ToolResultResponsesAreReturnedDirectly(t *testing.T) {
-	toolCall := &aipb.ToolCall{Id: "call-shot", Name: "Browser_Screenshot"}
+func TestTools_ResponseImagesAreLiftedIntoContentBlocks(t *testing.T) {
+	toolCall := &aipb.ToolCall{Id: "call-read", Name: "WorkspaceGatewayService_ReadFiles"}
 	pngBytes := []byte("\x89PNG\r\n\x1a\nshot")
-	response := ai.NewContentBlocksToolResult(
-		"", "",
-		ai.NewToolResultTextBlock("captured 1280x720"),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
-	)
-	toolResult, err := responseToolResult(toolCall, response)
-	require.NoError(t, err)
-	expected := ai.NewContentBlocksToolResult(
-		"Browser_Screenshot", "call-shot",
-		ai.NewToolResultTextBlock("captured 1280x720"),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
-	)
-	grpcrequire.Equal(t, expected, toolResult)
+	jpegBytes := []byte("\xff\xd8\xffphoto")
 
-	// Images count toward their own caps, never the text response's.
-	oversizedImages := ai.NewContentBlocksToolResult(
-		"", "",
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")),
-		ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")),
-	)
-	_, err = responseToolResult(toolCall, oversizedImages)
-	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
+	t.Run("nested ReadFilesResponse as dynamicpb.Message lifts images and keeps text metadata", func(t *testing.T) {
+		readFilesResponse := &workspacegatewayservicepb.ReadFilesResponse{
+			Results: []*workspacepb.FileReadResult{
+				{Path: "notes.txt", Content: "     1→hello\n", TotalLines: 1},
+				{Path: "screen.png", Image: ai.NewImageFromData(pngBytes, "image/png")},
+				{Path: "photo.jpg", Image: ai.NewImageFromData(jpegBytes, "image/jpeg")},
+			},
+		}
+		dynamicResponse, err := uniformMessage(readFilesResponse.ProtoReflect().Descriptor(), readFilesResponse)
+		require.NoError(t, err)
 
-	_, err = responseToolResult(toolCall, ai.NewToolResult("", "", strings.Repeat("a", maxToolResponseBytes)))
-	require.True(t, status.HasCode(err, codes.ResourceExhausted), err)
+		toolResult, err := responseToToolResult(toolCall, dynamicResponse)
+		require.NoError(t, err)
+		require.NoError(t, protovalidate.Validate(toolResult))
+		require.NoError(t, ai.ValidateToolResult(toolResult))
 
-	_, err = responseToolResult(toolCall, ai.NewContentBlocksToolResult("", ""))
-	require.True(t, status.HasCode(err, codes.Internal), err)
+		expected := ai.NewContentBlocksToolResult(
+			"WorkspaceGatewayService_ReadFiles",
+			"call-read",
+			ai.NewToolResultTextBlock(`{"results":[{"path":"notes.txt","content":"     1→hello\n","total_lines":1},{"path":"screen.png"},{"path":"photo.jpg"}]}`),
+			ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+			ai.NewToolResultImageBlock(ai.NewImageFromData(jpegBytes, "image/jpeg")),
+		)
+		grpcrequire.Equal(t, expected, toolResult)
+	})
+
+	t.Run("singular image message lifts cleanly", func(t *testing.T) {
+		singleImageResult := &workspacepb.FileReadResult{
+			Path:  "screen.png",
+			Image: ai.NewImageFromData(pngBytes, "image/png"),
+		}
+		dynamicResponse, err := uniformMessage(singleImageResult.ProtoReflect().Descriptor(), singleImageResult)
+		require.NoError(t, err)
+
+		toolResult, err := responseToToolResult(toolCall, dynamicResponse)
+		require.NoError(t, err)
+		require.NoError(t, protovalidate.Validate(toolResult))
+		require.NoError(t, ai.ValidateToolResult(toolResult))
+
+		expected := ai.NewContentBlocksToolResult(
+			"WorkspaceGatewayService_ReadFiles",
+			"call-read",
+			ai.NewToolResultTextBlock(`{"path":"screen.png"}`),
+			ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
+		)
+		grpcrequire.Equal(t, expected, toolResult)
+	})
+
+	t.Run("no images falls back to StructuredContent", func(t *testing.T) {
+		textOnlyResponse := &workspacegatewayservicepb.ReadFilesResponse{
+			Results: []*workspacepb.FileReadResult{
+				{Path: "notes.txt", Content: "     1→hello\n", TotalLines: 1},
+			},
+		}
+		dynamicResponse, err := uniformMessage(textOnlyResponse.ProtoReflect().Descriptor(), textOnlyResponse)
+		require.NoError(t, err)
+
+		toolResult, err := responseToToolResult(toolCall, dynamicResponse)
+		require.NoError(t, err)
+		require.Nil(t, toolResult.GetContentBlocks())
+		require.Equal(t, map[string]any{
+			"results": []any{
+				map[string]any{
+					"path":        "notes.txt",
+					"content":     "     1→hello\n",
+					"total_lines": float64(1),
+				},
+			},
+		}, toolResult.GetStructuredContent().AsInterface())
+	})
+
+	t.Run("enforces image count and total byte caps as ResourceExhausted", func(t *testing.T) {
+		nineImageResults := make([]*workspacepb.FileReadResult, 9)
+		for index := range nineImageResults {
+			nineImageResults[index] = &workspacepb.FileReadResult{
+				Path:  "shot.png",
+				Image: ai.NewImageFromData(pngBytes, "image/png"),
+			}
+		}
+		_, err := responseToToolResult(toolCall, &workspacegatewayservicepb.ReadFilesResponse{Results: nineImageResults})
+		grpcrequire.Error(t, codes.ResourceExhausted, err)
+
+		oversizedTotalResponse := &workspacegatewayservicepb.ReadFilesResponse{
+			Results: []*workspacepb.FileReadResult{
+				{Path: "a.png", Image: ai.NewImageFromData(bytes.Repeat([]byte{1}, 4<<20), "image/png")},
+				{Path: "b.png", Image: ai.NewImageFromData(bytes.Repeat([]byte{2}, 4<<20), "image/png")},
+				{Path: "c.png", Image: ai.NewImageFromData(bytes.Repeat([]byte{3}, 4<<20), "image/png")},
+			},
+		}
+		_, err = responseToToolResult(toolCall, oversizedTotalResponse)
+		grpcrequire.Error(t, codes.ResourceExhausted, err)
+	})
 }
 
 func TestTools_SubAgentToolDescriptionsListDefinitionsAndHeldTools(t *testing.T) {

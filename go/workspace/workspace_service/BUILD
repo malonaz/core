@@ -29,6 +29,7 @@ go_library(
     ],
     visibility = ["PUBLIC"],
     deps = [
+        "//go/ai",
         "//go/grpc/status",
         "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_service/v1",
@@ -61,6 +62,7 @@ go_test(
     ],
     deps = [
         ":workspace_service",
+        "//go/ai",
         "//go/grpc/require",
         "//go/grpc/status",
         "//malonaz/workspace/v1",

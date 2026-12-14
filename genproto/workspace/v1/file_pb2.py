@@ -24,9 +24,10 @@ _sym_db = _symbol_database.Default()
 
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from google.rpc import status_pb2 as google_dot_rpc_dot_status__pb2
+from malonaz.ai.v1 import image_pb2 as malonaz_dot_ai_dot_v1_dot_image__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x17google/rpc/status.proto\"\xce\x01\n\x08\x46ileRead\x12\x14\n\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x1b\n\nstart_line\x18\x02 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00\x12\x19\n\x08\x65nd_line\x18\x03 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00:t\xbaHq\x1ao\n\x0f\x66ile_read.range\x12$end_line must not precede start_line\x1a\x36this.end_line == 0 || this.end_line >= this.start_line\"z\n\x0e\x46ileReadResult\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\t\x12\x13\n\x0btotal_lines\x18\x03 \x01(\x05\x12\x11\n\ttruncated\x18\x04 \x01(\x08\x12!\n\x05\x65rror\x18\x05 \x01(\x0b\x32\x12.google.rpc.Status\":\n\x08\x46ileEdit\x12\x1a\n\nold_string\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x12\n\nnew_string\x18\x02 \x01(\t\"5\n\x0e\x46ileEditResult\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\tB/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\"\xce\x01\n\x08\x46ileRead\x12\x14\n\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x1b\n\nstart_line\x18\x02 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00\x12\x19\n\x08\x65nd_line\x18\x03 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00:t\xbaHq\x1ao\n\x0f\x66ile_read.range\x12$end_line must not precede start_line\x1a\x36this.end_line == 0 || this.end_line >= this.start_line\"\x9f\x01\n\x0e\x46ileReadResult\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\t\x12\x13\n\x0btotal_lines\x18\x03 \x01(\x05\x12\x11\n\ttruncated\x18\x04 \x01(\x08\x12!\n\x05\x65rror\x18\x05 \x01(\x0b\x32\x12.google.rpc.Status\x12#\n\x05image\x18\x06 \x01(\x0b\x32\x14.malonaz.ai.v1.Image\":\n\x08\x46ileEdit\x12\x1a\n\nold_string\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\x12\n\nnew_string\x18\x02 \x01(\t\"5\n\x0e\x46ileEditResult\x12\x12\n\nstart_line\x18\x01 \x01(\x05\x12\x0f\n\x07snippet\x18\x02 \x01(\tB/Z-github.com/malonaz/core/genproto/workspace/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -44,12 +45,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_FILEREAD']._serialized_options = b'\272Hq\032o\n\017file_read.range\022$end_line must not precede start_line\0326this.end_line == 0 || this.end_line >= this.start_line'
   _globals['_FILEEDIT'].fields_by_name['old_string']._loaded_options = None
   _globals['_FILEEDIT'].fields_by_name['old_string']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_FILEREAD']._serialized_start=112
-  _globals['_FILEREAD']._serialized_end=318
-  _globals['_FILEREADRESULT']._serialized_start=320
-  _globals['_FILEREADRESULT']._serialized_end=442
-  _globals['_FILEEDIT']._serialized_start=444
-  _globals['_FILEEDIT']._serialized_end=502
-  _globals['_FILEEDITRESULT']._serialized_start=504
-  _globals['_FILEEDITRESULT']._serialized_end=557
+  _globals['_FILEREAD']._serialized_start=139
+  _globals['_FILEREAD']._serialized_end=345
+  _globals['_FILEREADRESULT']._serialized_start=348
+  _globals['_FILEREADRESULT']._serialized_end=507
+  _globals['_FILEEDIT']._serialized_start=509
+  _globals['_FILEEDIT']._serialized_end=567
+  _globals['_FILEEDITRESULT']._serialized_start=569
+  _globals['_FILEEDITRESULT']._serialized_end=622
 # @@protoc_insertion_point(module_scope)
