@@ -226,25 +226,13 @@ message Agent {
 // A ModelSelection records how the AgentService chose a model and reasoning effort
 // for an agent launched in auto mode.
 message ModelSelection {
-  // Complexity classifies the opening task's complexity for model selection.
-  enum Complexity {
-    // Used to detect an unset field.
-    COMPLEXITY_UNSPECIFIED = 0;
-    // Low-complexity lookup, status check, or short Q&A.
-    COMPLEXITY_LOW = 1;
-    // Medium-complexity routine edit, query, or well-scoped task.
-    COMPLEXITY_MEDIUM = 2;
-    // High-complexity engineering, debugging, architecture, or high-stakes task.
-    COMPLEXITY_HIGH = 3;
-  }
-
   // The Decision resource produced by the classifier. Empty when routing
   // skipped classification (only one candidate available) or fell back.
   // Format: organizations/{organization}/users/{user}/decisions/{decision}
   string decision = 1 [(google.api.resource_reference).type = "ai.malonaz.com/Decision"];
 
-  // The task complexity determined by the routing policy.
-  Complexity complexity = 2 [(buf.validate.field).enum.defined_only = true];
+  // The tier selected by the routing policy (e.g. "low", "medium", "high").
+  string tier = 2;
 
   // The model resolved by the router.
   // Format: providers/{provider}/models/{model}
@@ -256,12 +244,16 @@ message ModelSelection {
   // A short human-readable summary of why this model was chosen.
   string reason = 5;
 
-  // True when the router fell back to the default high-complexity candidates
-  // (e.g. decision service error or timeout) rather than classifying the task.
+  // True when the router fell back to the default (strongest) tier (e.g.
+  // decision service error or timeout) rather than classifying the task.
   bool fallback = 6;
 
   // The routing policy applied (e.g. "quality", "cost").
   string policy = 7;
+
+  // True when routing deferred the final decision until after a scout round
+  // fetched external context (e.g. a bare ticket or PR link).
+  bool scouted = 8;
 }
 
 // A Turn is one run of an agent: it delivers the agent's queued messages and

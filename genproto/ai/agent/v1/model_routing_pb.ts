@@ -16,11 +16,10 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/model_routing.proto.
  */
 export const file_malonaz_ai_agent_v1_model_routing: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAiYgoWTW9kZWxSb3V0aW5nQ2FuZGlkYXRlcxJICgpjYW5kaWRhdGVzGAEgAygLMioubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDYW5kaWRhdGVCCLpIBZIBAggBItYEChJNb2RlbFJvdXRpbmdQb2xpY3kSRAoeZG93bmdyYWRlX2NvbmZpZGVuY2VfdGhyZXNob2xkGAEgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgAiAEBEjsKFWhpZ2hfc3Rha2VzX3RocmVzaG9sZBgCIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAYgBARI8ChZsb3dfY29tcGxleGl0eV9jZWlsaW5nGAMgASgBQhe6SBQSEhkAAAAAAAAAQCkAAAAAAAAAAEgCiAEBEj8KGW1lZGl1bV9jb21wbGV4aXR5X2NlaWxpbmcYBCABKAFCF7pIFBISGQAAAAAAAABAKQAAAAAAAAAASAOIAQESQAoDbG93GAUgASgLMisubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDYW5kaWRhdGVzQga6SAPIAQESQwoGbWVkaXVtGAYgASgLMisubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDYW5kaWRhdGVzQga6SAPIAQESQQoEaGlnaBgHIAEoCzIrLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlc0IGukgDyAEBQiEKH19kb3duZ3JhZGVfY29uZmlkZW5jZV90aHJlc2hvbGRCGAoWX2hpZ2hfc3Rha2VzX3RocmVzaG9sZEIZChdfbG93X2NvbXBsZXhpdHlfY2VpbGluZ0IcChpfbWVkaXVtX2NvbXBsZXhpdHlfY2VpbGluZyJ7ChFPd25lck1vZGVsUm91dGluZxIzCgZwb2xpY3kYASABKAlCI7pIIHIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEjEKDmFsbG93ZWRfbW9kZWxzGAIgAygJQhn6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsIskHChlNb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uEjcKDmRlY2lzaW9uX21vZGVsGAEgASgJQh/6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsukgDyAEBEj0KEGRlY2lzaW9uX3RpbWVvdXQYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CCLpIBaoBAioAEh4KDmRlZmF1bHRfcG9saWN5GAMgASgJQga6SAPIAQESdwoIcG9saWNpZXMYBCADKAsyPC5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ0NvbmZpZ3VyYXRpb24uUG9saWNpZXNFbnRyeUInukgkmgEhCAEiHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEo4BChBvd25lcl90b19yb3V0aW5nGAUgAygLMkIubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLk93bmVyVG9Sb3V0aW5nRW50cnlCMLpILZoBKiIociYyJF5vcmdhbml6YXRpb25zL1teL10rKC91c2Vycy9bXi9dKyk/JBpYCg1Qb2xpY2llc0VudHJ5EgsKA2tleRgBIAEoCRI2CgV2YWx1ZRgCIAEoCzInLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nUG9saWN5OgI4ARpdChNPd25lclRvUm91dGluZ0VudHJ5EgsKA2tleRgBIAEoCRI1CgV2YWx1ZRgCIAEoCzImLm1hbG9uYXouYWkuYWdlbnQudjEuT3duZXJNb2RlbFJvdXRpbmc6AjgBOtACukjMAhpyCiNtb2RlbF9yb3V0aW5nLmRlZmF1bHRfcG9saWN5X2V4aXN0cxIlZGVmYXVsdF9wb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxokdGhpcy5kZWZhdWx0X3BvbGljeSBpbiB0aGlzLnBvbGljaWVzGtUBCiJtb2RlbF9yb3V0aW5nLm93bmVyX3BvbGljaWVzX2V4aXN0EilldmVyeSBvd25lciBwb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxqDAXRoaXMub3duZXJfdG9fcm91dGluZy5hbGwob3duZXIsIHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5ID09ICcnIHx8IHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5IGluIHRoaXMucG9saWNpZXMpQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
+  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCJ7ChFPd25lck1vZGVsUm91dGluZxIzCgZwb2xpY3kYASABKAlCI7pIIHIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEjEKDmFsbG93ZWRfbW9kZWxzGAIgAygJQhn6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsIskHChlNb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uEjcKDmRlY2lzaW9uX21vZGVsGAEgASgJQh/6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsukgDyAEBEj0KEGRlY2lzaW9uX3RpbWVvdXQYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CCLpIBaoBAioAEh4KDmRlZmF1bHRfcG9saWN5GAMgASgJQga6SAPIAQESdwoIcG9saWNpZXMYBCADKAsyPC5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ0NvbmZpZ3VyYXRpb24uUG9saWNpZXNFbnRyeUInukgkmgEhCAEiHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEo4BChBvd25lcl90b19yb3V0aW5nGAUgAygLMkIubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLk93bmVyVG9Sb3V0aW5nRW50cnlCMLpILZoBKiIociYyJF5vcmdhbml6YXRpb25zL1teL10rKC91c2Vycy9bXi9dKyk/JBpYCg1Qb2xpY2llc0VudHJ5EgsKA2tleRgBIAEoCRI2CgV2YWx1ZRgCIAEoCzInLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nUG9saWN5OgI4ARpdChNPd25lclRvUm91dGluZ0VudHJ5EgsKA2tleRgBIAEoCRI1CgV2YWx1ZRgCIAEoCzImLm1hbG9uYXouYWkuYWdlbnQudjEuT3duZXJNb2RlbFJvdXRpbmc6AjgBOtACukjMAhpyCiNtb2RlbF9yb3V0aW5nLmRlZmF1bHRfcG9saWN5X2V4aXN0cxIlZGVmYXVsdF9wb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxokdGhpcy5kZWZhdWx0X3BvbGljeSBpbiB0aGlzLnBvbGljaWVzGtUBCiJtb2RlbF9yb3V0aW5nLm93bmVyX3BvbGljaWVzX2V4aXN0EilldmVyeSBvd25lciBwb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxqDAXRoaXMub3duZXJfdG9fcm91dGluZy5hbGwob3duZXIsIHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5ID09ICcnIHx8IHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5IGluIHRoaXMucG9saWNpZXMpQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
 
 /**
- * ModelRoutingCandidate is one model and reasoning effort pair in a complexity
- * bucket.
+ * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidate
  */
@@ -41,7 +40,7 @@ export type ModelRoutingCandidate = Message<"malonaz.ai.agent.v1.ModelRoutingCan
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among healthy allowed candidates in this bucket.
+   * Relative sampling weight among healthy allowed candidates in this tier.
    * When every eligible candidate has weight 0, strict list order applies.
    * When any eligible candidate has weight > 0, selection hashes the agent
    * name deterministically across weighted candidates (zero-weight candidates
@@ -53,8 +52,7 @@ export type ModelRoutingCandidate = Message<"malonaz.ai.agent.v1.ModelRoutingCan
 };
 
 /**
- * ModelRoutingCandidate is one model and reasoning effort pair in a complexity
- * bucket.
+ * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidate
  */
@@ -75,7 +73,7 @@ export type ModelRoutingCandidateValid = Message<"malonaz.ai.agent.v1.ModelRouti
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among healthy allowed candidates in this bucket.
+   * Relative sampling weight among healthy allowed candidates in this tier.
    * When every eligible candidate has weight 0, strict list order applies.
    * When any eligible candidate has weight > 0, selection hashes the agent
    * name deterministically across weighted candidates (zero-weight candidates
@@ -94,172 +92,162 @@ export const ModelRoutingCandidateSchema: GenMessage<ModelRoutingCandidate, {val
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 0);
 
 /**
- * ModelRoutingCandidates is an ordered or weighted set of model candidates for
- * one task complexity level. The router filters to candidates allowed for the
- * owner, prefers healthy providers (failing open if every provider is
- * degraded), and picks by weight or preference order.
+ * ModelRoutingTier is a named tier of model candidates. The router filters to
+ * candidates allowed for the owner, prefers healthy providers (failing open if
+ * every provider is degraded), and picks by weight or preference order.
  *
- * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidates
+ * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
  */
-export type ModelRoutingCandidates = Message<"malonaz.ai.agent.v1.ModelRoutingCandidates"> & {
+export type ModelRoutingTier = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> & {
+  /**
+   * Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+   * (e.g. "low", "medium", "high").
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Description of work suited to this tier, supplied to the decision model as
+   * the tier's choice option.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
   /**
    * Candidate models in preference order (or weighted when weights are set).
    *
-   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingCandidate candidates = 1;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingCandidate candidates = 3;
    */
   candidates: ModelRoutingCandidate[];
 };
 
 /**
- * ModelRoutingCandidates is an ordered or weighted set of model candidates for
- * one task complexity level. The router filters to candidates allowed for the
- * owner, prefers healthy providers (failing open if every provider is
- * degraded), and picks by weight or preference order.
+ * ModelRoutingTier is a named tier of model candidates. The router filters to
+ * candidates allowed for the owner, prefers healthy providers (failing open if
+ * every provider is degraded), and picks by weight or preference order.
  *
- * @generated from message malonaz.ai.agent.v1.ModelRoutingCandidates
+ * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
  */
-export type ModelRoutingCandidatesValid = Message<"malonaz.ai.agent.v1.ModelRoutingCandidates"> & {
+export type ModelRoutingTierValid = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> & {
+  /**
+   * Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+   * (e.g. "low", "medium", "high").
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Description of work suited to this tier, supplied to the decision model as
+   * the tier's choice option.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
   /**
    * Candidate models in preference order (or weighted when weights are set).
    *
-   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingCandidate candidates = 1;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingCandidate candidates = 3;
    */
   candidates: ModelRoutingCandidateValid[];
 };
 
 /**
- * Describes the message malonaz.ai.agent.v1.ModelRoutingCandidates.
- * Use `create(ModelRoutingCandidatesSchema)` to create a new message.
+ * Describes the message malonaz.ai.agent.v1.ModelRoutingTier.
+ * Use `create(ModelRoutingTierSchema)` to create a new message.
  */
-export const ModelRoutingCandidatesSchema: GenMessage<ModelRoutingCandidates, {validType: ModelRoutingCandidatesValid}> = /*@__PURE__*/
+export const ModelRoutingTierSchema: GenMessage<ModelRoutingTier, {validType: ModelRoutingTierValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 1);
 
 /**
- * ModelRoutingPolicy defines how a classified task maps onto low, medium, and
- * high complexity candidate sets, letting different owner groups bias toward
- * quality or cost.
+ * ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+ * strongest) and thresholds controlling how classified tasks map onto them,
+ * letting different owner groups bias toward quality or cost.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingPolicy
  */
 export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy"> & {
   /**
-   * Minimum calibrated probability required to select low or medium complexity
-   * (0..1). Higher values bias upward to high complexity. Defaults to 0.80
-   * when unset.
+   * Minimum cumulative calibrated probability (0..1) required to select a
+   * lower tier rather than escalating upward. Higher values bias toward
+   * stronger models. Defaults to 0.80 when unset.
    *
    * @generated from field: optional double downgrade_confidence_threshold = 1;
    */
   downgradeConfidenceThreshold?: number;
 
   /**
-   * Minimum high_stakes probability (0..1) that forces high complexity. Lower
-   * values escalate sooner. Defaults to 0.30 when unset.
+   * Minimum high_stakes probability (0..1) that forces the strongest (last)
+   * tier. Lower values escalate sooner. Defaults to 0.30 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */
   highStakesThreshold?: number;
 
   /**
-   * Maximum expected complexity score (0..2) eligible for low complexity.
-   * Defaults to 0.55 when unset.
+   * Tiers ordered from cheapest/fastest to strongest. The last tier is the
+   * high-stakes and fallback target.
    *
-   * @generated from field: optional double low_complexity_ceiling = 3;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingTier tiers = 3;
    */
-  lowComplexityCeiling?: number;
+  tiers: ModelRoutingTier[];
 
   /**
-   * Maximum expected complexity score (0..2) eligible for medium complexity.
-   * Defaults to 1.15 when unset.
+   * Minimum needs_context probability (0..1) that defers locking the model
+   * until after a scout round on the cheapest tier fetches referenced context
+   * (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
+   * to disable scout routing.
    *
-   * @generated from field: optional double medium_complexity_ceiling = 4;
+   * @generated from field: optional double needs_context_threshold = 4;
    */
-  mediumComplexityCeiling?: number;
-
-  /**
-   * Candidates for low-complexity lookups, status checks, and short Q&A.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates low = 5;
-   */
-  low?: ModelRoutingCandidates;
-
-  /**
-   * Candidates for medium-complexity routine edits, queries, and clear tasks.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates medium = 6;
-   */
-  medium?: ModelRoutingCandidates;
-
-  /**
-   * Candidates for high-complexity engineering, debugging, architecture,
-   * high-stakes work, and fallback when classification fails or is uncertain.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates high = 7;
-   */
-  high?: ModelRoutingCandidates;
+  needsContextThreshold?: number;
 };
 
 /**
- * ModelRoutingPolicy defines how a classified task maps onto low, medium, and
- * high complexity candidate sets, letting different owner groups bias toward
- * quality or cost.
+ * ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+ * strongest) and thresholds controlling how classified tasks map onto them,
+ * letting different owner groups bias toward quality or cost.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingPolicy
  */
 export type ModelRoutingPolicyValid = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy"> & {
   /**
-   * Minimum calibrated probability required to select low or medium complexity
-   * (0..1). Higher values bias upward to high complexity. Defaults to 0.80
-   * when unset.
+   * Minimum cumulative calibrated probability (0..1) required to select a
+   * lower tier rather than escalating upward. Higher values bias toward
+   * stronger models. Defaults to 0.80 when unset.
    *
    * @generated from field: optional double downgrade_confidence_threshold = 1;
    */
   downgradeConfidenceThreshold?: number;
 
   /**
-   * Minimum high_stakes probability (0..1) that forces high complexity. Lower
-   * values escalate sooner. Defaults to 0.30 when unset.
+   * Minimum high_stakes probability (0..1) that forces the strongest (last)
+   * tier. Lower values escalate sooner. Defaults to 0.30 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */
   highStakesThreshold?: number;
 
   /**
-   * Maximum expected complexity score (0..2) eligible for low complexity.
-   * Defaults to 0.55 when unset.
+   * Tiers ordered from cheapest/fastest to strongest. The last tier is the
+   * high-stakes and fallback target.
    *
-   * @generated from field: optional double low_complexity_ceiling = 3;
+   * @generated from field: repeated malonaz.ai.agent.v1.ModelRoutingTier tiers = 3;
    */
-  lowComplexityCeiling?: number;
+  tiers: ModelRoutingTierValid[];
 
   /**
-   * Maximum expected complexity score (0..2) eligible for medium complexity.
-   * Defaults to 1.15 when unset.
+   * Minimum needs_context probability (0..1) that defers locking the model
+   * until after a scout round on the cheapest tier fetches referenced context
+   * (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
+   * to disable scout routing.
    *
-   * @generated from field: optional double medium_complexity_ceiling = 4;
+   * @generated from field: optional double needs_context_threshold = 4;
    */
-  mediumComplexityCeiling?: number;
-
-  /**
-   * Candidates for low-complexity lookups, status checks, and short Q&A.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates low = 5;
-   */
-  low: ModelRoutingCandidatesValid;
-
-  /**
-   * Candidates for medium-complexity routine edits, queries, and clear tasks.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates medium = 6;
-   */
-  medium: ModelRoutingCandidatesValid;
-
-  /**
-   * Candidates for high-complexity engineering, debugging, architecture,
-   * high-stakes work, and fallback when classification fails or is uncertain.
-   *
-   * @generated from field: malonaz.ai.agent.v1.ModelRoutingCandidates high = 7;
-   */
-  high: ModelRoutingCandidatesValid;
+  needsContextThreshold?: number;
 };
 
 /**
@@ -320,8 +308,8 @@ export type ModelRoutingConfiguration = Message<"malonaz.ai.agent.v1.ModelRoutin
   decisionModel: string;
 
   /**
-   * Maximum time to wait for the decision call before falling back to high
-   * complexity. Defaults to 5s when unset.
+   * Maximum time to wait for the decision call before falling back to the
+   * strongest (last) tier. Defaults to 5s when unset.
    *
    * @generated from field: google.protobuf.Duration decision_timeout = 2;
    */
@@ -368,8 +356,8 @@ export type ModelRoutingConfigurationValid = Message<"malonaz.ai.agent.v1.ModelR
   decisionModel: string;
 
   /**
-   * Maximum time to wait for the decision call before falling back to high
-   * complexity. Defaults to 5s when unset.
+   * Maximum time to wait for the decision call before falling back to the
+   * strongest (last) tier. Defaults to 5s when unset.
    *
    * @generated from field: google.protobuf.Duration decision_timeout = 2;
    */

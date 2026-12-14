@@ -18,16 +18,23 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   change afterwards (UpdateAgent, or an always approval).
 - Open model and auto routing: a definition fixes the model and reasoning effort it sets; one it leaves unset is
   chosen at launch. The rest is always the definition's.
-  - Auto routing (`--model-routing`, jsonnet `ModelRoutingConfiguration` with named `policies` holding `low`/`medium`/`high`
-    complexity candidate sets (`ModelRoutingCandidates`) with optional `weight`s and per-policy thresholds, `default_policy`, `decision_model`, and `owner_to_routing`
-    with user > org > default inheritance): setting `spec.model` to `providers/auto/models/default` (`ai.AutoModel`) verifies
-    routing is configured and the owner has an eligible model at `CreateAgent`. Before the first `StreamGenerateMessage`,
-    `resolveAutoModel` filters the owner's policy candidates by `allowed_models` and recent transient provider health
-    (`Unavailable`/`ResourceExhausted` 60s window), selects candidates by deterministic `agent.name` weighted sampling (or list
-    order when weights are 0), skips classification when all complexity levels resolve to the same `(model, effort)`, otherwise calls
-    `AiService.CreateDecision` (`asService`, idempotent on `agent-route/{agent}`, labelled `purpose=route`), applies the policy's
-    thresholds, falls back cleanly to `COMPLEXITY_HIGH` on error, and locks `spec.model`, `spec.reasoning_effort` (if not caller-pinned) and
-    `Agent.model_selection` (including `policy`) under the lease before generation and titling.
+  - Auto routing (`--model-routing`, jsonnet `ModelRoutingConfiguration` with named `policies` holding ordered
+    `tiers` (`id`, `description`, `candidates` with optional `weight`s, cheapest → strongest) and per-policy
+    thresholds (`downgrade_confidence_threshold`, `high_stakes_threshold`, `needs_context_threshold`), `default_policy`,
+    `decision_model`, and `owner_to_routing` with user > org > default inheritance): setting `spec.model` to
+    `providers/auto/models/default` (`ai.AutoModel`) verifies routing is configured and the owner has an eligible model
+    at `CreateAgent`. Before the first `StreamGenerateMessage`, `resolveAutoModel` filters the owner's policy tiers by
+    `allowed_models` and recent transient provider health (`Unavailable`/`ResourceExhausted` 60s window), selects
+    candidates by deterministic `agent.name` weighted sampling (or list order when weights are 0), skips classification
+    when all tiers resolve to the same `(model, effort)`, otherwise calls `AiService.CreateDecision` (`asService`,
+    idempotent on `agent-route/{agent}`, labelled `purpose=route`, with a `ChoiceQuestion` built from the policy's tiers
+    plus `high_stakes` and `needs_context`). When `needs_context >= needs_context_threshold` (e.g. a bare ticket or PR
+    link), round 1 runs on `tiers[0]` as a scout without locking `spec.model`; once its tool results land, round 2
+    classifies the opening message plus tool results (`agent-route-resolved/{agent}`, no `needs_context`,
+    `model_selection.scouted = true`) and locks `spec.model`, `spec.reasoning_effort` (if not caller-pinned) and
+    `Agent.model_selection` under the lease before generation and titling (or commits the scout selection if round 1
+    returned no tool calls). Otherwise it picks the lowest tier meeting cumulative probability
+    `>= downgrade_confidence_threshold` (else the last tier on escalation, high stakes, or error) and locks immediately.
   - `UpdateAgent` allows updating `spec.model` (must be a concrete model, not empty or `providers/auto/models/default`)
     and `spec.reasoning_effort` for subsequent turns (refusing fields fixed by the agent's definition, except
     definitions fixing `providers/auto/models/default`), preserving `Agent.model_selection` as the audit record of auto

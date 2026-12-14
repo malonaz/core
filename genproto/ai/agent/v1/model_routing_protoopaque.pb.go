@@ -26,8 +26,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ModelRoutingCandidate is one model and reasoning effort pair in a complexity
-// bucket.
+// ModelRoutingCandidate is one model and reasoning effort pair in a tier.
 type ModelRoutingCandidate struct {
 	state                      protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Model           string                 `protobuf:"bytes,1,opt,name=model,proto3"`
@@ -103,7 +102,7 @@ type ModelRoutingCandidate_builder struct {
 	Model string
 	// The reasoning effort to use when the caller left it unset.
 	ReasoningEffort v1.ReasoningEffort
-	// Relative sampling weight among healthy allowed candidates in this bucket.
+	// Relative sampling weight among healthy allowed candidates in this tier.
 	// When every eligible candidate has weight 0, strict list order applies.
 	// When any eligible candidate has weight > 0, selection hashes the agent
 	// name deterministically across weighted candidates (zero-weight candidates
@@ -121,31 +120,32 @@ func (b0 ModelRoutingCandidate_builder) Build() *ModelRoutingCandidate {
 	return m0
 }
 
-// ModelRoutingCandidates is an ordered or weighted set of model candidates for
-// one task complexity level. The router filters to candidates allowed for the
-// owner, prefers healthy providers (failing open if every provider is
-// degraded), and picks by weight or preference order.
-type ModelRoutingCandidates struct {
-	state                 protoimpl.MessageState    `protogen:"opaque.v1"`
-	xxx_hidden_Candidates *[]*ModelRoutingCandidate `protobuf:"bytes,1,rep,name=candidates,proto3"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+// ModelRoutingTier is a named tier of model candidates. The router filters to
+// candidates allowed for the owner, prefers healthy providers (failing open if
+// every provider is degraded), and picks by weight or preference order.
+type ModelRoutingTier struct {
+	state                  protoimpl.MessageState    `protogen:"opaque.v1"`
+	xxx_hidden_Id          string                    `protobuf:"bytes,1,opt,name=id,proto3"`
+	xxx_hidden_Description string                    `protobuf:"bytes,2,opt,name=description,proto3"`
+	xxx_hidden_Candidates  *[]*ModelRoutingCandidate `protobuf:"bytes,3,rep,name=candidates,proto3"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
-func (x *ModelRoutingCandidates) Reset() {
-	*x = ModelRoutingCandidates{}
+func (x *ModelRoutingTier) Reset() {
+	*x = ModelRoutingTier{}
 	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ModelRoutingCandidates) String() string {
+func (x *ModelRoutingTier) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ModelRoutingCandidates) ProtoMessage() {}
+func (*ModelRoutingTier) ProtoMessage() {}
 
-func (x *ModelRoutingCandidates) ProtoReflect() protoreflect.Message {
+func (x *ModelRoutingTier) ProtoReflect() protoreflect.Message {
 	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -157,7 +157,21 @@ func (x *ModelRoutingCandidates) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *ModelRoutingCandidates) GetCandidates() []*ModelRoutingCandidate {
+func (x *ModelRoutingTier) GetId() string {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return ""
+}
+
+func (x *ModelRoutingTier) GetDescription() string {
+	if x != nil {
+		return x.xxx_hidden_Description
+	}
+	return ""
+}
+
+func (x *ModelRoutingTier) GetCandidates() []*ModelRoutingCandidate {
 	if x != nil {
 		if x.xxx_hidden_Candidates != nil {
 			return *x.xxx_hidden_Candidates
@@ -166,37 +180,50 @@ func (x *ModelRoutingCandidates) GetCandidates() []*ModelRoutingCandidate {
 	return nil
 }
 
-func (x *ModelRoutingCandidates) SetCandidates(v []*ModelRoutingCandidate) {
+func (x *ModelRoutingTier) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+func (x *ModelRoutingTier) SetDescription(v string) {
+	x.xxx_hidden_Description = v
+}
+
+func (x *ModelRoutingTier) SetCandidates(v []*ModelRoutingCandidate) {
 	x.xxx_hidden_Candidates = &v
 }
 
-type ModelRoutingCandidates_builder struct {
+type ModelRoutingTier_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
+	// Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+	// (e.g. "low", "medium", "high").
+	Id string
+	// Description of work suited to this tier, supplied to the decision model as
+	// the tier's choice option.
+	Description string
 	// Candidate models in preference order (or weighted when weights are set).
 	Candidates []*ModelRoutingCandidate
 }
 
-func (b0 ModelRoutingCandidates_builder) Build() *ModelRoutingCandidates {
-	m0 := &ModelRoutingCandidates{}
+func (b0 ModelRoutingTier_builder) Build() *ModelRoutingTier {
+	m0 := &ModelRoutingTier{}
 	b, x := &b0, m0
 	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Description = b.Description
 	x.xxx_hidden_Candidates = &b.Candidates
 	return m0
 }
 
-// ModelRoutingPolicy defines how a classified task maps onto low, medium, and
-// high complexity candidate sets, letting different owner groups bias toward
-// quality or cost.
+// ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+// strongest) and thresholds controlling how classified tasks map onto them,
+// letting different owner groups bias toward quality or cost.
 type ModelRoutingPolicy struct {
-	state                                   protoimpl.MessageState  `protogen:"opaque.v1"`
-	xxx_hidden_DowngradeConfidenceThreshold float64                 `protobuf:"fixed64,1,opt,name=downgrade_confidence_threshold,json=downgradeConfidenceThreshold,proto3,oneof"`
-	xxx_hidden_HighStakesThreshold          float64                 `protobuf:"fixed64,2,opt,name=high_stakes_threshold,json=highStakesThreshold,proto3,oneof"`
-	xxx_hidden_LowComplexityCeiling         float64                 `protobuf:"fixed64,3,opt,name=low_complexity_ceiling,json=lowComplexityCeiling,proto3,oneof"`
-	xxx_hidden_MediumComplexityCeiling      float64                 `protobuf:"fixed64,4,opt,name=medium_complexity_ceiling,json=mediumComplexityCeiling,proto3,oneof"`
-	xxx_hidden_Low                          *ModelRoutingCandidates `protobuf:"bytes,5,opt,name=low,proto3"`
-	xxx_hidden_Medium                       *ModelRoutingCandidates `protobuf:"bytes,6,opt,name=medium,proto3"`
-	xxx_hidden_High                         *ModelRoutingCandidates `protobuf:"bytes,7,opt,name=high,proto3"`
+	state                                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_DowngradeConfidenceThreshold float64                `protobuf:"fixed64,1,opt,name=downgrade_confidence_threshold,json=downgradeConfidenceThreshold,proto3,oneof"`
+	xxx_hidden_HighStakesThreshold          float64                `protobuf:"fixed64,2,opt,name=high_stakes_threshold,json=highStakesThreshold,proto3,oneof"`
+	xxx_hidden_Tiers                        *[]*ModelRoutingTier   `protobuf:"bytes,3,rep,name=tiers,proto3"`
+	xxx_hidden_NeedsContextThreshold        float64                `protobuf:"fixed64,4,opt,name=needs_context_threshold,json=needsContextThreshold,proto3,oneof"`
 	XXX_raceDetectHookData                  protoimpl.RaceDetectHookData
 	XXX_presence                            [1]uint32
 	unknownFields                           protoimpl.UnknownFields
@@ -242,71 +269,39 @@ func (x *ModelRoutingPolicy) GetHighStakesThreshold() float64 {
 	return 0
 }
 
-func (x *ModelRoutingPolicy) GetLowComplexityCeiling() float64 {
+func (x *ModelRoutingPolicy) GetTiers() []*ModelRoutingTier {
 	if x != nil {
-		return x.xxx_hidden_LowComplexityCeiling
+		if x.xxx_hidden_Tiers != nil {
+			return *x.xxx_hidden_Tiers
+		}
+	}
+	return nil
+}
+
+func (x *ModelRoutingPolicy) GetNeedsContextThreshold() float64 {
+	if x != nil {
+		return x.xxx_hidden_NeedsContextThreshold
 	}
 	return 0
-}
-
-func (x *ModelRoutingPolicy) GetMediumComplexityCeiling() float64 {
-	if x != nil {
-		return x.xxx_hidden_MediumComplexityCeiling
-	}
-	return 0
-}
-
-func (x *ModelRoutingPolicy) GetLow() *ModelRoutingCandidates {
-	if x != nil {
-		return x.xxx_hidden_Low
-	}
-	return nil
-}
-
-func (x *ModelRoutingPolicy) GetMedium() *ModelRoutingCandidates {
-	if x != nil {
-		return x.xxx_hidden_Medium
-	}
-	return nil
-}
-
-func (x *ModelRoutingPolicy) GetHigh() *ModelRoutingCandidates {
-	if x != nil {
-		return x.xxx_hidden_High
-	}
-	return nil
 }
 
 func (x *ModelRoutingPolicy) SetDowngradeConfidenceThreshold(v float64) {
 	x.xxx_hidden_DowngradeConfidenceThreshold = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
 }
 
 func (x *ModelRoutingPolicy) SetHighStakesThreshold(v float64) {
 	x.xxx_hidden_HighStakesThreshold = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 7)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
 }
 
-func (x *ModelRoutingPolicy) SetLowComplexityCeiling(v float64) {
-	x.xxx_hidden_LowComplexityCeiling = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 7)
+func (x *ModelRoutingPolicy) SetTiers(v []*ModelRoutingTier) {
+	x.xxx_hidden_Tiers = &v
 }
 
-func (x *ModelRoutingPolicy) SetMediumComplexityCeiling(v float64) {
-	x.xxx_hidden_MediumComplexityCeiling = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 7)
-}
-
-func (x *ModelRoutingPolicy) SetLow(v *ModelRoutingCandidates) {
-	x.xxx_hidden_Low = v
-}
-
-func (x *ModelRoutingPolicy) SetMedium(v *ModelRoutingCandidates) {
-	x.xxx_hidden_Medium = v
-}
-
-func (x *ModelRoutingPolicy) SetHigh(v *ModelRoutingCandidates) {
-	x.xxx_hidden_High = v
+func (x *ModelRoutingPolicy) SetNeedsContextThreshold(v float64) {
+	x.xxx_hidden_NeedsContextThreshold = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 4)
 }
 
 func (x *ModelRoutingPolicy) HasDowngradeConfidenceThreshold() bool {
@@ -323,39 +318,11 @@ func (x *ModelRoutingPolicy) HasHighStakesThreshold() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
 }
 
-func (x *ModelRoutingPolicy) HasLowComplexityCeiling() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
-}
-
-func (x *ModelRoutingPolicy) HasMediumComplexityCeiling() bool {
+func (x *ModelRoutingPolicy) HasNeedsContextThreshold() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 3)
-}
-
-func (x *ModelRoutingPolicy) HasLow() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Low != nil
-}
-
-func (x *ModelRoutingPolicy) HasMedium() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Medium != nil
-}
-
-func (x *ModelRoutingPolicy) HasHigh() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_High != nil
 }
 
 func (x *ModelRoutingPolicy) ClearDowngradeConfidenceThreshold() {
@@ -368,51 +335,29 @@ func (x *ModelRoutingPolicy) ClearHighStakesThreshold() {
 	x.xxx_hidden_HighStakesThreshold = 0
 }
 
-func (x *ModelRoutingPolicy) ClearLowComplexityCeiling() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
-	x.xxx_hidden_LowComplexityCeiling = 0
-}
-
-func (x *ModelRoutingPolicy) ClearMediumComplexityCeiling() {
+func (x *ModelRoutingPolicy) ClearNeedsContextThreshold() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 3)
-	x.xxx_hidden_MediumComplexityCeiling = 0
-}
-
-func (x *ModelRoutingPolicy) ClearLow() {
-	x.xxx_hidden_Low = nil
-}
-
-func (x *ModelRoutingPolicy) ClearMedium() {
-	x.xxx_hidden_Medium = nil
-}
-
-func (x *ModelRoutingPolicy) ClearHigh() {
-	x.xxx_hidden_High = nil
+	x.xxx_hidden_NeedsContextThreshold = 0
 }
 
 type ModelRoutingPolicy_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Minimum calibrated probability required to select low or medium complexity
-	// (0..1). Higher values bias upward to high complexity. Defaults to 0.80
-	// when unset.
+	// Minimum cumulative calibrated probability (0..1) required to select a
+	// lower tier rather than escalating upward. Higher values bias toward
+	// stronger models. Defaults to 0.80 when unset.
 	DowngradeConfidenceThreshold *float64
-	// Minimum high_stakes probability (0..1) that forces high complexity. Lower
-	// values escalate sooner. Defaults to 0.30 when unset.
+	// Minimum high_stakes probability (0..1) that forces the strongest (last)
+	// tier. Lower values escalate sooner. Defaults to 0.30 when unset.
 	HighStakesThreshold *float64
-	// Maximum expected complexity score (0..2) eligible for low complexity.
-	// Defaults to 0.55 when unset.
-	LowComplexityCeiling *float64
-	// Maximum expected complexity score (0..2) eligible for medium complexity.
-	// Defaults to 1.15 when unset.
-	MediumComplexityCeiling *float64
-	// Candidates for low-complexity lookups, status checks, and short Q&A.
-	Low *ModelRoutingCandidates
-	// Candidates for medium-complexity routine edits, queries, and clear tasks.
-	Medium *ModelRoutingCandidates
-	// Candidates for high-complexity engineering, debugging, architecture,
-	// high-stakes work, and fallback when classification fails or is uncertain.
-	High *ModelRoutingCandidates
+	// Tiers ordered from cheapest/fastest to strongest. The last tier is the
+	// high-stakes and fallback target.
+	Tiers []*ModelRoutingTier
+	// Minimum needs_context probability (0..1) that defers locking the model
+	// until after a scout round on the cheapest tier fetches referenced context
+	// (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
+	// to disable scout routing.
+	NeedsContextThreshold *float64
 }
 
 func (b0 ModelRoutingPolicy_builder) Build() *ModelRoutingPolicy {
@@ -420,24 +365,18 @@ func (b0 ModelRoutingPolicy_builder) Build() *ModelRoutingPolicy {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.DowngradeConfidenceThreshold != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
 		x.xxx_hidden_DowngradeConfidenceThreshold = *b.DowngradeConfidenceThreshold
 	}
 	if b.HighStakesThreshold != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 7)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
 		x.xxx_hidden_HighStakesThreshold = *b.HighStakesThreshold
 	}
-	if b.LowComplexityCeiling != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 7)
-		x.xxx_hidden_LowComplexityCeiling = *b.LowComplexityCeiling
+	x.xxx_hidden_Tiers = &b.Tiers
+	if b.NeedsContextThreshold != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 4)
+		x.xxx_hidden_NeedsContextThreshold = *b.NeedsContextThreshold
 	}
-	if b.MediumComplexityCeiling != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 7)
-		x.xxx_hidden_MediumComplexityCeiling = *b.MediumComplexityCeiling
-	}
-	x.xxx_hidden_Low = b.Low
-	x.xxx_hidden_Medium = b.Medium
-	x.xxx_hidden_High = b.High
 	return m0
 }
 
@@ -630,8 +569,8 @@ type ModelRoutingConfiguration_builder struct {
 	// The decision model used to classify an agent's first user message.
 	// Format: providers/{provider}/models/{model}
 	DecisionModel string
-	// Maximum time to wait for the decision call before falling back to high
-	// complexity. Defaults to 5s when unset.
+	// Maximum time to wait for the decision call before falling back to the
+	// strongest (last) tier. Defaults to 5s when unset.
 	DecisionTimeout *durationpb.Duration
 	// Name of the fallback policy in `policies` for owners without an explicit
 	// policy.
@@ -665,23 +604,22 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12S\n" +
 	"\x10reasoning_effort\x18\x02 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12&\n" +
-	"\x06weight\x18\x03 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\x06weight\"n\n" +
-	"\x16ModelRoutingCandidates\x12T\n" +
+	"\x06weight\x18\x03 \x01(\x01B\x0e\xbaH\v\x12\t)\x00\x00\x00\x00\x00\x00\x00\x00R\x06weight\"\xc4\x01\n" +
+	"\x10ModelRoutingTier\x120\n" +
+	"\x02id\x18\x01 \x01(\tB \xbaH\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\x02id\x12(\n" +
+	"\vdescription\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vdescription\x12T\n" +
 	"\n" +
-	"candidates\x18\x01 \x03(\v2*.malonaz.ai.agent.v1.ModelRoutingCandidateB\b\xbaH\x05\x92\x01\x02\b\x01R\n" +
-	"candidates\"\xcb\x05\n" +
+	"candidates\x18\x03 \x03(\v2*.malonaz.ai.agent.v1.ModelRoutingCandidateB\b\xbaH\x05\x92\x01\x02\b\x01R\n" +
+	"candidates\"\xb1\x04\n" +
 	"\x12ModelRoutingPolicy\x12b\n" +
 	"\x1edowngrade_confidence_threshold\x18\x01 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x00R\x1cdowngradeConfidenceThreshold\x88\x01\x01\x12P\n" +
-	"\x15high_stakes_threshold\x18\x02 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x01R\x13highStakesThreshold\x88\x01\x01\x12R\n" +
-	"\x16low_complexity_ceiling\x18\x03 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\x00@)\x00\x00\x00\x00\x00\x00\x00\x00H\x02R\x14lowComplexityCeiling\x88\x01\x01\x12X\n" +
-	"\x19medium_complexity_ceiling\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\x00@)\x00\x00\x00\x00\x00\x00\x00\x00H\x03R\x17mediumComplexityCeiling\x88\x01\x01\x12E\n" +
-	"\x03low\x18\x05 \x01(\v2+.malonaz.ai.agent.v1.ModelRoutingCandidatesB\x06\xbaH\x03\xc8\x01\x01R\x03low\x12K\n" +
-	"\x06medium\x18\x06 \x01(\v2+.malonaz.ai.agent.v1.ModelRoutingCandidatesB\x06\xbaH\x03\xc8\x01\x01R\x06medium\x12G\n" +
-	"\x04high\x18\a \x01(\v2+.malonaz.ai.agent.v1.ModelRoutingCandidatesB\x06\xbaH\x03\xc8\x01\x01R\x04highB!\n" +
+	"\x15high_stakes_threshold\x18\x02 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x01R\x13highStakesThreshold\x88\x01\x01\x12E\n" +
+	"\x05tiers\x18\x03 \x03(\v2%.malonaz.ai.agent.v1.ModelRoutingTierB\b\xbaH\x05\x92\x01\x02\b\x01R\x05tiers\x12T\n" +
+	"\x17needs_context_threshold\x18\x04 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\xf0?)\x00\x00\x00\x00\x00\x00\x00\x00H\x02R\x15needsContextThreshold\x88\x01\x01:o\xbaHl\x1aj\n" +
+	"\x1dmodel_routing.unique_tier_ids\x12'tier ids within a policy must be unique\x1a this.tiers.map(t, t.id).unique()B!\n" +
 	"\x1f_downgrade_confidence_thresholdB\x18\n" +
-	"\x16_high_stakes_thresholdB\x19\n" +
-	"\x17_low_complexity_ceilingB\x1c\n" +
-	"\x1a_medium_complexity_ceiling\"\x92\x01\n" +
+	"\x16_high_stakes_thresholdB\x1a\n" +
+	"\x18_needs_context_threshold\"\x92\x01\n" +
 	"\x11OwnerModelRouting\x12;\n" +
 	"\x06policy\x18\x01 \x01(\tB#\xbaH \xd8\x01\x01r\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\x06policy\x12@\n" +
 	"\x0eallowed_models\x18\x02 \x03(\tB\x19\xfaA\x16\n" +
@@ -705,7 +643,7 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 	(*ModelRoutingCandidate)(nil),     // 0: malonaz.ai.agent.v1.ModelRoutingCandidate
-	(*ModelRoutingCandidates)(nil),    // 1: malonaz.ai.agent.v1.ModelRoutingCandidates
+	(*ModelRoutingTier)(nil),          // 1: malonaz.ai.agent.v1.ModelRoutingTier
 	(*ModelRoutingPolicy)(nil),        // 2: malonaz.ai.agent.v1.ModelRoutingPolicy
 	(*OwnerModelRouting)(nil),         // 3: malonaz.ai.agent.v1.OwnerModelRouting
 	(*ModelRoutingConfiguration)(nil), // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration
@@ -715,21 +653,19 @@ var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 	(*durationpb.Duration)(nil),       // 8: google.protobuf.Duration
 }
 var file_malonaz_ai_agent_v1_model_routing_proto_depIdxs = []int32{
-	7,  // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	0,  // 1: malonaz.ai.agent.v1.ModelRoutingCandidates.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
-	1,  // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.low:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidates
-	1,  // 3: malonaz.ai.agent.v1.ModelRoutingPolicy.medium:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidates
-	1,  // 4: malonaz.ai.agent.v1.ModelRoutingPolicy.high:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidates
-	8,  // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
-	5,  // 6: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
-	6,  // 7: malonaz.ai.agent.v1.ModelRoutingConfiguration.owner_to_routing:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry
-	2,  // 8: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy
-	3,  // 9: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry.value:type_name -> malonaz.ai.agent.v1.OwnerModelRouting
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	7, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	0, // 1: malonaz.ai.agent.v1.ModelRoutingTier.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
+	1, // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.tiers:type_name -> malonaz.ai.agent.v1.ModelRoutingTier
+	8, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
+	5, // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
+	6, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.owner_to_routing:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry
+	2, // 6: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy
+	3, // 7: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry.value:type_name -> malonaz.ai.agent.v1.OwnerModelRouting
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_model_routing_proto_init() }

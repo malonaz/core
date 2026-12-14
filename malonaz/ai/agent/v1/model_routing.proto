@@ -9,8 +9,7 @@ import "malonaz/ai/v1/message.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
 
-// ModelRoutingCandidate is one model and reasoning effort pair in a complexity
-// bucket.
+// ModelRoutingCandidate is one model and reasoning effort pair in a tier.
 message ModelRoutingCandidate {
   // The model to route to.
   // Format: providers/{provider}/models/{model}
@@ -22,7 +21,7 @@ message ModelRoutingCandidate {
   // The reasoning effort to use when the caller left it unset.
   malonaz.ai.v1.ReasoningEffort reasoning_effort = 2 [(buf.validate.field).enum.defined_only = true];
 
-  // Relative sampling weight among healthy allowed candidates in this bucket.
+  // Relative sampling weight among healthy allowed candidates in this tier.
   // When every eligible candidate has weight 0, strict list order applies.
   // When any eligible candidate has weight > 0, selection hashes the agent
   // name deterministically across weighted candidates (zero-weight candidates
@@ -30,57 +29,62 @@ message ModelRoutingCandidate {
   double weight = 3 [(buf.validate.field).double.gte = 0];
 }
 
-// ModelRoutingCandidates is an ordered or weighted set of model candidates for
-// one task complexity level. The router filters to candidates allowed for the
-// owner, prefers healthy providers (failing open if every provider is
-// degraded), and picks by weight or preference order.
-message ModelRoutingCandidates {
+// ModelRoutingTier is a named tier of model candidates. The router filters to
+// candidates allowed for the owner, prefers healthy providers (failing open if
+// every provider is degraded), and picks by weight or preference order.
+message ModelRoutingTier {
+  // Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+  // (e.g. "low", "medium", "high").
+  string id = 1 [(buf.validate.field).string = {
+    max_len: 63
+    pattern: "^[a-z0-9](-?[a-z0-9])*$"
+  }];
+
+  // Description of work suited to this tier, supplied to the decision model as
+  // the tier's choice option.
+  string description = 2 [(buf.validate.field).required = true];
+
   // Candidate models in preference order (or weighted when weights are set).
-  repeated ModelRoutingCandidate candidates = 1 [(buf.validate.field).repeated.min_items = 1];
+  repeated ModelRoutingCandidate candidates = 3 [(buf.validate.field).repeated.min_items = 1];
 }
 
-// ModelRoutingPolicy defines how a classified task maps onto low, medium, and
-// high complexity candidate sets, letting different owner groups bias toward
-// quality or cost.
+// ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+// strongest) and thresholds controlling how classified tasks map onto them,
+// letting different owner groups bias toward quality or cost.
 message ModelRoutingPolicy {
-  // Minimum calibrated probability required to select low or medium complexity
-  // (0..1). Higher values bias upward to high complexity. Defaults to 0.80
-  // when unset.
+  option (buf.validate.message).cel = {
+    id: "model_routing.unique_tier_ids"
+    message: "tier ids within a policy must be unique"
+    expression: "this.tiers.map(t, t.id).unique()"
+  };
+
+  // Minimum cumulative calibrated probability (0..1) required to select a
+  // lower tier rather than escalating upward. Higher values bias toward
+  // stronger models. Defaults to 0.80 when unset.
   optional double downgrade_confidence_threshold = 1 [(buf.validate.field).double = {
     gte: 0
     lte: 1
   }];
 
-  // Minimum high_stakes probability (0..1) that forces high complexity. Lower
-  // values escalate sooner. Defaults to 0.30 when unset.
+  // Minimum high_stakes probability (0..1) that forces the strongest (last)
+  // tier. Lower values escalate sooner. Defaults to 0.30 when unset.
   optional double high_stakes_threshold = 2 [(buf.validate.field).double = {
     gte: 0
     lte: 1
   }];
 
-  // Maximum expected complexity score (0..2) eligible for low complexity.
-  // Defaults to 0.55 when unset.
-  optional double low_complexity_ceiling = 3 [(buf.validate.field).double = {
+  // Tiers ordered from cheapest/fastest to strongest. The last tier is the
+  // high-stakes and fallback target.
+  repeated ModelRoutingTier tiers = 3 [(buf.validate.field).repeated.min_items = 1];
+
+  // Minimum needs_context probability (0..1) that defers locking the model
+  // until after a scout round on the cheapest tier fetches referenced context
+  // (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
+  // to disable scout routing.
+  optional double needs_context_threshold = 4 [(buf.validate.field).double = {
     gte: 0
-    lte: 2
+    lte: 1
   }];
-
-  // Maximum expected complexity score (0..2) eligible for medium complexity.
-  // Defaults to 1.15 when unset.
-  optional double medium_complexity_ceiling = 4 [(buf.validate.field).double = {
-    gte: 0
-    lte: 2
-  }];
-
-  // Candidates for low-complexity lookups, status checks, and short Q&A.
-  ModelRoutingCandidates low = 5 [(buf.validate.field).required = true];
-
-  // Candidates for medium-complexity routine edits, queries, and clear tasks.
-  ModelRoutingCandidates medium = 6 [(buf.validate.field).required = true];
-
-  // Candidates for high-complexity engineering, debugging, architecture,
-  // high-stakes work, and fallback when classification fails or is uncertain.
-  ModelRoutingCandidates high = 7 [(buf.validate.field).required = true];
 }
 
 // OwnerModelRouting configures which routing policy and allowed models apply
@@ -124,8 +128,8 @@ message ModelRoutingConfiguration {
     (google.api.resource_reference).type = "ai.malonaz.com/Model"
   ];
 
-  // Maximum time to wait for the decision call before falling back to high
-  // complexity. Defaults to 5s when unset.
+  // Maximum time to wait for the decision call before falling back to the
+  // strongest (last) tier. Defaults to 5s when unset.
   google.protobuf.Duration decision_timeout = 2 [(buf.validate.field).duration.gt = {seconds: 0}];
 
   // Name of the fallback policy in `policies` for owners without an explicit

@@ -134,58 +134,6 @@ func (x Agent_State) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Complexity classifies the opening task's complexity for model selection.
-type ModelSelection_Complexity int32
-
-const (
-	// Used to detect an unset field.
-	ModelSelection_COMPLEXITY_UNSPECIFIED ModelSelection_Complexity = 0
-	// Low-complexity lookup, status check, or short Q&A.
-	ModelSelection_COMPLEXITY_LOW ModelSelection_Complexity = 1
-	// Medium-complexity routine edit, query, or well-scoped task.
-	ModelSelection_COMPLEXITY_MEDIUM ModelSelection_Complexity = 2
-	// High-complexity engineering, debugging, architecture, or high-stakes task.
-	ModelSelection_COMPLEXITY_HIGH ModelSelection_Complexity = 3
-)
-
-// Enum value maps for ModelSelection_Complexity.
-var (
-	ModelSelection_Complexity_name = map[int32]string{
-		0: "COMPLEXITY_UNSPECIFIED",
-		1: "COMPLEXITY_LOW",
-		2: "COMPLEXITY_MEDIUM",
-		3: "COMPLEXITY_HIGH",
-	}
-	ModelSelection_Complexity_value = map[string]int32{
-		"COMPLEXITY_UNSPECIFIED": 0,
-		"COMPLEXITY_LOW":         1,
-		"COMPLEXITY_MEDIUM":      2,
-		"COMPLEXITY_HIGH":        3,
-	}
-)
-
-func (x ModelSelection_Complexity) Enum() *ModelSelection_Complexity {
-	p := new(ModelSelection_Complexity)
-	*p = x
-	return p
-}
-
-func (x ModelSelection_Complexity) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ModelSelection_Complexity) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[2].Descriptor()
-}
-
-func (ModelSelection_Complexity) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[2]
-}
-
-func (x ModelSelection_Complexity) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
 // Outcome is how a turn ended.
 type Turn_Outcome int32
 
@@ -227,11 +175,11 @@ func (x Turn_Outcome) String() string {
 }
 
 func (Turn_Outcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[3].Descriptor()
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[2].Descriptor()
 }
 
 func (Turn_Outcome) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[3]
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[2]
 }
 
 func (x Turn_Outcome) Number() protoreflect.EnumNumber {
@@ -277,11 +225,11 @@ func (x AwaitedToolCall_Reason) String() string {
 }
 
 func (AwaitedToolCall_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[4].Descriptor()
+	return file_malonaz_ai_agent_v1_agent_proto_enumTypes[3].Descriptor()
 }
 
 func (AwaitedToolCall_Reason) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[4]
+	return &file_malonaz_ai_agent_v1_agent_proto_enumTypes[3]
 }
 
 func (x AwaitedToolCall_Reason) Number() protoreflect.EnumNumber {
@@ -752,8 +700,8 @@ type ModelSelection struct {
 	// skipped classification (only one candidate available) or fell back.
 	// Format: organizations/{organization}/users/{user}/decisions/{decision}
 	Decision string `protobuf:"bytes,1,opt,name=decision,proto3" json:"decision,omitempty"`
-	// The task complexity determined by the routing policy.
-	Complexity ModelSelection_Complexity `protobuf:"varint,2,opt,name=complexity,proto3,enum=malonaz.ai.agent.v1.ModelSelection_Complexity" json:"complexity,omitempty"`
+	// The tier selected by the routing policy (e.g. "low", "medium", "high").
+	Tier string `protobuf:"bytes,2,opt,name=tier,proto3" json:"tier,omitempty"`
 	// The model resolved by the router.
 	// Format: providers/{provider}/models/{model}
 	Model string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
@@ -761,11 +709,14 @@ type ModelSelection struct {
 	ReasoningEffort v1.ReasoningEffort `protobuf:"varint,4,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
 	// A short human-readable summary of why this model was chosen.
 	Reason string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
-	// True when the router fell back to the default high-complexity candidates
-	// (e.g. decision service error or timeout) rather than classifying the task.
+	// True when the router fell back to the default (strongest) tier (e.g.
+	// decision service error or timeout) rather than classifying the task.
 	Fallback bool `protobuf:"varint,6,opt,name=fallback,proto3" json:"fallback,omitempty"`
 	// The routing policy applied (e.g. "quality", "cost").
-	Policy        string `protobuf:"bytes,7,opt,name=policy,proto3" json:"policy,omitempty"`
+	Policy string `protobuf:"bytes,7,opt,name=policy,proto3" json:"policy,omitempty"`
+	// True when routing deferred the final decision until after a scout round
+	// fetched external context (e.g. a bare ticket or PR link).
+	Scouted       bool `protobuf:"varint,8,opt,name=scouted,proto3" json:"scouted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -802,11 +753,11 @@ func (x *ModelSelection) GetDecision() string {
 	return ""
 }
 
-func (x *ModelSelection) GetComplexity() ModelSelection_Complexity {
+func (x *ModelSelection) GetTier() string {
 	if x != nil {
-		return x.Complexity
+		return x.Tier
 	}
-	return ModelSelection_COMPLEXITY_UNSPECIFIED
+	return ""
 }
 
 func (x *ModelSelection) GetModel() string {
@@ -844,12 +795,19 @@ func (x *ModelSelection) GetPolicy() string {
 	return ""
 }
 
+func (x *ModelSelection) GetScouted() bool {
+	if x != nil {
+		return x.Scouted
+	}
+	return false
+}
+
 func (x *ModelSelection) SetDecision(v string) {
 	x.Decision = v
 }
 
-func (x *ModelSelection) SetComplexity(v ModelSelection_Complexity) {
-	x.Complexity = v
+func (x *ModelSelection) SetTier(v string) {
+	x.Tier = v
 }
 
 func (x *ModelSelection) SetModel(v string) {
@@ -872,6 +830,10 @@ func (x *ModelSelection) SetPolicy(v string) {
 	x.Policy = v
 }
 
+func (x *ModelSelection) SetScouted(v bool) {
+	x.Scouted = v
+}
+
 type ModelSelection_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -879,8 +841,8 @@ type ModelSelection_builder struct {
 	// skipped classification (only one candidate available) or fell back.
 	// Format: organizations/{organization}/users/{user}/decisions/{decision}
 	Decision string
-	// The task complexity determined by the routing policy.
-	Complexity ModelSelection_Complexity
+	// The tier selected by the routing policy (e.g. "low", "medium", "high").
+	Tier string
 	// The model resolved by the router.
 	// Format: providers/{provider}/models/{model}
 	Model string
@@ -888,11 +850,14 @@ type ModelSelection_builder struct {
 	ReasoningEffort v1.ReasoningEffort
 	// A short human-readable summary of why this model was chosen.
 	Reason string
-	// True when the router fell back to the default high-complexity candidates
-	// (e.g. decision service error or timeout) rather than classifying the task.
+	// True when the router fell back to the default (strongest) tier (e.g.
+	// decision service error or timeout) rather than classifying the task.
 	Fallback bool
 	// The routing policy applied (e.g. "quality", "cost").
 	Policy string
+	// True when routing deferred the final decision until after a scout round
+	// fetched external context (e.g. a bare ticket or PR link).
+	Scouted bool
 }
 
 func (b0 ModelSelection_builder) Build() *ModelSelection {
@@ -900,12 +865,13 @@ func (b0 ModelSelection_builder) Build() *ModelSelection {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Decision = b.Decision
-	x.Complexity = b.Complexity
+	x.Tier = b.Tier
 	x.Model = b.Model
 	x.ReasoningEffort = b.ReasoningEffort
 	x.Reason = b.Reason
 	x.Fallback = b.Fallback
 	x.Policy = b.Policy
+	x.Scouted = b.Scouted
 	return m0
 }
 
@@ -1600,25 +1566,18 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x06labels\n" +
 	"\x15\x10\x03\n" +
 	"\x11spec.instructions\xa2\xf3-%\n" +
-	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xe0\x03\n" +
+	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xca\x02\n" +
 	"\x0eModelSelection\x128\n" +
 	"\bdecision\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
-	"\x17ai.malonaz.com/DecisionR\bdecision\x12X\n" +
-	"\n" +
-	"complexity\x18\x02 \x01(\x0e2..malonaz.ai.agent.v1.ModelSelection.ComplexityB\b\xbaH\x05\x82\x01\x02\x10\x01R\n" +
-	"complexity\x12/\n" +
+	"\x17ai.malonaz.com/DecisionR\bdecision\x12\x12\n" +
+	"\x04tier\x18\x02 \x01(\tR\x04tier\x12/\n" +
 	"\x05model\x18\x03 \x01(\tB\x19\xfaA\x16\n" +
 	"\x14ai.malonaz.com/ModelR\x05model\x12S\n" +
 	"\x10reasoning_effort\x18\x04 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12\x16\n" +
 	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x1a\n" +
 	"\bfallback\x18\x06 \x01(\bR\bfallback\x12\x16\n" +
-	"\x06policy\x18\a \x01(\tR\x06policy\"h\n" +
-	"\n" +
-	"Complexity\x12\x1a\n" +
-	"\x16COMPLEXITY_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eCOMPLEXITY_LOW\x10\x01\x12\x15\n" +
-	"\x11COMPLEXITY_MEDIUM\x10\x02\x12\x13\n" +
-	"\x0fCOMPLEXITY_HIGH\x10\x03\"\xa3\x03\n" +
+	"\x06policy\x18\a \x01(\tR\x06policy\x12\x18\n" +
+	"\ascouted\x18\b \x01(\bR\ascouted\"\xa3\x03\n" +
 	"\x04Turn\x129\n" +
 	"\n" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
@@ -1664,58 +1623,56 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x0fAGENT_VIEW_FULL\x10\x02B\x84\x01\xeaAS\n" +
 	"\x19agent.ai.malonaz.com/User\x12)organizations/{organization}/users/{user}*\x05users2\x04userZ,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_malonaz_ai_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_malonaz_ai_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_ai_agent_v1_agent_proto_goTypes = []any{
 	(AgentView)(0),                     // 0: malonaz.ai.agent.v1.AgentView
 	(Agent_State)(0),                   // 1: malonaz.ai.agent.v1.Agent.State
-	(ModelSelection_Complexity)(0),     // 2: malonaz.ai.agent.v1.ModelSelection.Complexity
-	(Turn_Outcome)(0),                  // 3: malonaz.ai.agent.v1.Turn.Outcome
-	(AwaitedToolCall_Reason)(0),        // 4: malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	(*Agent)(nil),                      // 5: malonaz.ai.agent.v1.Agent
-	(*ModelSelection)(nil),             // 6: malonaz.ai.agent.v1.ModelSelection
-	(*Turn)(nil),                       // 7: malonaz.ai.agent.v1.Turn
-	(*AwaitedToolCall)(nil),            // 8: malonaz.ai.agent.v1.AwaitedToolCall
-	nil,                                // 9: malonaz.ai.agent.v1.Agent.LabelsEntry
-	nil,                                // 10: malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	(*AwaitedToolCall_Resolution)(nil), // 11: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	(*AwaitedToolCall_Resolution_Approval)(nil), // 12: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	(*timestamppb.Timestamp)(nil),               // 13: google.protobuf.Timestamp
-	(*AgentSpec)(nil),                           // 14: malonaz.ai.agent.v1.AgentSpec
-	(*v1.Message)(nil),                          // 15: malonaz.ai.v1.Message
-	(v1.ReasoningEffort)(0),                     // 16: malonaz.ai.v1.ReasoningEffort
-	(*status.Status)(nil),                       // 17: google.rpc.Status
-	(*v1.ToolResult)(nil),                       // 18: malonaz.ai.v1.ToolResult
+	(Turn_Outcome)(0),                  // 2: malonaz.ai.agent.v1.Turn.Outcome
+	(AwaitedToolCall_Reason)(0),        // 3: malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	(*Agent)(nil),                      // 4: malonaz.ai.agent.v1.Agent
+	(*ModelSelection)(nil),             // 5: malonaz.ai.agent.v1.ModelSelection
+	(*Turn)(nil),                       // 6: malonaz.ai.agent.v1.Turn
+	(*AwaitedToolCall)(nil),            // 7: malonaz.ai.agent.v1.AwaitedToolCall
+	nil,                                // 8: malonaz.ai.agent.v1.Agent.LabelsEntry
+	nil,                                // 9: malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	(*AwaitedToolCall_Resolution)(nil), // 10: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	(*AwaitedToolCall_Resolution_Approval)(nil), // 11: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	(*timestamppb.Timestamp)(nil),               // 12: google.protobuf.Timestamp
+	(*AgentSpec)(nil),                           // 13: malonaz.ai.agent.v1.AgentSpec
+	(*v1.Message)(nil),                          // 14: malonaz.ai.v1.Message
+	(v1.ReasoningEffort)(0),                     // 15: malonaz.ai.v1.ReasoningEffort
+	(*status.Status)(nil),                       // 16: google.rpc.Status
+	(*v1.ToolResult)(nil),                       // 17: malonaz.ai.v1.ToolResult
 }
 var file_malonaz_ai_agent_v1_agent_proto_depIdxs = []int32{
-	13, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
-	13, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
-	13, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
-	9,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
-	10, // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	14, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
+	12, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
+	12, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
+	12, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
+	8,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
+	9,  // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	13, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
 	1,  // 6: malonaz.ai.agent.v1.Agent.state:type_name -> malonaz.ai.agent.v1.Agent.State
-	7,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
-	15, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
-	13, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
-	6,  // 10: malonaz.ai.agent.v1.Agent.model_selection:type_name -> malonaz.ai.agent.v1.ModelSelection
-	2,  // 11: malonaz.ai.agent.v1.ModelSelection.complexity:type_name -> malonaz.ai.agent.v1.ModelSelection.Complexity
-	16, // 12: malonaz.ai.agent.v1.ModelSelection.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	13, // 13: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
-	13, // 14: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
-	3,  // 15: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
-	17, // 16: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
-	8,  // 17: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
-	4,  // 18: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	11, // 19: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	12, // 20: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	18, // 21: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
-	13, // 22: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
-	23, // [23:23] is the sub-list for method output_type
-	23, // [23:23] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	6,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
+	14, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
+	12, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
+	5,  // 10: malonaz.ai.agent.v1.Agent.model_selection:type_name -> malonaz.ai.agent.v1.ModelSelection
+	15, // 11: malonaz.ai.agent.v1.ModelSelection.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	12, // 12: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
+	12, // 13: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
+	2,  // 14: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
+	16, // 15: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
+	7,  // 16: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
+	3,  // 17: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	10, // 18: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	11, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	17, // 20: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
+	12, // 21: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_agent_proto_init() }
@@ -1733,7 +1690,7 @@ func file_malonaz_ai_agent_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_agent_proto_rawDesc), len(file_malonaz_ai_agent_v1_agent_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      4,
 			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,

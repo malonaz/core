@@ -28,8 +28,7 @@ const (
 	defaultDecisionTimeout              = 5 * time.Second
 	defaultDowngradeConfidenceThreshold = 0.80
 	defaultHighStakesThreshold          = 0.30
-	defaultLowComplexityCeiling         = 0.55
-	defaultMediumComplexityCeiling      = 1.15
+	defaultNeedsContextThreshold        = 0.60
 	providerFailureWindow               = 60 * time.Second
 	routingInputMaxLength               = 8000
 )
@@ -90,18 +89,11 @@ func policyHighStakesThreshold(policy *agentpb.ModelRoutingPolicy) float64 {
 	return defaultHighStakesThreshold
 }
 
-func policyLowComplexityCeiling(policy *agentpb.ModelRoutingPolicy) float64 {
-	if policy.LowComplexityCeiling != nil {
-		return policy.GetLowComplexityCeiling()
+func policyNeedsContextThreshold(policy *agentpb.ModelRoutingPolicy) float64 {
+	if policy.NeedsContextThreshold != nil {
+		return policy.GetNeedsContextThreshold()
 	}
-	return defaultLowComplexityCeiling
-}
-
-func policyMediumComplexityCeiling(policy *agentpb.ModelRoutingPolicy) float64 {
-	if policy.MediumComplexityCeiling != nil {
-		return policy.GetMediumComplexityCeiling()
-	}
-	return defaultMediumComplexityCeiling
+	return defaultNeedsContextThreshold
 }
 
 // recordFailure marks the model's provider as temporarily degraded after a transient error.
@@ -180,10 +172,10 @@ func (r *modelRouter) resolveOwnerRouting(owner *agentpb.UserRn) (string, *agent
 	return policyName, policy, allowedModelSet
 }
 
-func (r *modelRouter) pickCandidate(bucket *agentpb.ModelRoutingCandidates, allowedModelSet map[string]struct{}, selectionKey string) *agentpb.ModelRoutingCandidate {
+func (r *modelRouter) pickCandidate(tier *agentpb.ModelRoutingTier, allowedModelSet map[string]struct{}, selectionKey string) *agentpb.ModelRoutingCandidate {
 	var allowed []*agentpb.ModelRoutingCandidate
 	var healthy []*agentpb.ModelRoutingCandidate
-	for _, candidate := range bucket.GetCandidates() {
+	for _, candidate := range tier.GetCandidates() {
 		if allowedModelSet != nil {
 			if _, ok := allowedModelSet[candidate.GetModel()]; !ok {
 				continue
@@ -233,42 +225,62 @@ func selectCandidate(pool []*agentpb.ModelRoutingCandidate, selectionKey string)
 	return weighted[len(weighted)-1]
 }
 
-type complexityCandidates struct {
-	policyName string
-	policy     *agentpb.ModelRoutingPolicy
-	low        *agentpb.ModelRoutingCandidate
-	medium     *agentpb.ModelRoutingCandidate
-	high       *agentpb.ModelRoutingCandidate
+type resolvedTier struct {
+	id        string
+	candidate *agentpb.ModelRoutingCandidate
 }
 
-// resolveCandidates resolves the best candidate per complexity level for the owner, falling back across levels when an
-// owner's allowed models cover only a subset.
-func (r *modelRouter) resolveCandidates(owner *agentpb.UserRn, selectionKey string) (complexityCandidates, error) {
+type resolvedPolicyTiers struct {
+	policyName string
+	policy     *agentpb.ModelRoutingPolicy
+	tiers      []resolvedTier
+}
+
+// resolveTiers resolves the best candidate per tier for the owner, falling back across tiers when an owner's allowed
+// models cover only a subset of tiers.
+func (r *modelRouter) resolveTiers(owner *agentpb.UserRn, selectionKey string) (resolvedPolicyTiers, error) {
 	policyName, policy, allowedModelSet := r.resolveOwnerRouting(owner)
 	if policy == nil {
-		return complexityCandidates{}, status.Errorf(codes.Internal, "routing policy %q not found", policyName).Err()
+		return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing policy %q not found", policyName).Err()
 	}
-	low := r.pickCandidate(policy.GetLow(), allowedModelSet, selectionKey+"/low")
-	medium := r.pickCandidate(policy.GetMedium(), allowedModelSet, selectionKey+"/medium")
-	high := r.pickCandidate(policy.GetHigh(), allowedModelSet, selectionKey+"/high")
-	// Missing lower buckets bias upward; a missing high bucket falls back downward.
-	resolvedHigh := cmp.Or(high, medium, low)
-	if resolvedHigh == nil {
-		return complexityCandidates{}, status.Errorf(codes.PermissionDenied, "no auto-routable model is allowed for %s", owner.String()).Err()
+	policyTiers := policy.GetTiers()
+	if len(policyTiers) == 0 {
+		return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing policy %q has no tiers", policyName).Err()
 	}
-	resolvedMedium := cmp.Or(medium, resolvedHigh)
-	resolvedLow := cmp.Or(low, resolvedMedium)
-	return complexityCandidates{
+
+	picked := make([]*agentpb.ModelRoutingCandidate, len(policyTiers))
+	for i, tier := range policyTiers {
+		picked[i] = r.pickCandidate(tier, allowedModelSet, selectionKey+"/"+tier.GetId())
+	}
+
+	// Missing lower tiers bias upward; a missing top tier falls back downward.
+	topIndex := len(policyTiers) - 1
+	resolvedTop := picked[topIndex]
+	for i := topIndex - 1; resolvedTop == nil && i >= 0; i-- {
+		resolvedTop = picked[i]
+	}
+	if resolvedTop == nil {
+		return resolvedPolicyTiers{}, status.Errorf(codes.PermissionDenied, "no auto-routable model is allowed for %s", owner.String()).Err()
+	}
+
+	resolved := make([]resolvedTier, len(policyTiers))
+	resolved[topIndex] = resolvedTier{id: policyTiers[topIndex].GetId(), candidate: resolvedTop}
+	for i := topIndex - 1; i >= 0; i-- {
+		candidate := picked[i]
+		if candidate == nil {
+			candidate = resolved[i+1].candidate
+		}
+		resolved[i] = resolvedTier{id: policyTiers[i].GetId(), candidate: candidate}
+	}
+	return resolvedPolicyTiers{
 		policyName: policyName,
 		policy:     policy,
-		low:        resolvedLow,
-		medium:     resolvedMedium,
-		high:       resolvedHigh,
+		tiers:      resolved,
 	}, nil
 }
 
 func (r *modelRouter) hasEligibleCandidate(owner *agentpb.UserRn) bool {
-	_, err := r.resolveCandidates(owner, "")
+	_, err := r.resolveTiers(owner, "")
 	return err == nil
 }
 
@@ -280,16 +292,41 @@ func effectiveCandidate(candidate *agentpb.ModelRoutingCandidate, pinnedEffort a
 	return candidate.GetModel(), effort
 }
 
-// resolveAutoModel classifies an auto-routed agent's opening message, persists the resolved model, reasoning effort,
-// and model_selection under the turn's lease, and starts titling if the agent is untitled.
-func (r *turnRunner) resolveAutoModel(ctx context.Context) error {
+// resolveAutoModel classifies an auto-routed agent's opening message (or post-scout context) and either locks the
+// resolved model under the turn's lease, or returns a non-nil scout route when the opening message needs a first tool
+// round to fetch referenced context (e.g. a bare ticket or PR link).
+func (r *turnRunner) resolveAutoModel(ctx context.Context) (*agentpb.ModelSelection, error) {
 	if err := r.fence(ctx); err != nil {
-		return err
+		return nil, err
 	}
-	selection, err := r.service.selectAgentModel(ctx, r.agent, r.last)
+	scouted := r.assistantMessage != nil
+	var inputText string
+	titleMessage := r.last
+	if scouted {
+		contextText, openingMessage := r.routingContextText(ctx)
+		inputText = contextText
+		if openingMessage != nil {
+			titleMessage = openingMessage
+		}
+	} else {
+		inputText = routingInputText(r.last)
+	}
+	route, deferForScout, err := r.service.routeAgentModel(ctx, r.agent, inputText, !scouted, scouted)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	if deferForScout {
+		return route, nil
+	}
+	if err := r.commitModelSelection(ctx, route, titleMessage); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
+// commitModelSelection persists the resolved model, reasoning effort, and model_selection under the turn's lease, and starts
+// titling if the agent is untitled.
+func (r *turnRunner) commitModelSelection(ctx context.Context, route *agentpb.ModelSelection, titleMessage *aipb.Message) error {
 	var updated *agentpb.Agent
 	if err := r.transact(ctx, func(ctx context.Context, t *txn) error {
 		agent, err := t.getAgent(ctx, r.agent.GetName())
@@ -301,11 +338,11 @@ func (r *turnRunner) resolveAutoModel(ctx context.Context) error {
 			if agent.Spec == nil {
 				agent.Spec = &agentpb.AgentSpec{}
 			}
-			agent.Spec.Model = selection.GetModel()
+			agent.Spec.Model = route.GetModel()
 			if agent.Spec.ReasoningEffort == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
-				agent.Spec.ReasoningEffort = selection.GetReasoningEffort()
+				agent.Spec.ReasoningEffort = route.GetReasoningEffort()
 			}
-			agent.ModelSelection = selection
+			agent.ModelSelection = route
 			if err := t.saveAgent(ctx, agent); err != nil {
 				return err
 			}
@@ -316,47 +353,134 @@ func (r *turnRunner) resolveAutoModel(ctx context.Context) error {
 		return err
 	}
 	r.agent = updated
-	r.startTitlingFromMessage(r.agent, r.last)
+	r.startTitlingFromMessage(r.agent, titleMessage)
 	return nil
 }
 
-// selectAgentModel classifies an auto-routed agent's opening message and picks a concrete model and reasoning effort.
-func (s *Service) selectAgentModel(ctx context.Context, agent *agentpb.Agent, openingMessage *aipb.Message) (*agentpb.ModelSelection, error) {
+// routingContextText reads the chat's non-system history after a scout round so final classification sees both the
+// user's opening message and the fetched tool results. Falls back to r.last if listing messages fails.
+func (r *turnRunner) routingContextText(ctx context.Context) (string, *aipb.Message) {
+	listMessagesRequest := &aiservicepb.ListMessagesRequest{
+		Parent:  r.agent.GetChat(),
+		Filter:  ai.HistoryFilter,
+		OrderBy: "create_time asc",
+	}
+	messages, err := aip.Paginate[*aipb.Message](ctx, listMessagesRequest, r.service.aiServiceClient.ListMessages)
+	if err != nil {
+		r.service.log.Warn("listing messages for post-scout routing; falling back to latest message", "agent", r.agent.GetName(), "error", err)
+		return routingInputText(r.last), nil
+	}
+	var openingMessage *aipb.Message
+	var parts []string
+	for _, message := range messages {
+		switch message.GetRole() {
+		case aipb.Role_ROLE_SYSTEM:
+			continue
+		case aipb.Role_ROLE_USER:
+			if openingMessage == nil {
+				openingMessage = message
+			}
+			if text := routingInputText(message); text != "" {
+				parts = append(parts, "User: "+text)
+			}
+		case aipb.Role_ROLE_ASSISTANT:
+			for _, block := range message.GetBlocks() {
+				switch {
+				case block.GetText() != "":
+					parts = append(parts, "Assistant: "+block.GetText())
+				case block.GetToolCall() != nil:
+					parts = append(parts, fmt.Sprintf("Tool call (%s)", block.GetToolCall().GetName()))
+				}
+			}
+		case aipb.Role_ROLE_TOOL:
+			for _, block := range message.GetBlocks() {
+				if toolResult := block.GetToolResult(); toolResult != nil {
+					if text := toolResultText(toolResult); text != "" {
+						parts = append(parts, fmt.Sprintf("Tool result (%s): %s", toolResult.GetToolName(), text))
+					}
+				}
+			}
+		}
+	}
+	return truncateRunes(strings.TrimSpace(strings.Join(parts, "\n")), routingInputMaxLength), openingMessage
+}
+
+func toolResultText(toolResult *aipb.ToolResult) string {
+	switch {
+	case toolResult.GetContent() != "":
+		return toolResult.GetContent()
+	case toolResult.GetStructuredContent() != nil:
+		if bytes, err := ai.JSONMarshal(toolResult.GetStructuredContent()); err == nil {
+			return string(bytes)
+		}
+	case toolResult.GetError() != nil:
+		return "error: " + toolResult.GetError().GetMessage()
+	case toolResult.GetContentBlocks() != nil:
+		var parts []string
+		for _, block := range toolResult.GetContentBlocks().GetBlocks() {
+			if block.GetText() != "" {
+				parts = append(parts, block.GetText())
+			}
+		}
+		return strings.Join(parts, "\n")
+	}
+	return ""
+}
+
+// routeAgentModel classifies an auto-routed agent's input and picks a concrete model and reasoning effort.
+// When allowScout is true and the classifier determines external context must be fetched first, it returns the
+// cheapest-tier scout route with deferForScout = true.
+func (s *Service) routeAgentModel(ctx context.Context, agent *agentpb.Agent, inputText string, allowScout, scouted bool) (*agentpb.ModelSelection, bool, error) {
 	if s.modelRouter == nil {
-		return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
+		return nil, false, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
 	}
 	agentRn, err := agentpb.ParseAgentRn(agent.GetName())
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+		return nil, false, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 	}
-	candidates, err := s.modelRouter.resolveCandidates(agentRn.UserRn(), agent.GetName())
+	resolved, err := s.modelRouter.resolveTiers(agentRn.UserRn(), agent.GetName())
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	pinnedEffort := agent.GetSpec().GetReasoningEffort()
-	lowModel, lowEffort := effectiveCandidate(candidates.low, pinnedEffort)
-	mediumModel, mediumEffort := effectiveCandidate(candidates.medium, pinnedEffort)
-	highModel, highEffort := effectiveCandidate(candidates.high, pinnedEffort)
-	if lowModel == mediumModel && mediumModel == highModel && lowEffort == mediumEffort && mediumEffort == highEffort {
+	fallbackTier := resolved.tiers[len(resolved.tiers)-1]
+	fallbackModel, fallbackEffort := effectiveCandidate(fallbackTier.candidate, pinnedEffort)
+
+	allSame := true
+	for _, tier := range resolved.tiers[:len(resolved.tiers)-1] {
+		model, effort := effectiveCandidate(tier.candidate, pinnedEffort)
+		if model != fallbackModel || effort != fallbackEffort {
+			allSame = false
+			break
+		}
+	}
+	if allSame {
 		return &agentpb.ModelSelection{
-			Policy:          candidates.policyName,
-			Complexity:      agentpb.ModelSelection_COMPLEXITY_MEDIUM,
-			Model:           highModel,
-			ReasoningEffort: highEffort,
+			Policy:          resolved.policyName,
+			Tier:            fallbackTier.id,
+			Model:           fallbackModel,
+			ReasoningEffort: fallbackEffort,
 			Reason:          "Only one eligible model",
-		}, nil
+			Scouted:         scouted,
+		}, false, nil
 	}
 
-	inputText := routingInputText(openingMessage)
 	if inputText == "" {
 		return &agentpb.ModelSelection{
-			Policy:          candidates.policyName,
-			Complexity:      agentpb.ModelSelection_COMPLEXITY_HIGH,
-			Model:           highModel,
-			ReasoningEffort: highEffort,
-			Reason:          "No text to classify; using default model",
+			Policy:          resolved.policyName,
+			Tier:            fallbackTier.id,
+			Model:           fallbackModel,
+			ReasoningEffort: fallbackEffort,
+			Reason:          "No text to classify; using default tier",
 			Fallback:        true,
-		}, nil
+			Scouted:         scouted,
+		}, false, nil
+	}
+
+	canScout := allowScout && policyNeedsContextThreshold(resolved.policy) < 1
+	requestIDKey := "agent-route/" + agent.GetName()
+	if scouted {
+		requestIDKey = "agent-route-resolved/" + agent.GetName()
 	}
 
 	decisionCtx, cancel := context.WithTimeout(ctx, s.modelRouter.decisionTimeout())
@@ -370,80 +494,92 @@ func (s *Service) selectAgentModel(ctx context.Context, agent *agentpb.Agent, op
 				agentpb.Labels.Purpose.GetKey(): agentpb.Labels.Purpose.Route,
 			},
 			Input:     []*aipb.Block{ai.NewTextBlock(inputText)},
-			Questions: routingQuestions(),
+			Questions: routingQuestions(resolved.policy, canScout),
 		},
-		RequestId: uuid.NewV5(decisionNamespace, "agent-route/"+agent.GetName()).String(),
+		RequestId: uuid.NewV5(decisionNamespace, requestIDKey).String(),
 	}
 	decision, err := s.aiServiceClient.CreateDecision(s.asService(decisionCtx), createDecisionRequest)
 	if err != nil {
-		s.log.Warn("routing agent model failed; falling back to high complexity", "agent", agent.GetName(), "error", err)
+		s.log.Warn("routing agent model failed; falling back to default tier", "agent", agent.GetName(), "tier", fallbackTier.id, "error", err)
 		return &agentpb.ModelSelection{
-			Policy:          candidates.policyName,
-			Complexity:      agentpb.ModelSelection_COMPLEXITY_HIGH,
-			Model:           highModel,
-			ReasoningEffort: highEffort,
-			Reason:          "Router unavailable; using default model",
+			Policy:          resolved.policyName,
+			Tier:            fallbackTier.id,
+			Model:           fallbackModel,
+			ReasoningEffort: fallbackEffort,
+			Reason:          "Router unavailable; using default tier",
 			Fallback:        true,
-		}, nil
+			Scouted:         scouted,
+		}, false, nil
 	}
 
-	complexity, reason := classifyDecision(candidates.policy, decision)
-	var chosen *agentpb.ModelRoutingCandidate
-	switch complexity {
-	case agentpb.ModelSelection_COMPLEXITY_LOW:
-		chosen = candidates.low
-	case agentpb.ModelSelection_COMPLEXITY_MEDIUM:
-		chosen = candidates.medium
-	default:
-		complexity = agentpb.ModelSelection_COMPLEXITY_HIGH
-		chosen = candidates.high
-	}
-	model, effort := effectiveCandidate(chosen, pinnedEffort)
+	tierIndex, reason, deferForScout := classifyDecision(resolved.policy, decision, canScout)
+	chosen := resolved.tiers[tierIndex]
+	model, effort := effectiveCandidate(chosen.candidate, pinnedEffort)
 	return &agentpb.ModelSelection{
 		Decision:        decision.GetName(),
-		Policy:          candidates.policyName,
-		Complexity:      complexity,
+		Policy:          resolved.policyName,
+		Tier:            chosen.id,
 		Model:           model,
 		ReasoningEffort: effort,
 		Reason:          reason,
-	}, nil
+		Scouted:         scouted || deferForScout,
+	}, deferForScout, nil
 }
 
-func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decision) (agentpb.ModelSelection_Complexity, string) {
+func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decision, canScout bool) (int, string, bool) {
+	tiers := policy.GetTiers()
+	topIndex := len(tiers) - 1
+
 	questionIDToAnswer := make(map[string]*aipb.Answer, len(decision.GetAnswers()))
 	for _, answer := range decision.GetAnswers() {
 		questionIDToAnswer[answer.GetQuestionId()] = answer
 	}
-	taskKindAnswer := questionIDToAnswer["task_kind"]
-	complexityAnswer := questionIDToAnswer["complexity"]
+	tierAnswer := questionIDToAnswer["tier"]
 	highStakesAnswer := questionIDToAnswer["high_stakes"]
-	if taskKindAnswer == nil || complexityAnswer == nil || highStakesAnswer == nil ||
-		taskKindAnswer.GetRefusal() != nil || complexityAnswer.GetRefusal() != nil || highStakesAnswer.GetRefusal() != nil {
-		return agentpb.ModelSelection_COMPLEXITY_HIGH, "Incomplete classification; using default model"
+	if tierAnswer == nil || highStakesAnswer == nil ||
+		tierAnswer.GetRefusal() != nil || highStakesAnswer.GetRefusal() != nil ||
+		tierAnswer.GetChoice() == nil || highStakesAnswer.GetBoolean() == nil {
+		return topIndex, fmt.Sprintf("Incomplete classification; using %s tier", tiers[topIndex].GetId()), false
 	}
 
 	highStakesProbability := highStakesAnswer.GetBoolean().GetProbability()
 	if highStakesProbability >= policyHighStakesThreshold(policy) {
-		return agentpb.ModelSelection_COMPLEXITY_HIGH, fmt.Sprintf("High-stakes task (%d%%)", percent(highStakesProbability))
+		return topIndex, fmt.Sprintf("High-stakes task (%d%%)", percent(highStakesProbability)), false
 	}
 
-	complexityScore := complexityAnswer.GetScore().GetScore()
-	optionToProbability := taskKindAnswer.GetChoice().GetProbabilities()
-	lookupProbability := optionToProbability["lookup"]
-	simpleProbability := lookupProbability + optionToProbability["routine"]
+	if canScout {
+		needsContextAnswer := questionIDToAnswer["needs_context"]
+		if needsContextAnswer != nil && needsContextAnswer.GetRefusal() == nil && needsContextAnswer.GetBoolean() != nil {
+			needsContextProbability := needsContextAnswer.GetBoolean().GetProbability()
+			if needsContextProbability >= policyNeedsContextThreshold(policy) {
+				return 0, fmt.Sprintf("Scouted on %s tier (%d%% needs context)", tiers[0].GetId(), percent(needsContextProbability)), true
+			}
+		}
+	}
+
+	optionToProbability := tierAnswer.GetChoice().GetProbabilities()
 	threshold := policyDowngradeThreshold(policy)
-
-	if lookupProbability >= threshold && complexityScore <= policyLowComplexityCeiling(policy) {
-		return agentpb.ModelSelection_COMPLEXITY_LOW, fmt.Sprintf("Quick lookup (%d%% confidence)", percent(lookupProbability))
+	var cumulativeProbability float64
+	for i := range topIndex {
+		tierID := tiers[i].GetId()
+		cumulativeProbability += optionToProbability[tierID]
+		if cumulativeProbability >= threshold {
+			return i, fmt.Sprintf("Matched %s tier (%d%% confidence)", tierID, percent(cumulativeProbability)), false
+		}
 	}
-	if simpleProbability >= threshold && complexityScore <= policyMediumComplexityCeiling(policy) {
-		return agentpb.ModelSelection_COMPLEXITY_MEDIUM, fmt.Sprintf("Routine task (%d%% confidence)", percent(simpleProbability))
-	}
-	return agentpb.ModelSelection_COMPLEXITY_HIGH, fmt.Sprintf("Complex task (complexity %.1f/2)", complexityScore)
+	topID := tiers[topIndex].GetId()
+	return topIndex, fmt.Sprintf("Escalated to %s tier (%d%%)", topID, percent(optionToProbability[topID])), false
 }
 
 func percent(probability float64) int {
 	return int(math.Round(probability * 100))
+}
+
+func truncateRunes(text string, maxLength int) string {
+	if runes := []rune(text); len(runes) > maxLength {
+		return string(runes[:maxLength])
+	}
+	return text
 }
 
 func routingInputText(message *aipb.Message) string {
@@ -465,39 +601,21 @@ func routingInputText(message *aipb.Message) string {
 	if documents > 0 {
 		parts = append(parts, fmt.Sprintf("[%d attached document(s)]", documents))
 	}
-	text := strings.TrimSpace(strings.Join(parts, "\n"))
-	if runes := []rune(text); len(runes) > routingInputMaxLength {
-		text = string(runes[:routingInputMaxLength])
-	}
-	return text
+	return truncateRunes(strings.TrimSpace(strings.Join(parts, "\n")), routingInputMaxLength)
 }
 
-func routingQuestions() []*aipb.Question {
-	return []*aipb.Question{
+func routingQuestions(policy *agentpb.ModelRoutingPolicy, includeNeedsContext bool) []*aipb.Question {
+	tierIDToDescription := make(map[string]string, len(policy.GetTiers()))
+	for _, tier := range policy.GetTiers() {
+		tierIDToDescription[tier.GetId()] = tier.GetDescription()
+	}
+	questions := []*aipb.Question{
 		{
-			Id:           "task_kind",
-			Instructions: "Classify the kind of work this user request asks an AI agent to perform.",
+			Id:           "tier",
+			Instructions: "Select the tier that best matches the work this user request asks an AI agent to perform.",
 			Kind: &aipb.Question_Choice{
 				Choice: &aipb.ChoiceQuestion{
-					Options: map[string]string{
-						"lookup":       "Simple factual lookup, status check, short explanation, listing, or quick one-step question.",
-						"routine":      "Straightforward small-scope edit, formatting, simple query, draft, or clear small fix.",
-						"engineering":  "Multi-step implementation, debugging, code review, multi-file change, or deep data investigation.",
-						"architecture": "Complex system design, cross-service refactor, ambiguous open-ended problem, or deep analysis.",
-					},
-				},
-			},
-		},
-		{
-			Id:           "complexity",
-			Instructions: "Rate the reasoning depth and multi-step planning required to handle this request well.",
-			Kind: &aipb.Question_Score{
-				Score: &aipb.ScoreQuestion{
-					Levels: []string{
-						"Low: straightforward request with clear scope and minimal reasoning required.",
-						"Medium: moderate reasoning or a few coordinated steps.",
-						"High: deep reasoning, multi-step planning, subtlety, or ambiguity.",
-					},
+					Options: tierIDToDescription,
 				},
 			},
 		},
@@ -512,4 +630,17 @@ func routingQuestions() []*aipb.Question {
 			},
 		},
 	}
+	if includeNeedsContext {
+		questions = append(questions, &aipb.Question{
+			Id:           "needs_context",
+			Instructions: "Does this request depend on an external reference (ticket key, issue/PR URL, link, or file) whose actual scope is not visible in the message?",
+			Kind: &aipb.Question_Boolean{
+				Boolean: &aipb.BooleanQuestion{
+					TrueDescription:  "The message is primarily a bare ticket/issue/PR link, ID, or opaque pointer whose complexity can only be judged after fetching it.",
+					FalseDescription: "The message itself describes the task clearly enough to judge its complexity.",
+				},
+			},
+		})
+	}
+	return questions
 }
