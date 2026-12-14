@@ -696,12 +696,8 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox, model strin
 		}
 		generatedMessage, streamed, err := r.streamGeneration(ctx, toolbox, generateMessageRequest)
 		if err == nil {
-			r.service.modelRouter.recordSuccess(model)
 			r.service.recordSpend(agentRn.UserRn(), generatedMessage.GetPrice())
 			return generatedMessage, nil
-		}
-		if status.HasCode(err, codes.Unavailable, codes.ResourceExhausted) {
-			r.service.modelRouter.recordFailure(model)
 		}
 		if streamed {
 			r.publish(&agentservicepb.StreamAgentResponse{

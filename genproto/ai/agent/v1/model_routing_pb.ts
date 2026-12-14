@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/model_routing.proto.
  */
 export const file_malonaz_ai_agent_v1_model_routing: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCJ7ChFPd25lck1vZGVsUm91dGluZxIzCgZwb2xpY3kYASABKAlCI7pIIHIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSok2AEBEjEKDmFsbG93ZWRfbW9kZWxzGAIgAygJQhn6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsIskHChlNb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uEjcKDmRlY2lzaW9uX21vZGVsGAEgASgJQh/6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsukgDyAEBEj0KEGRlY2lzaW9uX3RpbWVvdXQYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CCLpIBaoBAioAEh4KDmRlZmF1bHRfcG9saWN5GAMgASgJQga6SAPIAQESdwoIcG9saWNpZXMYBCADKAsyPC5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ0NvbmZpZ3VyYXRpb24uUG9saWNpZXNFbnRyeUInukgkmgEhCAEiHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEo4BChBvd25lcl90b19yb3V0aW5nGAUgAygLMkIubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLk93bmVyVG9Sb3V0aW5nRW50cnlCMLpILZoBKiIociYyJF5vcmdhbml6YXRpb25zL1teL10rKC91c2Vycy9bXi9dKyk/JBpYCg1Qb2xpY2llc0VudHJ5EgsKA2tleRgBIAEoCRI2CgV2YWx1ZRgCIAEoCzInLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nUG9saWN5OgI4ARpdChNPd25lclRvUm91dGluZ0VudHJ5EgsKA2tleRgBIAEoCRI1CgV2YWx1ZRgCIAEoCzImLm1hbG9uYXouYWkuYWdlbnQudjEuT3duZXJNb2RlbFJvdXRpbmc6AjgBOtACukjMAhpyCiNtb2RlbF9yb3V0aW5nLmRlZmF1bHRfcG9saWN5X2V4aXN0cxIlZGVmYXVsdF9wb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxokdGhpcy5kZWZhdWx0X3BvbGljeSBpbiB0aGlzLnBvbGljaWVzGtUBCiJtb2RlbF9yb3V0aW5nLm93bmVyX3BvbGljaWVzX2V4aXN0EilldmVyeSBvd25lciBwb2xpY3kgbXVzdCBleGlzdCBpbiBwb2xpY2llcxqDAXRoaXMub3duZXJfdG9fcm91dGluZy5hbGwob3duZXIsIHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5ID09ICcnIHx8IHRoaXMub3duZXJfdG9fcm91dGluZ1tvd25lcl0ucG9saWN5IGluIHRoaXMucG9saWNpZXMpQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
+  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCKGBwoZTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbhI3Cg5kZWNpc2lvbl9tb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARI9ChBkZWNpc2lvbl90aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqABIeCg5kZWZhdWx0X3BvbGljeRgDIAEoCUIGukgDyAEBEncKCHBvbGljaWVzGAQgAygLMjwubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLlBvbGljaWVzRW50cnlCJ7pIJJoBIQgBIh1yGxg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJBKrAQoPb3duZXJfdG9fcG9saWN5GAUgAygLMkEubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLk93bmVyVG9Qb2xpY3lFbnRyeUJPukhMmgFJIihyJjIkXm9yZ2FuaXphdGlvbnMvW14vXSsoL3VzZXJzL1teL10rKT8kKh1yGxg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJBpYCg1Qb2xpY2llc0VudHJ5EgsKA2tleRgBIAEoCRI2CgV2YWx1ZRgCIAEoCzInLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nUG9saWN5OgI4ARo0ChJPd25lclRvUG9saWN5RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ATqZArpIlQIacgojbW9kZWxfcm91dGluZy5kZWZhdWx0X3BvbGljeV9leGlzdHMSJWRlZmF1bHRfcG9saWN5IG11c3QgZXhpc3QgaW4gcG9saWNpZXMaJHRoaXMuZGVmYXVsdF9wb2xpY3kgaW4gdGhpcy5wb2xpY2llcxqeAQoibW9kZWxfcm91dGluZy5vd25lcl9wb2xpY2llc19leGlzdBIpZXZlcnkgb3duZXIgcG9saWN5IG11c3QgZXhpc3QgaW4gcG9saWNpZXMaTXRoaXMub3duZXJfdG9fcG9saWN5LmFsbChvd25lciwgdGhpcy5vd25lcl90b19wb2xpY3lbb3duZXJdIGluIHRoaXMucG9saWNpZXMpQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
 
 /**
  * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
@@ -40,11 +40,10 @@ export type ModelRoutingCandidate = Message<"malonaz.ai.agent.v1.ModelRoutingCan
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among healthy allowed candidates in this tier.
-   * When every eligible candidate has weight 0, strict list order applies.
-   * When any eligible candidate has weight > 0, selection hashes the agent
-   * name deterministically across weighted candidates (zero-weight candidates
-   * serve as fallback if no weighted candidate is eligible).
+   * Relative sampling weight among candidates in this tier. When every
+   * candidate has weight 0, strict list order applies. When any candidate has
+   * weight > 0, selection hashes the agent name deterministically across
+   * weighted candidates.
    *
    * @generated from field: double weight = 3;
    */
@@ -73,11 +72,10 @@ export type ModelRoutingCandidateValid = Message<"malonaz.ai.agent.v1.ModelRouti
   reasoningEffort: ReasoningEffort;
 
   /**
-   * Relative sampling weight among healthy allowed candidates in this tier.
-   * When every eligible candidate has weight 0, strict list order applies.
-   * When any eligible candidate has weight > 0, selection hashes the agent
-   * name deterministically across weighted candidates (zero-weight candidates
-   * serve as fallback if no weighted candidate is eligible).
+   * Relative sampling weight among candidates in this tier. When every
+   * candidate has weight 0, strict list order applies. When any candidate has
+   * weight > 0, selection hashes the agent name deterministically across
+   * weighted candidates.
    *
    * @generated from field: double weight = 3;
    */
@@ -92,9 +90,8 @@ export const ModelRoutingCandidateSchema: GenMessage<ModelRoutingCandidate, {val
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 0);
 
 /**
- * ModelRoutingTier is a named tier of model candidates. The router filters to
- * candidates allowed for the owner, prefers healthy providers (failing open if
- * every provider is degraded), and picks by weight or preference order.
+ * ModelRoutingTier is a named tier of model candidates. The router picks by
+ * deterministic weighted sampling (or list order when all weights are 0).
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
  */
@@ -124,9 +121,8 @@ export type ModelRoutingTier = Message<"malonaz.ai.agent.v1.ModelRoutingTier"> &
 };
 
 /**
- * ModelRoutingTier is a named tier of model candidates. The router filters to
- * candidates allowed for the owner, prefers healthy providers (failing open if
- * every provider is degraded), and picks by weight or preference order.
+ * ModelRoutingTier is a named tier of model candidates. The router picks by
+ * deterministic weighted sampling (or list order when all weights are 0).
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingTier
  */
@@ -258,41 +254,6 @@ export const ModelRoutingPolicySchema: GenMessage<ModelRoutingPolicy, {validType
   messageDesc(file_malonaz_ai_agent_v1_model_routing, 2);
 
 /**
- * OwnerModelRouting configures which routing policy and allowed models apply
- * to an organization or user. User fields override their organization's when
- * non-empty.
- *
- * @generated from message malonaz.ai.agent.v1.OwnerModelRouting
- */
-export type OwnerModelRouting = Message<"malonaz.ai.agent.v1.OwnerModelRouting"> & {
-  /**
-   * Key into `ModelRoutingConfiguration.policies`. Empty inherits the
-   * organization's policy, then `default_policy`.
-   *
-   * @generated from field: string policy = 1;
-   */
-  policy: string;
-
-  /**
-   * Allowed model resource names for this owner. Empty inherits the
-   * organization's list, or leaves routing unrestricted when neither sets one.
-   * Format: providers/{provider}/models/{model}
-   *
-   * @generated from field: repeated string allowed_models = 2;
-   */
-  allowedModels: string[];
-};
-
-export type OwnerModelRoutingValid = OwnerModelRouting;
-
-/**
- * Describes the message malonaz.ai.agent.v1.OwnerModelRouting.
- * Use `create(OwnerModelRoutingSchema)` to create a new message.
- */
-export const OwnerModelRoutingSchema: GenMessage<OwnerModelRouting, {validType: OwnerModelRoutingValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_v1_model_routing, 3);
-
-/**
  * ModelRoutingConfiguration configures session-launch auto model routing on
  * the AgentService (--model-routing).
  *
@@ -331,13 +292,13 @@ export type ModelRoutingConfiguration = Message<"malonaz.ai.agent.v1.ModelRoutin
   policies: { [key: string]: ModelRoutingPolicy };
 
   /**
-   * Per-organization and per-user routing overrides, by resource name. A
-   * user's non-empty fields win over their organization's.
+   * Per-organization and per-user policy overrides, by resource name. A user's
+   * entry wins over their organization's; unlisted owners use `default_policy`.
    * Format: organizations/{organization} or organizations/{organization}/users/{user}
    *
-   * @generated from field: map<string, malonaz.ai.agent.v1.OwnerModelRouting> owner_to_routing = 5;
+   * @generated from field: map<string, string> owner_to_policy = 5;
    */
-  ownerToRouting: { [key: string]: OwnerModelRouting };
+  ownerToPolicy: { [key: string]: string };
 };
 
 /**
@@ -379,13 +340,13 @@ export type ModelRoutingConfigurationValid = Message<"malonaz.ai.agent.v1.ModelR
   policies: { [key: string]: ModelRoutingPolicyValid };
 
   /**
-   * Per-organization and per-user routing overrides, by resource name. A
-   * user's non-empty fields win over their organization's.
+   * Per-organization and per-user policy overrides, by resource name. A user's
+   * entry wins over their organization's; unlisted owners use `default_policy`.
    * Format: organizations/{organization} or organizations/{organization}/users/{user}
    *
-   * @generated from field: map<string, malonaz.ai.agent.v1.OwnerModelRouting> owner_to_routing = 5;
+   * @generated from field: map<string, string> owner_to_policy = 5;
    */
-  ownerToRouting: { [key: string]: OwnerModelRoutingValid };
+  ownerToPolicy: { [key: string]: string };
 };
 
 /**
@@ -393,5 +354,5 @@ export type ModelRoutingConfigurationValid = Message<"malonaz.ai.agent.v1.ModelR
  * Use `create(ModelRoutingConfigurationSchema)` to create a new message.
  */
 export const ModelRoutingConfigurationSchema: GenMessage<ModelRoutingConfiguration, {validType: ModelRoutingConfigurationValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_agent_v1_model_routing, 4);
+  messageDesc(file_malonaz_ai_agent_v1_model_routing, 3);
 

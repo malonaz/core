@@ -21,17 +21,15 @@ message ModelRoutingCandidate {
   // The reasoning effort to use when the caller left it unset.
   malonaz.ai.v1.ReasoningEffort reasoning_effort = 2 [(buf.validate.field).enum.defined_only = true];
 
-  // Relative sampling weight among healthy allowed candidates in this tier.
-  // When every eligible candidate has weight 0, strict list order applies.
-  // When any eligible candidate has weight > 0, selection hashes the agent
-  // name deterministically across weighted candidates (zero-weight candidates
-  // serve as fallback if no weighted candidate is eligible).
+  // Relative sampling weight among candidates in this tier. When every
+  // candidate has weight 0, strict list order applies. When any candidate has
+  // weight > 0, selection hashes the agent name deterministically across
+  // weighted candidates.
   double weight = 3 [(buf.validate.field).double.gte = 0];
 }
 
-// ModelRoutingTier is a named tier of model candidates. The router filters to
-// candidates allowed for the owner, prefers healthy providers (failing open if
-// every provider is degraded), and picks by weight or preference order.
+// ModelRoutingTier is a named tier of model candidates. The router picks by
+// deterministic weighted sampling (or list order when all weights are 0).
 message ModelRoutingTier {
   // Unique tier identifier within its policy, recorded on `ModelSelection.tier`
   // (e.g. "low", "medium", "high").
@@ -87,26 +85,6 @@ message ModelRoutingPolicy {
   }];
 }
 
-// OwnerModelRouting configures which routing policy and allowed models apply
-// to an organization or user. User fields override their organization's when
-// non-empty.
-message OwnerModelRouting {
-  // Key into `ModelRoutingConfiguration.policies`. Empty inherits the
-  // organization's policy, then `default_policy`.
-  string policy = 1 [
-    (buf.validate.field).string = {
-      max_len: 63
-      pattern: "^[a-z0-9](-?[a-z0-9])*$"
-    },
-    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
-  ];
-
-  // Allowed model resource names for this owner. Empty inherits the
-  // organization's list, or leaves routing unrestricted when neither sets one.
-  // Format: providers/{provider}/models/{model}
-  repeated string allowed_models = 2 [(google.api.resource_reference).type = "ai.malonaz.com/Model"];
-}
-
 // ModelRoutingConfiguration configures session-launch auto model routing on
 // the AgentService (--model-routing).
 message ModelRoutingConfiguration {
@@ -118,7 +96,7 @@ message ModelRoutingConfiguration {
   option (buf.validate.message).cel = {
     id: "model_routing.owner_policies_exist"
     message: "every owner policy must exist in policies"
-    expression: "this.owner_to_routing.all(owner, this.owner_to_routing[owner].policy == '' || this.owner_to_routing[owner].policy in this.policies)"
+    expression: "this.owner_to_policy.all(owner, this.owner_to_policy[owner] in this.policies)"
   };
 
   // The decision model used to classify an agent's first user message.
@@ -147,8 +125,18 @@ message ModelRoutingConfiguration {
     }
   }];
 
-  // Per-organization and per-user routing overrides, by resource name. A
-  // user's non-empty fields win over their organization's.
+  // Per-organization and per-user policy overrides, by resource name. A user's
+  // entry wins over their organization's; unlisted owners use `default_policy`.
   // Format: organizations/{organization} or organizations/{organization}/users/{user}
-  map<string, OwnerModelRouting> owner_to_routing = 5 [(buf.validate.field).map.keys.string.pattern = "^organizations/[^/]+(/users/[^/]+)?$"];
+  map<string, string> owner_to_policy = 5 [(buf.validate.field).map = {
+    keys: {
+      string: {pattern: "^organizations/[^/]+(/users/[^/]+)?$"}
+    }
+    values: {
+      string: {
+        max_len: 63
+        pattern: "^[a-z0-9](-?[a-z0-9])*$"
+      }
+    }
+  }];
 }

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"buf.build/go/protovalidate"
 	"github.com/google/go-cmp/cmp"
@@ -38,7 +37,7 @@ func writeRoutingConfigFile(t *testing.T, content string) string {
 	return path
 }
 
-func defaultRoutingConfigJSON(ownerToRouting string) string {
+func defaultRoutingConfigJSON(ownerToPolicy string) string {
 	return `{
 		decision_model: "` + routingDecisionModel + `",
 		decision_timeout: "5s",
@@ -134,7 +133,7 @@ func defaultRoutingConfigJSON(ownerToRouting string) string {
 				],
 			},
 		},
-		owner_to_routing: ` + ownerToRouting + `,
+		owner_to_policy: ` + ownerToPolicy + `,
 	}`
 }
 
@@ -191,8 +190,8 @@ func TestAutoModelRouting_ConfigValidation(t *testing.T) {
 			DecisionModel: routingDecisionModel,
 			DefaultPolicy: "cost",
 			Policies:      map[string]*agentpb.ModelRoutingPolicy{"cost": validPolicy},
-			OwnerToRouting: map[string]*agentpb.OwnerModelRouting{
-				"organizations/hearth": {Policy: "nonexistent"},
+			OwnerToPolicy: map[string]string{
+				"organizations/hearth": "nonexistent",
 			},
 		}
 		require.Error(t, protovalidate.Validate(configuration))
@@ -267,20 +266,6 @@ func TestAutoModelRouting_CreateValidation(t *testing.T) {
 		}
 		_, err = service.CreateAgent(ctx, createAgentRequest)
 		require.True(t, status.HasCode(err, codes.FailedPrecondition), "got: %v", err)
-	})
-
-	t.Run("refused when owner has no eligible models", func(t *testing.T) {
-		user := newTestUser(t)
-		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{ "`+user+`": { allowed_models: ["providers/other/models/unlisted"] } }`))
-		service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.ModelRouting = configPath })
-		createAgentRequest := &agentservicepb.CreateAgentRequest{
-			Parent: user,
-			Agent: &agentpb.Agent{
-				Spec: &agentpb.AgentSpec{Model: ai.AutoModel},
-			},
-		}
-		_, err := service.CreateAgent(ctx, createAgentRequest)
-		require.True(t, status.HasCode(err, codes.PermissionDenied), "got: %v", err)
 	})
 }
 
@@ -413,14 +398,14 @@ func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
 	require.NoError(t, err)
 	otherUser := engineerRn.OrganizationRn().UserRn("operator").String()
 
-	ownerToRouting := fmt.Sprintf(`{
-		%q: { policy: "cost", allowed_models: [%q, %q, %q] },
-		%q: { policy: "quality", allowed_models: [%q, %q, %q, %q] },
+	ownerToPolicy := fmt.Sprintf(`{
+		%q: "cost",
+		%q: "quality",
 	}`,
-		engineerRn.OrganizationRn().String(), routingFastModel, routingBalancedModel, routingDeepModel,
-		engineer, routingFastModel, routingNeonModel, routingBalancedModel, routingDeepModel,
+		engineerRn.OrganizationRn().String(),
+		engineer,
 	)
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(ownerToRouting))
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(ownerToPolicy))
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("ok")
 	// Same moderate-confidence classification (quick=0.62, standard=0.10, complex=0.28, high_stakes=0.10):
@@ -458,7 +443,7 @@ func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
 func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 	ctx := context.Background()
 	user := newTestUser(t)
-	ownerToRouting := fmt.Sprintf(`{ %q: { policy: "two-tier" } }`, user)
+	ownerToPolicy := fmt.Sprintf(`{ %q: "two-tier" }`, user)
 	configJSON := `{
 		decision_model: "` + routingDecisionModel + `",
 		default_policy: "two-tier",
@@ -479,7 +464,7 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 				],
 			},
 		},
-		owner_to_routing: ` + ownerToRouting + `,
+		owner_to_policy: ` + ownerToPolicy + `,
 	}`
 	configPath := writeRoutingConfigFile(t, configJSON)
 	aiService := newFakeAiService()
@@ -553,22 +538,28 @@ func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
 	require.Greater(t, modelToCount[routingDeepModel], 100)
 	require.Greater(t, modelToCount[routingNeonModel], 30)
 	require.Equal(t, 0, modelToCount[routingFastModel])
-
-	// When primary weighted provider is unhealthy, picks the healthy weighted candidate.
-	router.recordFailure(routingDeepModel)
-	resolved, err := router.resolveTiers(owner, "organizations/hearth/users/eng/agents/a-1")
-	require.NoError(t, err)
-	require.Equal(t, routingNeonModel, resolved.tiers[2].candidate.GetModel())
-
-	// When only the zero-weight fallback is allowed for the owner, falls back to it cleanly.
-	restricted := router.pickCandidate(complexTier, map[string]struct{}{routingFastModel: {}}, "k")
-	require.Equal(t, routingFastModel, restricted.GetModel())
 }
 
 func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 	ctx := context.Background()
 	user := newTestUser(t)
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{ "`+user+`": { allowed_models: ["`+routingFastModel+`"] } }`))
+	configJSON := `{
+		decision_model: "` + routingDecisionModel + `",
+		default_policy: "single",
+		policies: {
+			single: {
+				tiers: [
+					{
+						id: "only",
+						description: "All tasks.",
+						candidates: [{ model: "` + routingFastModel + `", reasoning_effort: "REASONING_EFFORT_LOW" }],
+					},
+				],
+			},
+		},
+		owner_to_policy: {},
+	}`
+	configPath := writeRoutingConfigFile(t, configJSON)
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("ok")
 	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
@@ -591,8 +582,8 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 
 	require.Equal(t, 0, aiService.decisionCallCount())
 	expectedRoute := &agentpb.ModelSelection{
-		Policy:          "default",
-		Tier:            "complex",
+		Policy:          "single",
+		Tier:            "only",
 		Model:           routingFastModel,
 		ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
 		Reason:          "Only one eligible model",
@@ -632,48 +623,6 @@ func TestAutoModelRouting_DecisionErrorFallsBackGracefully(t *testing.T) {
 	}
 	require.Empty(t, cmp.Diff(expectedRoute, finished.GetModelSelection(), protocmp.Transform()))
 	require.Equal(t, routingDeepModel, finished.GetSpec().GetModel())
-}
-
-func TestAutoModelRouting_ProviderHealthFailover(t *testing.T) {
-	ctx := context.Background()
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
-	aiService := newFakeAiService()
-	aiService.defaultGeneration = textGeneration("ok")
-	aiService.scriptDecisions(
-		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.05, "standard": 0.05, "complex": 0.90}, 0.60)},
-		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.05, "standard": 0.05, "complex": 0.90}, 0.60)},
-	)
-	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
-	user := newTestUser(t)
-
-	firstAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
-		Parent: user,
-		Agent: &agentpb.Agent{
-			Title: "First",
-			Spec:  &agentpb.AgentSpec{Model: ai.AutoModel},
-		},
-	})
-	require.NoError(t, err)
-	aiService.mutex.Lock()
-	aiService.chatToGenerations[firstAgent.GetChat()] = []*fakeGeneration{
-		{err: status.Errorf(codes.Unavailable, "anthropic overloaded").Err()},
-	}
-	aiService.mutex.Unlock()
-	sendText(t, service, firstAgent.GetName(), "debug outage")
-	waitForIdle(t, service, firstAgent.GetName(), agentpb.Turn_OUTCOME_FAILED)
-
-	secondAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
-		Parent: user,
-		Agent: &agentpb.Agent{
-			Title: "Second",
-			Spec:  &agentpb.AgentSpec{Model: ai.AutoModel},
-		},
-	})
-	require.NoError(t, err)
-	sendText(t, service, secondAgent.GetName(), "debug outage too")
-	finished := waitForIdle(t, service, secondAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
-	require.Equal(t, routingDeepBackup, finished.GetSpec().GetModel())
-	require.Equal(t, routingDeepBackup, finished.GetModelSelection().GetModel())
 }
 
 func TestAutoModelRouting_TitlesUntitledAgentAfterResolve(t *testing.T) {
@@ -788,38 +737,6 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 	}
 	_, err = service.UpdateAgent(ctx, overrideFixedRequest)
 	require.True(t, status.HasCode(err, codes.FailedPrecondition), "got: %v", err)
-}
-
-func TestModelRouter_ProviderHealthExpiry(t *testing.T) {
-	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
-	router := newModelRouter(&agentpb.ModelRoutingConfiguration{
-		DecisionModel: routingDecisionModel,
-		DefaultPolicy: "default",
-		Policies: map[string]*agentpb.ModelRoutingPolicy{
-			"default": {
-				Tiers: []*agentpb.ModelRoutingTier{
-					{Id: "quick", Description: "Simple lookup", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingFastModel}}},
-					{Id: "standard", Description: "Routine work", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingBalancedModel}}},
-					{
-						Id:          "complex",
-						Description: "Deep work",
-						Candidates: []*agentpb.ModelRoutingCandidate{
-							{Model: routingDeepModel},
-							{Model: routingDeepBackup},
-						},
-					},
-				},
-			},
-		},
-	})
-	router.now = func() time.Time { return now }
-
-	router.recordFailure(routingDeepModel)
-	require.True(t, router.isUnhealthy(routingDeepModel))
-	require.False(t, router.isUnhealthy(routingDeepBackup))
-
-	now = now.Add(providerFailureWindow + time.Second)
-	require.False(t, router.isUnhealthy(routingDeepModel))
 }
 
 func TestAutoModelRouting_CreateAgentsAutoSubAgent(t *testing.T) {
@@ -976,7 +893,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 					],
 				},
 			},
-			owner_to_routing: {},
+			owner_to_policy: {},
 		}`
 		configPath := writeRoutingConfigFile(t, configJSON)
 		aiService := newFakeAiService()

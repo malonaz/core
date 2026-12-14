@@ -7,7 +7,6 @@ import (
 	"hash/fnv"
 	"math"
 	"strings"
-	"sync"
 	"time"
 
 	"buf.build/go/protovalidate"
@@ -29,7 +28,6 @@ const (
 	defaultDowngradeConfidenceThreshold = 0.80
 	defaultHighStakesThreshold          = 0.30
 	defaultNeedsContextThreshold        = 0.60
-	providerFailureWindow               = 60 * time.Second
 	routingInputMaxLength               = 8000
 )
 
@@ -54,18 +52,10 @@ func loadModelRouting(path string) (*agentpb.ModelRoutingConfiguration, error) {
 // modelRouter selects a model and reasoning effort for agents launched in auto mode.
 type modelRouter struct {
 	configuration *agentpb.ModelRoutingConfiguration
-	now           func() time.Time
-
-	healthMutex           sync.Mutex
-	providerToLastFailure map[string]time.Time
 }
 
 func newModelRouter(configuration *agentpb.ModelRoutingConfiguration) *modelRouter {
-	return &modelRouter{
-		configuration:         configuration,
-		now:                   time.Now,
-		providerToLastFailure: map[string]time.Time{},
-	}
+	return &modelRouter{configuration: configuration}
 }
 
 func (r *modelRouter) decisionTimeout() time.Duration {
@@ -75,139 +65,36 @@ func (r *modelRouter) decisionTimeout() time.Duration {
 	return defaultDecisionTimeout
 }
 
-func policyDowngradeThreshold(policy *agentpb.ModelRoutingPolicy) float64 {
-	if policy.DowngradeConfidenceThreshold != nil {
-		return policy.GetDowngradeConfidenceThreshold()
+func optionalFloat64(value *float64, fallback float64) float64 {
+	if value != nil {
+		return *value
 	}
-	return defaultDowngradeConfidenceThreshold
+	return fallback
 }
 
-func policyHighStakesThreshold(policy *agentpb.ModelRoutingPolicy) float64 {
-	if policy.HighStakesThreshold != nil {
-		return policy.GetHighStakesThreshold()
-	}
-	return defaultHighStakesThreshold
+// resolveOwnerPolicy resolves the effective policy for an owner (user > org > default).
+func (r *modelRouter) resolveOwnerPolicy(owner *agentpb.UserRn) (string, *agentpb.ModelRoutingPolicy) {
+	ownerToPolicy := r.configuration.GetOwnerToPolicy()
+	policyName := cmp.Or(
+		ownerToPolicy[owner.String()],
+		ownerToPolicy[owner.OrganizationRn().String()],
+		r.configuration.GetDefaultPolicy(),
+	)
+	return policyName, r.configuration.GetPolicies()[policyName]
 }
 
-func policyNeedsContextThreshold(policy *agentpb.ModelRoutingPolicy) float64 {
-	if policy.NeedsContextThreshold != nil {
-		return policy.GetNeedsContextThreshold()
-	}
-	return defaultNeedsContextThreshold
-}
-
-// recordFailure marks the model's provider as temporarily degraded after a transient error.
-func (r *modelRouter) recordFailure(model string) {
-	if r == nil {
-		return
-	}
-	provider := modelProvider(model)
-	if provider == "" {
-		return
-	}
-	r.healthMutex.Lock()
-	r.providerToLastFailure[provider] = r.now()
-	r.healthMutex.Unlock()
-}
-
-// recordSuccess clears any transient degradation mark for the model's provider.
-func (r *modelRouter) recordSuccess(model string) {
-	if r == nil {
-		return
-	}
-	provider := modelProvider(model)
-	if provider == "" {
-		return
-	}
-	r.healthMutex.Lock()
-	delete(r.providerToLastFailure, provider)
-	r.healthMutex.Unlock()
-}
-
-func (r *modelRouter) isUnhealthy(model string) bool {
-	provider := modelProvider(model)
-	if provider == "" {
-		return false
-	}
-	r.healthMutex.Lock()
-	lastFailure, ok := r.providerToLastFailure[provider]
-	r.healthMutex.Unlock()
-	if !ok {
-		return false
-	}
-	return r.now().Sub(lastFailure) < providerFailureWindow
-}
-
-func modelProvider(model string) string {
-	modelRn, err := aipb.ParseModelRn(model)
-	if err != nil {
-		return ""
-	}
-	return modelRn.Provider
-}
-
-// resolveOwnerRouting resolves the effective policy and allowed models for an owner (user > org > default).
-func (r *modelRouter) resolveOwnerRouting(owner *agentpb.UserRn) (string, *agentpb.ModelRoutingPolicy, map[string]struct{}) {
-	ownerToRouting := r.configuration.GetOwnerToRouting()
-	organizationRouting := ownerToRouting[owner.OrganizationRn().String()]
-	userRouting := ownerToRouting[owner.String()]
-
-	policyName := cmp.Or(userRouting.GetPolicy(), organizationRouting.GetPolicy(), r.configuration.GetDefaultPolicy())
-	policy := r.configuration.GetPolicies()[policyName]
-
-	var allowedModels []string
-	switch {
-	case len(userRouting.GetAllowedModels()) > 0:
-		allowedModels = userRouting.GetAllowedModels()
-	case len(organizationRouting.GetAllowedModels()) > 0:
-		allowedModels = organizationRouting.GetAllowedModels()
-	}
-	if len(allowedModels) == 0 {
-		return policyName, policy, nil
-	}
-	allowedModelSet := make(map[string]struct{}, len(allowedModels))
-	for _, model := range allowedModels {
-		allowedModelSet[model] = struct{}{}
-	}
-	return policyName, policy, allowedModelSet
-}
-
-func (r *modelRouter) pickCandidate(tier *agentpb.ModelRoutingTier, allowedModelSet map[string]struct{}, selectionKey string) *agentpb.ModelRoutingCandidate {
-	var allowed []*agentpb.ModelRoutingCandidate
-	var healthy []*agentpb.ModelRoutingCandidate
-	for _, candidate := range tier.GetCandidates() {
-		if allowedModelSet != nil {
-			if _, ok := allowedModelSet[candidate.GetModel()]; !ok {
-				continue
-			}
-		}
-		allowed = append(allowed, candidate)
-		if !r.isUnhealthy(candidate.GetModel()) {
-			healthy = append(healthy, candidate)
-		}
-	}
-	pool := healthy
-	if len(pool) == 0 {
-		pool = allowed
-	}
-	if len(pool) == 0 {
-		return nil
-	}
-	return selectCandidate(pool, selectionKey)
-}
-
-// selectCandidate picks from pool by deterministic weighted sampling when any candidate has weight > 0, else list order.
-func selectCandidate(pool []*agentpb.ModelRoutingCandidate, selectionKey string) *agentpb.ModelRoutingCandidate {
+// selectCandidate picks from candidates by deterministic weighted sampling when any candidate has weight > 0, else list order.
+func selectCandidate(candidates []*agentpb.ModelRoutingCandidate, selectionKey string) *agentpb.ModelRoutingCandidate {
 	var totalWeight float64
 	var weighted []*agentpb.ModelRoutingCandidate
-	for _, candidate := range pool {
+	for _, candidate := range candidates {
 		if candidate.GetWeight() > 0 {
 			totalWeight += candidate.GetWeight()
 			weighted = append(weighted, candidate)
 		}
 	}
 	if len(weighted) == 0 {
-		return pool[0]
+		return candidates[0]
 	}
 	if len(weighted) == 1 {
 		return weighted[0]
@@ -236,10 +123,9 @@ type resolvedPolicyTiers struct {
 	tiers      []resolvedTier
 }
 
-// resolveTiers resolves the best candidate per tier for the owner, falling back across tiers when an owner's allowed
-// models cover only a subset of tiers.
+// resolveTiers selects a candidate per tier for the owner's policy.
 func (r *modelRouter) resolveTiers(owner *agentpb.UserRn, selectionKey string) (resolvedPolicyTiers, error) {
-	policyName, policy, allowedModelSet := r.resolveOwnerRouting(owner)
+	policyName, policy := r.resolveOwnerPolicy(owner)
 	if policy == nil {
 		return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing policy %q not found", policyName).Err()
 	}
@@ -247,41 +133,22 @@ func (r *modelRouter) resolveTiers(owner *agentpb.UserRn, selectionKey string) (
 	if len(policyTiers) == 0 {
 		return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing policy %q has no tiers", policyName).Err()
 	}
-
-	picked := make([]*agentpb.ModelRoutingCandidate, len(policyTiers))
-	for i, tier := range policyTiers {
-		picked[i] = r.pickCandidate(tier, allowedModelSet, selectionKey+"/"+tier.GetId())
-	}
-
-	// Missing lower tiers bias upward; a missing top tier falls back downward.
-	topIndex := len(policyTiers) - 1
-	resolvedTop := picked[topIndex]
-	for i := topIndex - 1; resolvedTop == nil && i >= 0; i-- {
-		resolvedTop = picked[i]
-	}
-	if resolvedTop == nil {
-		return resolvedPolicyTiers{}, status.Errorf(codes.PermissionDenied, "no auto-routable model is allowed for %s", owner.String()).Err()
-	}
-
 	resolved := make([]resolvedTier, len(policyTiers))
-	resolved[topIndex] = resolvedTier{id: policyTiers[topIndex].GetId(), candidate: resolvedTop}
-	for i := topIndex - 1; i >= 0; i-- {
-		candidate := picked[i]
-		if candidate == nil {
-			candidate = resolved[i+1].candidate
+	for i, tier := range policyTiers {
+		candidates := tier.GetCandidates()
+		if len(candidates) == 0 {
+			return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing tier %q in policy %q has no candidates", tier.GetId(), policyName).Err()
 		}
-		resolved[i] = resolvedTier{id: policyTiers[i].GetId(), candidate: candidate}
+		resolved[i] = resolvedTier{
+			id:        tier.GetId(),
+			candidate: selectCandidate(candidates, selectionKey+"/"+tier.GetId()),
+		}
 	}
 	return resolvedPolicyTiers{
 		policyName: policyName,
 		policy:     policy,
 		tiers:      resolved,
 	}, nil
-}
-
-func (r *modelRouter) hasEligibleCandidate(owner *agentpb.UserRn) bool {
-	_, err := r.resolveTiers(owner, "")
-	return err == nil
 }
 
 func effectiveCandidate(candidate *agentpb.ModelRoutingCandidate, pinnedEffort aipb.ReasoningEffort) (string, aipb.ReasoningEffort) {
@@ -477,7 +344,7 @@ func (s *Service) routeAgentModel(ctx context.Context, agent *agentpb.Agent, inp
 		}, false, nil
 	}
 
-	canScout := allowScout && policyNeedsContextThreshold(resolved.policy) < 1
+	canScout := allowScout && optionalFloat64(resolved.policy.NeedsContextThreshold, defaultNeedsContextThreshold) < 1
 	requestIDKey := "agent-route/" + agent.GetName()
 	if scouted {
 		requestIDKey = "agent-route-resolved/" + agent.GetName()
@@ -543,7 +410,7 @@ func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decisio
 	}
 
 	highStakesProbability := highStakesAnswer.GetBoolean().GetProbability()
-	if highStakesProbability >= policyHighStakesThreshold(policy) {
+	if highStakesProbability >= optionalFloat64(policy.HighStakesThreshold, defaultHighStakesThreshold) {
 		return topIndex, fmt.Sprintf("High-stakes task (%d%%)", percent(highStakesProbability)), false
 	}
 
@@ -551,14 +418,14 @@ func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decisio
 		needsContextAnswer := questionIDToAnswer["needs_context"]
 		if needsContextAnswer != nil && needsContextAnswer.GetRefusal() == nil && needsContextAnswer.GetBoolean() != nil {
 			needsContextProbability := needsContextAnswer.GetBoolean().GetProbability()
-			if needsContextProbability >= policyNeedsContextThreshold(policy) {
+			if needsContextProbability >= optionalFloat64(policy.NeedsContextThreshold, defaultNeedsContextThreshold) {
 				return 0, fmt.Sprintf("Scouted on %s tier (%d%% needs context)", tiers[0].GetId(), percent(needsContextProbability)), true
 			}
 		}
 	}
 
 	optionToProbability := tierAnswer.GetChoice().GetProbabilities()
-	threshold := policyDowngradeThreshold(policy)
+	threshold := optionalFloat64(policy.DowngradeConfidenceThreshold, defaultDowngradeConfidenceThreshold)
 	var cumulativeProbability float64
 	for i := range topIndex {
 		tierID := tiers[i].GetId()

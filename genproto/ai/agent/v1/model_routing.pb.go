@@ -34,11 +34,10 @@ type ModelRoutingCandidate struct {
 	Model string `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
 	// The reasoning effort to use when the caller left it unset.
 	ReasoningEffort v1.ReasoningEffort `protobuf:"varint,2,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
-	// Relative sampling weight among healthy allowed candidates in this tier.
-	// When every eligible candidate has weight 0, strict list order applies.
-	// When any eligible candidate has weight > 0, selection hashes the agent
-	// name deterministically across weighted candidates (zero-weight candidates
-	// serve as fallback if no weighted candidate is eligible).
+	// Relative sampling weight among candidates in this tier. When every
+	// candidate has weight 0, strict list order applies. When any candidate has
+	// weight > 0, selection hashes the agent name deterministically across
+	// weighted candidates.
 	Weight        float64 `protobuf:"fixed64,3,opt,name=weight,proto3" json:"weight,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -110,11 +109,10 @@ type ModelRoutingCandidate_builder struct {
 	Model string
 	// The reasoning effort to use when the caller left it unset.
 	ReasoningEffort v1.ReasoningEffort
-	// Relative sampling weight among healthy allowed candidates in this tier.
-	// When every eligible candidate has weight 0, strict list order applies.
-	// When any eligible candidate has weight > 0, selection hashes the agent
-	// name deterministically across weighted candidates (zero-weight candidates
-	// serve as fallback if no weighted candidate is eligible).
+	// Relative sampling weight among candidates in this tier. When every
+	// candidate has weight 0, strict list order applies. When any candidate has
+	// weight > 0, selection hashes the agent name deterministically across
+	// weighted candidates.
 	Weight float64
 }
 
@@ -128,9 +126,8 @@ func (b0 ModelRoutingCandidate_builder) Build() *ModelRoutingCandidate {
 	return m0
 }
 
-// ModelRoutingTier is a named tier of model candidates. The router filters to
-// candidates allowed for the owner, prefers healthy providers (failing open if
-// every provider is degraded), and picks by weight or preference order.
+// ModelRoutingTier is a named tier of model candidates. The router picks by
+// deterministic weighted sampling (or list order when all weights are 0).
 type ModelRoutingTier struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Unique tier identifier within its policy, recorded on `ModelSelection.tier`
@@ -383,90 +380,6 @@ func (b0 ModelRoutingPolicy_builder) Build() *ModelRoutingPolicy {
 	return m0
 }
 
-// OwnerModelRouting configures which routing policy and allowed models apply
-// to an organization or user. User fields override their organization's when
-// non-empty.
-type OwnerModelRouting struct {
-	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// Key into `ModelRoutingConfiguration.policies`. Empty inherits the
-	// organization's policy, then `default_policy`.
-	Policy string `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
-	// Allowed model resource names for this owner. Empty inherits the
-	// organization's list, or leaves routing unrestricted when neither sets one.
-	// Format: providers/{provider}/models/{model}
-	AllowedModels []string `protobuf:"bytes,2,rep,name=allowed_models,json=allowedModels,proto3" json:"allowed_models,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OwnerModelRouting) Reset() {
-	*x = OwnerModelRouting{}
-	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OwnerModelRouting) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OwnerModelRouting) ProtoMessage() {}
-
-func (x *OwnerModelRouting) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *OwnerModelRouting) GetPolicy() string {
-	if x != nil {
-		return x.Policy
-	}
-	return ""
-}
-
-func (x *OwnerModelRouting) GetAllowedModels() []string {
-	if x != nil {
-		return x.AllowedModels
-	}
-	return nil
-}
-
-func (x *OwnerModelRouting) SetPolicy(v string) {
-	x.Policy = v
-}
-
-func (x *OwnerModelRouting) SetAllowedModels(v []string) {
-	x.AllowedModels = v
-}
-
-type OwnerModelRouting_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// Key into `ModelRoutingConfiguration.policies`. Empty inherits the
-	// organization's policy, then `default_policy`.
-	Policy string
-	// Allowed model resource names for this owner. Empty inherits the
-	// organization's list, or leaves routing unrestricted when neither sets one.
-	// Format: providers/{provider}/models/{model}
-	AllowedModels []string
-}
-
-func (b0 OwnerModelRouting_builder) Build() *OwnerModelRouting {
-	m0 := &OwnerModelRouting{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.Policy = b.Policy
-	x.AllowedModels = b.AllowedModels
-	return m0
-}
-
 // ModelRoutingConfiguration configures session-launch auto model routing on
 // the AgentService (--model-routing).
 type ModelRoutingConfiguration struct {
@@ -482,17 +395,17 @@ type ModelRoutingConfiguration struct {
 	DefaultPolicy string `protobuf:"bytes,3,opt,name=default_policy,json=defaultPolicy,proto3" json:"default_policy,omitempty"`
 	// Named routing policies (e.g. "quality", "cost").
 	Policies map[string]*ModelRoutingPolicy `protobuf:"bytes,4,rep,name=policies,proto3" json:"policies,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// Per-organization and per-user routing overrides, by resource name. A
-	// user's non-empty fields win over their organization's.
+	// Per-organization and per-user policy overrides, by resource name. A user's
+	// entry wins over their organization's; unlisted owners use `default_policy`.
 	// Format: organizations/{organization} or organizations/{organization}/users/{user}
-	OwnerToRouting map[string]*OwnerModelRouting `protobuf:"bytes,5,rep,name=owner_to_routing,json=ownerToRouting,proto3" json:"owner_to_routing,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	OwnerToPolicy map[string]string `protobuf:"bytes,5,rep,name=owner_to_policy,json=ownerToPolicy,proto3" json:"owner_to_policy,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ModelRoutingConfiguration) Reset() {
 	*x = ModelRoutingConfiguration{}
-	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[4]
+	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -504,7 +417,7 @@ func (x *ModelRoutingConfiguration) String() string {
 func (*ModelRoutingConfiguration) ProtoMessage() {}
 
 func (x *ModelRoutingConfiguration) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[4]
+	mi := &file_malonaz_ai_agent_v1_model_routing_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,9 +456,9 @@ func (x *ModelRoutingConfiguration) GetPolicies() map[string]*ModelRoutingPolicy
 	return nil
 }
 
-func (x *ModelRoutingConfiguration) GetOwnerToRouting() map[string]*OwnerModelRouting {
+func (x *ModelRoutingConfiguration) GetOwnerToPolicy() map[string]string {
 	if x != nil {
-		return x.OwnerToRouting
+		return x.OwnerToPolicy
 	}
 	return nil
 }
@@ -566,8 +479,8 @@ func (x *ModelRoutingConfiguration) SetPolicies(v map[string]*ModelRoutingPolicy
 	x.Policies = v
 }
 
-func (x *ModelRoutingConfiguration) SetOwnerToRouting(v map[string]*OwnerModelRouting) {
-	x.OwnerToRouting = v
+func (x *ModelRoutingConfiguration) SetOwnerToPolicy(v map[string]string) {
+	x.OwnerToPolicy = v
 }
 
 func (x *ModelRoutingConfiguration) HasDecisionTimeout() bool {
@@ -595,10 +508,10 @@ type ModelRoutingConfiguration_builder struct {
 	DefaultPolicy string
 	// Named routing policies (e.g. "quality", "cost").
 	Policies map[string]*ModelRoutingPolicy
-	// Per-organization and per-user routing overrides, by resource name. A
-	// user's non-empty fields win over their organization's.
+	// Per-organization and per-user policy overrides, by resource name. A user's
+	// entry wins over their organization's; unlisted owners use `default_policy`.
 	// Format: organizations/{organization} or organizations/{organization}/users/{user}
-	OwnerToRouting map[string]*OwnerModelRouting
+	OwnerToPolicy map[string]string
 }
 
 func (b0 ModelRoutingConfiguration_builder) Build() *ModelRoutingConfiguration {
@@ -609,7 +522,7 @@ func (b0 ModelRoutingConfiguration_builder) Build() *ModelRoutingConfiguration {
 	x.DecisionTimeout = b.DecisionTimeout
 	x.DefaultPolicy = b.DefaultPolicy
 	x.Policies = b.Policies
-	x.OwnerToRouting = b.OwnerToRouting
+	x.OwnerToPolicy = b.OwnerToPolicy
 	return m0
 }
 
@@ -637,53 +550,47 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 	"\x1dmodel_routing.unique_tier_ids\x12'tier ids within a policy must be unique\x1a this.tiers.map(t, t.id).unique()B!\n" +
 	"\x1f_downgrade_confidence_thresholdB\x18\n" +
 	"\x16_high_stakes_thresholdB\x1a\n" +
-	"\x18_needs_context_threshold\"\x92\x01\n" +
-	"\x11OwnerModelRouting\x12;\n" +
-	"\x06policy\x18\x01 \x01(\tB#\xbaH \xd8\x01\x01r\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\x06policy\x12@\n" +
-	"\x0eallowed_models\x18\x02 \x03(\tB\x19\xfaA\x16\n" +
-	"\x14ai.malonaz.com/ModelR\rallowedModels\"\xab\b\n" +
+	"\x18_needs_context_threshold\"\xe7\a\n" +
 	"\x19ModelRoutingConfiguration\x12F\n" +
 	"\x0edecision_model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\rdecisionModel\x12N\n" +
 	"\x10decision_timeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\b\xbaH\x05\xaa\x01\x02*\x00R\x0fdecisionTimeout\x12-\n" +
 	"\x0edefault_policy\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\rdefaultPolicy\x12\x81\x01\n" +
-	"\bpolicies\x18\x04 \x03(\v2<.malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntryB'\xbaH$\x9a\x01!\b\x01\"\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\bpolicies\x12\x9e\x01\n" +
-	"\x10owner_to_routing\x18\x05 \x03(\v2B.malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntryB0\xbaH-\x9a\x01*\"(r&2$^organizations/[^/]+(/users/[^/]+)?$R\x0eownerToRouting\x1ad\n" +
+	"\bpolicies\x18\x04 \x03(\v2<.malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntryB'\xbaH$\x9a\x01!\b\x01\"\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\bpolicies\x12\xba\x01\n" +
+	"\x0fowner_to_policy\x18\x05 \x03(\v2A.malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntryBO\xbaHL\x9a\x01I\"(r&2$^organizations/[^/]+(/users/[^/]+)?$*\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\rownerToPolicy\x1ad\n" +
 	"\rPoliciesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12=\n" +
-	"\x05value\x18\x02 \x01(\v2'.malonaz.ai.agent.v1.ModelRoutingPolicyR\x05value:\x028\x01\x1ai\n" +
-	"\x13OwnerToRoutingEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12<\n" +
-	"\x05value\x18\x02 \x01(\v2&.malonaz.ai.agent.v1.OwnerModelRoutingR\x05value:\x028\x01:\xd0\x02\xbaH\xcc\x02\x1ar\n" +
-	"#model_routing.default_policy_exists\x12%default_policy must exist in policies\x1a$this.default_policy in this.policies\x1a\xd5\x01\n" +
-	"\"model_routing.owner_policies_exist\x12)every owner policy must exist in policies\x1a\x83\x01this.owner_to_routing.all(owner, this.owner_to_routing[owner].policy == '' || this.owner_to_routing[owner].policy in this.policies)B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"\x05value\x18\x02 \x01(\v2'.malonaz.ai.agent.v1.ModelRoutingPolicyR\x05value:\x028\x01\x1a@\n" +
+	"\x12OwnerToPolicyEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x99\x02\xbaH\x95\x02\x1ar\n" +
+	"#model_routing.default_policy_exists\x12%default_policy must exist in policies\x1a$this.default_policy in this.policies\x1a\x9e\x01\n" +
+	"\"model_routing.owner_policies_exist\x12)every owner policy must exist in policies\x1aMthis.owner_to_policy.all(owner, this.owner_to_policy[owner] in this.policies)B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 	(*ModelRoutingCandidate)(nil),     // 0: malonaz.ai.agent.v1.ModelRoutingCandidate
 	(*ModelRoutingTier)(nil),          // 1: malonaz.ai.agent.v1.ModelRoutingTier
 	(*ModelRoutingPolicy)(nil),        // 2: malonaz.ai.agent.v1.ModelRoutingPolicy
-	(*OwnerModelRouting)(nil),         // 3: malonaz.ai.agent.v1.OwnerModelRouting
-	(*ModelRoutingConfiguration)(nil), // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration
-	nil,                               // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
-	nil,                               // 6: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry
-	(v1.ReasoningEffort)(0),           // 7: malonaz.ai.v1.ReasoningEffort
-	(*durationpb.Duration)(nil),       // 8: google.protobuf.Duration
+	(*ModelRoutingConfiguration)(nil), // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration
+	nil,                               // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
+	nil,                               // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntry
+	(v1.ReasoningEffort)(0),           // 6: malonaz.ai.v1.ReasoningEffort
+	(*durationpb.Duration)(nil),       // 7: google.protobuf.Duration
 }
 var file_malonaz_ai_agent_v1_model_routing_proto_depIdxs = []int32{
-	7, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	6, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
 	0, // 1: malonaz.ai.agent.v1.ModelRoutingTier.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
 	1, // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.tiers:type_name -> malonaz.ai.agent.v1.ModelRoutingTier
-	8, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
-	5, // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
-	6, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.owner_to_routing:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry
+	7, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
+	4, // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
+	5, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.owner_to_policy:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntry
 	2, // 6: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy
-	3, // 7: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToRoutingEntry.value:type_name -> malonaz.ai.agent.v1.OwnerModelRouting
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_model_routing_proto_init() }
@@ -698,7 +605,7 @@ func file_malonaz_ai_agent_v1_model_routing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_model_routing_proto_rawDesc), len(file_malonaz_ai_agent_v1_model_routing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

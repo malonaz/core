@@ -80,13 +80,8 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 			return nil, err
 		}
 	}
-	if agent.Spec.GetModel() == ai.AutoModel {
-		if s.modelRouter == nil {
-			return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
-		}
-		if !s.modelRouter.hasEligibleCandidate(userRn) {
-			return nil, status.Errorf(codes.PermissionDenied, "no auto-routable model is allowed for %s", userRn.String()).Err()
-		}
+	if agent.Spec.GetModel() == ai.AutoModel && s.modelRouter == nil {
+		return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
 	}
 	if err := s.validateTools(agent.Spec); err != nil {
 		return nil, err
