@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package malonaz.ai.agent.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "malonaz/ai/v1/message.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/agent/v1";
+
+// ModelRoutingCandidate is one model and reasoning effort pair in a tier.
+message ModelRoutingCandidate {
+  // The model to route to.
+  // Format: providers/{provider}/models/{model}
+  string model = 1 [
+    (buf.validate.field).required = true,
+    (google.api.resource_reference).type = "ai.malonaz.com/Model"
+  ];
+
+  // The reasoning effort to use when the caller left it unset.
+  malonaz.ai.v1.ReasoningEffort reasoning_effort = 2 [(buf.validate.field).enum.defined_only = true];
+
+  // Relative sampling weight among candidates in this tier. When every
+  // candidate has weight 0, strict list order applies. When any candidate has
+  // weight > 0, selection hashes the agent name deterministically across
+  // weighted candidates.
+  double weight = 3 [(buf.validate.field).double.gte = 0];
+}
+
+// ModelRoutingTier is a named tier of model candidates. The router picks by
+// deterministic weighted sampling (or list order when all weights are 0).
+message ModelRoutingTier {
+  // Unique tier identifier within its policy, recorded on `ModelSelection.tier`
+  // (e.g. "low", "medium", "high").
+  string id = 1 [(buf.validate.field).string = {
+    max_len: 63
+    pattern: "^[a-z0-9](-?[a-z0-9])*$"
+  }];
+
+  // Description of work suited to this tier, supplied to the decision model as
+  // the tier's choice option.
+  string description = 2 [(buf.validate.field).required = true];
+
+  // Candidate models in preference order (or weighted when weights are set).
+  repeated ModelRoutingCandidate candidates = 3 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// ModelRoutingPolicy defines an ordered ladder of tiers (cheapest/fastest to
+// strongest) and thresholds controlling how classified tasks map onto them,
+// letting different owner groups bias toward quality or cost.
+message ModelRoutingPolicy {
+  option (buf.validate.message).cel = {
+    id: "model_routing.unique_tier_ids"
+    message: "tier ids within a policy must be unique"
+    expression: "this.tiers.map(t, t.id).unique()"
+  };
+
+  // Minimum cumulative calibrated probability (0..1) required to select a
+  // lower tier rather than escalating upward. Higher values bias toward
+  // stronger models. Defaults to 0.80 when unset.
+  optional double downgrade_confidence_threshold = 1 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+
+  // Minimum high_stakes probability (0..1) that forces the strongest (last)
+  // tier. Lower values escalate sooner. Defaults to 0.30 when unset.
+  optional double high_stakes_threshold = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+
+  // Tiers ordered from cheapest/fastest to strongest. The last tier is the
+  // high-stakes and fallback target.
+  repeated ModelRoutingTier tiers = 3 [(buf.validate.field).repeated.min_items = 1];
+
+  // Minimum needs_context probability (0..1) that defers locking the model
+  // until after a scout round on the cheapest tier fetches referenced context
+  // (e.g. a bare ticket or PR link). Defaults to 0.60 when unset; set to 1.0
+  // to disable scout routing.
+  optional double needs_context_threshold = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+}
+
+// ModelRoutingConfiguration configures session-launch auto model routing on
+// the AgentService (--model-routing). Callers request a policy by setting
+// `spec.model` to `providers/auto/models/{policy}`.
+message ModelRoutingConfiguration {
+  // The decision model used to classify an agent's first user message.
+  // Format: providers/{provider}/models/{model}
+  string decision_model = 1 [
+    (buf.validate.field).required = true,
+    (google.api.resource_reference).type = "ai.malonaz.com/Model"
+  ];
+
+  // Maximum time to wait for the decision call before falling back to the
+  // strongest (last) tier. Defaults to 5s when unset.
+  google.protobuf.Duration decision_timeout = 2 [(buf.validate.field).duration.gt = {seconds: 0}];
+
+  // Named routing policies (e.g. "quality", "cost"), selected by launching an
+  // agent with `spec.model = "providers/auto/models/{policy}"`.
+  map<string, ModelRoutingPolicy> policies = 3 [(buf.validate.field).map = {
+    min_pairs: 1
+    keys: {
+      string: {
+        max_len: 63
+        pattern: "^[a-z0-9](-?[a-z0-9])*$"
+      }
+    }
+  }];
+}

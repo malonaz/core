@@ -423,7 +423,9 @@ type AgentSpec_builder struct {
 	Instructions string
 	// The model the agent generates with, as its owner: a model the owner may not
 	// use fails the agent's turns. An agent always has one. A definition may
-	// leave it unset, to be chosen at each launch from it.
+	// leave it unset, to be chosen at each launch from it. Set to
+	// "providers/auto/models/{policy}" to let the AgentService choose a model
+	// (and reasoning effort if unset) from the agent's first message.
 	// Format: providers/{provider}/models/{model}
 	Model string
 	// The reasoning effort the agent generates with. A definition may leave it

@@ -288,7 +288,20 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		case r.last.GetRole() == aipb.Role_ROLE_ASSISTANT && len(toolCalls(r.last)) == 0:
 			return r.last, nil
 		}
-		generatedMessage, err := r.generate(ctx, toolbox)
+		var scoutSelection *agentpb.ModelSelection
+		openingMessage := r.last
+		if ai.IsAutoModel(r.agent.GetSpec().GetModel()) {
+			var err error
+			scoutSelection, err = r.resolveAutoModel(ctx)
+			if err != nil {
+				return nil, err
+			}
+		}
+		model, reasoningEffort := r.agent.GetSpec().GetModel(), r.agent.GetSpec().GetReasoningEffort()
+		if scoutSelection != nil {
+			model, reasoningEffort = scoutSelection.GetModel(), scoutSelection.GetReasoningEffort()
+		}
+		generatedMessage, err := r.generate(ctx, toolbox, model, reasoningEffort)
 		if err != nil {
 			return nil, err
 		}
@@ -299,6 +312,11 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		r.setAssistantMessage(generatedMessage)
 		calls := toolCalls(generatedMessage)
 		if len(calls) == 0 {
+			if scoutSelection != nil {
+				if err := r.commitModelSelection(ctx, scoutSelection, openingMessage); err != nil {
+					return nil, err
+				}
+			}
 			continue
 		}
 		switch toolRounds++; {
@@ -635,7 +653,7 @@ func (r *turnRunner) senderHeader(ctx context.Context, message *aipb.Message, se
 
 // generate streams one assistant message as the agent's owner, which the AiService persists, publishing its deltas
 // and announcing its tool calls. A stopping replica cuts its generations short.
-func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Message, error) {
+func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox, model string, reasoningEffort aipb.ReasoningEffort) (*aipb.Message, error) {
 	select {
 	case <-r.service.turns.draining:
 		return nil, errShuttingDown
@@ -664,15 +682,14 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 		promptCacheTTL = time.Hour
 	}
 
-	spec := r.agent.GetSpec()
 	for _, streamPartialToolCalls := range []bool{true, false} {
 		generateMessageRequest := &aiservicepb.GenerateMessageRequest{
 			Parent:   r.agent.GetChat(),
-			Model:    spec.GetModel(),
+			Model:    model,
 			Tools:    toolbox.tools,
 			ToolSets: toolbox.toolSets,
 			Configuration: &aiservicepb.MessageGenerationConfiguration{
-				ReasoningEffort:        spec.GetReasoningEffort(),
+				ReasoningEffort:        reasoningEffort,
 				StreamPartialToolCalls: streamPartialToolCalls,
 				PromptCacheTtl:         durationpb.New(promptCacheTTL),
 			},
@@ -693,13 +710,13 @@ func (r *turnRunner) generate(ctx context.Context, toolbox *toolbox) (*aipb.Mess
 		default:
 		}
 		if streamPartialToolCalls && ctx.Err() == nil && shouldRetryWithoutPartialToolCalls(err) {
-			r.service.log.Warn("retrying generation without partial tool calls", "agent", r.agent.GetName(), "model", spec.GetModel(), "error", err)
+			r.service.log.Warn("retrying generation without partial tool calls", "agent", r.agent.GetName(), "model", model, "error", err)
 			if err := r.fence(ctx); err != nil {
 				return nil, err
 			}
 			continue
 		}
-		return nil, status.FromError(err, "generating message with %s as the agent's owner", spec.GetModel()).Err()
+		return nil, status.FromError(err, "generating message with %s as the agent's owner", model).Err()
 	}
 	return nil, status.Errorf(codes.Internal, "generation loop exhausted").Err()
 }

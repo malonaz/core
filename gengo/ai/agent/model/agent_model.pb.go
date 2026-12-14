@@ -41,6 +41,7 @@ type Agent struct {
 	LatestTurn     []byte     `db:"latest_turn" schema:"public" table:"agent"`
 	QueuedMessages []byte     `db:"queued_messages" schema:"public" table:"agent"`
 	LastViewTime   *time.Time `db:"last_view_time" schema:"public" table:"agent"`
+	ModelSelection []byte     `db:"model_selection" schema:"public" table:"agent"`
 }
 
 func AgentFromPb(m *v1.Agent) (*Agent, error) {
@@ -111,6 +112,14 @@ func AgentFromPb(m *v1.Agent) (*Agent, error) {
 		t := m.LastViewTime.AsTime()
 		LastViewTime = &t
 	}
+	var ModelSelectionBytes []byte
+	if m.ModelSelection != nil {
+		var err error
+		ModelSelectionBytes, err = pbutil.JSONMarshal(m.ModelSelection)
+		if err != nil {
+			return nil, fmt.Errorf("marshaling ModelSelection: %w", err)
+		}
+	}
 	return &Agent{
 		OrganizationID: OrganizationID,
 		UserID:         UserID,
@@ -131,6 +140,7 @@ func AgentFromPb(m *v1.Agent) (*Agent, error) {
 		LatestTurn:     LatestTurnBytes,
 		QueuedMessages: QueuedMessagesBytes,
 		LastViewTime:   LastViewTime,
+		ModelSelection: ModelSelectionBytes,
 	}, nil
 }
 
@@ -191,6 +201,13 @@ func (m *Agent) ToPb() (*v1.Agent, error) {
 			return nil, fmt.Errorf("validating last_view_time: %w", err)
 		}
 	}
+	var ModelSelection *v1.ModelSelection
+	if m.ModelSelection != nil {
+		ModelSelection = &v1.ModelSelection{}
+		if err := pbutil.JSONUnmarshal(m.ModelSelection, ModelSelection); err != nil {
+			return nil, fmt.Errorf("unmarshaling ModelSelection: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/users/{user}/agents/{agent}", m.OrganizationID, m.UserID, m.AgentID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -213,6 +230,7 @@ func (m *Agent) ToPb() (*v1.Agent, error) {
 		LatestTurn:     LatestTurn,
 		QueuedMessages: QueuedMessages,
 		LastViewTime:   LastViewTime,
+		ModelSelection: ModelSelection,
 	}, nil
 }
 

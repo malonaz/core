@@ -16,21 +16,31 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
 - `Definition` (`organizations/{o}/definitions/{d}`): a reusable `AgentSpec` (instructions, model, reasoning effort,
   tool grants, sub-agent depth). An agent created from one snapshots its resolved spec; only the agent's `spec.tools`
   change afterwards (UpdateAgent, or an always approval).
-- Open model: a definition fixes the model and reasoning effort it sets; one it leaves unset is chosen at launch. The
-  rest is always the definition's. No other field or override says so: presence is the policy. `AgentSpec.model` is
-  not required on the shared message; an agent's resolved spec always has one. Enforced in three places:
-  - buf.validate on `Agent` (`agent.ad_hoc_model`): an ad-hoc agent names `spec.model` (INVALID_ARGUMENT).
-  - `CreateAgent` (`definitionSpec`, `resolveSpec` in `agent.go`): beside `agent.definition`, `agent.spec` may set only
-    `model`, `reasoning_effort` and `instructions` (any other field: INVALID_ARGUMENT, naming them, without reading the
-    definition). A non-blank `spec.instructions` is trimmed and appended to the definition's instructions separated by
-    `\n\n` (or replaces them when the definition's are blank). A value equal to a fixed one passes; another one is
-    FAILED_PRECONDITION (`definition {d} fixes spec.model to {m}: omit it`), as is a model left open by both
-    (`definition {d} leaves the model open: set spec.model`): both depend on the definition's stored state, like its
-    deletion. The reasoning effort may stay unset (generations carry none).
-  - `create_agents`, the schedule tool and `WakeAgent` (`newSubAgent`): read the definition, default what it leaves
-    open to the caller's own model and effort (as ad-hoc sub-agents do), refuse a different fixed value, and pass the
-    open fields to CreateAgent as `agent.spec`. Instructions and tools beside a definition stay refused. A schedule
-    stores the raw arguments, so each run resolves against the definition and the caller as they are then.
+- Open model and auto routing: a definition fixes the model and reasoning effort it sets; one it leaves unset is
+  chosen at launch. The rest is always the definition's.
+  - Auto routing (`--model-routing`, jsonnet `ModelRoutingConfiguration` with named `policies` holding ordered
+    `tiers` (`id`, `description`, `candidates` with optional `weight`s, cheapest → strongest) and per-policy
+    thresholds (`downgrade_confidence_threshold`, `high_stakes_threshold`, `needs_context_threshold`), `default_policy`,
+    `decision_model`, and `owner_to_policy` with user > org > default inheritance): setting `spec.model` to
+    `providers/auto/models/{policy}` (`ai.AutoModel(policy)`) verifies routing is configured at `CreateAgent`. Before the first
+    `StreamGenerateMessage`, `resolveAutoModel` picks a candidate per tier by deterministic `agent.name` weighted
+    sampling (or list order when weights are 0), skips classification when all tiers resolve to the same
+    `(model, effort)`, otherwise calls `AiService.CreateDecision` (`asService`, idempotent on `agent-route/{agent}`,
+    labelled `purpose=route`, with a `ChoiceQuestion` built from the policy's tiers plus `high_stakes` and
+    `needs_context`). When `needs_context >= needs_context_threshold` (e.g. a bare ticket or PR link), round 1 runs on
+    `tiers[0]` as a scout without locking `spec.model`; once its tool results land, round 2 classifies the opening
+    message plus tool results (`agent-route-resolved/{agent}`, no `needs_context`, `model_selection.scouted = true`)
+    and locks `spec.model`, `spec.reasoning_effort` (if not caller-pinned) and `Agent.model_selection` under the lease
+    before generation and titling (or commits the scout selection if round 1 returned no tool calls). Otherwise it picks
+    the lowest tier meeting cumulative probability `>= downgrade_confidence_threshold` (else the last tier on
+    escalation, high stakes, or error) and locks immediately.
+  - `UpdateAgent` allows updating `spec.model` (must be a concrete model, not empty or `providers/auto/models/{policy}`)
+    and `spec.reasoning_effort` for subsequent turns (refusing fields fixed by the agent's definition, except
+    definitions fixing `providers/auto/models/{policy}`), preserving `Agent.model_selection` as the audit record of auto
+    selection.
+  - Enforced in `buf.validate` on `Agent` (`agent.ad_hoc_model`), `CreateAgent` (`definitionSpec`, `resolveSpec` in
+    `agent.go`), `UpdateAgent`, and `create_agents` (`newSubAgent`, skipping parent effort inheritance for
+    `providers/auto/models/{policy}`).
 - CreateAgent replays: the handler first looks the request id up under the parent user
   (`store.GetAgentByRequestID`) and returns that agent before any check (spend limit, definition, payload).
   buf.validate rules still run before it, in the interceptor, as for every Create.

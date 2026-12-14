@@ -23,6 +23,7 @@ type Opts struct {
 	MaxSubAgents                  int               `long:"max-sub-agents" env:"MAX_SUB_AGENTS" default:"20" description:"How many live sub-agents an agent may have: launching another is refused"`
 	MaxSubAgentDepth              int               `long:"max-sub-agent-depth" env:"MAX_SUB_AGENT_DEPTH" default:"3" description:"How many levels of sub-agents below it any agent may launch, whatever its spec allows"`
 	OwnerAgentLimits              string            `long:"owner-agent-limits" env:"OWNER_AGENT_LIMITS" description:"Path to the sub-agent limits of some organizations and users (jsonnet, malonaz.ai.agent.v1.OwnerAgentLimitsConfiguration), within the service's own: a user's fields win over its organization's, unlisted owners keep the service's"`
+	ModelRouting                  string            `long:"model-routing" env:"MODEL_ROUTING" description:"Path to the auto model routing configuration (jsonnet, malonaz.ai.agent.v1.ModelRoutingConfiguration): enables providers/auto/models/{policy} on agents"`
 	MaxSchedules                  int               `long:"max-schedules" env:"MAX_SCHEDULES" default:"20" description:"How many schedules and pending one-off runs an agent may have: scheduling another is refused"`
 	ToolCallTimeout               time.Duration     `long:"tool-call-timeout" env:"TOOL_CALL_TIMEOUT" default:"15m" description:"How long a call to a tool target may run, its deadline carried to the target's own calls: without one, the gRPC client gives each call 10s"`
 	ShutdownGrace                 time.Duration     `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
@@ -52,6 +53,8 @@ type runtime struct {
 	monthlySpends   *monthlySpendCache
 	// ownerToAgentLimits holds the --owner-agent-limits of each listed organization and user, by name.
 	ownerToAgentLimits map[string]*agentpb.AgentLimits
+	// modelRouter selects a model and reasoning effort for auto-routed agents. Nil when --model-routing is unset.
+	modelRouter *modelRouter
 	// runCtx spans the replica's life, with the service's identity: turns run on it.
 	runCtx context.Context
 }
@@ -89,6 +92,14 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		}
 		ownerToAgentLimits = configuration.OwnerToLimits
 	}
+	var router *modelRouter
+	if opts.ModelRouting != "" {
+		configuration, err := loadModelRouting(opts.ModelRouting)
+		if err != nil {
+			return nil, fmt.Errorf("loading model routing configuration: %w", err)
+		}
+		router = newModelRouter(configuration)
+	}
 	connections := newConnections()
 	toolRouter, err := newToolRouter(opts.ToolTargets, opts.ToolCallTimeout, connections)
 	if err != nil {
@@ -114,6 +125,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		spendLimits:        newSpendLimitCache(opts.SpendLimitCacheTTL, nil),
 		monthlySpends:      newMonthlySpendCache(opts.MonthlySpendCacheTTL, nil),
 		ownerToAgentLimits: ownerToAgentLimits,
+		modelRouter:        router,
 	}, nil
 }
 

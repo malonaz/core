@@ -261,6 +261,7 @@ type Agent struct {
 	xxx_hidden_LatestTurn     *Turn                  `protobuf:"bytes,15,opt,name=latest_turn,json=latestTurn,proto3"`
 	xxx_hidden_QueuedMessages *[]*v1.Message         `protobuf:"bytes,16,rep,name=queued_messages,json=queuedMessages,proto3"`
 	xxx_hidden_LastViewTime   *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=last_view_time,json=lastViewTime,proto3"`
+	xxx_hidden_ModelSelection *ModelSelection        `protobuf:"bytes,18,opt,name=model_selection,json=modelSelection,proto3"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -411,6 +412,13 @@ func (x *Agent) GetLastViewTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Agent) GetModelSelection() *ModelSelection {
+	if x != nil {
+		return x.xxx_hidden_ModelSelection
+	}
+	return nil
+}
+
 func (x *Agent) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -479,6 +487,10 @@ func (x *Agent) SetLastViewTime(v *timestamppb.Timestamp) {
 	x.xxx_hidden_LastViewTime = v
 }
 
+func (x *Agent) SetModelSelection(v *ModelSelection) {
+	x.xxx_hidden_ModelSelection = v
+}
+
 func (x *Agent) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -521,6 +533,13 @@ func (x *Agent) HasLastViewTime() bool {
 	return x.xxx_hidden_LastViewTime != nil
 }
 
+func (x *Agent) HasModelSelection() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ModelSelection != nil
+}
+
 func (x *Agent) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -543,6 +562,10 @@ func (x *Agent) ClearLatestTurn() {
 
 func (x *Agent) ClearLastViewTime() {
 	x.xxx_hidden_LastViewTime = nil
+}
+
+func (x *Agent) ClearModelSelection() {
+	x.xxx_hidden_ModelSelection = nil
 }
 
 type Agent_builder struct {
@@ -601,6 +624,10 @@ type Agent_builder struct {
 	// When the agent's owner last viewed it, stamped by ViewAgent without
 	// advancing `update_time`. Unset until the agent has been viewed.
 	LastViewTime *timestamppb.Timestamp
+	// The model selection made by the AgentService when this agent launched with
+	// `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
+	// resolves the route, and unset for agents launched with an explicit model.
+	ModelSelection *ModelSelection
 }
 
 func (b0 Agent_builder) Build() *Agent {
@@ -624,6 +651,177 @@ func (b0 Agent_builder) Build() *Agent {
 	x.xxx_hidden_LatestTurn = b.LatestTurn
 	x.xxx_hidden_QueuedMessages = &b.QueuedMessages
 	x.xxx_hidden_LastViewTime = b.LastViewTime
+	x.xxx_hidden_ModelSelection = b.ModelSelection
+	return m0
+}
+
+// A ModelSelection records how the AgentService chose a model and reasoning effort
+// for an agent launched in auto mode.
+type ModelSelection struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Decision        string                 `protobuf:"bytes,1,opt,name=decision,proto3"`
+	xxx_hidden_Tier            string                 `protobuf:"bytes,2,opt,name=tier,proto3"`
+	xxx_hidden_Model           string                 `protobuf:"bytes,3,opt,name=model,proto3"`
+	xxx_hidden_ReasoningEffort v1.ReasoningEffort     `protobuf:"varint,4,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort"`
+	xxx_hidden_Reason          string                 `protobuf:"bytes,5,opt,name=reason,proto3"`
+	xxx_hidden_Fallback        bool                   `protobuf:"varint,6,opt,name=fallback,proto3"`
+	xxx_hidden_Policy          string                 `protobuf:"bytes,7,opt,name=policy,proto3"`
+	xxx_hidden_Scouted         bool                   `protobuf:"varint,8,opt,name=scouted,proto3"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *ModelSelection) Reset() {
+	*x = ModelSelection{}
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelSelection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelSelection) ProtoMessage() {}
+
+func (x *ModelSelection) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ModelSelection) GetDecision() string {
+	if x != nil {
+		return x.xxx_hidden_Decision
+	}
+	return ""
+}
+
+func (x *ModelSelection) GetTier() string {
+	if x != nil {
+		return x.xxx_hidden_Tier
+	}
+	return ""
+}
+
+func (x *ModelSelection) GetModel() string {
+	if x != nil {
+		return x.xxx_hidden_Model
+	}
+	return ""
+}
+
+func (x *ModelSelection) GetReasoningEffort() v1.ReasoningEffort {
+	if x != nil {
+		return x.xxx_hidden_ReasoningEffort
+	}
+	return v1.ReasoningEffort(0)
+}
+
+func (x *ModelSelection) GetReason() string {
+	if x != nil {
+		return x.xxx_hidden_Reason
+	}
+	return ""
+}
+
+func (x *ModelSelection) GetFallback() bool {
+	if x != nil {
+		return x.xxx_hidden_Fallback
+	}
+	return false
+}
+
+func (x *ModelSelection) GetPolicy() string {
+	if x != nil {
+		return x.xxx_hidden_Policy
+	}
+	return ""
+}
+
+func (x *ModelSelection) GetScouted() bool {
+	if x != nil {
+		return x.xxx_hidden_Scouted
+	}
+	return false
+}
+
+func (x *ModelSelection) SetDecision(v string) {
+	x.xxx_hidden_Decision = v
+}
+
+func (x *ModelSelection) SetTier(v string) {
+	x.xxx_hidden_Tier = v
+}
+
+func (x *ModelSelection) SetModel(v string) {
+	x.xxx_hidden_Model = v
+}
+
+func (x *ModelSelection) SetReasoningEffort(v v1.ReasoningEffort) {
+	x.xxx_hidden_ReasoningEffort = v
+}
+
+func (x *ModelSelection) SetReason(v string) {
+	x.xxx_hidden_Reason = v
+}
+
+func (x *ModelSelection) SetFallback(v bool) {
+	x.xxx_hidden_Fallback = v
+}
+
+func (x *ModelSelection) SetPolicy(v string) {
+	x.xxx_hidden_Policy = v
+}
+
+func (x *ModelSelection) SetScouted(v bool) {
+	x.xxx_hidden_Scouted = v
+}
+
+type ModelSelection_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The Decision resource produced by the classifier. Empty when routing
+	// skipped classification (only one candidate available) or fell back.
+	// Format: organizations/{organization}/users/{user}/decisions/{decision}
+	Decision string
+	// The tier selected by the routing policy (e.g. "low", "medium", "high").
+	Tier string
+	// The model resolved by the router.
+	// Format: providers/{provider}/models/{model}
+	Model string
+	// The reasoning effort resolved by the router.
+	ReasoningEffort v1.ReasoningEffort
+	// A short human-readable summary of why this model was chosen.
+	Reason string
+	// True when the router fell back to the default (strongest) tier (e.g.
+	// decision service error or timeout) rather than classifying the task.
+	Fallback bool
+	// The routing policy applied (e.g. "quality", "cost").
+	Policy string
+	// True when routing deferred the final decision until after a scout round
+	// fetched external context (e.g. a bare ticket or PR link).
+	Scouted bool
+}
+
+func (b0 ModelSelection_builder) Build() *ModelSelection {
+	m0 := &ModelSelection{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Decision = b.Decision
+	x.xxx_hidden_Tier = b.Tier
+	x.xxx_hidden_Model = b.Model
+	x.xxx_hidden_ReasoningEffort = b.ReasoningEffort
+	x.xxx_hidden_Reason = b.Reason
+	x.xxx_hidden_Fallback = b.Fallback
+	x.xxx_hidden_Policy = b.Policy
+	x.xxx_hidden_Scouted = b.Scouted
 	return m0
 }
 
@@ -643,7 +841,7 @@ type Turn struct {
 
 func (x *Turn) Reset() {
 	*x = Turn{}
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[1]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +853,7 @@ func (x *Turn) String() string {
 func (*Turn) ProtoMessage() {}
 
 func (x *Turn) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[1]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +998,7 @@ type AwaitedToolCall struct {
 
 func (x *AwaitedToolCall) Reset() {
 	*x = AwaitedToolCall{}
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[2]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +1010,7 @@ func (x *AwaitedToolCall) String() string {
 func (*AwaitedToolCall) ProtoMessage() {}
 
 func (x *AwaitedToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[2]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -944,7 +1142,7 @@ type AwaitedToolCall_Resolution struct {
 
 func (x *AwaitedToolCall_Resolution) Reset() {
 	*x = AwaitedToolCall_Resolution{}
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[5]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1154,7 @@ func (x *AwaitedToolCall_Resolution) String() string {
 func (*AwaitedToolCall_Resolution) ProtoMessage() {}
 
 func (x *AwaitedToolCall_Resolution) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[5]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1144,7 +1342,7 @@ func (b0 AwaitedToolCall_Resolution_builder) Build() *AwaitedToolCall_Resolution
 type case_AwaitedToolCall_Resolution_Decision protoreflect.FieldNumber
 
 func (x case_AwaitedToolCall_Resolution_Decision) String() string {
-	md := file_malonaz_ai_agent_v1_agent_proto_msgTypes[5].Descriptor()
+	md := file_malonaz_ai_agent_v1_agent_proto_msgTypes[6].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -1180,7 +1378,7 @@ type AwaitedToolCall_Resolution_Approval struct {
 
 func (x *AwaitedToolCall_Resolution_Approval) Reset() {
 	*x = AwaitedToolCall_Resolution_Approval{}
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[6]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1192,7 +1390,7 @@ func (x *AwaitedToolCall_Resolution_Approval) String() string {
 func (*AwaitedToolCall_Resolution_Approval) ProtoMessage() {}
 
 func (x *AwaitedToolCall_Resolution_Approval) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[6]
+	mi := &file_malonaz_ai_agent_v1_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1233,7 +1431,7 @@ var File_malonaz_ai_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf3\x0e\n" +
+	"\x1fmalonaz/ai/agent/v1/agent.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a$malonaz/ai/agent/v1/definition.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xce\x0f\n" +
 	"\x05Agent\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1263,7 +1461,8 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\vlatest_turn\x18\x0f \x01(\v2\x19.malonaz.ai.agent.v1.TurnB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\n" +
 	"latestTurn\x12J\n" +
 	"\x0fqueued_messages\x18\x10 \x03(\v2\x16.malonaz.ai.v1.MessageB\t\xe0A\x03\xba\xea\x0f\x02\x10\x01R\x0equeuedMessages\x12K\n" +
-	"\x0elast_view_time\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\flastViewTime\x1a9\n" +
+	"\x0elast_view_time\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\flastViewTime\x12Y\n" +
+	"\x0fmodel_selection\x18\x12 \x01(\v2#.malonaz.ai.agent.v1.ModelSelectionB\v\xe0A\x03\xba\xea\x0f\x04\x10\x01 \x01R\x0emodelSelection\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -1286,7 +1485,18 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x06labels\n" +
 	"\x15\x10\x03\n" +
 	"\x11spec.instructions\xa2\xf3-%\n" +
-	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xa3\x03\n" +
+	"\x10AGENT_VIEW_BASIC\x12\x11spec.instructions\"\xca\x02\n" +
+	"\x0eModelSelection\x128\n" +
+	"\bdecision\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
+	"\x17ai.malonaz.com/DecisionR\bdecision\x12\x12\n" +
+	"\x04tier\x18\x02 \x01(\tR\x04tier\x12/\n" +
+	"\x05model\x18\x03 \x01(\tB\x19\xfaA\x16\n" +
+	"\x14ai.malonaz.com/ModelR\x05model\x12S\n" +
+	"\x10reasoning_effort\x18\x04 \x01(\x0e2\x1e.malonaz.ai.v1.ReasoningEffortB\b\xbaH\x05\x82\x01\x02\x10\x01R\x0freasoningEffort\x12\x16\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x1a\n" +
+	"\bfallback\x18\x06 \x01(\bR\bfallback\x12\x16\n" +
+	"\x06policy\x18\a \x01(\tR\x06policy\x12\x18\n" +
+	"\ascouted\x18\b \x01(\bR\ascouted\"\xa3\x03\n" +
 	"\x04Turn\x129\n" +
 	"\n" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
@@ -1333,51 +1543,55 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x19agent.ai.malonaz.com/User\x12)organizations/{organization}/users/{user}*\x05users2\x04userZ,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
 var file_malonaz_ai_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_malonaz_ai_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_ai_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_ai_agent_v1_agent_proto_goTypes = []any{
 	(AgentView)(0),                     // 0: malonaz.ai.agent.v1.AgentView
 	(Agent_State)(0),                   // 1: malonaz.ai.agent.v1.Agent.State
 	(Turn_Outcome)(0),                  // 2: malonaz.ai.agent.v1.Turn.Outcome
 	(AwaitedToolCall_Reason)(0),        // 3: malonaz.ai.agent.v1.AwaitedToolCall.Reason
 	(*Agent)(nil),                      // 4: malonaz.ai.agent.v1.Agent
-	(*Turn)(nil),                       // 5: malonaz.ai.agent.v1.Turn
-	(*AwaitedToolCall)(nil),            // 6: malonaz.ai.agent.v1.AwaitedToolCall
-	nil,                                // 7: malonaz.ai.agent.v1.Agent.LabelsEntry
-	nil,                                // 8: malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	(*AwaitedToolCall_Resolution)(nil), // 9: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	(*AwaitedToolCall_Resolution_Approval)(nil), // 10: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	(*timestamppb.Timestamp)(nil),               // 11: google.protobuf.Timestamp
-	(*AgentSpec)(nil),                           // 12: malonaz.ai.agent.v1.AgentSpec
-	(*v1.Message)(nil),                          // 13: malonaz.ai.v1.Message
-	(*status.Status)(nil),                       // 14: google.rpc.Status
-	(*v1.ToolResult)(nil),                       // 15: malonaz.ai.v1.ToolResult
+	(*ModelSelection)(nil),             // 5: malonaz.ai.agent.v1.ModelSelection
+	(*Turn)(nil),                       // 6: malonaz.ai.agent.v1.Turn
+	(*AwaitedToolCall)(nil),            // 7: malonaz.ai.agent.v1.AwaitedToolCall
+	nil,                                // 8: malonaz.ai.agent.v1.Agent.LabelsEntry
+	nil,                                // 9: malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	(*AwaitedToolCall_Resolution)(nil), // 10: malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	(*AwaitedToolCall_Resolution_Approval)(nil), // 11: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	(*timestamppb.Timestamp)(nil),               // 12: google.protobuf.Timestamp
+	(*AgentSpec)(nil),                           // 13: malonaz.ai.agent.v1.AgentSpec
+	(*v1.Message)(nil),                          // 14: malonaz.ai.v1.Message
+	(v1.ReasoningEffort)(0),                     // 15: malonaz.ai.v1.ReasoningEffort
+	(*status.Status)(nil),                       // 16: google.rpc.Status
+	(*v1.ToolResult)(nil),                       // 17: malonaz.ai.v1.ToolResult
 }
 var file_malonaz_ai_agent_v1_agent_proto_depIdxs = []int32{
-	11, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
-	11, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
-	11, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
-	7,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
-	8,  // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
-	12, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
+	12, // 0: malonaz.ai.agent.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
+	12, // 1: malonaz.ai.agent.v1.Agent.update_time:type_name -> google.protobuf.Timestamp
+	12, // 2: malonaz.ai.agent.v1.Agent.delete_time:type_name -> google.protobuf.Timestamp
+	8,  // 3: malonaz.ai.agent.v1.Agent.labels:type_name -> malonaz.ai.agent.v1.Agent.LabelsEntry
+	9,  // 4: malonaz.ai.agent.v1.Agent.annotations:type_name -> malonaz.ai.agent.v1.Agent.AnnotationsEntry
+	13, // 5: malonaz.ai.agent.v1.Agent.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
 	1,  // 6: malonaz.ai.agent.v1.Agent.state:type_name -> malonaz.ai.agent.v1.Agent.State
-	5,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
-	13, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
-	11, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
-	11, // 10: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
-	11, // 11: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
-	2,  // 12: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
-	14, // 13: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
-	6,  // 14: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
-	3,  // 15: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
-	9,  // 16: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
-	10, // 17: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
-	15, // 18: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
-	11, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
-	20, // [20:20] is the sub-list for method output_type
-	20, // [20:20] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	6,  // 7: malonaz.ai.agent.v1.Agent.latest_turn:type_name -> malonaz.ai.agent.v1.Turn
+	14, // 8: malonaz.ai.agent.v1.Agent.queued_messages:type_name -> malonaz.ai.v1.Message
+	12, // 9: malonaz.ai.agent.v1.Agent.last_view_time:type_name -> google.protobuf.Timestamp
+	5,  // 10: malonaz.ai.agent.v1.Agent.model_selection:type_name -> malonaz.ai.agent.v1.ModelSelection
+	15, // 11: malonaz.ai.agent.v1.ModelSelection.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	12, // 12: malonaz.ai.agent.v1.Turn.start_time:type_name -> google.protobuf.Timestamp
+	12, // 13: malonaz.ai.agent.v1.Turn.end_time:type_name -> google.protobuf.Timestamp
+	2,  // 14: malonaz.ai.agent.v1.Turn.outcome:type_name -> malonaz.ai.agent.v1.Turn.Outcome
+	16, // 15: malonaz.ai.agent.v1.Turn.error:type_name -> google.rpc.Status
+	7,  // 16: malonaz.ai.agent.v1.Turn.awaited_tool_calls:type_name -> malonaz.ai.agent.v1.AwaitedToolCall
+	3,  // 17: malonaz.ai.agent.v1.AwaitedToolCall.reason:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Reason
+	10, // 18: malonaz.ai.agent.v1.AwaitedToolCall.resolution:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution
+	11, // 19: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.approval:type_name -> malonaz.ai.agent.v1.AwaitedToolCall.Resolution.Approval
+	17, // 20: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.result:type_name -> malonaz.ai.v1.ToolResult
+	12, // 21: malonaz.ai.agent.v1.AwaitedToolCall.Resolution.start_time:type_name -> google.protobuf.Timestamp
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_agent_proto_init() }
@@ -1386,7 +1600,7 @@ func file_malonaz_ai_agent_v1_agent_proto_init() {
 		return
 	}
 	file_malonaz_ai_agent_v1_definition_proto_init()
-	file_malonaz_ai_agent_v1_agent_proto_msgTypes[5].OneofWrappers = []any{
+	file_malonaz_ai_agent_v1_agent_proto_msgTypes[6].OneofWrappers = []any{
 		(*awaitedToolCall_Resolution_Approval_)(nil),
 		(*awaitedToolCall_Resolution_Result)(nil),
 	}
@@ -1396,7 +1610,7 @@ func file_malonaz_ai_agent_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_agent_proto_rawDesc), len(file_malonaz_ai_agent_v1_agent_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
