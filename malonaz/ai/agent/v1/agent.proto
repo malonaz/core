@@ -348,6 +348,10 @@ message AwaitedToolCall {
   // The title the agent gave the call.
   string title = 3;
 
+  // The assistant message that made the call.
+  // Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
+  string message = 7 [(google.api.resource_reference).type = "ai.malonaz.com/Message"];
+
   // Why the call awaits a user.
   Reason reason = 4 [(buf.validate.field).enum.defined_only = true];
 

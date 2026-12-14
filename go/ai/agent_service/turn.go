@@ -321,7 +321,7 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		}
 		switch toolRounds++; {
 		case toolRounds <= maxToolRounds:
-			err = r.answerToolCalls(ctx, calls)
+			err = r.answerToolCalls(ctx, calls, generatedMessage.GetName())
 		case toolRounds == maxToolRounds+1:
 			err = r.refuseToolCalls(ctx, calls, maxToolRounds)
 		default:
@@ -442,7 +442,7 @@ func (r *turnRunner) resume(ctx context.Context) error {
 			unansweredToolCalls = append(unansweredToolCalls, toolCall)
 		}
 	}
-	return r.settle(ctx, unansweredToolCalls)
+	return r.settle(ctx, unansweredToolCalls, assistantMessage.GetName())
 }
 
 // settle answers the calls an interrupted or paused turn left without a result: the results users supplied and
@@ -450,7 +450,7 @@ func (r *turnRunner) resume(ctx context.Context) error {
 // gated calls and answers the rest as interrupted. A call approved and started before was interrupted too, unless it
 // is reattachable: a long-running call runs again and gets its operation back. The turn pauses again if calls still
 // await a user.
-func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.ToolCall) error {
+func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.ToolCall, message string) error {
 	toolCallIDToAwaitedToolCall := map[string]*agentpb.AwaitedToolCall{}
 	for _, awaitedToolCall := range r.agent.GetLatestTurn().GetAwaitedToolCalls() {
 		toolCallIDToAwaitedToolCall[awaitedToolCall.GetToolCallId()] = awaitedToolCall
@@ -483,7 +483,7 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 		}
 		if toolResult == nil {
 			if reason, tool, ok := r.toolbox.await(toolCall); ok {
-				stillAwaitedToolCalls = append(stillAwaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool))
+				stillAwaitedToolCalls = append(stillAwaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool, message))
 				continue
 			}
 			if r.toolbox.reattachable(toolCall) {
@@ -547,9 +547,16 @@ func (r *turnRunner) updateAwaitedToolCalls(ctx context.Context, update func(*ag
 }
 
 // newAwaitedToolCall returns a call awaiting a user.
-func newAwaitedToolCall(toolCall *aipb.ToolCall, reason agentpb.AwaitedToolCall_Reason, tool string) *agentpb.AwaitedToolCall {
+func newAwaitedToolCall(toolCall *aipb.ToolCall, reason agentpb.AwaitedToolCall_Reason, tool, message string) *agentpb.AwaitedToolCall {
 	title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
-	return &agentpb.AwaitedToolCall{ToolCallId: toolCall.GetId(), ToolName: toolCall.GetName(), Tool: tool, Title: title, Reason: reason}
+	return &agentpb.AwaitedToolCall{
+		ToolCallId: toolCall.GetId(),
+		ToolName:   toolCall.GetName(),
+		Tool:       tool,
+		Title:      title,
+		Message:    message,
+		Reason:     reason,
+	}
 }
 
 // deliverMessages writes the agent's queued messages to its chat, each as its own user message named as it was queued:
@@ -836,13 +843,13 @@ func (r *turnRunner) announceToolCall(toolCall *aipb.ToolCall) {
 
 // answerToolCalls answers a generation's tool calls: the calls the AiService answered with their results, the calls
 // only a user can settle by pausing the turn on them, once every other call ran.
-func (r *turnRunner) answerToolCalls(ctx context.Context, calls []*aipb.ToolCall) error {
+func (r *turnRunner) answerToolCalls(ctx context.Context, calls []*aipb.ToolCall, message string) error {
 	var runnableToolCalls []*aipb.ToolCall
 	var awaitedToolCalls []*agentpb.AwaitedToolCall
 	for _, toolCall := range calls {
 		if toolCall.GetResult() == nil {
 			if reason, tool, ok := r.toolbox.await(toolCall); ok {
-				awaitedToolCalls = append(awaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool))
+				awaitedToolCalls = append(awaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool, message))
 				continue
 			}
 		}

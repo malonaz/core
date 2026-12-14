@@ -8,9 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -78,14 +80,25 @@ func TestAwaited_ApprovedOrResolvedResumeTheTurn(t *testing.T) {
 	)
 	sendText(t, service, agent.Name, "check")
 
-	// The ungated call ran; the gated ones await, without a lease, each naming its tool.
+	// The ungated call ran; the gated ones await, without a lease, each naming its tool and message.
 	agent = waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
 	awaitedToolCalls := agent.GetLatestTurn().GetAwaitedToolCalls()
 	require.Len(t, awaitedToolCalls, 3)
-	require.Equal(t, "call-1", awaitedToolCalls[0].GetToolCallId())
-	require.Equal(t, "Check approved", awaitedToolCalls[0].GetTitle())
-	require.Equal(t, healthCheckGrant, awaitedToolCalls[0].GetTool())
-	require.Equal(t, agentpb.AwaitedToolCall_REASON_APPROVAL, awaitedToolCalls[0].GetReason())
+	var assistantMessageName string
+	for _, message := range service.aiService.messages(agent.Chat) {
+		if message.GetRole() == aipb.Role_ROLE_ASSISTANT {
+			assistantMessageName = message.GetName()
+		}
+	}
+	require.NotEmpty(t, assistantMessageName)
+	require.Empty(t, cmp.Diff(&agentpb.AwaitedToolCall{
+		ToolCallId: "call-1",
+		ToolName:   healthCheckTool,
+		Tool:       healthCheckGrant,
+		Title:      "Check approved",
+		Message:    assistantMessageName,
+		Reason:     agentpb.AwaitedToolCall_REASON_APPROVAL,
+	}, awaitedToolCalls[0], protocmp.Transform()))
 	require.Contains(t, toolResults(service.aiService.messages(agent.Chat)), "call-4")
 	require.Empty(t, healthServer.checkedServices())
 	require.Empty(t, getLease(t, service, agent.Name))
@@ -475,7 +488,7 @@ func TestAwaited_TakeoverAwaitsAGatedCallLeftUnrecorded(t *testing.T) {
 	agent := createTestAgentWithSpec(t, idleReplica, newTestUser(t), &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{toolGrant(healthCheckGrant)}})
 	// A crash mid-round left the gated call unrecorded, and the ungated one without a result.
 	createMessage(t, aiService, agent.Chat, ai.NewUserMessage(ai.NewTextBlock("check")))
-	createMessage(t, aiService, agent.Chat, ai.NewAssistantMessage(
+	assistantMessage := createMessage(t, aiService, agent.Chat, ai.NewAssistantMessage(
 		ai.NewToolCallBlock(healthCheckCall("call-1", "gated")),
 		ai.NewToolCallBlock(newToolCall("call-2", listAgentsToolName, map[string]any{})),
 	))
@@ -484,7 +497,14 @@ func TestAwaited_TakeoverAwaitsAGatedCallLeftUnrecorded(t *testing.T) {
 	service := newTestReplica(t, aiService, targetSelf, healthServer.register)
 
 	agent = waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
-	require.Equal(t, "call-1", agent.GetLatestTurn().GetAwaitedToolCalls()[0].GetToolCallId())
+	require.Empty(t, cmp.Diff([]*agentpb.AwaitedToolCall{{
+		ToolCallId: "call-1",
+		ToolName:   healthCheckTool,
+		Tool:       healthCheckGrant,
+		Title:      "Check gated",
+		Message:    assistantMessage.GetName(),
+		Reason:     agentpb.AwaitedToolCall_REASON_APPROVAL,
+	}}, agent.GetLatestTurn().GetAwaitedToolCalls(), protocmp.Transform()))
 	require.Contains(t, toolResults(aiService.messages(agent.Chat))["call-2"].GetError().GetMessage(), "interrupted")
 }
 
