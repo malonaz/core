@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"buf.build/go/protovalidate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -530,45 +529,26 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 			return nil, err
 		}
 	}
-	if response.ProtoReflect().Descriptor().FullName() == toolResultFullName {
-		return responseToolResult(toolCall, response)
-	}
-	content, err := responseContent(response, pbutil.WithResolver(methodTool.schema.Types()))
-	if err != nil {
-		return nil, err
-	}
-	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
+	return responseToToolResult(toolCall, response, pbutil.WithResolver(methodTool.schema.Types()))
 }
 
 // maxToolResponseBytes bounds a method tool's response: one result must not fill the model's context.
 const maxToolResponseBytes = 128 << 10
 
-// toolResultFullName names the response of a method returning its tool result itself, images included.
-var toolResultFullName = (&aipb.ToolResult{}).ProtoReflect().Descriptor().FullName()
-
-// responseToolResult is a method's ToolResult response as the call's result, refused over the caps a tool result may hold:
-// its images count toward their own caps, never maxToolResponseBytes.
-func responseToolResult(toolCall *aipb.ToolCall, response proto.Message) (*aipb.ToolResult, error) {
-	responseBytes, err := proto.Marshal(response)
+// responseToToolResult converts a method's response into a tool result, lifting any
+// nested malonaz.ai.v1.Image fields into multimodal content blocks and otherwise
+// returning structured JSON content.
+func responseToToolResult(toolCall *aipb.ToolCall, response proto.Message, opts ...pbutil.JSONOption) (*aipb.ToolResult, error) {
+	if toolResult, ok, err := ai.MessageImagesToolResult(toolCall.GetName(), toolCall.GetId(), response, maxToolResponseBytes, opts...); err != nil {
+		return nil, err
+	} else if ok {
+		return toolResult, nil
+	}
+	content, err := responseContent(response, opts...)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "marshaling response: %v", err).Err()
+		return nil, err
 	}
-	toolResult := &aipb.ToolResult{}
-	if err := proto.Unmarshal(responseBytes, toolResult); err != nil {
-		return nil, status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
-	}
-	toolResult.ToolName = toolCall.GetName()
-	toolResult.ToolCallId = toolCall.GetId()
-	if err := protovalidate.Validate(toolResult); err != nil {
-		return nil, status.Errorf(codes.Internal, "validating tool result: %v", err).Err()
-	}
-	if toolResult.GetContentBlocks() == nil && len(responseBytes) > maxToolResponseBytes {
-		return nil, status.Errorf(codes.ResourceExhausted, "the response is %d bytes, over the %d a tool result may hold", len(responseBytes), maxToolResponseBytes).Err()
-	}
-	if err := ai.ValidateToolResult(toolResult); err != nil {
-		return nil, status.Errorf(codes.ResourceExhausted, "%v", err).Err()
-	}
-	return toolResult, nil
+	return ai.NewStructuredToolResult(toolCall.GetName(), toolCall.GetId(), content), nil
 }
 
 // responseContent is a method's response as a tool result's content, refused over maxToolResponseBytes.

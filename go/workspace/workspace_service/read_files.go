@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,7 @@ import (
 
 	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
@@ -24,6 +26,8 @@ const (
 	defaultReadMaxBytes = 64 << 10
 	maxReadMaxBytes     = 64 << 10
 	maxReadFileBytes    = 2 << 20
+	maxReadImageBytes   = ai.MaxToolResultImageBytes
+	imageHeaderBytes    = 512
 	maxReadFiles        = 16
 	// Arrow separates the line number from tab-indented code unambiguously.
 	lineNumberFormat = "%6d→%s\n"
@@ -86,7 +90,46 @@ func (s *Service) readFile(fileRead *workspacepb.FileRead, budget int, pathToLin
 		result.Error = fileReadStatus(codes.FailedPrecondition, "path is a directory; pass a file path")
 		return result
 	}
-	content, err := readTextFile(resolvedPath, info)
+	if !info.Mode().IsRegular() {
+		result.Error = fileReadStatus(codes.FailedPrecondition, errExpectedUTF8Text.Error())
+		return result
+	}
+	file, err := os.Open(resolvedPath)
+	if err != nil {
+		result.Error = fileReadStatus(fileErrorCode(err), err.Error())
+		return result
+	}
+	defer file.Close()
+
+	header, err := io.ReadAll(io.LimitReader(file, imageHeaderBytes))
+	if err != nil {
+		result.Error = fileReadStatus(fileErrorCode(err), err.Error())
+		return result
+	}
+	if mediaType, ok := detectImageMediaType(header); ok {
+		if fileRead.GetStartLine() > 0 || fileRead.GetEndLine() > 0 {
+			result.Error = fileReadStatus(codes.InvalidArgument, "line ranges are not supported for image files")
+			return result
+		}
+		if info.Size() > maxReadImageBytes {
+			result.Error = fileReadStatus(codes.ResourceExhausted, fmt.Sprintf("image exceeds 5 MiB limit (%d bytes)", info.Size()))
+			return result
+		}
+		rest, err := io.ReadAll(io.LimitReader(file, int64(maxReadImageBytes-len(header)+1)))
+		if err != nil {
+			result.Error = fileReadStatus(fileErrorCode(err), err.Error())
+			return result
+		}
+		data := append(header, rest...)
+		if len(data) > maxReadImageBytes {
+			result.Error = fileReadStatus(codes.ResourceExhausted, "image exceeds 5 MiB limit")
+			return result
+		}
+		result.Image = ai.NewImageFromData(data, mediaType)
+		return result
+	}
+
+	content, err := readRemainingText(file, header, info)
 	if err != nil {
 		code := fileErrorCode(err)
 		if errors.Is(err, errExpectedUTF8Text) {
@@ -151,19 +194,28 @@ func fileReadStatus(code codes.Code, message string) *statuspb.Status {
 	}
 }
 
-func readTextFile(path string, info os.FileInfo) (string, error) {
-	if !info.Mode().IsRegular() || info.Size() > maxReadFileBytes {
+func detectImageMediaType(data []byte) (string, bool) {
+	if len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
+		return "image/webp", true
+	}
+	detectedMediaType := http.DetectContentType(data)
+	switch detectedMediaType {
+	case "image/png", "image/jpeg", "image/webp", "image/gif":
+		return detectedMediaType, true
+	default:
+		return detectedMediaType, false
+	}
+}
+
+func readRemainingText(file *os.File, header []byte, info os.FileInfo) (string, error) {
+	if info.Size() > maxReadFileBytes {
 		return "", errExpectedUTF8Text
 	}
-	file, err := os.Open(path)
+	rest, err := io.ReadAll(io.LimitReader(file, int64(maxReadFileBytes-len(header)+1)))
 	if err != nil {
 		return "", err
 	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxReadFileBytes+1))
-	if err != nil {
-		return "", err
-	}
+	data := append(header, rest...)
 	if len(data) > maxReadFileBytes || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
 		return "", errExpectedUTF8Text
 	}

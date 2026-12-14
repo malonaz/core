@@ -10,6 +10,7 @@ package v1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v1 "github.com/malonaz/core/genproto/ai/v1"
 	status "google.golang.org/genproto/googleapis/rpc/status"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -128,7 +129,9 @@ type FileReadResult struct {
 	// More lines were available than fit in the byte budget. Request a narrower line range.
 	Truncated bool `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
 	// Per-file error status if reading failed. Other files in the batch still run.
-	Error         *status.Status `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	Error *status.Status `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	// Image content when the file is a PNG, JPEG, WebP, or GIF (at most 5 MiB).
+	Image         *v1.Image `protobuf:"bytes,6,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -193,6 +196,13 @@ func (x *FileReadResult) GetError() *status.Status {
 	return nil
 }
 
+func (x *FileReadResult) GetImage() *v1.Image {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
 func (x *FileReadResult) SetPath(v string) {
 	x.Path = v
 }
@@ -213,6 +223,10 @@ func (x *FileReadResult) SetError(v *status.Status) {
 	x.Error = v
 }
 
+func (x *FileReadResult) SetImage(v *v1.Image) {
+	x.Image = v
+}
+
 func (x *FileReadResult) HasError() bool {
 	if x == nil {
 		return false
@@ -220,8 +234,19 @@ func (x *FileReadResult) HasError() bool {
 	return x.Error != nil
 }
 
+func (x *FileReadResult) HasImage() bool {
+	if x == nil {
+		return false
+	}
+	return x.Image != nil
+}
+
 func (x *FileReadResult) ClearError() {
 	x.Error = nil
+}
+
+func (x *FileReadResult) ClearImage() {
+	x.Image = nil
 }
 
 type FileReadResult_builder struct {
@@ -237,6 +262,8 @@ type FileReadResult_builder struct {
 	Truncated bool
 	// Per-file error status if reading failed. Other files in the batch still run.
 	Error *status.Status
+	// Image content when the file is a PNG, JPEG, WebP, or GIF (at most 5 MiB).
+	Image *v1.Image
 }
 
 func (b0 FileReadResult_builder) Build() *FileReadResult {
@@ -248,6 +275,7 @@ func (b0 FileReadResult_builder) Build() *FileReadResult {
 	x.TotalLines = b.TotalLines
 	x.Truncated = b.Truncated
 	x.Error = b.Error
+	x.Image = b.Image
 	return m0
 }
 
@@ -407,20 +435,21 @@ var File_malonaz_workspace_v1_file_proto protoreflect.FileDescriptor
 
 const file_malonaz_workspace_v1_file_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/rpc/status.proto\"\xe8\x01\n" +
+	"\x1fmalonaz/workspace/v1/file.proto\x12\x14malonaz.workspace.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\"\xe8\x01\n" +
 	"\bFileRead\x12\x1a\n" +
 	"\x04path\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04path\x12&\n" +
 	"\n" +
 	"start_line\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\tstartLine\x12\"\n" +
 	"\bend_line\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\aendLine:t\xbaHq\x1ao\n" +
-	"\x0ffile_read.range\x12$end_line must not precede start_line\x1a6this.end_line == 0 || this.end_line >= this.start_line\"\xa7\x01\n" +
+	"\x0ffile_read.range\x12$end_line must not precede start_line\x1a6this.end_line == 0 || this.end_line >= this.start_line\"\xd3\x01\n" +
 	"\x0eFileReadResult\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x1f\n" +
 	"\vtotal_lines\x18\x03 \x01(\x05R\n" +
 	"totalLines\x12\x1c\n" +
 	"\ttruncated\x18\x04 \x01(\bR\ttruncated\x12(\n" +
-	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusR\x05error\"P\n" +
+	"\x05error\x18\x05 \x01(\v2\x12.google.rpc.StatusR\x05error\x12*\n" +
+	"\x05image\x18\x06 \x01(\v2\x14.malonaz.ai.v1.ImageR\x05image\"P\n" +
 	"\bFileEdit\x12%\n" +
 	"\n" +
 	"old_string\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\toldString\x12\x1d\n" +
@@ -438,14 +467,16 @@ var file_malonaz_workspace_v1_file_proto_goTypes = []any{
 	(*FileEdit)(nil),       // 2: malonaz.workspace.v1.FileEdit
 	(*FileEditResult)(nil), // 3: malonaz.workspace.v1.FileEditResult
 	(*status.Status)(nil),  // 4: google.rpc.Status
+	(*v1.Image)(nil),       // 5: malonaz.ai.v1.Image
 }
 var file_malonaz_workspace_v1_file_proto_depIdxs = []int32{
 	4, // 0: malonaz.workspace.v1.FileReadResult.error:type_name -> google.rpc.Status
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: malonaz.workspace.v1.FileReadResult.image:type_name -> malonaz.ai.v1.Image
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_workspace_v1_file_proto_init() }

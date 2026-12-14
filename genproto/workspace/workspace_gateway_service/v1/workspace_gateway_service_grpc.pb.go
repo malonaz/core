@@ -81,10 +81,12 @@ type WorkspaceGatewayServiceClient interface {
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// Read one or more files or line ranges in a single call, returning lines
 	// numbered as `<line>→<text>` (strip through `→` when copying into
-	// EditFile). Budgets output across files (default 64 KiB, carrying unused
-	// bytes forward) and omits lines already returned by an earlier entry in the
-	// same call. Each entry reports errors and truncation independently along
-	// with total_lines.
+	// EditFile). Budgets output across text files (default 64 KiB, carrying
+	// unused bytes forward) and omits lines already returned by an earlier entry
+	// in the same call. PNG, JPEG, WebP, and GIF image files (up to 5 MiB) are
+	// returned inline as multimodal image blocks (ignoring the text byte budget;
+	// line ranges are not supported on images). Each entry reports errors and
+	// truncation independently along with total_lines.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReadFiles(ctx context.Context, in *ReadFilesRequest, opts ...grpc.CallOption) (*ReadFilesResponse, error)
@@ -305,10 +307,12 @@ type WorkspaceGatewayServiceServer interface {
 	Exec(context.Context, *ExecRequest) (*longrunningpb.Operation, error)
 	// Read one or more files or line ranges in a single call, returning lines
 	// numbered as `<line>→<text>` (strip through `→` when copying into
-	// EditFile). Budgets output across files (default 64 KiB, carrying unused
-	// bytes forward) and omits lines already returned by an earlier entry in the
-	// same call. Each entry reports errors and truncation independently along
-	// with total_lines.
+	// EditFile). Budgets output across text files (default 64 KiB, carrying
+	// unused bytes forward) and omits lines already returned by an earlier entry
+	// in the same call. PNG, JPEG, WebP, and GIF image files (up to 5 MiB) are
+	// returned inline as multimodal image blocks (ignoring the text byte budget;
+	// line ranges are not supported on images). Each entry reports errors and
+	// truncation independently along with total_lines.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReadFiles(context.Context, *ReadFilesRequest) (*ReadFilesResponse, error)

@@ -1,7 +1,14 @@
 package workspace_service
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/color"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +19,7 @@ import (
 
 	workspacepb "github.com/malonaz/core/genproto/workspace/v1"
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
+	"github.com/malonaz/core/go/ai"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
@@ -155,4 +163,124 @@ func TestReadFilesErrors(t *testing.T) {
 	cancel()
 	_, err = service.ReadFiles(ctx, missingRequest)
 	grpcrequire.Error(t, codes.Canceled, err)
+}
+
+func encodeTestPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	source := image.NewRGBA(image.Rect(0, 0, width, height))
+	source.Set(0, 0, color.RGBA{R: 255, G: 0, B: 0, A: 255})
+	var buffer bytes.Buffer
+	require.NoError(t, png.Encode(&buffer, source))
+	return buffer.Bytes()
+}
+
+func encodeTestJPEG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	source := image.NewRGBA(image.Rect(0, 0, width, height))
+	source.Set(0, 0, color.RGBA{R: 0, G: 255, B: 0, A: 255})
+	var buffer bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buffer, source, &jpeg.Options{Quality: 80}))
+	return buffer.Bytes()
+}
+
+func encodeTestGIF(t *testing.T, width, height int) []byte {
+	t.Helper()
+	palette := color.Palette{color.Black, color.White}
+	source := image.NewPaletted(image.Rect(0, 0, width, height), palette)
+	source.SetColorIndex(0, 0, 1)
+	var buffer bytes.Buffer
+	require.NoError(t, gif.Encode(&buffer, source, nil))
+	return buffer.Bytes()
+}
+
+func writeTestBytes(t *testing.T, path string, data []byte) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, data, 0o644))
+}
+
+func TestReadFilesImages(t *testing.T) {
+	service, directory := newTestService(t)
+
+	pngBytes := encodeTestPNG(t, 12, 8)
+	jpegBytes := encodeTestJPEG(t, 16, 10)
+	gifBytes := encodeTestGIF(t, 6, 4)
+	minimalWebPBytes := []byte("RIFF\x04\x00\x00\x00WEBP")
+
+	writeTestBytes(t, filepath.Join(directory, "screen.png"), pngBytes)
+	writeTestBytes(t, filepath.Join(directory, "photo.jpg"), jpegBytes)
+	writeTestBytes(t, filepath.Join(directory, "anim.gif"), gifBytes)
+	writeTestBytes(t, filepath.Join(directory, "minimal.webp"), minimalWebPBytes)
+
+	readFilesRequest := &pb.ReadFilesRequest{
+		Files: []*workspacepb.FileRead{
+			{Path: "screen.png"},
+			{Path: "photo.jpg"},
+			{Path: "anim.gif"},
+			{Path: "minimal.webp"},
+		},
+	}
+	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
+	require.NoError(t, err)
+	expected := &pb.ReadFilesResponse{
+		Results: []*workspacepb.FileReadResult{
+			{Path: "screen.png", Image: ai.NewImageFromData(pngBytes, "image/png")},
+			{Path: "photo.jpg", Image: ai.NewImageFromData(jpegBytes, "image/jpeg")},
+			{Path: "anim.gif", Image: ai.NewImageFromData(gifBytes, "image/gif")},
+			{Path: "minimal.webp", Image: ai.NewImageFromData(minimalWebPBytes, "image/webp")},
+		},
+	}
+	grpcrequire.Equal(t, expected, readFilesResponse)
+}
+
+func TestReadFilesMixedBatchAndImageErrors(t *testing.T) {
+	service, directory := newTestService(t)
+
+	// A 3 MiB PNG exceeds the 2 MiB text cap but fits within the 5 MiB image cap,
+	// and must not consume the text max_bytes budget for subsequent text files.
+	largePNG := make([]byte, 3<<20)
+	copy(largePNG, encodeTestPNG(t, 4, 4))
+	oversizedPNG := make([]byte, maxReadImageBytes+1)
+	copy(oversizedPNG, encodeTestPNG(t, 2, 2))
+
+	writeTestBytes(t, filepath.Join(directory, "large.png"), largePNG)
+	writeTestBytes(t, filepath.Join(directory, "too_big.png"), oversizedPNG)
+	writeTestBytes(t, filepath.Join(directory, "bitmap.bmp"), []byte("BM\x00\x00\x00\x00\x00\x00\x00\x00"))
+	writeTestFile(t, filepath.Join(directory, "notes.txt"), "hello\nworld\n")
+
+	readFilesRequest := &pb.ReadFilesRequest{
+		MaxBytes: 32,
+		Files: []*workspacepb.FileRead{
+			{Path: "large.png"},
+			{Path: "large.png", StartLine: 1, EndLine: 2},
+			{Path: "too_big.png"},
+			{Path: "bitmap.bmp"},
+			{Path: "notes.txt"},
+		},
+	}
+	readFilesResponse, err := service.ReadFiles(context.Background(), readFilesRequest)
+	require.NoError(t, err)
+	expected := &pb.ReadFilesResponse{
+		Results: []*workspacepb.FileReadResult{
+			{Path: "large.png", Image: ai.NewImageFromData(largePNG, "image/png")},
+			{
+				Path:  "large.png",
+				Error: &statuspb.Status{Code: int32(codes.InvalidArgument), Message: "line ranges are not supported for image files"},
+			},
+			{
+				Path:  "too_big.png",
+				Error: &statuspb.Status{Code: int32(codes.ResourceExhausted), Message: "image exceeds 5 MiB limit (5242881 bytes)"},
+			},
+			{
+				Path:  "bitmap.bmp",
+				Error: &statuspb.Status{Code: int32(codes.FailedPrecondition), Message: "expected UTF-8 text of at most 2 MiB"},
+			},
+			{
+				Path:       "notes.txt",
+				Content:    "     1→hello\n     2→world\n",
+				TotalLines: 2,
+			},
+		},
+	}
+	grpcrequire.Equal(t, expected, readFilesResponse)
 }

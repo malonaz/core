@@ -76,7 +76,7 @@ labels:
 
 ### Service Methods
 - **Standard methods**: Follow AIP-13x; every RPC comment cites its AIP (e.g., `// See: https://google.aip.dev/133 (Standard methods: Create).`).
-- **Custom methods (AIP-136)**: Name MUST be `<Verb><Noun>` (never `<Noun><Verb>` like `BrowserNavigate`). Reserve `Get*` for AIP-131 standard `Get`; use `List*`/`Read*` for custom reads. Never declare `idempotency_level = NO_SIDE_EFFECTS` on an RPC that accepts a mutating flag (e.g. `bool clear`). Response is `<Method>Response` (or a resource) unless a documented platform convention overrides it (e.g. returning `malonaz.ai.v1.ToolResult` for multimodal agent tool output).
+- **Custom methods (AIP-136)**: Name MUST be `<Verb><Noun>` (never `<Noun><Verb>` like `BrowserNavigate`). Reserve `Get*` for AIP-131 standard `Get`; use `List*`/`Read*` for custom reads. Never declare `idempotency_level = NO_SIDE_EFFECTS` on an RPC that accepts a mutating flag (e.g. `bool clear`). Response is always `<Method>Response` (or a resource); multimodal RPCs return standard `<Method>Response` messages carrying `malonaz.ai.v1.Image` fields, which agent tooling lifts into multimodal tool results automatically.
 - **Soft delete**: a resource with `delete_time` and a `Delete` RPC **must** also declare `Undelete{Resource}` (AIP-164: `post: "/v1/{name=...}:undelete"`, `body: "*"`, returns the resource; request has `name` + `etag` only) — codegen refuses otherwise. See `lores/aip/codegen/undelete`.
 - **`google.api.http`**: Every RPC declares its HTTP binding (`post`/`patch`/`get`/`delete` with resource-name path templates, `body` for Create/Update).
 - **`google.api.method_signature`**: Always set (`"parent,project"`, `"project,update_mask"`, `"name"`, `"parent"`, ...).

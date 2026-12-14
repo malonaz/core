@@ -7,13 +7,15 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../buf/validate/validate_pb";
 import type { Status } from "../../../google/rpc/status_pb";
 import { file_google_rpc_status } from "../../../google/rpc/status_pb";
+import type { Image } from "../../ai/v1/image_pb";
+import { file_malonaz_ai_v1_image } from "../../ai/v1/image_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file malonaz/workspace/v1/file.proto.
  */
 export const file_malonaz_workspace_v1_file: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSLOAQoIRmlsZVJlYWQSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhsKCnN0YXJ0X2xpbmUYAiABKAVCB7pIBBoCKAASGQoIZW5kX2xpbmUYAyABKAVCB7pIBBoCKAA6dLpIcRpvCg9maWxlX3JlYWQucmFuZ2USJGVuZF9saW5lIG11c3Qgbm90IHByZWNlZGUgc3RhcnRfbGluZRo2dGhpcy5lbmRfbGluZSA9PSAwIHx8IHRoaXMuZW5kX2xpbmUgPj0gdGhpcy5zdGFydF9saW5lInoKDkZpbGVSZWFkUmVzdWx0EgwKBHBhdGgYASABKAkSDwoHY29udGVudBgCIAEoCRITCgt0b3RhbF9saW5lcxgDIAEoBRIRCgl0cnVuY2F0ZWQYBCABKAgSIQoFZXJyb3IYBSABKAsyEi5nb29nbGUucnBjLlN0YXR1cyI6CghGaWxlRWRpdBIaCgpvbGRfc3RyaW5nGAEgASgJQga6SAPIAQESEgoKbmV3X3N0cmluZxgCIAEoCSI1Cg5GaWxlRWRpdFJlc3VsdBISCgpzdGFydF9saW5lGAEgASgFEg8KB3NuaXBwZXQYAiABKAlCL1otZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vd29ya3NwYWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_rpc_status]);
+  fileDesc("Ch9tYWxvbmF6L3dvcmtzcGFjZS92MS9maWxlLnByb3RvEhRtYWxvbmF6LndvcmtzcGFjZS52MSLOAQoIRmlsZVJlYWQSFAoEcGF0aBgBIAEoCUIGukgDyAEBEhsKCnN0YXJ0X2xpbmUYAiABKAVCB7pIBBoCKAASGQoIZW5kX2xpbmUYAyABKAVCB7pIBBoCKAA6dLpIcRpvCg9maWxlX3JlYWQucmFuZ2USJGVuZF9saW5lIG11c3Qgbm90IHByZWNlZGUgc3RhcnRfbGluZRo2dGhpcy5lbmRfbGluZSA9PSAwIHx8IHRoaXMuZW5kX2xpbmUgPj0gdGhpcy5zdGFydF9saW5lIp8BCg5GaWxlUmVhZFJlc3VsdBIMCgRwYXRoGAEgASgJEg8KB2NvbnRlbnQYAiABKAkSEwoLdG90YWxfbGluZXMYAyABKAUSEQoJdHJ1bmNhdGVkGAQgASgIEiEKBWVycm9yGAUgASgLMhIuZ29vZ2xlLnJwYy5TdGF0dXMSIwoFaW1hZ2UYBiABKAsyFC5tYWxvbmF6LmFpLnYxLkltYWdlIjoKCEZpbGVFZGl0EhoKCm9sZF9zdHJpbmcYASABKAlCBrpIA8gBARISCgpuZXdfc3RyaW5nGAIgASgJIjUKDkZpbGVFZGl0UmVzdWx0EhIKCnN0YXJ0X2xpbmUYASABKAUSDwoHc25pcHBldBgCIAEoCUIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by93b3Jrc3BhY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_rpc_status, file_malonaz_ai_v1_image]);
 
 /**
  * A file or line range to read from a workspace.
@@ -118,6 +120,13 @@ export type FileReadResult = Message<"malonaz.workspace.v1.FileReadResult"> & {
    * @generated from field: google.rpc.Status error = 5;
    */
   error?: Status;
+
+  /**
+   * Image content when the file is a PNG, JPEG, WebP, or GIF (at most 5 MiB).
+   *
+   * @generated from field: malonaz.ai.v1.Image image = 6;
+   */
+  image?: Image;
 };
 
 export type FileReadResultValid = FileReadResult;

@@ -161,6 +161,7 @@ go_test(
         "//malonaz/scheduler/v1",
         "//malonaz/test/library/library_service/v1",
         "//malonaz/test/mock/v1",
+        "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_gateway_service/v1",
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__google__go-cmp__cmp",

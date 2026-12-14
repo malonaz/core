@@ -4,6 +4,7 @@ package malonaz.workspace.v1;
 
 import "buf/validate/validate.proto";
 import "google/rpc/status.proto";
+import "malonaz/ai/v1/image.proto";
 
 option go_package = "github.com/malonaz/core/genproto/workspace/v1";
 
@@ -41,6 +42,9 @@ message FileReadResult {
 
   // Per-file error status if reading failed. Other files in the batch still run.
   google.rpc.Status error = 5;
+
+  // Image content when the file is a PNG, JPEG, WebP, or GIF (at most 5 MiB).
+  malonaz.ai.v1.Image image = 6;
 }
 
 // A single search-and-replace edit within a file.

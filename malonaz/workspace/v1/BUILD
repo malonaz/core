@@ -32,6 +32,7 @@ proto_library(
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],
     deps = [
+        "//malonaz/ai/v1",
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/model/v1",
         "//third_party/proto:google__api__annotations",
