@@ -13,6 +13,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
+
+	"github.com/malonaz/core/go/logging"
 )
 
 var (
@@ -57,7 +59,7 @@ func FromError(err error, message string, params ...any) *Error {
 	default:
 		code = status.Code(err)
 	}
-	return Errorf(code, "%s: %v", fmt.Sprintf(message, params...), err)
+	return Errorf(code, "%s: %v", formatMessage(message, params...), err)
 }
 
 // Errorf creates a new *Error with the given gRPC status code and a formatted message.
@@ -65,7 +67,7 @@ func FromError(err error, message string, params ...any) *Error {
 // (up to maxStackDepth frames, excluding Errorf itself) is automatically attached.
 func Errorf(code codes.Code, message string, params ...any) *Error {
 	e := &Error{
-		status: &spb.Status{Code: int32(code), Message: fmt.Sprintf(message, params...)},
+		status: &spb.Status{Code: int32(code), Message: formatMessage(message, params...)},
 	}
 
 	if maxStackDepth > 0 {
@@ -105,7 +107,7 @@ func Errorf(code codes.Code, message string, params ...any) *Error {
 func (e *Error) WithLocalizedMessage(message string, params ...any) *Error {
 	localizedMessage := &errdetails.LocalizedMessage{
 		Locale:  "en-US",
-		Message: fmt.Sprintf(message, params...),
+		Message: formatMessage(message, params...),
 	}
 	any, err := anypb.New(localizedMessage)
 	if err != nil {
@@ -165,6 +167,29 @@ func (e *Error) Proto() *spb.Status {
 // This is typically the final call in an RPC handler's error return path.
 func (e *Error) Err() error {
 	return e.Status().Err()
+}
+
+func formatMessage(message string, params ...any) string {
+	var sanitized []any
+	for index, param := range params {
+		err, ok := param.(error)
+		if !ok || err == nil {
+			continue
+		}
+		cleaned, changed := logging.SanitizeError(err)
+		if !changed {
+			continue
+		}
+		if sanitized == nil {
+			sanitized = make([]any, len(params))
+			copy(sanitized, params)
+		}
+		sanitized[index] = cleaned
+	}
+	if sanitized != nil {
+		params = sanitized
+	}
+	return logging.Redact(fmt.Sprintf(message, params...))
 }
 
 func isNoiseFrame(funcName string) bool {

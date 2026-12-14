@@ -13,6 +13,7 @@ import (
 
 	"github.com/getsentry/sentry-go"
 	"github.com/malonaz/core/go/grpc/middleware"
+	"github.com/malonaz/core/go/logging"
 	"github.com/malonaz/core/go/scheduler"
 	"go.einride.tech/aip/resourcename"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -45,6 +46,24 @@ func (f fields) str(key string) string {
 	value, ok := f[key]
 	if !ok {
 		return ""
+	}
+	return value.String()
+}
+
+func (f fields) sanitizedStr(key string) string {
+	value, ok := f[key]
+	if !ok {
+		return ""
+	}
+	return sanitizedAttrString(value)
+}
+
+func sanitizedAttrString(value slog.Value) string {
+	if value.Kind() == slog.KindAny {
+		if err, ok := value.Any().(error); ok && err != nil {
+			sanitized, _ := logging.SanitizeError(err)
+			return sanitized.Error()
+		}
 	}
 	return value.String()
 }
@@ -91,13 +110,14 @@ func (h *Handler) newEvent(ctx context.Context, record slog.Record) *sentry.Even
 		return nil
 	}
 
+	message := scrub(record.Message)
 	transaction := transactionName(ctx, groups, f)
 	code := f.str("grpc.code")
 	panicked := record.Message == messagePanic
 
 	exception := sentry.Exception{
-		Type:       record.Message,
-		Value:      record.Message,
+		Type:       message,
+		Value:      message,
 		Stacktrace: stacktrace(f, h.module),
 	}
 	if code != "" {
@@ -105,7 +125,7 @@ func (h *Handler) newEvent(ctx context.Context, record slog.Record) *sentry.Even
 	}
 	if value := f.str("grpc.error"); value != "" {
 		exception.Value = value
-	} else if value := f.str("error"); value != "" {
+	} else if value := f.sanitizedStr("error"); value != "" {
 		exception.Value = value
 	}
 	if panicked {
@@ -119,7 +139,7 @@ func (h *Handler) newEvent(ctx context.Context, record slog.Record) *sentry.Even
 		code = st.Code().String()
 	}
 
-	fingerprint := []string{transaction, record.Message}
+	fingerprint := []string{transaction, message}
 	switch {
 	case panicked:
 		fingerprint = []string{messagePanic, transaction}
@@ -168,8 +188,10 @@ func (h *Handler) newEvent(ctx context.Context, record slog.Record) *sentry.Even
 		switch {
 		case slices.Contains(droppedKeys, key), strings.HasPrefix(key, "attribute."),
 			slices.Contains(tagKeys, key), key == "actor", key == "grpc.error", key == "error", key == "panic":
+		case logging.IsSensitiveKey(key):
+			log[key] = "[redacted]"
 		default:
-			log[key] = scrub(value.String())
+			log[key] = scrub(sanitizedAttrString(value))
 		}
 	}
 	if len(log) > 0 {
@@ -178,7 +200,7 @@ func (h *Handler) newEvent(ctx context.Context, record slog.Record) *sentry.Even
 
 	event := sentry.NewEvent()
 	event.Level = level
-	event.Message = record.Message
+	event.Message = message
 	event.Transaction = transaction
 	event.Fingerprint = fingerprint
 	event.Exception = []sentry.Exception{exception}

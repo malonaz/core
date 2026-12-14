@@ -74,23 +74,25 @@ func getHandler(opts *Opts) (slog.Handler, error) {
 		writer = file
 	}
 
+	var handler slog.Handler
 	switch opts.Format {
 	case FormatJSON:
-		return slog.NewJSONHandler(writer, handlerOpts), nil
+		handler = slog.NewJSONHandler(writer, handlerOpts)
 	case FormatText:
-		return slog.NewTextHandler(writer, handlerOpts), nil
+		handler = slog.NewTextHandler(writer, handlerOpts)
 	case FormatRaw:
-		return NewRawHandler(writer, handlerOpts), nil
+		handler = NewRawHandler(writer, handlerOpts)
 	case FormatPretty:
-		return pretty.New(writer, &pretty.Options{
+		handler = pretty.New(writer, &pretty.Options{
 			Level:     level,
 			AddSource: true,
 			Colorful:  true,
 			Multiline: true,
-		}), nil
+		})
 	default:
 		return nil, fmt.Errorf("unrecognized format: %s", opts.Format)
 	}
+	return newRedactingHandler(handler), nil
 }
 
 var levelToSlogLevel = map[string]slog.Level{

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"sync"
 	"testing"
 	"time"
@@ -553,4 +554,35 @@ func TestHandlerPanicDropsEvent(t *testing.T) {
 		{Level: slog.LevelWarn, Message: "dropping sentry event", Attrs: map[string]string{"panic": "broken error", "message": "executing fn"}},
 	}, got)
 	require.Empty(t, transport.events)
+}
+
+func TestHandlerScrubsPresignedURLCredentials(t *testing.T) {
+	presignedURL := "https://bucket.s3.amazonaws.com/key?X-Amz-Credential=CRED_SECRET&X-Amz-Security-Token=STS_SECRET&X-Amz-Signature=SIG_SECRET"
+	urlErr := &url.Error{Op: "Get", URL: presignedURL, Err: errors.New("connection reset")}
+
+	handler, transport := newTestHandler(t)
+	require.NoError(t, handler.Handle(
+		context.Background(),
+		record(
+			"failed "+presignedURL,
+			"error", urlErr,
+			"url", presignedURL,
+			"authorization", "Bearer short-token",
+			"db.password", "hunter2",
+		),
+	))
+
+	require.Len(t, transport.events, 1)
+	event := transport.events[0]
+	wantRedactedURL := "https://bucket.s3.amazonaws.com/key?X-Amz-Credential=[redacted]&X-Amz-Security-Token=[redacted]&X-Amz-Signature=[redacted]"
+	require.Equal(t, "failed "+wantRedactedURL, event.Message)
+	require.Equal(t, []sentry.Exception{{
+		Type:  "failed " + wantRedactedURL,
+		Value: `Get "https://bucket.s3.amazonaws.com/key": connection reset`,
+	}}, event.Exception)
+	require.Equal(t, sentry.Context{
+		"url":           wantRedactedURL,
+		"authorization": "[redacted]",
+		"db.password":   "[redacted]",
+	}, event.Contexts["log"])
 }
