@@ -25,7 +25,7 @@ var errChromiumNotFound = errors.New("chromium binary not found in PATH or /usr/
 // pageRenderer renders a URL to HTML using a browser engine.
 // Overridden in tests so FetchPage unit tests run hermetically without Chromium.
 type pageRenderer interface {
-	renderHTML(ctx context.Context, rawURL string, timeout time.Duration) (renderedHTML string, finalURL string, statusCode int, err error)
+	renderHTML(ctx context.Context, rawURL string) (renderedHTML string, finalURL string, statusCode int, err error)
 }
 
 // chromiumManager owns a single lazily started headless Chromium browser shared
@@ -241,7 +241,7 @@ func cleanupChromiumResources(cancel func(), userDataDir string) {
 	}
 }
 
-func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string, timeout time.Duration) (string, string, int, error) {
+func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string) (string, string, int, error) {
 	browserCtx, release, err := m.acquire(ctx)
 	if err != nil {
 		return "", "", 0, err
@@ -251,7 +251,13 @@ func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string, timeout
 	tabCtx, tabCancel := chromedp.NewContext(browserCtx)
 	defer tabCancel()
 
-	actionCtx, actionCancel := context.WithTimeout(tabCtx, timeout)
+	var actionCtx context.Context
+	var actionCancel context.CancelFunc
+	if deadline, hasDeadline := ctx.Deadline(); hasDeadline {
+		actionCtx, actionCancel = context.WithDeadline(tabCtx, deadline)
+	} else {
+		actionCtx, actionCancel = context.WithCancel(tabCtx)
+	}
 	defer actionCancel()
 	stopPropagation := context.AfterFunc(ctx, actionCancel)
 	defer stopPropagation()

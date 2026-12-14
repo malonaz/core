@@ -19,12 +19,6 @@ message FetchPageRequest {
 
   // The http or https URI to fetch (including localhost and loopback dev servers).
   string uri = 2 [(buf.validate.field).required = true];
-
-  // Request timeout in seconds. Defaults to 30, at most 120.
-  int32 timeout_seconds = 3 [(buf.validate.field).int32 = {
-    gte: 0
-    lte: 120
-  }];
 }
 
 // Response message for WorkspaceGatewayService.FetchPage.

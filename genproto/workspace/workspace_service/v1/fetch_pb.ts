@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/workspace/workspace_service/v1/fetch.proto.
  */
 export const file_malonaz_workspace_workspace_service_v1_fetch: GenFile = /*@__PURE__*/
-  fileDesc("CjJtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9mZXRjaC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiSwoQRmV0Y2hQYWdlUmVxdWVzdBITCgN1cmkYASABKAlCBrpIA8gBARIiCg90aW1lb3V0X3NlY29uZHMYAiABKAVCCbpIBhoEGHgoACL7AQoRRmV0Y2hQYWdlUmVzcG9uc2USDAoEcGF0aBgBIAEoCRIRCglodG1sX3BhdGgYAiABKAkSEQoJZmluYWxfdXJpGAMgASgJEhMKC3N0YXR1c19jb2RlGAQgASgFEhQKDGNvbnRlbnRfdHlwZRgFIAEoCRINCgV0aXRsZRgGIAEoCRISCgpzaXplX2J5dGVzGAcgASgFEhIKCmxpbmVfY291bnQYCCABKAUSDwoHb3V0bGluZRgJIAMoCRIPCgdjb250ZW50GAogASgJEhEKCXRydW5jYXRlZBgLIAEoCBIbChNyZW5kZXJlZF9ieV9icm93c2VyGAwgASgIQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate]);
+  fileDesc("CjJtYWxvbmF6L3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MS9mZXRjaC5wcm90bxImbWFsb25hei53b3Jrc3BhY2Uud29ya3NwYWNlX3NlcnZpY2UudjEiJwoQRmV0Y2hQYWdlUmVxdWVzdBITCgN1cmkYASABKAlCBrpIA8gBASL7AQoRRmV0Y2hQYWdlUmVzcG9uc2USDAoEcGF0aBgBIAEoCRIRCglodG1sX3BhdGgYAiABKAkSEQoJZmluYWxfdXJpGAMgASgJEhMKC3N0YXR1c19jb2RlGAQgASgFEhQKDGNvbnRlbnRfdHlwZRgFIAEoCRINCgV0aXRsZRgGIAEoCRISCgpzaXplX2J5dGVzGAcgASgFEhIKCmxpbmVfY291bnQYCCABKAUSDwoHb3V0bGluZRgJIAMoCRIPCgdjb250ZW50GAogASgJEhEKCXRydW5jYXRlZBgLIAEoCBIbChNyZW5kZXJlZF9ieV9icm93c2VyGAwgASgIQkFaP2dpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3dvcmtzcGFjZS93b3Jrc3BhY2Vfc2VydmljZS92MWIGcHJvdG8z", [file_buf_validate_validate]);
 
 /**
  * Request message for WorkspaceService.FetchPage.
@@ -25,13 +25,6 @@ export type FetchPageRequest = Message<"malonaz.workspace.workspace_service.v1.F
    * @generated from field: string uri = 1;
    */
   uri: string;
-
-  /**
-   * Request timeout in seconds. Defaults to 30, at most 120.
-   *
-   * @generated from field: int32 timeout_seconds = 2;
-   */
-  timeoutSeconds: number;
 };
 
 /**
@@ -46,13 +39,6 @@ export type FetchPageRequestValid = Message<"malonaz.workspace.workspace_service
    * @generated from field: string uri = 1;
    */
   uri: string;
-
-  /**
-   * Request timeout in seconds. Defaults to 30, at most 120.
-   *
-   * @generated from field: int32 timeout_seconds = 2;
-   */
-  timeoutSeconds: number;
 };
 
 /**

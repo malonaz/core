@@ -25,8 +25,8 @@ import (
 )
 
 const (
-	defaultFetchTimeoutSeconds     = 30
-	maxFetchTimeoutSeconds         = 120
+	defaultFetchTimeout            = 30 * time.Second
+	maxFetchTimeout                = 120 * time.Second
 	maxFetchRedirects              = 10
 	defaultMaxFetchBodyBytes       = 10 << 20
 	maxInlineContentBytes          = 8 << 10
@@ -61,14 +61,8 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 
-	timeoutSeconds := request.GetTimeoutSeconds()
-	if timeoutSeconds < 0 || timeoutSeconds > maxFetchTimeoutSeconds {
-		return nil, status.Errorf(codes.InvalidArgument, "timeout_seconds must be between 0 and %d", maxFetchTimeoutSeconds).Err()
-	}
-	if timeoutSeconds == 0 {
-		timeoutSeconds = defaultFetchTimeoutSeconds
-	}
-	timeout := time.Duration(timeoutSeconds) * time.Second
+	ctx, cancel := boundedRequestContext(ctx, defaultFetchTimeout, maxFetchTimeout)
+	defer cancel()
 
 	normalizedURL := parsedURL.String()
 	externalHost := !isLoopbackHost(parsedURL.Host)
@@ -81,7 +75,7 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 		}
 	}
 
-	fetchPageResponse, err := s.fetchStaticWithFallback(ctx, normalizedURL, timeout)
+	fetchPageResponse, err := s.fetchStaticWithFallback(ctx, normalizedURL)
 	if err != nil {
 		return nil, err
 	}
@@ -95,9 +89,8 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 func (s *Service) fetchStaticWithFallback(
 	ctx context.Context,
 	rawURL string,
-	timeout time.Duration,
 ) (*pb.FetchPageResponse, error) {
-	staticResult, err := s.fetchStaticHTTP(ctx, rawURL, timeout)
+	staticResult, err := s.fetchStaticHTTP(ctx, rawURL)
 	if err != nil {
 		return nil, err
 	}
@@ -119,9 +112,9 @@ func (s *Service) fetchStaticWithFallback(
 					return nil, err
 				}
 			}
-			renderedHTML, browserFinalURL, browserStatusCode, err := s.renderer.renderHTML(ctx, finalURL, timeout)
+			renderedHTML, browserFinalURL, browserStatusCode, err := s.renderer.renderHTML(ctx, finalURL)
 			if err != nil {
-				return nil, browserError(finalURL, err)
+				return nil, browserError(finalURL, ctx, err)
 			}
 			rawHTML = strings.ToValidUTF8(renderedHTML, "\uFFFD")
 			extracted, err = extractHTMLToMarkdown(rawHTML)
@@ -194,9 +187,8 @@ func (s *Service) saveAndBuildHTMLResponse(
 	}, nil
 }
 
-func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string, timeout time.Duration) (*staticFetchResult, error) {
+func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string) (*staticFetchResult, error) {
 	httpClient := &http.Client{
-		Timeout:   timeout,
 		Transport: s.httpTransport,
 		CheckRedirect: func(redirectRequest *http.Request, via []*http.Request) error {
 			if len(via) >= maxFetchRedirects {
@@ -425,12 +417,23 @@ func httpFetchError(rawURL string, ctx context.Context, err error) error {
 	return status.Errorf(codes.Unavailable, "fetching %s: %v", rawURL, err).Err()
 }
 
-func browserError(rawURL string, err error) error {
-	if errors.Is(err, context.Canceled) {
-		return status.FromError(context.Canceled, fmt.Sprintf("rendering %s", rawURL)).Err()
+func boundedRequestContext(ctx context.Context, defaultTimeout time.Duration, maxTimeout time.Duration) (context.Context, context.CancelFunc) {
+	deadline, hasDeadline := ctx.Deadline()
+	if !hasDeadline {
+		return context.WithTimeout(ctx, defaultTimeout)
 	}
-	if errors.Is(err, context.DeadlineExceeded) {
+	if time.Until(deadline) > maxTimeout {
+		return context.WithTimeout(ctx, maxTimeout)
+	}
+	return ctx, func() {}
+}
+
+func browserError(rawURL string, ctx context.Context, err error) error {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return status.Errorf(codes.DeadlineExceeded, "rendering %s timed out: %v", rawURL, err).Err()
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
+		return status.FromError(context.Canceled, fmt.Sprintf("rendering %s", rawURL)).Err()
 	}
 	if errors.Is(err, errChromiumNotFound) {
 		return status.Errorf(codes.FailedPrecondition, "rendering %s: %v", rawURL, err).Err()

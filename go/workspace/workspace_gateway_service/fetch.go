@@ -22,8 +22,7 @@ func (s *Service) FetchPage(ctx context.Context, request *workspacegatewayservic
 	defer session.close()
 
 	fetchPageRequest := &workspaceservicepb.FetchPageRequest{
-		Uri:            request.GetUri(),
-		TimeoutSeconds: request.GetTimeoutSeconds(),
+		Uri: request.GetUri(),
 	}
 	fetchPageResponse, err := session.client.FetchPage(ctx, fetchPageRequest)
 	if err != nil {

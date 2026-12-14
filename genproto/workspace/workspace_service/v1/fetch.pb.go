@@ -27,11 +27,9 @@ const (
 type FetchPageRequest struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The http or https URI to fetch (including localhost and loopback dev servers).
-	Uri string `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
-	// Request timeout in seconds. Defaults to 30, at most 120.
-	TimeoutSeconds int32 `protobuf:"varint,2,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	Uri           string `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FetchPageRequest) Reset() {
@@ -66,19 +64,8 @@ func (x *FetchPageRequest) GetUri() string {
 	return ""
 }
 
-func (x *FetchPageRequest) GetTimeoutSeconds() int32 {
-	if x != nil {
-		return x.TimeoutSeconds
-	}
-	return 0
-}
-
 func (x *FetchPageRequest) SetUri(v string) {
 	x.Uri = v
-}
-
-func (x *FetchPageRequest) SetTimeoutSeconds(v int32) {
-	x.TimeoutSeconds = v
 }
 
 type FetchPageRequest_builder struct {
@@ -86,8 +73,6 @@ type FetchPageRequest_builder struct {
 
 	// The http or https URI to fetch (including localhost and loopback dev servers).
 	Uri string
-	// Request timeout in seconds. Defaults to 30, at most 120.
-	TimeoutSeconds int32
 }
 
 func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
@@ -95,7 +80,6 @@ func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.Uri = b.Uri
-	x.TimeoutSeconds = b.TimeoutSeconds
 	return m0
 }
 
@@ -339,10 +323,9 @@ var File_malonaz_workspace_workspace_service_v1_fetch_proto protoreflect.FileDes
 
 const file_malonaz_workspace_workspace_service_v1_fetch_proto_rawDesc = "" +
 	"\n" +
-	"2malonaz/workspace/workspace_service/v1/fetch.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\"`\n" +
+	"2malonaz/workspace/workspace_service/v1/fetch.proto\x12&malonaz.workspace.workspace_service.v1\x1a\x1bbuf/validate/validate.proto\",\n" +
 	"\x10FetchPageRequest\x12\x18\n" +
-	"\x03uri\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03uri\x122\n" +
-	"\x0ftimeout_seconds\x18\x02 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xfb\x02\n" +
+	"\x03uri\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03uri\"\xfb\x02\n" +
 	"\x11FetchPageResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1b\n" +
 	"\thtml_path\x18\x02 \x01(\tR\bhtmlPath\x12\x1b\n" +

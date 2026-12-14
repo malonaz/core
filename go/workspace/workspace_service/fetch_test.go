@@ -31,7 +31,7 @@ type fakePageRenderer struct {
 	renderErr    error
 }
 
-func (f *fakePageRenderer) renderHTML(ctx context.Context, rawURL string, timeout time.Duration) (string, string, int, error) {
+func (f *fakePageRenderer) renderHTML(ctx context.Context, rawURL string) (string, string, int, error) {
 	f.mutex.Lock()
 	f.calls = append(f.calls, rawURL)
 	f.mutex.Unlock()
@@ -396,8 +396,6 @@ func TestFetchPageValidationErrors(t *testing.T) {
 		{name: "ftp scheme", request: &pb.FetchPageRequest{Uri: "ftp://example.com/file"}},
 		{name: "file scheme", request: &pb.FetchPageRequest{Uri: "file:///etc/passwd"}},
 		{name: "missing host", request: &pb.FetchPageRequest{Uri: "https:///only-path"}},
-		{name: "negative timeout", request: &pb.FetchPageRequest{Uri: "https://example.com", TimeoutSeconds: -1}},
-		{name: "excessive timeout", request: &pb.FetchPageRequest{Uri: "https://example.com", TimeoutSeconds: 121}},
 	}
 
 	for _, testCase := range testCases {
@@ -406,6 +404,54 @@ func TestFetchPageValidationErrors(t *testing.T) {
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		})
 	}
+}
+
+func TestFetchPageContextDeadline(t *testing.T) {
+	t.Run("boundedRequestContext applies default and caps excessive deadlines", func(t *testing.T) {
+		defaultCtx, defaultCancel := boundedRequestContext(context.Background(), 30*time.Second, 120*time.Second)
+		defer defaultCancel()
+		defaultDeadline, hasDeadline := defaultCtx.Deadline()
+		require.True(t, hasDeadline)
+		require.InDelta(t, 30.0, time.Until(defaultDeadline).Seconds(), 1.0)
+
+		shortParent, shortParentCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer shortParentCancel()
+		shortCtx, shortCancel := boundedRequestContext(shortParent, 30*time.Second, 120*time.Second)
+		defer shortCancel()
+		shortDeadline, hasDeadline := shortCtx.Deadline()
+		require.True(t, hasDeadline)
+		require.InDelta(t, 5.0, time.Until(shortDeadline).Seconds(), 1.0)
+
+		longParent, longParentCancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer longParentCancel()
+		cappedCtx, cappedCancel := boundedRequestContext(longParent, 30*time.Second, 120*time.Second)
+		defer cappedCancel()
+		cappedDeadline, hasDeadline := cappedCtx.Deadline()
+		require.True(t, hasDeadline)
+		require.InDelta(t, 120.0, time.Until(cappedDeadline).Seconds(), 1.0)
+	})
+
+	t.Run("honors caller context deadline during slow static fetch", func(t *testing.T) {
+		releaseServer := make(chan struct{})
+		httpServer := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			select {
+			case <-releaseServer:
+			case <-request.Context().Done():
+			}
+		}))
+		defer func() {
+			close(releaseServer)
+			httpServer.Close()
+		}()
+
+		service, _ := newFetchTestService(t, &fakePageRenderer{})
+		timeoutCtx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+		defer cancel()
+
+		fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/slow"}
+		_, err := service.FetchPage(timeoutCtx, fetchPageRequest)
+		grpcrequire.Error(t, codes.DeadlineExceeded, err)
+	})
 }
 
 func TestFetchPageRedirectsAndOversizeBody(t *testing.T) {
@@ -803,8 +849,7 @@ func TestFetchPageLiveChromium(t *testing.T) {
 
 	targetURL := httpServer.URL + "/spa"
 	fetchPageRequest := &pb.FetchPageRequest{
-		Uri:            targetURL,
-		TimeoutSeconds: 30,
+		Uri: targetURL,
 	}
 	fetchPageResponse, err := service.FetchPage(context.Background(), fetchPageRequest)
 	require.NoError(t, err)
@@ -830,8 +875,7 @@ func TestFetchPageLiveChromium(t *testing.T) {
 	// Verify a second thin JS-shell URL reuses the live shared Chromium process.
 	secondURL := httpServer.URL + "/spa-second"
 	secondRequest := &pb.FetchPageRequest{
-		Uri:            secondURL,
-		TimeoutSeconds: 30,
+		Uri: secondURL,
 	}
 	secondResponse, err := service.FetchPage(context.Background(), secondRequest)
 	require.NoError(t, err)

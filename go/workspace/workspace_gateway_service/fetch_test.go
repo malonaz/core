@@ -61,17 +61,15 @@ func TestGatewayFetchPage(t *testing.T) {
 		environment.service.dialExec = fakePod.dial
 
 		fetchPageRequest := &workspacegatewayservicepb.FetchPageRequest{
-			Name:           testWorkspace,
-			Uri:            "https://example.com/docs",
-			TimeoutSeconds: 45,
+			Name: testWorkspace,
+			Uri:  "https://example.com/docs",
 		}
 		fetchPageResponse, err := environment.service.FetchPage(ctx, fetchPageRequest)
 		require.NoError(t, err)
 		require.Len(t, environment.manager.starts, 1)
 
 		grpcrequire.Equal(t, &workspaceservicepb.FetchPageRequest{
-			Uri:            "https://example.com/docs",
-			TimeoutSeconds: 45,
+			Uri: "https://example.com/docs",
 		}, fakePod.receivedRequest)
 
 		grpcrequire.Equal(t, &workspacegatewayservicepb.FetchPageResponse{

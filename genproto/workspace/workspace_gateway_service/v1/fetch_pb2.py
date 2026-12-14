@@ -27,7 +27,7 @@ from google.api import resource_pb2 as google_dot_api_dot_resource__pb2
 from malonaz.ai.v1 import options_pb2 as malonaz_dot_ai_dot_v1_dot_options__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n:malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\"\x85\x01\n\x10\x46\x65tchPageRequest\x12\x38\n\x04name\x18\x01 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\x12\x13\n\x03uri\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\x12\"\n\x0ftimeout_seconds\x18\x03 \x01(\x05\x42\t\xbaH\x06\x1a\x04\x18x(\x00\"\xfb\x01\n\x11\x46\x65tchPageResponse\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x11\n\thtml_path\x18\x02 \x01(\t\x12\x11\n\tfinal_uri\x18\x03 \x01(\t\x12\x13\n\x0bstatus_code\x18\x04 \x01(\x05\x12\x14\n\x0c\x63ontent_type\x18\x05 \x01(\t\x12\r\n\x05title\x18\x06 \x01(\t\x12\x12\n\nsize_bytes\x18\x07 \x01(\x05\x12\x12\n\nline_count\x18\x08 \x01(\x05\x12\x0f\n\x07outline\x18\t \x03(\t\x12\x0f\n\x07\x63ontent\x18\n \x01(\t\x12\x11\n\ttruncated\x18\x0b \x01(\x08\x12\x1b\n\x13rendered_by_browser\x18\x0c \x01(\x08\x42IZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n:malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\"a\n\x10\x46\x65tchPageRequest\x12\x38\n\x04name\x18\x01 \x01(\tB*\xfa\x41!\n\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\x08\x01\x12\x13\n\x03uri\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01\"\xfb\x01\n\x11\x46\x65tchPageResponse\x12\x0c\n\x04path\x18\x01 \x01(\t\x12\x11\n\thtml_path\x18\x02 \x01(\t\x12\x11\n\tfinal_uri\x18\x03 \x01(\t\x12\x13\n\x0bstatus_code\x18\x04 \x01(\x05\x12\x14\n\x0c\x63ontent_type\x18\x05 \x01(\t\x12\r\n\x05title\x18\x06 \x01(\t\x12\x12\n\nsize_bytes\x18\x07 \x01(\x05\x12\x12\n\nline_count\x18\x08 \x01(\x05\x12\x0f\n\x07outline\x18\t \x03(\t\x12\x0f\n\x07\x63ontent\x18\n \x01(\t\x12\x11\n\ttruncated\x18\x0b \x01(\x08\x12\x1b\n\x13rendered_by_browser\x18\x0c \x01(\x08\x42IZGgithub.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,10 +39,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_FETCHPAGEREQUEST'].fields_by_name['name']._serialized_options = b'\372A!\n\037workspace.malonaz.com/Workspace\212\216%\002\010\001'
   _globals['_FETCHPAGEREQUEST'].fields_by_name['uri']._loaded_options = None
   _globals['_FETCHPAGEREQUEST'].fields_by_name['uri']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_FETCHPAGEREQUEST'].fields_by_name['timeout_seconds']._loaded_options = None
-  _globals['_FETCHPAGEREQUEST'].fields_by_name['timeout_seconds']._serialized_options = b'\272H\006\032\004\030x(\000'
-  _globals['_FETCHPAGEREQUEST']._serialized_start=196
-  _globals['_FETCHPAGEREQUEST']._serialized_end=329
-  _globals['_FETCHPAGERESPONSE']._serialized_start=332
-  _globals['_FETCHPAGERESPONSE']._serialized_end=583
+  _globals['_FETCHPAGEREQUEST']._serialized_start=195
+  _globals['_FETCHPAGEREQUEST']._serialized_end=292
+  _globals['_FETCHPAGERESPONSE']._serialized_start=295
+  _globals['_FETCHPAGERESPONSE']._serialized_end=546
 # @@protoc_insertion_point(module_scope)

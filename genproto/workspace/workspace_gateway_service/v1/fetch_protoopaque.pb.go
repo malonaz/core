@@ -27,12 +27,11 @@ const (
 
 // Request message for WorkspaceGatewayService.FetchPage.
 type FetchPageRequest struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name           string                 `protobuf:"bytes,1,opt,name=name,proto3"`
-	xxx_hidden_Uri            string                 `protobuf:"bytes,2,opt,name=uri,proto3"`
-	xxx_hidden_TimeoutSeconds int32                  `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_Uri  string                 `protobuf:"bytes,2,opt,name=uri,proto3"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *FetchPageRequest) Reset() {
@@ -74,23 +73,12 @@ func (x *FetchPageRequest) GetUri() string {
 	return ""
 }
 
-func (x *FetchPageRequest) GetTimeoutSeconds() int32 {
-	if x != nil {
-		return x.xxx_hidden_TimeoutSeconds
-	}
-	return 0
-}
-
 func (x *FetchPageRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
 
 func (x *FetchPageRequest) SetUri(v string) {
 	x.xxx_hidden_Uri = v
-}
-
-func (x *FetchPageRequest) SetTimeoutSeconds(v int32) {
-	x.xxx_hidden_TimeoutSeconds = v
 }
 
 type FetchPageRequest_builder struct {
@@ -101,8 +89,6 @@ type FetchPageRequest_builder struct {
 	Name string
 	// The http or https URI to fetch (including localhost and loopback dev servers).
 	Uri string
-	// Request timeout in seconds. Defaults to 30, at most 120.
-	TimeoutSeconds int32
 }
 
 func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
@@ -111,7 +97,6 @@ func (b0 FetchPageRequest_builder) Build() *FetchPageRequest {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Uri = b.Uri
-	x.xxx_hidden_TimeoutSeconds = b.TimeoutSeconds
 	return m0
 }
 
@@ -343,12 +328,11 @@ var File_malonaz_workspace_workspace_gateway_service_v1_fetch_proto protoreflect
 
 const file_malonaz_workspace_workspace_gateway_service_v1_fetch_proto_rawDesc = "" +
 	"\n" +
-	":malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\"\xa0\x01\n" +
+	":malonaz/workspace/workspace_gateway_service/v1/fetch.proto\x12.malonaz.workspace.workspace_gateway_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1bmalonaz/ai/v1/options.proto\"l\n" +
 	"\x10FetchPageRequest\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xfaA!\n" +
 	"\x1fworkspace.malonaz.com/Workspace\x8a\x8e%\x02\b\x01R\x04name\x12\x18\n" +
-	"\x03uri\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03uri\x122\n" +
-	"\x0ftimeout_seconds\x18\x03 \x01(\x05B\t\xbaH\x06\x1a\x04\x18x(\x00R\x0etimeoutSeconds\"\xfb\x02\n" +
+	"\x03uri\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03uri\"\xfb\x02\n" +
 	"\x11FetchPageResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1b\n" +
 	"\thtml_path\x18\x02 \x01(\tR\bhtmlPath\x12\x1b\n" +

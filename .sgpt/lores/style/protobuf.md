@@ -17,7 +17,7 @@ labels:
 
 ### Naming Conventions
 - **Messages**: PascalCase nouns (e.g., `ChatMetadata`, `CallRoutingRule`).
-- **Fields (AIP-140)**: snake_case with no abbreviations (`timeout_milliseconds` not `timeout_ms`, `evaluate_javascript` not `eval_js`). Prefer `uri` over `url`, and qualified counters/sizes (`size_bytes`, `line_count`, `total_lines`) over bare `bytes`/`lines`.
+- **Fields (AIP-140)**: snake_case with no abbreviations (`timeout_milliseconds` not `timeout_ms`, `evaluate_javascript` not `eval_js`). Prefer `uri` over `url`, and qualified counters/sizes (`size_bytes`, `line_count`, `total_lines`) over bare `bytes`/`lines`. Unary RPCs rely on gRPC `ctx` deadlines rather than request-level `timeout_seconds`; domain durations use `google.protobuf.Duration` (AIP-142).
 - **Enums**: UPPER_SNAKE_CASE values prefixed with the enum name (e.g., `CHAT_STATE_ACTIVE` for `ChatState`).
 - **Enum zero value**: Always `<ENUM_NAME>_UNSPECIFIED = 0` with comment "Used to detect an unset field."
 - **Resource names**: Use `name` as field 1 with `IDENTIFIER` behavior.
