@@ -37,11 +37,10 @@ func writeRoutingConfigFile(t *testing.T, content string) string {
 	return path
 }
 
-func defaultRoutingConfigJSON(ownerToPolicy string) string {
+func defaultRoutingConfigJSON() string {
 	return `{
 		decision_model: "` + routingDecisionModel + `",
 		decision_timeout: "5s",
-		default_policy: "default",
 		policies: {
 			default: {
 				downgrade_confidence_threshold: 0.80,
@@ -133,7 +132,6 @@ func defaultRoutingConfigJSON(ownerToPolicy string) string {
 				],
 			},
 		},
-		owner_to_policy: ` + ownerToPolicy + `,
 	}`
 }
 
@@ -168,39 +166,9 @@ func scriptedRoutingAnswers(tierIDToProbability map[string]float64, highStakesPr
 }
 
 func TestAutoModelRouting_ConfigValidation(t *testing.T) {
-	validPolicy := &agentpb.ModelRoutingPolicy{
-		Tiers: []*agentpb.ModelRoutingTier{
-			{Id: "quick", Description: "Simple lookup", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingFastModel}}},
-			{Id: "standard", Description: "Routine work", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingBalancedModel}}},
-			{Id: "complex", Description: "Deep work", Candidates: []*agentpb.ModelRoutingCandidate{{Model: routingDeepModel}}},
-		},
-	}
-
-	t.Run("rejects missing default_policy", func(t *testing.T) {
-		configuration := &agentpb.ModelRoutingConfiguration{
-			DecisionModel: routingDecisionModel,
-			DefaultPolicy: "missing",
-			Policies:      map[string]*agentpb.ModelRoutingPolicy{"cost": validPolicy},
-		}
-		require.Error(t, protovalidate.Validate(configuration))
-	})
-
-	t.Run("rejects unknown owner policy", func(t *testing.T) {
-		configuration := &agentpb.ModelRoutingConfiguration{
-			DecisionModel: routingDecisionModel,
-			DefaultPolicy: "cost",
-			Policies:      map[string]*agentpb.ModelRoutingPolicy{"cost": validPolicy},
-			OwnerToPolicy: map[string]string{
-				"organizations/hearth": "nonexistent",
-			},
-		}
-		require.Error(t, protovalidate.Validate(configuration))
-	})
-
 	t.Run("rejects duplicate tier ids within policy", func(t *testing.T) {
 		configuration := &agentpb.ModelRoutingConfiguration{
 			DecisionModel: routingDecisionModel,
-			DefaultPolicy: "dup",
 			Policies: map[string]*agentpb.ModelRoutingPolicy{
 				"dup": {
 					Tiers: []*agentpb.ModelRoutingTier{
@@ -216,7 +184,6 @@ func TestAutoModelRouting_ConfigValidation(t *testing.T) {
 	t.Run("rejects policy with no tiers", func(t *testing.T) {
 		configuration := &agentpb.ModelRoutingConfiguration{
 			DecisionModel: routingDecisionModel,
-			DefaultPolicy: "empty",
 			Policies: map[string]*agentpb.ModelRoutingPolicy{
 				"empty": {},
 			},
@@ -234,7 +201,7 @@ func TestAutoModelRouting_CreateValidation(t *testing.T) {
 		createAgentRequest := &agentservicepb.CreateAgentRequest{
 			Parent: user,
 			Agent: &agentpb.Agent{
-				Spec: &agentpb.AgentSpec{Model: ai.AutoModel},
+				Spec: &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
 		}
 		_, err := service.CreateAgent(ctx, createAgentRequest)
@@ -242,7 +209,7 @@ func TestAutoModelRouting_CreateValidation(t *testing.T) {
 	})
 
 	t.Run("refused when definition fixes concrete model", func(t *testing.T) {
-		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 		service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.ModelRouting = configPath })
 		user := newTestUser(t)
 		userRn, err := agentpb.ParseUserRn(user)
@@ -261,11 +228,25 @@ func TestAutoModelRouting_CreateValidation(t *testing.T) {
 			Parent: user,
 			Agent: &agentpb.Agent{
 				Definition: definition.GetName(),
-				Spec:       &agentpb.AgentSpec{Model: ai.AutoModel},
+				Spec:       &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
 		}
 		_, err = service.CreateAgent(ctx, createAgentRequest)
 		require.True(t, status.HasCode(err, codes.FailedPrecondition), "got: %v", err)
+	})
+
+	t.Run("refused when auto policy does not exist", func(t *testing.T) {
+		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
+		service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.ModelRouting = configPath })
+		user := newTestUser(t)
+		createAgentRequest := &agentservicepb.CreateAgentRequest{
+			Parent: user,
+			Agent: &agentpb.Agent{
+				Spec: &agentpb.AgentSpec{Model: ai.AutoModel("unknown")},
+			},
+		}
+		_, err := service.CreateAgent(ctx, createAgentRequest)
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 	})
 }
 
@@ -349,7 +330,7 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			ctx := context.Background()
-			configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+			configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 			aiService := newFakeAiService()
 			aiService.defaultGeneration = textGeneration("done")
 			aiService.scriptDecisions(&fakeDecision{answers: testCase.answers})
@@ -361,14 +342,14 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 				Agent: &agentpb.Agent{
 					Title: "Auto test",
 					Spec: &agentpb.AgentSpec{
-						Model:           ai.AutoModel,
+						Model:           ai.AutoModel("default"),
 						ReasoningEffort: testCase.pinnedEffort,
 					},
 				},
 			}
 			agent, err := service.CreateAgent(ctx, createAgentRequest)
 			require.NoError(t, err)
-			require.Equal(t, ai.AutoModel, agent.GetSpec().GetModel())
+			require.Equal(t, ai.AutoModel("default"), agent.GetSpec().GetModel())
 			require.Nil(t, agent.GetModelSelection())
 
 			sendText(t, service, agent.GetName(), "check status")
@@ -391,21 +372,10 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 	}
 }
 
-func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
+func TestAutoModelRouting_PolicyBias(t *testing.T) {
 	ctx := context.Background()
-	engineer := newTestUser(t)
-	engineerRn, err := agentpb.ParseUserRn(engineer)
-	require.NoError(t, err)
-	otherUser := engineerRn.OrganizationRn().UserRn("operator").String()
-
-	ownerToPolicy := fmt.Sprintf(`{
-		%q: "cost",
-		%q: "quality",
-	}`,
-		engineerRn.OrganizationRn().String(),
-		engineer,
-	)
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(ownerToPolicy))
+	user := newTestUser(t)
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("ok")
 	// Same moderate-confidence classification (quick=0.62, standard=0.10, complex=0.28, high_stakes=0.10):
@@ -418,8 +388,8 @@ func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
 	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 
 	engineerAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
-		Parent: engineer,
-		Agent:  &agentpb.Agent{Title: "Engineer", Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+		Parent: user,
+		Agent:  &agentpb.Agent{Title: "Engineer", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("quality")}},
 	})
 	require.NoError(t, err)
 	sendText(t, service, engineerAgent.GetName(), "summarize the payment webhook flow")
@@ -429,8 +399,8 @@ func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
 	require.Equal(t, routingDeepModel, finishedEngineer.GetSpec().GetModel())
 
 	operatorAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
-		Parent: otherUser,
-		Agent:  &agentpb.Agent{Title: "Operator", Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+		Parent: user,
+		Agent:  &agentpb.Agent{Title: "Operator", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("cost")}},
 	})
 	require.NoError(t, err)
 	sendText(t, service, operatorAgent.GetName(), "summarize the payment webhook flow")
@@ -443,10 +413,8 @@ func TestAutoModelRouting_PerOwnerPolicyBias(t *testing.T) {
 func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 	ctx := context.Background()
 	user := newTestUser(t)
-	ownerToPolicy := fmt.Sprintf(`{ %q: "two-tier" }`, user)
 	configJSON := `{
 		decision_model: "` + routingDecisionModel + `",
-		default_policy: "two-tier",
 		policies: {
 			"two-tier": {
 				downgrade_confidence_threshold: 0.75,
@@ -464,7 +432,6 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 				],
 			},
 		},
-		owner_to_policy: ` + ownerToPolicy + `,
 	}`
 	configPath := writeRoutingConfigFile(t, configJSON)
 	aiService := newFakeAiService()
@@ -477,7 +444,7 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 
 	cheapAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
-		Agent:  &agentpb.Agent{Title: "Cheap", Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+		Agent:  &agentpb.Agent{Title: "Cheap", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("two-tier")}},
 	})
 	require.NoError(t, err)
 	sendText(t, service, cheapAgent.GetName(), "what time is it")
@@ -487,7 +454,7 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 
 	frontierAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
-		Agent:  &agentpb.Agent{Title: "Frontier", Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+		Agent:  &agentpb.Agent{Title: "Frontier", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("two-tier")}},
 	})
 	require.NoError(t, err)
 	sendText(t, service, frontierAgent.GetName(), "design a distributed lock")
@@ -508,7 +475,6 @@ func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
 	}
 	router := newModelRouter(&agentpb.ModelRoutingConfiguration{
 		DecisionModel: routingDecisionModel,
-		DefaultPolicy: "quality",
 		Policies: map[string]*agentpb.ModelRoutingPolicy{
 			"quality": {
 				Tiers: []*agentpb.ModelRoutingTier{
@@ -519,19 +485,18 @@ func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
 			},
 		},
 	})
-	owner := (&agentpb.OrganizationRn{Organization: "hearth"}).UserRn("eng")
 
 	// Deterministic across repeated calls for the same agent name.
-	first, err := router.resolveTiers(owner, "organizations/hearth/users/eng/agents/a-1")
+	first, err := router.resolveTiers("quality", "organizations/hearth/users/eng/agents/a-1")
 	require.NoError(t, err)
-	second, err := router.resolveTiers(owner, "organizations/hearth/users/eng/agents/a-1")
+	second, err := router.resolveTiers("quality", "organizations/hearth/users/eng/agents/a-1")
 	require.NoError(t, err)
 	require.Equal(t, first.tiers[2].candidate.GetModel(), second.tiers[2].candidate.GetModel())
 
 	// Distributes across weighted candidates (never picking the 0-weight fallback while weighted ones are healthy).
 	modelToCount := map[string]int{}
 	for i := range 200 {
-		resolved, err := router.resolveTiers(owner, fmt.Sprintf("organizations/hearth/users/eng/agents/sample-%d", i))
+		resolved, err := router.resolveTiers("quality", fmt.Sprintf("organizations/hearth/users/eng/agents/sample-%d", i))
 		require.NoError(t, err)
 		modelToCount[resolved.tiers[2].candidate.GetModel()]++
 	}
@@ -545,7 +510,6 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 	user := newTestUser(t)
 	configJSON := `{
 		decision_model: "` + routingDecisionModel + `",
-		default_policy: "single",
 		policies: {
 			single: {
 				tiers: [
@@ -557,7 +521,6 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 				],
 			},
 		},
-		owner_to_policy: {},
 	}`
 	configPath := writeRoutingConfigFile(t, configJSON)
 	aiService := newFakeAiService()
@@ -569,7 +532,7 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 		Agent: &agentpb.Agent{
 			Title: "Support agent",
 			Spec: &agentpb.AgentSpec{
-				Model:           ai.AutoModel,
+				Model:           ai.AutoModel("single"),
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
 			},
 		},
@@ -593,7 +556,7 @@ func TestAutoModelRouting_SingleCandidateSkipsDecision(t *testing.T) {
 
 func TestAutoModelRouting_DecisionErrorFallsBackGracefully(t *testing.T) {
 	ctx := context.Background()
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("recovered")
 	aiService.scriptDecisions(&fakeDecision{err: status.Errorf(codes.Unavailable, "decision outage").Err()})
@@ -604,7 +567,7 @@ func TestAutoModelRouting_DecisionErrorFallsBackGracefully(t *testing.T) {
 		Parent: user,
 		Agent: &agentpb.Agent{
 			Title: "Fallback agent",
-			Spec:  &agentpb.AgentSpec{Model: ai.AutoModel},
+			Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 		},
 	}
 	agent, err := service.CreateAgent(ctx, createAgentRequest)
@@ -627,7 +590,7 @@ func TestAutoModelRouting_DecisionErrorFallsBackGracefully(t *testing.T) {
 
 func TestAutoModelRouting_TitlesUntitledAgentAfterResolve(t *testing.T) {
 	ctx := context.Background()
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("done")
 	aiService.scriptDecisions(&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.01)})
@@ -638,7 +601,7 @@ func TestAutoModelRouting_TitlesUntitledAgentAfterResolve(t *testing.T) {
 	agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent: &agentpb.Agent{
-			Spec: &agentpb.AgentSpec{Model: ai.AutoModel},
+			Spec: &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 		},
 	})
 	require.NoError(t, err)
@@ -652,7 +615,7 @@ func TestAutoModelRouting_TitlesUntitledAgentAfterResolve(t *testing.T) {
 
 func TestUpdateAgent_ModelOverride(t *testing.T) {
 	ctx := context.Background()
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("reply")
 	aiService.scriptDecisions(&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.01)})
@@ -672,7 +635,7 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 		Agent: &agentpb.Agent{
 			Title:      "Overridable",
 			Definition: openDefinition.GetName(),
-			Spec:       &agentpb.AgentSpec{Model: ai.AutoModel},
+			Spec:       &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 		},
 	})
 	require.NoError(t, err)
@@ -715,7 +678,7 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 
 	autoModelRequest := &agentservicepb.UpdateAgentRequest{
-		Agent:      &agentpb.Agent{Name: agent.GetName(), Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+		Agent:      &agentpb.Agent{Name: agent.GetName(), Spec: &agentpb.AgentSpec{Model: ai.AutoModel("default")}},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"spec.model"}},
 	}
 	_, err = service.UpdateAgent(ctx, autoModelRequest)
@@ -740,7 +703,7 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 }
 
 func TestAutoModelRouting_CreateAgentsAutoSubAgent(t *testing.T) {
-	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("sub-agent done")
 	aiService.scriptDecisions(&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.01)})
@@ -759,7 +722,7 @@ func TestAutoModelRouting_CreateAgentsAutoSubAgent(t *testing.T) {
 				"title":        "Quick check",
 				"task":         "check build status",
 				"instructions": "Answer briefly.",
-				"model":        ai.AutoModel,
+				"model":        ai.AutoModel("default"),
 			},
 		},
 	})
@@ -790,7 +753,7 @@ func scriptedScoutAnswers(tierIDToProbability map[string]float64, highStakesProb
 func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 	t.Run("scouts on cheapest tier then escalates after tool results", func(t *testing.T) {
 		ctx := context.Background()
-		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 		aiService := newFakeAiService()
 		aiService.scriptDecisions(
 			// Round 0: bare ticket link triggers scout (needs_context = 0.90).
@@ -805,7 +768,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 			Parent: user,
 			Agent: &agentpb.Agent{
 				Title: "Ticket agent",
-				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel},
+				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
 		})
 		require.NoError(t, err)
@@ -852,7 +815,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 
 	t.Run("commits scout route when scout answers without calling tools", func(t *testing.T) {
 		ctx := context.Background()
-		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON(`{}`))
+		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 		aiService := newFakeAiService()
 		aiService.defaultGeneration = textGeneration("Could you paste the ticket details?")
 		aiService.scriptDecisions(
@@ -865,7 +828,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 			Parent: user,
 			Agent: &agentpb.Agent{
 				Title: "Clarify agent",
-				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel},
+				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
 		})
 		require.NoError(t, err)
@@ -883,7 +846,6 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		ctx := context.Background()
 		configJSON := `{
 			decision_model: "` + routingDecisionModel + `",
-			default_policy: "no-scout",
 			policies: {
 				"no-scout": {
 					needs_context_threshold: 1.0,
@@ -893,8 +855,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 					],
 				},
 			},
-			owner_to_policy: {},
-		}`
+			}`
 		configPath := writeRoutingConfigFile(t, configJSON)
 		aiService := newFakeAiService()
 		aiService.defaultGeneration = textGeneration("ok")
@@ -906,7 +867,7 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 
 		agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 			Parent: user,
-			Agent:  &agentpb.Agent{Title: "No scout", Spec: &agentpb.AgentSpec{Model: ai.AutoModel}},
+			Agent:  &agentpb.Agent{Title: "No scout", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("no-scout")}},
 		})
 		require.NoError(t, err)
 		sendText(t, service, agent.GetName(), "ENG-342")

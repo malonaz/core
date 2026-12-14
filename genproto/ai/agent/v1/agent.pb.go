@@ -298,7 +298,7 @@ type Agent struct {
 	// advancing `update_time`. Unset until the agent has been viewed.
 	LastViewTime *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=last_view_time,json=lastViewTime,proto3" json:"last_view_time,omitempty"`
 	// The model selection made by the AgentService when this agent launched with
-	// `spec.model = "providers/auto/models/default"`. Unset until the first turn
+	// `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
 	// resolves the route, and unset for agents launched with an explicit model.
 	ModelSelection *ModelSelection `protobuf:"bytes,18,opt,name=model_selection,json=modelSelection,proto3" json:"model_selection,omitempty"`
 	unknownFields  protoimpl.UnknownFields
@@ -662,7 +662,7 @@ type Agent_builder struct {
 	// advancing `update_time`. Unset until the agent has been viewed.
 	LastViewTime *timestamppb.Timestamp
 	// The model selection made by the AgentService when this agent launched with
-	// `spec.model = "providers/auto/models/default"`. Unset until the first turn
+	// `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
 	// resolves the route, and unset for agents launched with an explicit model.
 	ModelSelection *ModelSelection
 }

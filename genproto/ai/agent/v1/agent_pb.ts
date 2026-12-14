@@ -178,7 +178,7 @@ export type Agent = Message<"malonaz.ai.agent.v1.Agent"> & {
 
   /**
    * The model selection made by the AgentService when this agent launched with
-   * `spec.model = "providers/auto/models/default"`. Unset until the first turn
+   * `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
    * resolves the route, and unset for agents launched with an explicit model.
    *
    * @generated from field: malonaz.ai.agent.v1.ModelSelection model_selection = 18;
@@ -337,7 +337,7 @@ export type AgentValid = Message<"malonaz.ai.agent.v1.Agent"> & {
 
   /**
    * The model selection made by the AgentService when this agent launched with
-   * `spec.model = "providers/auto/models/default"`. Unset until the first turn
+   * `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
    * resolves the route, and unset for agents launched with an explicit model.
    *
    * @generated from field: malonaz.ai.agent.v1.ModelSelection model_selection = 18;

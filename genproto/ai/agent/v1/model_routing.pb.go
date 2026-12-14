@@ -381,7 +381,8 @@ func (b0 ModelRoutingPolicy_builder) Build() *ModelRoutingPolicy {
 }
 
 // ModelRoutingConfiguration configures session-launch auto model routing on
-// the AgentService (--model-routing).
+// the AgentService (--model-routing). Callers request a policy by setting
+// `spec.model` to `providers/auto/models/{policy}`.
 type ModelRoutingConfiguration struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// The decision model used to classify an agent's first user message.
@@ -390,15 +391,9 @@ type ModelRoutingConfiguration struct {
 	// Maximum time to wait for the decision call before falling back to the
 	// strongest (last) tier. Defaults to 5s when unset.
 	DecisionTimeout *durationpb.Duration `protobuf:"bytes,2,opt,name=decision_timeout,json=decisionTimeout,proto3" json:"decision_timeout,omitempty"`
-	// Name of the fallback policy in `policies` for owners without an explicit
-	// policy.
-	DefaultPolicy string `protobuf:"bytes,3,opt,name=default_policy,json=defaultPolicy,proto3" json:"default_policy,omitempty"`
-	// Named routing policies (e.g. "quality", "cost").
-	Policies map[string]*ModelRoutingPolicy `protobuf:"bytes,4,rep,name=policies,proto3" json:"policies,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// Per-organization and per-user policy overrides, by resource name. A user's
-	// entry wins over their organization's; unlisted owners use `default_policy`.
-	// Format: organizations/{organization} or organizations/{organization}/users/{user}
-	OwnerToPolicy map[string]string `protobuf:"bytes,5,rep,name=owner_to_policy,json=ownerToPolicy,proto3" json:"owner_to_policy,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Named routing policies (e.g. "quality", "cost"), selected by launching an
+	// agent with `spec.model = "providers/auto/models/{policy}"`.
+	Policies      map[string]*ModelRoutingPolicy `protobuf:"bytes,3,rep,name=policies,proto3" json:"policies,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -442,23 +437,9 @@ func (x *ModelRoutingConfiguration) GetDecisionTimeout() *durationpb.Duration {
 	return nil
 }
 
-func (x *ModelRoutingConfiguration) GetDefaultPolicy() string {
-	if x != nil {
-		return x.DefaultPolicy
-	}
-	return ""
-}
-
 func (x *ModelRoutingConfiguration) GetPolicies() map[string]*ModelRoutingPolicy {
 	if x != nil {
 		return x.Policies
-	}
-	return nil
-}
-
-func (x *ModelRoutingConfiguration) GetOwnerToPolicy() map[string]string {
-	if x != nil {
-		return x.OwnerToPolicy
 	}
 	return nil
 }
@@ -471,16 +452,8 @@ func (x *ModelRoutingConfiguration) SetDecisionTimeout(v *durationpb.Duration) {
 	x.DecisionTimeout = v
 }
 
-func (x *ModelRoutingConfiguration) SetDefaultPolicy(v string) {
-	x.DefaultPolicy = v
-}
-
 func (x *ModelRoutingConfiguration) SetPolicies(v map[string]*ModelRoutingPolicy) {
 	x.Policies = v
-}
-
-func (x *ModelRoutingConfiguration) SetOwnerToPolicy(v map[string]string) {
-	x.OwnerToPolicy = v
 }
 
 func (x *ModelRoutingConfiguration) HasDecisionTimeout() bool {
@@ -503,15 +476,9 @@ type ModelRoutingConfiguration_builder struct {
 	// Maximum time to wait for the decision call before falling back to the
 	// strongest (last) tier. Defaults to 5s when unset.
 	DecisionTimeout *durationpb.Duration
-	// Name of the fallback policy in `policies` for owners without an explicit
-	// policy.
-	DefaultPolicy string
-	// Named routing policies (e.g. "quality", "cost").
+	// Named routing policies (e.g. "quality", "cost"), selected by launching an
+	// agent with `spec.model = "providers/auto/models/{policy}"`.
 	Policies map[string]*ModelRoutingPolicy
-	// Per-organization and per-user policy overrides, by resource name. A user's
-	// entry wins over their organization's; unlisted owners use `default_policy`.
-	// Format: organizations/{organization} or organizations/{organization}/users/{user}
-	OwnerToPolicy map[string]string
 }
 
 func (b0 ModelRoutingConfiguration_builder) Build() *ModelRoutingConfiguration {
@@ -520,9 +487,7 @@ func (b0 ModelRoutingConfiguration_builder) Build() *ModelRoutingConfiguration {
 	_, _ = b, x
 	x.DecisionModel = b.DecisionModel
 	x.DecisionTimeout = b.DecisionTimeout
-	x.DefaultPolicy = b.DefaultPolicy
 	x.Policies = b.Policies
-	x.OwnerToPolicy = b.OwnerToPolicy
 	return m0
 }
 
@@ -550,47 +515,38 @@ const file_malonaz_ai_agent_v1_model_routing_proto_rawDesc = "" +
 	"\x1dmodel_routing.unique_tier_ids\x12'tier ids within a policy must be unique\x1a this.tiers.map(t, t.id).unique()B!\n" +
 	"\x1f_downgrade_confidence_thresholdB\x18\n" +
 	"\x16_high_stakes_thresholdB\x1a\n" +
-	"\x18_needs_context_threshold\"\xe7\a\n" +
+	"\x18_needs_context_threshold\"\x9d\x03\n" +
 	"\x19ModelRoutingConfiguration\x12F\n" +
 	"\x0edecision_model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\rdecisionModel\x12N\n" +
-	"\x10decision_timeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\b\xbaH\x05\xaa\x01\x02*\x00R\x0fdecisionTimeout\x12-\n" +
-	"\x0edefault_policy\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\rdefaultPolicy\x12\x81\x01\n" +
-	"\bpolicies\x18\x04 \x03(\v2<.malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntryB'\xbaH$\x9a\x01!\b\x01\"\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\bpolicies\x12\xba\x01\n" +
-	"\x0fowner_to_policy\x18\x05 \x03(\v2A.malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntryBO\xbaHL\x9a\x01I\"(r&2$^organizations/[^/]+(/users/[^/]+)?$*\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\rownerToPolicy\x1ad\n" +
+	"\x10decision_timeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\b\xbaH\x05\xaa\x01\x02*\x00R\x0fdecisionTimeout\x12\x81\x01\n" +
+	"\bpolicies\x18\x03 \x03(\v2<.malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntryB'\xbaH$\x9a\x01!\b\x01\"\x1dr\x1b\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\bpolicies\x1ad\n" +
 	"\rPoliciesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12=\n" +
-	"\x05value\x18\x02 \x01(\v2'.malonaz.ai.agent.v1.ModelRoutingPolicyR\x05value:\x028\x01\x1a@\n" +
-	"\x12OwnerToPolicyEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x99\x02\xbaH\x95\x02\x1ar\n" +
-	"#model_routing.default_policy_exists\x12%default_policy must exist in policies\x1a$this.default_policy in this.policies\x1a\x9e\x01\n" +
-	"\"model_routing.owner_policies_exist\x12)every owner policy must exist in policies\x1aMthis.owner_to_policy.all(owner, this.owner_to_policy[owner] in this.policies)B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
+	"\x05value\x18\x02 \x01(\v2'.malonaz.ai.agent.v1.ModelRoutingPolicyR\x05value:\x028\x01B.Z,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
-var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_malonaz_ai_agent_v1_model_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_ai_agent_v1_model_routing_proto_goTypes = []any{
 	(*ModelRoutingCandidate)(nil),     // 0: malonaz.ai.agent.v1.ModelRoutingCandidate
 	(*ModelRoutingTier)(nil),          // 1: malonaz.ai.agent.v1.ModelRoutingTier
 	(*ModelRoutingPolicy)(nil),        // 2: malonaz.ai.agent.v1.ModelRoutingPolicy
 	(*ModelRoutingConfiguration)(nil), // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration
 	nil,                               // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
-	nil,                               // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntry
-	(v1.ReasoningEffort)(0),           // 6: malonaz.ai.v1.ReasoningEffort
-	(*durationpb.Duration)(nil),       // 7: google.protobuf.Duration
+	(v1.ReasoningEffort)(0),           // 5: malonaz.ai.v1.ReasoningEffort
+	(*durationpb.Duration)(nil),       // 6: google.protobuf.Duration
 }
 var file_malonaz_ai_agent_v1_model_routing_proto_depIdxs = []int32{
-	6, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	5, // 0: malonaz.ai.agent.v1.ModelRoutingCandidate.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
 	0, // 1: malonaz.ai.agent.v1.ModelRoutingTier.candidates:type_name -> malonaz.ai.agent.v1.ModelRoutingCandidate
 	1, // 2: malonaz.ai.agent.v1.ModelRoutingPolicy.tiers:type_name -> malonaz.ai.agent.v1.ModelRoutingTier
-	7, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
+	6, // 3: malonaz.ai.agent.v1.ModelRoutingConfiguration.decision_timeout:type_name -> google.protobuf.Duration
 	4, // 4: malonaz.ai.agent.v1.ModelRoutingConfiguration.policies:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry
-	5, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.owner_to_policy:type_name -> malonaz.ai.agent.v1.ModelRoutingConfiguration.OwnerToPolicyEntry
-	2, // 6: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	2, // 5: malonaz.ai.agent.v1.ModelRoutingConfiguration.PoliciesEntry.value:type_name -> malonaz.ai.agent.v1.ModelRoutingPolicy
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_model_routing_proto_init() }
@@ -605,7 +561,7 @@ func file_malonaz_ai_agent_v1_model_routing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_agent_v1_model_routing_proto_rawDesc), len(file_malonaz_ai_agent_v1_model_routing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -625,7 +625,7 @@ type Agent_builder struct {
 	// advancing `update_time`. Unset until the agent has been viewed.
 	LastViewTime *timestamppb.Timestamp
 	// The model selection made by the AgentService when this agent launched with
-	// `spec.model = "providers/auto/models/default"`. Unset until the first turn
+	// `spec.model = "providers/auto/models/{policy}"`. Unset until the first turn
 	// resolves the route, and unset for agents launched with an explicit model.
 	ModelSelection *ModelSelection
 }

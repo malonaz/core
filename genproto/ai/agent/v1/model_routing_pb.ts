@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/agent/v1/model_routing.proto.
  */
 export const file_malonaz_ai_agent_v1_model_routing: GenFile = /*@__PURE__*/
-  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCKGBwoZTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbhI3Cg5kZWNpc2lvbl9tb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARI9ChBkZWNpc2lvbl90aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqABIeCg5kZWZhdWx0X3BvbGljeRgDIAEoCUIGukgDyAEBEncKCHBvbGljaWVzGAQgAygLMjwubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLlBvbGljaWVzRW50cnlCJ7pIJJoBIQgBIh1yGxg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJBKrAQoPb3duZXJfdG9fcG9saWN5GAUgAygLMkEubWFsb25hei5haS5hZ2VudC52MS5Nb2RlbFJvdXRpbmdDb25maWd1cmF0aW9uLk93bmVyVG9Qb2xpY3lFbnRyeUJPukhMmgFJIihyJjIkXm9yZ2FuaXphdGlvbnMvW14vXSsoL3VzZXJzL1teL10rKT8kKh1yGxg/MhdeW2EtejAtOV0oLT9bYS16MC05XSkqJBpYCg1Qb2xpY2llc0VudHJ5EgsKA2tleRgBIAEoCRI2CgV2YWx1ZRgCIAEoCzInLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nUG9saWN5OgI4ARo0ChJPd25lclRvUG9saWN5RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ATqZArpIlQIacgojbW9kZWxfcm91dGluZy5kZWZhdWx0X3BvbGljeV9leGlzdHMSJWRlZmF1bHRfcG9saWN5IG11c3QgZXhpc3QgaW4gcG9saWNpZXMaJHRoaXMuZGVmYXVsdF9wb2xpY3kgaW4gdGhpcy5wb2xpY2llcxqeAQoibW9kZWxfcm91dGluZy5vd25lcl9wb2xpY2llc19leGlzdBIpZXZlcnkgb3duZXIgcG9saWN5IG11c3QgZXhpc3QgaW4gcG9saWNpZXMaTXRoaXMub3duZXJfdG9fcG9saWN5LmFsbChvd25lciwgdGhpcy5vd25lcl90b19wb2xpY3lbb3duZXJdIGluIHRoaXMucG9saWNpZXMpQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2FnZW50L3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
+  fileDesc("CidtYWxvbmF6L2FpL2FnZW50L3YxL21vZGVsX3JvdXRpbmcucHJvdG8SE21hbG9uYXouYWkuYWdlbnQudjEiqwEKFU1vZGVsUm91dGluZ0NhbmRpZGF0ZRIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARJCChByZWFzb25pbmdfZWZmb3J0GAIgASgOMh4ubWFsb25hei5haS52MS5SZWFzb25pbmdFZmZvcnRCCLpIBYIBAhABEh4KBndlaWdodBgDIAEoAUIOukgLEgkpAAAAAAAAAAAipwEKEE1vZGVsUm91dGluZ1RpZXISLAoCaWQYASABKAlCILpIHXIbGD8yF15bYS16MC05XSgtP1thLXowLTldKSokEhsKC2Rlc2NyaXB0aW9uGAIgASgJQga6SAPIAQESSAoKY2FuZGlkYXRlcxgDIAMoCzIqLm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ2FuZGlkYXRlQgi6SAWSAQIIASLgAwoSTW9kZWxSb3V0aW5nUG9saWN5EkQKHmRvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZBgBIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARI7ChVoaWdoX3N0YWtlc190aHJlc2hvbGQYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAASAGIAQESPgoFdGllcnMYAyADKAsyJS5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1RpZXJCCLpIBZIBAggBEj0KF25lZWRzX2NvbnRleHRfdGhyZXNob2xkGAQgASgBQhe6SBQSEhkAAAAAAADwPykAAAAAAAAAAEgCiAEBOm+6SGwaagodbW9kZWxfcm91dGluZy51bmlxdWVfdGllcl9pZHMSJ3RpZXIgaWRzIHdpdGhpbiBhIHBvbGljeSBtdXN0IGJlIHVuaXF1ZRogdGhpcy50aWVycy5tYXAodCwgdC5pZCkudW5pcXVlKClCIQofX2Rvd25ncmFkZV9jb25maWRlbmNlX3RocmVzaG9sZEIYChZfaGlnaF9zdGFrZXNfdGhyZXNob2xkQhoKGF9uZWVkc19jb250ZXh0X3RocmVzaG9sZCLmAgoZTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbhI3Cg5kZWNpc2lvbl9tb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARI9ChBkZWNpc2lvbl90aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQgi6SAWqAQIqABJ3Cghwb2xpY2llcxgDIAMoCzI8Lm1hbG9uYXouYWkuYWdlbnQudjEuTW9kZWxSb3V0aW5nQ29uZmlndXJhdGlvbi5Qb2xpY2llc0VudHJ5Qie6SCSaASEIASIdchsYPzIXXlthLXowLTldKC0/W2EtejAtOV0pKiQaWAoNUG9saWNpZXNFbnRyeRILCgNrZXkYASABKAkSNgoFdmFsdWUYAiABKAsyJy5tYWxvbmF6LmFpLmFnZW50LnYxLk1vZGVsUm91dGluZ1BvbGljeToCOAFCLlosZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvYWdlbnQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_malonaz_ai_v1_message]);
 
 /**
  * ModelRoutingCandidate is one model and reasoning effort pair in a tier.
@@ -255,7 +255,8 @@ export const ModelRoutingPolicySchema: GenMessage<ModelRoutingPolicy, {validType
 
 /**
  * ModelRoutingConfiguration configures session-launch auto model routing on
- * the AgentService (--model-routing).
+ * the AgentService (--model-routing). Callers request a policy by setting
+ * `spec.model` to `providers/auto/models/{policy}`.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingConfiguration
  */
@@ -277,33 +278,18 @@ export type ModelRoutingConfiguration = Message<"malonaz.ai.agent.v1.ModelRoutin
   decisionTimeout?: Duration;
 
   /**
-   * Name of the fallback policy in `policies` for owners without an explicit
-   * policy.
+   * Named routing policies (e.g. "quality", "cost"), selected by launching an
+   * agent with `spec.model = "providers/auto/models/{policy}"`.
    *
-   * @generated from field: string default_policy = 3;
-   */
-  defaultPolicy: string;
-
-  /**
-   * Named routing policies (e.g. "quality", "cost").
-   *
-   * @generated from field: map<string, malonaz.ai.agent.v1.ModelRoutingPolicy> policies = 4;
+   * @generated from field: map<string, malonaz.ai.agent.v1.ModelRoutingPolicy> policies = 3;
    */
   policies: { [key: string]: ModelRoutingPolicy };
-
-  /**
-   * Per-organization and per-user policy overrides, by resource name. A user's
-   * entry wins over their organization's; unlisted owners use `default_policy`.
-   * Format: organizations/{organization} or organizations/{organization}/users/{user}
-   *
-   * @generated from field: map<string, string> owner_to_policy = 5;
-   */
-  ownerToPolicy: { [key: string]: string };
 };
 
 /**
  * ModelRoutingConfiguration configures session-launch auto model routing on
- * the AgentService (--model-routing).
+ * the AgentService (--model-routing). Callers request a policy by setting
+ * `spec.model` to `providers/auto/models/{policy}`.
  *
  * @generated from message malonaz.ai.agent.v1.ModelRoutingConfiguration
  */
@@ -325,28 +311,12 @@ export type ModelRoutingConfigurationValid = Message<"malonaz.ai.agent.v1.ModelR
   decisionTimeout?: Duration;
 
   /**
-   * Name of the fallback policy in `policies` for owners without an explicit
-   * policy.
+   * Named routing policies (e.g. "quality", "cost"), selected by launching an
+   * agent with `spec.model = "providers/auto/models/{policy}"`.
    *
-   * @generated from field: string default_policy = 3;
-   */
-  defaultPolicy: string;
-
-  /**
-   * Named routing policies (e.g. "quality", "cost").
-   *
-   * @generated from field: map<string, malonaz.ai.agent.v1.ModelRoutingPolicy> policies = 4;
+   * @generated from field: map<string, malonaz.ai.agent.v1.ModelRoutingPolicy> policies = 3;
    */
   policies: { [key: string]: ModelRoutingPolicyValid };
-
-  /**
-   * Per-organization and per-user policy overrides, by resource name. A user's
-   * entry wins over their organization's; unlisted owners use `default_policy`.
-   * Format: organizations/{organization} or organizations/{organization}/users/{user}
-   *
-   * @generated from field: map<string, string> owner_to_policy = 5;
-   */
-  ownerToPolicy: { [key: string]: string };
 };
 
 /**

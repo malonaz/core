@@ -80,8 +80,13 @@ func (s *Service) CreateAgent(ctx context.Context, request *agentservicepb.Creat
 			return nil, err
 		}
 	}
-	if agent.Spec.GetModel() == ai.AutoModel && s.modelRouter == nil {
-		return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
+	if policyName, ok := ai.AutoModelPolicy(agent.Spec.GetModel()); ok {
+		if s.modelRouter == nil {
+			return nil, status.Errorf(codes.FailedPrecondition, "auto model routing is not configured").Err()
+		}
+		if !s.modelRouter.hasPolicy(policyName) {
+			return nil, status.Errorf(codes.InvalidArgument, "unknown auto model routing policy %q", policyName).Err()
+		}
 	}
 	if err := s.validateTools(agent.Spec); err != nil {
 		return nil, err
@@ -322,7 +327,7 @@ func (s *Service) UpdateAgent(ctx context.Context, request *agentservicepb.Updat
 	updatesEffort := updatesPath("spec.reasoning_effort")
 	if updatesModel || updatesEffort {
 		if updatesModel {
-			if model := request.GetAgent().GetSpec().GetModel(); model == "" || model == ai.AutoModel {
+			if model := request.GetAgent().GetSpec().GetModel(); model == "" || ai.IsAutoModel(model) {
 				return nil, status.Errorf(codes.InvalidArgument, "spec.model must be a concrete model").Err()
 			}
 		}
@@ -357,7 +362,7 @@ func (s *Service) validateDefinitionOverrides(ctx context.Context, agentName str
 		}
 		return status.FromError(err, "getting definition").Err()
 	}
-	if updatesModel && definition.GetSpec().GetModel() != "" && definition.GetSpec().GetModel() != ai.AutoModel && definition.GetSpec().GetModel() != spec.GetModel() {
+	if updatesModel && definition.GetSpec().GetModel() != "" && !ai.IsAutoModel(definition.GetSpec().GetModel()) && definition.GetSpec().GetModel() != spec.GetModel() {
 		return status.Errorf(codes.FailedPrecondition, "definition %s fixes spec.model to %s", definition.GetName(), definition.GetSpec().GetModel()).Err()
 	}
 	if updatesEffort && definition.GetSpec().GetReasoningEffort() != aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED && definition.GetSpec().GetReasoningEffort() != spec.GetReasoningEffort() {

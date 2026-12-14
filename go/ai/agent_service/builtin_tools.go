@@ -275,7 +275,7 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 		if definition.GetSpec().GetModel() == "" {
 			launch.Model = cmp.Or(launch.Model, spec.GetModel())
 		}
-		if launch.Model != ai.AutoModel && definition.GetSpec().GetModel() != ai.AutoModel &&
+		if !ai.IsAutoModel(launch.Model) && !ai.IsAutoModel(definition.GetSpec().GetModel()) &&
 			definition.GetSpec().GetReasoningEffort() == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
 			launch.ReasoningEffort = cmp.Or(launch.ReasoningEffort, spec.GetReasoningEffort())
 		}
@@ -297,7 +297,7 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 	}
 	model := cmp.Or(arguments.GetModel(), spec.GetModel())
 	effort := arguments.GetReasoningEffort()
-	if model != ai.AutoModel {
+	if !ai.IsAutoModel(model) {
 		effort = cmp.Or(effort, spec.GetReasoningEffort())
 	}
 	subAgent.Spec = &agentpb.AgentSpec{

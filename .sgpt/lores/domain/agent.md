@@ -22,7 +22,7 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
     `tiers` (`id`, `description`, `candidates` with optional `weight`s, cheapest → strongest) and per-policy
     thresholds (`downgrade_confidence_threshold`, `high_stakes_threshold`, `needs_context_threshold`), `default_policy`,
     `decision_model`, and `owner_to_policy` with user > org > default inheritance): setting `spec.model` to
-    `providers/auto/models/default` (`ai.AutoModel`) verifies routing is configured at `CreateAgent`. Before the first
+    `providers/auto/models/{policy}` (`ai.AutoModel(policy)`) verifies routing is configured at `CreateAgent`. Before the first
     `StreamGenerateMessage`, `resolveAutoModel` picks a candidate per tier by deterministic `agent.name` weighted
     sampling (or list order when weights are 0), skips classification when all tiers resolve to the same
     `(model, effort)`, otherwise calls `AiService.CreateDecision` (`asService`, idempotent on `agent-route/{agent}`,
@@ -34,13 +34,13 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
     before generation and titling (or commits the scout selection if round 1 returned no tool calls). Otherwise it picks
     the lowest tier meeting cumulative probability `>= downgrade_confidence_threshold` (else the last tier on
     escalation, high stakes, or error) and locks immediately.
-  - `UpdateAgent` allows updating `spec.model` (must be a concrete model, not empty or `providers/auto/models/default`)
+  - `UpdateAgent` allows updating `spec.model` (must be a concrete model, not empty or `providers/auto/models/{policy}`)
     and `spec.reasoning_effort` for subsequent turns (refusing fields fixed by the agent's definition, except
-    definitions fixing `providers/auto/models/default`), preserving `Agent.model_selection` as the audit record of auto
+    definitions fixing `providers/auto/models/{policy}`), preserving `Agent.model_selection` as the audit record of auto
     selection.
   - Enforced in `buf.validate` on `Agent` (`agent.ad_hoc_model`), `CreateAgent` (`definitionSpec`, `resolveSpec` in
     `agent.go`), `UpdateAgent`, and `create_agents` (`newSubAgent`, skipping parent effort inheritance for
-    `providers/auto/models/default`).
+    `providers/auto/models/{policy}`).
 - CreateAgent replays: the handler first looks the request id up under the parent user
   (`store.GetAgentByRequestID`) and returns that agent before any check (spend limit, definition, payload).
   buf.validate rules still run before it, in the interceptor, as for every Create.

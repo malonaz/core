@@ -1,7 +1,6 @@
 package agent_service
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"hash/fnv"
@@ -72,15 +71,10 @@ func optionalFloat64(value *float64, fallback float64) float64 {
 	return fallback
 }
 
-// resolveOwnerPolicy resolves the effective policy for an owner (user > org > default).
-func (r *modelRouter) resolveOwnerPolicy(owner *agentpb.UserRn) (string, *agentpb.ModelRoutingPolicy) {
-	ownerToPolicy := r.configuration.GetOwnerToPolicy()
-	policyName := cmp.Or(
-		ownerToPolicy[owner.String()],
-		ownerToPolicy[owner.OrganizationRn().String()],
-		r.configuration.GetDefaultPolicy(),
-	)
-	return policyName, r.configuration.GetPolicies()[policyName]
+// hasPolicy reports whether policyName exists in the routing configuration.
+func (r *modelRouter) hasPolicy(policyName string) bool {
+	_, ok := r.configuration.GetPolicies()[policyName]
+	return ok
 }
 
 // selectCandidate picks from candidates by deterministic weighted sampling when any candidate has weight > 0, else list order.
@@ -123,11 +117,11 @@ type resolvedPolicyTiers struct {
 	tiers      []resolvedTier
 }
 
-// resolveTiers selects a candidate per tier for the owner's policy.
-func (r *modelRouter) resolveTiers(owner *agentpb.UserRn, selectionKey string) (resolvedPolicyTiers, error) {
-	policyName, policy := r.resolveOwnerPolicy(owner)
+// resolveTiers selects a candidate per tier for policyName.
+func (r *modelRouter) resolveTiers(policyName, selectionKey string) (resolvedPolicyTiers, error) {
+	policy := r.configuration.GetPolicies()[policyName]
 	if policy == nil {
-		return resolvedPolicyTiers{}, status.Errorf(codes.Internal, "routing policy %q not found", policyName).Err()
+		return resolvedPolicyTiers{}, status.Errorf(codes.InvalidArgument, "unknown auto model routing policy %q", policyName).Err()
 	}
 	policyTiers := policy.GetTiers()
 	if len(policyTiers) == 0 {
@@ -201,7 +195,7 @@ func (r *turnRunner) commitModelSelection(ctx context.Context, route *agentpb.Mo
 			return err
 		}
 		// Respect an explicit model set concurrently (e.g. UpdateAgent) before routing finished.
-		if agent.GetSpec().GetModel() == ai.AutoModel {
+		if ai.IsAutoModel(agent.GetSpec().GetModel()) {
 			if agent.Spec == nil {
 				agent.Spec = &agentpb.AgentSpec{}
 			}
@@ -305,7 +299,11 @@ func (s *Service) routeAgentModel(ctx context.Context, agent *agentpb.Agent, inp
 	if err != nil {
 		return nil, false, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
 	}
-	resolved, err := s.modelRouter.resolveTiers(agentRn.UserRn(), agent.GetName())
+	policyName, ok := ai.AutoModelPolicy(agent.GetSpec().GetModel())
+	if !ok {
+		return nil, false, status.Errorf(codes.InvalidArgument, "model %q is not an auto routing model", agent.GetSpec().GetModel()).Err()
+	}
+	resolved, err := s.modelRouter.resolveTiers(policyName, agent.GetName())
 	if err != nil {
 		return nil, false, err
 	}

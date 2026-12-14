@@ -290,7 +290,7 @@ func (r *turnRunner) run(ctx context.Context) (*aipb.Message, error) {
 		}
 		var scoutSelection *agentpb.ModelSelection
 		openingMessage := r.last
-		if r.agent.GetSpec().GetModel() == ai.AutoModel {
+		if ai.IsAutoModel(r.agent.GetSpec().GetModel()) {
 			var err error
 			scoutSelection, err = r.resolveAutoModel(ctx)
 			if err != nil {
