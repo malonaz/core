@@ -308,6 +308,11 @@ func (p *Processor[T]) receive(batch jetstream.MessageBatch) ([]*Message[T], err
 		})
 	}
 	if err := batch.Error(); err != nil {
+		// A new leader ends pending pulls with 409 Leadership Change; Fetch() surfaces it on batch.Error().
+		if errors.Is(err, jetstream.ErrConsumerLeadershipChanged) {
+			p.log.Warn("consumer leadership changed, refetching", "consumer", p.config.ConsumerName)
+			return messages, nil
+		}
 		return messages, fmt.Errorf("consuming message batch: %w", err)
 	}
 	return messages, nil
