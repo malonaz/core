@@ -1,6 +1,6 @@
 ---
 title: 'Tracker: the issue tracker people and agents share'
-description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an epic, always a root issue), Comment and Link (on an issue or a space), triage (a space''s issues starting in TRIAGE, left only by a user), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
+description: 'malonaz/tracker: Space (where issues live, owned by a person), Issue (with a kind; a goal is an epic, always a root issue), Comment and Link (on an issue or a space), triage (a space''s issues starting in TRIAGE, left only by a user), backlog (agreed on, not scheduled: the tracker''s answer to sprints), and the Transition/Assignment history an issue''s state and assignee are joined from; numbered keys from a hidden per-space sequence, TransitionIssue/AssignIssue guarded by the history''s count, people and agents as plain resource names (no authentication), and the design calls behind them.'
 labels:
     repo: core
     topic: tracker
@@ -41,12 +41,17 @@ sat's binary. Resource names are written with the pattern's variables (`{organiz
 - **Streams map onto the model, not new fields**: an external record synced in (a CRM case) is an issue created
   with a request id derived from the record's id (a replay returns it) and a label to find it again.
 - **Triage is a state, set by the space**: `ISSUE_STATE_TRIAGE` (7, appended) is where an issue filed in a space with
-  `Space.triage` starts (transition 1), awaiting a person's decision: accepted into TODO or CANCELED. Only a user moves
+  `Space.triage` starts (transition 1), awaiting a person's decision: accepted into TODO or BACKLOG, or CANCELED. Only a user moves
   an issue out of it (`TransitionIssue` refuses any other `actor`, empty included, with PERMISSION_DENIED; a host
   stamping the actor from the session makes it the caller's); anyone may move one back into it. The flag sits on the
   space, not the request, so a filer cannot skip triage; changing it affects only issues filed after. Agents looking
   for work (`state = ISSUE_STATE_TODO`) never see an untriaged issue. It replaced triaging ideas by
   `kind = ISSUE_KIND_IDEA AND state = ISSUE_STATE_TODO`, which nothing kept an agent from claiming.
+- **Backlog is a state, not a sprint**: `ISSUE_STATE_BACKLOG` (8, appended) is work agreed on but not scheduled; TODO
+  is committed, up next. Scheduling is one transition, BACKLOG to TODO, so the history says who scheduled what and
+  when. It is the tracker's answer to sprints (no cycles: a time box answers "what is committed", which this state
+  answers without one), and keeps agreed-on work off a board of committed work and away from anyone claiming
+  `state = ISSUE_STATE_TODO`. No server rule guards it: anyone moves an issue in or out.
 - **Comment has two patterns**: `organizations/{organization}/spaces/{space}/comments/{comment}` (the
   space's discussion) and `organizations/{organization}/spaces/{space}/issues/{issue}/comments/{comment}`
   (an issue's log), one table with a nullable `issue_id`.
