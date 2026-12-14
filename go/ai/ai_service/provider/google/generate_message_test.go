@@ -257,6 +257,7 @@ func TestStreamedToolCall(t *testing.T) {
 func TestUnfinishedToolCall(t *testing.T) {
 	for name, lastChunks := range map[string][]string{
 		"malformed function call": {`{"candidates":[{"content":{"role":"model"},"finishReason":"MALFORMED_FUNCTION_CALL"}],"usageMetadata":{"promptTokenCount":10}}`},
+		"malformed response":      {`{"candidates":[{"content":{"role":"model"},"finishReason":"MALFORMED_RESPONSE"}],"usageMetadata":{"promptTokenCount":10}}`},
 		"max tokens":              {`{"candidates":[{"content":{"role":"model"},"finishReason":"MAX_TOKENS"}],"usageMetadata":{"promptTokenCount":10}}`},
 		"stream cut short":        nil,
 	} {
@@ -330,6 +331,39 @@ func TestAPIErrorCodes(t *testing.T) {
 			require.Equal(t, 1, vertex.requests)
 		})
 	}
+}
+
+func TestFinishReasons(t *testing.T) {
+	for finishReason, expectedStopReason := range map[string]aiservicepb.StopReason{
+		"MALFORMED_RESPONSE":        aiservicepb.StopReason_STOP_REASON_END_TURN,
+		"TOO_MANY_TOOL_CALLS":       aiservicepb.StopReason_STOP_REASON_END_TURN,
+		"MISSING_THOUGHT_SIGNATURE": aiservicepb.StopReason_STOP_REASON_END_TURN,
+		"CONTINUATION":              aiservicepb.StopReason_STOP_REASON_MAX_TOKENS,
+		"ESCALATION":                aiservicepb.StopReason_STOP_REASON_REFUSAL,
+		"PUP_LIMITED_DISABLED":      aiservicepb.StopReason_STOP_REASON_REFUSAL,
+		"MODEL_ARMOR":               aiservicepb.StopReason_STOP_REASON_REFUSAL,
+	} {
+		t.Run(finishReason, func(t *testing.T) {
+			chunk := fmt.Sprintf(`{"candidates":[{"content":{"role":"model","parts":[{"text":"partial"}]},"finishReason":%q}]}`, finishReason)
+			responses, err := generate(t, &fakeVertex{chunks: []string{chunk}})
+			require.NoError(t, err)
+
+			var gotStopReason aiservicepb.StopReason
+			for _, response := range responses {
+				if stopReason := response.GetStopReason(); stopReason != aiservicepb.StopReason_STOP_REASON_UNSPECIFIED {
+					gotStopReason = stopReason
+				}
+			}
+			require.Equal(t, expectedStopReason, gotStopReason)
+		})
+	}
+
+	t.Run("unknown finish reason returns Internal", func(t *testing.T) {
+		chunk := `{"candidates":[{"content":{"role":"model","parts":[{"text":"partial"}]},"finishReason":"FUTURE_UNKNOWN_REASON"}]}`
+		_, err := generate(t, &fakeVertex{chunks: []string{chunk}})
+		require.True(t, status.HasCode(err, codes.Internal), "error: %v", err)
+		require.ErrorContains(t, err, "unknown finish reason: FUTURE_UNKNOWN_REASON")
+	})
 }
 
 func TestVertexMultimodalToolResult(t *testing.T) {

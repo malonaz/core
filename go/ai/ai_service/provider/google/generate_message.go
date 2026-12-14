@@ -866,10 +866,18 @@ var finishReasonToPb = map[genai.FinishReason]aiservicepb.StopReason{
 	genai.FinishReasonMalformedFunctionCall:  aiservicepb.StopReason_STOP_REASON_END_TURN,
 	genai.FinishReasonImageSafety:            aiservicepb.StopReason_STOP_REASON_REFUSAL,
 	genai.FinishReasonUnexpectedToolCall:     aiservicepb.StopReason_STOP_REASON_END_TURN,
+	genai.FinishReasonTooManyToolCalls:       aiservicepb.StopReason_STOP_REASON_END_TURN,
+	genai.FinishReasonContinuation:           aiservicepb.StopReason_STOP_REASON_MAX_TOKENS,
 	genai.FinishReasonImageProhibitedContent: aiservicepb.StopReason_STOP_REASON_REFUSAL,
 	genai.FinishReasonNoImage:                aiservicepb.StopReason_STOP_REASON_END_TURN,
 	genai.FinishReasonImageRecitation:        aiservicepb.StopReason_STOP_REASON_REFUSAL,
 	genai.FinishReasonImageOther:             aiservicepb.StopReason_STOP_REASON_END_TURN,
+	// Added in google.golang.org/genai v1.78.0 (not yet bumped because v1.78.0 switches Gemini API default from v1beta to v1).
+	genai.FinishReason("MALFORMED_RESPONSE"):        aiservicepb.StopReason_STOP_REASON_END_TURN,
+	genai.FinishReason("MISSING_THOUGHT_SIGNATURE"): aiservicepb.StopReason_STOP_REASON_END_TURN,
+	genai.FinishReason("ESCALATION"):                aiservicepb.StopReason_STOP_REASON_REFUSAL,
+	genai.FinishReason("PUP_LIMITED_DISABLED"):      aiservicepb.StopReason_STOP_REASON_REFUSAL,
+	genai.FinishReason("MODEL_ARMOR"):               aiservicepb.StopReason_STOP_REASON_REFUSAL,
 }
 
 // Vertex streams an enum-typed string value as Go's missing-verb artifact,
