@@ -3148,12 +3148,12 @@ func (b0 DateTimePickerResponse_builder) Build() *DateTimePickerResponse {
 	return m0
 }
 
-// Structured multi-field input for collecting platform secrets (API keys,
-// tokens, credentials). The client persists submitted values directly to the
-// secrets store and responds with a
+// Structured multi-field input for collecting secrets (API keys, tokens,
+// passwords, credentials). The client persists submitted values directly to
+// the secrets store and responds with a
 // [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
-// the saved secret IDs — values never enter the conversation or reach the
-// model.
+// the saved secret resource names — values never enter the conversation or
+// reach the model.
 type SecretForm struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Optional heading rendered above the fields. Generate first so the heading
@@ -3236,12 +3236,13 @@ func (b0 SecretForm_builder) Build() *SecretForm {
 // A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
 type SecretField struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
-	// echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+	// The resource name of the secret to create or update (e.g.
+	// "organizations/hearth/users/alice/secrets/openai-api-key"); echoed back in
+	// [SecretFormResponse.resource_names][malonaz.ai.genui.v1.SecretFormResponse.resource_names]
 	// when saved.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Optional detail rendered below the identifier, e.g. required scopes or
-	// where to create the token.
+	ResourceName string `protobuf:"bytes,1,opt,name=resource_name,json=resourceName,proto3" json:"resource_name,omitempty"`
+	// Optional detail rendered below the resource name, e.g. required scopes or
+	// where to obtain the credential.
 	Description   string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3272,9 +3273,9 @@ func (x *SecretField) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *SecretField) GetId() string {
+func (x *SecretField) GetResourceName() string {
 	if x != nil {
-		return x.Id
+		return x.ResourceName
 	}
 	return ""
 }
@@ -3286,8 +3287,8 @@ func (x *SecretField) GetDescription() string {
 	return ""
 }
 
-func (x *SecretField) SetId(v string) {
-	x.Id = v
+func (x *SecretField) SetResourceName(v string) {
+	x.ResourceName = v
 }
 
 func (x *SecretField) SetDescription(v string) {
@@ -3297,12 +3298,13 @@ func (x *SecretField) SetDescription(v string) {
 type SecretField_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
-	// echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+	// The resource name of the secret to create or update (e.g.
+	// "organizations/hearth/users/alice/secrets/openai-api-key"); echoed back in
+	// [SecretFormResponse.resource_names][malonaz.ai.genui.v1.SecretFormResponse.resource_names]
 	// when saved.
-	Id string
-	// Optional detail rendered below the identifier, e.g. required scopes or
-	// where to create the token.
+	ResourceName string
+	// Optional detail rendered below the resource name, e.g. required scopes or
+	// where to obtain the credential.
 	Description string
 }
 
@@ -3310,18 +3312,19 @@ func (b0 SecretField_builder) Build() *SecretField {
 	m0 := &SecretField{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.Id = b.Id
+	x.ResourceName = b.ResourceName
 	x.Description = b.Description
 	return m0
 }
 
 // The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
-// Carries only the IDs of secrets saved by the client, never their values.
+// Carries only the resource names of secrets saved by the client, never their
+// values.
 type SecretFormResponse struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
-	// whose values were saved.
-	SavedIds      []string `protobuf:"bytes,1,rep,name=saved_ids,json=savedIds,proto3" json:"saved_ids,omitempty"`
+	// The resource names of the [SecretField][malonaz.ai.genui.v1.SecretField]
+	// entries whose values were saved.
+	ResourceNames []string `protobuf:"bytes,1,rep,name=resource_names,json=resourceNames,proto3" json:"resource_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3351,30 +3354,30 @@ func (x *SecretFormResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *SecretFormResponse) GetSavedIds() []string {
+func (x *SecretFormResponse) GetResourceNames() []string {
 	if x != nil {
-		return x.SavedIds
+		return x.ResourceNames
 	}
 	return nil
 }
 
-func (x *SecretFormResponse) SetSavedIds(v []string) {
-	x.SavedIds = v
+func (x *SecretFormResponse) SetResourceNames(v []string) {
+	x.ResourceNames = v
 }
 
 type SecretFormResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
-	// whose values were saved.
-	SavedIds []string
+	// The resource names of the [SecretField][malonaz.ai.genui.v1.SecretField]
+	// entries whose values were saved.
+	ResourceNames []string
 }
 
 func (b0 SecretFormResponse_builder) Build() *SecretFormResponse {
 	m0 := &SecretFormResponse{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.SavedIds = b.SavedIds
+	x.ResourceNames = b.ResourceNames
 	return m0
 }
 
@@ -3496,17 +3499,19 @@ const file_malonaz_ai_genui_v1_input_proto_rawDesc = "" +
 	"\x05range\x18\x05 \x01(\bR\x05range:\x04\x80\x8e%\x01\"\x87\x01\n" +
 	"\x16DateTimePickerResponse\x126\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\x04time\x125\n" +
-	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\"\xc6\x01\n" +
+	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\"\xe1\x01\n" +
 	"\n" +
 	"SecretForm\x12\x14\n" +
-	"\x05title\x18\x01 \x01(\tR\x05title\x12\x9b\x01\n" +
-	"\x06fields\x18\x02 \x03(\v2 .malonaz.ai.genui.v1.SecretFieldBa\xbaH^\xba\x01T\n" +
-	"\x1csecret_form.unique_field_ids\x12\x18field ids must be unique\x1a\x1athis.map(f, f.id).unique()\x92\x01\x04\b\x01\x10\x10R\x06fields:\x04\x80\x8e%\x01\"j\n" +
-	"\vSecretField\x129\n" +
-	"\x02id\x18\x01 \x01(\tB)\xbaH&\xc8\x01\x01r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\x02id\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\"`\n" +
-	"\x12SecretFormResponse\x12J\n" +
-	"\tsaved_ids\x18\x01 \x03(\tB-\xbaH*\x92\x01'\x18\x01\"#r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\bsavedIdsB.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\xb6\x01\n" +
+	"\x06fields\x18\x02 \x03(\v2 .malonaz.ai.genui.v1.SecretFieldB|\xbaHy\xba\x01o\n" +
+	"!secret_form.unique_resource_names\x12#field resource names must be unique\x1a%this.map(f, f.resource_name).unique()\x92\x01\x04\b\x01\x10\x10R\x06fields:\x04\x80\x8e%\x01\"b\n" +
+	"\vSecretField\x121\n" +
+	"\rresource_name\x18\x01 \x01(\tB\f\xfaA\x03\n" +
+	"\x01*\xbaH\x03\xc8\x01\x01R\fresourceName\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\"Q\n" +
+	"\x12SecretFormResponse\x12;\n" +
+	"\x0eresource_names\x18\x01 \x03(\tB\x14\xfaA\x03\n" +
+	"\x01*\xbaH\v\x92\x01\b\x18\x01\"\x04r\x02\x10\x01R\rresourceNamesB.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
 
 var file_malonaz_ai_genui_v1_input_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_malonaz_ai_genui_v1_input_proto_goTypes = []any{

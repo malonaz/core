@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/genui/v1/input.proto.
  */
 export const file_malonaz_ai_genui_v1_input: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tYWxvbmF6L2FpL2dlbnVpL3YxL2lucHV0LnByb3RvEhNtYWxvbmF6LmFpLmdlbnVpLnYxIsoECg1JbnB1dFJlc3BvbnNlEhwKDGNvbXBvbmVudF9pZBgBIAEoCUIGukgDyAEBEjUKBmNob2ljZRgCIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlUmVzcG9uc2VIABJACgxtdWx0aV9jaG9pY2UYAyABKAsyKC5tYWxvbmF6LmFpLmdlbnVpLnYxLk11bHRpQ2hvaWNlUmVzcG9uc2VIABJBCgxjb25maXJtYXRpb24YBCABKAsyKS5tYWxvbmF6LmFpLmdlbnVpLnYxLkNvbmZpcm1hdGlvblJlc3BvbnNlSAASMQoEZm9ybRgFIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVJlc3BvbnNlSAASRgoPcmVzb3VyY2VfcGlja2VyGAYgASgLMisubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZVBpY2tlclJlc3BvbnNlSAASNQoGc2xpZGVyGAcgASgLMiMubWFsb25hei5haS5nZW51aS52MS5TbGlkZXJSZXNwb25zZUgAEkcKEGRhdGVfdGltZV9waWNrZXIYCCABKAsyKy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VyUmVzcG9uc2VIABI+CgtzZWNyZXRfZm9ybRgKIAEoCzInLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0Rm9ybVJlc3BvbnNlSABCEQoIcmVzcG9uc2USBbpIAggBSgQICRAKUgtkaWZmX3JldmlldyJoCgZDaG9pY2USGAoIcXVlc3Rpb24YASABKAlCBrpIA8gBARI+CgdvcHRpb25zGAIgAygLMiEubWFsb25hei5haS5nZW51aS52MS5DaG9pY2VPcHRpb25CCrpIB5IBBAgCEAg6BICOJQEiOgoMQ2hvaWNlT3B0aW9uEhUKBWxhYmVsGAEgASgJQga6SAPIAQESEwoLZGVzY3JpcHRpb24YAiABKAkiKAoOQ2hvaWNlUmVzcG9uc2USFgoGb3B0aW9uGAEgASgJQga6SAPIAQEijAEKC011bHRpQ2hvaWNlEhgKCHF1ZXN0aW9uGAEgASgJQga6SAPIAQESGwoHb3B0aW9ucxgCIAMoCUIKukgHkgEECAIQDBIfCg5taW5fc2VsZWN0aW9ucxgDIAEoBUIHukgEGgIoABIfCg5tYXhfc2VsZWN0aW9ucxgEIAEoBUIHukgEGgIoADoEgI4lASIwChNNdWx0aUNob2ljZVJlc3BvbnNlEhkKB29wdGlvbnMYASADKAlCCLpIBZIBAggBIoIBCgxDb25maXJtYXRpb24SFQoFdGl0bGUYASABKAlCBrpIA8gBARITCgtkZXNjcmlwdGlvbhgCIAEoCRIVCg1jb25maXJtX2xhYmVsGAMgASgJEhQKDGNhbmNlbF9sYWJlbBgEIAEoCRITCgtkZXN0cnVjdGl2ZRgFIAEoCDoEgI4lASIpChRDb25maXJtYXRpb25SZXNwb25zZRIRCgljb25maXJtZWQYASABKAgiawoERm9ybRINCgV0aXRsZRgBIAEoCRIUCgxzdWJtaXRfbGFiZWwYAiABKAkSOAoGZmllbGRzGAMgAygLMh4ubWFsb25hei5haS5nZW51aS52MS5Gb3JtRmllbGRCCLpIBZIBAggBOgSAjiUBIk0KDEZvcm1SZXNwb25zZRI9CgZ2YWx1ZXMYASADKAsyIy5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1GaWVsZFZhbHVlQgi6SAWSAQIIASL9AgoJRm9ybUZpZWxkEhIKAmlkGAEgASgJQga6SAPIAQESFQoFbGFiZWwYAiABKAlCBrpIA8gBARIQCghyZXF1aXJlZBgDIAEoCBIyCgR0ZXh0GAQgASgLMiIubWFsb25hei5haS5nZW51aS52MS5Gb3JtVGV4dElucHV0SAASNgoGbnVtYmVyGAUgASgLMiQubWFsb25hei5haS5nZW51aS52MS5Gb3JtTnVtYmVySW5wdXRIABI2CgZzZWxlY3QYBiABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1TZWxlY3RJbnB1dEgAEjIKBGRhdGUYByABKAsyIi5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1EYXRlSW5wdXRIABI2CgZ0b2dnbGUYCCABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1Ub2dnbGVJbnB1dEgAEhMKC3BsYWNlaG9sZGVyGAkgASgJQg4KBWlucHV0EgW6SAIIASL7AQoORm9ybUZpZWxkVmFsdWUSGAoIZmllbGRfaWQYASABKAlCBrpIA8gBARIOCgR0ZXh0GAIgASgJSAASEAoGbnVtYmVyGAMgASgBSAASGQoPc2VsZWN0ZWRfb3B0aW9uGAQgASgJSAASRAoQc2VsZWN0ZWRfb3B0aW9ucxgFIAEoCzIoLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVNlbGVjdGVkT3B0aW9uc0gAEioKBGRhdGUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASEAoGdG9nZ2xlGAcgASgISABCDgoFdmFsdWUSBbpIAggBIjAKE0Zvcm1TZWxlY3RlZE9wdGlvbnMSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAEiOQoNRm9ybVRleHRJbnB1dBIRCgltdWx0aWxpbmUYASABKAgSFQoNZGVmYXVsdF92YWx1ZRgCIAEoCSJzCg9Gb3JtTnVtYmVySW5wdXQSEAoDbWluGAEgASgBSACIAQESEAoDbWF4GAIgASgBSAGIAQESGgoNZGVmYXVsdF92YWx1ZRgDIAEoAUgCiAEBQgYKBF9taW5CBgoEX21heEIQCg5fZGVmYXVsdF92YWx1ZSJUCg9Gb3JtU2VsZWN0SW5wdXQSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAISDQoFbXVsdGkYAiABKAgSFwoPZGVmYXVsdF9vcHRpb25zGAMgAygJIiUKDUZvcm1EYXRlSW5wdXQSFAoMaW5jbHVkZV90aW1lGAEgASgIIigKD0Zvcm1Ub2dnbGVJbnB1dBIVCg1kZWZhdWx0X3ZhbHVlGAEgASgIIpEBCg5SZXNvdXJjZVBpY2tlchINCgV0aXRsZRgBIAEoCRIsCg5yZXNvdXJjZV9uYW1lcxgCIAMoCUIU+kEDCgEqukgLkgEICAEiBHICEAESFAoMbXVsdGlfc2VsZWN0GAMgASgIEhIKCmFsbG93X25vbmUYBCABKAgSEgoKbm9uZV9sYWJlbBgFIAEoCToEgI4lASJSChZSZXNvdXJjZVBpY2tlclJlc3BvbnNlEioKDnJlc291cmNlX25hbWVzGAEgAygJQhL6QQMKASq6SAmSAQYiBHICEAESDAoEbm9uZRgCIAEoCCJdCgZTbGlkZXISFQoFbGFiZWwYASABKAlCBrpIA8gBARILCgNtaW4YAiABKAESCwoDbWF4GAMgASgBEhwKBHN0ZXAYBCABKAFCDrpICxIJKQAAAAAAAAAAOgSAjiUBIh8KDlNsaWRlclJlc3BvbnNlEg0KBXZhbHVlGAEgASgBIq4BCg5EYXRlVGltZVBpY2tlchIVCgVsYWJlbBgBIAEoCUIGukgDyAEBEhQKDGluY2x1ZGVfdGltZRgCIAEoCBIsCghtaW5fdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIbWF4X3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXJhbmdlGAUgASgIOgSAjiUBIngKFkRhdGVUaW1lUGlja2VyUmVzcG9uc2USMAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBrpIA8gBARIsCghlbmRfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAitwEKClNlY3JldEZvcm0SDQoFdGl0bGUYASABKAkSkwEKBmZpZWxkcxgCIAMoCzIgLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0RmllbGRCYbpIXpIBBAgBEBC6AVQKHHNlY3JldF9mb3JtLnVuaXF1ZV9maWVsZF9pZHMSGGZpZWxkIGlkcyBtdXN0IGJlIHVuaXF1ZRoadGhpcy5tYXAoZiwgZi5pZCkudW5pcXVlKCk6BICOJQEiWQoLU2VjcmV0RmllbGQSNQoCaWQYASABKAlCKbpIJnIhGD8yHV5bQS1aXVtBLVowLTldKihfW0EtWjAtOV0rKSokyAEBEhMKC2Rlc2NyaXB0aW9uGAIgASgJIlYKElNlY3JldEZvcm1SZXNwb25zZRJACglzYXZlZF9pZHMYASADKAlCLbpIKpIBJxgBIiNyIRg/Mh1eW0EtWl1bQS1aMC05XSooX1tBLVowLTldKykqJEIuWixnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9nZW51aS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_genui_v1_options]);
+  fileDesc("Ch9tYWxvbmF6L2FpL2dlbnVpL3YxL2lucHV0LnByb3RvEhNtYWxvbmF6LmFpLmdlbnVpLnYxIsoECg1JbnB1dFJlc3BvbnNlEhwKDGNvbXBvbmVudF9pZBgBIAEoCUIGukgDyAEBEjUKBmNob2ljZRgCIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlUmVzcG9uc2VIABJACgxtdWx0aV9jaG9pY2UYAyABKAsyKC5tYWxvbmF6LmFpLmdlbnVpLnYxLk11bHRpQ2hvaWNlUmVzcG9uc2VIABJBCgxjb25maXJtYXRpb24YBCABKAsyKS5tYWxvbmF6LmFpLmdlbnVpLnYxLkNvbmZpcm1hdGlvblJlc3BvbnNlSAASMQoEZm9ybRgFIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVJlc3BvbnNlSAASRgoPcmVzb3VyY2VfcGlja2VyGAYgASgLMisubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZVBpY2tlclJlc3BvbnNlSAASNQoGc2xpZGVyGAcgASgLMiMubWFsb25hei5haS5nZW51aS52MS5TbGlkZXJSZXNwb25zZUgAEkcKEGRhdGVfdGltZV9waWNrZXIYCCABKAsyKy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VyUmVzcG9uc2VIABI+CgtzZWNyZXRfZm9ybRgKIAEoCzInLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0Rm9ybVJlc3BvbnNlSABCEQoIcmVzcG9uc2USBbpIAggBSgQICRAKUgtkaWZmX3JldmlldyJoCgZDaG9pY2USGAoIcXVlc3Rpb24YASABKAlCBrpIA8gBARI+CgdvcHRpb25zGAIgAygLMiEubWFsb25hei5haS5nZW51aS52MS5DaG9pY2VPcHRpb25CCrpIB5IBBAgCEAg6BICOJQEiOgoMQ2hvaWNlT3B0aW9uEhUKBWxhYmVsGAEgASgJQga6SAPIAQESEwoLZGVzY3JpcHRpb24YAiABKAkiKAoOQ2hvaWNlUmVzcG9uc2USFgoGb3B0aW9uGAEgASgJQga6SAPIAQEijAEKC011bHRpQ2hvaWNlEhgKCHF1ZXN0aW9uGAEgASgJQga6SAPIAQESGwoHb3B0aW9ucxgCIAMoCUIKukgHkgEECAIQDBIfCg5taW5fc2VsZWN0aW9ucxgDIAEoBUIHukgEGgIoABIfCg5tYXhfc2VsZWN0aW9ucxgEIAEoBUIHukgEGgIoADoEgI4lASIwChNNdWx0aUNob2ljZVJlc3BvbnNlEhkKB29wdGlvbnMYASADKAlCCLpIBZIBAggBIoIBCgxDb25maXJtYXRpb24SFQoFdGl0bGUYASABKAlCBrpIA8gBARITCgtkZXNjcmlwdGlvbhgCIAEoCRIVCg1jb25maXJtX2xhYmVsGAMgASgJEhQKDGNhbmNlbF9sYWJlbBgEIAEoCRITCgtkZXN0cnVjdGl2ZRgFIAEoCDoEgI4lASIpChRDb25maXJtYXRpb25SZXNwb25zZRIRCgljb25maXJtZWQYASABKAgiawoERm9ybRINCgV0aXRsZRgBIAEoCRIUCgxzdWJtaXRfbGFiZWwYAiABKAkSOAoGZmllbGRzGAMgAygLMh4ubWFsb25hei5haS5nZW51aS52MS5Gb3JtRmllbGRCCLpIBZIBAggBOgSAjiUBIk0KDEZvcm1SZXNwb25zZRI9CgZ2YWx1ZXMYASADKAsyIy5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1GaWVsZFZhbHVlQgi6SAWSAQIIASL9AgoJRm9ybUZpZWxkEhIKAmlkGAEgASgJQga6SAPIAQESFQoFbGFiZWwYAiABKAlCBrpIA8gBARIQCghyZXF1aXJlZBgDIAEoCBIyCgR0ZXh0GAQgASgLMiIubWFsb25hei5haS5nZW51aS52MS5Gb3JtVGV4dElucHV0SAASNgoGbnVtYmVyGAUgASgLMiQubWFsb25hei5haS5nZW51aS52MS5Gb3JtTnVtYmVySW5wdXRIABI2CgZzZWxlY3QYBiABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1TZWxlY3RJbnB1dEgAEjIKBGRhdGUYByABKAsyIi5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1EYXRlSW5wdXRIABI2CgZ0b2dnbGUYCCABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1Ub2dnbGVJbnB1dEgAEhMKC3BsYWNlaG9sZGVyGAkgASgJQg4KBWlucHV0EgW6SAIIASL7AQoORm9ybUZpZWxkVmFsdWUSGAoIZmllbGRfaWQYASABKAlCBrpIA8gBARIOCgR0ZXh0GAIgASgJSAASEAoGbnVtYmVyGAMgASgBSAASGQoPc2VsZWN0ZWRfb3B0aW9uGAQgASgJSAASRAoQc2VsZWN0ZWRfb3B0aW9ucxgFIAEoCzIoLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVNlbGVjdGVkT3B0aW9uc0gAEioKBGRhdGUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASEAoGdG9nZ2xlGAcgASgISABCDgoFdmFsdWUSBbpIAggBIjAKE0Zvcm1TZWxlY3RlZE9wdGlvbnMSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAEiOQoNRm9ybVRleHRJbnB1dBIRCgltdWx0aWxpbmUYASABKAgSFQoNZGVmYXVsdF92YWx1ZRgCIAEoCSJzCg9Gb3JtTnVtYmVySW5wdXQSEAoDbWluGAEgASgBSACIAQESEAoDbWF4GAIgASgBSAGIAQESGgoNZGVmYXVsdF92YWx1ZRgDIAEoAUgCiAEBQgYKBF9taW5CBgoEX21heEIQCg5fZGVmYXVsdF92YWx1ZSJUCg9Gb3JtU2VsZWN0SW5wdXQSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAISDQoFbXVsdGkYAiABKAgSFwoPZGVmYXVsdF9vcHRpb25zGAMgAygJIiUKDUZvcm1EYXRlSW5wdXQSFAoMaW5jbHVkZV90aW1lGAEgASgIIigKD0Zvcm1Ub2dnbGVJbnB1dBIVCg1kZWZhdWx0X3ZhbHVlGAEgASgIIpEBCg5SZXNvdXJjZVBpY2tlchINCgV0aXRsZRgBIAEoCRIsCg5yZXNvdXJjZV9uYW1lcxgCIAMoCUIU+kEDCgEqukgLkgEICAEiBHICEAESFAoMbXVsdGlfc2VsZWN0GAMgASgIEhIKCmFsbG93X25vbmUYBCABKAgSEgoKbm9uZV9sYWJlbBgFIAEoCToEgI4lASJSChZSZXNvdXJjZVBpY2tlclJlc3BvbnNlEioKDnJlc291cmNlX25hbWVzGAEgAygJQhL6QQMKASq6SAmSAQYiBHICEAESDAoEbm9uZRgCIAEoCCJdCgZTbGlkZXISFQoFbGFiZWwYASABKAlCBrpIA8gBARILCgNtaW4YAiABKAESCwoDbWF4GAMgASgBEhwKBHN0ZXAYBCABKAFCDrpICxIJKQAAAAAAAAAAOgSAjiUBIh8KDlNsaWRlclJlc3BvbnNlEg0KBXZhbHVlGAEgASgBIq4BCg5EYXRlVGltZVBpY2tlchIVCgVsYWJlbBgBIAEoCUIGukgDyAEBEhQKDGluY2x1ZGVfdGltZRgCIAEoCBIsCghtaW5fdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIbWF4X3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXJhbmdlGAUgASgIOgSAjiUBIngKFkRhdGVUaW1lUGlja2VyUmVzcG9uc2USMAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBrpIA8gBARIsCghlbmRfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi0gEKClNlY3JldEZvcm0SDQoFdGl0bGUYASABKAkSrgEKBmZpZWxkcxgCIAMoCzIgLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0RmllbGRCfLpIeZIBBAgBEBC6AW8KIXNlY3JldF9mb3JtLnVuaXF1ZV9yZXNvdXJjZV9uYW1lcxIjZmllbGQgcmVzb3VyY2UgbmFtZXMgbXVzdCBiZSB1bmlxdWUaJXRoaXMubWFwKGYsIGYucmVzb3VyY2VfbmFtZSkudW5pcXVlKCk6BICOJQEiRwoLU2VjcmV0RmllbGQSIwoNcmVzb3VyY2VfbmFtZRgBIAEoCUIM+kEDCgEqukgDyAEBEhMKC2Rlc2NyaXB0aW9uGAIgASgJIkIKElNlY3JldEZvcm1SZXNwb25zZRIsCg5yZXNvdXJjZV9uYW1lcxgBIAMoCUIU+kEDCgEqukgLkgEIGAEiBHICEAFCLlosZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvZ2VudWkvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_genui_v1_options]);
 
 /**
  * Typed answer to an input component. The client sends exactly one response
@@ -1509,12 +1509,12 @@ export const DateTimePickerResponseSchema: GenMessage<DateTimePickerResponse, {v
   messageDesc(file_malonaz_ai_genui_v1_input, 23);
 
 /**
- * Structured multi-field input for collecting platform secrets (API keys,
- * tokens, credentials). The client persists submitted values directly to the
- * secrets store and responds with a
+ * Structured multi-field input for collecting secrets (API keys, tokens,
+ * passwords, credentials). The client persists submitted values directly to
+ * the secrets store and responds with a
  * [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
- * the saved secret IDs — values never enter the conversation or reach the
- * model.
+ * the saved secret resource names — values never enter the conversation or
+ * reach the model.
  *
  * @generated from message malonaz.ai.genui.v1.SecretForm
  */
@@ -1537,12 +1537,12 @@ export type SecretForm = Message<"malonaz.ai.genui.v1.SecretForm"> & {
 };
 
 /**
- * Structured multi-field input for collecting platform secrets (API keys,
- * tokens, credentials). The client persists submitted values directly to the
- * secrets store and responds with a
+ * Structured multi-field input for collecting secrets (API keys, tokens,
+ * passwords, credentials). The client persists submitted values directly to
+ * the secrets store and responds with a
  * [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
- * the saved secret IDs — values never enter the conversation or reach the
- * model.
+ * the saved secret resource names — values never enter the conversation or
+ * reach the model.
  *
  * @generated from message malonaz.ai.genui.v1.SecretForm
  */
@@ -1578,17 +1578,18 @@ export const SecretFormSchema: GenMessage<SecretForm, {validType: SecretFormVali
  */
 export type SecretField = Message<"malonaz.ai.genui.v1.SecretField"> & {
   /**
-   * The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
-   * echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+   * The resource name of the secret to create or update (e.g.
+   * "organizations/hearth/users/alice/secrets/openai-api-key"); echoed back in
+   * [SecretFormResponse.resource_names][malonaz.ai.genui.v1.SecretFormResponse.resource_names]
    * when saved.
    *
-   * @generated from field: string id = 1;
+   * @generated from field: string resource_name = 1;
    */
-  id: string;
+  resourceName: string;
 
   /**
-   * Optional detail rendered below the identifier, e.g. required scopes or
-   * where to create the token.
+   * Optional detail rendered below the resource name, e.g. required scopes or
+   * where to obtain the credential.
    *
    * @generated from field: string description = 2;
    */
@@ -1602,17 +1603,18 @@ export type SecretField = Message<"malonaz.ai.genui.v1.SecretField"> & {
  */
 export type SecretFieldValid = Message<"malonaz.ai.genui.v1.SecretField"> & {
   /**
-   * The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
-   * echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+   * The resource name of the secret to create or update (e.g.
+   * "organizations/hearth/users/alice/secrets/openai-api-key"); echoed back in
+   * [SecretFormResponse.resource_names][malonaz.ai.genui.v1.SecretFormResponse.resource_names]
    * when saved.
    *
-   * @generated from field: string id = 1;
+   * @generated from field: string resource_name = 1;
    */
-  id: string;
+  resourceName: string;
 
   /**
-   * Optional detail rendered below the identifier, e.g. required scopes or
-   * where to create the token.
+   * Optional detail rendered below the resource name, e.g. required scopes or
+   * where to obtain the credential.
    *
    * @generated from field: string description = 2;
    */
@@ -1628,18 +1630,19 @@ export const SecretFieldSchema: GenMessage<SecretField, {validType: SecretFieldV
 
 /**
  * The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
- * Carries only the IDs of secrets saved by the client, never their values.
+ * Carries only the resource names of secrets saved by the client, never their
+ * values.
  *
  * @generated from message malonaz.ai.genui.v1.SecretFormResponse
  */
 export type SecretFormResponse = Message<"malonaz.ai.genui.v1.SecretFormResponse"> & {
   /**
-   * The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
-   * whose values were saved.
+   * The resource names of the [SecretField][malonaz.ai.genui.v1.SecretField]
+   * entries whose values were saved.
    *
-   * @generated from field: repeated string saved_ids = 1;
+   * @generated from field: repeated string resource_names = 1;
    */
-  savedIds: string[];
+  resourceNames: string[];
 };
 
 export type SecretFormResponseValid = SecretFormResponse;

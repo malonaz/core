@@ -399,12 +399,12 @@ message DateTimePickerResponse {
   google.protobuf.Timestamp end_time = 2;
 }
 
-// Structured multi-field input for collecting platform secrets (API keys,
-// tokens, credentials). The client persists submitted values directly to the
-// secrets store and responds with a
+// Structured multi-field input for collecting secrets (API keys, tokens,
+// passwords, credentials). The client persists submitted values directly to
+// the secrets store and responds with a
 // [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
-// the saved secret IDs — values never enter the conversation or reach the
-// model.
+// the saved secret resource names — values never enter the conversation or
+// reach the model.
 message SecretForm {
   option (malonaz.ai.genui.v1.input) = true;
 
@@ -420,43 +420,42 @@ message SecretForm {
       max_items: 16
     },
     (buf.validate.field).cel = {
-      id: "secret_form.unique_field_ids"
-      message: "field ids must be unique"
-      expression: "this.map(f, f.id).unique()"
+      id: "secret_form.unique_resource_names"
+      message: "field resource names must be unique"
+      expression: "this.map(f, f.resource_name).unique()"
     }
   ];
 }
 
 // A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
 message SecretField {
-  // The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
-  // echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+  // The resource name of the secret to create or update (e.g.
+  // "organizations/hearth/users/alice/secrets/openai-api-key"); echoed back in
+  // [SecretFormResponse.resource_names][malonaz.ai.genui.v1.SecretFormResponse.resource_names]
   // when saved.
-  string id = 1 [
+  string resource_name = 1 [
     (buf.validate.field).required = true,
-    (buf.validate.field).string = {
-      max_len: 63
-      pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
-    }
+    (google.api.resource_reference).type = "*"
   ];
 
-  // Optional detail rendered below the identifier, e.g. required scopes or
-  // where to create the token.
+  // Optional detail rendered below the resource name, e.g. required scopes or
+  // where to obtain the credential.
   string description = 2;
 }
 
 // The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
-// Carries only the IDs of secrets saved by the client, never their values.
+// Carries only the resource names of secrets saved by the client, never their
+// values.
 message SecretFormResponse {
-  // The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
-  // whose values were saved.
-  repeated string saved_ids = 1 [(buf.validate.field).repeated = {
-    unique: true
-    items: {
-      string: {
-        max_len: 63
-        pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+  // The resource names of the [SecretField][malonaz.ai.genui.v1.SecretField]
+  // entries whose values were saved.
+  repeated string resource_names = 1 [
+    (google.api.resource_reference).type = "*",
+    (buf.validate.field).repeated = {
+      unique: true
+      items: {
+        string: {min_len: 1}
       }
     }
-  }];
+  ];
 }

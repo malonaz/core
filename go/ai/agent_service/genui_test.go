@@ -3,7 +3,6 @@ package agent_service
 import (
 	"maps"
 	"slices"
-	"strings"
 	"testing"
 
 	"buf.build/go/protovalidate"
@@ -35,61 +34,38 @@ func TestGenui_SecretFormRegistration(t *testing.T) {
 }
 
 func TestGenui_SecretFormValidation(t *testing.T) {
-	validIDs := []string{
-		"A",
-		"A1",
-		"OPENAI_API_KEY",
-		"FOO_BAR_2",
-		"X_1_Y",
-		strings.Repeat("A", 63),
-	}
-	for _, id := range validIDs {
-		t.Run("valid_id/"+id, func(t *testing.T) {
-			form := &genuipb.SecretForm{
-				Title: "API Credentials",
-				Fields: []*genuipb.SecretField{
-					{Id: id, Description: "API key with read access"},
+	t.Run("valid_resource_names", func(t *testing.T) {
+		form := &genuipb.SecretForm{
+			Title: "Credentials",
+			Fields: []*genuipb.SecretField{
+				{
+					ResourceName: "organizations/hearth/users/alice/secrets/openai-api-key",
+					Description:  "API key with read access",
 				},
-			}
-			require.NoError(t, protovalidate.Validate(form))
-		})
-	}
+				{
+					ResourceName: "organizations/hearth/users/alice/secrets/portal-password",
+				},
+			},
+		}
+		require.NoError(t, protovalidate.Validate(form))
+	})
 
-	invalidIDs := []struct {
-		name string
-		id   string
-	}{
-		{"empty", ""},
-		{"lowercase", "openai_api_key"},
-		{"mixed_case", "OpenAI_Key"},
-		{"leading_digit", "1ABC"},
-		{"leading_underscore", "_FOO"},
-		{"trailing_underscore", "FOO_"},
-		{"double_underscore", "FOO__BAR"},
-		{"hyphen", "FOO-BAR"},
-		{"space", "FOO BAR"},
-		{"too_long", strings.Repeat("A", 64)},
-	}
-	for _, testCase := range invalidIDs {
-		t.Run("invalid_id/"+testCase.name, func(t *testing.T) {
-			form := &genuipb.SecretForm{
-				Fields: []*genuipb.SecretField{
-					{Id: testCase.id},
-				},
-			}
-			require.Error(t, protovalidate.Validate(form))
-		})
-	}
+	t.Run("empty_resource_name_rejected", func(t *testing.T) {
+		form := &genuipb.SecretForm{
+			Fields: []*genuipb.SecretField{{ResourceName: ""}},
+		}
+		require.Error(t, protovalidate.Validate(form))
+	})
 
 	t.Run("empty_fields_rejected", func(t *testing.T) {
 		require.Error(t, protovalidate.Validate(&genuipb.SecretForm{Title: "Empty"}))
 	})
 
-	t.Run("duplicate_field_ids_rejected", func(t *testing.T) {
+	t.Run("duplicate_resource_names_rejected", func(t *testing.T) {
 		form := &genuipb.SecretForm{
 			Fields: []*genuipb.SecretField{
-				{Id: "OPENAI_API_KEY"},
-				{Id: "OPENAI_API_KEY"},
+				{ResourceName: "organizations/hearth/users/alice/secrets/openai-api-key"},
+				{ResourceName: "organizations/hearth/users/alice/secrets/openai-api-key"},
 			},
 		}
 		require.Error(t, protovalidate.Validate(form))
@@ -100,12 +76,15 @@ func TestGenui_SecretFormResponseValidation(t *testing.T) {
 	components, err := newGenuiComponents()
 	require.NoError(t, err)
 
-	t.Run("valid_saved_ids", func(t *testing.T) {
+	t.Run("valid_resource_names", func(t *testing.T) {
 		expected := &genuipb.InputResponse{
 			ComponentId: "call-1",
 			Response: &genuipb.InputResponse_SecretForm{
 				SecretForm: &genuipb.SecretFormResponse{
-					SavedIds: []string{"OPENAI_API_KEY", "STRIPE_SECRET_KEY"},
+					ResourceNames: []string{
+						"organizations/hearth/users/alice/secrets/openai-api-key",
+						"organizations/hearth/users/alice/secrets/portal-password",
+					},
 				},
 			},
 		}
@@ -118,7 +97,7 @@ func TestGenui_SecretFormResponseValidation(t *testing.T) {
 		require.Empty(t, cmp.Diff(expected, actual, protocmp.Transform()))
 	})
 
-	t.Run("empty_saved_ids_allowed", func(t *testing.T) {
+	t.Run("empty_resource_names_allowed", func(t *testing.T) {
 		toolResult := &aipb.ToolResult{}
 		require.NoError(t, genuipb.Annotations.InputResponse.Set(toolResult, &genuipb.InputResponse{
 			ComponentId: "call-2",
@@ -129,32 +108,33 @@ func TestGenui_SecretFormResponseValidation(t *testing.T) {
 		require.NoError(t, components.validateInputResponse("Generate_SecretForm", "call-2", toolResult))
 	})
 
-	t.Run("duplicate_saved_ids_rejected", func(t *testing.T) {
+	t.Run("duplicate_resource_names_rejected", func(t *testing.T) {
 		toolResult := &aipb.ToolResult{}
 		require.NoError(t, genuipb.Annotations.InputResponse.Set(toolResult, &genuipb.InputResponse{
 			ComponentId: "call-dup",
 			Response: &genuipb.InputResponse_SecretForm{
 				SecretForm: &genuipb.SecretFormResponse{
-					SavedIds: []string{"OPENAI_API_KEY", "OPENAI_API_KEY"},
+					ResourceNames: []string{
+						"organizations/hearth/users/alice/secrets/openai-api-key",
+						"organizations/hearth/users/alice/secrets/openai-api-key",
+					},
 				},
 			},
 		}))
 		err := components.validateInputResponse("Generate_SecretForm", "call-dup", toolResult)
-		require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument for duplicate saved_ids, got %v", err)
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument for duplicate resource_names, got %v", err)
 	})
 
-	t.Run("invalid_saved_id_rejected", func(t *testing.T) {
-		for _, badID := range []string{"", "lowercase_key", "BAD-KEY", "1INVALID", strings.Repeat("A", 64)} {
-			toolResult := &aipb.ToolResult{}
-			require.NoError(t, genuipb.Annotations.InputResponse.Set(toolResult, &genuipb.InputResponse{
-				ComponentId: "call-3",
-				Response: &genuipb.InputResponse_SecretForm{
-					SecretForm: &genuipb.SecretFormResponse{SavedIds: []string{badID}},
-				},
-			}))
-			err := components.validateInputResponse("Generate_SecretForm", "call-3", toolResult)
-			require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument for saved_id %q, got %v", badID, err)
-		}
+	t.Run("empty_resource_name_item_rejected", func(t *testing.T) {
+		toolResult := &aipb.ToolResult{}
+		require.NoError(t, genuipb.Annotations.InputResponse.Set(toolResult, &genuipb.InputResponse{
+			ComponentId: "call-3",
+			Response: &genuipb.InputResponse_SecretForm{
+				SecretForm: &genuipb.SecretFormResponse{ResourceNames: []string{""}},
+			},
+		}))
+		err := components.validateInputResponse("Generate_SecretForm", "call-3", toolResult)
+		require.True(t, status.HasCode(err, codes.InvalidArgument), "expected InvalidArgument for empty resource_name, got %v", err)
 	})
 
 	t.Run("wrong_response_variant_rejected", func(t *testing.T) {
