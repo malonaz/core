@@ -990,6 +990,7 @@ type AwaitedToolCall struct {
 	xxx_hidden_ToolName   string                      `protobuf:"bytes,2,opt,name=tool_name,json=toolName,proto3"`
 	xxx_hidden_Tool       string                      `protobuf:"bytes,6,opt,name=tool,proto3"`
 	xxx_hidden_Title      string                      `protobuf:"bytes,3,opt,name=title,proto3"`
+	xxx_hidden_Message    string                      `protobuf:"bytes,7,opt,name=message,proto3"`
 	xxx_hidden_Reason     AwaitedToolCall_Reason      `protobuf:"varint,4,opt,name=reason,proto3,enum=malonaz.ai.agent.v1.AwaitedToolCall_Reason"`
 	xxx_hidden_Resolution *AwaitedToolCall_Resolution `protobuf:"bytes,5,opt,name=resolution,proto3"`
 	unknownFields         protoimpl.UnknownFields
@@ -1049,6 +1050,13 @@ func (x *AwaitedToolCall) GetTitle() string {
 	return ""
 }
 
+func (x *AwaitedToolCall) GetMessage() string {
+	if x != nil {
+		return x.xxx_hidden_Message
+	}
+	return ""
+}
+
 func (x *AwaitedToolCall) GetReason() AwaitedToolCall_Reason {
 	if x != nil {
 		return x.xxx_hidden_Reason
@@ -1077,6 +1085,10 @@ func (x *AwaitedToolCall) SetTool(v string) {
 
 func (x *AwaitedToolCall) SetTitle(v string) {
 	x.xxx_hidden_Title = v
+}
+
+func (x *AwaitedToolCall) SetMessage(v string) {
+	x.xxx_hidden_Message = v
 }
 
 func (x *AwaitedToolCall) SetReason(v AwaitedToolCall_Reason) {
@@ -1110,6 +1122,9 @@ type AwaitedToolCall_builder struct {
 	Tool string
 	// The title the agent gave the call.
 	Title string
+	// The assistant message that made the call.
+	// Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
+	Message string
 	// Why the call awaits a user.
 	Reason AwaitedToolCall_Reason
 	// How a user settled the call. Unset while it awaits.
@@ -1124,6 +1139,7 @@ func (b0 AwaitedToolCall_builder) Build() *AwaitedToolCall {
 	x.xxx_hidden_ToolName = b.ToolName
 	x.xxx_hidden_Tool = b.Tool
 	x.xxx_hidden_Title = b.Title
+	x.xxx_hidden_Message = b.Message
 	x.xxx_hidden_Reason = b.Reason
 	x.xxx_hidden_Resolution = b.Resolution
 	return m0
@@ -1508,14 +1524,16 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11OUTCOME_SUCCEEDED\x10\x01\x12\x12\n" +
 	"\x0eOUTCOME_FAILED\x10\x02\x12\x15\n" +
-	"\x11OUTCOME_CANCELLED\x10\x03\"\xbd\x05\n" +
+	"\x11OUTCOME_CANCELLED\x10\x03\"\xf4\x05\n" +
 	"\x0fAwaitedToolCall\x12 \n" +
 	"\ftool_call_id\x18\x01 \x01(\tR\n" +
 	"toolCallId\x12\x1b\n" +
 	"\ttool_name\x18\x02 \x01(\tR\btoolName\x122\n" +
 	"\x04tool\x18\x06 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/ToolR\x04tool\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x12M\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x125\n" +
+	"\amessage\x18\a \x01(\tB\x1b\xfaA\x18\n" +
+	"\x16ai.malonaz.com/MessageR\amessage\x12M\n" +
 	"\x06reason\x18\x04 \x01(\x0e2+.malonaz.ai.agent.v1.AwaitedToolCall.ReasonB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06reason\x12O\n" +
 	"\n" +
 	"resolution\x18\x05 \x01(\v2/.malonaz.ai.agent.v1.AwaitedToolCall.ResolutionR\n" +
