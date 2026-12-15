@@ -233,7 +233,7 @@ type ModelRoutingPolicy struct {
 	// stronger models. Defaults to 0.80 when unset.
 	DowngradeConfidenceThreshold *float64 `protobuf:"fixed64,1,opt,name=downgrade_confidence_threshold,json=downgradeConfidenceThreshold,proto3,oneof" json:"downgrade_confidence_threshold,omitempty"`
 	// Minimum high_stakes probability (0..1) that forces the highest (last)
-	// level. Lower values escalate sooner. Defaults to 0.30 when unset.
+	// level. Lower values escalate sooner. Defaults to 0.50 when unset.
 	HighStakesThreshold *float64 `protobuf:"fixed64,2,opt,name=high_stakes_threshold,json=highStakesThreshold,proto3,oneof" json:"high_stakes_threshold,omitempty"`
 	// Levels ordered from simplest to most complex. The last level is the
 	// high-stakes and fallback target.
@@ -357,7 +357,7 @@ type ModelRoutingPolicy_builder struct {
 	// stronger models. Defaults to 0.80 when unset.
 	DowngradeConfidenceThreshold *float64
 	// Minimum high_stakes probability (0..1) that forces the highest (last)
-	// level. Lower values escalate sooner. Defaults to 0.30 when unset.
+	// level. Lower values escalate sooner. Defaults to 0.50 when unset.
 	HighStakesThreshold *float64
 	// Levels ordered from simplest to most complex. The last level is the
 	// high-stakes and fallback target.

@@ -74,7 +74,7 @@ func defaultRoutingConfigJSON() string {
 			},
 			quality: {
 				downgrade_confidence_threshold: 0.90,
-				high_stakes_threshold: 0.25,
+				high_stakes_threshold: 0.50,
 				levels: [
 					{
 						id: "quick",
@@ -300,16 +300,29 @@ func TestAutoModelRouting_TiersAndBiases(t *testing.T) {
 		},
 		{
 			name:    "high stakes overrides simple lookup to top tier",
-			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.45),
+			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.55),
 			expectedRoute: &agentpb.ModelSelection{
 				Policy:          "default",
 				Level:           "complex",
 				Model:           routingDeepModel,
 				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
-				Reason:          "High-stakes task (45%)",
+				Reason:          "High-stakes task (55%)",
 			},
 			expectedModel:  routingDeepModel,
 			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
+		},
+		{
+			name:    "sub-threshold high stakes does not escalate simple lookup",
+			answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.45),
+			expectedRoute: &agentpb.ModelSelection{
+				Policy:          "default",
+				Level:           "quick",
+				Model:           routingFastModel,
+				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW,
+				Reason:          "Matched quick level (95% confidence)",
+			},
+			expectedModel:  routingFastModel,
+			expectedEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW,
 		},
 		{
 			name:         "preserves caller pinned reasoning effort",

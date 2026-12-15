@@ -25,7 +25,7 @@ import (
 const (
 	defaultDecisionTimeout              = 5 * time.Second
 	defaultDowngradeConfidenceThreshold = 0.80
-	defaultHighStakesThreshold          = 0.30
+	defaultHighStakesThreshold          = 0.50
 	defaultNeedsContextThreshold        = 0.60
 	routingInputMaxLength               = 8000
 )
@@ -486,11 +486,11 @@ func routingQuestions(policy *agentpb.ModelRoutingPolicy, includeNeedsContext bo
 		},
 		{
 			Id:           "high_stakes",
-			Instructions: "Does this request involve high-stakes work where subtle errors are costly?",
+			Instructions: "Does the action requested in this message execute or modify high-stakes systems where subtle errors are costly?",
 			Kind: &aipb.Question_Boolean{
 				Boolean: &aipb.BooleanQuestion{
-					TrueDescription:  "Production incident, security or authentication, billing or payments, database migration, destructive action, or irreversible decision.",
-					FalseDescription: "Low-stakes work where mistakes are minor and easy to correct.",
+					TrueDescription:  "Implementing, modifying, debugging, or taking irreversible action on production incidents, security or authentication, billing or payments, database migrations, or destructive operations.",
+					FalseDescription: "Read-only lookups, explanations, summaries, or routine reversible tasks (such as tracker updates, assigning or commenting on issues, or status checks), even when they mention or reference high-stakes topics.",
 				},
 			},
 		},
