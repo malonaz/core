@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
@@ -39,6 +40,12 @@ func TestMessageView(t *testing.T) {
 		ai.NewImageBlock(ai.NewImageFromData(pngBytes, "image/png")),
 		ai.NewDocumentBlock(document),
 	))
+	assistantMessage := createMessage(t, parent, ai.NewAssistantMessage(ai.NewToolCallBlock(&aipb.ToolCall{
+		Id:        "call-shot",
+		Name:      "ToolA",
+		Arguments: &structpb.Struct{},
+		Result:    ai.NewContentBlocksToolResult("ToolA", "call-shot", ai.NewToolResultImageBlock(ai.NewImageFromData(pngBytes, "image/png"))),
+	})))
 	toolMessage := createMessage(t, parent, ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
 		"ToolA", "call-shot",
 		ai.NewToolResultTextBlock("viewport 1280x720"),
@@ -47,13 +54,15 @@ func TestMessageView(t *testing.T) {
 	basicUserMessage := proto.CloneOf(userMessage)
 	basicUserMessage.GetBlocks()[1].GetImage().Source = nil
 	basicUserMessage.GetBlocks()[2].GetDocument().Source = nil
+	basicAssistantMessage := proto.CloneOf(assistantMessage)
+	basicAssistantMessage.GetBlocks()[0].GetToolCall().GetResult().GetContentBlocks().GetBlocks()[0].GetImage().Source = nil
 	basicToolMessage := proto.CloneOf(toolMessage)
 	basicToolMessage.GetBlocks()[0].GetToolResult().GetContentBlocks().GetBlocks()[1].GetImage().Source = nil
 
 	viewToExpectedMessages := map[aipb.MessageView][]*aipb.Message{
-		aipb.MessageView_MESSAGE_VIEW_UNSPECIFIED: {userMessage, toolMessage},
-		aipb.MessageView_MESSAGE_VIEW_FULL:        {userMessage, toolMessage},
-		aipb.MessageView_MESSAGE_VIEW_BASIC:       {basicUserMessage, basicToolMessage},
+		aipb.MessageView_MESSAGE_VIEW_UNSPECIFIED: {userMessage, assistantMessage, toolMessage},
+		aipb.MessageView_MESSAGE_VIEW_FULL:        {userMessage, assistantMessage, toolMessage},
+		aipb.MessageView_MESSAGE_VIEW_BASIC:       {basicUserMessage, basicAssistantMessage, basicToolMessage},
 	}
 	for view, expectedMessages := range viewToExpectedMessages {
 		t.Run(view.String(), func(t *testing.T) {
@@ -65,9 +74,9 @@ func TestMessageView(t *testing.T) {
 			getMessageRequest := &aiservicepb.GetMessageRequest{Name: toolMessage.GetName(), View: view}
 			message, err := aiServiceClient.GetMessage(ctx, getMessageRequest)
 			require.NoError(t, err)
-			grpcrequire.Equal(t, expectedMessages[1], message)
+			grpcrequire.Equal(t, expectedMessages[2], message)
 
-			batchGetMessagesRequest := &aiservicepb.BatchGetMessagesRequest{Names: []string{userMessage.GetName(), toolMessage.GetName()}, View: view}
+			batchGetMessagesRequest := &aiservicepb.BatchGetMessagesRequest{Names: []string{userMessage.GetName(), assistantMessage.GetName(), toolMessage.GetName()}, View: view}
 			batchGetMessagesResponse, err := aiServiceClient.BatchGetMessages(ctx, batchGetMessagesRequest)
 			require.NoError(t, err)
 			grpcrequire.Equal(t, &aiservicepb.BatchGetMessagesResponse{Messages: expectedMessages}, batchGetMessagesResponse)

@@ -47,7 +47,9 @@ message Message {
     exclude_paths: [
       "blocks.*.image.data",
       "blocks.*.document.data",
-      "blocks.*.tool_result.content_blocks.blocks.*.image.data"
+      "blocks.*.tool_result.content_blocks.blocks.*.image.data",
+      "blocks.*.tool_call.result.content_blocks.blocks.*.image.data",
+      "blocks.*.partial_tool_call.result.content_blocks.blocks.*.image.data"
     ]
   };
   option (buf.validate.message).cel = {
