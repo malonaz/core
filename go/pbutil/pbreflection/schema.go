@@ -167,6 +167,10 @@ func ResolveSchema(ctx context.Context, reflectionClient rpb.ServerReflectionCli
 		defer cancel()
 		schema, err := resolveSchema(ctx, reflectionClient, options)
 		if err != nil {
+			// A previously resolved schema beats failing callers while a target restarts.
+			if stale := loadStaleFromMemCache(options); stale != nil {
+				return stale, nil
+			}
 			return nil, err
 		}
 		saveToMemCache(schema, options)

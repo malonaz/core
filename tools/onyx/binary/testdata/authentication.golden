@@ -219,13 +219,13 @@ func run(ctx context.Context) error {
 	var stopFns []func() error
 
 	// b-service
-	bServiceWithServiceAccount, err := authenticationInterceptor.As("b-service")
-	if err != nil {
-		return fmt.Errorf("service account of b-service: %w", err)
-	}
 	bService, err := bservice.New(opts.BService, bServiceClient)
 	if err != nil {
 		return fmt.Errorf("instantiating b-service server: %w", err)
+	}
+	bServiceWithServiceAccount, err := authenticationInterceptor.As("b-service")
+	if err != nil {
+		return fmt.Errorf("service account of b-service: %w", err)
 	}
 	bServiceCleanup, err := bService.Start(ctx, bServiceWithServiceAccount)
 	if err != nil {
@@ -269,13 +269,13 @@ func run(ctx context.Context) error {
 	defer bServiceGRPCGateway.Stop()
 
 	// a-service
-	aServiceWithServiceAccount, err := authenticationInterceptor.As("a-service")
-	if err != nil {
-		return fmt.Errorf("service account of a-service: %w", err)
-	}
 	aService, err := aservice.New(opts.AService, bServiceClient, cServiceClient, aStore)
 	if err != nil {
 		return fmt.Errorf("instantiating a-service server: %w", err)
+	}
+	aServiceWithServiceAccount, err := authenticationInterceptor.As("a-service")
+	if err != nil {
+		return fmt.Errorf("service account of a-service: %w", err)
 	}
 	aServiceCleanup, err := aService.Start(ctx, aServiceWithServiceAccount)
 	if err != nil {
@@ -312,13 +312,13 @@ func run(ctx context.Context) error {
 	healthServer.RegisterLivenessCheck("a-processor", aService.HealthCheck)
 
 	// scheduler-service
-	schedulerServiceWithServiceAccount, err := authenticationInterceptor.As("scheduler-service")
-	if err != nil {
-		return fmt.Errorf("service account of scheduler-service: %w", err)
-	}
 	schedulerService, err := schedulerservice.New(opts.SchedulerService)
 	if err != nil {
 		return fmt.Errorf("instantiating scheduler-service server: %w", err)
+	}
+	schedulerServiceWithServiceAccount, err := authenticationInterceptor.As("scheduler-service")
+	if err != nil {
+		return fmt.Errorf("service account of scheduler-service: %w", err)
 	}
 	schedulerServiceCleanup, err := schedulerService.Start(ctx, schedulerServiceWithServiceAccount)
 	if err != nil {
@@ -352,13 +352,13 @@ func run(ctx context.Context) error {
 	defer schedulerServiceGRPCServer.Stop()
 
 	// lro-service
-	lroServiceWithServiceAccount, err := authenticationInterceptor.As("lro-service")
-	if err != nil {
-		return fmt.Errorf("service account of lro-service: %w", err)
-	}
 	lroService, err := lroservice.New(opts.LroService, schedulerServiceClient)
 	if err != nil {
 		return fmt.Errorf("instantiating lro-service server: %w", err)
+	}
+	lroServiceWithServiceAccount, err := authenticationInterceptor.As("lro-service")
+	if err != nil {
+		return fmt.Errorf("service account of lro-service: %w", err)
 	}
 	lroServiceCleanup, err := lroService.Start(ctx, lroServiceWithServiceAccount)
 	if err != nil {
@@ -397,13 +397,13 @@ func run(ctx context.Context) error {
 	defer lroServiceGRPCServer.Stop()
 
 	// d-processor
-	dProcessorWithServiceAccount, err := authenticationInterceptor.As("d-processor")
-	if err != nil {
-		return fmt.Errorf("service account of d-processor: %w", err)
-	}
 	dProcessor, err := dprocessor.New(opts.DProcessor, aServiceClient)
 	if err != nil {
 		return fmt.Errorf("instantiating d-processor server: %w", err)
+	}
+	dProcessorWithServiceAccount, err := authenticationInterceptor.As("d-processor")
+	if err != nil {
+		return fmt.Errorf("service account of d-processor: %w", err)
 	}
 	dProcessorCleanup, err := dProcessor.Start(ctx, dProcessorWithServiceAccount)
 	if err != nil {
@@ -414,20 +414,10 @@ func run(ctx context.Context) error {
 	healthServer.RegisterLivenessCheck("d-processor", dProcessor.HealthCheck)
 
 	// d-http
-	hServiceWithServiceAccount, err := authenticationInterceptor.As("h-service")
-	if err != nil {
-		return fmt.Errorf("service account of h-service: %w", err)
-	}
 	hService, err := hservice.New(opts.HService, bServiceClient)
 	if err != nil {
 		return fmt.Errorf("instantiating h-service server: %w", err)
 	}
-	hServiceCleanup, err := hService.Start(ctx, hServiceWithServiceAccount)
-	if err != nil {
-		return fmt.Errorf("starting h-service: %w", err)
-	}
-	hServiceStop := sync.OnceFunc(hServiceCleanup)
-	defer hServiceStop()
 	dHttpHTTPServer := http.NewServer(opts.DHttpHTTP, opts.Certs, "d-http", func(server *http.Server) {
 		hService.RegisterRoutes(server)
 	})
@@ -440,6 +430,18 @@ func run(ctx context.Context) error {
 	}
 	runServer(ctx, "d-http", dHttpHTTPServer.Serve)
 	defer dHttpHTTPServer.Stop()
+
+	// h-service
+	hServiceWithServiceAccount, err := authenticationInterceptor.As("h-service")
+	if err != nil {
+		return fmt.Errorf("service account of h-service: %w", err)
+	}
+	hServiceCleanup, err := hService.Start(ctx, hServiceWithServiceAccount)
+	if err != nil {
+		return fmt.Errorf("starting h-service: %w", err)
+	}
+	hServiceStop := sync.OnceFunc(hServiceCleanup)
+	defer hServiceStop()
 
 	go healthServer.Serve(ctx)
 	defer healthServer.Shutdown()

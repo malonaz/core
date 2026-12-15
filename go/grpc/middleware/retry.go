@@ -6,9 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	grpc_interceptors "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors"
+	"github.com/cenkalti/backoff/v4"
 	grpc_retry "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/retry"
-	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -27,10 +26,6 @@ var (
 	retriableCodes = []codes.Code{
 		codes.Unavailable,
 	}
-
-	allButClientStream = grpc_selector.MatchFunc(func(ctx context.Context, callMeta grpc_interceptors.CallMeta) bool {
-		return callMeta.Typ != grpc_interceptors.ClientStream && callMeta.Typ != grpc_interceptors.BidiStream
-	})
 )
 
 // UnaryClientRetry returns a gRPC DialOption that adds a default retrying interceptor to all unary RPC calls.
@@ -46,7 +41,8 @@ func UnaryClientRetry() grpc.UnaryClientInterceptor {
 // StreamClientRetry returns a grpc retry interceptor. A server stream is only
 // retried until its first message: past that, a retry would replay the call
 // from the start, re-running the server's work and re-delivering messages the
-// caller already consumed.
+// caller already consumed. Client and bidi streams retry only stream creation
+// (before any message is sent).
 func StreamClientRetry() grpc.StreamClientInterceptor {
 	interceptor := grpc_retry.StreamClientInterceptor(
 		grpc_retry.WithBackoff(grpc_retry.BackoffExponential(retryBackoff)),
@@ -66,7 +62,28 @@ func StreamClientRetry() grpc.StreamClientInterceptor {
 		})
 		return interceptor(ctx, desc, cc, method, trackingStreamer, append(opts, retriable)...)
 	}
-	return grpc_selector.StreamClientInterceptor(retryBeforeFirstMessage, allButClientStream)
+	return func(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, method string, streamer grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
+		if desc != nil && desc.ClientStreams {
+			return retryStreamOpen(ctx, desc, cc, method, streamer, opts...)
+		}
+		return retryBeforeFirstMessage(ctx, desc, cc, method, streamer, opts...)
+	}
+}
+
+func retryStreamOpen(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, method string, streamer grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
+	exponentialBackOff := backoff.NewExponentialBackOff(
+		backoff.WithInitialInterval(retryBackoff),
+		backoff.WithMultiplier(2),
+		backoff.WithRandomizationFactor(0),
+	)
+	strategy := backoff.WithContext(backoff.WithMaxRetries(exponentialBackOff, maxRetries), ctx)
+	return backoff.RetryWithData(func() (grpc.ClientStream, error) {
+		stream, err := streamer(ctx, desc, cc, method, opts...)
+		if err != nil && !slices.Contains(retriableCodes, status.Code(err)) {
+			return nil, backoff.Permanent(err)
+		}
+		return stream, err
+	}, strategy)
 }
 
 // receiveTrackingClientStream records whether any attempt of a call has

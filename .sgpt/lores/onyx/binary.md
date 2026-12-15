@@ -42,7 +42,10 @@ services one of its own services, or its rate limit interceptor, dials
 in-process. Manifest order is kept
 otherwise. Within a server: construct + `Start()` its not-yet-started
 services, build the server, then `Listen(ctx)` **synchronously**, then
-`Serve` in a goroutine.
+`Serve` in a goroutine. A `stop_before_servers: true` service (a served
+service whose own routines call other servers, such as `agent-service`) is
+constructed with its first server so it can register, then `Start()`ed only
+once every server has bound — matching its stop ahead of them.
 
 That `Listen` is why a service's `Start()` may call an in-process
 dependency: the dependency's server is already bound (connections queue in

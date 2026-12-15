@@ -148,17 +148,26 @@ func (g *generator) generate() {
 	g.P("var gracefulStopFns []func() error")
 	g.P("var stopFns []func() error")
 
-	started := map[*Service]bool{}
+	constructed := map[*Service]bool{}
+	var deferredStarts []*Service
 	var earlyStops []*Service
 	for _, server := range g.b.Servers {
 		g.P()
 		g.P("// ", server.GetName())
 		for _, service := range server.Services {
-			if !started[service] {
-				started[service] = true
-				g.service(service)
-				if service.StopsBeforeServers() {
+			if !constructed[service] {
+				constructed[service] = true
+				g.serviceNew(service)
+				// A stop_before_servers service calls other servers from its own routines: start it
+				// only once every server is bound, matching its stop ahead of them.
+				if service.GetStopBeforeServers() && !service.IsProcessor() {
+					deferredStarts = append(deferredStarts, service)
 					earlyStops = append(earlyStops, service)
+				} else {
+					g.serviceStart(service)
+					if service.StopsBeforeServers() {
+						earlyStops = append(earlyStops, service)
+					}
 				}
 			}
 		}
@@ -174,6 +183,11 @@ func (g *generator) generate() {
 			// than pull it from serving, which every replica would do at once on a poison message.
 			g.P("healthServer.RegisterLivenessCheck(\"", server.GetName(), "\", ", serviceVar(server.Services[0]), ".HealthCheck)")
 		}
+	}
+	for _, service := range deferredStarts {
+		g.P()
+		g.P("// ", service.GetName())
+		g.serviceStart(service)
 	}
 
 	g.P()
@@ -476,17 +490,9 @@ func (g *generator) rateLimitInterceptor() {
 	g.P("}")
 }
 
-func (g *generator) service(s *Service) {
+func (g *generator) serviceNew(s *Service) {
 	fmt_ := g.Import("fmt")
 	v := serviceVar(s)
-	withServiceAccount := "nil"
-	if g.b.Authentication {
-		withServiceAccount = v + "WithServiceAccount"
-		g.P(withServiceAccount, ", err := authenticationInterceptor.As(\"", s.GetName(), "\")")
-		g.P("if err != nil {")
-		g.P("return ", fmt_, `.Errorf("service account of `, s.GetName(), `: %w", err)`)
-		g.P("}")
-	}
 	args := []string{serviceOpts(s)}
 	for _, dep := range s.Dependencies {
 		switch {
@@ -511,6 +517,19 @@ func (g *generator) service(s *Service) {
 	g.P("if err != nil {")
 	g.P("return ", fmt_, `.Errorf("instantiating `, s.GetName(), ` server: %w", err)`)
 	g.P("}")
+}
+
+func (g *generator) serviceStart(s *Service) {
+	fmt_ := g.Import("fmt")
+	v := serviceVar(s)
+	withServiceAccount := "nil"
+	if g.b.Authentication {
+		withServiceAccount = v + "WithServiceAccount"
+		g.P(withServiceAccount, ", err := authenticationInterceptor.As(\"", s.GetName(), "\")")
+		g.P("if err != nil {")
+		g.P("return ", fmt_, `.Errorf("service account of `, s.GetName(), `: %w", err)`)
+		g.P("}")
+	}
 	g.P(v, "Cleanup, err := ", v, ".Start(ctx, ", withServiceAccount, ")")
 	g.P("if err != nil {")
 	g.P("return ", fmt_, `.Errorf("starting `, s.GetName(), `: %w", err)`)

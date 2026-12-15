@@ -156,13 +156,13 @@ func run(ctx context.Context) error {
 	var stopFns []func() error
 
 	// rate-limit-service
-	rateLimitServiceWithServiceAccount, err := authenticationInterceptor.As("rate-limit-service")
-	if err != nil {
-		return fmt.Errorf("service account of rate-limit-service: %w", err)
-	}
 	rateLimitService, err := ratelimitservice.New(opts.RateLimitService)
 	if err != nil {
 		return fmt.Errorf("instantiating rate-limit-service server: %w", err)
+	}
+	rateLimitServiceWithServiceAccount, err := authenticationInterceptor.As("rate-limit-service")
+	if err != nil {
+		return fmt.Errorf("service account of rate-limit-service: %w", err)
 	}
 	rateLimitServiceCleanup, err := rateLimitService.Start(ctx, rateLimitServiceWithServiceAccount)
 	if err != nil {
@@ -198,13 +198,13 @@ func run(ctx context.Context) error {
 	defer rateLimitServiceGRPCServer.Stop()
 
 	// external
-	bServiceWithServiceAccount, err := authenticationInterceptor.As("b-service")
-	if err != nil {
-		return fmt.Errorf("service account of b-service: %w", err)
-	}
 	bService, err := bservice.New(opts.BService, bServiceClient)
 	if err != nil {
 		return fmt.Errorf("instantiating b-service server: %w", err)
+	}
+	bServiceWithServiceAccount, err := authenticationInterceptor.As("b-service")
+	if err != nil {
+		return fmt.Errorf("service account of b-service: %w", err)
 	}
 	bServiceCleanup, err := bService.Start(ctx, bServiceWithServiceAccount)
 	if err != nil {
@@ -240,13 +240,13 @@ func run(ctx context.Context) error {
 	defer externalGRPCServer.Stop()
 
 	// scheduler-service
-	schedulerServiceWithServiceAccount, err := authenticationInterceptor.As("scheduler-service")
-	if err != nil {
-		return fmt.Errorf("service account of scheduler-service: %w", err)
-	}
 	schedulerService, err := schedulerservice.New(opts.SchedulerService)
 	if err != nil {
 		return fmt.Errorf("instantiating scheduler-service server: %w", err)
+	}
+	schedulerServiceWithServiceAccount, err := authenticationInterceptor.As("scheduler-service")
+	if err != nil {
+		return fmt.Errorf("service account of scheduler-service: %w", err)
 	}
 	schedulerServiceCleanup, err := schedulerService.Start(ctx, schedulerServiceWithServiceAccount)
 	if err != nil {
