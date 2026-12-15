@@ -117,6 +117,15 @@ func loadFromMemCache(opts *resolveSchemaOptions) *Schema {
 	return nil
 }
 
+func loadStaleFromMemCache(opts *resolveSchemaOptions) *Schema {
+	memCacheMu.RLock()
+	defer memCacheMu.RUnlock()
+	if entry, ok := memCache[opts.cacheKey]; ok {
+		return entry.schema
+	}
+	return nil
+}
+
 func saveToMemCache(schema *Schema, opts *resolveSchemaOptions) {
 	memCacheMu.Lock()
 	defer memCacheMu.Unlock()

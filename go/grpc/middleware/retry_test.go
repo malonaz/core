@@ -84,3 +84,48 @@ func TestStreamClientRetry(t *testing.T) {
 		})
 	}
 }
+
+func TestStreamClientRetry_BidiStreamOpen(t *testing.T) {
+	bidiStream := &grpc.StreamDesc{ClientStreams: true, ServerStreams: true}
+	unavailable := status.Error(codes.Unavailable, "connection refused")
+	internal := status.Error(codes.Internal, "internal")
+
+	t.Run("retries unavailable when opening stream", func(t *testing.T) {
+		attempts := 0
+		streamer := func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
+			attempts++
+			if attempts < 3 {
+				return nil, unavailable
+			}
+			return &fakeClientStream{}, nil
+		}
+		stream, err := StreamClientRetry()(t.Context(), bidiStream, nil, "/test.Service/Bidi", streamer)
+		require.NoError(t, err)
+		require.NotNil(t, stream)
+		require.Equal(t, 3, attempts)
+	})
+
+	t.Run("does not retry non-unavailable when opening stream", func(t *testing.T) {
+		attempts := 0
+		streamer := func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
+			attempts++
+			return nil, internal
+		}
+		_, err := StreamClientRetry()(t.Context(), bidiStream, nil, "/test.Service/Bidi", streamer)
+		require.ErrorIs(t, err, internal)
+		require.Equal(t, 1, attempts)
+	})
+
+	t.Run("stops retrying when context is canceled", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		attempts := 0
+		streamer := func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
+			attempts++
+			cancel()
+			return nil, unavailable
+		}
+		_, err := StreamClientRetry()(ctx, bidiStream, nil, "/test.Service/Bidi", streamer)
+		require.ErrorIs(t, err, context.Canceled)
+		require.Equal(t, 1, attempts)
+	})
+}

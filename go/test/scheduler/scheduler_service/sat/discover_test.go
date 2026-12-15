@@ -177,7 +177,8 @@ func TestDiscover_RetriesLateEndpoint(t *testing.T) {
 	// An endpoint that starts serving after the replica, as one rolling out
 	// alongside it, is retried rather than failing startup.
 	stopLate := make(chan func(), 1)
-	time.AfterFunc(time.Second, func() {
+	// Start past the ~3.1s gRPC stream-open retry window so discovery's own retry loop runs.
+	time.AfterFunc(4*time.Second, func() {
 		stop, err := serveReflectionOnly(fmt.Sprintf("%s:%d", schedulerServiceHost, latePort))
 		if err != nil {
 			// The replica then exhausts its retries and the test fails on its error.

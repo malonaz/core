@@ -1,10 +1,16 @@
 package pbreflection
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	rpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
+	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -115,4 +121,44 @@ func TestGetStandardMethodType_ProxyNotFound(t *testing.T) {
 
 	_, err = schema.GetStandardMethodType("gateway.v1.Gateway.Get")
 	require.ErrorContains(t, err, "finding the method gateway.v1.Gateway.Get proxies")
+}
+
+type failingReflectionClient struct {
+	err   error
+	calls int
+}
+
+func (c *failingReflectionClient) ServerReflectionInfo(context.Context, ...grpc.CallOption) (grpc.BidiStreamingClient[rpb.ServerReflectionRequest, rpb.ServerReflectionResponse], error) {
+	c.calls++
+	return nil, c.err
+}
+
+func TestResolveSchema_StaleMemCacheFallback(t *testing.T) {
+	files := new(protoregistry.Files)
+	require.NoError(t, files.RegisterFile(emptypb.File_google_protobuf_empty_proto))
+	cached, err := NewSchema(files, nil)
+	require.NoError(t, err)
+
+	key := "stale-mem-cache-fallback-" + t.Name()
+	options := &resolveSchemaOptions{}
+	WithMemCache(key, time.Minute)(options)
+	memCacheMu.Lock()
+	memCache[options.cacheKey] = &cacheEntry{schema: cached, expiresAt: time.Now().Add(-time.Second)}
+	memCacheMu.Unlock()
+	t.Cleanup(func() {
+		memCacheMu.Lock()
+		delete(memCache, options.cacheKey)
+		memCacheMu.Unlock()
+	})
+
+	client := &failingReflectionClient{err: grpcstatus.Error(codes.Unavailable, "connection refused")}
+	resolved, err := ResolveSchema(t.Context(), client, WithMemCache(key, time.Minute))
+	require.NoError(t, err)
+	require.Same(t, cached, resolved)
+	require.Equal(t, 1, client.calls)
+
+	coldClient := &failingReflectionClient{err: grpcstatus.Error(codes.Unavailable, "connection refused")}
+	_, err = ResolveSchema(t.Context(), coldClient, WithMemCache(key+"-cold", time.Minute))
+	require.Error(t, err)
+	require.Equal(t, 1, coldClient.calls)
 }

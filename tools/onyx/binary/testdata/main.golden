@@ -260,12 +260,6 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("instantiating h-service server: %w", err)
 	}
-	hServiceCleanup, err := hService.Start(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("starting h-service: %w", err)
-	}
-	hServiceStop := sync.OnceFunc(hServiceCleanup)
-	defer hServiceStop()
 	dHttpHTTPServer := http.NewServer(opts.DHttpHTTP, opts.Certs, "d-http", func(server *http.Server) {
 		hService.RegisterRoutes(server)
 	})
@@ -289,6 +283,14 @@ func run(ctx context.Context) error {
 	}
 	runServer(ctx, "web", webGRPCWebProxy.Serve)
 	defer webGRPCWebProxy.Stop()
+
+	// h-service
+	hServiceCleanup, err := hService.Start(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("starting h-service: %w", err)
+	}
+	hServiceStop := sync.OnceFunc(hServiceCleanup)
+	defer hServiceStop()
 
 	go healthServer.Serve(ctx)
 	defer healthServer.Shutdown()
