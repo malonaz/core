@@ -86,5 +86,9 @@ message Component {
 
     // A calendar/clock input.
     DateTimePicker date_time_picker = 16;
+
+    // Structured multi-field input for platform secrets whose values are stored
+    // directly by the client and never returned to the model.
+    SecretForm secret_form = 20;
   }
 }

@@ -57,6 +57,9 @@ message InputResponse {
 
     // A picked [DateTimePicker][malonaz.ai.genui.v1.DateTimePicker] moment.
     DateTimePickerResponse date_time_picker = 8;
+
+    // A submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
+    SecretFormResponse secret_form = 10;
   }
 }
 
@@ -394,4 +397,71 @@ message DateTimePickerResponse {
 
   // The selected end. Only set when the picker asked for a range.
   google.protobuf.Timestamp end_time = 2;
+}
+
+// Structured multi-field input for collecting platform secrets (API keys,
+// tokens, credentials). The client persists submitted values directly to the
+// secrets store and responds with a
+// [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
+// the saved secret IDs — values never enter the conversation or reach the
+// model.
+message SecretForm {
+  option (malonaz.ai.genui.v1.input) = true;
+
+  // Optional heading rendered above the fields. Generate first so the heading
+  // appears while the fields stream in.
+  string title = 1;
+
+  // Optional detail explaining why the secrets are needed or where to obtain
+  // them. Generate before the fields so it renders above them.
+  string description = 2;
+
+  // Optional label for the submit button. Defaults to "Save". Generate before
+  // the fields so the form's shape is known up front.
+  string submit_label = 3;
+
+  // The secret inputs to render, in display order. Generate last; fields
+  // stream in and render one by one.
+  repeated SecretField fields = 4 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
+message SecretField {
+  // The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
+  // echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+  // when saved.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string = {
+      max_len: 63
+      pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+    }
+  ];
+
+  // The human-readable label naming the secret, e.g. "OpenAI API Key".
+  string label = 2 [(buf.validate.field).required = true];
+
+  // Whether the secret must be filled before submitting. Generate before
+  // `description` and `placeholder`; it changes how the label and widget
+  // render.
+  bool required = 3;
+
+  // Optional detail rendered below the label, e.g. required scopes or where to
+  // create the token.
+  string description = 4;
+
+  // Optional hint rendered inside the empty masked input. Generate last; it
+  // renders inside the widget.
+  string placeholder = 5;
+}
+
+// The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
+// Carries only the IDs of secrets saved by the client, never their values.
+message SecretFormResponse {
+  // The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
+  // whose values were saved.
+  repeated string saved_ids = 1 [(buf.validate.field).repeated.items.string = {
+    max_len: 63
+    pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+  }];
 }

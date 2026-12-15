@@ -110,6 +110,7 @@ go_test(
         "builtin_tools_test.go",
         "fake_ai_service_test.go",
         "fake_scheduler_service_test.go",
+        "genui_test.go",
         "lease_test.go",
         "model_routing_test.go",
         "operation_test.go",

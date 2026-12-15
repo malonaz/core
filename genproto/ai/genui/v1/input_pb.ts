@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/genui/v1/input.proto.
  */
 export const file_malonaz_ai_genui_v1_input: GenFile = /*@__PURE__*/
-  fileDesc("Ch9tYWxvbmF6L2FpL2dlbnVpL3YxL2lucHV0LnByb3RvEhNtYWxvbmF6LmFpLmdlbnVpLnYxIooECg1JbnB1dFJlc3BvbnNlEhwKDGNvbXBvbmVudF9pZBgBIAEoCUIGukgDyAEBEjUKBmNob2ljZRgCIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlUmVzcG9uc2VIABJACgxtdWx0aV9jaG9pY2UYAyABKAsyKC5tYWxvbmF6LmFpLmdlbnVpLnYxLk11bHRpQ2hvaWNlUmVzcG9uc2VIABJBCgxjb25maXJtYXRpb24YBCABKAsyKS5tYWxvbmF6LmFpLmdlbnVpLnYxLkNvbmZpcm1hdGlvblJlc3BvbnNlSAASMQoEZm9ybRgFIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVJlc3BvbnNlSAASRgoPcmVzb3VyY2VfcGlja2VyGAYgASgLMisubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZVBpY2tlclJlc3BvbnNlSAASNQoGc2xpZGVyGAcgASgLMiMubWFsb25hei5haS5nZW51aS52MS5TbGlkZXJSZXNwb25zZUgAEkcKEGRhdGVfdGltZV9waWNrZXIYCCABKAsyKy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VyUmVzcG9uc2VIAEIRCghyZXNwb25zZRIFukgCCAFKBAgJEApSC2RpZmZfcmV2aWV3ImgKBkNob2ljZRIYCghxdWVzdGlvbhgBIAEoCUIGukgDyAEBEj4KB29wdGlvbnMYAiADKAsyIS5tYWxvbmF6LmFpLmdlbnVpLnYxLkNob2ljZU9wdGlvbkIKukgHkgEECAIQCDoEgI4lASI6CgxDaG9pY2VPcHRpb24SFQoFbGFiZWwYASABKAlCBrpIA8gBARITCgtkZXNjcmlwdGlvbhgCIAEoCSIoCg5DaG9pY2VSZXNwb25zZRIWCgZvcHRpb24YASABKAlCBrpIA8gBASKMAQoLTXVsdGlDaG9pY2USGAoIcXVlc3Rpb24YASABKAlCBrpIA8gBARIbCgdvcHRpb25zGAIgAygJQgq6SAeSAQQIAhAMEh8KDm1pbl9zZWxlY3Rpb25zGAMgASgFQge6SAQaAigAEh8KDm1heF9zZWxlY3Rpb25zGAQgASgFQge6SAQaAigAOgSAjiUBIjAKE011bHRpQ2hvaWNlUmVzcG9uc2USGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAEiggEKDENvbmZpcm1hdGlvbhIVCgV0aXRsZRgBIAEoCUIGukgDyAEBEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhUKDWNvbmZpcm1fbGFiZWwYAyABKAkSFAoMY2FuY2VsX2xhYmVsGAQgASgJEhMKC2Rlc3RydWN0aXZlGAUgASgIOgSAjiUBIikKFENvbmZpcm1hdGlvblJlc3BvbnNlEhEKCWNvbmZpcm1lZBgBIAEoCCJrCgRGb3JtEg0KBXRpdGxlGAEgASgJEhQKDHN1Ym1pdF9sYWJlbBgCIAEoCRI4CgZmaWVsZHMYAyADKAsyHi5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1GaWVsZEIIukgFkgECCAE6BICOJQEiTQoMRm9ybVJlc3BvbnNlEj0KBnZhbHVlcxgBIAMoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybUZpZWxkVmFsdWVCCLpIBZIBAggBIv0CCglGb3JtRmllbGQSEgoCaWQYASABKAlCBrpIA8gBARIVCgVsYWJlbBgCIAEoCUIGukgDyAEBEhAKCHJlcXVpcmVkGAMgASgIEjIKBHRleHQYBCABKAsyIi5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1UZXh0SW5wdXRIABI2CgZudW1iZXIYBSABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1OdW1iZXJJbnB1dEgAEjYKBnNlbGVjdBgGIAEoCzIkLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVNlbGVjdElucHV0SAASMgoEZGF0ZRgHIAEoCzIiLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybURhdGVJbnB1dEgAEjYKBnRvZ2dsZRgIIAEoCzIkLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVRvZ2dsZUlucHV0SAASEwoLcGxhY2Vob2xkZXIYCSABKAlCDgoFaW5wdXQSBbpIAggBIvsBCg5Gb3JtRmllbGRWYWx1ZRIYCghmaWVsZF9pZBgBIAEoCUIGukgDyAEBEg4KBHRleHQYAiABKAlIABIQCgZudW1iZXIYAyABKAFIABIZCg9zZWxlY3RlZF9vcHRpb24YBCABKAlIABJEChBzZWxlY3RlZF9vcHRpb25zGAUgASgLMigubWFsb25hei5haS5nZW51aS52MS5Gb3JtU2VsZWN0ZWRPcHRpb25zSAASKgoEZGF0ZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIABIQCgZ0b2dnbGUYByABKAhIAEIOCgV2YWx1ZRIFukgCCAEiMAoTRm9ybVNlbGVjdGVkT3B0aW9ucxIZCgdvcHRpb25zGAEgAygJQgi6SAWSAQIIASI5Cg1Gb3JtVGV4dElucHV0EhEKCW11bHRpbGluZRgBIAEoCBIVCg1kZWZhdWx0X3ZhbHVlGAIgASgJInMKD0Zvcm1OdW1iZXJJbnB1dBIQCgNtaW4YASABKAFIAIgBARIQCgNtYXgYAiABKAFIAYgBARIaCg1kZWZhdWx0X3ZhbHVlGAMgASgBSAKIAQFCBgoEX21pbkIGCgRfbWF4QhAKDl9kZWZhdWx0X3ZhbHVlIlQKD0Zvcm1TZWxlY3RJbnB1dBIZCgdvcHRpb25zGAEgAygJQgi6SAWSAQIIAhINCgVtdWx0aRgCIAEoCBIXCg9kZWZhdWx0X29wdGlvbnMYAyADKAkiJQoNRm9ybURhdGVJbnB1dBIUCgxpbmNsdWRlX3RpbWUYASABKAgiKAoPRm9ybVRvZ2dsZUlucHV0EhUKDWRlZmF1bHRfdmFsdWUYASABKAgikQEKDlJlc291cmNlUGlja2VyEg0KBXRpdGxlGAEgASgJEiwKDnJlc291cmNlX25hbWVzGAIgAygJQhT6QQMKASq6SAuSAQgIASIEcgIQARIUCgxtdWx0aV9zZWxlY3QYAyABKAgSEgoKYWxsb3dfbm9uZRgEIAEoCBISCgpub25lX2xhYmVsGAUgASgJOgSAjiUBIlIKFlJlc291cmNlUGlja2VyUmVzcG9uc2USKgoOcmVzb3VyY2VfbmFtZXMYASADKAlCEvpBAwoBKrpICZIBBiIEcgIQARIMCgRub25lGAIgASgIIl0KBlNsaWRlchIVCgVsYWJlbBgBIAEoCUIGukgDyAEBEgsKA21pbhgCIAEoARILCgNtYXgYAyABKAESHAoEc3RlcBgEIAEoAUIOukgLEgkpAAAAAAAAAAA6BICOJQEiHwoOU2xpZGVyUmVzcG9uc2USDQoFdmFsdWUYASABKAEirgEKDkRhdGVUaW1lUGlja2VyEhUKBWxhYmVsGAEgASgJQga6SAPIAQESFAoMaW5jbHVkZV90aW1lGAIgASgIEiwKCG1pbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghtYXhfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFcmFuZ2UYBSABKAg6BICOJQEieAoWRGF0ZVRpbWVQaWNrZXJSZXNwb25zZRIwCgR0aW1lGAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGukgDyAEBEiwKCGVuZF90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIuWixnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9nZW51aS92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_genui_v1_options]);
+  fileDesc("Ch9tYWxvbmF6L2FpL2dlbnVpL3YxL2lucHV0LnByb3RvEhNtYWxvbmF6LmFpLmdlbnVpLnYxIsoECg1JbnB1dFJlc3BvbnNlEhwKDGNvbXBvbmVudF9pZBgBIAEoCUIGukgDyAEBEjUKBmNob2ljZRgCIAEoCzIjLm1hbG9uYXouYWkuZ2VudWkudjEuQ2hvaWNlUmVzcG9uc2VIABJACgxtdWx0aV9jaG9pY2UYAyABKAsyKC5tYWxvbmF6LmFpLmdlbnVpLnYxLk11bHRpQ2hvaWNlUmVzcG9uc2VIABJBCgxjb25maXJtYXRpb24YBCABKAsyKS5tYWxvbmF6LmFpLmdlbnVpLnYxLkNvbmZpcm1hdGlvblJlc3BvbnNlSAASMQoEZm9ybRgFIAEoCzIhLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVJlc3BvbnNlSAASRgoPcmVzb3VyY2VfcGlja2VyGAYgASgLMisubWFsb25hei5haS5nZW51aS52MS5SZXNvdXJjZVBpY2tlclJlc3BvbnNlSAASNQoGc2xpZGVyGAcgASgLMiMubWFsb25hei5haS5nZW51aS52MS5TbGlkZXJSZXNwb25zZUgAEkcKEGRhdGVfdGltZV9waWNrZXIYCCABKAsyKy5tYWxvbmF6LmFpLmdlbnVpLnYxLkRhdGVUaW1lUGlja2VyUmVzcG9uc2VIABI+CgtzZWNyZXRfZm9ybRgKIAEoCzInLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0Rm9ybVJlc3BvbnNlSABCEQoIcmVzcG9uc2USBbpIAggBSgQICRAKUgtkaWZmX3JldmlldyJoCgZDaG9pY2USGAoIcXVlc3Rpb24YASABKAlCBrpIA8gBARI+CgdvcHRpb25zGAIgAygLMiEubWFsb25hei5haS5nZW51aS52MS5DaG9pY2VPcHRpb25CCrpIB5IBBAgCEAg6BICOJQEiOgoMQ2hvaWNlT3B0aW9uEhUKBWxhYmVsGAEgASgJQga6SAPIAQESEwoLZGVzY3JpcHRpb24YAiABKAkiKAoOQ2hvaWNlUmVzcG9uc2USFgoGb3B0aW9uGAEgASgJQga6SAPIAQEijAEKC011bHRpQ2hvaWNlEhgKCHF1ZXN0aW9uGAEgASgJQga6SAPIAQESGwoHb3B0aW9ucxgCIAMoCUIKukgHkgEECAIQDBIfCg5taW5fc2VsZWN0aW9ucxgDIAEoBUIHukgEGgIoABIfCg5tYXhfc2VsZWN0aW9ucxgEIAEoBUIHukgEGgIoADoEgI4lASIwChNNdWx0aUNob2ljZVJlc3BvbnNlEhkKB29wdGlvbnMYASADKAlCCLpIBZIBAggBIoIBCgxDb25maXJtYXRpb24SFQoFdGl0bGUYASABKAlCBrpIA8gBARITCgtkZXNjcmlwdGlvbhgCIAEoCRIVCg1jb25maXJtX2xhYmVsGAMgASgJEhQKDGNhbmNlbF9sYWJlbBgEIAEoCRITCgtkZXN0cnVjdGl2ZRgFIAEoCDoEgI4lASIpChRDb25maXJtYXRpb25SZXNwb25zZRIRCgljb25maXJtZWQYASABKAgiawoERm9ybRINCgV0aXRsZRgBIAEoCRIUCgxzdWJtaXRfbGFiZWwYAiABKAkSOAoGZmllbGRzGAMgAygLMh4ubWFsb25hei5haS5nZW51aS52MS5Gb3JtRmllbGRCCLpIBZIBAggBOgSAjiUBIk0KDEZvcm1SZXNwb25zZRI9CgZ2YWx1ZXMYASADKAsyIy5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1GaWVsZFZhbHVlQgi6SAWSAQIIASL9AgoJRm9ybUZpZWxkEhIKAmlkGAEgASgJQga6SAPIAQESFQoFbGFiZWwYAiABKAlCBrpIA8gBARIQCghyZXF1aXJlZBgDIAEoCBIyCgR0ZXh0GAQgASgLMiIubWFsb25hei5haS5nZW51aS52MS5Gb3JtVGV4dElucHV0SAASNgoGbnVtYmVyGAUgASgLMiQubWFsb25hei5haS5nZW51aS52MS5Gb3JtTnVtYmVySW5wdXRIABI2CgZzZWxlY3QYBiABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1TZWxlY3RJbnB1dEgAEjIKBGRhdGUYByABKAsyIi5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1EYXRlSW5wdXRIABI2CgZ0b2dnbGUYCCABKAsyJC5tYWxvbmF6LmFpLmdlbnVpLnYxLkZvcm1Ub2dnbGVJbnB1dEgAEhMKC3BsYWNlaG9sZGVyGAkgASgJQg4KBWlucHV0EgW6SAIIASL7AQoORm9ybUZpZWxkVmFsdWUSGAoIZmllbGRfaWQYASABKAlCBrpIA8gBARIOCgR0ZXh0GAIgASgJSAASEAoGbnVtYmVyGAMgASgBSAASGQoPc2VsZWN0ZWRfb3B0aW9uGAQgASgJSAASRAoQc2VsZWN0ZWRfb3B0aW9ucxgFIAEoCzIoLm1hbG9uYXouYWkuZ2VudWkudjEuRm9ybVNlbGVjdGVkT3B0aW9uc0gAEioKBGRhdGUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAASEAoGdG9nZ2xlGAcgASgISABCDgoFdmFsdWUSBbpIAggBIjAKE0Zvcm1TZWxlY3RlZE9wdGlvbnMSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAEiOQoNRm9ybVRleHRJbnB1dBIRCgltdWx0aWxpbmUYASABKAgSFQoNZGVmYXVsdF92YWx1ZRgCIAEoCSJzCg9Gb3JtTnVtYmVySW5wdXQSEAoDbWluGAEgASgBSACIAQESEAoDbWF4GAIgASgBSAGIAQESGgoNZGVmYXVsdF92YWx1ZRgDIAEoAUgCiAEBQgYKBF9taW5CBgoEX21heEIQCg5fZGVmYXVsdF92YWx1ZSJUCg9Gb3JtU2VsZWN0SW5wdXQSGQoHb3B0aW9ucxgBIAMoCUIIukgFkgECCAISDQoFbXVsdGkYAiABKAgSFwoPZGVmYXVsdF9vcHRpb25zGAMgAygJIiUKDUZvcm1EYXRlSW5wdXQSFAoMaW5jbHVkZV90aW1lGAEgASgIIigKD0Zvcm1Ub2dnbGVJbnB1dBIVCg1kZWZhdWx0X3ZhbHVlGAEgASgIIpEBCg5SZXNvdXJjZVBpY2tlchINCgV0aXRsZRgBIAEoCRIsCg5yZXNvdXJjZV9uYW1lcxgCIAMoCUIU+kEDCgEqukgLkgEICAEiBHICEAESFAoMbXVsdGlfc2VsZWN0GAMgASgIEhIKCmFsbG93X25vbmUYBCABKAgSEgoKbm9uZV9sYWJlbBgFIAEoCToEgI4lASJSChZSZXNvdXJjZVBpY2tlclJlc3BvbnNlEioKDnJlc291cmNlX25hbWVzGAEgAygJQhL6QQMKASq6SAmSAQYiBHICEAESDAoEbm9uZRgCIAEoCCJdCgZTbGlkZXISFQoFbGFiZWwYASABKAlCBrpIA8gBARILCgNtaW4YAiABKAESCwoDbWF4GAMgASgBEhwKBHN0ZXAYBCABKAFCDrpICxIJKQAAAAAAAAAAOgSAjiUBIh8KDlNsaWRlclJlc3BvbnNlEg0KBXZhbHVlGAEgASgBIq4BCg5EYXRlVGltZVBpY2tlchIVCgVsYWJlbBgBIAEoCUIGukgDyAEBEhQKDGluY2x1ZGVfdGltZRgCIAEoCBIsCghtaW5fdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIbWF4X3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXJhbmdlGAUgASgIOgSAjiUBIngKFkRhdGVUaW1lUGlja2VyUmVzcG9uc2USMAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBrpIA8gBARIsCghlbmRfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiiAEKClNlY3JldEZvcm0SDQoFdGl0bGUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSFAoMc3VibWl0X2xhYmVsGAMgASgJEjoKBmZpZWxkcxgEIAMoCzIgLm1hbG9uYXouYWkuZ2VudWkudjEuU2VjcmV0RmllbGRCCLpIBZIBAggBOgSAjiUBIpcBCgtTZWNyZXRGaWVsZBI1CgJpZBgBIAEoCUIpukgmciEYPzIdXltBLVpdW0EtWjAtOV0qKF9bQS1aMC05XSspKiTIAQESFQoFbGFiZWwYAiABKAlCBrpIA8gBARIQCghyZXF1aXJlZBgDIAEoCBITCgtkZXNjcmlwdGlvbhgEIAEoCRITCgtwbGFjZWhvbGRlchgFIAEoCSJUChJTZWNyZXRGb3JtUmVzcG9uc2USPgoJc2F2ZWRfaWRzGAEgAygJQiu6SCiSASUiI3IhGD8yHV5bQS1aXVtBLVowLTldKihfW0EtWjAtOV0rKSokQi5aLGdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL2FpL2dlbnVpL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_timestamp, file_malonaz_ai_genui_v1_options]);
 
 /**
  * Typed answer to an input component. The client sends exactly one response
@@ -93,6 +93,14 @@ export type InputResponse = Message<"malonaz.ai.genui.v1.InputResponse"> & {
      */
     value: DateTimePickerResponse;
     case: "dateTimePicker";
+  } | {
+    /**
+     * A submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
+     *
+     * @generated from field: malonaz.ai.genui.v1.SecretFormResponse secret_form = 10;
+     */
+    value: SecretFormResponse;
+    case: "secretForm";
   } | { case: undefined; value?: undefined };
 };
 
@@ -172,6 +180,14 @@ export type InputResponseValid = Message<"malonaz.ai.genui.v1.InputResponse"> & 
      */
     value: DateTimePickerResponseValid;
     case: "dateTimePicker";
+  } | {
+    /**
+     * A submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
+     *
+     * @generated from field: malonaz.ai.genui.v1.SecretFormResponse secret_form = 10;
+     */
+    value: SecretFormResponseValid;
+    case: "secretForm";
   } | { case: undefined; value?: undefined };
 };
 
@@ -1491,4 +1507,227 @@ export type DateTimePickerResponseValid = Message<"malonaz.ai.genui.v1.DateTimeP
  */
 export const DateTimePickerResponseSchema: GenMessage<DateTimePickerResponse, {validType: DateTimePickerResponseValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_genui_v1_input, 23);
+
+/**
+ * Structured multi-field input for collecting platform secrets (API keys,
+ * tokens, credentials). The client persists submitted values directly to the
+ * secrets store and responds with a
+ * [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
+ * the saved secret IDs — values never enter the conversation or reach the
+ * model.
+ *
+ * @generated from message malonaz.ai.genui.v1.SecretForm
+ */
+export type SecretForm = Message<"malonaz.ai.genui.v1.SecretForm"> & {
+  /**
+   * Optional heading rendered above the fields. Generate first so the heading
+   * appears while the fields stream in.
+   *
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * Optional detail explaining why the secrets are needed or where to obtain
+   * them. Generate before the fields so it renders above them.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * Optional label for the submit button. Defaults to "Save". Generate before
+   * the fields so the form's shape is known up front.
+   *
+   * @generated from field: string submit_label = 3;
+   */
+  submitLabel: string;
+
+  /**
+   * The secret inputs to render, in display order. Generate last; fields
+   * stream in and render one by one.
+   *
+   * @generated from field: repeated malonaz.ai.genui.v1.SecretField fields = 4;
+   */
+  fields: SecretField[];
+};
+
+/**
+ * Structured multi-field input for collecting platform secrets (API keys,
+ * tokens, credentials). The client persists submitted values directly to the
+ * secrets store and responds with a
+ * [SecretFormResponse][malonaz.ai.genui.v1.SecretFormResponse] carrying only
+ * the saved secret IDs — values never enter the conversation or reach the
+ * model.
+ *
+ * @generated from message malonaz.ai.genui.v1.SecretForm
+ */
+export type SecretFormValid = Message<"malonaz.ai.genui.v1.SecretForm"> & {
+  /**
+   * Optional heading rendered above the fields. Generate first so the heading
+   * appears while the fields stream in.
+   *
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * Optional detail explaining why the secrets are needed or where to obtain
+   * them. Generate before the fields so it renders above them.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * Optional label for the submit button. Defaults to "Save". Generate before
+   * the fields so the form's shape is known up front.
+   *
+   * @generated from field: string submit_label = 3;
+   */
+  submitLabel: string;
+
+  /**
+   * The secret inputs to render, in display order. Generate last; fields
+   * stream in and render one by one.
+   *
+   * @generated from field: repeated malonaz.ai.genui.v1.SecretField fields = 4;
+   */
+  fields: SecretFieldValid[];
+};
+
+/**
+ * Describes the message malonaz.ai.genui.v1.SecretForm.
+ * Use `create(SecretFormSchema)` to create a new message.
+ */
+export const SecretFormSchema: GenMessage<SecretForm, {validType: SecretFormValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_genui_v1_input, 24);
+
+/**
+ * A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
+ *
+ * @generated from message malonaz.ai.genui.v1.SecretField
+ */
+export type SecretField = Message<"malonaz.ai.genui.v1.SecretField"> & {
+  /**
+   * The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
+   * echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+   * when saved.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The human-readable label naming the secret, e.g. "OpenAI API Key".
+   *
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * Whether the secret must be filled before submitting. Generate before
+   * `description` and `placeholder`; it changes how the label and widget
+   * render.
+   *
+   * @generated from field: bool required = 3;
+   */
+  required: boolean;
+
+  /**
+   * Optional detail rendered below the label, e.g. required scopes or where to
+   * create the token.
+   *
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * Optional hint rendered inside the empty masked input. Generate last; it
+   * renders inside the widget.
+   *
+   * @generated from field: string placeholder = 5;
+   */
+  placeholder: string;
+};
+
+/**
+ * A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
+ *
+ * @generated from message malonaz.ai.genui.v1.SecretField
+ */
+export type SecretFieldValid = Message<"malonaz.ai.genui.v1.SecretField"> & {
+  /**
+   * The secret's environment-variable identifier (e.g. "OPENAI_API_KEY");
+   * echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
+   * when saved.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The human-readable label naming the secret, e.g. "OpenAI API Key".
+   *
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * Whether the secret must be filled before submitting. Generate before
+   * `description` and `placeholder`; it changes how the label and widget
+   * render.
+   *
+   * @generated from field: bool required = 3;
+   */
+  required: boolean;
+
+  /**
+   * Optional detail rendered below the label, e.g. required scopes or where to
+   * create the token.
+   *
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * Optional hint rendered inside the empty masked input. Generate last; it
+   * renders inside the widget.
+   *
+   * @generated from field: string placeholder = 5;
+   */
+  placeholder: string;
+};
+
+/**
+ * Describes the message malonaz.ai.genui.v1.SecretField.
+ * Use `create(SecretFieldSchema)` to create a new message.
+ */
+export const SecretFieldSchema: GenMessage<SecretField, {validType: SecretFieldValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_genui_v1_input, 25);
+
+/**
+ * The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
+ * Carries only the IDs of secrets saved by the client, never their values.
+ *
+ * @generated from message malonaz.ai.genui.v1.SecretFormResponse
+ */
+export type SecretFormResponse = Message<"malonaz.ai.genui.v1.SecretFormResponse"> & {
+  /**
+   * The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
+   * whose values were saved.
+   *
+   * @generated from field: repeated string saved_ids = 1;
+   */
+  savedIds: string[];
+};
+
+export type SecretFormResponseValid = SecretFormResponse;
+
+/**
+ * Describes the message malonaz.ai.genui.v1.SecretFormResponse.
+ * Use `create(SecretFormResponseSchema)` to create a new message.
+ */
+export const SecretFormResponseSchema: GenMessage<SecretFormResponse, {validType: SecretFormResponseValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_genui_v1_input, 26);
 
