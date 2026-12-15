@@ -177,7 +177,7 @@ export type ModelRoutingPolicy = Message<"malonaz.ai.agent.v1.ModelRoutingPolicy
 
   /**
    * Minimum high_stakes probability (0..1) that forces the highest (last)
-   * level. Lower values escalate sooner. Defaults to 0.30 when unset.
+   * level. Lower values escalate sooner. Defaults to 0.50 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */
@@ -221,7 +221,7 @@ export type ModelRoutingPolicyValid = Message<"malonaz.ai.agent.v1.ModelRoutingP
 
   /**
    * Minimum high_stakes probability (0..1) that forces the highest (last)
-   * level. Lower values escalate sooner. Defaults to 0.30 when unset.
+   * level. Lower values escalate sooner. Defaults to 0.50 when unset.
    *
    * @generated from field: optional double high_stakes_threshold = 2;
    */

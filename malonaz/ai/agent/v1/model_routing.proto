@@ -65,7 +65,7 @@ message ModelRoutingPolicy {
   }];
 
   // Minimum high_stakes probability (0..1) that forces the highest (last)
-  // level. Lower values escalate sooner. Defaults to 0.30 when unset.
+  // level. Lower values escalate sooner. Defaults to 0.50 when unset.
   optional double high_stakes_threshold = 2 [(buf.validate.field).double = {
     gte: 0
     lte: 1
