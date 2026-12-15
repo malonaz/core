@@ -34,7 +34,16 @@ func validatePath(md protoreflect.MessageDescriptor, path string) error {
 }
 
 func validateSegments(md protoreflect.MessageDescriptor, segments []pathSegment, path string) error {
+	var previous protoreflect.FieldDescriptor
 	for i, segment := range segments {
+		// AIP-161: `*` addresses every element of the repeated message field before it.
+		if segment.value == WildcardPath && !segment.quoted {
+			if previous == nil || !previous.IsList() || previous.Message() == nil {
+				return fmt.Errorf("invalid field path: %s: '*' must follow a repeated message field", path)
+			}
+			previous = nil
+			continue
+		}
 		if md == nil || segment.quoted {
 			return fmt.Errorf("invalid field path: %s", path)
 		}
@@ -46,6 +55,7 @@ func validateSegments(md protoreflect.MessageDescriptor, segments []pathSegment,
 			// validation of the key segment. If we reach here, it's invalid.
 			return fmt.Errorf("invalid field path: %s", path)
 		}
+		previous = fd
 
 		if fd.IsMap() && fd.MapKey().Kind() == protoreflect.StringKind {
 			// Remaining segments after the map field name are map key + optional value subpaths.
@@ -58,6 +68,10 @@ func validateSegments(md protoreflect.MessageDescriptor, segments []pathSegment,
 			if keyIdx+1 >= len(segments) {
 				// Path is "map_field.key" — valid.
 				return nil
+			}
+			// Masks address "map_field.*" as the whole map, so no deeper path may follow it.
+			if segments[keyIdx].value == WildcardPath && !segments[keyIdx].quoted {
+				return fmt.Errorf("invalid field path: %s: '*' over map values is not supported", path)
 			}
 			// Deeper path into map value — value must be a message.
 			valueMd := fd.MapValue().Message()

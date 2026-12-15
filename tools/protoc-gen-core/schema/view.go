@@ -12,6 +12,7 @@ import (
 	aippb "github.com/malonaz/core/genproto/codegen/aip/v1"
 	modelpb "github.com/malonaz/core/genproto/codegen/model/v1"
 	"github.com/malonaz/core/go/pbutil"
+	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
 // ViewSet holds the resolved AIP-157 views declared on a resource message via
@@ -186,6 +187,12 @@ func resolveView(message *protogen.Message, viewName string, excludePaths []stri
 			column = fieldOpts.GetColumnName()
 		}
 
+		// `#-` cannot address every element of a JSON array.
+		if slices.Contains(segments, pbfieldmask.WildcardPath) {
+			resolved.GoExcludePaths = append(resolved.GoExcludePaths, path)
+			continue
+		}
+
 		if len(segments) == 1 {
 			if canOmitSQLColumn(topField, fieldOpts) {
 				resolved.OmitColumns = append(resolved.OmitColumns, column)
@@ -272,7 +279,8 @@ func resolvePath(message *protogen.Message, viewName, path string, segments []st
 
 	current := message
 	var topField *protogen.Field
-	for i, segment := range segments {
+	for i := 0; i < len(segments); i++ {
+		segment := segments[i]
 		if segment == "" {
 			return nil, fmt.Errorf("view %q on %s: invalid path %q", viewName, message.GoIdent.GoName, path)
 		}
@@ -290,13 +298,21 @@ func resolvePath(message *protogen.Message, viewName, path string, segments []st
 			topField = matched
 		}
 		if i < len(segments)-1 {
-			if matched.Desc.Kind() != protoreflect.MessageKind || matched.Desc.IsList() || matched.Desc.IsMap() || matched.Message == nil {
+			if matched.Desc.Kind() != protoreflect.MessageKind || matched.Desc.IsMap() || matched.Message == nil {
 				return nil, fmt.Errorf("view %q on %s: cannot traverse through non-message field %q in path %q",
 					viewName, message.GoIdent.GoName, segment, path)
 			}
 			if _, ok := wellKnownLeafTypeSet[matched.Message.Desc.FullName()]; ok {
 				return nil, fmt.Errorf("view %q on %s: cannot traverse through well-known leaf type %s at field %q in path %q",
 					viewName, message.GoIdent.GoName, matched.Message.Desc.FullName(), segment, path)
+			}
+			// AIP-161: a repeated field is traversed through `*`, addressing every element.
+			if matched.Desc.IsList() {
+				if segments[i+1] != pbfieldmask.WildcardPath || i+2 == len(segments) {
+					return nil, fmt.Errorf("view %q on %s: repeated field %q must be followed by `*` and a field in path %q",
+						viewName, message.GoIdent.GoName, segment, path)
+				}
+				i++
 			}
 			current = matched.Message
 		}

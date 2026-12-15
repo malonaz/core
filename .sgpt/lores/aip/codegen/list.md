@@ -71,7 +71,9 @@ probed per matching chat: 8.3s → 0.1s). Export's reader passes its filter's an
   `as_json_bytes` message columns are stripped in SQL (`col #- '{...}'`);
   nullable or scalar top-level columns are omitted from `SELECT`; all other
   paths (joins, non-nullable messages, embedded fields) are pruned in Go via
-  `pbfieldmask.ApplyInverse`. Internal `Get` calls in `Update`/`Delete`/`Undelete`
+  `pbfieldmask.ApplyInverse`. A repeated field is traversed through `*`
+  (AIP-161: `blocks.*.image.data` addresses every element), always pruned in
+  Go since `#-` cannot address every array element. Internal `Get` calls in `Update`/`Delete`/`Undelete`
   always request the full view.
 - **Read masks**: not part of codegen — the `x-read-mask` gRPC metadata
   (`middleware.WithReadMask`) prunes any response, List included.

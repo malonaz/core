@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	pb "github.com/malonaz/core/genproto/test/library/v1"
 )
 
@@ -250,6 +251,15 @@ func TestApply(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "repeated element subfield",
+			message: &pb.ShelfMetadata{
+				Capacity: 100,
+				Notes:    []*pb.ShelfNote{{Content: "note1"}, {Content: "note2"}},
+			},
+			paths:    []string{"notes.*.content"},
+			expected: &pb.ShelfMetadata{Notes: []*pb.ShelfNote{{Content: "note1"}, {Content: "note2"}}},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -297,6 +307,63 @@ func TestApplyInverse(t *testing.T) {
 			},
 			paths:    []string{"*"},
 			expected: &pb.Shelf{},
+		},
+		{
+			name: "prune repeated element subfield",
+			message: &pb.ShelfMetadata{
+				Capacity: 100,
+				Notes:    []*pb.ShelfNote{{Content: "note1"}, {Content: "note2"}},
+			},
+			paths:    []string{"notes.*.content"},
+			expected: &pb.ShelfMetadata{Capacity: 100, Notes: []*pb.ShelfNote{{}, {}}},
+		},
+		{
+			name: "prune nested repeated oneof member",
+			message: &aipb.Message{
+				Role: aipb.Role_ROLE_TOOL,
+				Blocks: []*aipb.Block{
+					{Content: &aipb.Block_Text{Text: "keep"}},
+					{Content: &aipb.Block_Image{Image: &aipb.Image{Source: &aipb.Image_Data{Data: []byte("top-level")}, MediaType: "image/png"}}},
+					{Content: &aipb.Block_ToolResult{ToolResult: &aipb.ToolResult{
+						ToolCallId: "call-1",
+						Result: &aipb.ToolResult_ContentBlocks{ContentBlocks: &aipb.ToolResultContent{Blocks: []*aipb.ToolResultBlock{
+							{Content: &aipb.ToolResultBlock_Text{Text: "viewport"}},
+							{Content: &aipb.ToolResultBlock_Image{Image: &aipb.Image{Source: &aipb.Image_Data{Data: []byte("screenshot")}, MediaType: "image/png"}}},
+							{Content: &aipb.ToolResultBlock_Image{Image: &aipb.Image{Source: &aipb.Image_Url{Url: "https://example.com/a.png"}}}},
+						}}},
+					}}},
+					{Content: &aipb.Block_ToolResult{ToolResult: &aipb.ToolResult{
+						ToolCallId: "call-2",
+						Result:     &aipb.ToolResult_Content{Content: "plain"},
+					}}},
+				},
+			},
+			paths: []string{"blocks.*.tool_result.content_blocks.blocks.*.image.data"},
+			expected: &aipb.Message{
+				Role: aipb.Role_ROLE_TOOL,
+				Blocks: []*aipb.Block{
+					{Content: &aipb.Block_Text{Text: "keep"}},
+					{Content: &aipb.Block_Image{Image: &aipb.Image{Source: &aipb.Image_Data{Data: []byte("top-level")}, MediaType: "image/png"}}},
+					{Content: &aipb.Block_ToolResult{ToolResult: &aipb.ToolResult{
+						ToolCallId: "call-1",
+						Result: &aipb.ToolResult_ContentBlocks{ContentBlocks: &aipb.ToolResultContent{Blocks: []*aipb.ToolResultBlock{
+							{Content: &aipb.ToolResultBlock_Text{Text: "viewport"}},
+							{Content: &aipb.ToolResultBlock_Image{Image: &aipb.Image{MediaType: "image/png"}}},
+							{Content: &aipb.ToolResultBlock_Image{Image: &aipb.Image{Source: &aipb.Image_Url{Url: "https://example.com/a.png"}}}},
+						}}},
+					}}},
+					{Content: &aipb.Block_ToolResult{ToolResult: &aipb.ToolResult{
+						ToolCallId: "call-2",
+						Result:     &aipb.ToolResult_Content{Content: "plain"},
+					}}},
+				},
+			},
+		},
+		{
+			name:     "prune repeated element subfield of missing fields",
+			message:  &pb.Shelf{Name: "organizations/1/shelves/1"},
+			paths:    []string{"metadata.notes.*.content"},
+			expected: &pb.Shelf{Name: "organizations/1/shelves/1"},
 		},
 	}
 	for _, tc := range tests {

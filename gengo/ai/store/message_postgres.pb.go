@@ -237,8 +237,12 @@ func (s *Store) UndeleteMessage(ctx context.Context, organizationId, userId, cha
 	return row, nil
 }
 
-func (s *Store) GetMessage(ctx context.Context, organizationId, userId, chatId, messageId string) (*model.Message, error) {
-	query := "SELECT " + postgres.QualifyColumns(MessagePostgresColumns, "message") + " FROM message" + ` WHERE message.organization_id = $1 AND message.user_id = $2 AND message.chat_id = $3 AND message.message_id = $4`
+func (s *Store) GetMessage(ctx context.Context, organizationId, userId, chatId, messageId string, columns []string) (*model.Message, error) {
+	if columns == nil {
+		columns = MessagePostgresColumns
+	}
+
+	query := "SELECT " + postgres.QualifyColumns(columns, "message") + " FROM message" + ` WHERE message.organization_id = $1 AND message.user_id = $2 AND message.chat_id = $3 AND message.message_id = $4`
 	rows, err := s.client.Query(ctx, query, organizationId, userId, chatId, messageId)
 	if err != nil {
 		return nil, fmt.Errorf("getting message: %w", err)
@@ -253,7 +257,11 @@ func (s *Store) GetMessage(ctx context.Context, organizationId, userId, chatId, 
 	return row, nil
 }
 
-func (s *Store) BatchGetMessages(ctx context.Context, organizationIds []string, userIds []string, chatIds []string, messageIds []string) ([]*model.Message, error) {
+func (s *Store) BatchGetMessages(ctx context.Context, organizationIds []string, userIds []string, chatIds []string, messageIds []string, columns []string) ([]*model.Message, error) {
+	if columns == nil {
+		columns = MessagePostgresColumns
+	}
+
 	n := len(organizationIds)
 	if len(userIds) != n {
 		return nil, fmt.Errorf("mismatched slice lengths")
@@ -285,7 +293,7 @@ func (s *Store) BatchGetMessages(ctx context.Context, organizationIds []string, 
 	}
 	whereClause := "WHERE " + strings.Join(orClauses, " OR ")
 
-	query := "SELECT " + postgres.QualifyColumns(MessagePostgresColumns, "message") + " FROM message" + " " + whereClause
+	query := "SELECT " + postgres.QualifyColumns(columns, "message") + " FROM message" + " " + whereClause
 
 	rows, err := s.client.Query(ctx, query, params...)
 	if err != nil {

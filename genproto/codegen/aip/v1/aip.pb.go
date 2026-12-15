@@ -360,7 +360,9 @@ type ViewOptions struct {
 	// Field paths on the resource omitted by this view (e.g. "spec.instructions"
 	// or "body"). Paths into an `as_json_bytes` message column are stripped in
 	// SQL; nullable or scalar top-level columns are omitted from SELECT; all
-	// other paths are pruned in Go after scanning.
+	// other paths are pruned in Go after scanning. A repeated field is traversed
+	// through `*`, addressing every element (AIP-161, e.g. "blocks.*.image.data"),
+	// and pruned in Go.
 	ExcludePaths  []string `protobuf:"bytes,2,rep,name=exclude_paths,json=excludePaths,proto3" json:"exclude_paths,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -421,7 +423,9 @@ type ViewOptions_builder struct {
 	// Field paths on the resource omitted by this view (e.g. "spec.instructions"
 	// or "body"). Paths into an `as_json_bytes` message column are stripped in
 	// SQL; nullable or scalar top-level columns are omitted from SELECT; all
-	// other paths are pruned in Go after scanning.
+	// other paths are pruned in Go after scanning. A repeated field is traversed
+	// through `*`, addressing every element (AIP-161, e.g. "blocks.*.image.data"),
+	// and pruned in Go.
 	ExcludePaths []string
 }
 

@@ -11,6 +11,7 @@ go_library(
         "//go/aip",
         "//go/aip/transpiler/postgres/static",
         "//go/pbutil",
+        "//go/pbutil/pbfieldmask",
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/model/v1",
         "//third_party/go:github.com__huandu__xstrings",

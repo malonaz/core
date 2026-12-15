@@ -58,12 +58,20 @@ message CreateMessageRequest {
 
 // Request message for AiService.GetMessage.
 message GetMessageRequest {
+  option (malonaz.codegen.aip.v1.default_view) = "MESSAGE_VIEW_FULL";
+
   // The resource name of the message to retrieve.
   // Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
   string name = 1 [
     (buf.validate.field).required = true,
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "ai.malonaz.com/Message"
+  ];
+
+  // Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+  ai.v1.MessageView view = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
   ];
 }
 
@@ -138,6 +146,7 @@ message ListMessagesRequest {
   option (malonaz.codegen.aip.v1.filtering) = {
     paths: ["*"]
   };
+  option (malonaz.codegen.aip.v1.default_view) = "MESSAGE_VIEW_FULL";
 
   // The resource name of the parent chat that owns this collection of messages.
   // Format: organizations/{organization}/users/{user}/chats/{chat}
@@ -169,6 +178,12 @@ message ListMessagesRequest {
   // When paginating, all other parameters provided to `ListMessages` must match
   // the call that provided the page token.
   string page_token = 6;
+
+  // Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+  ai.v1.MessageView view = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
+  ];
 }
 
 // Response message for AiService.ListMessages.
@@ -183,6 +198,8 @@ message ListMessagesResponse {
 
 // Request message for AiService.BatchGetMessages.
 message BatchGetMessagesRequest {
+  option (malonaz.codegen.aip.v1.default_view) = "MESSAGE_VIEW_FULL";
+
   // The resource name of the parent chat that owns the messages.
   // Format: organizations/{organization}/users/{user}/chats/{chat}
   // If this is set, the parent of all of the messages specified in `names`
@@ -202,6 +219,12 @@ message BatchGetMessagesRequest {
       }
     },
     (google.api.resource_reference).type = "ai.malonaz.com/Message"
+  ];
+
+  // Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+  ai.v1.MessageView view = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (buf.validate.field).enum.defined_only = true
   ];
 }
 

@@ -12,6 +12,7 @@ import (
 	aip "github.com/malonaz/core/go/aip"
 	status "github.com/malonaz/core/go/grpc/status"
 	pbutil "github.com/malonaz/core/go/pbutil"
+	pbfieldmask "github.com/malonaz/core/go/pbutil/pbfieldmask"
 	uuid "github.com/malonaz/core/go/uuid"
 	resourcename "go.einride.tech/aip/resourcename"
 	codes "google.golang.org/grpc/codes"
@@ -496,8 +497,8 @@ type aiService_MessageStore interface {
 	UpdateMessage(ctx context.Context, message *model.Message, updateClause string, columns []string, etag string) (*model.Message, error)
 	SoftDeleteMessage(ctx context.Context, organizationId, userId, chatId, messageId string, etag, newEtag string, deleteTime time.Time) (*model.Message, error)
 	UndeleteMessage(ctx context.Context, organizationId, userId, chatId, messageId string, etag, newEtag string) (*model.Message, error)
-	GetMessage(ctx context.Context, organizationId, userId, chatId, messageId string) (*model.Message, error)
-	BatchGetMessages(ctx context.Context, organizationIds []string, userIds []string, chatIds []string, messageIds []string) ([]*model.Message, error)
+	GetMessage(ctx context.Context, organizationId, userId, chatId, messageId string, columns []string) (*model.Message, error)
+	BatchGetMessages(ctx context.Context, organizationIds []string, userIds []string, chatIds []string, messageIds []string, columns []string) ([]*model.Message, error)
 	ListMessages(ctx context.Context, organizationId, userId, chatId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.Message, error)
 }
 
@@ -508,6 +509,22 @@ type aiService_MessageServer struct {
 func newAiService_MessageServer(store aiService_MessageStore) *aiService_MessageServer {
 	return &aiService_MessageServer{
 		store: store,
+	}
+}
+
+func messageViewColumns(view v11.MessageView, defaultView v11.MessageView) []string {
+	return nil
+}
+
+var message_MessageView_MESSAGE_VIEW_BASICExcludeMask = pbfieldmask.FromPaths("blocks.*.image.data", "blocks.*.document.data", "blocks.*.tool_result.content_blocks.blocks.*.image.data")
+
+func applyMessageView(message *v11.Message, view v11.MessageView, defaultView v11.MessageView) {
+	if view == 0 {
+		view = defaultView
+	}
+	switch view {
+	case v11.MessageView_MESSAGE_VIEW_BASIC:
+		message_MessageView_MESSAGE_VIEW_BASICExcludeMask.ApplyInverse(message)
 	}
 }
 
@@ -605,8 +622,9 @@ func (s *aiService_MessageServer) GetMessage(ctx context.Context, request *v1.Ge
 		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
 	}
 
+	dbColumns := messageViewColumns(request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
 	// Retrieve from the database.
-	dbMessageModel, err := s.store.GetMessage(ctx, organizationId, userId, chatId, messageId)
+	dbMessageModel, err := s.store.GetMessage(ctx, organizationId, userId, chatId, messageId, dbColumns)
 	if err != nil {
 		if errors.Is(err, model.ErrMessageNotExist) {
 			return nil, status.Errorf(codes.NotFound, "message does not exist").Err()
@@ -618,6 +636,7 @@ func (s *aiService_MessageServer) GetMessage(ctx context.Context, request *v1.Ge
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "converting message from model to pb: %v", err).Err()
 	}
+	applyMessageView(message, request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
 	return message, nil
 }
 
@@ -665,7 +684,7 @@ func (s *aiService_MessageServer) updateMessage(ctx context.Context, request *v1
 	}
 
 	// STEP 2: retrieve existing resource.
-	getMessageRequest := &v1.GetMessageRequest{Name: request.Message.Name}
+	getMessageRequest := &v1.GetMessageRequest{Name: request.Message.Name, View: v11.MessageView_MESSAGE_VIEW_FULL}
 	existingMessage, err := s.GetMessage(ctx, getMessageRequest)
 	if err != nil {
 		return nil, err
@@ -737,7 +756,7 @@ func (s *aiService_MessageServer) DeleteMessage(ctx context.Context, request *v1
 
 	deleteTime := time.Now().UTC()
 	// Compute the new Etag.
-	getMessageRequest := &v1.GetMessageRequest{Name: request.Name}
+	getMessageRequest := &v1.GetMessageRequest{Name: request.Name, View: v11.MessageView_MESSAGE_VIEW_FULL}
 	existingMessage, err := s.GetMessage(ctx, getMessageRequest)
 	if err != nil {
 		return nil, err
@@ -759,7 +778,7 @@ func (s *aiService_MessageServer) DeleteMessage(ctx context.Context, request *v1
 		}
 		if errors.Is(err, model.ErrMessageAlreadyDeleted) {
 			if request.AllowMissing {
-				getMessageRequest := &v1.GetMessageRequest{Name: request.Name}
+				getMessageRequest := &v1.GetMessageRequest{Name: request.Name, View: v11.MessageView_MESSAGE_VIEW_FULL}
 				message, err := s.GetMessage(ctx, getMessageRequest)
 				if err != nil {
 					return nil, err
@@ -792,7 +811,7 @@ func (s *aiService_MessageServer) UndeleteMessage(ctx context.Context, request *
 	}
 
 	// Compute the new etag.
-	getMessageRequest := &v1.GetMessageRequest{Name: request.Name}
+	getMessageRequest := &v1.GetMessageRequest{Name: request.Name, View: v11.MessageView_MESSAGE_VIEW_FULL}
 	existingMessage, err := s.GetMessage(ctx, getMessageRequest)
 	if err != nil {
 		return nil, err
@@ -842,7 +861,7 @@ func (s *aiService_MessageServer) ListMessages(ctx context.Context, request *v1.
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
-	var dbColumns []string
+	dbColumns := messageViewColumns(request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
 
 	// Retrieve from the database.
 	dbMessages, err := s.store.ListMessages(ctx, organizationId, userId, chatId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
@@ -861,6 +880,7 @@ func (s *aiService_MessageServer) ListMessages(ctx context.Context, request *v1.
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "converting model.Message to Message: %v", err).Err()
 		}
+		applyMessageView(message, request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
 		messages = append(messages, message)
 	}
 
@@ -901,7 +921,8 @@ func (s *aiService_MessageServer) BatchGetMessages(ctx context.Context, request 
 		messageIds[i] = messageId
 	}
 
-	dbMessages, err := s.store.BatchGetMessages(ctx, organizationIds, userIds, chatIds, messageIds)
+	dbColumns := messageViewColumns(request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
+	dbMessages, err := s.store.BatchGetMessages(ctx, organizationIds, userIds, chatIds, messageIds, dbColumns)
 	if err != nil {
 		return nil, status.FromError(err, "batch getting message").Err()
 	}
@@ -924,6 +945,7 @@ func (s *aiService_MessageServer) BatchGetMessages(ctx context.Context, request 
 		if !ok {
 			return nil, status.Errorf(codes.NotFound, "could not find %q", name).Err()
 		}
+		applyMessageView(message, request.GetView(), v11.MessageView_MESSAGE_VIEW_FULL)
 		messages = append(messages, message)
 	}
 

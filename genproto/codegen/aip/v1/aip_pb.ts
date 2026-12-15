@@ -269,7 +269,9 @@ export type ViewOptions = Message<"malonaz.codegen.aip.v1.ViewOptions"> & {
    * Field paths on the resource omitted by this view (e.g. "spec.instructions"
    * or "body"). Paths into an `as_json_bytes` message column are stripped in
    * SQL; nullable or scalar top-level columns are omitted from SELECT; all
-   * other paths are pruned in Go after scanning.
+   * other paths are pruned in Go after scanning. A repeated field is traversed
+   * through `*`, addressing every element (AIP-161, e.g. "blocks.*.image.data"),
+   * and pruned in Go.
    *
    * @generated from field: repeated string exclude_paths = 2;
    */
