@@ -246,7 +246,7 @@ func (mc *methodCtx) generateExportReader(exp *exportMethod, table string, bindi
 	if exp.filter != nil {
 		g.P(fmt.Sprintf("  filteringRequest, err := %s.Parse(request)", parserVar))
 		g.P("  if err != nil {")
-		g.P(fmt.Sprintf("    return nil, %s(%s, err.Error()).Err()", mc.statusErrorf(), mc.codes("InvalidArgument")))
+		g.P(fmt.Sprintf("    return nil, %s(%s, \"%%v\", err).Err()", mc.statusErrorf(), mc.codes("InvalidArgument")))
 		g.P("  }")
 		g.P("  whereClause, whereParams = filteringRequest.GetSQLWhereClause()")
 	}

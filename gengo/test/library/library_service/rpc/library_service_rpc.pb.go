@@ -483,7 +483,7 @@ func (s *libraryService_AuthorServer) ListAuthors(ctx context.Context, request *
 	// Parse request
 	parsedRequest, err := listAuthorsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -655,7 +655,7 @@ func (s *libraryService_AuthorServer) SearchAuthors(ctx context.Context, request
 	// Parse request
 	parsedRequest, err := searchAuthorsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -884,7 +884,7 @@ func (s *libraryService_AuthorProfileServer) ListAuthorProfiles(ctx context.Cont
 	// Parse request
 	parsedRequest, err := listAuthorProfilesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1565,7 +1565,7 @@ func (s *libraryService_ShelfServer) ListShelves(ctx context.Context, request *v
 	// Parse request
 	parsedRequest, err := listShelvesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -2074,7 +2074,7 @@ func (s *libraryService_BookServer) SearchBooks(ctx context.Context, request *v1
 	// Parse request
 	parsedRequest, err := searchBooksRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -2145,7 +2145,7 @@ func (s *libraryService_BookServer) ListBooks(ctx context.Context, request *v12.
 	// Parse request
 	parsedRequest, err := listBooksRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -2390,7 +2390,7 @@ func (s *libraryService_BookReviewServer) ListBookReviews(ctx context.Context, r
 	// Parse request
 	parsedRequest, err := listBookReviewsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -2856,7 +2856,7 @@ func (s *libraryService_NoteServer) ListNotes(ctx context.Context, request *v12.
 	// Parse request
 	parsedRequest, err := listNotesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -3419,7 +3419,7 @@ func (s *libraryService_CaseServer) ListCases(ctx context.Context, request *v12.
 	// Parse request
 	parsedRequest, err := listCasesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -3625,7 +3625,7 @@ func (s *LibraryServiceServer) newExportShelvesReader(request *v12.ExportShelves
 	var whereParams []any
 	filteringRequest, err := exportShelvesRequestFilteringParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams = filteringRequest.GetSQLWhereClause()
 	return &ExportShelvesReader{
@@ -3969,7 +3969,7 @@ func (s *LibraryServiceServer) newExportBooksReader(request *v12.ExportBooksRequ
 	var whereParams []any
 	filteringRequest, err := exportBooksRequestFilteringParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams = filteringRequest.GetSQLWhereClause()
 	return &ExportBooksReader{

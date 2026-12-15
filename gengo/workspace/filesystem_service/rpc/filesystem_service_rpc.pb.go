@@ -196,7 +196,7 @@ func (s *filesystemService_FilesystemServer) ListFilesystems(ctx context.Context
 	// Parse request
 	parsedRequest, err := listFilesystemsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -285,7 +285,7 @@ func (s *filesystemService_SnapshotServer) ListSnapshots(ctx context.Context, re
 	// Parse request
 	parsedRequest, err := listSnapshotsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string

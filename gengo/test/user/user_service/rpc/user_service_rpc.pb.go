@@ -435,7 +435,7 @@ func (s *userService_OrganizationServer) ListOrganizations(ctx context.Context, 
 	// Parse request
 	parsedRequest, err := listOrganizationsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -911,7 +911,7 @@ func (s *userService_UserServer) ListUsers(ctx context.Context, request *v11.Lis
 	// Parse request
 	parsedRequest, err := listUsersRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1158,7 +1158,7 @@ func (s *userService_UserProfileServer) ListUserProfiles(ctx context.Context, re
 	// Parse request
 	parsedRequest, err := listUserProfilesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
