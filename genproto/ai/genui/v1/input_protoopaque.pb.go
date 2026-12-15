@@ -3046,13 +3046,11 @@ func (b0 DateTimePickerResponse_builder) Build() *DateTimePickerResponse {
 // the saved secret IDs — values never enter the conversation or reach the
 // model.
 type SecretForm struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Title       string                 `protobuf:"bytes,1,opt,name=title,proto3"`
-	xxx_hidden_Description string                 `protobuf:"bytes,2,opt,name=description,proto3"`
-	xxx_hidden_SubmitLabel string                 `protobuf:"bytes,3,opt,name=submit_label,json=submitLabel,proto3"`
-	xxx_hidden_Fields      *[]*SecretField        `protobuf:"bytes,4,rep,name=fields,proto3"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Title  string                 `protobuf:"bytes,1,opt,name=title,proto3"`
+	xxx_hidden_Fields *[]*SecretField        `protobuf:"bytes,2,rep,name=fields,proto3"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SecretForm) Reset() {
@@ -3087,20 +3085,6 @@ func (x *SecretForm) GetTitle() string {
 	return ""
 }
 
-func (x *SecretForm) GetDescription() string {
-	if x != nil {
-		return x.xxx_hidden_Description
-	}
-	return ""
-}
-
-func (x *SecretForm) GetSubmitLabel() string {
-	if x != nil {
-		return x.xxx_hidden_SubmitLabel
-	}
-	return ""
-}
-
 func (x *SecretForm) GetFields() []*SecretField {
 	if x != nil {
 		if x.xxx_hidden_Fields != nil {
@@ -3114,14 +3098,6 @@ func (x *SecretForm) SetTitle(v string) {
 	x.xxx_hidden_Title = v
 }
 
-func (x *SecretForm) SetDescription(v string) {
-	x.xxx_hidden_Description = v
-}
-
-func (x *SecretForm) SetSubmitLabel(v string) {
-	x.xxx_hidden_SubmitLabel = v
-}
-
 func (x *SecretForm) SetFields(v []*SecretField) {
 	x.xxx_hidden_Fields = &v
 }
@@ -3132,12 +3108,6 @@ type SecretForm_builder struct {
 	// Optional heading rendered above the fields. Generate first so the heading
 	// appears while the fields stream in.
 	Title string
-	// Optional detail explaining why the secrets are needed or where to obtain
-	// them. Generate before the fields so it renders above them.
-	Description string
-	// Optional label for the submit button. Defaults to "Save". Generate before
-	// the fields so the form's shape is known up front.
-	SubmitLabel string
 	// The secret inputs to render, in display order. Generate last; fields
 	// stream in and render one by one.
 	Fields []*SecretField
@@ -3148,8 +3118,6 @@ func (b0 SecretForm_builder) Build() *SecretForm {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Title = b.Title
-	x.xxx_hidden_Description = b.Description
-	x.xxx_hidden_SubmitLabel = b.SubmitLabel
 	x.xxx_hidden_Fields = &b.Fields
 	return m0
 }
@@ -3158,10 +3126,7 @@ func (b0 SecretForm_builder) Build() *SecretForm {
 type SecretField struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id          string                 `protobuf:"bytes,1,opt,name=id,proto3"`
-	xxx_hidden_Label       string                 `protobuf:"bytes,2,opt,name=label,proto3"`
-	xxx_hidden_Required    bool                   `protobuf:"varint,3,opt,name=required,proto3"`
-	xxx_hidden_Description string                 `protobuf:"bytes,4,opt,name=description,proto3"`
-	xxx_hidden_Placeholder string                 `protobuf:"bytes,5,opt,name=placeholder,proto3"`
+	xxx_hidden_Description string                 `protobuf:"bytes,2,opt,name=description,proto3"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -3198,30 +3163,9 @@ func (x *SecretField) GetId() string {
 	return ""
 }
 
-func (x *SecretField) GetLabel() string {
-	if x != nil {
-		return x.xxx_hidden_Label
-	}
-	return ""
-}
-
-func (x *SecretField) GetRequired() bool {
-	if x != nil {
-		return x.xxx_hidden_Required
-	}
-	return false
-}
-
 func (x *SecretField) GetDescription() string {
 	if x != nil {
 		return x.xxx_hidden_Description
-	}
-	return ""
-}
-
-func (x *SecretField) GetPlaceholder() string {
-	if x != nil {
-		return x.xxx_hidden_Placeholder
 	}
 	return ""
 }
@@ -3230,20 +3174,8 @@ func (x *SecretField) SetId(v string) {
 	x.xxx_hidden_Id = v
 }
 
-func (x *SecretField) SetLabel(v string) {
-	x.xxx_hidden_Label = v
-}
-
-func (x *SecretField) SetRequired(v bool) {
-	x.xxx_hidden_Required = v
-}
-
 func (x *SecretField) SetDescription(v string) {
 	x.xxx_hidden_Description = v
-}
-
-func (x *SecretField) SetPlaceholder(v string) {
-	x.xxx_hidden_Placeholder = v
 }
 
 type SecretField_builder struct {
@@ -3253,18 +3185,9 @@ type SecretField_builder struct {
 	// echoed back in [SecretFormResponse.saved_ids][malonaz.ai.genui.v1.SecretFormResponse.saved_ids]
 	// when saved.
 	Id string
-	// The human-readable label naming the secret, e.g. "OpenAI API Key".
-	Label string
-	// Whether the secret must be filled before submitting. Generate before
-	// `description` and `placeholder`; it changes how the label and widget
-	// render.
-	Required bool
-	// Optional detail rendered below the label, e.g. required scopes or where to
-	// create the token.
+	// Optional detail rendered below the identifier, e.g. required scopes or
+	// where to create the token.
 	Description string
-	// Optional hint rendered inside the empty masked input. Generate last; it
-	// renders inside the widget.
-	Placeholder string
 }
 
 func (b0 SecretField_builder) Build() *SecretField {
@@ -3272,10 +3195,7 @@ func (b0 SecretField_builder) Build() *SecretField {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Id = b.Id
-	x.xxx_hidden_Label = b.Label
-	x.xxx_hidden_Required = b.Required
 	x.xxx_hidden_Description = b.Description
-	x.xxx_hidden_Placeholder = b.Placeholder
 	return m0
 }
 
@@ -3458,21 +3378,17 @@ const file_malonaz_ai_genui_v1_input_proto_rawDesc = "" +
 	"\x05range\x18\x05 \x01(\bR\x05range:\x04\x80\x8e%\x01\"\x87\x01\n" +
 	"\x16DateTimePickerResponse\x126\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\x04time\x125\n" +
-	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\"\xb1\x01\n" +
+	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\"\xc6\x01\n" +
 	"\n" +
 	"SecretForm\x12\x14\n" +
-	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12!\n" +
-	"\fsubmit_label\x18\x03 \x01(\tR\vsubmitLabel\x12B\n" +
-	"\x06fields\x18\x04 \x03(\v2 .malonaz.ai.genui.v1.SecretFieldB\b\xbaH\x05\x92\x01\x02\b\x01R\x06fields:\x04\x80\x8e%\x01\"\xc6\x01\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x9b\x01\n" +
+	"\x06fields\x18\x02 \x03(\v2 .malonaz.ai.genui.v1.SecretFieldBa\xbaH^\xba\x01T\n" +
+	"\x1csecret_form.unique_field_ids\x12\x18field ids must be unique\x1a\x1athis.map(f, f.id).unique()\x92\x01\x04\b\x01\x10\x10R\x06fields:\x04\x80\x8e%\x01\"j\n" +
 	"\vSecretField\x129\n" +
-	"\x02id\x18\x01 \x01(\tB)\xbaH&\xc8\x01\x01r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\x02id\x12\x1c\n" +
-	"\x05label\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05label\x12\x1a\n" +
-	"\brequired\x18\x03 \x01(\bR\brequired\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\x12 \n" +
-	"\vplaceholder\x18\x05 \x01(\tR\vplaceholder\"^\n" +
-	"\x12SecretFormResponse\x12H\n" +
-	"\tsaved_ids\x18\x01 \x03(\tB+\xbaH(\x92\x01%\"#r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\bsavedIdsB.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
+	"\x02id\x18\x01 \x01(\tB)\xbaH&\xc8\x01\x01r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\"`\n" +
+	"\x12SecretFormResponse\x12J\n" +
+	"\tsaved_ids\x18\x01 \x03(\tB-\xbaH*\x92\x01'\x18\x01\"#r!\x18?2\x1d^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$R\bsavedIdsB.Z,github.com/malonaz/core/genproto/ai/genui/v1b\x06proto3"
 
 var file_malonaz_ai_genui_v1_input_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_malonaz_ai_genui_v1_input_proto_goTypes = []any{

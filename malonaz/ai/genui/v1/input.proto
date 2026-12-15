@@ -412,17 +412,19 @@ message SecretForm {
   // appears while the fields stream in.
   string title = 1;
 
-  // Optional detail explaining why the secrets are needed or where to obtain
-  // them. Generate before the fields so it renders above them.
-  string description = 2;
-
-  // Optional label for the submit button. Defaults to "Save". Generate before
-  // the fields so the form's shape is known up front.
-  string submit_label = 3;
-
   // The secret inputs to render, in display order. Generate last; fields
   // stream in and render one by one.
-  repeated SecretField fields = 4 [(buf.validate.field).repeated.min_items = 1];
+  repeated SecretField fields = 2 [
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 16
+    },
+    (buf.validate.field).cel = {
+      id: "secret_form.unique_field_ids"
+      message: "field ids must be unique"
+      expression: "this.map(f, f.id).unique()"
+    }
+  ];
 }
 
 // A single secret input within a [SecretForm][malonaz.ai.genui.v1.SecretForm].
@@ -438,21 +440,9 @@ message SecretField {
     }
   ];
 
-  // The human-readable label naming the secret, e.g. "OpenAI API Key".
-  string label = 2 [(buf.validate.field).required = true];
-
-  // Whether the secret must be filled before submitting. Generate before
-  // `description` and `placeholder`; it changes how the label and widget
-  // render.
-  bool required = 3;
-
-  // Optional detail rendered below the label, e.g. required scopes or where to
-  // create the token.
-  string description = 4;
-
-  // Optional hint rendered inside the empty masked input. Generate last; it
-  // renders inside the widget.
-  string placeholder = 5;
+  // Optional detail rendered below the identifier, e.g. required scopes or
+  // where to create the token.
+  string description = 2;
 }
 
 // The outcome of a submitted [SecretForm][malonaz.ai.genui.v1.SecretForm].
@@ -460,8 +450,13 @@ message SecretField {
 message SecretFormResponse {
   // The IDs of the [SecretField][malonaz.ai.genui.v1.SecretField] entries
   // whose values were saved.
-  repeated string saved_ids = 1 [(buf.validate.field).repeated.items.string = {
-    max_len: 63
-    pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+  repeated string saved_ids = 1 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      string: {
+        max_len: 63
+        pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+      }
+    }
   }];
 }
