@@ -31,8 +31,10 @@ go_library(
     deps = [
         "//go/ai",
         "//go/grpc/status",
+        "//go/http/ssrf",
         "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_service/v1",
+        "//third_party/go:github.com__chromedp__cdproto__browser",
         "//third_party/go:github.com__chromedp__chromedp",
         "//third_party/go:github.com__creack__pty",
         "//third_party/go:golang.org__x__net__html",
@@ -65,6 +67,7 @@ go_test(
         "//go/ai",
         "//go/grpc/require",
         "//go/grpc/status",
+        "//go/http/ssrf",
         "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_service/v1",
         "//third_party/go:github.com__creack__pty",

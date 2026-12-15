@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -43,4 +44,40 @@ func TestResolvePath(t *testing.T) {
 	require.Equal(t, "/work", runtime.resolvePath(""))
 	require.Equal(t, "/other", runtime.resolvePath("/other/./"))
 	require.Equal(t, "/sibling", runtime.resolvePath("../sibling"))
+}
+
+func TestNewHardeningOpts(t *testing.T) {
+	directory := t.TempDir()
+
+	for _, testCase := range []struct {
+		name string
+		opts *Opts
+	}{
+		{name: "negative max concurrent commands", opts: &Opts{Directory: directory, MaxConcurrentCommands: -1}},
+		{name: "negative max command timeout", opts: &Opts{Directory: directory, MaxCommandTimeout: -time.Second}},
+		{name: "negative max concurrent browser tabs", opts: &Opts{Directory: directory, MaxConcurrentBrowserTabs: -1}},
+		{name: "negative max browser response bytes", opts: &Opts{Directory: directory, MaxBrowserResponseBytes: -1}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := New(testCase.opts)
+			require.Error(t, err)
+		})
+	}
+
+	service, err := New(&Opts{
+		Directory:                directory,
+		BlockPrivateIPs:          true,
+		MaxConcurrentCommands:    8,
+		MaxCommandTimeout:        5 * time.Minute,
+		MaxConcurrentBrowserTabs: 3,
+		MaxBrowserResponseBytes:  4 << 20,
+	})
+	require.NoError(t, err)
+	require.True(t, service.blockPrivateIPs)
+	require.NotNil(t, service.httpTransport)
+	require.Equal(t, 8, service.maxConcurrentCommands)
+	require.Equal(t, 5*time.Minute, service.maxCommandTimeout)
+	require.True(t, service.chromium.blockPrivateIPs)
+	require.Equal(t, 3, service.chromium.maxConcurrentTabs)
+	require.Equal(t, int64(4<<20), service.chromium.maxResponseBytes)
 }

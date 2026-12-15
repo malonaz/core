@@ -22,6 +22,7 @@ import (
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/http/ssrf"
 )
 
 const (
@@ -65,7 +66,12 @@ func (s *Service) FetchPage(ctx context.Context, request *pb.FetchPageRequest) (
 	defer cancel()
 
 	normalizedURL := parsedURL.String()
-	externalHost := !isLoopbackHost(parsedURL.Host)
+	if s.blockPrivateIPs {
+		if err := ssrf.ValidateHost(ctx, nil, parsedURL.Hostname()); err != nil {
+			return nil, httpFetchError(normalizedURL, ctx, err)
+		}
+	}
+	externalHost := s.blockPrivateIPs || !isLoopbackHost(parsedURL.Host)
 	if externalHost {
 		if cachedResponse := s.lookupFetchCache(normalizedURL); cachedResponse != nil {
 			return cachedResponse, nil
@@ -107,7 +113,7 @@ func (s *Service) fetchStaticWithFallback(
 		renderedByBrowser := false
 
 		if shouldFallbackToBrowser(statusCode, extracted.markdown, rawHTML) {
-			if finalParsedURL, parseErr := url.Parse(finalURL); parseErr == nil && !isLoopbackHost(finalParsedURL.Host) {
+			if finalParsedURL, parseErr := url.Parse(finalURL); parseErr == nil && (s.blockPrivateIPs || !isLoopbackHost(finalParsedURL.Host)) {
 				if err := s.paceExternalHost(ctx, finalParsedURL.Host); err != nil {
 					return nil, err
 				}
@@ -188,11 +194,19 @@ func (s *Service) saveAndBuildHTMLResponse(
 }
 
 func (s *Service) fetchStaticHTTP(ctx context.Context, rawURL string) (*staticFetchResult, error) {
+	transport := s.httpTransport
+	if transport == nil && s.blockPrivateIPs {
+		transport = ssrf.NewPublicTransport(nil)
+	}
 	httpClient := &http.Client{
-		Transport: s.httpTransport,
+		Transport: transport,
 		CheckRedirect: func(redirectRequest *http.Request, via []*http.Request) error {
 			if len(via) >= maxFetchRedirects {
 				return fmt.Errorf("stopped after %d redirects", maxFetchRedirects)
+			}
+			scheme := strings.ToLower(redirectRequest.URL.Scheme)
+			if scheme != "http" && scheme != "https" {
+				return fmt.Errorf("unsupported redirect scheme %q: expected http or https", redirectRequest.URL.Scheme)
 			}
 			return nil
 		},
@@ -410,6 +424,9 @@ func httpFetchError(rawURL string, ctx context.Context, err error) error {
 	if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 		return status.FromError(context.Canceled, fmt.Sprintf("fetching %s", rawURL)).Err()
 	}
+	if errors.Is(err, ssrf.ErrBlockedAddress) {
+		return status.Errorf(codes.PermissionDenied, "fetching %s: %v", rawURL, err).Err()
+	}
 	var netError net.Error
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) || (errors.As(err, &netError) && netError.Timeout()) {
 		return status.Errorf(codes.DeadlineExceeded, "fetching %s timed out: %v", rawURL, err).Err()
@@ -434,6 +451,12 @@ func browserError(rawURL string, ctx context.Context, err error) error {
 	}
 	if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 		return status.FromError(context.Canceled, fmt.Sprintf("rendering %s", rawURL)).Err()
+	}
+	if errors.Is(err, ssrf.ErrBlockedAddress) {
+		return status.Errorf(codes.PermissionDenied, "rendering %s: %v", rawURL, err).Err()
+	}
+	if errors.Is(err, errTooManyBrowserTabs) || errors.Is(err, errBrowserResponseTooLarge) {
+		return status.Errorf(codes.ResourceExhausted, "rendering %s: %v", rawURL, err).Err()
 	}
 	if errors.Is(err, errChromiumNotFound) {
 		return status.Errorf(codes.FailedPrecondition, "rendering %s: %v", rawURL, err).Err()
@@ -533,7 +556,7 @@ func (s *Service) storeFetchCache(normalizedURL string, response *pb.FetchPageRe
 }
 
 func (s *Service) paceExternalHost(ctx context.Context, host string) error {
-	if s.externalHostMinInterval <= 0 || isLoopbackHost(host) {
+	if s.externalHostMinInterval <= 0 || (!s.blockPrivateIPs && isLoopbackHost(host)) {
 		return nil
 	}
 	hostKey := strings.ToLower(strings.TrimSuffix(extractHostname(host), "."))

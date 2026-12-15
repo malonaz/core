@@ -1513,3 +1513,284 @@ func TestCreateWorkspaceResourceRequests(t *testing.T) {
 	}
 	require.Equal(t, expectedResources, workspacePod.Spec.Containers[0].Resources)
 }
+
+func TestCreateWorkspaceCountLimits(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("per-user cap", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		environment.service.opts.MaxWorkspacesPerUser = 2
+
+		first, err := environment.createWorkspace(t, "w1")
+		require.NoError(t, err)
+		createSecondRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      environment.user,
+			WorkspaceId: "w2",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, createSecondRequest)
+		require.NoError(t, err)
+
+		createThirdRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      environment.user,
+			WorkspaceId: "w3",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, createThirdRequest)
+		grpcrequire.Error(t, codes.ResourceExhausted, err)
+
+		// Retrying an existing workspace ID with a fresh request ID at the cap returns AlreadyExists.
+		duplicateSecondRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      environment.user,
+			WorkspaceId: "w2",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, duplicateSecondRequest)
+		grpcrequire.Error(t, codes.AlreadyExists, err)
+
+		// Idempotent retry with the same RequestId at the cap succeeds.
+		retried, err := environment.service.CreateWorkspace(ctx, createSecondRequest)
+		require.NoError(t, err)
+		require.Equal(t, environment.user+"/workspaces/w2", retried.GetName())
+
+		// Deleting one workspace frees a slot.
+		deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: first.GetName()}
+		_, err = environment.service.DeleteWorkspace(ctx, deleteWorkspaceRequest)
+		require.NoError(t, err)
+
+		created, err := environment.service.CreateWorkspace(ctx, createThirdRequest)
+		require.NoError(t, err)
+		require.Equal(t, environment.user+"/workspaces/w3", created.GetName())
+	})
+
+	t.Run("per-organization cap across users", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		environment.service.opts.MaxWorkspacesPerOrganization = 2
+
+		organization := "organizations/org-" + uuid.MustNewV7().String()
+		userOne := organization + "/users/u1"
+		userTwo := organization + "/users/u2"
+		otherOrganizationUser := "organizations/other-" + uuid.MustNewV7().String() + "/users/u1"
+
+		createUserOneFirst := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      userOne,
+			WorkspaceId: "w1",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err := environment.service.CreateWorkspace(ctx, createUserOneFirst)
+		require.NoError(t, err)
+
+		createUserTwoFirst := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      userTwo,
+			WorkspaceId: "w1",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, createUserTwoFirst)
+		require.NoError(t, err)
+
+		// Third workspace in the same organization is rejected regardless of user.
+		createUserTwoSecond := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      userTwo,
+			WorkspaceId: "w2",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, createUserTwoSecond)
+		grpcrequire.Error(t, codes.ResourceExhausted, err)
+
+		// Another organization is unaffected.
+		createOtherOrganization := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      otherOrganizationUser,
+			WorkspaceId: "w1",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, createOtherOrganization)
+		require.NoError(t, err)
+	})
+}
+
+func TestReconcileSharedQuotaEnforcement(t *testing.T) {
+	ctx := context.Background()
+	environment := newTestEnvironment(t)
+	environment.service.opts.SharedQuotaCheckInterval = time.Minute
+	environment.filesystems.filesystems[environment.shared] = &pb.Filesystem{
+		Name:       environment.shared,
+		Kind:       pb.Filesystem_KIND_SHARED,
+		QuotaBytes: 1000,
+		UsedBytes:  500,
+	}
+
+	createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+		Parent:      environment.user,
+		WorkspaceId: "shared-rw",
+		Workspace: &pb.Workspace{Mounts: []*pb.Mount{
+			{Filesystem: environment.repo, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+			{Filesystem: environment.shared, Path: "/shared", Mode: pb.Mount_MODE_READ_WRITE},
+		}},
+	}
+	created, err := environment.service.CreateWorkspace(ctx, createWorkspaceRequest)
+	require.NoError(t, err)
+	name := created.GetName()
+	environment.startWorkspace(t, name)
+
+	pods := environment.clientset.CoreV1().Pods(testNamespace)
+	workspacePod, err := pods.Get(ctx, pod.Name(name), metav1.GetOptions{})
+	require.NoError(t, err)
+	workspacePod.UID = types.UID("shared-rw-uid")
+	now := time.Now()
+	// Brand new pod (< SharedQuotaCheckInterval old) is not measured immediately.
+	workspacePod.CreationTimestamp = metav1.NewTime(now)
+	workspacePod.Annotations[pod.AnnotationLastActive] = now.UTC().Format(time.RFC3339)
+	workspacePod, err = pods.Update(ctx, workspacePod, metav1.UpdateOptions{})
+	require.NoError(t, err)
+
+	require.NoError(t, environment.service.reconcile(ctx))
+	require.Empty(t, environment.filesystems.measures)
+	require.Empty(t, environment.workspaceToJobs(t))
+
+	// Age the pod past SharedQuotaCheckInterval: under quota -> measured once, not stopped.
+	workspacePod.CreationTimestamp = metav1.NewTime(now.Add(-2 * time.Minute))
+	workspacePod, err = pods.Update(ctx, workspacePod, metav1.UpdateOptions{})
+	require.NoError(t, err)
+
+	require.NoError(t, environment.service.reconcile(ctx))
+	requireProtosEqual(t, []*filesystemservicepb.MeasureFilesystemRequest{
+		{Name: environment.shared, Node: testNode},
+	}, environment.filesystems.measures)
+	require.Empty(t, environment.workspaceToJobs(t))
+
+	// Immediate second reconcile does not re-measure until SharedQuotaCheckInterval passes.
+	require.NoError(t, environment.service.reconcile(ctx))
+	require.Len(t, environment.filesystems.measures, 1)
+
+	// MeasureFilesystem error is logged and does not stop the pod.
+	environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)] = now.Add(-2 * time.Minute)
+	environment.filesystems.measureErr = status.Errorf(codes.Unavailable, "node unreachable").Err()
+	require.NoError(t, environment.service.reconcile(ctx))
+	require.Len(t, environment.filesystems.measures, 2)
+	require.Empty(t, environment.workspaceToJobs(t))
+
+	// Once over quota, reconcile stops the workspace immediately.
+	environment.filesystems.measureErr = nil
+	environment.filesystems.filesystems[environment.shared].UsedBytes = 1500
+	environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)] = now.Add(-2 * time.Minute)
+	require.NoError(t, environment.service.reconcile(ctx))
+
+	expectedStop := &workspacemanagerservicepb.StopWorkspaceRequest{
+		Name:      name,
+		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/shared-quota").String(),
+	}
+	requireProtosEqual(t, map[string][]proto.Message{
+		name: {expectedStop},
+	}, environment.workspaceToJobs(t))
+
+	// Stopping and restarting the workspace mounts the over-quota SHARED filesystem read-only.
+	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: name}
+	_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop-shared-quota"), stopWorkspaceRequest)
+	require.NoError(t, err)
+
+	// Reconciling after pod deletion prunes the pod's quota check history entry.
+	require.NoError(t, environment.service.reconcile(ctx))
+	environment.service.sharedQuotaCheckMutex.Lock()
+	_, stillTracked := environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)]
+	environment.service.sharedQuotaCheckMutex.Unlock()
+	require.False(t, stillTracked)
+
+	environment.startWorkspace(t, name)
+	restartedPod, err := pods.Get(ctx, pod.Name(name), metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Empty(t, pod.ReadWriteSharedFilesystems(restartedPod))
+}
+
+func TestHardeningPodOptsAndAnnotations(t *testing.T) {
+	baseOpts := func() *Opts {
+		return &Opts{
+			Namespace:                    testNamespace,
+			Image:                        "workspace-server:1",
+			DisableTLS:                   true,
+			CPURequest:                   "250m",
+			CPULimit:                     "2",
+			MemoryRequest:                "512Mi",
+			MemoryLimit:                  "2Gi",
+			EphemeralStorageRequest:      "256Mi",
+			EphemeralStorageLimit:        "6Gi",
+			PodEgressBandwidth:           "50M",
+			PodIngressBandwidth:          "100M",
+			MaxWorkspacesPerUser:         10,
+			MaxWorkspacesPerOrganization: 50,
+			SharedQuotaCheckInterval:     time.Minute,
+			IdleTimeout:                  30 * time.Minute,
+			MaxRunDuration:               12 * time.Hour,
+			SnapshotIdle:                 2 * time.Minute,
+		}
+	}
+
+	t.Run("applies ephemeral storage and bandwidth annotations to created pod", func(t *testing.T) {
+		ctx := context.Background()
+		opts := baseOpts()
+		user := "organizations/o/users/" + uuid.MustNewV7().String()
+		filesystems := &fakeFilesystems{
+			filesystems: map[string]*pb.Filesystem{},
+			refuse:      map[string]bool{},
+		}
+		service, err := New(opts, store.New(testPostgresClient), &fakeScheduler{}, filesystems, nil)
+		require.NoError(t, err)
+		clientset := fake.NewClientset()
+		service.pods = pod.NewPods(clientset, testNamespace)
+		runKubelet(t, clientset, &syncNode{name: testNode})
+
+		createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      user,
+			WorkspaceId: "hardened",
+			Workspace:   &pb.Workspace{},
+		}
+		created, err := service.CreateWorkspace(ctx, createWorkspaceRequest)
+		require.NoError(t, err)
+
+		startCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{Name: created.GetName()}
+		_, err = service.RunStartWorkspace(startCtx, startWorkspaceRequest)
+		require.NoError(t, err)
+
+		workspacePod, err := clientset.CoreV1().Pods(testNamespace).Get(ctx, pod.Name(created.GetName()), metav1.GetOptions{})
+		require.NoError(t, err)
+		expectedResources := corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("250m"),
+				corev1.ResourceMemory:           resource.MustParse("512Mi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("256Mi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("2"),
+				corev1.ResourceMemory:           resource.MustParse("2Gi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("6Gi"),
+			},
+		}
+		require.Equal(t, expectedResources, workspacePod.Spec.Containers[0].Resources)
+		require.Equal(t, "50M", workspacePod.Annotations["kubernetes.io/egress-bandwidth"])
+		require.Equal(t, "100M", workspacePod.Annotations["kubernetes.io/ingress-bandwidth"])
+		require.Equal(t, created.GetName(), workspacePod.Annotations[pod.AnnotationWorkspace])
+	})
+
+	t.Run("rejects invalid hardening opts", func(t *testing.T) {
+		for _, mutate := range []func(*Opts){
+			func(opts *Opts) { opts.EphemeralStorageRequest = "not-a-qty" },
+			func(opts *Opts) { opts.EphemeralStorageRequest = "0" },
+			func(opts *Opts) { opts.EphemeralStorageLimit = "not-a-qty" },
+			func(opts *Opts) { opts.EphemeralStorageLimit = "0" },
+			func(opts *Opts) { opts.EphemeralStorageRequest = "8Gi"; opts.EphemeralStorageLimit = "4Gi" },
+			func(opts *Opts) { opts.PodEgressBandwidth = "not-a-qty" },
+			func(opts *Opts) { opts.PodEgressBandwidth = "0" },
+			func(opts *Opts) { opts.PodIngressBandwidth = "not-a-qty" },
+			func(opts *Opts) { opts.PodIngressBandwidth = "-10M" },
+			func(opts *Opts) { opts.MaxWorkspacesPerUser = -1 },
+			func(opts *Opts) { opts.MaxWorkspacesPerOrganization = -1 },
+			func(opts *Opts) { opts.SharedQuotaCheckInterval = -time.Second },
+		} {
+			opts := baseOpts()
+			mutate(opts)
+			_, err := newRuntime(opts)
+			require.Error(t, err)
+		}
+	})
+}

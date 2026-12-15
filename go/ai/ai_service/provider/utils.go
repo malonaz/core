@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"syscall"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -19,6 +18,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/http/ssrf"
 	"github.com/malonaz/core/go/pbutil"
 )
 
@@ -39,33 +39,14 @@ const (
 	downloadMaxRedirects = 5
 )
 
-var (
-	// nonPublicPrefixes are the non-public ranges netip.Addr's predicates leave out: "this network"
-	// (RFC 1122), shared address space (RFC 6598) and reserved (RFC 1112).
-	nonPublicPrefixes = []netip.Prefix{
-		netip.MustParsePrefix("0.0.0.0/8"),
-		netip.MustParsePrefix("100.64.0.0/10"),
-		netip.MustParsePrefix("240.0.0.0/4"),
-	}
-
-	downloadClient = newDownloadClient(isPublicAddress, nil)
-)
+var downloadClient = newDownloadClient(ssrf.IsPublicAddress, nil)
 
 // newDownloadClient returns a client dialing only the addresses allowAddress accepts, and trusting
 // rootCAs (the system's if nil). The check runs on the address of every connection, after
 // resolution, so neither a redirect nor DNS rebinding reaches another address.
 func newDownloadClient(allowAddress func(netip.Addr) bool, rootCAs *x509.CertPool) *http.Client {
 	dialer := &net.Dialer{
-		Control: func(network, address string, _ syscall.RawConn) error {
-			addrPort, err := netip.ParseAddrPort(address)
-			if err != nil {
-				return fmt.Errorf("parsing address %s: %w", address, err)
-			}
-			if !allowAddress(addrPort.Addr()) {
-				return fmt.Errorf("address %s is not public", addrPort.Addr())
-			}
-			return nil
-		},
+		Control: ssrf.DialControl(allowAddress),
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil // A proxy would dial on our behalf, past the address check.
@@ -81,21 +62,6 @@ func newDownloadClient(allowAddress func(netip.Addr) bool, rootCAs *x509.CertPoo
 			return requireHTTPS(request)
 		},
 	}
-}
-
-// isPublicAddress reports whether an address is routable on the internet, refusing loopback,
-// private, link-local (cloud metadata), multicast, unspecified and reserved addresses.
-func isPublicAddress(address netip.Addr) bool {
-	address = address.Unmap()
-	if !address.IsGlobalUnicast() || address.IsPrivate() {
-		return false
-	}
-	for _, prefix := range nonPublicPrefixes {
-		if prefix.Contains(address) {
-			return false
-		}
-	}
-	return true
 }
 
 func requireHTTPS(request *http.Request) error {

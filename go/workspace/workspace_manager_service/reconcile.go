@@ -9,6 +9,7 @@ import (
 	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 
+	filesystemservicepb "github.com/malonaz/core/genproto/workspace/filesystem_service/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 	"github.com/malonaz/core/go/aip"
@@ -33,9 +34,11 @@ func (s *Service) reconcile(ctx context.Context) error {
 	}
 	now := time.Now()
 	podNameToPod := make(map[string]*corev1.Pod, len(workspacePods))
+	livePodKeySet := make(map[string]struct{}, len(workspacePods))
 	for i := range workspacePods {
 		workspacePod := &workspacePods[i]
 		podNameToPod[workspacePod.Name] = workspacePod
+		livePodKeySet[podQuotaCheckKey(workspacePod)] = struct{}{}
 		if isTerminating(workspacePod) {
 			if err := s.reconcileDeletedPod(ctx, workspacePod, now); err != nil {
 				s.log.WarnContext(ctx, "reconciling deleted workspace pod", "pod", workspacePod.Name, "error", err)
@@ -49,6 +52,7 @@ func (s *Service) reconcile(ctx context.Context) error {
 			s.log.WarnContext(ctx, "reconciling workspace pod", "pod", workspacePod.Name, "error", err)
 		}
 	}
+	s.pruneSharedQuotaCheckHistory(livePodKeySet)
 	workspaces, err := s.listActiveWorkspaces(ctx)
 	if err != nil {
 		return err
@@ -87,6 +91,9 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 		if s.expired(workspacePod, now) {
 			// Derived from the pod: the passes until it stops start one operation.
 			return s.stopWorkspace(ctx, name, string(workspacePod.UID))
+		}
+		if stopped, err := s.enforceSharedQuota(ctx, workspace, workspacePod, now); stopped || err != nil {
+			return err
 		}
 		lastActive, ok := pod.LastActiveTime(workspacePod)
 		if !ok || now.Sub(lastActive) < s.opts.SnapshotIdle {
@@ -229,4 +236,72 @@ func (s *Service) expired(workspacePod *corev1.Pod, now time.Time) bool {
 		lastActive = createTime
 	}
 	return now.Sub(lastActive) >= s.opts.IdleTimeout || now.Sub(createTime) >= s.opts.MaxRunDuration
+}
+
+// enforceSharedQuota periodically measures each read-write SHARED filesystem mounted by a running
+// pod and stops the workspace if any exceeds its quota so the next start mounts it read-only.
+func (s *Service) enforceSharedQuota(ctx context.Context, workspace *pb.Workspace, workspacePod *corev1.Pod, now time.Time) (bool, error) {
+	if s.opts.SharedQuotaCheckInterval <= 0 || workspace.GetNode() == "" {
+		return false, nil
+	}
+	sharedFilesystems := pod.ReadWriteSharedFilesystems(workspacePod)
+	if len(sharedFilesystems) == 0 {
+		return false, nil
+	}
+	podKey := podQuotaCheckKey(workspacePod)
+	s.sharedQuotaCheckMutex.Lock()
+	lastCheck, ok := s.podUIDToLastSharedQuotaCheck[podKey]
+	if !ok {
+		lastCheck = workspacePod.CreationTimestamp.Time
+	}
+	if now.Sub(lastCheck) < s.opts.SharedQuotaCheckInterval {
+		s.sharedQuotaCheckMutex.Unlock()
+		return false, nil
+	}
+	s.podUIDToLastSharedQuotaCheck[podKey] = now
+	s.sharedQuotaCheckMutex.Unlock()
+
+	for _, filesystemName := range sharedFilesystems {
+		measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{
+			Name: filesystemName,
+			Node: workspace.GetNode(),
+		}
+		measured, err := s.filesystemServiceClient.MeasureFilesystem(ctx, measureFilesystemRequest)
+		if err != nil {
+			s.log.WarnContext(ctx, "measuring shared filesystem for quota enforcement",
+				"workspace", workspace.GetName(),
+				"filesystem", filesystemName,
+				"node", workspace.GetNode(),
+				"error", err,
+			)
+			continue
+		}
+		if pod.OverQuota(measured) {
+			s.log.WarnContext(ctx, "stopping workspace with over-quota shared filesystem",
+				"workspace", workspace.GetName(),
+				"filesystem", filesystemName,
+				"used_bytes", measured.GetUsedBytes(),
+				"quota_bytes", measured.GetQuotaBytes(),
+			)
+			return true, s.stopWorkspace(ctx, workspace.GetName(), string(workspacePod.UID)+"/shared-quota")
+		}
+	}
+	return false, nil
+}
+
+func (s *Service) pruneSharedQuotaCheckHistory(livePodKeySet map[string]struct{}) {
+	s.sharedQuotaCheckMutex.Lock()
+	defer s.sharedQuotaCheckMutex.Unlock()
+	for podKey := range s.podUIDToLastSharedQuotaCheck {
+		if _, alive := livePodKeySet[podKey]; !alive {
+			delete(s.podUIDToLastSharedQuotaCheck, podKey)
+		}
+	}
+}
+
+func podQuotaCheckKey(workspacePod *corev1.Pod) string {
+	if workspacePod.UID != "" {
+		return string(workspacePod.UID)
+	}
+	return workspacePod.Name
 }

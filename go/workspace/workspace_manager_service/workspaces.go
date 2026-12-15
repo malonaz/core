@@ -32,6 +32,9 @@ func (s *Service) CreateWorkspace(ctx context.Context, request *workspacemanager
 	if err := s.validateResourceRequests(request.GetWorkspace().GetResourceRequests()); err != nil {
 		return nil, err
 	}
+	if err := s.checkWorkspaceLimits(ctx, request.GetParent(), request.GetWorkspaceId()); err != nil {
+		return nil, err
+	}
 	request.Workspace.State = pb.Workspace_STATE_STOPPED
 	workspace, err := s.WorkspaceManagerServiceServer.CreateWorkspace(ctx, request)
 	if err != nil {
@@ -142,6 +145,77 @@ func (s *Service) DeleteWorkspace(ctx context.Context, request *workspacemanager
 	// The etag was checked above; going STOPPING changed it.
 	deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: request.GetName(), AllowMissing: request.GetAllowMissing()}
 	return s.WorkspaceManagerServiceServer.DeleteWorkspace(ctx, deleteWorkspaceRequest)
+}
+
+// checkWorkspaceLimits enforces per-user and per-organization workspace count caps before create.
+func (s *Service) checkWorkspaceLimits(ctx context.Context, parent, workspaceID string) error {
+	if s.opts.MaxWorkspacesPerUser <= 0 && s.opts.MaxWorkspacesPerOrganization <= 0 {
+		return nil
+	}
+	userRn, err := pb.ParseUserRn(parent)
+	if err != nil {
+		return status.Errorf(codes.InvalidArgument, "parsing parent %q: %v", parent, err).Err()
+	}
+	if s.opts.MaxWorkspacesPerUser > 0 {
+		workspaces, err := s.workspacePostgresStore.ListWorkspaces(
+			ctx,
+			userRn.Organization,
+			userRn.User,
+			"",
+			"",
+			fmt.Sprintf("LIMIT %d", s.opts.MaxWorkspacesPerUser),
+			[]string{"workspace_id"},
+		)
+		if err != nil {
+			return status.FromError(err, "counting user workspaces").Err()
+		}
+		if len(workspaces) >= s.opts.MaxWorkspacesPerUser {
+			// Preserve AlreadyExists on concurrent or retried creates of an existing workspace.
+			if exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID); err != nil {
+				return err
+			} else if exists {
+				return nil
+			}
+			return status.Errorf(codes.ResourceExhausted, "user %s reached maximum of %d workspaces", parent, s.opts.MaxWorkspacesPerUser).Err()
+		}
+	}
+	if s.opts.MaxWorkspacesPerOrganization > 0 {
+		workspaces, err := s.workspacePostgresStore.ListWorkspaces(
+			ctx,
+			userRn.Organization,
+			"-",
+			"",
+			"",
+			fmt.Sprintf("LIMIT %d", s.opts.MaxWorkspacesPerOrganization),
+			[]string{"workspace_id"},
+		)
+		if err != nil {
+			return status.FromError(err, "counting organization workspaces").Err()
+		}
+		if len(workspaces) >= s.opts.MaxWorkspacesPerOrganization {
+			if exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID); err != nil {
+				return err
+			} else if exists {
+				return nil
+			}
+			return status.Errorf(codes.ResourceExhausted, "organization %s reached maximum of %d workspaces", userRn.OrganizationRn().String(), s.opts.MaxWorkspacesPerOrganization).Err()
+		}
+	}
+	return nil
+}
+
+func (s *Service) workspaceExists(ctx context.Context, organizationID, userID, workspaceID string) (bool, error) {
+	if workspaceID == "" {
+		return false, nil
+	}
+	_, err := s.workspacePostgresStore.GetWorkspace(ctx, organizationID, userID, workspaceID)
+	if errors.Is(err, model.ErrWorkspaceNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, status.FromError(err, "checking existing workspace").Err()
+	}
+	return true, nil
 }
 
 // validateResourceRequests checks that any requested CPU or memory is a positive Kubernetes
