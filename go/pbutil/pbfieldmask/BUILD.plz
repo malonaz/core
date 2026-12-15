@@ -26,6 +26,7 @@ go_test(
     deps = [
         ":pbfieldmask",
         "//go/grpc/require",
+        "//malonaz/ai/v1",
         "//malonaz/test/library/v1",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__protobuf__proto",

@@ -27,7 +27,10 @@ func parseViews(t *testing.T, messageName protoreflect.FullName, viewOptions ...
 }
 
 func TestParseViews(t *testing.T) {
-	const book = "malonaz.test.library.v1.Book"
+	const (
+		book  = "malonaz.test.library.v1.Book"
+		shelf = "malonaz.test.library.v1.Shelf"
+	)
 
 	t.Run("NoOptionReturnsNil", func(t *testing.T) {
 		viewSet, err := parseViews(t, book)
@@ -92,6 +95,51 @@ func TestParseViews(t *testing.T) {
 		require.False(t, viewSet.ByName("BOOK_VIEW_COMPACT").HasSQLProjection())
 		require.False(t, viewSet.ByName("BOOK_VIEW_FULL").HasSQLProjection())
 		require.Nil(t, viewSet.ByName("UNKNOWN"))
+	})
+
+	t.Run("RoutesRepeatedWildcardToGo", func(t *testing.T) {
+		viewSet, err := parseViews(t, shelf,
+			&aippb.ViewOptions{
+				Name: "SHELF_VIEW_BASIC",
+				ExcludePaths: []string{
+					"metadata.capacity",        // nested jsonb -> ColumnExprs
+					"metadata.notes.*.content", // every element of a jsonb array -> GoExcludePaths
+				},
+			},
+		)
+		require.NoError(t, err)
+		require.Equal(t, &schema.ViewSet{
+			Views: []*schema.ResolvedView{
+				{
+					Name:         "SHELF_VIEW_BASIC",
+					ExcludePaths: []string{"metadata.capacity", "metadata.notes.*.content"},
+					ColumnExprs: map[string]string{
+						"legacy_meta": "legacy_meta #- '{capacity}' AS legacy_meta",
+					},
+					GoExcludePaths: []string{"metadata.notes.*.content"},
+				},
+			},
+		}, viewSet)
+	})
+
+	t.Run("RepeatedValidationErrors", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			paths  []string
+			errSub string
+		}{
+			{name: "RepeatedWithoutWildcard", paths: []string{"metadata.notes.content"}, errSub: "must be followed by `*` and a field"},
+			{name: "TrailingWildcard", paths: []string{"metadata.notes.*"}, errSub: "must be followed by `*` and a field"},
+			{name: "WildcardOnSingularMessage", paths: []string{"metadata.*.capacity"}, errSub: "unknown field \"*\""},
+			{name: "WildcardOnMap", paths: []string{"metadata.author_to_note.*.content"}, errSub: "cannot traverse through non-message field"},
+			{name: "OverlapsRepeatedField", paths: []string{"metadata.notes", "metadata.notes.*.content"}, errSub: "overlapping exclude paths"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := parseViews(t, shelf, &aippb.ViewOptions{Name: "SHELF_VIEW_BASIC", ExcludePaths: tc.paths})
+				require.ErrorContains(t, err, tc.errSub)
+			})
+		}
 	})
 
 	t.Run("ValidationErrors", func(t *testing.T) {

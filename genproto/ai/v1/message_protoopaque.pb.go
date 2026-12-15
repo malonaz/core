@@ -29,6 +29,57 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Controls how much detail read RPCs return on each Message.
+//
+// See: https://google.aip.dev/157 (Partial responses).
+type MessageView int32
+
+const (
+	// Used to detect an unset field. Defaults to MESSAGE_VIEW_FULL on GetMessage,
+	// BatchGetMessages and ListMessages.
+	MessageView_MESSAGE_VIEW_UNSPECIFIED MessageView = 0
+	// Omits inline image and document bytes, keeping each block and its media_type; read the message with MESSAGE_VIEW_FULL to get them.
+	MessageView_MESSAGE_VIEW_BASIC MessageView = 1
+	// Returns every field, including inline image and document bytes.
+	MessageView_MESSAGE_VIEW_FULL MessageView = 2
+)
+
+// Enum value maps for MessageView.
+var (
+	MessageView_name = map[int32]string{
+		0: "MESSAGE_VIEW_UNSPECIFIED",
+		1: "MESSAGE_VIEW_BASIC",
+		2: "MESSAGE_VIEW_FULL",
+	}
+	MessageView_value = map[string]int32{
+		"MESSAGE_VIEW_UNSPECIFIED": 0,
+		"MESSAGE_VIEW_BASIC":       1,
+		"MESSAGE_VIEW_FULL":        2,
+	}
+)
+
+func (x MessageView) Enum() *MessageView {
+	p := new(MessageView)
+	*p = x
+	return p
+}
+
+func (x MessageView) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MessageView) Descriptor() protoreflect.EnumDescriptor {
+	return file_malonaz_ai_v1_message_proto_enumTypes[0].Descriptor()
+}
+
+func (MessageView) Type() protoreflect.EnumType {
+	return &file_malonaz_ai_v1_message_proto_enumTypes[0]
+}
+
+func (x MessageView) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // Represents the level of reasoning effort for AI model responses.
 // Controls how many internal reasoning tokens the model generates before
 // producing its final response. Higher effort yields more thorough reasoning
@@ -96,11 +147,11 @@ func (x ReasoningEffort) String() string {
 }
 
 func (ReasoningEffort) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_v1_message_proto_enumTypes[0].Descriptor()
+	return file_malonaz_ai_v1_message_proto_enumTypes[1].Descriptor()
 }
 
 func (ReasoningEffort) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_v1_message_proto_enumTypes[0]
+	return &file_malonaz_ai_v1_message_proto_enumTypes[1]
 }
 
 func (x ReasoningEffort) Number() protoreflect.EnumNumber {
@@ -152,11 +203,11 @@ func (x Role) String() string {
 }
 
 func (Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_malonaz_ai_v1_message_proto_enumTypes[1].Descriptor()
+	return file_malonaz_ai_v1_message_proto_enumTypes[2].Descriptor()
 }
 
 func (Role) Type() protoreflect.EnumType {
-	return &file_malonaz_ai_v1_message_proto_enumTypes[1]
+	return &file_malonaz_ai_v1_message_proto_enumTypes[2]
 }
 
 func (x Role) Number() protoreflect.EnumNumber {
@@ -1140,7 +1191,7 @@ var File_malonaz_ai_v1_message_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfb\r\n" +
+	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf9\x0e\n" +
 	"\aMessage\x12\x17\n" +
 	"\x04name\x18\a \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1167,12 +1218,13 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x91\x06\xeaAv\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x8f\a\xeaAv\n" +
 	"\x16ai.malonaz.com/Message\x12Iorganizations/{organization}/users/{user}/chats/{chat}/messages/{message}*\bmessages2\amessage\xbaH\xe8\x04\x1ar\n" +
 	"\x12system_role_blocks\x12)SYSTEM messages can only have text blocks\x1a1this.role != 1 || this.blocks.all(b, has(b.text))\x1a\xcc\x01\n" +
 	"\x15assistant_role_blocks\x12JASSISTANT messages can only have thought, text, tool_call, or image blocks\x1agthis.role != 2 || this.blocks.all(b, has(b.thought) || has(b.text) || has(b.tool_call) || has(b.image))\x1a\xa4\x01\n" +
 	"\x10user_role_blocks\x12:USER messages can only have text, image or document blocks\x1aTthis.role != 3 || this.blocks.all(b, has(b.text) || has(b.image) || has(b.document))\x1a|\n" +
-	"\x10tool_role_blocks\x12.TOOL messages can only have tool_result blocks\x1a8this.role != 4 || this.blocks.all(b, has(b.tool_result))Ҧ\x04\x00\x82\xf6,$d96e0fa8-568e-420f-bdb2-3c133ef3a50f\"\xec\x05\n" +
+	"\x10tool_role_blocks\x12.TOOL messages can only have tool_result blocks\x1a8this.role != 4 || this.blocks.all(b, has(b.tool_result))Ҧ\x04\x00\x82\xf6,$d96e0fa8-568e-420f-bdb2-3c133ef3a50f\xa2\xf3-z\n" +
+	"\x12MESSAGE_VIEW_BASIC\x12\x13blocks.*.image.data\x12\x16blocks.*.document.data\x127blocks.*.tool_result.content_blocks.blocks.*.image.data\"\xec\x05\n" +
 	"\x05Block\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x03R\x05index\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\tR\tsignature\x12:\n" +
@@ -1195,7 +1247,11 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"media_type\x18\x03 \x01(\tR\tmediaType\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05title:~\xbaH{\x1ay\n" +
 	"%document_requires_media_type_for_data\x12&media_type is required when using data\x1a(!has(this.data) || this.media_type != ''B\x0f\n" +
-	"\x06source\x12\x05\xbaH\x02\b\x01*\xd9\x01\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01*Z\n" +
+	"\vMessageView\x12\x1c\n" +
+	"\x18MESSAGE_VIEW_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12MESSAGE_VIEW_BASIC\x10\x01\x12\x15\n" +
+	"\x11MESSAGE_VIEW_FULL\x10\x02*\xd9\x01\n" +
 	"\x0fReasoningEffort\x12 \n" +
 	"\x1cREASONING_EFFORT_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18REASONING_EFFORT_DEFAULT\x10\x01\x12\x18\n" +
@@ -1211,40 +1267,41 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\tROLE_USER\x10\x03\x12\r\n" +
 	"\tROLE_TOOL\x10\x04B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
-var file_malonaz_ai_v1_message_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_malonaz_ai_v1_message_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_malonaz_ai_v1_message_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_malonaz_ai_v1_message_proto_goTypes = []any{
-	(ReasoningEffort)(0),          // 0: malonaz.ai.v1.ReasoningEffort
-	(Role)(0),                     // 1: malonaz.ai.v1.Role
-	(*Message)(nil),               // 2: malonaz.ai.v1.Message
-	(*Block)(nil),                 // 3: malonaz.ai.v1.Block
-	(*Document)(nil),              // 4: malonaz.ai.v1.Document
-	nil,                           // 5: malonaz.ai.v1.Message.LabelsEntry
-	nil,                           // 6: malonaz.ai.v1.Message.AnnotationsEntry
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(*ModelUsage)(nil),            // 8: malonaz.ai.v1.ModelUsage
-	(*status.Status)(nil),         // 9: google.rpc.Status
-	(*structpb.Struct)(nil),       // 10: google.protobuf.Struct
-	(*ToolCall)(nil),              // 11: malonaz.ai.v1.ToolCall
-	(*ToolResult)(nil),            // 12: malonaz.ai.v1.ToolResult
-	(*Image)(nil),                 // 13: malonaz.ai.v1.Image
+	(MessageView)(0),              // 0: malonaz.ai.v1.MessageView
+	(ReasoningEffort)(0),          // 1: malonaz.ai.v1.ReasoningEffort
+	(Role)(0),                     // 2: malonaz.ai.v1.Role
+	(*Message)(nil),               // 3: malonaz.ai.v1.Message
+	(*Block)(nil),                 // 4: malonaz.ai.v1.Block
+	(*Document)(nil),              // 5: malonaz.ai.v1.Document
+	nil,                           // 6: malonaz.ai.v1.Message.LabelsEntry
+	nil,                           // 7: malonaz.ai.v1.Message.AnnotationsEntry
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*ModelUsage)(nil),            // 9: malonaz.ai.v1.ModelUsage
+	(*status.Status)(nil),         // 10: google.rpc.Status
+	(*structpb.Struct)(nil),       // 11: google.protobuf.Struct
+	(*ToolCall)(nil),              // 12: malonaz.ai.v1.ToolCall
+	(*ToolResult)(nil),            // 13: malonaz.ai.v1.ToolResult
+	(*Image)(nil),                 // 14: malonaz.ai.v1.Image
 }
 var file_malonaz_ai_v1_message_proto_depIdxs = []int32{
-	7,  // 0: malonaz.ai.v1.Message.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 1: malonaz.ai.v1.Message.update_time:type_name -> google.protobuf.Timestamp
-	7,  // 2: malonaz.ai.v1.Message.delete_time:type_name -> google.protobuf.Timestamp
-	5,  // 3: malonaz.ai.v1.Message.labels:type_name -> malonaz.ai.v1.Message.LabelsEntry
-	6,  // 4: malonaz.ai.v1.Message.annotations:type_name -> malonaz.ai.v1.Message.AnnotationsEntry
-	1,  // 5: malonaz.ai.v1.Message.role:type_name -> malonaz.ai.v1.Role
-	3,  // 6: malonaz.ai.v1.Message.blocks:type_name -> malonaz.ai.v1.Block
-	8,  // 7: malonaz.ai.v1.Message.model_usage:type_name -> malonaz.ai.v1.ModelUsage
-	9,  // 8: malonaz.ai.v1.Message.status:type_name -> google.rpc.Status
-	10, // 9: malonaz.ai.v1.Block.extra_fields:type_name -> google.protobuf.Struct
-	11, // 10: malonaz.ai.v1.Block.tool_call:type_name -> malonaz.ai.v1.ToolCall
-	11, // 11: malonaz.ai.v1.Block.partial_tool_call:type_name -> malonaz.ai.v1.ToolCall
-	12, // 12: malonaz.ai.v1.Block.tool_result:type_name -> malonaz.ai.v1.ToolResult
-	13, // 13: malonaz.ai.v1.Block.image:type_name -> malonaz.ai.v1.Image
-	4,  // 14: malonaz.ai.v1.Block.document:type_name -> malonaz.ai.v1.Document
+	8,  // 0: malonaz.ai.v1.Message.create_time:type_name -> google.protobuf.Timestamp
+	8,  // 1: malonaz.ai.v1.Message.update_time:type_name -> google.protobuf.Timestamp
+	8,  // 2: malonaz.ai.v1.Message.delete_time:type_name -> google.protobuf.Timestamp
+	6,  // 3: malonaz.ai.v1.Message.labels:type_name -> malonaz.ai.v1.Message.LabelsEntry
+	7,  // 4: malonaz.ai.v1.Message.annotations:type_name -> malonaz.ai.v1.Message.AnnotationsEntry
+	2,  // 5: malonaz.ai.v1.Message.role:type_name -> malonaz.ai.v1.Role
+	4,  // 6: malonaz.ai.v1.Message.blocks:type_name -> malonaz.ai.v1.Block
+	9,  // 7: malonaz.ai.v1.Message.model_usage:type_name -> malonaz.ai.v1.ModelUsage
+	10, // 8: malonaz.ai.v1.Message.status:type_name -> google.rpc.Status
+	11, // 9: malonaz.ai.v1.Block.extra_fields:type_name -> google.protobuf.Struct
+	12, // 10: malonaz.ai.v1.Block.tool_call:type_name -> malonaz.ai.v1.ToolCall
+	12, // 11: malonaz.ai.v1.Block.partial_tool_call:type_name -> malonaz.ai.v1.ToolCall
+	13, // 12: malonaz.ai.v1.Block.tool_result:type_name -> malonaz.ai.v1.ToolResult
+	14, // 13: malonaz.ai.v1.Block.image:type_name -> malonaz.ai.v1.Image
+	5,  // 14: malonaz.ai.v1.Block.document:type_name -> malonaz.ai.v1.Document
 	15, // [15:15] is the sub-list for method output_type
 	15, // [15:15] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
@@ -1278,7 +1335,7 @@ func file_malonaz_ai_v1_message_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_message_proto_rawDesc), len(file_malonaz_ai_v1_message_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,

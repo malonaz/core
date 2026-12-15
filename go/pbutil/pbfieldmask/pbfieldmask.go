@@ -69,9 +69,21 @@ func (m *FieldMask) WithLabels(keys ...string) *FieldMask {
 // which enables efficient per-field filtering and pruning on proto messages.
 func (m *FieldMask) getNestedMask() fmutils.NestedMask {
 	m.nestedOnce.Do(func() {
-		m.nested = fmutils.NestedMaskFromPaths(m.GetPaths())
+		m.nested = fmutils.NestedMaskFromPaths(nestedMaskPaths(m.GetPaths()))
 	})
 	return m.nested
+}
+
+// nestedMaskPaths drops the AIP-161 `*` segments addressing every element of a
+// repeated field: fmutils applies a repeated field's sub-mask to each element.
+func nestedMaskPaths(paths []string) []string {
+	nestedPaths := make([]string, len(paths))
+	for i, path := range paths {
+		segments := strings.Split(path, ".")
+		segments = slices.DeleteFunc(segments, func(segment string) bool { return segment == WildcardPath })
+		nestedPaths[i] = strings.Join(segments, ".")
+	}
+	return nestedPaths
 }
 
 // fieldMaskOptions holds configuration for field mask generation from a message.
@@ -177,7 +189,8 @@ func (m *FieldMask) Update(dest, src proto.Message) {
 }
 
 // Apply retains only the fields specified by the mask, clearing everything else.
-// A wildcard mask is a no-op (all fields are retained).
+// A wildcard mask is a no-op (all fields are retained). A `*` segment after a
+// repeated field (e.g. "books.*.title") addresses every element.
 func (m *FieldMask) Apply(message proto.Message) {
 	if m.IsWildcardPath() {
 		return
@@ -186,7 +199,8 @@ func (m *FieldMask) Apply(message proto.Message) {
 }
 
 // ApplyInverse removes the fields specified by the mask, retaining everything else.
-// A wildcard mask resets the entire message.
+// A wildcard mask resets the entire message. A `*` segment after a repeated
+// field (e.g. "books.*.title") addresses every element.
 func (m *FieldMask) ApplyInverse(message proto.Message) {
 	if m.IsWildcardPath() {
 		proto.Reset(message)

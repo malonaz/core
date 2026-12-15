@@ -16,6 +16,19 @@ import "malonaz/codegen/model/v1/model.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/v1";
 
+// Controls how much detail read RPCs return on each Message.
+//
+// See: https://google.aip.dev/157 (Partial responses).
+enum MessageView {
+  // Used to detect an unset field. Defaults to MESSAGE_VIEW_FULL on GetMessage,
+  // BatchGetMessages and ListMessages.
+  MESSAGE_VIEW_UNSPECIFIED = 0;
+  // Omits inline image and document bytes, keeping each block and its media_type; read the message with MESSAGE_VIEW_FULL to get them.
+  MESSAGE_VIEW_BASIC = 1;
+  // Returns every field, including inline image and document bytes.
+  MESSAGE_VIEW_FULL = 2;
+}
+
 // A Message is a single turn within a [Chat][malonaz.ai.v1.Chat].
 // It carries the content blocks produced by one participant (system, user,
 // assistant or tool), along with the model usage incurred when the message
@@ -29,6 +42,14 @@ message Message {
   };
   option (malonaz.codegen.model.v1.model_opts) = {};
   option (malonaz.codegen.aip.v1.uuid_namespace) = "d96e0fa8-568e-420f-bdb2-3c133ef3a50f";
+  option (malonaz.codegen.aip.v1.view) = {
+    name: "MESSAGE_VIEW_BASIC"
+    exclude_paths: [
+      "blocks.*.image.data",
+      "blocks.*.document.data",
+      "blocks.*.tool_result.content_blocks.blocks.*.image.data"
+    ]
+  };
   option (buf.validate.message).cel = {
     id: "system_role_blocks"
     message: "SYSTEM messages can only have text blocks"

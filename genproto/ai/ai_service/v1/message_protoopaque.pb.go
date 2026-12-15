@@ -233,6 +233,7 @@ func (b0 CreateMessageRequest_builder) Build() *CreateMessageRequest {
 type GetMessageRequest struct {
 	state           protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name string                 `protobuf:"bytes,1,opt,name=name,proto3"`
+	xxx_hidden_View v1.MessageView         `protobuf:"varint,2,opt,name=view,proto3,enum=malonaz.ai.v1.MessageView"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -269,8 +270,19 @@ func (x *GetMessageRequest) GetName() string {
 	return ""
 }
 
+func (x *GetMessageRequest) GetView() v1.MessageView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.MessageView(0)
+}
+
 func (x *GetMessageRequest) SetName(v string) {
 	x.xxx_hidden_Name = v
+}
+
+func (x *GetMessageRequest) SetView(v v1.MessageView) {
+	x.xxx_hidden_View = v
 }
 
 type GetMessageRequest_builder struct {
@@ -279,6 +291,8 @@ type GetMessageRequest_builder struct {
 	// The resource name of the message to retrieve.
 	// Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
 	Name string
+	// Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+	View v1.MessageView
 }
 
 func (b0 GetMessageRequest_builder) Build() *GetMessageRequest {
@@ -286,6 +300,7 @@ func (b0 GetMessageRequest_builder) Build() *GetMessageRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -563,6 +578,7 @@ type ListMessagesRequest struct {
 	xxx_hidden_OrderBy     string                 `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3"`
 	xxx_hidden_PageSize    int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3"`
 	xxx_hidden_PageToken   string                 `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3"`
+	xxx_hidden_View        v1.MessageView         `protobuf:"varint,7,opt,name=view,proto3,enum=malonaz.ai.v1.MessageView"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -634,6 +650,13 @@ func (x *ListMessagesRequest) GetPageToken() string {
 	return ""
 }
 
+func (x *ListMessagesRequest) GetView() v1.MessageView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.MessageView(0)
+}
+
 func (x *ListMessagesRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
@@ -658,6 +681,10 @@ func (x *ListMessagesRequest) SetPageToken(v string) {
 	x.xxx_hidden_PageToken = v
 }
 
+func (x *ListMessagesRequest) SetView(v v1.MessageView) {
+	x.xxx_hidden_View = v
+}
+
 type ListMessagesRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -679,6 +706,8 @@ type ListMessagesRequest_builder struct {
 	// When paginating, all other parameters provided to `ListMessages` must match
 	// the call that provided the page token.
 	PageToken string
+	// Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+	View v1.MessageView
 }
 
 func (b0 ListMessagesRequest_builder) Build() *ListMessagesRequest {
@@ -691,6 +720,7 @@ func (b0 ListMessagesRequest_builder) Build() *ListMessagesRequest {
 	x.xxx_hidden_OrderBy = b.OrderBy
 	x.xxx_hidden_PageSize = b.PageSize
 	x.xxx_hidden_PageToken = b.PageToken
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -776,6 +806,7 @@ type BatchGetMessagesRequest struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3"`
 	xxx_hidden_Names  []string               `protobuf:"bytes,2,rep,name=names,proto3"`
+	xxx_hidden_View   v1.MessageView         `protobuf:"varint,3,opt,name=view,proto3,enum=malonaz.ai.v1.MessageView"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -819,12 +850,23 @@ func (x *BatchGetMessagesRequest) GetNames() []string {
 	return nil
 }
 
+func (x *BatchGetMessagesRequest) GetView() v1.MessageView {
+	if x != nil {
+		return x.xxx_hidden_View
+	}
+	return v1.MessageView(0)
+}
+
 func (x *BatchGetMessagesRequest) SetParent(v string) {
 	x.xxx_hidden_Parent = v
 }
 
 func (x *BatchGetMessagesRequest) SetNames(v []string) {
 	x.xxx_hidden_Names = v
+}
+
+func (x *BatchGetMessagesRequest) SetView(v v1.MessageView) {
+	x.xxx_hidden_View = v
 }
 
 type BatchGetMessagesRequest_builder struct {
@@ -839,6 +881,8 @@ type BatchGetMessagesRequest_builder struct {
 	// Format: organizations/{organization}/users/{user}/chats/{chat}/messages/{message}
 	// A maximum of 1000 messages can be retrieved in a batch.
 	Names []string
+	// Controls how much detail is returned. Defaults to MESSAGE_VIEW_FULL.
+	View v1.MessageView
 }
 
 func (b0 BatchGetMessagesRequest_builder) Build() *BatchGetMessagesRequest {
@@ -847,6 +891,7 @@ func (b0 BatchGetMessagesRequest_builder) Build() *BatchGetMessagesRequest {
 	_, _ = b, x
 	x.xxx_hidden_Parent = b.Parent
 	x.xxx_hidden_Names = b.Names
+	x.xxx_hidden_View = b.View
 	return m0
 }
 
@@ -1898,10 +1943,11 @@ const file_malonaz_ai_ai_service_v1_message_proto_rawDesc = "" +
 	"message_id\x18\x03 \x01(\tB%\xbaH\"\xd8\x01\x01r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$R\tmessageId\x12*\n" +
 	"\n" +
 	"request_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\trequestId\x12#\n" +
-	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"M\n" +
+	"\rvalidate_only\x18\x05 \x01(\bR\fvalidateOnly\"\xa1\x01\n" +
 	"\x11GetMessageRequest\x128\n" +
 	"\x04name\x18\x01 \x01(\tB$\xe0A\x02\xfaA\x18\n" +
-	"\x16ai.malonaz.com/Message\xbaH\x03\xc8\x01\x01R\x04name\"\x8f\x02\n" +
+	"\x16ai.malonaz.com/Message\xbaH\x03\xc8\x01\x01R\x04name\x12;\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x1a.malonaz.ai.v1.MessageViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:\x15\xaa\xf3-\x11MESSAGE_VIEW_FULL\"\x8f\x02\n" +
 	"\x14UpdateMessageRequest\x128\n" +
 	"\amessage\x18\x01 \x01(\v2\x16.malonaz.ai.v1.MessageB\x06\xbaH\x03\xd8\x01\x03R\amessage\x12C\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01R\n" +
@@ -1919,7 +1965,7 @@ const file_malonaz_ai_ai_service_v1_message_proto_rawDesc = "" +
 	"\x16UndeleteMessageRequest\x128\n" +
 	"\x04name\x18\x01 \x01(\tB$\xe0A\x02\xfaA\x18\n" +
 	"\x16ai.malonaz.com/Message\xbaH\x03\xc8\x01\x01R\x04name\x12\x12\n" +
-	"\x04etag\x18\x02 \x01(\tR\x04etag\"\xae\x02\n" +
+	"\x04etag\x18\x02 \x01(\tR\x04etag\"\x80\x03\n" +
 	"\x13ListMessagesRequest\x129\n" +
 	"\x06parent\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x15\n" +
 	"\x13ai.malonaz.com/Chat\xbaH\x03\xc8\x01\x01R\x06parent\x12\x16\n" +
@@ -1929,18 +1975,20 @@ const file_malonaz_ai_ai_service_v1_message_proto_rawDesc = "" +
 	"\tpage_size\x18\x05 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x06 \x01(\tR\tpageToken:>\x82\xf3-\x03\b\xe8\a\x8a\xf3-,\n" +
+	"page_token\x18\x06 \x01(\tR\tpageToken\x12;\n" +
+	"\x04view\x18\a \x01(\x0e2\x1a.malonaz.ai.v1.MessageViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:S\x82\xf3-\x03\b\xe8\a\x8a\xf3-,\n" +
 	"\vcreate_time\n" +
 	"\vupdate_time\x12\x10create_time desc\x92\xf3-\x03\n" +
-	"\x01*\"r\n" +
+	"\x01*\xaa\xf3-\x11MESSAGE_VIEW_FULL\"r\n" +
 	"\x14ListMessagesResponse\x122\n" +
 	"\bmessages\x18\x01 \x03(\v2\x16.malonaz.ai.v1.MessageR\bmessages\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x91\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xe5\x01\n" +
 	"\x17BatchGetMessagesRequest\x120\n" +
 	"\x06parent\x18\x01 \x01(\tB\x18\xfaA\x15\n" +
 	"\x13ai.malonaz.com/ChatR\x06parent\x12D\n" +
 	"\x05names\x18\x02 \x03(\tB.\xfaA\x18\n" +
-	"\x16ai.malonaz.com/Message\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\"N\n" +
+	"\x16ai.malonaz.com/Message\xbaH\x10\x92\x01\r\b\x01\x10\xe8\a\x18\x01\"\x04r\x02\x10\x01R\x05names\x12;\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x1a.malonaz.ai.v1.MessageViewB\v\xe0A\x01\xbaH\x05\x82\x01\x02\x10\x01R\x04view:\x15\xaa\xf3-\x11MESSAGE_VIEW_FULL\"N\n" +
 	"\x18BatchGetMessagesResponse\x122\n" +
 	"\bmessages\x18\x01 \x03(\v2\x16.malonaz.ai.v1.MessageR\bmessages\"\xfd\x03\n" +
 	"\x1eMessageGenerationConfiguration\x12&\n" +
@@ -2021,47 +2069,51 @@ var file_malonaz_ai_ai_service_v1_message_proto_goTypes = []any{
 	(*StreamGenerateMessageResponse)(nil),  // 14: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse
 	nil,                                    // 15: malonaz.ai.ai_service.v1.GenerateMessageRequest.LabelsEntry
 	(*v1.Message)(nil),                     // 16: malonaz.ai.v1.Message
-	(*fieldmaskpb.FieldMask)(nil),          // 17: google.protobuf.FieldMask
-	(*v1.ToolChoice)(nil),                  // 18: malonaz.ai.v1.ToolChoice
-	(v1.ReasoningEffort)(0),                // 19: malonaz.ai.v1.ReasoningEffort
-	(*durationpb.Duration)(nil),            // 20: google.protobuf.Duration
-	(*v1.Tool)(nil),                        // 21: malonaz.ai.v1.Tool
-	(*v1.ToolSet)(nil),                     // 22: malonaz.ai.v1.ToolSet
-	(*v1.ModelUsage)(nil),                  // 23: malonaz.ai.v1.ModelUsage
-	(*v1.GenerationMetrics)(nil),           // 24: malonaz.ai.v1.GenerationMetrics
-	(*v1.Block)(nil),                       // 25: malonaz.ai.v1.Block
-	(*emptypb.Empty)(nil),                  // 26: google.protobuf.Empty
+	(v1.MessageView)(0),                    // 17: malonaz.ai.v1.MessageView
+	(*fieldmaskpb.FieldMask)(nil),          // 18: google.protobuf.FieldMask
+	(*v1.ToolChoice)(nil),                  // 19: malonaz.ai.v1.ToolChoice
+	(v1.ReasoningEffort)(0),                // 20: malonaz.ai.v1.ReasoningEffort
+	(*durationpb.Duration)(nil),            // 21: google.protobuf.Duration
+	(*v1.Tool)(nil),                        // 22: malonaz.ai.v1.Tool
+	(*v1.ToolSet)(nil),                     // 23: malonaz.ai.v1.ToolSet
+	(*v1.ModelUsage)(nil),                  // 24: malonaz.ai.v1.ModelUsage
+	(*v1.GenerationMetrics)(nil),           // 25: malonaz.ai.v1.GenerationMetrics
+	(*v1.Block)(nil),                       // 26: malonaz.ai.v1.Block
+	(*emptypb.Empty)(nil),                  // 27: google.protobuf.Empty
 }
 var file_malonaz_ai_ai_service_v1_message_proto_depIdxs = []int32{
 	16, // 0: malonaz.ai.ai_service.v1.CreateMessageRequest.message:type_name -> malonaz.ai.v1.Message
-	16, // 1: malonaz.ai.ai_service.v1.UpdateMessageRequest.message:type_name -> malonaz.ai.v1.Message
-	17, // 2: malonaz.ai.ai_service.v1.UpdateMessageRequest.update_mask:type_name -> google.protobuf.FieldMask
-	16, // 3: malonaz.ai.ai_service.v1.ListMessagesResponse.messages:type_name -> malonaz.ai.v1.Message
-	16, // 4: malonaz.ai.ai_service.v1.BatchGetMessagesResponse.messages:type_name -> malonaz.ai.v1.Message
-	18, // 5: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.tool_choice:type_name -> malonaz.ai.v1.ToolChoice
-	19, // 6: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
-	11, // 7: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.image_configuration:type_name -> malonaz.ai.ai_service.v1.ImageGenerationConfiguration
-	20, // 8: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.prompt_cache_ttl:type_name -> google.protobuf.Duration
-	16, // 9: malonaz.ai.ai_service.v1.GenerateMessageRequest.messages:type_name -> malonaz.ai.v1.Message
-	21, // 10: malonaz.ai.ai_service.v1.GenerateMessageRequest.tools:type_name -> malonaz.ai.v1.Tool
-	22, // 11: malonaz.ai.ai_service.v1.GenerateMessageRequest.tool_sets:type_name -> malonaz.ai.v1.ToolSet
-	10, // 12: malonaz.ai.ai_service.v1.GenerateMessageRequest.configuration:type_name -> malonaz.ai.ai_service.v1.MessageGenerationConfiguration
-	15, // 13: malonaz.ai.ai_service.v1.GenerateMessageRequest.labels:type_name -> malonaz.ai.ai_service.v1.GenerateMessageRequest.LabelsEntry
-	16, // 14: malonaz.ai.ai_service.v1.GenerateMessageResponse.generated_message:type_name -> malonaz.ai.v1.Message
-	0,  // 15: malonaz.ai.ai_service.v1.GenerateMessageResponse.stop_reason:type_name -> malonaz.ai.ai_service.v1.StopReason
-	23, // 16: malonaz.ai.ai_service.v1.GenerateMessageResponse.model_usage:type_name -> malonaz.ai.v1.ModelUsage
-	24, // 17: malonaz.ai.ai_service.v1.GenerateMessageResponse.generation_metrics:type_name -> malonaz.ai.v1.GenerationMetrics
-	25, // 18: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.block:type_name -> malonaz.ai.v1.Block
-	0,  // 19: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.stop_reason:type_name -> malonaz.ai.ai_service.v1.StopReason
-	24, // 20: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.generation_metrics:type_name -> malonaz.ai.v1.GenerationMetrics
-	16, // 21: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.generated_message:type_name -> malonaz.ai.v1.Message
-	23, // 22: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.model_usage:type_name -> malonaz.ai.v1.ModelUsage
-	26, // 23: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.heartbeat:type_name -> google.protobuf.Empty
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	17, // 1: malonaz.ai.ai_service.v1.GetMessageRequest.view:type_name -> malonaz.ai.v1.MessageView
+	16, // 2: malonaz.ai.ai_service.v1.UpdateMessageRequest.message:type_name -> malonaz.ai.v1.Message
+	18, // 3: malonaz.ai.ai_service.v1.UpdateMessageRequest.update_mask:type_name -> google.protobuf.FieldMask
+	17, // 4: malonaz.ai.ai_service.v1.ListMessagesRequest.view:type_name -> malonaz.ai.v1.MessageView
+	16, // 5: malonaz.ai.ai_service.v1.ListMessagesResponse.messages:type_name -> malonaz.ai.v1.Message
+	17, // 6: malonaz.ai.ai_service.v1.BatchGetMessagesRequest.view:type_name -> malonaz.ai.v1.MessageView
+	16, // 7: malonaz.ai.ai_service.v1.BatchGetMessagesResponse.messages:type_name -> malonaz.ai.v1.Message
+	19, // 8: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.tool_choice:type_name -> malonaz.ai.v1.ToolChoice
+	20, // 9: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
+	11, // 10: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.image_configuration:type_name -> malonaz.ai.ai_service.v1.ImageGenerationConfiguration
+	21, // 11: malonaz.ai.ai_service.v1.MessageGenerationConfiguration.prompt_cache_ttl:type_name -> google.protobuf.Duration
+	16, // 12: malonaz.ai.ai_service.v1.GenerateMessageRequest.messages:type_name -> malonaz.ai.v1.Message
+	22, // 13: malonaz.ai.ai_service.v1.GenerateMessageRequest.tools:type_name -> malonaz.ai.v1.Tool
+	23, // 14: malonaz.ai.ai_service.v1.GenerateMessageRequest.tool_sets:type_name -> malonaz.ai.v1.ToolSet
+	10, // 15: malonaz.ai.ai_service.v1.GenerateMessageRequest.configuration:type_name -> malonaz.ai.ai_service.v1.MessageGenerationConfiguration
+	15, // 16: malonaz.ai.ai_service.v1.GenerateMessageRequest.labels:type_name -> malonaz.ai.ai_service.v1.GenerateMessageRequest.LabelsEntry
+	16, // 17: malonaz.ai.ai_service.v1.GenerateMessageResponse.generated_message:type_name -> malonaz.ai.v1.Message
+	0,  // 18: malonaz.ai.ai_service.v1.GenerateMessageResponse.stop_reason:type_name -> malonaz.ai.ai_service.v1.StopReason
+	24, // 19: malonaz.ai.ai_service.v1.GenerateMessageResponse.model_usage:type_name -> malonaz.ai.v1.ModelUsage
+	25, // 20: malonaz.ai.ai_service.v1.GenerateMessageResponse.generation_metrics:type_name -> malonaz.ai.v1.GenerationMetrics
+	26, // 21: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.block:type_name -> malonaz.ai.v1.Block
+	0,  // 22: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.stop_reason:type_name -> malonaz.ai.ai_service.v1.StopReason
+	25, // 23: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.generation_metrics:type_name -> malonaz.ai.v1.GenerationMetrics
+	16, // 24: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.generated_message:type_name -> malonaz.ai.v1.Message
+	24, // 25: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.model_usage:type_name -> malonaz.ai.v1.ModelUsage
+	27, // 26: malonaz.ai.ai_service.v1.StreamGenerateMessageResponse.heartbeat:type_name -> google.protobuf.Empty
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_ai_service_v1_message_proto_init() }

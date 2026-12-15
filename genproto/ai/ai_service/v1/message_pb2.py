@@ -34,7 +34,7 @@ from malonaz.ai.v1 import tool_pb2 as malonaz_dot_ai_dot_v1_dot_tool__pb2
 from malonaz.codegen.aip.v1 import aip_pb2 as malonaz_dot_codegen_dot_aip_dot_v1_dot_aip__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n&malonaz/ai/ai_service/v1/message.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\"\xf0\x01\n\x14\x43reateMessageRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12\x32\n\x07message\x18\x02 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageB\t\xe0\x41\x02\xbaH\x03\xc8\x01\x01\x12\x39\n\nmessage_id\x18\x03 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"G\n\x11GetMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\"\xfa\x01\n\x14UpdateMessageRequest\x12/\n\x07message\x18\x01 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:x\xbaHK\x1aI\n\x15message.name_required\x12\x18message.name must be set\x1a\x16has(this.message.name)\xea\x9c\xc1\x03%\n\x06labels\n\x0b\x61nnotations\n\x06\x62locks\n\x06status\"o\n\x14\x44\x65leteMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\t\"Z\n\x16UndeleteMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"\xf3\x01\n\x13ListMessagesRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x14\n\x0cshow_deleted\x18\x03 \x01(\x08\x12\x10\n\x08order_by\x18\x04 \x01(\t\x12\x1d\n\tpage_size\x18\x05 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x06 \x01(\t:>\x82\xf3-\x03\x08\xe8\x07\x8a\xf3-,\n\x0b\x63reate_time\n\x0bupdate_time\x12\x10\x63reate_time desc\x92\xf3-\x03\n\x01*\"Y\n\x14ListMessagesResponse\x12(\n\x08messages\x18\x01 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\x82\x01\n\x17\x42\x61tchGetMessagesRequest\x12(\n\x06parent\x18\x01 \x01(\tB\x18\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\x12=\n\x05names\x18\x02 \x03(\tB.\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\"D\n\x18\x42\x61tchGetMessagesResponse\x12(\n\x08messages\x18\x01 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\"\x8c\x03\n\x1eMessageGenerationConfiguration\x12\x1b\n\nmax_tokens\x18\x01 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00\x12,\n\x0btemperature\x18\x02 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\x00@)\x00\x00\x00\x00\x00\x00\x00\x00\x12.\n\x0btool_choice\x18\x03 \x01(\x0b\x32\x19.malonaz.ai.v1.ToolChoice\x12\x38\n\x10reasoning_effort\x18\x04 \x01(\x0e\x32\x1e.malonaz.ai.v1.ReasoningEffort\x12!\n\x19stream_partial_tool_calls\x18\x05 \x01(\x08\x12S\n\x13image_configuration\x18\x06 \x01(\x0b\x32\x36.malonaz.ai.ai_service.v1.ImageGenerationConfiguration\x12=\n\x10prompt_cache_ttl\x18\x07 \x01(\x0b\x32\x19.google.protobuf.DurationB\x08\xbaH\x05\xaa\x01\x02\x32\x00\"\xb4\x01\n\x1cImageGenerationConfiguration\x12\x66\n\x0c\x61spect_ratio\x18\x01 \x01(\tBP\xbaHMrKR\x00R\x03\x31:1R\x03\x32:3R\x03\x33:2R\x03\x33:4R\x03\x34:3R\x03\x34:5R\x03\x35:4R\x04\x39:16R\x04\x31\x36:9R\x04\x32\x31:9R\x03\x31:4R\x03\x34:1R\x03\x31:8R\x03\x38:1\x12,\n\nimage_size\x18\x02 \x01(\tB\x18\xbaH\x15r\x13R\x00R\x03\x35\x31\x32R\x02\x31KR\x02\x32KR\x02\x34K\"\xa9\x05\n\x16GenerateMessageRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12.\n\x05model\x18\x02 \x01(\tB\x1f\xfa\x41\x16\n\x14\x61i.malonaz.com/Model\xbaH\x03\xc8\x01\x01\x12(\n\x08messages\x18\x03 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x35\n\x10previous_message\x18\x04 \x01(\tB\x1b\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\x12\"\n\x05tools\x18\x05 \x03(\x0b\x32\x13.malonaz.ai.v1.Tool\x12)\n\ttool_sets\x18\x06 \x03(\x0b\x32\x16.malonaz.ai.v1.ToolSet\x12O\n\rconfiguration\x18\x07 \x01(\x0b\x32\x38.malonaz.ai.ai_service.v1.MessageGenerationConfiguration\x12\xda\x01\n\x06labels\x18\x08 \x03(\x0b\x32<.malonaz.ai.ai_service.v1.GenerateMessageRequest.LabelsEntryB\x8b\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\x12\x1f\n\nrequest_id\x18\t \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x1a-\n\x0bLabelsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xf5\x01\n\x17GenerateMessageResponse\x12\x31\n\x11generated_message\x18\x01 \x01(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x39\n\x0bstop_reason\x18\x02 \x01(\x0e\x32$.malonaz.ai.ai_service.v1.StopReason\x12.\n\x0bmodel_usage\x18\x03 \x01(\x0b\x32\x19.malonaz.ai.v1.ModelUsage\x12<\n\x12generation_metrics\x18\x04 \x01(\x0b\x32 .malonaz.ai.v1.GenerationMetrics\"\xe9\x02\n\x1dStreamGenerateMessageResponse\x12%\n\x05\x62lock\x18\x01 \x01(\x0b\x32\x14.malonaz.ai.v1.BlockH\x00\x12;\n\x0bstop_reason\x18\x02 \x01(\x0e\x32$.malonaz.ai.ai_service.v1.StopReasonH\x00\x12>\n\x12generation_metrics\x18\x03 \x01(\x0b\x32 .malonaz.ai.v1.GenerationMetricsH\x00\x12\x33\n\x11generated_message\x18\x04 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageH\x00\x12\x30\n\x0bmodel_usage\x18\x05 \x01(\x0b\x32\x19.malonaz.ai.v1.ModelUsageH\x00\x12+\n\theartbeat\x18\x06 \x01(\x0b\x32\x16.google.protobuf.EmptyH\x00\x42\x10\n\x07\x63ontent\x12\x05\xbaH\x02\x08\x01*\xce\x01\n\nStopReason\x12\x1b\n\x17STOP_REASON_UNSPECIFIED\x10\x00\x12\x18\n\x14STOP_REASON_END_TURN\x10\x01\x12\x1a\n\x16STOP_REASON_MAX_TOKENS\x10\x02\x12\x19\n\x15STOP_REASON_TOOL_CALL\x10\x03\x12\x1d\n\x19STOP_REASON_STOP_SEQUENCE\x10\x04\x12\x1a\n\x16STOP_REASON_PAUSE_TURN\x10\x05\x12\x17\n\x13STOP_REASON_REFUSAL\x10\x06\x42\x33Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n&malonaz/ai/ai_service/v1/message.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\"\xf0\x01\n\x14\x43reateMessageRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12\x32\n\x07message\x18\x02 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageB\t\xe0\x41\x02\xbaH\x03\xc8\x01\x01\x12\x39\n\nmessage_id\x18\x03 \x01(\tB%\xbaH\"r\x1d\x10\x01\x18?2\x17^[a-z0-9](-?[a-z0-9])*$\xd8\x01\x01\x12\x1f\n\nrequest_id\x18\x04 \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x12\x15\n\rvalidate_only\x18\x05 \x01(\x08\"\x95\x01\n\x11GetMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\x12\x35\n\x04view\x18\x02 \x01(\x0e\x32\x1a.malonaz.ai.v1.MessageViewB\x0b\xe0\x41\x01\xbaH\x05\x82\x01\x02\x10\x01:\x15\xaa\xf3-\x11MESSAGE_VIEW_FULL\"\xfa\x01\n\x14UpdateMessageRequest\x12/\n\x07message\x18\x01 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageB\x06\xbaH\x03\xd8\x01\x03\x12\x37\n\x0bupdate_mask\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.FieldMaskB\x06\xbaH\x03\xc8\x01\x01:x\xbaHK\x1aI\n\x15message.name_required\x12\x18message.name must be set\x1a\x16has(this.message.name)\xea\x9c\xc1\x03%\n\x06labels\n\x0b\x61nnotations\n\x06\x62locks\n\x06status\"o\n\x14\x44\x65leteMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\x12\x15\n\rallow_missing\x18\x02 \x01(\x08\x12\x0c\n\x04\x65tag\x18\x03 \x01(\t\"Z\n\x16UndeleteMessageRequest\x12\x32\n\x04name\x18\x01 \x01(\tB$\xe0\x41\x02\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x03\xc8\x01\x01\x12\x0c\n\x04\x65tag\x18\x02 \x01(\t\"\xbf\x02\n\x13ListMessagesRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12\x0e\n\x06\x66ilter\x18\x02 \x01(\t\x12\x14\n\x0cshow_deleted\x18\x03 \x01(\x08\x12\x10\n\x08order_by\x18\x04 \x01(\t\x12\x1d\n\tpage_size\x18\x05 \x01(\x05\x42\n\xbaH\x07\x1a\x05\x18\xe8\x07(\x00\x12\x12\n\npage_token\x18\x06 \x01(\t\x12\x35\n\x04view\x18\x07 \x01(\x0e\x32\x1a.malonaz.ai.v1.MessageViewB\x0b\xe0\x41\x01\xbaH\x05\x82\x01\x02\x10\x01:S\x82\xf3-\x03\x08\xe8\x07\x8a\xf3-,\n\x0b\x63reate_time\n\x0bupdate_time\x12\x10\x63reate_time desc\x92\xf3-\x03\n\x01*\xaa\xf3-\x11MESSAGE_VIEW_FULL\"Y\n\x14ListMessagesResponse\x12(\n\x08messages\x18\x01 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x17\n\x0fnext_page_token\x18\x02 \x01(\t\"\xd0\x01\n\x17\x42\x61tchGetMessagesRequest\x12(\n\x06parent\x18\x01 \x01(\tB\x18\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\x12=\n\x05names\x18\x02 \x03(\tB.\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\xbaH\x10\x92\x01\r\x08\x01\x10\xe8\x07\x18\x01\"\x04r\x02\x10\x01\x12\x35\n\x04view\x18\x03 \x01(\x0e\x32\x1a.malonaz.ai.v1.MessageViewB\x0b\xe0\x41\x01\xbaH\x05\x82\x01\x02\x10\x01:\x15\xaa\xf3-\x11MESSAGE_VIEW_FULL\"D\n\x18\x42\x61tchGetMessagesResponse\x12(\n\x08messages\x18\x01 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\"\x8c\x03\n\x1eMessageGenerationConfiguration\x12\x1b\n\nmax_tokens\x18\x01 \x01(\x05\x42\x07\xbaH\x04\x1a\x02(\x00\x12,\n\x0btemperature\x18\x02 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00\x00@)\x00\x00\x00\x00\x00\x00\x00\x00\x12.\n\x0btool_choice\x18\x03 \x01(\x0b\x32\x19.malonaz.ai.v1.ToolChoice\x12\x38\n\x10reasoning_effort\x18\x04 \x01(\x0e\x32\x1e.malonaz.ai.v1.ReasoningEffort\x12!\n\x19stream_partial_tool_calls\x18\x05 \x01(\x08\x12S\n\x13image_configuration\x18\x06 \x01(\x0b\x32\x36.malonaz.ai.ai_service.v1.ImageGenerationConfiguration\x12=\n\x10prompt_cache_ttl\x18\x07 \x01(\x0b\x32\x19.google.protobuf.DurationB\x08\xbaH\x05\xaa\x01\x02\x32\x00\"\xb4\x01\n\x1cImageGenerationConfiguration\x12\x66\n\x0c\x61spect_ratio\x18\x01 \x01(\tBP\xbaHMrKR\x00R\x03\x31:1R\x03\x32:3R\x03\x33:2R\x03\x33:4R\x03\x34:3R\x03\x34:5R\x03\x35:4R\x04\x39:16R\x04\x31\x36:9R\x04\x32\x31:9R\x03\x31:4R\x03\x34:1R\x03\x31:8R\x03\x38:1\x12,\n\nimage_size\x18\x02 \x01(\tB\x18\xbaH\x15r\x13R\x00R\x03\x35\x31\x32R\x02\x31KR\x02\x32KR\x02\x34K\"\xa9\x05\n\x16GenerateMessageRequest\x12\x31\n\x06parent\x18\x01 \x01(\tB!\xe0\x41\x02\xfa\x41\x15\n\x13\x61i.malonaz.com/Chat\xbaH\x03\xc8\x01\x01\x12.\n\x05model\x18\x02 \x01(\tB\x1f\xfa\x41\x16\n\x14\x61i.malonaz.com/Model\xbaH\x03\xc8\x01\x01\x12(\n\x08messages\x18\x03 \x03(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x35\n\x10previous_message\x18\x04 \x01(\tB\x1b\xfa\x41\x18\n\x16\x61i.malonaz.com/Message\x12\"\n\x05tools\x18\x05 \x03(\x0b\x32\x13.malonaz.ai.v1.Tool\x12)\n\ttool_sets\x18\x06 \x03(\x0b\x32\x16.malonaz.ai.v1.ToolSet\x12O\n\rconfiguration\x18\x07 \x01(\x0b\x32\x38.malonaz.ai.ai_service.v1.MessageGenerationConfiguration\x12\xda\x01\n\x06labels\x18\x08 \x03(\x0b\x32<.malonaz.ai.ai_service.v1.GenerateMessageRequest.LabelsEntryB\x8b\x01\xbaH\x87\x01\x9a\x01\x83\x01\x10@\"drb2`^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$*\x19r\x17\x18?2\x13^[a-z0-9_\\-\\p{L}]*$\x12\x1f\n\nrequest_id\x18\t \x01(\tB\x0b\xbaH\x08r\x03\xb0\x01\x01\xd8\x01\x01\x1a-\n\x0bLabelsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\xf5\x01\n\x17GenerateMessageResponse\x12\x31\n\x11generated_message\x18\x01 \x01(\x0b\x32\x16.malonaz.ai.v1.Message\x12\x39\n\x0bstop_reason\x18\x02 \x01(\x0e\x32$.malonaz.ai.ai_service.v1.StopReason\x12.\n\x0bmodel_usage\x18\x03 \x01(\x0b\x32\x19.malonaz.ai.v1.ModelUsage\x12<\n\x12generation_metrics\x18\x04 \x01(\x0b\x32 .malonaz.ai.v1.GenerationMetrics\"\xe9\x02\n\x1dStreamGenerateMessageResponse\x12%\n\x05\x62lock\x18\x01 \x01(\x0b\x32\x14.malonaz.ai.v1.BlockH\x00\x12;\n\x0bstop_reason\x18\x02 \x01(\x0e\x32$.malonaz.ai.ai_service.v1.StopReasonH\x00\x12>\n\x12generation_metrics\x18\x03 \x01(\x0b\x32 .malonaz.ai.v1.GenerationMetricsH\x00\x12\x33\n\x11generated_message\x18\x04 \x01(\x0b\x32\x16.malonaz.ai.v1.MessageH\x00\x12\x30\n\x0bmodel_usage\x18\x05 \x01(\x0b\x32\x19.malonaz.ai.v1.ModelUsageH\x00\x12+\n\theartbeat\x18\x06 \x01(\x0b\x32\x16.google.protobuf.EmptyH\x00\x42\x10\n\x07\x63ontent\x12\x05\xbaH\x02\x08\x01*\xce\x01\n\nStopReason\x12\x1b\n\x17STOP_REASON_UNSPECIFIED\x10\x00\x12\x18\n\x14STOP_REASON_END_TURN\x10\x01\x12\x1a\n\x16STOP_REASON_MAX_TOKENS\x10\x02\x12\x19\n\x15STOP_REASON_TOOL_CALL\x10\x03\x12\x1d\n\x19STOP_REASON_STOP_SEQUENCE\x10\x04\x12\x1a\n\x16STOP_REASON_PAUSE_TURN\x10\x05\x12\x17\n\x13STOP_REASON_REFUSAL\x10\x06\x42\x33Z1github.com/malonaz/core/genproto/ai/ai_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -52,6 +52,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CREATEMESSAGEREQUEST'].fields_by_name['request_id']._serialized_options = b'\272H\010r\003\260\001\001\330\001\001'
   _globals['_GETMESSAGEREQUEST'].fields_by_name['name']._loaded_options = None
   _globals['_GETMESSAGEREQUEST'].fields_by_name['name']._serialized_options = b'\340A\002\372A\030\n\026ai.malonaz.com/Message\272H\003\310\001\001'
+  _globals['_GETMESSAGEREQUEST'].fields_by_name['view']._loaded_options = None
+  _globals['_GETMESSAGEREQUEST'].fields_by_name['view']._serialized_options = b'\340A\001\272H\005\202\001\002\020\001'
+  _globals['_GETMESSAGEREQUEST']._loaded_options = None
+  _globals['_GETMESSAGEREQUEST']._serialized_options = b'\252\363-\021MESSAGE_VIEW_FULL'
   _globals['_UPDATEMESSAGEREQUEST'].fields_by_name['message']._loaded_options = None
   _globals['_UPDATEMESSAGEREQUEST'].fields_by_name['message']._serialized_options = b'\272H\003\330\001\003'
   _globals['_UPDATEMESSAGEREQUEST'].fields_by_name['update_mask']._loaded_options = None
@@ -66,12 +70,18 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_LISTMESSAGESREQUEST'].fields_by_name['parent']._serialized_options = b'\340A\002\372A\025\n\023ai.malonaz.com/Chat\272H\003\310\001\001'
   _globals['_LISTMESSAGESREQUEST'].fields_by_name['page_size']._loaded_options = None
   _globals['_LISTMESSAGESREQUEST'].fields_by_name['page_size']._serialized_options = b'\272H\007\032\005\030\350\007(\000'
+  _globals['_LISTMESSAGESREQUEST'].fields_by_name['view']._loaded_options = None
+  _globals['_LISTMESSAGESREQUEST'].fields_by_name['view']._serialized_options = b'\340A\001\272H\005\202\001\002\020\001'
   _globals['_LISTMESSAGESREQUEST']._loaded_options = None
-  _globals['_LISTMESSAGESREQUEST']._serialized_options = b'\202\363-\003\010\350\007\212\363-,\n\013create_time\n\013update_time\022\020create_time desc\222\363-\003\n\001*'
+  _globals['_LISTMESSAGESREQUEST']._serialized_options = b'\202\363-\003\010\350\007\212\363-,\n\013create_time\n\013update_time\022\020create_time desc\222\363-\003\n\001*\252\363-\021MESSAGE_VIEW_FULL'
   _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['parent']._loaded_options = None
   _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['parent']._serialized_options = b'\372A\025\n\023ai.malonaz.com/Chat'
   _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['names']._loaded_options = None
   _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['names']._serialized_options = b'\372A\030\n\026ai.malonaz.com/Message\272H\020\222\001\r\010\001\020\350\007\030\001\"\004r\002\020\001'
+  _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['view']._loaded_options = None
+  _globals['_BATCHGETMESSAGESREQUEST'].fields_by_name['view']._serialized_options = b'\340A\001\272H\005\202\001\002\020\001'
+  _globals['_BATCHGETMESSAGESREQUEST']._loaded_options = None
+  _globals['_BATCHGETMESSAGESREQUEST']._serialized_options = b'\252\363-\021MESSAGE_VIEW_FULL'
   _globals['_MESSAGEGENERATIONCONFIGURATION'].fields_by_name['max_tokens']._loaded_options = None
   _globals['_MESSAGEGENERATIONCONFIGURATION'].fields_by_name['max_tokens']._serialized_options = b'\272H\004\032\002(\000'
   _globals['_MESSAGEGENERATIONCONFIGURATION'].fields_by_name['temperature']._loaded_options = None
@@ -96,36 +106,36 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GENERATEMESSAGEREQUEST'].fields_by_name['request_id']._serialized_options = b'\272H\010r\003\260\001\001\330\001\001'
   _globals['_STREAMGENERATEMESSAGERESPONSE'].oneofs_by_name['content']._loaded_options = None
   _globals['_STREAMGENERATEMESSAGERESPONSE'].oneofs_by_name['content']._serialized_options = b'\272H\002\010\001'
-  _globals['_STOPREASON']._serialized_start=3563
-  _globals['_STOPREASON']._serialized_end=3769
+  _globals['_STOPREASON']._serialized_start=3796
+  _globals['_STOPREASON']._serialized_end=4002
   _globals['_CREATEMESSAGEREQUEST']._serialized_start=371
   _globals['_CREATEMESSAGEREQUEST']._serialized_end=611
-  _globals['_GETMESSAGEREQUEST']._serialized_start=613
-  _globals['_GETMESSAGEREQUEST']._serialized_end=684
-  _globals['_UPDATEMESSAGEREQUEST']._serialized_start=687
-  _globals['_UPDATEMESSAGEREQUEST']._serialized_end=937
-  _globals['_DELETEMESSAGEREQUEST']._serialized_start=939
-  _globals['_DELETEMESSAGEREQUEST']._serialized_end=1050
-  _globals['_UNDELETEMESSAGEREQUEST']._serialized_start=1052
-  _globals['_UNDELETEMESSAGEREQUEST']._serialized_end=1142
-  _globals['_LISTMESSAGESREQUEST']._serialized_start=1145
-  _globals['_LISTMESSAGESREQUEST']._serialized_end=1388
-  _globals['_LISTMESSAGESRESPONSE']._serialized_start=1390
-  _globals['_LISTMESSAGESRESPONSE']._serialized_end=1479
-  _globals['_BATCHGETMESSAGESREQUEST']._serialized_start=1482
-  _globals['_BATCHGETMESSAGESREQUEST']._serialized_end=1612
-  _globals['_BATCHGETMESSAGESRESPONSE']._serialized_start=1614
-  _globals['_BATCHGETMESSAGESRESPONSE']._serialized_end=1682
-  _globals['_MESSAGEGENERATIONCONFIGURATION']._serialized_start=1685
-  _globals['_MESSAGEGENERATIONCONFIGURATION']._serialized_end=2081
-  _globals['_IMAGEGENERATIONCONFIGURATION']._serialized_start=2084
-  _globals['_IMAGEGENERATIONCONFIGURATION']._serialized_end=2264
-  _globals['_GENERATEMESSAGEREQUEST']._serialized_start=2267
-  _globals['_GENERATEMESSAGEREQUEST']._serialized_end=2948
-  _globals['_GENERATEMESSAGEREQUEST_LABELSENTRY']._serialized_start=2903
-  _globals['_GENERATEMESSAGEREQUEST_LABELSENTRY']._serialized_end=2948
-  _globals['_GENERATEMESSAGERESPONSE']._serialized_start=2951
-  _globals['_GENERATEMESSAGERESPONSE']._serialized_end=3196
-  _globals['_STREAMGENERATEMESSAGERESPONSE']._serialized_start=3199
-  _globals['_STREAMGENERATEMESSAGERESPONSE']._serialized_end=3560
+  _globals['_GETMESSAGEREQUEST']._serialized_start=614
+  _globals['_GETMESSAGEREQUEST']._serialized_end=763
+  _globals['_UPDATEMESSAGEREQUEST']._serialized_start=766
+  _globals['_UPDATEMESSAGEREQUEST']._serialized_end=1016
+  _globals['_DELETEMESSAGEREQUEST']._serialized_start=1018
+  _globals['_DELETEMESSAGEREQUEST']._serialized_end=1129
+  _globals['_UNDELETEMESSAGEREQUEST']._serialized_start=1131
+  _globals['_UNDELETEMESSAGEREQUEST']._serialized_end=1221
+  _globals['_LISTMESSAGESREQUEST']._serialized_start=1224
+  _globals['_LISTMESSAGESREQUEST']._serialized_end=1543
+  _globals['_LISTMESSAGESRESPONSE']._serialized_start=1545
+  _globals['_LISTMESSAGESRESPONSE']._serialized_end=1634
+  _globals['_BATCHGETMESSAGESREQUEST']._serialized_start=1637
+  _globals['_BATCHGETMESSAGESREQUEST']._serialized_end=1845
+  _globals['_BATCHGETMESSAGESRESPONSE']._serialized_start=1847
+  _globals['_BATCHGETMESSAGESRESPONSE']._serialized_end=1915
+  _globals['_MESSAGEGENERATIONCONFIGURATION']._serialized_start=1918
+  _globals['_MESSAGEGENERATIONCONFIGURATION']._serialized_end=2314
+  _globals['_IMAGEGENERATIONCONFIGURATION']._serialized_start=2317
+  _globals['_IMAGEGENERATIONCONFIGURATION']._serialized_end=2497
+  _globals['_GENERATEMESSAGEREQUEST']._serialized_start=2500
+  _globals['_GENERATEMESSAGEREQUEST']._serialized_end=3181
+  _globals['_GENERATEMESSAGEREQUEST_LABELSENTRY']._serialized_start=3136
+  _globals['_GENERATEMESSAGEREQUEST_LABELSENTRY']._serialized_end=3181
+  _globals['_GENERATEMESSAGERESPONSE']._serialized_start=3184
+  _globals['_GENERATEMESSAGERESPONSE']._serialized_end=3429
+  _globals['_STREAMGENERATEMESSAGERESPONSE']._serialized_start=3432
+  _globals['_STREAMGENERATEMESSAGERESPONSE']._serialized_end=3793
 # @@protoc_insertion_point(module_scope)

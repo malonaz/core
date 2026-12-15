@@ -4,6 +4,7 @@ go_test(
         "chat_test.go",
         "decision_test.go",
         "generate_message_test.go",
+        "message_test.go",
         "sat_test.go",
         "stats_test.go",
     ],
