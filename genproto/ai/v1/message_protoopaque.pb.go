@@ -1191,7 +1191,7 @@ var File_malonaz_ai_v1_message_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xf9\x0e\n" +
+	"\x1bmalonaz/ai/v1/message.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/rpc/status.proto\x1a\x19malonaz/ai/v1/image.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x18malonaz/ai/v1/tool.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xfe\x0f\n" +
 	"\aMessage\x12\x17\n" +
 	"\x04name\x18\a \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -1218,13 +1218,13 @@ const file_malonaz_ai_v1_message_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x8f\a\xeaAv\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x94\b\xeaAv\n" +
 	"\x16ai.malonaz.com/Message\x12Iorganizations/{organization}/users/{user}/chats/{chat}/messages/{message}*\bmessages2\amessage\xbaH\xe8\x04\x1ar\n" +
 	"\x12system_role_blocks\x12)SYSTEM messages can only have text blocks\x1a1this.role != 1 || this.blocks.all(b, has(b.text))\x1a\xcc\x01\n" +
 	"\x15assistant_role_blocks\x12JASSISTANT messages can only have thought, text, tool_call, or image blocks\x1agthis.role != 2 || this.blocks.all(b, has(b.thought) || has(b.text) || has(b.tool_call) || has(b.image))\x1a\xa4\x01\n" +
 	"\x10user_role_blocks\x12:USER messages can only have text, image or document blocks\x1aTthis.role != 3 || this.blocks.all(b, has(b.text) || has(b.image) || has(b.document))\x1a|\n" +
-	"\x10tool_role_blocks\x12.TOOL messages can only have tool_result blocks\x1a8this.role != 4 || this.blocks.all(b, has(b.tool_result))Ҧ\x04\x00\x82\xf6,$d96e0fa8-568e-420f-bdb2-3c133ef3a50f\xa2\xf3-z\n" +
-	"\x12MESSAGE_VIEW_BASIC\x12\x13blocks.*.image.data\x12\x16blocks.*.document.data\x127blocks.*.tool_result.content_blocks.blocks.*.image.data\"\xec\x05\n" +
+	"\x10tool_role_blocks\x12.TOOL messages can only have tool_result blocks\x1a8this.role != 4 || this.blocks.all(b, has(b.tool_result))Ҧ\x04\x00\x82\xf6,$d96e0fa8-568e-420f-bdb2-3c133ef3a50f\xa2\xf3-\xfe\x01\n" +
+	"\x12MESSAGE_VIEW_BASIC\x12\x13blocks.*.image.data\x12\x16blocks.*.document.data\x127blocks.*.tool_result.content_blocks.blocks.*.image.data\x12<blocks.*.tool_call.result.content_blocks.blocks.*.image.data\x12Dblocks.*.partial_tool_call.result.content_blocks.blocks.*.image.data\"\xec\x05\n" +
 	"\x05Block\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x03R\x05index\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\tR\tsignature\x12:\n" +

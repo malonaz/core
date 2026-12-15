@@ -516,7 +516,7 @@ func messageViewColumns(view v11.MessageView, defaultView v11.MessageView) []str
 	return nil
 }
 
-var message_MessageView_MESSAGE_VIEW_BASICExcludeMask = pbfieldmask.FromPaths("blocks.*.image.data", "blocks.*.document.data", "blocks.*.tool_result.content_blocks.blocks.*.image.data")
+var message_MessageView_MESSAGE_VIEW_BASICExcludeMask = pbfieldmask.FromPaths("blocks.*.image.data", "blocks.*.document.data", "blocks.*.tool_result.content_blocks.blocks.*.image.data", "blocks.*.tool_call.result.content_blocks.blocks.*.image.data", "blocks.*.partial_tool_call.result.content_blocks.blocks.*.image.data")
 
 func applyMessageView(message *v11.Message, view v11.MessageView, defaultView v11.MessageView) {
 	if view == 0 {
