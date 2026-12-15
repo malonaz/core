@@ -304,7 +304,7 @@ func (s *schedulerService_QueueServer) ListQueues(ctx context.Context, request *
 	// Parse request
 	parsedRequest, err := listQueuesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -671,7 +671,7 @@ func (s *schedulerService_JobServer) ListJobs(ctx context.Context, request *v1.L
 	// Parse request
 	parsedRequest, err := listJobsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1062,7 +1062,7 @@ func (s *schedulerService_ScheduleServer) ListSchedules(ctx context.Context, req
 	// Parse request
 	parsedRequest, err := listSchedulesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string

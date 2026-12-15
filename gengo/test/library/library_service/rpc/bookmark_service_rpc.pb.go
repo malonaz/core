@@ -393,7 +393,7 @@ func (s *bookmarkService_BookmarkServer) ListBookmarks(ctx context.Context, requ
 	// Parse request
 	parsedRequest, err := listBookmarksRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -437,7 +437,7 @@ func (s *bookmarkService_BookmarkServer) SearchBookmarks(ctx context.Context, re
 	// Parse request
 	parsedRequest, err := searchBookmarksRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string

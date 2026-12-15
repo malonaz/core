@@ -196,7 +196,7 @@ func (s *workspaceManagerService_WorkspaceServer) ListWorkspaces(ctx context.Con
 	// Parse request
 	parsedRequest, err := listWorkspacesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string

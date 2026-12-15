@@ -395,7 +395,7 @@ func (s *agentService_DefinitionServer) ListDefinitions(ctx context.Context, req
 	// Parse request
 	parsedRequest, err := listDefinitionsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -853,7 +853,7 @@ func (s *agentService_AgentServer) ListAgents(ctx context.Context, request *v1.L
 	// Parse request
 	parsedRequest, err := listAgentsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_BASIC)
@@ -897,7 +897,7 @@ func (s *agentService_AgentServer) SearchAgents(ctx context.Context, request *v1
 	// Parse request
 	parsedRequest, err := searchAgentsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	dbColumns := agentViewColumns(request.GetView(), v11.AgentView_AGENT_VIEW_BASIC)

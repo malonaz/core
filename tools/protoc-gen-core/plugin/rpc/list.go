@@ -35,7 +35,7 @@ func (mc *methodCtx) generateList() {
 	g.P(fmt.Sprintf("  parsedRequest, err := %sParser.Parse(request)",
 		goident.Var(method.Input.GoIdent.GoName)))
 	g.P("  if err != nil {")
-	g.P(fmt.Sprintf("    return nil, %s(%s, err.Error()).Err()",
+	g.P(fmt.Sprintf("    return nil, %s(%s, \"%%v\", err).Err()",
 		mc.statusErrorf(), mc.codes("InvalidArgument")))
 	g.P("  }")
 	g.P("  whereClause, whereParams := parsedRequest.GetSQLWhereClause()")

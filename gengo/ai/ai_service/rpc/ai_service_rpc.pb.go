@@ -400,7 +400,7 @@ func (s *aiService_ChatServer) ListChats(ctx context.Context, request *v1.ListCh
 	// Parse request
 	parsedRequest, err := listChatsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -839,7 +839,7 @@ func (s *aiService_MessageServer) ListMessages(ctx context.Context, request *v1.
 	// Parse request
 	parsedRequest, err := listMessagesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1280,7 +1280,7 @@ func (s *aiService_DecisionServer) ListDecisions(ctx context.Context, request *v
 	// Parse request
 	parsedRequest, err := listDecisionsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string

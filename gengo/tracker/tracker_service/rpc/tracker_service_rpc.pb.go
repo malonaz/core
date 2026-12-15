@@ -282,7 +282,7 @@ func (s *trackerService_SpaceServer) ListSpaces(ctx context.Context, request *v1
 	// Parse request
 	parsedRequest, err := listSpacesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -795,7 +795,7 @@ func (s *trackerService_IssueServer) ListIssues(ctx context.Context, request *v1
 	// Parse request
 	parsedRequest, err := listIssuesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -839,7 +839,7 @@ func (s *trackerService_IssueServer) SearchIssues(ctx context.Context, request *
 	// Parse request
 	parsedRequest, err := searchIssuesRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1117,7 +1117,7 @@ func (s *trackerService_TransitionServer) ListTransitions(ctx context.Context, r
 	// Parse request
 	parsedRequest, err := listTransitionsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1234,7 +1234,7 @@ func (s *trackerService_AssignmentServer) ListAssignments(ctx context.Context, r
 	// Parse request
 	parsedRequest, err := listAssignmentsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1505,7 +1505,7 @@ func (s *trackerService_CommentServer) ListComments(ctx context.Context, request
 	// Parse request
 	parsedRequest, err := listCommentsRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
@@ -1947,7 +1947,7 @@ func (s *trackerService_LinkServer) ListLinks(ctx context.Context, request *v11.
 	// Parse request
 	parsedRequest, err := listLinksRequestParser.Parse(request)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, err.Error()).Err()
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
 	}
 	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
 	var dbColumns []string
