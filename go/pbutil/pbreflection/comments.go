@@ -3,6 +3,7 @@ package pbreflection
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -135,7 +136,10 @@ func (s *Schema) sourceComment(descriptor protoreflect.Descriptor) string {
 	return trimCommentLines(location.TrailingComments)
 }
 
+var internalCommentRegexp = regexp.MustCompile(`(?s)[ \t]*\(--.*?--\)[ \t]*\n?`)
+
 func trimCommentLines(s string) string {
+	s = internalCommentRegexp.ReplaceAllString(s, "")
 	lines := strings.Split(s, "\n")
 	for i, line := range lines {
 		lines[i] = strings.TrimSpace(line)

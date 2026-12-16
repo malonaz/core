@@ -43,6 +43,7 @@ service WorkspaceService {
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetCommand(GetCommandRequest) returns (Command) {
     option (google.api.http) = {get: "/v1/{name=commands/*}"};
+    option (google.api.method_signature) = "name";
   }
 
   // Wait for a command to exit and return it, at once if it already exited.
@@ -74,6 +75,7 @@ service WorkspaceService {
   // See: https://google.aip.dev/131 (Standard methods: Get).
   rpc GetEnvironment(GetEnvironmentRequest) returns (Environment) {
     option (google.api.http) = {get: "/v1/{name=environment}"};
+    option (google.api.method_signature) = "name";
   }
 
   // Update the pod's environment. Updating `secrets` replaces every one the
@@ -108,7 +110,7 @@ service WorkspaceService {
   // See: https://google.aip.dev/136 (Custom methods).
   rpc EditFile(EditFileRequest) returns (EditFileResponse) {
     option (google.api.http) = {
-      post: "/v1/files:edit"
+      post: "/v1/files:editFile"
       body: "*"
     };
     option (google.api.method_signature) = "path,edits";
@@ -134,6 +136,7 @@ service WorkspaceService {
   rpc GetTerminal(GetTerminalRequest) returns (malonaz.workspace.v1.Terminal) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (google.api.http) = {get: "/v1/{name=terminals/*}"};
+    option (google.api.method_signature) = "name";
   }
 
   // List all terminals held by the pod, running or exited.
@@ -150,6 +153,7 @@ service WorkspaceService {
   // See: https://google.aip.dev/135 (Standard methods: Delete).
   rpc DeleteTerminal(DeleteTerminalRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/v1/{name=terminals/*}"};
+    option (google.api.method_signature) = "name";
   }
 
   // Attach to a terminal's bidirectional I/O stream. The first request must be

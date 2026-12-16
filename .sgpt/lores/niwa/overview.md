@@ -15,9 +15,10 @@ and every importer run the same binary (importers alias `run ///core//tools/niwa
 
 | Command | Tasks |
 |---|---|
-| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint`), alongside niwa.yaml's lint commands |
+| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint` ∥ `api-linter` ∥ advisory `buf breaking`), alongside niwa.yaml's lint commands |
 | `plz tidy` | lint, with `go mod tidy` → `go modules` after `copy` |
 | `plz codegen` | `codegen` → `copy` |
+| `///core//tools/niwa:breaking` | `buf breaking` (`WIRE_JSON`) against the merge-base descriptor image |
 
 Codegen builds the formatted protos, and buf lint resolves imports from its outputs. Tidy resolves modules after the copy so committed generated code (onyx mains importing a new core
 package after a bump) counts in one run. The flip side: after bumping the module of a plugin the
@@ -64,9 +65,9 @@ Only what niwa cannot derive:
   `go` on `PATH` when its `GOVERSION` matches (with `GOTOOLCHAIN=local`), only building and
   downloading `plugin.go.gotool` via `plz build --download` when the host lacks that version. A new
   task needing `go` belongs to tidy, or gives its command `go = True`.
-- **Outside CI, `buf format`, `gofmt` and `buf lint` take only the files changed since the
-  merge-base with origin/master** (untracked included): CI (`$CI` set) runs them over every file,
-  so master stays clean. Without an origin/master they take every file too.
+- **Outside CI, `buf format`, `gofmt`, `buf lint` and `api-linter` take only the files changed since the
+  merge-base with origin/master** (untracked included; editing `api-linter.yaml` lints all protos): CI (`$CI` set) runs them over every file,
+  so master stays clean. Without an origin/master they take every file too. `api-linter` starts from core's embedded `tools/niwa/format/api-linter.yaml` and appends `<repo>/api-linter.yaml` when present. `plz lint` also runs `buf breaking` (`WIRE_JSON`) in advisory mode against `origin/master` (scoped to modified `.proto` files unless one was deleted or renamed).
 - **`--changed-codegen` (`NIWA_CHANGED_CODEGEN`) builds only the codegen targets changed since the
   merge-base**, plus those copied nowhere, which lint reads from plz-out. The changed files go to
   `plz query changes --inexact` (exact mode checks the merge-base out in the working tree, and fails

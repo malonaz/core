@@ -3,6 +3,7 @@ syntax = "proto3";
 package malonaz.ai.ai_engine.v1;
 
 import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/struct.proto";
@@ -52,6 +53,10 @@ service AiEngine {
   // tool can be parsed back into the proto via ParseToolCall.
   rpc CreateTool(CreateToolRequest) returns (ai.v1.Tool) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/tools"
+      body: "*"
+    };
   }
 
   // Create multiple tools in a single call.
@@ -60,6 +65,10 @@ service AiEngine {
   // the same order as the requests.
   rpc BatchCreateTools(BatchCreateToolsRequest) returns (BatchCreateToolsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/tools:batchCreate"
+      body: "*"
+    };
   }
 
   // Parse a tool call emitted against a tool created by this service.
@@ -75,6 +84,10 @@ service AiEngine {
   // detail ready to be fed back into the conversation.
   rpc ParseToolCall(ParseToolCallRequest) returns (ParseToolCallResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/toolCalls:parseToolCall"
+      body: "*"
+    };
   }
 
   // Create a discovery tool for a set of tools.
@@ -84,6 +97,10 @@ service AiEngine {
   // tools it actually needs, keeping unused schemas out of its context.
   rpc CreateDiscoveryTool(CreateDiscoveryToolRequest) returns (ai.v1.Tool) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/discoveryTools"
+      body: "*"
+    };
   }
 
   // Create a discoverable tool set for a gRPC service.
@@ -94,6 +111,10 @@ service AiEngine {
   // without requiring a discovery round trip.
   rpc CreateServiceToolSet(CreateServiceToolSetRequest) returns (ai.v1.ToolSet) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {
+      post: "/v1/serviceToolSets"
+      body: "*"
+    };
   }
 }
 

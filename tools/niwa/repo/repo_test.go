@@ -37,7 +37,7 @@ func TestChangedFiles(t *testing.T) {
 	write("untracked.go")
 	require.NoError(t, os.Remove(filepath.Join(root, "deleted.go")))
 
-	r, err := Open(root, "go", "gofmt", "buf")
+	r, err := Open(root, "go", "gofmt", "buf", "api-linter")
 	require.NoError(t, err)
 	ctx := context.Background()
 

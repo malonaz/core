@@ -74,10 +74,10 @@ message SpeechToTextSegment {
   // not identify speakers.
   optional int32 speaker = 1;
 
-  // Offset of the segment's start from the start of the audio.
+  // Offset of the segment's start relative to the start of the audio.
   google.protobuf.Duration start_offset = 2;
 
-  // Offset of the segment's end from the start of the audio.
+  // Offset of the segment's end relative to the start of the audio.
   google.protobuf.Duration end_offset = 3;
 
   // The spoken text.

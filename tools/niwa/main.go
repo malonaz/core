@@ -22,10 +22,12 @@ var opts struct {
 	GoVersionFile string `long:"go-version-file" description:"File holding the expected GOVERSION; reuses host go when it matches instead of downloading the plz toolchain."`
 	Gofmt         string `long:"gofmt" description:"The gofmt to format with, from the same Go release." default:"gofmt"`
 	Buf           string `long:"buf" description:"The buf tool." default:"buf"`
+	APILinter     string `long:"api-linter" description:"The api-linter tool." default:"api-linter"`
+	Base          string `long:"base" env:"NIWA_BREAKING_BASE" description:"Base git ref for buf breaking." default:"origin/master"`
 	// Agent workspaces read the committed copies; IDEs read plz-out/gen too, which it leaves stale.
 	ChangedCodegen bool `long:"changed-codegen" env:"NIWA_CHANGED_CODEGEN" description:"Outside CI, build only the codegen targets changed since origin/master."`
 	Args           struct {
-		Command string `positional-arg-name:"command" description:"lint | tidy | codegen" required:"true"`
+		Command string `positional-arg-name:"command" description:"lint | tidy | codegen | breaking" required:"true"`
 	} `positional-args:"yes"`
 }
 
@@ -54,7 +56,7 @@ func run(ctx context.Context) error {
 			goTool = "go"
 		}
 	}
-	r, err := repo.Open(".", goTool, opts.Gofmt, opts.Buf)
+	r, err := repo.Open(".", goTool, opts.Gofmt, opts.Buf, opts.APILinter)
 	if err != nil {
 		return err
 	}
@@ -70,16 +72,23 @@ func run(ctx context.Context) error {
 	}
 	generated := codegen.New(r, codegenOptions)
 	formatProto, generate := format.Proto(r), generated.Step()
-	maintain := pipeline.Parallel(buildfile.Step(r, generated.Source), format.Go(r), format.LintProto(r))
+	maintain := pipeline.Parallel(
+		buildfile.Step(r, generated.Source),
+		format.Go(r),
+		format.LintProto(r),
+		format.APILintProto(r),
+		format.AdvisoryBreakingProto(r, opts.Base),
+	)
 	nameToCommand := map[string]pipeline.Step{
 		"lint": lint(r, formatProto, generate, maintain),
 		// Modules come after codegen: generated code (onyx mains, protos) imports packages too.
-		"tidy":    lint(r, formatProto, generate, gomod.Step(r, generated.CopiedGoFiles), maintain),
-		"codegen": generate,
+		"tidy":     lint(r, formatProto, generate, gomod.Step(r, generated.CopiedGoFiles), maintain),
+		"codegen":  generate,
+		"breaking": format.BreakingProto(r, opts.Base),
 	}
 	command, ok := nameToCommand[opts.Args.Command]
 	if !ok {
-		return fmt.Errorf("unknown command %q: want lint, tidy or codegen", opts.Args.Command)
+		return fmt.Errorf("unknown command %q: want lint, tidy, codegen or breaking", opts.Args.Command)
 	}
 	return pipeline.Run(ctx, command)
 }

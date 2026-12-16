@@ -29,23 +29,23 @@ var File_malonaz_ai_ai_service_v1_ai_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_service_v1_ai_service_proto_rawDesc = "" +
 	"\n" +
-	")malonaz/ai/ai_service/v1/ai_service.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#malonaz/ai/ai_service/v1/chat.proto\x1a'malonaz/ai/ai_service/v1/decision.proto\x1a&malonaz/ai/ai_service/v1/message.proto\x1a$malonaz/ai/ai_service/v1/model.proto\x1a-malonaz/ai/ai_service/v1/speech_to_text.proto\x1a$malonaz/ai/ai_service/v1/stats.proto\x1a-malonaz/ai/ai_service/v1/text_to_speech.proto\x1a$malonaz/ai/ai_service/v1/voice.proto\x1a\x18malonaz/ai/v1/chat.proto\x1a\x1cmalonaz/ai/v1/decision.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x19malonaz/ai/v1/model.proto\x1a\x19malonaz/ai/v1/voice.proto\x1a malonaz/codegen/aip/v1/aip.proto2\xbf3\n" +
-	"\tAiService\x12\x89\x01\n" +
-	"\vCreateModel\x12,.malonaz.ai.ai_service.v1.CreateModelRequest\x1a\x14.malonaz.ai.v1.Model\"6\xdaA\fparent,model\x82\xd3\xe4\x93\x02!\"\x1f/v1/{parent=providers/*}/models\x12~\n" +
+	")malonaz/ai/ai_service/v1/ai_service.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a#malonaz/ai/ai_service/v1/chat.proto\x1a'malonaz/ai/ai_service/v1/decision.proto\x1a&malonaz/ai/ai_service/v1/message.proto\x1a$malonaz/ai/ai_service/v1/model.proto\x1a-malonaz/ai/ai_service/v1/speech_to_text.proto\x1a$malonaz/ai/ai_service/v1/stats.proto\x1a-malonaz/ai/ai_service/v1/text_to_speech.proto\x1a$malonaz/ai/ai_service/v1/voice.proto\x1a\x18malonaz/ai/v1/chat.proto\x1a\x1cmalonaz/ai/v1/decision.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a\x19malonaz/ai/v1/model.proto\x1a\x19malonaz/ai/v1/voice.proto\x1a malonaz/codegen/aip/v1/aip.proto2\xb42\n" +
+	"\tAiService\x12\x90\x01\n" +
+	"\vCreateModel\x12,.malonaz.ai.ai_service.v1.CreateModelRequest\x1a\x14.malonaz.ai.v1.Model\"=\xdaA\fparent,model\x82\xd3\xe4\x93\x02(:\x05model\"\x1f/v1/{parent=providers/*}/models\x12~\n" +
 	"\bGetModel\x12).malonaz.ai.ai_service.v1.GetModelRequest\x1a\x14.malonaz.ai.v1.Model\"1\xdaA\x04name\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{name=providers/*/models/*}\x90\x02\x01\x12\x9c\x01\n" +
 	"\n" +
-	"ListModels\x12+.malonaz.ai.ai_service.v1.ListModelsRequest\x1a,.malonaz.ai.ai_service.v1.ListModelsResponse\"3\xdaA\x06parent\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{parent=providers/*}/models\x90\x02\x01\x12m\n" +
-	"\vCreateVoice\x12,.malonaz.ai.ai_service.v1.CreateVoiceRequest\x1a\x14.malonaz.ai.v1.Voice\"\x1a\xdaA\x05voice\x82\xd3\xe4\x93\x02\f\"\n" +
+	"ListModels\x12+.malonaz.ai.ai_service.v1.ListModelsRequest\x1a,.malonaz.ai.ai_service.v1.ListModelsResponse\"3\xdaA\x06parent\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{parent=providers/*}/models\x90\x02\x01\x12t\n" +
+	"\vCreateVoice\x12,.malonaz.ai.ai_service.v1.CreateVoiceRequest\x1a\x14.malonaz.ai.v1.Voice\"!\xdaA\x05voice\x82\xd3\xe4\x93\x02\x13:\x05voice\"\n" +
 	"/v1/voices\x12r\n" +
 	"\bGetVoice\x12).malonaz.ai.ai_service.v1.GetVoiceRequest\x1a\x14.malonaz.ai.v1.Voice\"%\xdaA\x04name\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/{name=voices/*}\x90\x02\x01\x12\x81\x01\n" +
 	"\n" +
 	"ListVoices\x12+.malonaz.ai.ai_service.v1.ListVoicesRequest\x1a,.malonaz.ai.ai_service.v1.ListVoicesResponse\"\x18\xdaA\x00\x82\xd3\xe4\x93\x02\f\x12\n" +
-	"/v1/voices\x90\x02\x01\x12\xa9\x01\n" +
-	"\fSpeechToText\x12-.malonaz.ai.ai_service.v1.SpeechToTextRequest\x1a..malonaz.ai.ai_service.v1.SpeechToTextResponse\":\x82\xd3\xe4\x93\x024:\x01*\"//v1/{model=providers/*/models/*}/speech-to-text\x12\xc6\x01\n" +
-	"\x12SpeechToTextStream\x123.malonaz.ai.ai_service.v1.SpeechToTextStreamRequest\x1a4.malonaz.ai.ai_service.v1.SpeechToTextStreamResponse\"A\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/{model=providers/*/models/*}/speech-to-text:stream(\x010\x01\x12\xa9\x01\n" +
-	"\fTextToSpeech\x12-.malonaz.ai.ai_service.v1.TextToSpeechRequest\x1a..malonaz.ai.ai_service.v1.TextToSpeechResponse\":\x82\xd3\xe4\x93\x024:\x01*\"//v1/{model=providers/*/models/*}/text-to-speech\x12\xca\x01\n" +
-	"\x12StreamTextToSpeech\x123.malonaz.ai.ai_service.v1.StreamTextToSpeechRequest\x1a4.malonaz.ai.ai_service.v1.StreamTextToSpeechResponse\"E\x82\xd3\xe4\x93\x02?:\x01*\":/v1/{model=providers/*/models/*}/text-to-speech:streamBidi(\x010\x01\x12\xc4\x01\n" +
-	"\x12TextToSpeechStream\x123.malonaz.ai.ai_service.v1.TextToSpeechStreamRequest\x1a4.malonaz.ai.ai_service.v1.TextToSpeechStreamResponse\"A\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/{model=providers/*/models/*}/text-to-speech:stream0\x01\x12\xaf\x01\n" +
+	"/v1/voices\x90\x02\x01\x12\xa7\x01\n" +
+	"\fSpeechToText\x12-.malonaz.ai.ai_service.v1.SpeechToTextRequest\x1a..malonaz.ai.ai_service.v1.SpeechToTextResponse\"8\x82\xd3\xe4\x93\x022:\x01*\"-/v1/{model=providers/*/models/*}:speechToText\x12\x83\x01\n" +
+	"\x12SpeechToTextStream\x123.malonaz.ai.ai_service.v1.SpeechToTextStreamRequest\x1a4.malonaz.ai.ai_service.v1.SpeechToTextStreamResponse(\x010\x01\x12\xa7\x01\n" +
+	"\fTextToSpeech\x12-.malonaz.ai.ai_service.v1.TextToSpeechRequest\x1a..malonaz.ai.ai_service.v1.TextToSpeechResponse\"8\x82\xd3\xe4\x93\x022:\x01*\"-/v1/{model=providers/*/models/*}:textToSpeech\x12\x83\x01\n" +
+	"\x12StreamTextToSpeech\x123.malonaz.ai.ai_service.v1.StreamTextToSpeechRequest\x1a4.malonaz.ai.ai_service.v1.StreamTextToSpeechResponse(\x010\x01\x12\xc1\x01\n" +
+	"\x12TextToSpeechStream\x123.malonaz.ai.ai_service.v1.TextToSpeechStreamRequest\x1a4.malonaz.ai.ai_service.v1.TextToSpeechStreamResponse\">\x82\xd3\xe4\x93\x028:\x01*\"3/v1/{model=providers/*/models/*}:textToSpeechStream0\x01\x12\xaf\x01\n" +
 	"\n" +
 	"CreateChat\x12+.malonaz.ai.ai_service.v1.CreateChatRequest\x1a\x13.malonaz.ai.v1.Chat\"_\xdaA\vparent,chat´-\x15\n" +
 	"\x13ai.malonaz.com/Chat\x82\xd3\xe4\x93\x022:\x04chat\"*/v1/{parent=organizations/*/users/*}/chats\x12\x9f\x01\n" +
@@ -78,8 +78,8 @@ const file_malonaz_ai_ai_service_v1_ai_service_proto_rawDesc = "" +
 	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x027\x125/v1/{parent=organizations/*/users/*/chats/*}/messages\x90\x02\x01\x12\xef\x01\n" +
 	"\x10BatchGetMessages\x121.malonaz.ai.ai_service.v1.BatchGetMessagesRequest\x1a2.malonaz.ai.ai_service.v1.BatchGetMessagesResponse\"t\xdaA\fparent,names´-\x18\n" +
 	"\x16ai.malonaz.com/Message\x82\xd3\xe4\x93\x02@\x12>/v1/{parent=organizations/*/users/*/chats/*}/messages:batchGet\x90\x02\x01\x12\xc1\x01\n" +
-	"\x0fGenerateMessage\x120.malonaz.ai.ai_service.v1.GenerateMessageRequest\x1a1.malonaz.ai.ai_service.v1.GenerateMessageResponse\"I\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/users/*/chats/*}/messages:generate\x12\xd5\x01\n" +
-	"\x15StreamGenerateMessage\x120.malonaz.ai.ai_service.v1.GenerateMessageRequest\x1a7.malonaz.ai.ai_service.v1.StreamGenerateMessageResponse\"O\x82\xd3\xe4\x93\x02I:\x01*\"D/v1/{parent=organizations/*/users/*/chats/*}/messages:streamGenerate0\x01\x12\xcb\x01\n" +
+	"\x0fGenerateMessage\x120.malonaz.ai.ai_service.v1.GenerateMessageRequest\x1a1.malonaz.ai.ai_service.v1.GenerateMessageResponse\"I\x82\xd3\xe4\x93\x02C:\x01*\">/v1/{parent=organizations/*/users/*/chats/*}/messages:generate\x12\xcd\x01\n" +
+	"\x15StreamGenerateMessage\x120.malonaz.ai.ai_service.v1.GenerateMessageRequest\x1a7.malonaz.ai.ai_service.v1.StreamGenerateMessageResponse\"G\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{parent=organizations/*/users/*/chats/*}/messages:stream0\x01\x12\xcb\x01\n" +
 	"\x0eCreateDecision\x12/.malonaz.ai.ai_service.v1.CreateDecisionRequest\x1a\x17.malonaz.ai.v1.Decision\"o\xdaA\x0fparent,decision´-\x19\n" +
 	"\x17ai.malonaz.com/Decision\x82\xd3\xe4\x93\x02::\bdecision\"./v1/{parent=organizations/*/users/*}/decisions\x12\xb3\x01\n" +
 	"\vGetDecision\x12,.malonaz.ai.ai_service.v1.GetDecisionRequest\x1a\x17.malonaz.ai.v1.Decision\"]\xdaA\x04name´-\x19\n" +

@@ -526,9 +526,9 @@ type SpeechToTextSegment_builder struct {
 	// Zero-based id of the voice, only meaningful within one response. Unset when the provider does
 	// not identify speakers.
 	Speaker *int32
-	// Offset of the segment's start from the start of the audio.
+	// Offset of the segment's start relative to the start of the audio.
 	StartOffset *durationpb.Duration
-	// Offset of the segment's end from the start of the audio.
+	// Offset of the segment's end relative to the start of the audio.
 	EndOffset *durationpb.Duration
 	// The spoken text.
 	Text string

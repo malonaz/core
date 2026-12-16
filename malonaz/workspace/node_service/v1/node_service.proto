@@ -24,7 +24,7 @@ service NodeService {
   // first one's snapshot.
   rpc SnapshotFilesystem(SnapshotFilesystemRequest) returns (malonaz.workspace.v1.Snapshot) {
     option (google.api.http) = {
-      post: "/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}"
+      post: "/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}:snapshot"
       body: "*"
     };
     option (google.api.method_signature) = "snapshot";
@@ -45,6 +45,7 @@ service NodeService {
   // followed. A filesystem without a directory holds 0 bytes.
   rpc MeasureSharedFilesystem(MeasureSharedFilesystemRequest) returns (MeasureSharedFilesystemResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{filesystem=organizations/*/users/*/filesystems/*}:measureSharedFilesystem"};
   }
 }
 

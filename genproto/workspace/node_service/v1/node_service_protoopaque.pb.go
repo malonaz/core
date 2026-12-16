@@ -312,12 +312,12 @@ const file_malonaz_workspace_node_service_v1_node_service_proto_rawDesc = "" +
 	"filesystem\"@\n" +
 	"\x1fMeasureSharedFilesystemResponse\x12\x1d\n" +
 	"\n" +
-	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xde\x04\n" +
-	"\vNodeService\x12\xcf\x01\n" +
-	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"[\xdaA\bsnapshot\x82\xd3\xe4\x93\x02J:\x01*\"E/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}\x12\xba\x01\n" +
+	"used_bytes\x18\x01 \x01(\x03R\tusedBytes2\xbd\x05\n" +
+	"\vNodeService\x12\xd8\x01\n" +
+	"\x12SnapshotFilesystem\x12<.malonaz.workspace.node_service.v1.SnapshotFilesystemRequest\x1a\x1e.malonaz.workspace.v1.Snapshot\"d\xdaA\bsnapshot\x82\xd3\xe4\x93\x02S:\x01*\"N/v1/{snapshot.name=organizations/*/users/*/filesystems/*/snapshots/*}:snapshot\x12\xba\x01\n" +
 	"\x0fPurgeFilesystem\x129.malonaz.workspace.node_service.v1.PurgeFilesystemRequest\x1a\x16.google.protobuf.Empty\"T\xdaA\n" +
-	"filesystem\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge\x12\xa5\x01\n" +
-	"\x17MeasureSharedFilesystem\x12A.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1aB.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"\x03\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
+	"filesystem\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{filesystem=organizations/*/users/*/filesystems/*}:purge\x12\xfb\x01\n" +
+	"\x17MeasureSharedFilesystem\x12A.malonaz.workspace.node_service.v1.MeasureSharedFilesystemRequest\x1aB.malonaz.workspace.node_service.v1.MeasureSharedFilesystemResponse\"Y\x82\xd3\xe4\x93\x02P\x12N/v1/{filesystem=organizations/*/users/*/filesystems/*}:measureSharedFilesystem\x90\x02\x01\x1a\x18\xcaA\x15workspace.malonaz.comB<Z:github.com/malonaz/core/genproto/workspace/node_service/v1b\x06proto3"
 
 var file_malonaz_workspace_node_service_v1_node_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_malonaz_workspace_node_service_v1_node_service_proto_goTypes = []any{

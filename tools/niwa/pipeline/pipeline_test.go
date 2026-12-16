@@ -35,3 +35,18 @@ func TestRun(t *testing.T) {
 	require.Contains(t, output.String(), "  │ first line\n  │ second line\n")
 	require.NotContains(t, output.String(), "skipped")
 }
+
+func TestWarnTaskDoesNotFail(t *testing.T) {
+	var output strings.Builder
+	warn := WarnTask("advisory", func(context.Context) (string, error) {
+		return "", errors.New("breaking change")
+	})
+	after := Task("after", func(context.Context) (string, error) {
+		return "ok", nil
+	})
+	err := Sequence(warn, after).run(context.Background(), &printer{writer: &output})
+	require.NoError(t, err)
+	require.Contains(t, output.String(), "! advisory")
+	require.Contains(t, output.String(), "  │ breaking change\n")
+	require.Contains(t, output.String(), "✓ after")
+}

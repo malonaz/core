@@ -2,10 +2,14 @@ version: v2
 modules:
   - path: .
     excludes:
+      - plz-out
+      - .plz-cache
       - tools/onyx/binary/testdata # fixtures redeclare real packages; must not compile alongside them
   - path: plz-out/gen/third_party/proto
-    excludes:
-      - plz-out/gen/third_party/proto/proto # contains core protos downloaded by intermediary rule for 'external_github_library'.
+    includes:
+      - plz-out/gen/third_party/proto/buf
+      - plz-out/gen/third_party/proto/google
+      - plz-out/gen/third_party/proto/grpc
 lint:
   use:
     # Minimal
@@ -56,3 +60,6 @@ lint:
   ignore:
     - plz-out
     - .plz-cache
+breaking:
+  use:
+    - WIRE_JSON

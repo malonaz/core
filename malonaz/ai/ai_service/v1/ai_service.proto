@@ -72,7 +72,10 @@ service AiService {
   //
   // See: https://google.aip.dev/133 (Standard methods: Create).
   rpc CreateModel(CreateModelRequest) returns (ai.v1.Model) {
-    option (google.api.http) = {post: "/v1/{parent=providers/*}/models"};
+    option (google.api.http) = {
+      post: "/v1/{parent=providers/*}/models"
+      body: "model"
+    };
     option (google.api.method_signature) = "parent,model";
   }
 
@@ -98,7 +101,10 @@ service AiService {
   //
   // See: https://google.aip.dev/133 (Standard methods: Create).
   rpc CreateVoice(CreateVoiceRequest) returns (ai.v1.Voice) {
-    option (google.api.http) = {post: "/v1/voices"};
+    option (google.api.http) = {
+      post: "/v1/voices"
+      body: "voice"
+    };
     option (google.api.method_signature) = "voice";
   }
 
@@ -124,7 +130,7 @@ service AiService {
   // Unary: the full audio chunk is transcribed in one round trip.
   rpc SpeechToText(SpeechToTextRequest) returns (SpeechToTextResponse) {
     option (google.api.http) = {
-      post: "/v1/{model=providers/*/models/*}/speech-to-text"
+      post: "/v1/{model=providers/*/models/*}:speechToText"
       body: "*"
     };
   }
@@ -134,18 +140,13 @@ service AiService {
   // messages carry audio chunks. The server emits turn events (start, update,
   // eager end, resumed, end) as the transcription progresses, followed by
   // usage and generation metrics at the end of the stream.
-  rpc SpeechToTextStream(stream SpeechToTextStreamRequest) returns (stream SpeechToTextStreamResponse) {
-    option (google.api.http) = {
-      post: "/v1/{model=providers/*/models/*}/speech-to-text:stream"
-      body: "*"
-    };
-  }
+  rpc SpeechToTextStream(stream SpeechToTextStreamRequest) returns (stream SpeechToTextStreamResponse);
 
   // Converts text to speech audio, returning the complete audio data in a
   // single response.
   rpc TextToSpeech(TextToSpeechRequest) returns (TextToSpeechResponse) {
     option (google.api.http) = {
-      post: "/v1/{model=providers/*/models/*}/text-to-speech"
+      post: "/v1/{model=providers/*/models/*}:textToSpeech"
       body: "*"
     };
   }
@@ -155,19 +156,14 @@ service AiService {
   // synthesized and streamed back. The first client message must carry the
   // stream configuration; subsequent messages carry text deltas and turn
   // flushes. Usage and generation metrics are sent at the end of the stream.
-  rpc StreamTextToSpeech(stream StreamTextToSpeechRequest) returns (stream StreamTextToSpeechResponse) {
-    option (google.api.http) = {
-      post: "/v1/{model=providers/*/models/*}/text-to-speech:streamBidi"
-      body: "*"
-    };
-  }
+  rpc StreamTextToSpeech(stream StreamTextToSpeechRequest) returns (stream StreamTextToSpeechResponse);
 
   // Converts text to speech audio, streaming audio chunks as they are
   // synthesized. Usage and generation metrics are sent at the end of the
   // stream.
   rpc TextToSpeechStream(TextToSpeechStreamRequest) returns (stream TextToSpeechStreamResponse) {
     option (google.api.http) = {
-      post: "/v1/{model=providers/*/models/*}/text-to-speech:stream"
+      post: "/v1/{model=providers/*/models/*}:textToSpeechStream"
       body: "*"
     };
   }
@@ -358,7 +354,7 @@ service AiService {
   // See: https://google.aip.dev/136 (Custom methods).
   rpc StreamGenerateMessage(GenerateMessageRequest) returns (stream StreamGenerateMessageResponse) {
     option (google.api.http) = {
-      post: "/v1/{parent=organizations/*/users/*/chats/*}/messages:streamGenerate"
+      post: "/v1/{parent=organizations/*/users/*/chats/*}/messages:stream"
       body: "*"
     };
   }

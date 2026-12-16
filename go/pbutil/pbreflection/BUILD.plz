@@ -34,6 +34,7 @@ go_library(
 go_test(
     name = "test",
     srcs = [
+        "comments_test.go",
         "invoker_test.go",
         "operation_test.go",
         "schema_test.go",

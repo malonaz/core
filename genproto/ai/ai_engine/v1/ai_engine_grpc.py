@@ -10,6 +10,7 @@ if typing.TYPE_CHECKING:
     import grpclib.server
 
 import buf.validate.validate_pb2
+import google.api.annotations_pb2
 import google.api.client_pb2
 import google.protobuf.field_mask_pb2
 import google.protobuf.struct_pb2
