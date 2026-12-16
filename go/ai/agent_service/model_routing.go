@@ -27,7 +27,9 @@ const (
 	defaultDowngradeConfidenceThreshold = 0.80
 	defaultHighStakesThreshold          = 0.50
 	defaultNeedsContextThreshold        = 0.60
-	routingInputMaxLength               = 8000
+	// Skip scouting when the opening message is already confident it belongs at the top level.
+	scoutSkipTopLevelThreshold = 0.65
+	routingInputMaxLength      = 8000
 )
 
 var decisionNamespace = aip.MustGetUUIDNamespace(&aipb.Decision{})
@@ -214,6 +216,9 @@ func (r *turnRunner) commitModelSelection(ctx context.Context, route *agentpb.Mo
 		return err
 	}
 	r.agent = updated
+	if r.toolbox != nil {
+		r.toolbox.agent = updated
+	}
 	r.startTitlingFromMessage(r.agent, titleMessage)
 	return nil
 }
@@ -412,7 +417,8 @@ func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decisio
 		return topIndex, fmt.Sprintf("High-stakes task (%d%%)", percent(highStakesProbability)), false
 	}
 
-	if canScout {
+	optionToProbability := levelAnswer.GetChoice().GetProbabilities()
+	if canScout && optionToProbability[levels[topIndex].GetId()] < scoutSkipTopLevelThreshold {
 		needsContextAnswer := questionIDToAnswer["needs_context"]
 		if needsContextAnswer != nil && needsContextAnswer.GetRefusal() == nil && needsContextAnswer.GetBoolean() != nil {
 			needsContextProbability := needsContextAnswer.GetBoolean().GetProbability()
@@ -422,7 +428,6 @@ func classifyDecision(policy *agentpb.ModelRoutingPolicy, decision *aipb.Decisio
 		}
 	}
 
-	optionToProbability := levelAnswer.GetChoice().GetProbabilities()
 	threshold := optionalFloat64(policy.DowngradeConfidenceThreshold, defaultDowngradeConfidenceThreshold)
 	var cumulativeProbability float64
 	for i := range topIndex {
@@ -489,7 +494,7 @@ func routingQuestions(policy *agentpb.ModelRoutingPolicy, includeNeedsContext bo
 			Instructions: "Does the action requested in this message execute or modify high-stakes systems where subtle errors are costly?",
 			Kind: &aipb.Question_Boolean{
 				Boolean: &aipb.BooleanQuestion{
-					TrueDescription:  "Implementing, modifying, debugging, or taking irreversible action on production incidents, security or authentication, billing or payments, database migrations, or destructive operations.",
+					TrueDescription:  "Implementing, modifying, debugging, triaging, or taking irreversible action on production incidents, security vulnerabilities or authentication, billing or payments, database migrations, or destructive operations.",
 					FalseDescription: "Read-only lookups, explanations, summaries, or routine reversible tasks (such as tracker updates, assigning or commenting on issues, or status checks), even when they mention or reference high-stakes topics.",
 				},
 			},
