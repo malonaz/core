@@ -93,6 +93,7 @@ type fakeFilesystems struct {
 	snapshots   []*filesystemservicepb.CreateSnapshotRequest
 	measures    []*filesystemservicepb.MeasureFilesystemRequest
 	measureErr  error
+	measureHook func(ctx context.Context) error
 	setNodes    []*filesystemservicepb.SetFilesystemNodeRequest
 	setNodeErr  error
 }
@@ -165,12 +166,20 @@ func (f *fakeFilesystems) GetFilesystem(ctx context.Context, request *filesystem
 // MeasureFilesystem records the measure, and fails with measureErr.
 func (f *fakeFilesystems) MeasureFilesystem(ctx context.Context, request *filesystemservicepb.MeasureFilesystemRequest, _ ...grpc.CallOption) (*pb.Filesystem, error) {
 	f.mutex.Lock()
-	defer f.mutex.Unlock()
 	f.measures = append(f.measures, request)
-	if f.measureErr != nil {
-		return nil, f.measureErr
+	measureHook := f.measureHook
+	measureErr := f.measureErr
+	filesystem := f.filesystems[request.GetName()]
+	f.mutex.Unlock()
+	if measureHook != nil {
+		if err := measureHook(ctx); err != nil {
+			return nil, err
+		}
 	}
-	return f.filesystems[request.GetName()], nil
+	if measureErr != nil {
+		return nil, measureErr
+	}
+	return filesystem, nil
 }
 
 // SetFilesystemNode records the call, updates the filesystem's node, and fails with setNodeErr.
@@ -1606,6 +1615,97 @@ func TestCreateWorkspaceCountLimits(t *testing.T) {
 		_, err = environment.service.CreateWorkspace(ctx, createOtherOrganization)
 		require.NoError(t, err)
 	})
+
+	t.Run("wildcard parent returns InvalidArgument even when limits are enabled", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		environment.service.opts.MaxWorkspacesPerUser = 1
+		environment.service.opts.MaxWorkspacesPerOrganization = 1
+
+		uniqueUser := "organizations/wildcard-" + uuid.MustNewV7().String() + "/users/u1"
+		seedRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      uniqueUser,
+			WorkspaceId: "w1",
+			Workspace:   &pb.Workspace{},
+		}
+		_, err := environment.service.CreateWorkspace(ctx, seedRequest)
+		require.NoError(t, err)
+
+		wildcardRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:    "organizations/-/users/-",
+			Workspace: &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, wildcardRequest)
+		grpcrequire.Error(t, codes.InvalidArgument, err)
+	})
+
+	t.Run("idempotent retry without WorkspaceId succeeds at cap", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		environment.service.opts.MaxWorkspacesPerUser = 1
+
+		requestID := uuid.MustNewV7().String()
+		createRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:    environment.user,
+			RequestId: requestID,
+			Workspace: &pb.Workspace{},
+		}
+		created, err := environment.service.CreateWorkspace(ctx, createRequest)
+		require.NoError(t, err)
+
+		// Retrying with the same RequestId and empty WorkspaceId at the cap returns the existing workspace.
+		retryRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:    environment.user,
+			RequestId: requestID,
+			Workspace: &pb.Workspace{},
+		}
+		retried, err := environment.service.CreateWorkspace(ctx, retryRequest)
+		require.NoError(t, err)
+		require.Equal(t, created.GetName(), retried.GetName())
+
+		// A fresh RequestId with empty WorkspaceId is rejected with ResourceExhausted.
+		freshRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:    environment.user,
+			RequestId: uuid.MustNewV7().String(),
+			Workspace: &pb.Workspace{},
+		}
+		_, err = environment.service.CreateWorkspace(ctx, freshRequest)
+		grpcrequire.Error(t, codes.ResourceExhausted, err)
+	})
+
+	t.Run("concurrent CreateWorkspace burst enforces cap", func(t *testing.T) {
+		environment := newTestEnvironment(t)
+		environment.service.opts.MaxWorkspacesPerUser = 2
+
+		const callers = 8
+		results := make(chan error, callers)
+		startGate := make(chan struct{})
+		for i := range callers {
+			go func(index int) {
+				<-startGate
+				createRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+					Parent:      environment.user,
+					WorkspaceId: "burst-" + strconv.Itoa(index),
+					Workspace:   &pb.Workspace{},
+				}
+				_, err := environment.service.CreateWorkspace(ctx, createRequest)
+				results <- err
+			}(i)
+		}
+		close(startGate)
+
+		var succeeded, exhausted int
+		for range callers {
+			err := <-results
+			if err == nil {
+				succeeded++
+			} else if status.HasCode(err, codes.ResourceExhausted) {
+				exhausted++
+			} else {
+				require.NoError(t, err)
+			}
+		}
+		require.Equal(t, 2, succeeded)
+		require.Equal(t, callers-2, exhausted)
+	})
 }
 
 func TestReconcileSharedQuotaEnforcement(t *testing.T) {
@@ -1619,38 +1719,48 @@ func TestReconcileSharedQuotaEnforcement(t *testing.T) {
 		UsedBytes:  500,
 	}
 
-	createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
-		Parent:      environment.user,
-		WorkspaceId: "shared-rw",
-		Workspace: &pb.Workspace{Mounts: []*pb.Mount{
-			{Filesystem: environment.repo, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
-			{Filesystem: environment.shared, Path: "/shared", Mode: pb.Mount_MODE_READ_WRITE},
-		}},
+	createSharedWorkspace := func(id string) string {
+		createWorkspaceRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
+			Parent:      environment.user,
+			WorkspaceId: id,
+			Workspace: &pb.Workspace{Mounts: []*pb.Mount{
+				{Filesystem: environment.shared, Path: "/shared", Mode: pb.Mount_MODE_READ_WRITE},
+			}},
+		}
+		created, err := environment.service.CreateWorkspace(ctx, createWorkspaceRequest)
+		require.NoError(t, err)
+		environment.startWorkspace(t, created.GetName())
+		return created.GetName()
 	}
-	created, err := environment.service.CreateWorkspace(ctx, createWorkspaceRequest)
-	require.NoError(t, err)
-	name := created.GetName()
-	environment.startWorkspace(t, name)
+
+	nameOne := createSharedWorkspace("shared-rw-1")
+	nameTwo := createSharedWorkspace("shared-rw-2")
 
 	pods := environment.clientset.CoreV1().Pods(testNamespace)
-	workspacePod, err := pods.Get(ctx, pod.Name(name), metav1.GetOptions{})
-	require.NoError(t, err)
-	workspacePod.UID = types.UID("shared-rw-uid")
 	now := time.Now()
-	// Brand new pod (< SharedQuotaCheckInterval old) is not measured immediately.
-	workspacePod.CreationTimestamp = metav1.NewTime(now)
-	workspacePod.Annotations[pod.AnnotationLastActive] = now.UTC().Format(time.RFC3339)
-	workspacePod, err = pods.Update(ctx, workspacePod, metav1.UpdateOptions{})
-	require.NoError(t, err)
+	updatePodTimes := func(workspaceName string, uid string, createdAt time.Time) *corev1.Pod {
+		workspacePod, err := pods.Get(ctx, pod.Name(workspaceName), metav1.GetOptions{})
+		require.NoError(t, err)
+		workspacePod.UID = types.UID(uid)
+		workspacePod.CreationTimestamp = metav1.NewTime(createdAt)
+		workspacePod.Annotations[pod.AnnotationLastActive] = now.UTC().Format(time.RFC3339)
+		workspacePod, err = pods.Update(ctx, workspacePod, metav1.UpdateOptions{})
+		require.NoError(t, err)
+		return workspacePod
+	}
+
+	// Brand new pods (< SharedQuotaCheckInterval old) are not measured immediately.
+	podOne := updatePodTimes(nameOne, "shared-rw-uid-1", now)
+	podTwo := updatePodTimes(nameTwo, "shared-rw-uid-2", now)
 
 	require.NoError(t, environment.service.reconcile(ctx))
 	require.Empty(t, environment.filesystems.measures)
 	require.Empty(t, environment.workspaceToJobs(t))
 
-	// Age the pod past SharedQuotaCheckInterval: under quota -> measured once, not stopped.
-	workspacePod.CreationTimestamp = metav1.NewTime(now.Add(-2 * time.Minute))
-	workspacePod, err = pods.Update(ctx, workspacePod, metav1.UpdateOptions{})
-	require.NoError(t, err)
+	// Age both pods past SharedQuotaCheckInterval: two pods sharing one SHARED filesystem trigger
+	// only ONE MeasureFilesystem call (deduplicated per filesystem).
+	podOne = updatePodTimes(nameOne, "shared-rw-uid-1", now.Add(-2*time.Minute))
+	podTwo = updatePodTimes(nameTwo, "shared-rw-uid-2", now.Add(-2*time.Minute))
 
 	require.NoError(t, environment.service.reconcile(ctx))
 	requireProtosEqual(t, []*filesystemservicepb.MeasureFilesystemRequest{
@@ -1662,41 +1772,68 @@ func TestReconcileSharedQuotaEnforcement(t *testing.T) {
 	require.NoError(t, environment.service.reconcile(ctx))
 	require.Len(t, environment.filesystems.measures, 1)
 
-	// MeasureFilesystem error is logged and does not stop the pod.
-	environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)] = now.Add(-2 * time.Minute)
+	// MeasureFilesystem error is logged and does not stop pods.
+	environment.service.filesystemNameToLastSharedQuotaCheck[environment.shared] = now.Add(-2 * time.Minute)
 	environment.filesystems.measureErr = status.Errorf(codes.Unavailable, "node unreachable").Err()
 	require.NoError(t, environment.service.reconcile(ctx))
 	require.Len(t, environment.filesystems.measures, 2)
 	require.Empty(t, environment.workspaceToJobs(t))
 
-	// Once over quota, reconcile stops the workspace immediately.
+	// Slow MeasureFilesystem is bounded by sharedQuotaMeasureTimeout and never hangs reconcile.
 	environment.filesystems.measureErr = nil
-	environment.filesystems.filesystems[environment.shared].UsedBytes = 1500
-	environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)] = now.Add(-2 * time.Minute)
+	environment.service.sharedQuotaMeasureTimeout = 50 * time.Millisecond
+	environment.filesystems.measureHook = func(measureCtx context.Context) error {
+		<-measureCtx.Done()
+		return measureCtx.Err()
+	}
+	environment.service.filesystemNameToLastSharedQuotaCheck[environment.shared] = now.Add(-2 * time.Minute)
 	require.NoError(t, environment.service.reconcile(ctx))
+	require.Len(t, environment.filesystems.measures, 3)
+	require.Empty(t, environment.workspaceToJobs(t))
+	environment.filesystems.measureHook = nil
+	environment.service.sharedQuotaMeasureTimeout = defaultSharedQuotaMeasureTimeout
 
-	expectedStop := &workspacemanagerservicepb.StopWorkspaceRequest{
-		Name:      name,
-		RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/shared-quota").String(),
+	// Over quota with transient stopWorkspace error does NOT advance lastCheck, so the very next
+	// reconcile immediately retries and stops ALL pods mounting the filesystem read-write.
+	environment.filesystems.filesystems[environment.shared].UsedBytes = 1500
+	environment.service.filesystemNameToLastSharedQuotaCheck[environment.shared] = now.Add(-2 * time.Minute)
+	environment.scheduler.createErr = status.Errorf(codes.Unavailable, "scheduler down").Err()
+	require.NoError(t, environment.service.reconcile(ctx))
+	require.Len(t, environment.filesystems.measures, 4)
+
+	// Immediate retry (without backdating lastCheck!) succeeds once scheduler recovers.
+	environment.scheduler.createErr = nil
+	environment.scheduler.created = nil
+	require.NoError(t, environment.service.reconcile(ctx))
+	require.Len(t, environment.filesystems.measures, 5)
+
+	expectedStopOne := &workspacemanagerservicepb.StopWorkspaceRequest{
+		Name:      nameOne,
+		RequestId: uuid.NewV5(workspaceNamespace, nameOne+"/"+string(podOne.UID)+"/shared-quota").String(),
+	}
+	expectedStopTwo := &workspacemanagerservicepb.StopWorkspaceRequest{
+		Name:      nameTwo,
+		RequestId: uuid.NewV5(workspaceNamespace, nameTwo+"/"+string(podTwo.UID)+"/shared-quota").String(),
 	}
 	requireProtosEqual(t, map[string][]proto.Message{
-		name: {expectedStop},
+		nameOne: {expectedStopOne},
+		nameTwo: {expectedStopTwo},
 	}, environment.workspaceToJobs(t))
 
-	// Stopping and restarting the workspace mounts the over-quota SHARED filesystem read-only.
-	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: name}
-	_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop-shared-quota"), stopWorkspaceRequest)
-	require.NoError(t, err)
-
-	// Reconciling after pod deletion prunes the pod's quota check history entry.
+	// Stopping both workspaces prunes the filesystem's quota check history entry and next start mounts read-only.
+	for _, workspaceName := range []string{nameOne, nameTwo} {
+		stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: workspaceName}
+		_, err := environment.service.RunStopWorkspace(jobContext("jobs/stop-"+pod.Name(workspaceName)), stopWorkspaceRequest)
+		require.NoError(t, err)
+	}
 	require.NoError(t, environment.service.reconcile(ctx))
 	environment.service.sharedQuotaCheckMutex.Lock()
-	_, stillTracked := environment.service.podUIDToLastSharedQuotaCheck[string(workspacePod.UID)]
+	_, stillTracked := environment.service.filesystemNameToLastSharedQuotaCheck[environment.shared]
 	environment.service.sharedQuotaCheckMutex.Unlock()
 	require.False(t, stillTracked)
 
-	environment.startWorkspace(t, name)
-	restartedPod, err := pods.Get(ctx, pod.Name(name), metav1.GetOptions{})
+	environment.startWorkspace(t, nameOne)
+	restartedPod, err := pods.Get(ctx, pod.Name(nameOne), metav1.GetOptions{})
 	require.NoError(t, err)
 	require.Empty(t, pod.ReadWriteSharedFilesystems(restartedPod))
 }

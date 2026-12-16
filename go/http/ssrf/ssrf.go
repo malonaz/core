@@ -76,6 +76,9 @@ func NewPublicTransport(base *http.Transport) *http.Transport {
 	}
 	transport := base.Clone()
 	transport.Proxy = nil // A proxy would dial on our behalf, bypassing the address check.
+	transport.Dial = nil
+	transport.DialTLS = nil
+	transport.DialTLSContext = nil
 	dialer := &net.Dialer{
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,

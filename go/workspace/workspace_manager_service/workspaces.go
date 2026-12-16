@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -32,13 +33,48 @@ func (s *Service) CreateWorkspace(ctx context.Context, request *workspacemanager
 	if err := s.validateResourceRequests(request.GetWorkspace().GetResourceRequests()); err != nil {
 		return nil, err
 	}
-	if err := s.checkWorkspaceLimits(ctx, request.GetParent(), request.GetWorkspaceId()); err != nil {
-		return nil, err
+	var (
+		userRn            *pb.UserRn
+		replayingExisting bool
+		unlockCreate      func()
+	)
+	if s.opts.MaxWorkspacesPerUser > 0 || s.opts.MaxWorkspacesPerOrganization > 0 {
+		var err error
+		userRn, err = pb.ParseUserRn(request.GetParent())
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parsing parent %q: %v", request.GetParent(), err).Err()
+		}
+		if userRn.ContainsWildcard() {
+			return nil, status.Errorf(codes.InvalidArgument, "parent %q cannot contain wildcard", request.GetParent()).Err()
+		}
+		unlockCreate = s.lockOrganizationCreate(userRn.Organization)
+		replayingExisting, err = s.checkWorkspaceLimits(ctx, userRn, request.GetWorkspaceId(), request.GetRequestId())
+		if err != nil {
+			unlockCreate()
+			return nil, err
+		}
 	}
 	request.Workspace.State = pb.Workspace_STATE_STOPPED
 	workspace, err := s.WorkspaceManagerServiceServer.CreateWorkspace(ctx, request)
 	if err != nil {
+		if unlockCreate != nil {
+			unlockCreate()
+		}
 		return nil, err
+	}
+	if unlockCreate != nil {
+		var limitErr error
+		if !replayingExisting {
+			limitErr = s.verifyWorkspaceWithinLimits(ctx, userRn, workspace.GetName())
+		}
+		unlockCreate()
+		if limitErr != nil {
+			deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: workspace.GetName(), AllowMissing: true}
+			if _, rollbackErr := s.WorkspaceManagerServiceServer.DeleteWorkspace(ctx, deleteWorkspaceRequest); rollbackErr != nil {
+				return nil, status.FromError(rollbackErr, "rolling back over-limit workspace after %v", limitErr).Err()
+			}
+			return nil, limitErr
+		}
 	}
 	if err := s.attachMounts(ctx, workspace.GetName(), workspace.GetMounts()); err != nil {
 		if rollbackErr := s.detachUnmounted(ctx, workspace.GetName(), nil); rollbackErr != nil {
@@ -147,15 +183,22 @@ func (s *Service) DeleteWorkspace(ctx context.Context, request *workspacemanager
 	return s.WorkspaceManagerServiceServer.DeleteWorkspace(ctx, deleteWorkspaceRequest)
 }
 
+func (s *Service) lockOrganizationCreate(organizationID string) func() {
+	s.organizationCreateLocksMutex.Lock()
+	mutex, ok := s.organizationIDToCreateMutex[organizationID]
+	if !ok {
+		mutex = &sync.Mutex{}
+		s.organizationIDToCreateMutex[organizationID] = mutex
+	}
+	s.organizationCreateLocksMutex.Unlock()
+	mutex.Lock()
+	return mutex.Unlock
+}
+
 // checkWorkspaceLimits enforces per-user and per-organization workspace count caps before create.
-func (s *Service) checkWorkspaceLimits(ctx context.Context, parent, workspaceID string) error {
-	if s.opts.MaxWorkspacesPerUser <= 0 && s.opts.MaxWorkspacesPerOrganization <= 0 {
-		return nil
-	}
-	userRn, err := pb.ParseUserRn(parent)
-	if err != nil {
-		return status.Errorf(codes.InvalidArgument, "parsing parent %q: %v", parent, err).Err()
-	}
+// It reports whether workspaceID or requestID already exists so replays (AlreadyExists or
+// idempotent RequestId retries) bypass both pre- and post-insert cap enforcement.
+func (s *Service) checkWorkspaceLimits(ctx context.Context, userRn *pb.UserRn, workspaceID, requestID string) (bool, error) {
 	if s.opts.MaxWorkspacesPerUser > 0 {
 		workspaces, err := s.workspacePostgresStore.ListWorkspaces(
 			ctx,
@@ -167,16 +210,17 @@ func (s *Service) checkWorkspaceLimits(ctx context.Context, parent, workspaceID 
 			[]string{"workspace_id"},
 		)
 		if err != nil {
-			return status.FromError(err, "counting user workspaces").Err()
+			return false, status.FromError(err, "counting user workspaces").Err()
 		}
 		if len(workspaces) >= s.opts.MaxWorkspacesPerUser {
-			// Preserve AlreadyExists on concurrent or retried creates of an existing workspace.
-			if exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID); err != nil {
-				return err
-			} else if exists {
-				return nil
+			exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID, requestID)
+			if err != nil {
+				return false, err
 			}
-			return status.Errorf(codes.ResourceExhausted, "user %s reached maximum of %d workspaces", parent, s.opts.MaxWorkspacesPerUser).Err()
+			if exists {
+				return true, nil
+			}
+			return false, status.Errorf(codes.ResourceExhausted, "user %s reached maximum of %d workspaces", userRn.String(), s.opts.MaxWorkspacesPerUser).Err()
 		}
 	}
 	if s.opts.MaxWorkspacesPerOrganization > 0 {
@@ -190,21 +234,95 @@ func (s *Service) checkWorkspaceLimits(ctx context.Context, parent, workspaceID 
 			[]string{"workspace_id"},
 		)
 		if err != nil {
-			return status.FromError(err, "counting organization workspaces").Err()
+			return false, status.FromError(err, "counting organization workspaces").Err()
 		}
 		if len(workspaces) >= s.opts.MaxWorkspacesPerOrganization {
-			if exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID); err != nil {
-				return err
-			} else if exists {
-				return nil
+			exists, err := s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID, requestID)
+			if err != nil {
+				return false, err
 			}
+			if exists {
+				return true, nil
+			}
+			return false, status.Errorf(codes.ResourceExhausted, "organization %s reached maximum of %d workspaces", userRn.OrganizationRn().String(), s.opts.MaxWorkspacesPerOrganization).Err()
+		}
+	}
+	return s.workspaceExists(ctx, userRn.Organization, userRn.User, workspaceID, requestID)
+}
+
+// verifyWorkspaceWithinLimits guards against multi-replica TOCTOU races after insert: only the
+// earliest MaxWorkspacesPer* rows (ordered by create_time, workspace_id) survive.
+func (s *Service) verifyWorkspaceWithinLimits(ctx context.Context, userRn *pb.UserRn, workspaceName string) error {
+	workspaceRn, err := pb.ParseWorkspaceRn(workspaceName)
+	if err != nil {
+		return status.Errorf(codes.Internal, "parsing created workspace %q: %v", workspaceName, err).Err()
+	}
+	const stableOrder = "ORDER BY workspace.create_time ASC, workspace.workspace_id ASC"
+	if s.opts.MaxWorkspacesPerUser > 0 {
+		workspaces, err := s.workspacePostgresStore.ListWorkspaces(
+			ctx,
+			userRn.Organization,
+			userRn.User,
+			"",
+			stableOrder,
+			fmt.Sprintf("LIMIT %d", s.opts.MaxWorkspacesPerUser),
+			[]string{"workspace_id"},
+		)
+		if err != nil {
+			return status.FromError(err, "verifying user workspace limit").Err()
+		}
+		if !containsWorkspaceID(workspaces, workspaceRn.Workspace) {
+			return status.Errorf(codes.ResourceExhausted, "user %s reached maximum of %d workspaces", userRn.String(), s.opts.MaxWorkspacesPerUser).Err()
+		}
+	}
+	if s.opts.MaxWorkspacesPerOrganization > 0 {
+		workspaces, err := s.workspacePostgresStore.ListWorkspaces(
+			ctx,
+			userRn.Organization,
+			"-",
+			"",
+			stableOrder,
+			fmt.Sprintf("LIMIT %d", s.opts.MaxWorkspacesPerOrganization),
+			[]string{"workspace_id"},
+		)
+		if err != nil {
+			return status.FromError(err, "verifying organization workspace limit").Err()
+		}
+		if !containsWorkspaceID(workspaces, workspaceRn.Workspace) {
 			return status.Errorf(codes.ResourceExhausted, "organization %s reached maximum of %d workspaces", userRn.OrganizationRn().String(), s.opts.MaxWorkspacesPerOrganization).Err()
 		}
 	}
 	return nil
 }
 
-func (s *Service) workspaceExists(ctx context.Context, organizationID, userID, workspaceID string) (bool, error) {
+func containsWorkspaceID(workspaces []*model.Workspace, workspaceID string) bool {
+	for _, workspace := range workspaces {
+		if workspace.WorkspaceID == workspaceID {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Service) workspaceExists(ctx context.Context, organizationID, userID, workspaceID, requestID string) (bool, error) {
+	if requestID != "" {
+		existing, err := s.workspacePostgresStore.ListWorkspaces(
+			ctx,
+			organizationID,
+			userID,
+			"WHERE workspace.request_id = $1",
+			"",
+			"LIMIT 1",
+			[]string{"workspace_id"},
+			requestID,
+		)
+		if err != nil {
+			return false, status.FromError(err, "checking existing workspace by request id").Err()
+		}
+		if len(existing) > 0 {
+			return true, nil
+		}
+	}
 	if workspaceID == "" {
 		return false, nil
 	}

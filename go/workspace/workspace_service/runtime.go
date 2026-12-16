@@ -26,7 +26,7 @@ type Opts struct {
 	MaxConcurrentCommands    int           `long:"max-concurrent-commands" env:"MAX_CONCURRENT_COMMANDS" default:"16" description:"Maximum number of commands allowed to run concurrently; 0 is unlimited"`
 	MaxCommandTimeout        time.Duration `long:"max-command-timeout" env:"MAX_COMMAND_TIMEOUT" default:"1h" description:"Maximum timeout any command may request; 0 is unlimited"`
 	MaxConcurrentBrowserTabs int           `long:"max-concurrent-browser-tabs" env:"MAX_CONCURRENT_BROWSER_TABS" default:"4" description:"Maximum number of concurrent Chromium tabs; 0 is unlimited"`
-	MaxBrowserResponseBytes  int64         `long:"max-browser-response-bytes" env:"MAX_BROWSER_RESPONSE_BYTES" default:"10485760" description:"Maximum response size in bytes allowed through the Chromium proxy and rendered HTML; 0 is unlimited"`
+	MaxBrowserResponseBytes  int64         `long:"max-browser-response-bytes" env:"MAX_BROWSER_RESPONSE_BYTES" default:"10485760" description:"Maximum rendered HTML size in bytes and cumulative per-tunnel HTTPS/HTTP response size through the Chromium SSRF proxy; 0 is unlimited"`
 }
 
 type runtime struct {

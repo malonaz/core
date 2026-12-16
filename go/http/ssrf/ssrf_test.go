@@ -2,8 +2,10 @@ package ssrf
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -456,4 +458,56 @@ func buildStubDNSResponse(query []byte, hostnameToAddresses map[string][]netip.A
 	binary.BigEndian.PutUint16(response[10:12], 0)
 	response = append(response, answers...)
 	return response
+}
+
+func TestNewPublicTransportClearsCustomDialHooks(t *testing.T) {
+	base := &http.Transport{
+		DialTLSContext: func(context.Context, string, string) (net.Conn, error) {
+			return nil, errors.New("should be cleared")
+		},
+	}
+	transport := NewPublicTransport(base)
+	require.Nil(t, transport.Proxy)
+	require.Nil(t, transport.Dial)
+	require.Nil(t, transport.DialTLS)
+	require.Nil(t, transport.DialTLSContext)
+	require.NotNil(t, transport.DialContext)
+}
+
+func TestProxyHTTPAbortsOnUpstreamMidStreamError(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
+		hijacker, ok := responseWriter.(http.Hijacker)
+		if !ok {
+			return
+		}
+		connection, _, err := hijacker.Hijack()
+		if err != nil {
+			return
+		}
+		// Announce 200 KiB Content-Length then drop the socket mid-stream past maxProxyPeekBytes.
+		_, _ = io.WriteString(connection, "HTTP/1.1 200 OK\r\nContent-Length: 204800\r\n\r\n")
+		_, _ = connection.Write(bytes.Repeat([]byte("a"), 80<<10))
+		_ = connection.Close()
+	}))
+	defer upstream.Close()
+
+	proxy, err := NewProxy(ProxyOptions{
+		AllowAddress:     func(netip.Addr) bool { return true },
+		MaxResponseBytes: 512 << 10,
+	})
+	require.NoError(t, err)
+	defer proxy.Close()
+
+	proxyURL, err := url.Parse(proxy.URL())
+	require.NoError(t, err)
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = http.ProxyURL(proxyURL)
+	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+
+	response, err := client.Get(upstream.URL)
+	if err == nil {
+		defer response.Body.Close()
+		_, err = io.ReadAll(response.Body)
+	}
+	require.Error(t, err)
 }

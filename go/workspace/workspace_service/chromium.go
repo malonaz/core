@@ -122,6 +122,13 @@ func startChromiumBrowser(userDataDir string, proxyURL string) (context.Context,
 		allocatorCancel()
 		return nil, nil, fmt.Errorf("starting chromium browser: %w", err)
 	}
+	if _, err := chromedp.CallBrowser(browserCtx, browser.SetDownloadBehavior, browser.SetDownloadBehaviorParams{
+		Behavior: browser.SetDownloadBehaviorBehaviorDeny,
+	}); err != nil {
+		browserCancel()
+		allocatorCancel()
+		return nil, nil, fmt.Errorf("disabling chromium downloads: %w", err)
+	}
 	cancel := func() {
 		cancelCtx, cancelTimeout := context.WithTimeout(browserCtx, chromiumCancelGracePeriod)
 		_ = chromedp.Cancel(cancelCtx)
@@ -322,12 +329,6 @@ func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string) (string
 	defer actionCancel()
 	stopPropagation := context.AfterFunc(ctx, actionCancel)
 	defer stopPropagation()
-
-	if _, err := chromedp.Call(actionCtx, browser.SetDownloadBehavior, browser.SetDownloadBehaviorParams{
-		Behavior: browser.SetDownloadBehaviorBehaviorDeny,
-	}); err != nil {
-		return "", "", 0, fmt.Errorf("disabling browser downloads: %w", err)
-	}
 
 	networkResponse, err := chromedp.Run(actionCtx, chromedp.NavigateResponse(rawURL))
 	if err != nil {

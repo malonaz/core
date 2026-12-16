@@ -14,6 +14,9 @@ import (
 
 const (
 	defaultProxyDialTimeout = 15 * time.Second
+	// connectHalfCloseTimeout bounds how long a CONNECT tunnel stays open after the client closes
+	// its write side, preventing tarpit upstreams from leaking tunnel goroutines and FDs.
+	connectHalfCloseTimeout = 5 * time.Second
 	// maxProxyPeekBytes bounds how much of a chunked HTTP response is buffered before streaming
 	// so small caps return 502 cleanly without unbounded memory on large caps.
 	maxProxyPeekBytes = 64 << 10
@@ -39,8 +42,9 @@ type ProxyOptions struct {
 	BlockPrivateIPs bool
 	// AllowAddress overrides the address predicate enforced on every upstream dial.
 	AllowAddress func(netip.Addr) bool
-	// MaxResponseBytes caps plain HTTP response bodies and CONNECT target-to-client tunnel bytes.
-	// Zero means unlimited.
+	// MaxResponseBytes caps plain HTTP response bodies per request and cumulative target-to-client
+	// bytes over each HTTPS CONNECT tunnel's lifetime (pooled HTTP/2 or keep-alive tunnels count
+	// cumulatively across requests). Zero means unlimited.
 	MaxResponseBytes int64
 	// DialTimeout bounds upstream TCP dials. Defaults to 15s when zero or negative.
 	DialTimeout time.Duration
@@ -198,13 +202,14 @@ func (p *Proxy) handleHTTP(responseWriter http.ResponseWriter, request *http.Req
 			if errors.Is(err, io.EOF) {
 				return
 			}
-			return
+			_ = upstreamResponse.Body.Close()
+			panic(http.ErrAbortHandler)
 		}
 	}
-	// If upstream has even one more byte past the cap, abort the client connection so the
-	// caller never receives more than MaxResponseBytes and observes a truncated read.
+	// If upstream has even one more byte past the cap or fails with a non-EOF read error,
+	// abort the client connection so the caller never observes a truncated body as complete.
 	var extra [1]byte
-	if readCount, _ := upstreamResponse.Body.Read(extra[:]); readCount > 0 {
+	if readCount, readErr := upstreamResponse.Body.Read(extra[:]); readCount > 0 || (readErr != nil && !errors.Is(readErr, io.EOF)) {
 		_ = upstreamResponse.Body.Close()
 		panic(http.ErrAbortHandler)
 	}
@@ -249,26 +254,42 @@ func (p *Proxy) handleConnect(responseWriter http.ResponseWriter, request *http.
 
 	done := make(chan struct{}, 2)
 	go func() {
-		_, _ = io.Copy(targetConnection, clientReader)
-		closeWrite(targetConnection)
+		_, copyErr := io.Copy(targetConnection, clientReader)
+		if copyErr != nil {
+			_ = clientConnection.Close()
+			_ = targetConnection.Close()
+		} else {
+			closeWrite(targetConnection)
+			_ = targetConnection.SetReadDeadline(time.Now().Add(connectHalfCloseTimeout))
+		}
 		done <- struct{}{}
 	}()
 	go func() {
 		if p.maxResponseBytes <= 0 {
-			_, _ = io.Copy(clientConnection, targetConnection)
-			closeWrite(clientConnection)
+			_, copyErr := io.Copy(clientConnection, targetConnection)
+			if copyErr != nil {
+				_ = clientConnection.Close()
+				_ = targetConnection.Close()
+			} else {
+				closeWrite(clientConnection)
+			}
 			done <- struct{}{}
 			return
 		}
 		_, copyErr := io.CopyN(clientConnection, targetConnection, p.maxResponseBytes)
 		if copyErr == nil {
 			var extra [1]byte
-			if readCount, _ := targetConnection.Read(extra[:]); readCount > 0 {
+			if readCount, readErr := targetConnection.Read(extra[:]); readCount > 0 || (readErr != nil && !errors.Is(readErr, io.EOF)) {
 				_ = clientConnection.Close()
 				_ = targetConnection.Close()
 				done <- struct{}{}
 				return
 			}
+		} else if !errors.Is(copyErr, io.EOF) {
+			_ = clientConnection.Close()
+			_ = targetConnection.Close()
+			done <- struct{}{}
+			return
 		}
 		closeWrite(clientConnection)
 		done <- struct{}{}

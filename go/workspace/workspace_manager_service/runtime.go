@@ -67,9 +67,14 @@ type operationWaiter interface {
 type runtime struct {
 	podConfig           *pod.Config
 	maxMemoryLimitBytes int64
-	// sharedQuotaCheckMutex guards podUIDToLastSharedQuotaCheck.
-	sharedQuotaCheckMutex        sync.Mutex
-	podUIDToLastSharedQuotaCheck map[string]time.Time
+	// sharedQuotaCheckMutex guards filesystemNameToLastSharedQuotaCheck.
+	sharedQuotaCheckMutex                sync.Mutex
+	filesystemNameToLastSharedQuotaCheck map[string]time.Time
+	// sharedQuotaMeasureTimeout bounds each MeasureFilesystem RPC in the reconciler.
+	sharedQuotaMeasureTimeout time.Duration
+	// organizationCreateLocksMutex guards organizationIDToCreateMutex, serializing creates per org.
+	organizationCreateLocksMutex sync.Mutex
+	organizationIDToCreateMutex  map[string]*sync.Mutex
 	// pods, certificates (with TLS), dialSecrets and operations are set on start, or by tests.
 	pods         *pod.Pods
 	certificates *pod.Certificates
@@ -223,9 +228,11 @@ func newRuntime(opts *Opts) (*runtime, error) {
 		Annotations:             annotations,
 	}
 	return &runtime{
-		podConfig:                    podConfig,
-		maxMemoryLimitBytes:          maxMemoryLimit.Value(),
-		podUIDToLastSharedQuotaCheck: map[string]time.Time{},
+		podConfig:                            podConfig,
+		maxMemoryLimitBytes:                  maxMemoryLimit.Value(),
+		filesystemNameToLastSharedQuotaCheck: map[string]time.Time{},
+		sharedQuotaMeasureTimeout:            defaultSharedQuotaMeasureTimeout,
+		organizationIDToCreateMutex:          map[string]*sync.Mutex{},
 	}, nil
 }
 
