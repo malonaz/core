@@ -935,57 +935,131 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 	})
 }
 
-func TestAutoModelRouting_TurnOneSubAgentInheritsResolvedModel(t *testing.T) {
+func TestAutoModelRouting_SubAgentInheritsAutoPolicy(t *testing.T) {
 	ctx := context.Background()
 	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
 	aiService := newFakeAiService()
 	aiService.defaultGeneration = textGeneration("child done")
 	aiService.scriptDecisions(
+		// Parent routes to complex (HIGH).
+		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.02, "standard": 0.08, "complex": 0.90}, 0.05)},
+		// Turn-1 sub-agent routes on its own simple task to quick (LOW).
 		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.01)},
+		// Turn-2 open-definition sub-agent routes on its own task to standard (MEDIUM).
+		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.05, "standard": 0.90, "complex": 0.05}, 0.01)},
 	)
 	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 	user := newTestUser(t)
+	openDefinition := createTestDefinition(t, service, user, &agentpb.AgentSpec{Instructions: "Review carefully."})
 
 	createAgentRequest := &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent: &agentpb.Agent{
 			Title: "Auto parent",
 			Spec: &agentpb.AgentSpec{
-				Model:            ai.AutoModel("default"),
-				MaxSubAgentDepth: 2,
+				Model:               ai.AutoModel("default"),
+				SubAgentDefinitions: []string{openDefinition.Name},
+				MaxSubAgentDepth:    2,
 			},
 		},
 	}
 	parent, err := service.CreateAgent(ctx, createAgentRequest)
 	require.NoError(t, err)
 
-	createAgentsCall := newToolCall("call-sub", createAgentsToolName, map[string]any{
-		"tool_call_title": "Launch sub-agent",
+	turn1Call := newToolCall("call-sub-1", createAgentsToolName, map[string]any{
+		"tool_call_title": "Launch quick sub-agent",
 		"agents": []any{
 			map[string]any{
-				"title":        "Child",
+				"title":        "Quick child",
 				"task":         "check status",
 				"instructions": "Answer briefly.",
 			},
 		},
 	})
+	turn2Call := newToolCall("call-sub-2", createAgentsToolName, map[string]any{
+		"tool_call_title": "Launch review sub-agent",
+		"agents": []any{
+			map[string]any{
+				"title":      "Review child",
+				"task":       "review this small PR",
+				"definition": openDefinition.Name,
+			},
+		},
+	})
 	aiService.script(
 		parent.GetChat(),
-		toolCallGeneration(createAgentsCall),
-		textGeneration("launched child"),
-		textGeneration("all done"),
+		toolCallGeneration(turn1Call),
+		textGeneration("launched first child"),
+		textGeneration("first child reported"),
+		toolCallGeneration(turn2Call),
+		textGeneration("launched second child"),
+		textGeneration("second child reported"),
 	)
 
-	sendText(t, service, parent.GetName(), "delegate a quick check")
+	sendText(t, service, parent.GetName(), "architect a new distributed subsystem and delegate a quick check")
 	finishedParent := waitForIdle(t, service, parent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
-	require.Equal(t, routingFastModel, finishedParent.GetSpec().GetModel())
-	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, finishedParent.GetSpec().GetReasoningEffort())
+	require.Equal(t, routingDeepModel, finishedParent.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_HIGH, finishedParent.GetSpec().GetReasoningEffort())
 
-	children := listChildAgents(t, service, finishedParent)
-	require.Len(t, children, 1)
-	finishedChild := waitForIdle(t, service, children[0].GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
-	require.Equal(t, routingFastModel, finishedChild.GetSpec().GetModel())
-	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, finishedChild.GetSpec().GetReasoningEffort())
-	require.Nil(t, finishedChild.GetModelSelection())
-	require.Equal(t, 1, aiService.decisionCallCount())
+	require.Eventually(t, func() bool { return len(listChildAgents(t, service, finishedParent)) == 1 }, waitTimeout, waitTick)
+	child1 := waitForIdle(t, service, listChildAgents(t, service, finishedParent)[0].GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, routingFastModel, child1.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, child1.GetSpec().GetReasoningEffort())
+	require.Equal(t, "default", child1.GetModelSelection().GetPolicy())
+	require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.GetName())) == 2 }, waitTimeout, waitTick)
+	waitForIdle(t, service, parent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+
+	// Turn 2 (after parent's resolved model is persisted): open-definition sub-agent still routes via the auto policy.
+	sendText(t, service, parent.GetName(), "now review this small PR")
+	require.Eventually(t, func() bool { return len(listChildAgents(t, service, finishedParent)) == 2 }, waitTimeout, waitTick)
+	var child2Name string
+	for _, child := range listChildAgents(t, service, finishedParent) {
+		if child.GetTitle() == "Review child" {
+			child2Name = child.GetName()
+		}
+	}
+	child2 := waitForIdle(t, service, child2Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, routingBalancedModel, child2.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_MEDIUM, child2.GetSpec().GetReasoningEffort())
+	require.Equal(t, "default", child2.GetModelSelection().GetPolicy())
+	require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.GetName())) == 4 }, waitTimeout, waitTick)
+	waitForIdle(t, service, parent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, 3, aiService.decisionCallCount())
+
+	// Once a user overrides the parent's model via UpdateAgent, new sub-agents inherit that override instead of auto.
+	updateAgentRequest := &agentservicepb.UpdateAgentRequest{
+		Agent: &agentpb.Agent{
+			Name: parent.GetName(),
+			Spec: &agentpb.AgentSpec{
+				Model:           routingBalancedModel,
+				ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
+			},
+		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"spec.model", "spec.reasoning_effort"}},
+	}
+	overriddenParent, err := service.UpdateAgent(ownerContext(t, parent.GetName()), updateAgentRequest)
+	require.NoError(t, err)
+	overrideCall := newToolCall("call-sub-3", createAgentsToolName, map[string]any{
+		"tool_call_title": "Launch overridden sub-agent",
+		"agents": []any{
+			map[string]any{
+				"title":        "Override child",
+				"task":         "do work",
+				"instructions": "Work.",
+			},
+		},
+	})
+	toolResult := callBuiltinTool(t, service, overriddenParent, overrideCall)
+	require.Nil(t, toolResult.GetError(), toolResult.GetError().GetMessage())
+	var child3Name string
+	for _, child := range listChildAgents(t, service, overriddenParent) {
+		if child.GetTitle() == "Override child" {
+			child3Name = child.GetName()
+		}
+	}
+	child3 := waitForIdle(t, service, child3Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, routingBalancedModel, child3.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_HIGH, child3.GetSpec().GetReasoningEffort())
+	require.Nil(t, child3.GetModelSelection())
+	require.Equal(t, 3, aiService.decisionCallCount())
 }

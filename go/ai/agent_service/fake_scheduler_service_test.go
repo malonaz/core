@@ -46,6 +46,8 @@ type fakeSchedulerService struct {
 	etagCounter         int
 	// cancelJobErr, if set, fails every CancelJob.
 	cancelJobErr error
+	// listJobsErr, if set, fails every ListJobs.
+	listJobsErr error
 }
 
 func newFakeSchedulerService() *fakeSchedulerService {
@@ -80,6 +82,13 @@ func (c *fakeSchedulerService) failCancelJobs(err error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.cancelJobErr = err
+}
+
+// failListJobs makes every ListJobs fail with err, or succeed again with nil.
+func (c *fakeSchedulerService) failListJobs(err error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.listJobsErr = err
 }
 
 // nextEtag returns a fresh etag.
@@ -238,6 +247,9 @@ func (c *fakeSchedulerService) ListJobs(ctx context.Context, request *schedulers
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if c.listJobsErr != nil {
+		return nil, c.listJobsErr
+	}
 	listJobsResponse := &schedulerservicepb.ListJobsResponse{}
 	for _, job := range c.jobs {
 		if parent, _ := jobParent(job.Name); parent != request.Parent {
@@ -328,6 +340,8 @@ func matchesJobFilter(parent string, job *schedulerpb.Job, filter string) bool {
 		return pending
 	case pendingOneOffFilter(agentRn):
 		return pending && job.Schedule == ""
+	case pendingOneOffSelfWakeFilter(agentRn):
+		return pending && job.Schedule == "" && job.Labels[agentpb.Labels.Wake.GetKey()] == agentpb.Labels.Wake.Self
 	}
 	return false
 }
@@ -371,9 +385,28 @@ func (c *fakeSchedulerService) tick(t *testing.T, scheduleName string) *schedule
 }
 
 // run runs a job's payload as the scheduler's dispatcher does: WakeAgent with the job's name in the incoming metadata.
+// If jobName exists in the fake store, its state transitions RUNNING -> SUCCEEDED (or back to PENDING on error) as the
+// real dispatcher does.
 func (c *fakeSchedulerService) run(t *testing.T, service *testReplica, payload *anypb.Any, jobName string) (*agentpb.Agent, error) {
 	t.Helper()
 	wakeAgentRequest := &agentservicepb.WakeAgentRequest{}
 	require.NoError(t, payload.UnmarshalTo(wakeAgentRequest))
-	return service.WakeAgent(dispatcherContext(jobName), wakeAgentRequest)
+	var previousState schedulerpb.JobState
+	c.mutex.Lock()
+	if job := c.findJob(jobName); job != nil {
+		previousState = job.State
+		job.State = schedulerpb.JobState_JOB_STATE_RUNNING
+	}
+	c.mutex.Unlock()
+	agent, err := service.WakeAgent(dispatcherContext(jobName), wakeAgentRequest)
+	c.mutex.Lock()
+	if job := c.findJob(jobName); job != nil {
+		if err == nil {
+			job.State = schedulerpb.JobState_JOB_STATE_SUCCEEDED
+		} else {
+			job.State = previousState
+		}
+	}
+	c.mutex.Unlock()
+	return agent, err
 }

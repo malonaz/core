@@ -610,3 +610,75 @@ func TestLaunchAgent_RefusesWhatTheDefinitionFixes(t *testing.T) {
 	require.True(t, status.HasCode(err, codes.FailedPrecondition), err)
 	require.Empty(t, listRootAgents(t, service, user))
 }
+
+func TestSchedule_SubAgentSelfWakeDefersParentReport(t *testing.T) {
+	service := newTestService(t)
+	parent := createTestAgent(t, service)
+	subAgent := createTestSubAgent(t, service, parent)
+	service.aiService.script(parent.Chat, textGeneration("acknowledged"))
+
+	// Turn 1: sub-agent schedules a one-off self-wake and ends its turn without waking its parent.
+	selfWakeCall := scheduleCall("call-poll-1", map[string]any{"delay": "60s", "message": "re-check deploy"})
+	service.aiService.script(subAgent.Chat,
+		toolCallGeneration(selfWakeCall),
+		textGeneration("still pending, checking again in 60s"),
+		textGeneration("deploy is green"),
+	)
+	sendText(t, service, subAgent.Name, "watch the deploy")
+	waitForIdle(t, service, subAgent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Empty(t, sentMessages(t, service, parent.Name))
+
+	// Turn 2: scheduler fires the one-off job; sub-agent finishes without scheduling another wake and reports once.
+	jobs := service.scheduler.jobsOf(t, subAgent.Name)
+	require.Len(t, jobs, 1)
+	_, err := service.scheduler.run(t, service, jobs[0].Payload, jobs[0].Name)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.Name)) == 1 }, waitTimeout, waitTick)
+	waitForIdle(t, service, parent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	reportMessage := deliveredMessages(t, service, parent.Name)[0]
+	require.Equal(t, []string{fmt.Sprintf("[Report from sub-agent %s (%q)]", subAgent.Name, subAgent.Title), "deploy is green"}, deliveredTexts(t, service, parent.Chat, reportMessage.Name))
+}
+
+func TestSchedule_SubAgentRecurringOrFailedTurnStillReports(t *testing.T) {
+	t.Run("recurring cron still reports", func(t *testing.T) {
+		service := newTestService(t)
+		parent := createTestAgent(t, service)
+		subAgent := createTestSubAgent(t, service, parent)
+		service.aiService.script(parent.Chat, textGeneration("acknowledged"))
+		cronCall := scheduleCall("call-cron", map[string]any{"cron": "0 9 * * *", "time_zone": "UTC", "message": "daily check"})
+		service.aiService.script(subAgent.Chat, toolCallGeneration(cronCall), textGeneration("cron scheduled"))
+
+		sendText(t, service, subAgent.Name, "set up daily check")
+		require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.Name)) == 1 }, waitTimeout, waitTick)
+		waitForIdle(t, service, parent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	})
+
+	t.Run("scheduler read error falls back to reporting", func(t *testing.T) {
+		service := newTestService(t)
+		parent := createTestAgent(t, service)
+		subAgent := createTestSubAgent(t, service, parent)
+		service.aiService.script(parent.Chat, textGeneration("acknowledged"))
+		mustSchedule(t, service, subAgent, "pre-job", map[string]any{"delay": "60s", "message": "re-check"})
+		service.scheduler.failListJobs(status.Errorf(codes.Unavailable, "scheduler down").Err())
+		service.aiService.script(subAgent.Chat, textGeneration("fallback report"))
+
+		sendText(t, service, subAgent.Name, "ping")
+		require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.Name)) == 1 }, waitTimeout, waitTick)
+		waitForIdle(t, service, parent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+		require.Equal(t, "fallback report", lastText(deliveredMessages(t, service, parent.Name)[0]))
+	})
+
+	t.Run("failed turn with pending self-wake still reports failure", func(t *testing.T) {
+		service := newTestService(t)
+		parent := createTestAgent(t, service)
+		subAgent := createTestSubAgent(t, service, parent)
+		service.aiService.script(parent.Chat, textGeneration("acknowledged"))
+		mustSchedule(t, service, subAgent, "pre-job", map[string]any{"delay": "60s", "message": "re-check"})
+		service.aiService.script(subAgent.Chat, &fakeGeneration{err: status.Errorf(codes.Internal, "model exploded").Err()})
+
+		sendText(t, service, subAgent.Name, "ping")
+		require.Eventually(t, func() bool { return len(deliveredMessages(t, service, parent.Name)) == 1 }, waitTimeout, waitTick)
+		waitForIdle(t, service, parent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+		require.Contains(t, lastText(deliveredMessages(t, service, parent.Name)[0]), "My turn failed:")
+	})
+}

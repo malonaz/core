@@ -200,6 +200,15 @@ func (s *Service) report(ctx context.Context, name string, turnEnd *turnEnd) err
 	if agent.ParentAgent == "" {
 		return nil
 	}
+	// A sub-agent that scheduled a one-off self-wake is still polling: defer reporting until it finishes without one.
+	if turnEnd.outcome == agentpb.Turn_OUTCOME_SUCCEEDED {
+		waitingOnSelfWake, err := s.hasPendingOneOffSelfWake(ctx, name)
+		if err != nil {
+			s.log.Warn("checking pending self-wake jobs before reporting", "agent", name, "error", err)
+		} else if waitingOnSelfWake {
+			return nil
+		}
+	}
 	message := ai.NewUserMessage(ai.NewTextBlock(turnEnd.report))
 	// A deleted parent awaits no report.
 	if _, err := s.messageAgent(ctx, agent.ParentAgent, message, requester{principal: agent.Name}, turnEnd.reportRequestID, false); err != nil && !status.HasCode(err, codes.NotFound) {
