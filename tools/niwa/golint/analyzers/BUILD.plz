@@ -1,0 +1,31 @@
+go_library(
+    name = "analyzers",
+    srcs = [
+        "analyzers.go",
+        "corelibs.go",
+        "ctxdetach.go",
+        "inlinereq.go",
+        "rnconcat.go",
+        "uuidns.go",
+    ],
+    visibility = ["PUBLIC"],
+    deps = [
+        "//third_party/go:golang.org__x__tools__go__analysis",
+        "//third_party/go:golang.org__x__tools__go__analysis__passes__inspect",
+        "//third_party/go:golang.org__x__tools__go__ast__inspector",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = ["analyzers_test.go"],
+    data = ["//tools/go:toolchain"],
+    external = True,
+    deps = [
+        ":analyzers",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:golang.org__x__tools__go__analysis",
+        "//third_party/go:golang.org__x__tools__go__analysis__checker",
+        "//third_party/go:golang.org__x__tools__go__packages",
+    ],
+)

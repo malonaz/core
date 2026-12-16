@@ -39,9 +39,6 @@ import (
 const instructionsMessageID = "instructions"
 
 var (
-	// deliveryMessageNamespace derives the id of the message delivering queued messages from the oldest of them, so a
-	// delivery retried after a crash is persisted once.
-	deliveryMessageNamespace = uuid.MustParse("31a36018-4937-45ed-843c-19bb447034bf")
 	// toolResultNamespace derives a tool result's request id from its call.
 	toolResultNamespace = uuid.MustParse("0d7c4b0e-5f2a-4c39-9b57-2a8f3e61c4d1")
 	// reportNamespace derives the request id of a turn's report to the parent from the turn's final message.

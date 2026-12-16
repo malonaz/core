@@ -15,7 +15,7 @@ and every importer run the same binary (importers alias `run ///core//tools/niwa
 
 | Command | Tasks |
 |---|---|
-| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint` ∥ `api-linter` ∥ advisory `buf breaking`), alongside niwa.yaml's lint commands |
+| `plz lint` | `buf format` → `codegen` → `copy` → (`build files` ∥ `gofmt` ∥ `buf lint` ∥ `api-linter` ∥ advisory `buf breaking` ∥ `go lint`), alongside niwa.yaml's lint commands |
 | `plz tidy` | lint, with `go mod tidy` → `go modules` after `copy` |
 | `plz codegen` | `codegen` → `copy` |
 | `///core//tools/niwa:breaking` | `buf breaking` (`WIRE_JSON`) against the merge-base descriptor image |
@@ -38,6 +38,7 @@ Only what niwa cannot derive:
   tree and reads generated Go directly from `plz-out/gen`; `plz codegen` and `plz tidy` still
   materialize copies on demand (with `plz tidy` feeding the copied `.go` files to `go modules`).
 - `lint.commands`: name → shell command, run alongside the lint (e.g. biome).
+- `lint.go`: enables `go lint` (`go vet`, `staticcheck` `SA*` + `U1000`, and Wave 1 convention analyzers `corelibs`, `uuidns`, `rnconcat`, `ctxdetach`, `inlinereq`) on changed packages (or all packages in CI), resolving `gengo/`-remapped directories and stubbing missing `//go:embed` targets in memory via `packages.Config.Overlay`. Accepts `baseline` (YAML per-file/check count ratchet), `exclude` (skipped paths), and `disable` (disabled check names/globs). Individual exceptions use `//lint:ignore <check> <reason>`.
 
 ## Rules worth knowing
 - **niwa only sees what git would track** (`git ls-files`, ignored files excluded): `.gitignore` is
@@ -61,11 +62,11 @@ Only what niwa cannot derive:
   (`onyx_main_src`, `onyx_service_src`, `onyx_manifest`, `go_protoc_gen_core`). A new
   build def generating Go sources is added there.
 - **None of the commands eagerly download the Go toolchain** (~400MB). Lint, codegen and tidy all
-  take `:gofmt` (~3MB); tidy also carries `:go_version` (the toolchain's `GOVERSION`) and reuses
+  take `:gofmt` (~3MB); lint and tidy carry `:go_version` (the toolchain's `GOVERSION`) and reuse
   `go` on `PATH` when its `GOVERSION` matches (with `GOTOOLCHAIN=local`), only building and
-  downloading `plugin.go.gotool` via `plz build --download` when the host lacks that version. A new
-  task needing `go` belongs to tidy, or gives its command `go = True`.
-- **Outside CI, `buf format`, `gofmt`, `buf lint` and `api-linter` take only the files changed since the
+  downloading `plugin.go.gotool` via `plz build --download` when the host lacks that version (and
+  lint resolves `go` only when `lint.go` is configured).
+- **Outside CI, `buf format`, `gofmt`, `buf lint`, `api-linter` and `go lint` take only the files changed since the
   merge-base with origin/master** (untracked included; editing `api-linter.yaml` lints all protos): CI (`$CI` set) runs them over every file,
   so master stays clean. Without an origin/master they take every file too. `api-linter` starts from core's embedded `tools/niwa/format/api-linter.yaml` and appends `<repo>/api-linter.yaml` when present. `plz lint` also runs `buf breaking` (`WIRE_JSON`) in advisory mode against `origin/master` (scoped to modified `.proto` files unless one was deleted or renamed).
 - **`--changed-codegen` (`NIWA_CHANGED_CODEGEN`) builds only the codegen targets changed since the

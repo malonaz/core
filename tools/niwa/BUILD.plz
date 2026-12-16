@@ -7,6 +7,7 @@ go_binary(
         "//tools/niwa/buildfile",
         "//tools/niwa/codegen",
         "//tools/niwa/format",
+        "//tools/niwa/golint",
         "//tools/niwa/gomod",
         "//tools/niwa/pipeline",
         "//tools/niwa/repo",
@@ -76,7 +77,10 @@ def niwa_command(name, go = False):
         visibility = ["PUBLIC"],
     )
 
-niwa_command("lint")
+niwa_command(
+    "lint",
+    go = True,
+)
 
 niwa_command(
     "tidy",
