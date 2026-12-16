@@ -38,14 +38,16 @@ func TestNamespace(t *testing.T) {
 	require.Empty(t, getQueue(t, echoQueue).GetNamespace())
 
 	// A job is routed within its scheduler service's namespace and run by that namespace's dispatcher.
-	namespaced, err := scheduler.CreateJob(ctx, namespaceClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
+	echoRequest := &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}
+	namespaced, err := scheduler.CreateJob(ctx, namespaceClient, "", echoRequest)
 	require.NoError(t, err)
 	require.Equal(t, otherNamespace, namespaced.GetNamespace())
 	require.Equal(t, namespaceEchoQueue.GetName(), namespaced.GetQueue())
 	ran := waitForState(t, namespaced.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 	require.Equal(t, replica.Name(), ran.GetMetadata().GetAttempts()[0].GetWorker())
 
-	defaulted := createJob(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()})
+	echoRequest2 := &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}
+	defaulted := createJob(t, echoRequest2)
 	require.Empty(t, defaulted.GetNamespace())
 	require.Equal(t, echoQueue, defaulted.GetQueue())
 	ran = waitForState(t, defaulted.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
@@ -71,7 +73,8 @@ func TestNamespace(t *testing.T) {
 	// The default namespace's dispatchers never claim the namespace's jobs: one due once
 	// its replica stopped waits for the next.
 	due := time.Now().Add(3 * time.Second)
-	waiting, err := scheduler.CreateJob(ctx, namespaceClient, "", &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}, scheduler.WithScheduleTime(due))
+	echoRequest3 := &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}
+	waiting, err := scheduler.CreateJob(ctx, namespaceClient, "", echoRequest3, scheduler.WithScheduleTime(due))
 	require.NoError(t, err)
 	replica.Stop()
 	time.Sleep(time.Until(due) + 10*pollInterval)

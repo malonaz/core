@@ -103,7 +103,8 @@ func TestRetention(t *testing.T) {
 
 	t.Run("failed", func(t *testing.T) {
 		t.Parallel()
-		created := createJob(t, &processorpb.FlakyRequest{Key: uuid.MustNewV7().String(), Failures: 1, Code: int32(codes.InvalidArgument)})
+		flakyRequest := &processorpb.FlakyRequest{Key: uuid.MustNewV7().String(), Failures: 1, Code: int32(codes.InvalidArgument)}
+		created := createJob(t, flakyRequest)
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
 		requirePurgeTime(t, job, declaredRetention{duration: flakyRetention})

@@ -109,23 +109,27 @@ func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservice
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.created = append(f.created, request)
-	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j" + strconv.Itoa(len(f.created))}, nil
+	jobRn, err := schedulerpb.NewJobRn(request.GetParent(), "j"+strconv.Itoa(len(f.created)))
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerpb.Job{Name: jobRn.String()}, nil
 }
 
-func newTestService(t *testing.T) (*Service, *fakeNodes, string) {
+func newTestService(t *testing.T) (*Service, *fakeNodes, *pb.UserRn) {
 	t.Helper()
 	service, err := New(&Opts{}, store.New(testPostgresClient), &fakeScheduler{}, nil)
 	require.NoError(t, err)
 	nodes := &fakeNodes{}
 	service.nodes = nodes
-	user := "organizations/o/users/" + uuid.MustNewV7().String()
-	return service, nodes, user
+	userRn := &pb.UserRn{Organization: "o", User: uuid.MustNewV7().String()}
+	return service, nodes, userRn
 }
 
-func createFilesystem(t *testing.T, service *Service, user, id string, kind pb.Filesystem_Kind) *pb.Filesystem {
+func createFilesystem(t *testing.T, service *Service, userRn *pb.UserRn, id string, kind pb.Filesystem_Kind) *pb.Filesystem {
 	t.Helper()
 	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: id,
 		Filesystem:   &pb.Filesystem{Kind: kind},
 	}
@@ -135,10 +139,10 @@ func createFilesystem(t *testing.T, service *Service, user, id string, kind pb.F
 }
 
 // createWorkspace inserts a workspace in a state, on a node.
-func createWorkspace(t *testing.T, service *Service, user, id string, state pb.Workspace_State, node string) string {
+func createWorkspace(t *testing.T, service *Service, userRn *pb.UserRn, id string, state pb.Workspace_State, node string) string {
 	t.Helper()
 	workspace := &pb.Workspace{
-		Name:       user + "/workspaces/" + id,
+		Name:       userRn.WorkspaceRn(id).String(),
 		CreateTime: timestamppb.Now(),
 		UpdateTime: timestamppb.Now(),
 		Etag:       "etag",
@@ -185,9 +189,9 @@ func requireAttachments(t *testing.T, service *Service, filesystem *pb.Filesyste
 
 func TestAttachFilesystem(t *testing.T) {
 	t.Run("LOCAL takes one writer", func(t *testing.T) {
-		service, _, user := newTestService(t)
-		filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
-		workspace1, workspace2 := user+"/workspaces/w1", user+"/workspaces/w2"
+		service, _, userRn := newTestService(t)
+		filesystem := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+		workspace1, workspace2 := userRn.WorkspaceRn("w1").String(), userRn.WorkspaceRn("w2").String()
 
 		attached, err := attach(t, service, filesystem, workspace1, pb.Mount_MODE_READ_WRITE)
 		require.NoError(t, err)
@@ -198,7 +202,7 @@ func TestAttachFilesystem(t *testing.T) {
 		require.NoError(t, err)
 		grpcrequire.Equal(t, attached, again)
 
-		attached, err = attach(t, service, filesystem, workspace2, pb.Mount_MODE_READ_ONLY)
+		_, err = attach(t, service, filesystem, workspace2, pb.Mount_MODE_READ_ONLY)
 		require.NoError(t, err)
 		_, err = attach(t, service, filesystem, workspace2, pb.Mount_MODE_READ_WRITE)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
@@ -215,9 +219,9 @@ func TestAttachFilesystem(t *testing.T) {
 	})
 
 	t.Run("SHARED takes many writers", func(t *testing.T) {
-		service, _, user := newTestService(t)
-		filesystem := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED).GetName()
-		workspace1, workspace2 := user+"/workspaces/w1", user+"/workspaces/w2"
+		service, _, userRn := newTestService(t)
+		filesystem := createFilesystem(t, service, userRn, "shared", pb.Filesystem_KIND_SHARED).GetName()
+		workspace1, workspace2 := userRn.WorkspaceRn("w1").String(), userRn.WorkspaceRn("w2").String()
 		_, err := attach(t, service, filesystem, workspace1, pb.Mount_MODE_READ_WRITE)
 		require.NoError(t, err)
 		attached, err := attach(t, service, filesystem, workspace2, pb.Mount_MODE_READ_WRITE)
@@ -229,14 +233,14 @@ func TestAttachFilesystem(t *testing.T) {
 	})
 
 	t.Run("concurrent writers: one wins", func(t *testing.T) {
-		service, _, user := newTestService(t)
-		filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+		service, _, userRn := newTestService(t)
+		filesystem := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL).GetName()
 		const workspaces = 8
 		errs := make([]error, workspaces)
 		var waitGroup sync.WaitGroup
 		for i := range workspaces {
 			waitGroup.Go(func() {
-				_, errs[i] = attach(t, service, filesystem, user+"/workspaces/w"+string(rune('a'+i)), pb.Mount_MODE_READ_WRITE)
+				_, errs[i] = attach(t, service, filesystem, userRn.WorkspaceRn("w"+string(rune('a'+i))).String(), pb.Mount_MODE_READ_WRITE)
 			})
 		}
 		waitGroup.Wait()
@@ -252,16 +256,16 @@ func TestAttachFilesystem(t *testing.T) {
 	})
 
 	t.Run("missing filesystem", func(t *testing.T) {
-		service, _, user := newTestService(t)
-		_, err := attach(t, service, user+"/filesystems/missing", user+"/workspaces/w1", pb.Mount_MODE_READ_ONLY)
+		service, _, userRn := newTestService(t)
+		_, err := attach(t, service, userRn.FilesystemRn("missing").String(), userRn.WorkspaceRn("w1").String(), pb.Mount_MODE_READ_ONLY)
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 }
 
 func TestDetachFilesystem(t *testing.T) {
-	service, _, user := newTestService(t)
-	filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
-	workspace1, workspace2 := user+"/workspaces/w1", user+"/workspaces/w2"
+	service, _, userRn := newTestService(t)
+	filesystem := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+	workspace1, workspace2 := userRn.WorkspaceRn("w1").String(), userRn.WorkspaceRn("w2").String()
 	_, err := attach(t, service, filesystem, workspace1, pb.Mount_MODE_READ_WRITE)
 	require.NoError(t, err)
 	_, err = attach(t, service, filesystem, workspace2, pb.Mount_MODE_READ_ONLY)
@@ -274,9 +278,9 @@ func TestDetachFilesystem(t *testing.T) {
 }
 
 func TestRunDeleteFilesystem(t *testing.T) {
-	service, nodes, user := newTestService(t)
-	filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL).GetName()
-	workspace := user + "/workspaces/w1"
+	service, nodes, userRn := newTestService(t)
+	filesystem := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL).GetName()
+	workspace := userRn.WorkspaceRn("w1").String()
 	_, err := attach(t, service, filesystem, workspace, pb.Mount_MODE_READ_WRITE)
 	require.NoError(t, err)
 
@@ -305,15 +309,15 @@ func TestRunDeleteFilesystem(t *testing.T) {
 }
 
 func TestDeleteFilesystem(t *testing.T) {
-	service, _, user := newTestService(t)
-	filesystem := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
-	workspace := user + "/workspaces/w1"
+	service, _, userRn := newTestService(t)
+	filesystem := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL)
+	workspace := userRn.WorkspaceRn("w1").String()
 	_, err := attach(t, service, filesystem.GetName(), workspace, pb.Mount_MODE_READ_WRITE)
 	require.NoError(t, err)
 
 	// Refused before the operation starts.
 	for name, request := range map[string]*filesystemservicepb.DeleteFilesystemRequest{
-		"missing":  {Name: user + "/filesystems/missing"},
+		"missing":  {Name: userRn.FilesystemRn("missing").String()},
 		"attached": {Name: filesystem.GetName()},
 		"stale":    {Name: filesystem.GetName(), Etag: "stale"},
 	} {
@@ -329,7 +333,7 @@ func TestDeleteFilesystem(t *testing.T) {
 	deleteFilesystemRequest := &filesystemservicepb.DeleteFilesystemRequest{Name: filesystem.GetName()}
 	_, err = service.DeleteFilesystem(context.Background(), deleteFilesystemRequest)
 	require.NoError(t, err)
-	missingRequest := &filesystemservicepb.DeleteFilesystemRequest{Name: user + "/filesystems/missing", AllowMissing: true}
+	missingRequest := &filesystemservicepb.DeleteFilesystemRequest{Name: userRn.FilesystemRn("missing").String(), AllowMissing: true}
 	_, err = service.DeleteFilesystem(context.Background(), missingRequest)
 	require.NoError(t, err)
 	require.Len(t, scheduler.created, 2)
@@ -492,7 +496,7 @@ func TestRunCreateSnapshotOutsideJob(t *testing.T) {
 
 // newJob names a job of its own.
 func newJob() string {
-	return "jobs/" + uuid.MustNewV7().String()
+	return (&schedulerpb.RootJobRn{Job: uuid.MustNewV7().String()}).String()
 }
 
 // jobContext is the context the scheduler runs a job in.
@@ -515,19 +519,19 @@ func TestCreateFilesystemQuota(t *testing.T) {
 	_, err = New(&Opts{SharedQuotaBytes: -1}, store.New(testPostgresClient), &fakeScheduler{}, nil)
 	require.Error(t, err)
 
-	service, _, user := newTestService(t)
+	service, _, userRn := newTestService(t)
 	service.opts.LocalQuotaBytes = 2000
 	service.opts.SharedQuotaBytes = 1000
 
 	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "sized-shared",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
 	}
 	sizedShared, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	require.NoError(t, err)
 	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "huge-shared",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1001},
 	}
@@ -535,50 +539,50 @@ func TestCreateFilesystemQuota(t *testing.T) {
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "sized-local",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
 	}
 	sizedLocal, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	require.NoError(t, err)
 	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "huge-local",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2001},
 	}
 	_, err = service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
-	shared := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED)
-	local := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+	shared := createFilesystem(t, service, userRn, "shared", pb.Filesystem_KIND_SHARED)
+	local := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL)
 
 	// A 0 server quota leaves that kind unlimited.
 	service.opts.LocalQuotaBytes = 0
-	unlimitedLocal := createFilesystem(t, service, user, "unlimited", pb.Filesystem_KIND_LOCAL)
+	unlimitedLocal := createFilesystem(t, service, userRn, "unlimited", pb.Filesystem_KIND_LOCAL)
 
 	expected := []*pb.Filesystem{
-		{Name: user + "/filesystems/sized-shared", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
-		{Name: user + "/filesystems/sized-local", Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
-		{Name: user + "/filesystems/shared", Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000},
-		{Name: user + "/filesystems/repo", Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2000},
-		{Name: user + "/filesystems/unlimited", Kind: pb.Filesystem_KIND_LOCAL},
+		{Name: userRn.FilesystemRn("sized-shared").String(), Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5},
+		{Name: userRn.FilesystemRn("sized-local").String(), Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
+		{Name: userRn.FilesystemRn("shared").String(), Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000},
+		{Name: userRn.FilesystemRn("repo").String(), Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 2000},
+		{Name: userRn.FilesystemRn("unlimited").String(), Kind: pb.Filesystem_KIND_LOCAL},
 	}
 	requireProtosEqual(t, expected, usage(sizedShared, sizedLocal, shared, local, unlimitedLocal))
 }
 
 func TestRunCreateSnapshotQuotaBackfill(t *testing.T) {
-	service, _, user := newTestService(t)
+	service, _, userRn := newTestService(t)
 	// Created before the server's ceiling.
-	unset := createFilesystem(t, service, user, "unset", pb.Filesystem_KIND_LOCAL)
+	unset := createFilesystem(t, service, userRn, "unset", pb.Filesystem_KIND_LOCAL)
 	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "roomy",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 5000},
 	}
 	roomy, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	require.NoError(t, err)
 	createFilesystemRequest = &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "small",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_LOCAL, QuotaBytes: 500},
 	}
@@ -608,17 +612,17 @@ func TestRunCreateSnapshotQuotaBackfill(t *testing.T) {
 }
 
 func TestMeasureFilesystem(t *testing.T) {
-	service, nodes, user := newTestService(t)
+	service, nodes, userRn := newTestService(t)
 	// Created before the server's quota.
-	notes := createFilesystem(t, service, user, "notes", pb.Filesystem_KIND_SHARED)
+	notes := createFilesystem(t, service, userRn, "notes", pb.Filesystem_KIND_SHARED)
 	createFilesystemRequest := &filesystemservicepb.CreateFilesystemRequest{
-		Parent:       user,
+		Parent:       userRn.String(),
 		FilesystemId: "roomy",
 		Filesystem:   &pb.Filesystem{Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 5000},
 	}
 	roomy, err := service.CreateFilesystem(context.Background(), createFilesystemRequest)
 	require.NoError(t, err)
-	repo := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
+	repo := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL)
 	service.opts.SharedQuotaBytes = 1000
 	nodes.filesystemToUsedBytes = map[string]int64{notes.GetName(): 500, roomy.GetName(): 1500}
 
@@ -650,15 +654,15 @@ func TestMeasureFilesystem(t *testing.T) {
 	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: repo.GetName(), Node: "node-a"}
 	_, err = service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
-	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: user + "/filesystems/missing", Node: "node-a"}
+	measureFilesystemRequest = &filesystemservicepb.MeasureFilesystemRequest{Name: userRn.FilesystemRn("missing").String(), Node: "node-a"}
 	_, err = service.MeasureFilesystem(context.Background(), measureFilesystemRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
 func TestSetFilesystemNode(t *testing.T) {
-	service, _, user := newTestService(t)
-	repo := createFilesystem(t, service, user, "repo", pb.Filesystem_KIND_LOCAL)
-	shared := createFilesystem(t, service, user, "shared", pb.Filesystem_KIND_SHARED)
+	service, _, userRn := newTestService(t)
+	repo := createFilesystem(t, service, userRn, "repo", pb.Filesystem_KIND_LOCAL)
+	shared := createFilesystem(t, service, userRn, "shared", pb.Filesystem_KIND_SHARED)
 	expectedFilesystem := func(actual *pb.Filesystem, node string) *pb.Filesystem {
 		return &pb.Filesystem{
 			Name:       repo.GetName(),
@@ -710,7 +714,7 @@ func TestSetFilesystemNode(t *testing.T) {
 	sharedRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: shared.GetName(), Node: "node-a"}
 	_, err = service.SetFilesystemNode(context.Background(), sharedRequest)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
-	missingRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: user + "/filesystems/missing", Node: "node-a"}
+	missingRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: userRn.FilesystemRn("missing").String(), Node: "node-a"}
 	_, err = service.SetFilesystemNode(context.Background(), missingRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }

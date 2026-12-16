@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	mockserver "github.com/malonaz/core/go/grpc/mock_server"
@@ -102,9 +101,10 @@ func TestDefaultResponse(t *testing.T) {
 
 func TestWithPayload(t *testing.T) {
 	server, mockServiceClient := newTestServer(t)
+	echoRequest := &mockpb.EchoRequest{Count: 1}
 	server.Expect().
 		Unary(echoMethodName).
-		WithPayload(&mockpb.EchoRequest{Count: 1}).
+		WithPayload(echoRequest).
 		Return(&mockpb.EchoResponse{Message: "matched"})
 
 	matching := &mockpb.EchoRequest{Count: 1}
@@ -115,7 +115,7 @@ func TestWithPayload(t *testing.T) {
 	// A request the expectation does not describe falls through to no expectation at all.
 	nonMatching := &mockpb.EchoRequest{Count: 2}
 	_, err = mockServiceClient.Echo(context.Background(), nonMatching)
-	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Unimplemented), "%v", err)
 }
 
 // Expectations are consumed in order, so the same endpoint can reply differently per call.
@@ -151,7 +151,7 @@ func TestReturnError(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.ResourceExhausted, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.ResourceExhausted), "%v", err)
 	require.True(t, server.AssertExpectations(t))
 }
 
@@ -186,7 +186,7 @@ func TestHandleReturnsError(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.FailedPrecondition, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.FailedPrecondition), "%v", err)
 	require.True(t, server.AssertExpectations(t))
 }
 
@@ -201,7 +201,7 @@ func TestHandleRejectsEmptyReply(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.Internal, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Internal), "%v", err)
 }
 
 // The generated recorders pair an endpoint with the types it was declared with, but a
@@ -218,7 +218,7 @@ func TestHandleRejectsWrongRequestType(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.Internal, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Internal), "%v", err)
 }
 
 func TestAssertExpectationsReportsUnmetExpectation(t *testing.T) {
@@ -235,7 +235,7 @@ func TestAssertExpectationsReportsUnexpectedCall(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Unimplemented), "%v", err)
 
 	recorder := &recorder{}
 	require.False(t, server.AssertExpectations(recorder))
@@ -283,9 +283,10 @@ func TestServesHealthChecks(t *testing.T) {
 func TestGeneratedRecorder(t *testing.T) {
 	server, mockServiceClient := newTestServer(t)
 	mockService := testmock.NewMockServiceMock(server)
+	echoRequest2 := &mockpb.EchoRequest{Count: 1}
 	mockService.Expect().
 		Echo().
-		WithPayload(&mockpb.EchoRequest{Count: 1}).
+		WithPayload(echoRequest2).
 		Return(&mockpb.EchoResponse{Message: "generated"}).
 		Times(1)
 
@@ -384,7 +385,7 @@ func TestScopeAssertsAtCleanup(t *testing.T) {
 	test.end()
 	require.Len(t, test.failures, 1)
 	_, err = mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Unimplemented), "%v", err)
 	// The unmatched call lands server-wide now that the scope is gone.
 	require.False(t, server.AssertExpectations(&recorder{}))
 }
@@ -397,7 +398,7 @@ func TestScopeReportsUnexpectedCall(t *testing.T) {
 
 	echoRequest := &mockpb.EchoRequest{}
 	_, err := mockServiceClient.Echo(context.Background(), echoRequest)
-	require.Equal(t, codes.Unimplemented, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Unimplemented), "%v", err)
 
 	require.True(t, server.AssertExpectations(t))
 	test.end()
@@ -430,7 +431,7 @@ func TestServerStream(t *testing.T) {
 	stream, err := mockServiceClient.EchoStream(context.Background(), echoRequest)
 	require.NoError(t, err)
 	counts, err := receiveAll(stream)
-	require.Equal(t, codes.Aborted, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.Aborted), "%v", err)
 	require.Equal(t, []int32{1, 2}, counts)
 	require.True(t, server.AssertExpectations(t))
 }
@@ -469,7 +470,8 @@ func TestConn(t *testing.T) {
 		}).
 		Times(1)
 	mockService.Expect().EchoStream().Return(&mockpb.EchoResponse{Count: 7}).Times(1)
-	mockService.Expect().Echo().WithPayload(&mockpb.EchoRequest{Count: 9}).
+	echoRequest2 := &mockpb.EchoRequest{Count: 9}
+	mockService.Expect().Echo().WithPayload(echoRequest2).
 		ReturnError(status.Errorf(codes.NotFound, "gone").Err())
 	mockServiceClient := mockpb.NewMockServiceClient(server.Conn())
 
@@ -488,7 +490,7 @@ func TestConn(t *testing.T) {
 
 	missingRequest := &mockpb.EchoRequest{Count: 9}
 	_, err = mockServiceClient.Echo(ctx, missingRequest)
-	require.Equal(t, codes.NotFound, grpcstatus.Code(err))
+	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
 }
 
 // A request is copied on its way in: the caller reusing its message does not rewrite history.

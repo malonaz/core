@@ -32,7 +32,8 @@ func newAuthorizationService(t *testing.T) *authentication.AuthorizationService 
 // testMethods asks the service which methods a session could call.
 func testMethods(t *testing.T, service *authentication.AuthorizationService, session *authenticationpb.Session, methods ...string) []string {
 	t.Helper()
-	response, err := service.TestMethods(authenticationtest.NewContext(context.Background(), session), &authenticationpb.TestMethodsRequest{Methods: methods})
+	testMethodsRequest := &authenticationpb.TestMethodsRequest{Methods: methods}
+	response, err := service.TestMethods(authenticationtest.NewContext(context.Background(), session), testMethodsRequest)
 	require.NoError(t, err)
 	return response.GetMethods()
 }

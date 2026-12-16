@@ -1418,7 +1418,7 @@ func writePlainTarZst(t *testing.T, entries []struct {
 	tarWriter := tar.NewWriter(encoder)
 	for _, entry := range entries {
 		header := *entry.Header
-		if header.Typeflag == tar.TypeReg || header.Typeflag == tar.TypeRegA {
+		if header.Typeflag == tar.TypeReg {
 			header.Size = int64(len(entry.Content))
 		}
 		require.NoError(t, tarWriter.WriteHeader(&header))
@@ -1490,15 +1490,17 @@ func TestCacheSyncOverlayAndGC(t *testing.T) {
 	require.DirExists(t, lowerV2)
 
 	targetB := filepath.Join(t.TempDir(), "pod-b")
-	_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+	nodePublishVolumeRequest := &csi.NodePublishVolumeRequest{
 		TargetPath:    targetB,
 		VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
-	})
+	}
+	_, err := node.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest)
 	require.NoError(t, err)
 	require.Equal(t, lowerV2, node.mounter.targetToOverlay[targetB].Lower)
 
 	// Unpublishing Pod A removes its overlay dir and lets the next sync GC v1.
-	_, err = node.csi.NodeUnpublishVolume(context.Background(), &csi.NodeUnpublishVolumeRequest{TargetPath: targetA})
+	nodeUnpublishVolumeRequest := &csi.NodeUnpublishVolumeRequest{TargetPath: targetA}
+	_, err = node.csi.NodeUnpublishVolume(context.Background(), nodeUnpublishVolumeRequest)
 	require.NoError(t, err)
 	require.NoDirExists(t, targetA)
 	require.NoDirExists(t, overlayA)
@@ -1512,10 +1514,11 @@ func TestCacheFallbacksAndErrors(t *testing.T) {
 		node := newTestNode(t, newFakeObjects(), "gomodcache=caches/gomodcache.tar.zst")
 		require.NoError(t, node.service.syncCaches(context.Background()))
 		target := filepath.Join(t.TempDir(), "mount")
-		_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+		nodePublishVolumeRequest := &csi.NodePublishVolumeRequest{
 			TargetPath:    target,
 			VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
-		})
+		}
+		_, err := node.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest)
 		require.NoError(t, err)
 		require.Equal(t, node.service.emptyLowerPath(), node.mounter.targetToOverlay[target].Lower)
 	})
@@ -1552,10 +1555,11 @@ func TestCacheFallbacksAndErrors(t *testing.T) {
 		node := newTestNode(t, newFakeObjects())
 		node.mounter.overlayError = errors.New("overlay failed")
 		target := filepath.Join(t.TempDir(), "mount")
-		_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+		nodePublishVolumeRequest := &csi.NodePublishVolumeRequest{
 			TargetPath:    target,
 			VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
-		})
+		}
+		_, err := node.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest)
 		grpcrequire.Error(t, codes.Internal, err)
 		require.NoDirExists(t, node.service.overlayPath(target))
 	})
@@ -1564,10 +1568,11 @@ func TestCacheFallbacksAndErrors(t *testing.T) {
 		node := newTestNode(t, newFakeObjects())
 		target := filepath.Join(t.TempDir(), "mount")
 		for _, cacheName := range []string{"", "../escape", "bad,name"} {
-			_, err := node.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
+			nodePublishVolumeRequest := &csi.NodePublishVolumeRequest{
 				TargetPath:    target,
 				VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: cacheName},
-			})
+			}
+			_, err := node.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest)
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		}
 		for _, caches := range [][]string{{"missing-equals"}, {"../bad=key"}, {"gomodcache="}, {"a=1", "a=2"}} {

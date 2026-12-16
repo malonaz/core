@@ -7,10 +7,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
@@ -57,7 +57,7 @@ func UnaryServerFieldMask() grpc.UnaryServerInterceptor {
 		}
 		message, ok := response.(proto.Message)
 		if !ok {
-			return nil, status.Errorf(codes.Internal, "response is not a protobuf message: %T", response)
+			return nil, status.Errorf(codes.Internal, "response is not a protobuf message: %T", response).Err()
 		}
 		masks.apply(message)
 		return response, nil
@@ -123,13 +123,13 @@ func (m *responseMasks) validate(ctx context.Context, fullMethod string) error {
 	if !ok {
 		var err error
 		if methodDescriptor, err = resolveMethodDescriptor(fullMethod); err != nil {
-			return status.Errorf(codes.Internal, "resolving method descriptor: %v", err)
+			return status.Errorf(codes.Internal, "resolving method descriptor: %v", err).Err()
 		}
 	}
 	response := methodDescriptor.Output()
 	if m.fieldMaskStrict {
 		if err := m.fieldMask.ValidateDescriptor(response); err != nil {
-			return status.Errorf(codes.InvalidArgument, "invalid field mask: %v", err)
+			return status.Errorf(codes.InvalidArgument, "invalid field mask: %v", err).Err()
 		}
 	}
 	if m.readMaskStrict {
@@ -146,7 +146,7 @@ func ValidateReadMask(response protoreflect.MessageDescriptor, readMask *pbfield
 		target = field.Message()
 	}
 	if err := readMask.ValidateDescriptor(target); err != nil {
-		return status.Errorf(codes.InvalidArgument, "invalid read mask: %v", err)
+		return status.Errorf(codes.InvalidArgument, "invalid read mask: %v", err).Err()
 	}
 	return nil
 }
@@ -168,7 +168,7 @@ type fieldMaskServerStream struct {
 func (s *fieldMaskServerStream) SendMsg(m any) error {
 	message, ok := m.(proto.Message)
 	if !ok {
-		return status.Errorf(codes.Internal, "message is not a protobuf message: %T", m)
+		return status.Errorf(codes.Internal, "message is not a protobuf message: %T", m).Err()
 	}
 	s.masks.apply(message)
 	return s.ServerStream.SendMsg(m)

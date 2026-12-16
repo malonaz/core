@@ -36,8 +36,10 @@ const runInBackgroundDescription = "If true, return the operation as soon as it 
 	"it with Operations_CancelOperation. To keep working while a long call runs. response_read_mask prunes the " +
 	"operation's response, present once it is done."
 
-// toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.
-var toolRequestIDNamespace = uuid.MustParse("6d1f2b84-93a7-4c5e-b0d8-71e4a9c3f652")
+// toolCallRequestID derives the request id of an RPC tool call from the call's id.
+func toolCallRequestID(agentName, toolCallID string) string {
+	return uuid.NewV5(agentNamespace, "tool_call/"+agentName+"/"+toolCallID).String()
+}
 
 // toolbox holds the tools of one turn of an agent: the built-in tools, and its spec's gRPC methods and genui components.
 type toolbox struct {
@@ -494,7 +496,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	}
 	if field := requestIDField(methodTool.method); field != nil {
 		// A replica taking the call over sends the same request id: a long-running method returns the same operation.
-		requestID := uuid.NewV5(toolRequestIDNamespace, b.agent.GetName()+"/"+toolCall.GetId()).String()
+		requestID := toolCallRequestID(b.agent.GetName(), toolCall.GetId())
 		request.ProtoReflect().Set(field, protoreflect.ValueOfString(requestID))
 	}
 	// The builder sets generated well-known types on the dynamic request: validation walks one descriptor set.

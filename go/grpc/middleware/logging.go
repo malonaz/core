@@ -9,6 +9,7 @@ import (
 	grpc_logging "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	//lint:ignore corelibs extracts all untyped gRPC status details for structured logging
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 )

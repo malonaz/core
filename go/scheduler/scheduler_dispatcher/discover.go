@@ -22,10 +22,10 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// queueRequestIDNamespace derives a queue's create request id from its namespace and
+// queueNamespace derives a queue's create request id from its namespace and
 // method, so replaying it (a restart, a concurrent replica) returns the existing queue
 // instead of colliding on it.
-var queueRequestIDNamespace = uuid.MustParse("6b1f3f0e-2f9c-4c1e-9b0a-8e2b5b0f3c71")
+var queueNamespace = aip.MustGetUUIDNamespace(&schedulerpb.Queue{})
 
 // Etag races between replicas converging concurrently resolve on the next
 // replay, so a second loss means something else is mutating the queue.
@@ -156,7 +156,7 @@ func queueRequestID(namespace string, method *endpoints.Method) string {
 	if namespace != "" {
 		name = namespace + name
 	}
-	return uuid.NewV5(queueRequestIDNamespace, name).String()
+	return uuid.NewV5(queueNamespace, "discover/"+name).String()
 }
 
 // logUndeclared names every queue of the namespace no endpoint declares; they are left alone.

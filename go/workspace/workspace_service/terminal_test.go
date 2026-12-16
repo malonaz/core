@@ -172,7 +172,8 @@ func TestTerminalCreateGetListAndEnv(t *testing.T) {
 	}
 	require.Empty(t, cmp.Diff(expectedExited, got, protocmp.Transform(), protocmp.IgnoreFields(&workspacepb.Terminal{}, "create_time", "exit_time")))
 
-	listResponse, err := client.ListTerminals(ctx, &pb.ListTerminalsRequest{})
+	listTerminalsRequest := &pb.ListTerminalsRequest{}
+	listResponse, err := client.ListTerminals(ctx, listTerminalsRequest)
 	require.NoError(t, err)
 	require.Len(t, listResponse.GetTerminals(), 1)
 	require.Empty(t, cmp.Diff(expectedExited, listResponse.GetTerminals()[0], protocmp.Transform(), protocmp.IgnoreFields(&workspacepb.Terminal{}, "create_time", "exit_time")))
@@ -181,24 +182,28 @@ func TestTerminalCreateGetListAndEnv(t *testing.T) {
 	_, err = client.CreateTerminal(ctx, createRequest)
 	grpcrequire.Error(t, codes.AlreadyExists, err)
 
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{WorkingDirectory: "does-not-exist"},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 
 	filePath := filepath.Join(directory, "plain-file")
 	writeTestFile(t, filePath, "x")
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{WorkingDirectory: "plain-file"},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest3 := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{Env: map[string]string{"BAD": "a\x00b"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest3)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
-	_, err = client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/missing"})
+	getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/missing"}
+	_, err = client.GetTerminal(ctx, getTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
@@ -207,10 +212,11 @@ func TestTerminalInteractiveIOAndResize(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	created, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "shell",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh"}},
-	})
+	}
+	created, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	require.Equal(t, "terminals/shell", created.GetName())
 
@@ -222,19 +228,22 @@ func TestTerminalInteractiveIOAndResize(t *testing.T) {
 	_, isReplay := firstResp.GetPayload().(*pb.AttachTerminalResponse_Replay)
 	require.True(t, isReplay)
 
-	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size\n")},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest))
 	readUntilContains(t, stream, "30 100")
 
 	// Resize with pixel dimensions and verify both PTY winsize ioctl and GetTerminal.
 	resized := &workspacepb.TerminalSize{Cols: 120, Rows: 40, WidthPx: 1200, HeightPx: 900}
-	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest2 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Size{Size: resized},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest2))
 
 	require.Eventually(t, func() bool {
-		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/shell"})
+		getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/shell"}
+		got, err := client.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && cmp.Equal(resized, got.GetSize(), protocmp.Transform())
 	}, 2*time.Second, 20*time.Millisecond)
 
@@ -244,9 +253,10 @@ func TestTerminalInteractiveIOAndResize(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, &pty.Winsize{Rows: 40, Cols: 120, X: 1200, Y: 900}, winsize)
 
-	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest3 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("stty size; exit 0\n")},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest3))
 	_, stdout, exitStatus := readUntilExit(t, stream)
 	require.Contains(t, stdout, "40 120")
 	grpcrequire.Equal(t, &workspacepb.TerminalExit{Reason: workspacepb.TerminalExit_REASON_EXITED, Code: 0}, exitStatus)
@@ -257,17 +267,19 @@ func TestTerminalDetachAndReattachReplay(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "persist",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 
 	// Client 1 attaches, runs a command, and explicitly detaches via CloseSend.
 	stream1 := attachStream(t, ctx, client, "terminals/persist", nil)
-	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo BEFORE_DETACH\n")},
-	}))
+	}
+	require.NoError(t, stream1.Send(attachTerminalRequest))
 	readUntilContains(t, stream1, "BEFORE_DETACH")
 
 	require.NoError(t, stream1.CloseSend())
@@ -280,7 +292,8 @@ func TestTerminalDetachAndReattachReplay(t *testing.T) {
 	}
 
 	require.Eventually(t, func() bool {
-		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/persist"})
+		getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/persist"}
+		got, err := client.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && got.GetState() == workspacepb.Terminal_STATE_RUNNING && got.GetAttachedCount() == 0
 	}, 2*time.Second, 20*time.Millisecond)
 
@@ -310,15 +323,17 @@ func TestTerminalDetachAndReattachReplay(t *testing.T) {
 	}
 
 	require.Eventually(t, func() bool {
-		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/persist"})
+		getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/persist"}
+		got, err := client.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && got.GetState() == workspacepb.Terminal_STATE_RUNNING && got.GetAttachedCount() == 0
 	}, 2*time.Second, 20*time.Millisecond)
 
 	// Client 3 attaches and cleanly exits the still-running shell.
 	stream3 := attachStream(t, ctx, client, "terminals/persist", nil)
-	require.NoError(t, stream3.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest2 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo STILL_ALIVE; exit 0\n")},
-	}))
+	}
+	require.NoError(t, stream3.Send(attachTerminalRequest2))
 	replay, stdout, exitStatus := readUntilExit(t, stream3)
 	require.Contains(t, replay, "BEFORE_DETACH")
 	require.Contains(t, stdout, "STILL_ALIVE")
@@ -330,10 +345,11 @@ func TestTerminalMultiAttachFanoutAndLastResizeWins(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "pair",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 
 	stream1 := attachStream(t, ctx, client, "terminals/pair", &workspacepb.TerminalSize{Cols: 90, Rows: 25})
@@ -345,28 +361,32 @@ func TestTerminalMultiAttachFanoutAndLastResizeWins(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/pair"})
+		getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/pair"}
+		got, err := client.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && got.GetAttachedCount() == 2 &&
 			cmp.Equal(&workspacepb.TerminalSize{Cols: 110, Rows: 35, WidthPx: 990, HeightPx: 700}, got.GetSize(), protocmp.Transform())
 	}, 2*time.Second, 20*time.Millisecond)
 
 	// Input from client 1 fans out to both client 1 and client 2.
-	require.NoError(t, stream1.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("echo SHARED_OUTPUT\n")},
-	}))
+	}
+	require.NoError(t, stream1.Send(attachTerminalRequest))
 	readUntilContains(t, stream1, "SHARED_OUTPUT")
 	readUntilContains(t, stream2, "SHARED_OUTPUT")
 
 	// Detach client 1 via CloseSend; client 2 stays attached and receives exit.
 	require.NoError(t, stream1.CloseSend())
 	require.Eventually(t, func() bool {
-		got, err := client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/pair"})
+		getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/pair"}
+		got, err := client.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && got.GetAttachedCount() == 1
 	}, 2*time.Second, 20*time.Millisecond)
 
-	require.NoError(t, stream2.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest2 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("exit 0\n")},
-	}))
+	}
+	require.NoError(t, stream2.Send(attachTerminalRequest2))
 	_, _, exitStatus := readUntilExit(t, stream2)
 	grpcrequire.Equal(t, &workspacepb.TerminalExit{Reason: workspacepb.TerminalExit_REASON_EXITED, Code: 0}, exitStatus)
 }
@@ -377,10 +397,11 @@ func TestTerminalExitCodeAndSignalExit(t *testing.T) {
 	defer cancel()
 
 	// Non-zero exit code.
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "exit-code",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo FAILING; exit 7"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	stream := attachStream(t, ctx, client, "terminals/exit-code", nil)
 	replay, stdout, exitStatus := readUntilExit(t, stream)
@@ -395,10 +416,11 @@ func TestTerminalExitCodeAndSignalExit(t *testing.T) {
 	grpcrequire.Equal(t, &workspacepb.TerminalExit{Reason: workspacepb.TerminalExit_REASON_EXITED, Code: 7}, lateExit)
 
 	// Signal termination.
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		TerminalId: "signaled",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo DYING; kill -TERM $$"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	require.NoError(t, err)
 	sigStream := attachStream(t, ctx, client, "terminals/signaled", nil)
 	sigReplay, sigStdout, sigExit := readUntilExit(t, sigStream)
@@ -421,15 +443,17 @@ func TestTerminalDeleteSIGHUPAndSIGKILLGrace(t *testing.T) {
 	defer cancel()
 
 	// Case 1: process responds to SIGHUP immediately.
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "hup-target",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo READY_HUP; sleep 30"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	hupStream := attachStream(t, ctx, client, "terminals/hup-target", nil)
 	readUntilContains(t, hupStream, "READY_HUP")
 
-	_, err = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/hup-target"})
+	deleteTerminalRequest := &pb.DeleteTerminalRequest{Name: "terminals/hup-target"}
+	_, err = client.DeleteTerminal(ctx, deleteTerminalRequest)
 	require.NoError(t, err)
 	_, _, hupExit := readUntilExit(t, hupStream)
 	grpcrequire.Equal(t, &workspacepb.TerminalExit{
@@ -439,24 +463,27 @@ func TestTerminalDeleteSIGHUPAndSIGKILLGrace(t *testing.T) {
 		SignalName: "SIGHUP",
 	}, hupExit)
 
-	_, err = client.GetTerminal(ctx, &pb.GetTerminalRequest{Name: "terminals/hup-target"})
+	getTerminalRequest := &pb.GetTerminalRequest{Name: "terminals/hup-target"}
+	_, err = client.GetTerminal(ctx, getTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 
 	// Case 2: process traps/ignores SIGHUP and spawns a background child; DeleteTerminal
 	// escalates to SIGKILL on the whole process group after deleteGracePeriod.
 	marker := filepath.Join(directory, "survivor")
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		TerminalId: "kill-target",
 		Terminal: &workspacepb.Terminal{
 			Command: []string{"sh", "-c", `trap "" HUP; (sleep 1; touch ` + marker + `) & echo READY_KILL; sleep 30`},
 		},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	require.NoError(t, err)
 	killStream := attachStream(t, ctx, client, "terminals/kill-target", nil)
 	readUntilContains(t, killStream, "READY_KILL")
 
 	start := time.Now()
-	_, err = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/kill-target"})
+	deleteTerminalRequest2 := &pb.DeleteTerminalRequest{Name: "terminals/kill-target"}
+	_, err = client.DeleteTerminal(ctx, deleteTerminalRequest2)
 	require.NoError(t, err)
 	require.GreaterOrEqual(t, time.Since(start), 180*time.Millisecond)
 	_, _, killExit := readUntilExit(t, killStream)
@@ -472,9 +499,11 @@ func TestTerminalDeleteSIGHUPAndSIGKILLGrace(t *testing.T) {
 	require.True(t, os.IsNotExist(err), "background child survived DeleteTerminal SIGKILL")
 
 	// Case 3: deleting a missing terminal obeys allow_missing.
-	_, err = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/missing"})
+	deleteTerminalRequest3 := &pb.DeleteTerminalRequest{Name: "terminals/missing"}
+	_, err = client.DeleteTerminal(ctx, deleteTerminalRequest3)
 	grpcrequire.Error(t, codes.NotFound, err)
-	_, err = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/missing", AllowMissing: true})
+	deleteTerminalRequest4 := &pb.DeleteTerminalRequest{Name: "terminals/missing", AllowMissing: true}
+	_, err = client.DeleteTerminal(ctx, deleteTerminalRequest4)
 	require.NoError(t, err)
 }
 
@@ -487,10 +516,11 @@ func TestTerminalShutdownWorkspaceStopped(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "stopping",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo RUNNING; sleep 30"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	stream := attachStream(t, ctx, client, "terminals/stopping", nil)
 	readUntilContains(t, stream, "RUNNING")
@@ -501,9 +531,10 @@ func TestTerminalShutdownWorkspaceStopped(t *testing.T) {
 	require.NotNil(t, exitStatus)
 	require.Equal(t, workspacepb.TerminalExit_REASON_WORKSPACE_STOPPED, exitStatus.GetReason())
 
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{Command: []string{"sh"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	grpcrequire.Error(t, codes.Unavailable, err)
 }
 
@@ -522,9 +553,10 @@ func TestTerminalAttachErrors(t *testing.T) {
 	// Stdin before configuration.
 	badFirst, err := client.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, badFirst.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("hi")},
-	}))
+	}
+	require.NoError(t, badFirst.Send(attachTerminalRequest))
 	_, err = badFirst.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
@@ -534,27 +566,30 @@ func TestTerminalAttachErrors(t *testing.T) {
 	grpcrequire.Error(t, codes.NotFound, err)
 
 	// Second configuration mid-stream.
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		TerminalId: "dup-attach",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "echo HI; sleep 30"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	dupStream := attachStream(t, ctx, client, "terminals/dup-attach", nil)
 	readUntilContains(t, dupStream, "HI")
-	require.NoError(t, dupStream.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest2 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Configuration{
 			Configuration: &pb.AttachTerminalConfiguration{Name: "terminals/dup-attach"},
 		},
-	}))
+	}
+	require.NoError(t, dupStream.Send(attachTerminalRequest2))
 	_, err = dupStream.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Slow subscriber eviction surfaces ResourceExhausted over gRPC.
 	service.subscriberBufferSize = 1
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		TerminalId: "flood",
 		Terminal:   &workspacepb.Terminal{Command: []string{"sh", "-c", "sleep 0.1; i=0; while [ $i -lt 500 ]; do echo line-$i; i=$((i+1)); done"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	require.NoError(t, err)
 	slowStream := attachStream(t, ctx, client, "terminals/flood", nil)
 	// Wait for the flood to overflow the 1-slot subscriber channel before reading.
@@ -592,16 +627,18 @@ func TestTerminalExitRaceWithStdinAndResize(t *testing.T) {
 		go func() {
 			defer sendWG.Done()
 			for step := range 20 {
-				if err := stream.Send(&pb.AttachTerminalRequest{
+				attachTerminalRequest := &pb.AttachTerminalRequest{
 					Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("x")},
-				}); err != nil {
+				}
+				if err := stream.Send(attachTerminalRequest); err != nil {
 					return
 				}
-				if err := stream.Send(&pb.AttachTerminalRequest{
+				attachTerminalRequest2 := &pb.AttachTerminalRequest{
 					Content: &pb.AttachTerminalRequest_Size{
 						Size: &workspacepb.TerminalSize{Cols: uint32(80 + step), Rows: 24},
 					},
-				}); err != nil {
+				}
+				if err := stream.Send(attachTerminalRequest2); err != nil {
 					return
 				}
 			}
@@ -637,14 +674,16 @@ func TestTerminalExitRaceWithStdinAndResize(t *testing.T) {
 
 	// Mid-stream stdin and resize on the closed PTY must not abort with codes.Internal;
 	// instead the stream delivers the authoritative TerminalExit once the process exits.
-	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+	attachTerminalRequest := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Stdin{Stdin: []byte("ignored\n")},
-	}))
-	require.NoError(t, stream.Send(&pb.AttachTerminalRequest{
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest))
+	attachTerminalRequest2 := &pb.AttachTerminalRequest{
 		Content: &pb.AttachTerminalRequest_Size{
 			Size: &workspacepb.TerminalSize{Cols: 100, Rows: 30},
 		},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest2))
 
 	// Initial resize during attach while PTY is already closed must also ignore PTY-closed errors.
 	lateStream := attachStream(t, ctx, client, "terminals/preclosed-pty", &workspacepb.TerminalSize{Cols: 110, Rows: 35})
@@ -836,7 +875,8 @@ func TestTerminalDeleteTimeoutStillEvictsOnExit(t *testing.T) {
 	}, exitStatus)
 
 	require.Eventually(t, func() bool {
-		listResponse, listErr := client.ListTerminals(ctx, &pb.ListTerminalsRequest{})
+		listTerminalsRequest := &pb.ListTerminalsRequest{}
+		listResponse, listErr := client.ListTerminals(ctx, listTerminalsRequest)
 		return listErr == nil && len(listResponse.GetTerminals()) == 0
 	}, 2*time.Second, 20*time.Millisecond)
 
@@ -851,15 +891,17 @@ func TestTerminalCreateCommandErrorsAndStdinTimeout(t *testing.T) {
 	defer cancel()
 
 	// Missing bare command name in $PATH returns NotFound, not Internal.
-	_, err := client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{Command: []string{"nonexistent-binary-for-terminal-test"}},
-	})
+	}
+	_, err := client.CreateTerminal(ctx, createTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 
 	// NUL byte in command args returns InvalidArgument.
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest2 := &pb.CreateTerminalRequest{
 		Terminal: &workspacepb.Terminal{Command: []string{"sh", "-c", "echo hi\x00there"}},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest2)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Blocked PTY stdin write times out with DeadlineExceeded instead of stalling forever.
@@ -867,15 +909,17 @@ func TestTerminalCreateCommandErrorsAndStdinTimeout(t *testing.T) {
 	stdinWriteTimeout = 100 * time.Millisecond
 	t.Cleanup(func() { stdinWriteTimeout = origTimeout })
 
-	_, err = client.CreateTerminal(ctx, &pb.CreateTerminalRequest{
+	createTerminalRequest3 := &pb.CreateTerminalRequest{
 		TerminalId: "stdin-timeout",
 		Terminal: &workspacepb.Terminal{
 			Command: []string{"sh", "-c", "stty -echo raw; echo READY_RAW; sleep 30"},
 		},
-	})
+	}
+	_, err = client.CreateTerminal(ctx, createTerminalRequest3)
 	require.NoError(t, err)
 	defer func() {
-		_, _ = client.DeleteTerminal(ctx, &pb.DeleteTerminalRequest{Name: "terminals/stdin-timeout", AllowMissing: true})
+		deleteTerminalRequest := &pb.DeleteTerminalRequest{Name: "terminals/stdin-timeout", AllowMissing: true}
+		_, _ = client.DeleteTerminal(ctx, deleteTerminalRequest)
 	}()
 
 	stream := attachStream(t, ctx, client, "terminals/stdin-timeout", nil)
@@ -884,9 +928,10 @@ func TestTerminalCreateCommandErrorsAndStdinTimeout(t *testing.T) {
 	// Fill the kernel PTY input buffer while the process never reads stdin.
 	chunk := bytes.Repeat([]byte("a"), 8192)
 	for range 32 {
-		if sendErr := stream.Send(&pb.AttachTerminalRequest{
+		attachTerminalRequest := &pb.AttachTerminalRequest{
 			Content: &pb.AttachTerminalRequest_Stdin{Stdin: chunk},
-		}); sendErr != nil {
+		}
+		if sendErr := stream.Send(attachTerminalRequest); sendErr != nil {
 			break
 		}
 	}

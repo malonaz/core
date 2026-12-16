@@ -72,7 +72,7 @@ func TestGet_User(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		t.Parallel()
 		getUserRequest := &userservicepb.GetUserRequest{
-			Name: organization.Name + "/users/nonexistent-user",
+			Name: userName(t, organization.Name, "nonexistent-user"),
 		}
 		_, err := userServiceClient.GetUser(ctx, getUserRequest)
 		grpcrequire.Error(t, codes.NotFound, err)

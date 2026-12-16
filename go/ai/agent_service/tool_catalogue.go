@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
+	//lint:ignore corelibs uses status.FromProto and status.Convert().Proto() which core/go/grpc/status does not expose
 	grpcstatus "google.golang.org/grpc/status"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"

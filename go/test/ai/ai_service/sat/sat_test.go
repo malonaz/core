@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -23,9 +24,11 @@ const (
 )
 
 func newChatParent() string {
-	return "organizations/" + uuid.MustNewV7().String() +
-		"/users/" + uuid.MustNewV7().String() +
-		"/chats/" + uuid.MustNewV7().String()
+	return (&aipb.ChatRn{
+		Organization: uuid.MustNewV7().String(),
+		User:         uuid.MustNewV7().String(),
+		Chat:         uuid.MustNewV7().String(),
+	}).String()
 }
 
 func TestMain(m *testing.M) {

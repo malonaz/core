@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -15,6 +14,7 @@ import (
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 type fakePortPod struct {
@@ -77,7 +77,7 @@ func TestGatewayListListeningPorts(t *testing.T) {
 		_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
 		require.NoError(t, err)
 		fakePod := &fakePortPod{
-			listPortsErr: grpcstatus.Error(codes.Internal, "proc read failed"),
+			listPortsErr: status.Errorf(codes.Internal, "proc read failed").Err(),
 		}
 		environment.service.dialExec = fakePod.dial
 

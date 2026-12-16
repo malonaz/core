@@ -17,11 +17,6 @@ import (
 // tickBatchSize bounds the schedules one tick pass materializes.
 const tickBatchSize = 100
 
-// scheduleTickRequestIDNamespace derives a tick's job create request id from
-// the schedule and the tick, so a pass interrupted after the insert replays
-// into the same job instead of a twin.
-var scheduleTickRequestIDNamespace = uuid.MustParse("928b12d9-af1a-4eb5-b1d2-b3d6742b4772")
-
 // tickWhereClause selects the due ENABLED schedules this instance ticks: all
 // but those whose queue is another namespace's, which that namespace's instances tick.
 const tickWhereClause = `state = $1 AND next_schedule_time <= $2 AND NOT EXISTS (
@@ -103,7 +98,7 @@ func (s *Service) createScheduledJob(ctx context.Context, schedule *schedulerpb.
 	}
 	createJobRequest.Job.ScheduleTime = timestamppb.New(tick)
 	createJobRequest.Job.ExpireTime = timestamppb.New(expireTime)
-	createJobRequest.RequestId = uuid.NewV5(scheduleTickRequestIDNamespace, schedule.GetName()+"/"+tick.UTC().Format(time.RFC3339)).String()
+	createJobRequest.RequestId = uuid.NewV5(scheduleNamespace, "tick/"+schedule.GetName()+"/"+tick.UTC().Format(time.RFC3339)).String()
 	return s.createJob(ctx, createJobRequest, schedule.GetName())
 }
 

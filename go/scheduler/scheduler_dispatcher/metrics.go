@@ -5,6 +5,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
+	//lint:ignore corelibs needs grpcstatus.Code(err) for Prometheus code label
 	grpcstatus "google.golang.org/grpc/status"
 
 	"github.com/malonaz/core/gengo/scheduler/model"

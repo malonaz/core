@@ -201,7 +201,7 @@ func TestBatchGet_Users(t *testing.T) {
 		t.Parallel()
 		batchGetUsersRequest := &userservicepb.BatchGetUsersRequest{
 			Parent: organization.Name,
-			Names:  []string{user1.Name, organization.Name + "/users/nonexistent-batch"},
+			Names:  []string{user1.Name, userName(t, organization.Name, "nonexistent-batch")},
 		}
 		_, err := userServiceClient.BatchGetUsers(ctx, batchGetUsersRequest)
 		grpcrequire.Error(t, codes.NotFound, err)

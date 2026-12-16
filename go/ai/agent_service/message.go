@@ -30,7 +30,7 @@ const (
 
 // queuedMessageNamespace derives the id of a queued message from its request id: a replayed request finds the
 // message it queued, and its delivery writes the chat message of that id once.
-var queuedMessageNamespace = uuid.MustParse("4c7e2a91-58d3-4b6f-9e0a-1f3b6d8c2e57")
+var queuedMessageNamespace = aip.MustGetUUIDNamespace(&aipb.Message{})
 
 // MessageAgent queues a message from the caller on an agent, waking it if idle.
 func (s *Service) MessageAgent(ctx context.Context, request *agentservicepb.MessageAgentRequest) (*agentpb.Agent, error) {
@@ -94,7 +94,7 @@ func (t *txn) queueMessage(ctx context.Context, agent *agentpb.Agent, message *a
 	if err != nil {
 		return status.Errorf(codes.Internal, "parsing chat name: %v", err).Err()
 	}
-	message.Name = chatRn.MessageRn(aip.NewDeterministicBase32ResourceID(queuedMessageNamespace, requestID)).String()
+	message.Name = chatRn.MessageRn(aip.NewDeterministicBase32ResourceID(queuedMessageNamespace, "queued_message/"+requestID)).String()
 	if slices.ContainsFunc(agent.QueuedMessages, func(queuedMessage *aipb.Message) bool { return queuedMessage.Name == message.Name }) {
 		return nil
 	}

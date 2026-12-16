@@ -46,7 +46,8 @@ func TestQueue_Discovered(t *testing.T) {
 	require.Equal(t, processorService, queue.GetService())
 	require.Equal(t, "Echo", queue.GetMethod())
 	require.Equal(t, processorURL, queue.GetEndpoint())
-	require.Equal(t, typeURL(&processorpb.EchoRequest{}), queue.GetRequestType())
+	echoRequest := &processorpb.EchoRequest{}
+	require.Equal(t, typeURL(echoRequest), queue.GetRequestType())
 	require.Equal(t, typeURL(&processorpb.EchoResponse{}), queue.GetResponseType())
 	require.Equal(t, schedulerpb.QueueState_QUEUE_STATE_RUNNING, queue.GetState())
 	require.Equal(t, 5*time.Second, queue.GetPolicy().GetAttemptTimeout().AsDuration())
@@ -139,7 +140,8 @@ func TestQueue_CRUD(t *testing.T) {
 	deleteQueueRequest.Etag = ""
 	_, err = schedulerServiceClient.DeleteQueue(ctx, deleteQueueRequest)
 	require.NoError(t, err)
-	_, err = schedulerServiceClient.GetQueue(ctx, &schedulerservicepb.GetQueueRequest{Name: created.GetName()})
+	getQueueRequest := &schedulerservicepb.GetQueueRequest{Name: created.GetName()}
+	_, err = schedulerServiceClient.GetQueue(ctx, getQueueRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
@@ -225,7 +227,8 @@ func TestQueue_Stats(t *testing.T) {
 	create := func(job *schedulerpb.Job) *schedulerpb.Job {
 		// No Go type exists for the fake request: the payload is built by hand.
 		job.Payload = &anypb.Any{TypeUrl: queue.GetRequestType()}
-		created, err := schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{Job: job})
+		createJobRequest := &schedulerservicepb.CreateJobRequest{Job: job}
+		created, err := schedulerServiceClient.CreateJob(ctx, createJobRequest)
 		require.NoError(t, err)
 		return created
 	}
@@ -237,10 +240,12 @@ func TestQueue_Stats(t *testing.T) {
 	retrying := waitForJob(t, create(&schedulerpb.Job{}).GetName(), awaitingRetry)
 	manual := waitForJob(t, create(&schedulerpb.Job{}).GetName(), awaitingRetry)
 	cancelJob(t, manual.GetName())
-	_, err := schedulerServiceClient.PauseQueue(ctx, &schedulerservicepb.PauseQueueRequest{Name: queue.GetName()})
+	pauseQueueRequest := &schedulerservicepb.PauseQueueRequest{Name: queue.GetName()}
+	_, err := schedulerServiceClient.PauseQueue(ctx, pauseQueueRequest)
 	require.NoError(t, err)
 	// Paused, nothing is claimed: the manual retry stays due, not retrying.
-	_, err = schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: manual.GetName()})
+	retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: manual.GetName()}
+	_, err = schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 	require.NoError(t, err)
 	due := create(&schedulerpb.Job{})
 	scheduled := create(&schedulerpb.Job{ScheduleTime: timestamppb.New(farFuture)})
@@ -272,7 +277,8 @@ func TestComputeQueueStats(t *testing.T) {
 	create := func(job *schedulerpb.Job) *schedulerpb.Job {
 		// No Go type exists for the fake request: the payload is built by hand.
 		job.Payload = &anypb.Any{TypeUrl: queue.GetRequestType()}
-		created, err := schedulerServiceClient.CreateJob(ctx, &schedulerservicepb.CreateJobRequest{Job: job})
+		createJobRequest := &schedulerservicepb.CreateJobRequest{Job: job}
+		created, err := schedulerServiceClient.CreateJob(ctx, createJobRequest)
 		require.NoError(t, err)
 		return created
 	}
@@ -292,7 +298,8 @@ func TestComputeQueueStats(t *testing.T) {
 
 	t.Run("totals", func(t *testing.T) {
 		t.Parallel()
-		response := compute(t, &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval})
+		computeQueueStatsRequest := &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval}
+		response := compute(t, computeQueueStatsRequest)
 		totals := response.GetTotals()
 		require.Equal(t, int64(0), totals.GetSucceededCount())
 		require.Equal(t, int64(2), totals.GetFailedCount())
@@ -307,7 +314,8 @@ func TestComputeQueueStats(t *testing.T) {
 
 	t.Run("buckets add up to the totals", func(t *testing.T) {
 		t.Parallel()
-		response := compute(t, &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval, Step: durationpb.New(time.Minute)})
+		computeQueueStatsRequest := &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval, Step: durationpb.New(time.Minute)}
+		response := compute(t, computeQueueStatsRequest)
 		require.Equal(t, int64(2), response.GetTotals().GetFailedCount())
 		require.NotEmpty(t, response.GetBuckets())
 		var failedCount, cancelledCount int64
@@ -327,7 +335,8 @@ func TestComputeQueueStats(t *testing.T) {
 
 	t.Run("past a day reads the hourly roll-ups", func(t *testing.T) {
 		t.Parallel()
-		exact := compute(t, &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval}).GetTotals()
+		computeQueueStatsRequest := &schedulerservicepb.ComputeQueueStatsRequest{Name: queue.GetName(), Interval: interval}
+		exact := compute(t, computeQueueStatsRequest).GetTotals()
 		week := &schedulerservicepb.ComputeQueueStatsRequest{
 			Name:     queue.GetName(),
 			Interval: &intervalpb.Interval{StartTime: timestamppb.New(startTime.Add(-7 * 24 * time.Hour)), EndTime: interval.GetEndTime()},
@@ -378,11 +387,12 @@ func TestComputeQueueStats(t *testing.T) {
 	t.Run("past a day, a queue without jobs", func(t *testing.T) {
 		t.Parallel()
 		idle := declareQueue(t, deadURL, newPolicy())
-		response := compute(t, &schedulerservicepb.ComputeQueueStatsRequest{
+		computeQueueStatsRequest := &schedulerservicepb.ComputeQueueStatsRequest{
 			Name:     idle.GetName(),
 			Interval: &intervalpb.Interval{StartTime: timestamppb.New(startTime.Add(-7 * 24 * time.Hour)), EndTime: interval.GetEndTime()},
 			Step:     durationpb.New(time.Hour),
-		})
+		}
+		response := compute(t, computeQueueStatsRequest)
 		grpcrequire.Equal(t, &schedulerpb.QueueStatsSnapshot{}, response.GetTotals())
 		require.Empty(t, response.GetBuckets())
 	})
@@ -401,7 +411,8 @@ func TestComputeQueueStats(t *testing.T) {
 
 	t.Run("every queue", func(t *testing.T) {
 		t.Parallel()
-		response := compute(t, &schedulerservicepb.ComputeQueueStatsRequest{Name: "queues/-", Interval: interval})
+		computeQueueStatsRequest := &schedulerservicepb.ComputeQueueStatsRequest{Name: "queues/-", Interval: interval}
+		response := compute(t, computeQueueStatsRequest)
 		require.GreaterOrEqual(t, response.GetTotals().GetFailedCount(), int64(2))
 		require.GreaterOrEqual(t, response.GetTotals().GetCancelledCount(), int64(1))
 	})
@@ -424,7 +435,7 @@ func TestQueueHourStats_Purged(t *testing.T) {
 	t.Parallel()
 	postgresClient, err := satEnvironment.GetPostgresClient(ctx, "scheduler")
 	require.NoError(t, err)
-	queue := "queues/" + strings.ReplaceAll(uuid.MustNewV7().String(), "-", "")
+	queue := (&schedulerpb.QueueRn{Queue: strings.ReplaceAll(uuid.MustNewV7().String(), "-", "")}).String()
 	// Past the default year of retention.
 	_, err = postgresClient.Exec(ctx, `INSERT INTO scheduler.queue_hour_stats (queue, hour, succeeded_count, failed_count, cancelled_count, attempt_count)
 VALUES ($1, $2, 1, 0, 0, 1)`, queue, time.Now().UTC().Add(-2*365*24*time.Hour).Truncate(time.Hour))
@@ -469,7 +480,8 @@ func TestQueue_PauseResume(t *testing.T) {
 	t.Parallel()
 	queue := getQueue(t, pausableQueue)
 	key := uuid.MustNewV7().String()
-	running := createJob(t, &processorpb.PausableRequest{Key: key, Duration: durationpb.New(2 * time.Second)})
+	pausableRequest := &processorpb.PausableRequest{Key: key, Duration: durationpb.New(2 * time.Second)}
+	running := createJob(t, pausableRequest)
 	waitForState(t, running.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
 	pauseQueueRequest := &schedulerservicepb.PauseQueueRequest{Name: queue.GetName(), Etag: "stale"}
@@ -493,7 +505,8 @@ func TestQueue_PauseResume(t *testing.T) {
 	jobs := make([]*schedulerpb.Job, 3)
 	for i := range jobs {
 		keys[i] = fmt.Sprintf("%s-%d", key, i)
-		jobs[i] = createJob(t, &processorpb.PausableRequest{Key: keys[i]})
+		pausableRequest2 := &processorpb.PausableRequest{Key: keys[i]}
+		jobs[i] = createJob(t, pausableRequest2)
 	}
 	finished := waitForTerminal(t, running.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, finished.GetState())
@@ -519,6 +532,7 @@ func TestQueue_PauseResume(t *testing.T) {
 		require.Len(t, testProcessor.calls(keys[i]), 1)
 	}
 
-	_, err = schedulerServiceClient.PauseQueue(ctx, &schedulerservicepb.PauseQueueRequest{Name: "queues/does-not-exist"})
+	pauseQueueRequest2 := &schedulerservicepb.PauseQueueRequest{Name: "queues/does-not-exist"}
+	_, err = schedulerServiceClient.PauseQueue(ctx, pauseQueueRequest2)
 	grpcrequire.Error(t, codes.NotFound, err)
 }

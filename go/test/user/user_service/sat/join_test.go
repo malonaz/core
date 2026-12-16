@@ -382,7 +382,7 @@ func TestUserProfile_JoinFields_BatchGet(t *testing.T) {
 	organization := createTestOrganization(t, "Join BatchGet Org")
 	userA := createTestUser(t, organization.Name, "Join BatchGet User A")
 	userB := createTestUser(t, organization.Name, "Join BatchGet User B")
-	parent := organization.Name + "/users/-"
+	parent := allUsersParent(t, organization.Name)
 	profileNameA := userA.Name + "/profile"
 	profileNameB := userB.Name + "/profile"
 
@@ -411,7 +411,7 @@ func TestUserProfile_JoinFields_BatchGet_AfterParentUpdate(t *testing.T) {
 	organization := createTestOrganization(t, "Join BatchGetPU Org")
 	userA := createTestUser(t, organization.Name, "Original BatchGetPU A")
 	userB := createTestUser(t, organization.Name, "Join BatchGetPU B")
-	parent := organization.Name + "/users/-"
+	parent := allUsersParent(t, organization.Name)
 	profileNameA := userA.Name + "/profile"
 	profileNameB := userB.Name + "/profile"
 
@@ -446,7 +446,7 @@ func TestUserProfile_JoinFields_BatchGet_AfterGrandparentUpdate(t *testing.T) {
 	organization := createTestOrganization(t, "Original BatchGetGPU Org")
 	userA := createTestUser(t, organization.Name, "Join BatchGetGPU A")
 	userB := createTestUser(t, organization.Name, "Join BatchGetGPU B")
-	parent := organization.Name + "/users/-"
+	parent := allUsersParent(t, organization.Name)
 	profileNameA := userA.Name + "/profile"
 	profileNameB := userB.Name + "/profile"
 
@@ -495,7 +495,8 @@ func TestUserProfile_JoinFields_AfterParentDeletion(t *testing.T) {
 	_, err = userServiceClient.DeleteUser(ctx, deleteUserRequest)
 	require.NoError(t, err)
 
-	profile, err := userServiceClient.GetUserProfile(ctx, &userservicepb.GetUserProfileRequest{Name: profileName})
+	getUserProfileRequest := &userservicepb.GetUserProfileRequest{Name: profileName}
+	profile, err := userServiceClient.GetUserProfile(ctx, getUserProfileRequest)
 	require.NoError(t, err)
 	require.NotNil(t, profile.DeleteTime)
 	require.Equal(t, "bio before delete", profile.Bio)

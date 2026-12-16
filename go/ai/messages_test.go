@@ -8,10 +8,10 @@ import (
 	"buf.build/go/protovalidate"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 func TestToolResultBlockRules(t *testing.T) {
@@ -178,7 +178,7 @@ func TestParseToolResult(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, `{"ok":true}`, text)
 
-	text, err = ParseToolResult(NewErrorToolResult("tool", "call_3", grpcstatus.Error(codes.NotFound, "missing")))
+	text, err = ParseToolResult(NewErrorToolResult("tool", "call_3", status.Errorf(codes.NotFound, "missing").Err()))
 	require.NoError(t, err)
 	require.Contains(t, text, `"missing"`)
 

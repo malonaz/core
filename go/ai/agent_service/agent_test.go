@@ -408,7 +408,10 @@ func TestAgent_ViewAgentStampsLastViewTimeWithoutAdvancingUpdateTime(t *testing.
 	_, err = service.ViewAgent(context.Background(), viewRequest)
 	require.True(t, status.HasCode(err, codes.NotFound), err)
 
-	_, err = service.ViewAgent(context.Background(), &agentservicepb.ViewAgentRequest{Name: newTestUser(t) + "/agents/missing"})
+	missingUserRn, err := agentpb.ParseUserRn(newTestUser(t))
+	require.NoError(t, err)
+	viewAgentRequest := &agentservicepb.ViewAgentRequest{Name: missingUserRn.AgentRn("missing").String()}
+	_, err = service.ViewAgent(context.Background(), viewAgentRequest)
 	require.True(t, status.HasCode(err, codes.NotFound), err)
 }
 
@@ -423,45 +426,54 @@ func TestAgent_View(t *testing.T) {
 	user := agentRn.UserRn().String()
 
 	t.Run("GetAgent", func(t *testing.T) {
-		got, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name})
+		getAgentRequest := &agentservicepb.GetAgentRequest{Name: full.Name}
+		got, err := service.GetAgent(context.Background(), getAgentRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, full, got)
 
-		gotBasic, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_BASIC})
+		getAgentRequest2 := &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_BASIC}
+		gotBasic, err := service.GetAgent(context.Background(), getAgentRequest2)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, basic, gotBasic)
 
-		gotFull, err := service.GetAgent(context.Background(), &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		getAgentRequest3 := &agentservicepb.GetAgentRequest{Name: full.Name, View: agentpb.AgentView_AGENT_VIEW_FULL}
+		gotFull, err := service.GetAgent(context.Background(), getAgentRequest3)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, full, gotFull)
 	})
 
 	t.Run("BatchGetAgents", func(t *testing.T) {
-		got, err := service.BatchGetAgents(context.Background(), &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}})
+		batchGetAgentsRequest := &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}}
+		got, err := service.BatchGetAgents(context.Background(), batchGetAgentsRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.BatchGetAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
 
-		gotFull, err := service.BatchGetAgents(context.Background(), &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		batchGetAgentsRequest2 := &agentservicepb.BatchGetAgentsRequest{Parent: user, Names: []string{full.Name}, View: agentpb.AgentView_AGENT_VIEW_FULL}
+		gotFull, err := service.BatchGetAgents(context.Background(), batchGetAgentsRequest2)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.BatchGetAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
 	})
 
 	t.Run("ListAgents", func(t *testing.T) {
-		got, err := service.ListAgents(context.Background(), &agentservicepb.ListAgentsRequest{Parent: user})
+		listAgentsRequest := &agentservicepb.ListAgentsRequest{Parent: user}
+		got, err := service.ListAgents(context.Background(), listAgentsRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.ListAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
 
-		gotFull, err := service.ListAgents(context.Background(), &agentservicepb.ListAgentsRequest{Parent: user, View: agentpb.AgentView_AGENT_VIEW_FULL})
+		listAgentsRequest2 := &agentservicepb.ListAgentsRequest{Parent: user, View: agentpb.AgentView_AGENT_VIEW_FULL}
+		gotFull, err := service.ListAgents(context.Background(), listAgentsRequest2)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.ListAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
 	})
 
 	t.Run("SearchAgents", func(t *testing.T) {
-		got, err := service.SearchAgents(context.Background(), &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful"})
+		searchAgentsRequest := &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful"}
+		got, err := service.SearchAgents(context.Background(), searchAgentsRequest)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.SearchAgentsResponse{Agents: []*agentpb.Agent{basic}}, got)
 
-		gotFull, err := service.SearchAgents(context.Background(), &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful", View: agentpb.AgentView_AGENT_VIEW_FULL})
+		searchAgentsRequest2 := &agentservicepb.SearchAgentsRequest{Parent: user, Query: "helpful", View: agentpb.AgentView_AGENT_VIEW_FULL}
+		gotFull, err := service.SearchAgents(context.Background(), searchAgentsRequest2)
 		require.NoError(t, err)
 		grpcrequire.Equal(t, &agentservicepb.SearchAgentsResponse{Agents: []*agentpb.Agent{full}}, gotFull)
 	})

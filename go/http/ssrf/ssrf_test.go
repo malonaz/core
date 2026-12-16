@@ -468,7 +468,9 @@ func TestNewPublicTransportClearsCustomDialHooks(t *testing.T) {
 	}
 	transport := NewPublicTransport(base)
 	require.Nil(t, transport.Proxy)
+	//lint:ignore SA1019 verifies deprecated Transport.Dial field is cleared to prevent SSRF bypass
 	require.Nil(t, transport.Dial)
+	//lint:ignore SA1019 verifies deprecated Transport.DialTLS field is cleared to prevent SSRF bypass
 	require.Nil(t, transport.DialTLS)
 	require.Nil(t, transport.DialTLSContext)
 	require.NotNil(t, transport.DialContext)

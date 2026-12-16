@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	//lint:ignore corelibs uses status.Convert().Proto() which core/go/grpc/status does not expose
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
 

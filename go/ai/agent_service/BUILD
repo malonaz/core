@@ -160,6 +160,7 @@ go_test(
         "//malonaz/scheduler/scheduler_service/v1",
         "//malonaz/scheduler/v1",
         "//malonaz/test/library/library_service/v1",
+        "//malonaz/test/library/v1",
         "//malonaz/test/mock/v1",
         "//malonaz/workspace/v1",
         "//malonaz/workspace/workspace_gateway_service/v1",

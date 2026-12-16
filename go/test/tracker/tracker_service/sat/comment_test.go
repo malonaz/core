@@ -15,14 +15,15 @@ import (
 func TestComment_Feed(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
-	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
 	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 	comment := func(issue, body string) *trackerpb.Comment {
-		created, err := trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
+		createCommentRequest := &trackerservicepb.CreateCommentRequest{
 			Parent:  issue,
 			Comment: &trackerpb.Comment{Author: agent, Body: body},
-		})
+		}
+		created, err := trackerServiceClient.CreateComment(ctx, createCommentRequest)
 		require.NoError(t, err)
 		return created
 	}
@@ -32,10 +33,11 @@ func TestComment_Feed(t *testing.T) {
 
 	require.EqualValues(t, 2, getIssue(t, first.GetName()).GetCommentCount())
 
-	feed, err := trackerServiceClient.ListComments(ctx, &trackerservicepb.ListCommentsRequest{
-		Parent:  organizationOf(space.GetName()) + "/spaces/-/issues/-",
+	listCommentsRequest := &trackerservicepb.ListCommentsRequest{
+		Parent:  allIssuesOf(t, space.GetName()),
 		OrderBy: "create_time desc",
-	})
+	}
+	feed, err := trackerServiceClient.ListComments(ctx, listCommentsRequest)
 	require.NoError(t, err)
 	var bodies []string
 	for _, comment := range feed.GetComments() {
@@ -43,10 +45,11 @@ func TestComment_Feed(t *testing.T) {
 	}
 	require.Equal(t, []string{"Tests green", "Blocked on a question", "Starting"}, bodies)
 
-	_, err = trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
+	createCommentRequest2 := &trackerservicepb.CreateCommentRequest{
 		Parent:  first.GetName(),
 		Comment: &trackerpb.Comment{Author: agent},
-	})
+	}
+	_, err = trackerServiceClient.CreateComment(ctx, createCommentRequest2)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// An empty author is the host's to fill from the session: the service takes it.

@@ -12,13 +12,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	grpc_middleware "github.com/grpc-ecosystem/go-grpc-middleware"
 	grpc_prometheus "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	"github.com/improbable-eng/grpc-web/go/grpcweb"
 	"github.com/klauspost/compress/gzhttp"
 	"github.com/mwitkow/go-conntrack"
 	"github.com/mwitkow/grpc-proxy/proxy"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 
@@ -178,12 +178,13 @@ func (s *Server) HealthCheckFn() health.Check {
 func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 	opts := []grpc.DialOption{
 		commongrpc.WithDNSBalancer(),
-		grpc.WithCodec(proxy.Codec()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(commongrpc.MaximumMessageSize)),
 	}
+	//lint:ignore SA1019 mwitkow/grpc-proxy TransparentHandler requires legacy proxy.Codec
+	opts = append(opts, grpc.WithCodec(proxy.Codec()))
 
 	if s.opts.Backend.DisableTLS {
-		opts = append(opts, grpc.WithInsecure())
+		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	} else {
 		transportCredentials, err := commongrpc.NewClientTransportCredentials(s.certsOpts, "")
 		if err != nil {
@@ -193,7 +194,12 @@ func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 	}
 
 	endpoint := s.opts.Backend.Endpoint()
-	conn, err := grpc.Dial(endpoint, opts...)
+	target := endpoint
+	if s.opts.Backend.SocketPath == "" && !strings.Contains(endpoint, "://") {
+		target = "passthrough:///" + endpoint
+		opts = append([]grpc.DialOption{grpc.WithLocalDNSResolution()}, opts...)
+	}
+	conn, err := grpc.NewClient(target, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("dialing %s: %w", endpoint, err)
 	}
@@ -204,7 +210,6 @@ func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 func (s *Server) buildGRPCProxyServer() *grpc.Server {
 	director := func(ctx context.Context, fullMethodName string) (context.Context, grpc.ClientConnInterface, error) {
 		md, _ := metadata.FromIncomingContext(ctx)
-		outCtx, _ := context.WithCancel(ctx)
 		mdCopy := md.Copy()
 		if userAgents := mdCopy.Get("user-agent"); len(userAgents) > 0 {
 			mdCopy.Set("x-forwarded-user-agent", userAgents...)
@@ -217,22 +222,23 @@ func (s *Server) buildGRPCProxyServer() *grpc.Server {
 				mdCopy.Append("x-forwarded-for", host)
 			}
 		}
-		outCtx = metadata.NewOutgoingContext(outCtx, mdCopy)
+		outCtx := metadata.NewOutgoingContext(ctx, mdCopy)
 		return outCtx, s.backendConn.Load(), nil
 	}
 
 	serverOpts := []grpc.ServerOption{
-		grpc.CustomCodec(proxy.Codec()),
 		grpc.UnknownServiceHandler(proxy.TransparentHandler(director)),
 		grpc.MaxRecvMsgSize(commongrpc.MaximumMessageSize),
 		grpc.MaxSendMsgSize(commongrpc.MaximumMessageSize),
 	}
+	//lint:ignore SA1019 mwitkow/grpc-proxy TransparentHandler requires legacy proxy.Codec
+	serverOpts = append(serverOpts, grpc.CustomCodec(proxy.Codec()))
 
 	if s.prometheusOpts.Enabled() {
 		metrics := grpc_prometheus.NewServerMetrics()
 		serverOpts = append(serverOpts,
-			grpc_middleware.WithUnaryServerChain(metrics.UnaryServerInterceptor()),
-			grpc_middleware.WithStreamServerChain(metrics.StreamServerInterceptor()),
+			grpc.ChainUnaryInterceptor(metrics.UnaryServerInterceptor()),
+			grpc.ChainStreamInterceptor(metrics.StreamServerInterceptor()),
 		)
 	}
 

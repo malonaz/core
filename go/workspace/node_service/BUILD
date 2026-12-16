@@ -51,7 +51,6 @@ go_library(
         "//third_party/go:github.com__prometheus__client_golang__prometheus__promauto",
         "//third_party/go:golang.org__x__sys__unix",
         "//third_party/go:google.golang.org__grpc__codes",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",

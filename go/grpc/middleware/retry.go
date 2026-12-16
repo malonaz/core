@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"slices"
 	"sync/atomic"
 	"time"
 
@@ -10,7 +9,8 @@ import (
 	grpc_retry "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/retry"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 const (
@@ -58,7 +58,7 @@ func StreamClientRetry() grpc.StreamClientInterceptor {
 			return &receiveTrackingClientStream{ClientStream: stream, received: received}, nil
 		}
 		retriable := grpc_retry.WithRetriable(func(err error) bool {
-			return !received.Load() && slices.Contains(retriableCodes, status.Code(err))
+			return !received.Load() && status.HasCode(err, retriableCodes...)
 		})
 		return interceptor(ctx, desc, cc, method, trackingStreamer, append(opts, retriable)...)
 	}
@@ -79,7 +79,7 @@ func retryStreamOpen(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.Client
 	strategy := backoff.WithContext(backoff.WithMaxRetries(exponentialBackOff, maxRetries), ctx)
 	return backoff.RetryWithData(func() (grpc.ClientStream, error) {
 		stream, err := streamer(ctx, desc, cc, method, opts...)
-		if err != nil && !slices.Contains(retriableCodes, status.Code(err)) {
+		if err != nil && !status.HasCode(err, retriableCodes...) {
 			return nil, backoff.Permanent(err)
 		}
 		return stream, err

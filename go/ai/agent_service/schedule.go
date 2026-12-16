@@ -23,9 +23,6 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
-// wakeNamespace derives the request ids of a run from its job: a run replayed or retried creates nothing twice.
-var wakeNamespace = uuid.MustParse("7f550727-4cff-4528-b005-252e0434d446")
-
 // WakeAgent runs one of an agent's schedules: it queues the run's message on the agent, or launches the run's
 // sub-agent with its task. Only the scheduler's dispatcher calls it: any caller can set a job's metadata.
 func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAgentRequest) (*agentpb.Agent, error) {
@@ -36,7 +33,7 @@ func (s *Service) WakeAgent(ctx context.Context, request *agentservicepb.WakeAge
 	if !ok {
 		return nil, status.Errorf(codes.FailedPrecondition, "WakeAgent runs only as a scheduler job").Err()
 	}
-	requestID := func(part string) string { return uuid.NewV5(wakeNamespace, job+"/"+part).String() }
+	requestID := func(part string) string { return uuid.NewV5(agentNamespace, "wake/"+job+"/"+part).String() }
 	agentRn, err := agentpb.ParseAgentRn(request.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "parsing agent name: %v", err).Err()
@@ -80,7 +77,7 @@ func (s *Service) LaunchAgent(ctx context.Context, request *agentservicepb.Launc
 	if !ok {
 		return nil, status.Errorf(codes.FailedPrecondition, "LaunchAgent runs only as a scheduler job").Err()
 	}
-	requestID := func(part string) string { return uuid.NewV5(wakeNamespace, job+"/"+part).String() }
+	requestID := func(part string) string { return uuid.NewV5(agentNamespace, "launch/"+job+"/"+part).String() }
 	// A run acts as the service, as turns do.
 	ctx = s.asService(ctx)
 	getDefinitionRequest := &agentservicepb.GetDefinitionRequest{Name: request.GetDefinition()}

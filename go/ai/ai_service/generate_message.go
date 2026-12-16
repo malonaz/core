@@ -27,6 +27,7 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
+	//lint:ignore corelibs reads raw status.Convert().Proto() which core/go/grpc/status does not expose
 	grpcstatus "google.golang.org/grpc/status"
 )
 

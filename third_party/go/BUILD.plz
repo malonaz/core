@@ -99,7 +99,6 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__googleapis__gax-go__v2",
         "github.com__gorilla__websocket",
         "github.com__grafana__grafana-openapi-client-go",
-        "github.com__grpc-ecosystem__go-grpc-middleware",
         "github.com__grpc-ecosystem__go-grpc-middleware__providers__prometheus",
         "github.com__grpc-ecosystem__go-grpc-middleware__v2",
         "github.com__grpc-ecosystem__grpc-gateway__v2",
@@ -666,7 +665,6 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__grafana__grafana-openapi-client-go__client__users",
         "github.com__grafana__grafana-openapi-client-go__models",
         "github.com__grafana__grafana-openapi-client-go__pkg__transport",
-        "github.com__grpc-ecosystem__go-grpc-middleware",
         "github.com__grpc-ecosystem__go-grpc-middleware__providers__prometheus",
         "github.com__grpc-ecosystem__go-grpc-middleware__v2",
         "github.com__grpc-ecosystem__go-grpc-middleware__v2__interceptors",
@@ -2275,8 +2273,6 @@ else:
     go_module(name = "github.com__grafana__grafana-openapi-client-go__client__users", download = ":_github.com__grafana__grafana-openapi-client-go#download", install = ["client/users"], module = "github.com/grafana/grafana-openapi-client-go", visibility = ["PUBLIC"], deps = [":github.com__go-openapi__errors", ":github.com__go-openapi__runtime", ":github.com__go-openapi__runtime__client", ":github.com__go-openapi__strfmt", ":github.com__go-openapi__swag", ":github.com__grafana__grafana-openapi-client-go__models"])
     go_module(name = "github.com__grafana__grafana-openapi-client-go__models", download = ":_github.com__grafana__grafana-openapi-client-go#download", install = ["models"], module = "github.com/grafana/grafana-openapi-client-go", visibility = ["PUBLIC"], deps = [":github.com__go-openapi__errors", ":github.com__go-openapi__strfmt", ":github.com__go-openapi__swag", ":github.com__go-openapi__validate"])
     go_module(name = "github.com__grafana__grafana-openapi-client-go__pkg__transport", download = ":_github.com__grafana__grafana-openapi-client-go#download", install = ["pkg/transport"], module = "github.com/grafana/grafana-openapi-client-go", visibility = ["PUBLIC"], deps = [])
-    go_mod_download(name = "github.com__grpc-ecosystem__go-grpc-middleware", _tag = "download", module = "github.com/grpc-ecosystem/go-grpc-middleware", version = "v1.4.0", visibility = ["PUBLIC"])
-    go_module(name = "github.com__grpc-ecosystem__go-grpc-middleware", download = ":_github.com__grpc-ecosystem__go-grpc-middleware#download", install = ["."], module = "github.com/grpc-ecosystem/go-grpc-middleware", visibility = ["PUBLIC"], deps = [":google.golang.org__grpc"])
     go_mod_download(name = "github.com__grpc-ecosystem__go-grpc-middleware__providers__prometheus", _tag = "download", module = "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus", version = "v1.1.0", visibility = ["PUBLIC"])
     go_module(name = "github.com__grpc-ecosystem__go-grpc-middleware__providers__prometheus", download = ":_github.com__grpc-ecosystem__go-grpc-middleware__providers__prometheus#download", install = ["."], module = "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus", visibility = ["PUBLIC"], deps = [":github.com__grpc-ecosystem__go-grpc-middleware__v2__interceptors", ":github.com__prometheus__client_golang__prometheus", ":google.golang.org__grpc", ":google.golang.org__grpc__reflection", ":google.golang.org__grpc__status"])
     go_mod_download(name = "github.com__grpc-ecosystem__go-grpc-middleware__v2", _tag = "download", module = "github.com/grpc-ecosystem/go-grpc-middleware/v2", version = "v2.3.2", visibility = ["PUBLIC"])

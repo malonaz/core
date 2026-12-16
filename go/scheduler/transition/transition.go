@@ -9,6 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	statuspb "google.golang.org/genproto/googleapis/rpc/status"
+	//lint:ignore corelibs needs grpcstatus.Convert(err) to extract Code and Message without details
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"

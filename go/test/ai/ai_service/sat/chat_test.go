@@ -1,7 +1,6 @@
 package sat
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -15,7 +14,8 @@ import (
 
 func getChat(t *testing.T, name string) *aipb.Chat {
 	t.Helper()
-	chat, err := aiServiceClient.GetChat(ctx, &aiservicepb.GetChatRequest{Name: name})
+	getChatRequest := &aiservicepb.GetChatRequest{Name: name}
+	chat, err := aiServiceClient.GetChat(ctx, getChatRequest)
 	require.NoError(t, err)
 	return chat
 }
@@ -50,7 +50,8 @@ func TestChatRollup(t *testing.T) {
 	require.Equal(t, int32(2), chat.GetUserMessageCount())
 	require.Equal(t, int32(2), chat.GetAssistantMessageCount())
 	// The last user message is turn 2's input: the newest live user message.
-	listResponse, err := aiServiceClient.ListMessages(ctx, &aiservicepb.ListMessagesRequest{Parent: parent, Filter: "role = ROLE_USER", OrderBy: "create_time desc"})
+	listMessagesRequest := &aiservicepb.ListMessagesRequest{Parent: parent, Filter: "role = ROLE_USER", OrderBy: "create_time desc"}
+	listResponse, err := aiServiceClient.ListMessages(ctx, listMessagesRequest)
 	require.NoError(t, err)
 	require.Equal(t, listResponse.GetMessages()[0].GetName(), chat.GetLastUserMessage())
 	expectedPrice := firstResponse.GetGeneratedMessage().GetPrice() + secondResponse.GetGeneratedMessage().GetPrice()
@@ -59,24 +60,27 @@ func TestChatRollup(t *testing.T) {
 	require.InDelta(t, expectedPrice, ai.ModelUsageCost(chat.GetModelUsages()[0]), 1e-12)
 
 	// Deleting a message moves its count; spend is append-only.
-	deletedMessage, err := aiServiceClient.DeleteMessage(ctx, &aiservicepb.DeleteMessageRequest{
+	deleteMessageRequest := &aiservicepb.DeleteMessageRequest{
 		Name: secondResponse.GetGeneratedMessage().GetName(),
-	})
+	}
+	deletedMessage, err := aiServiceClient.DeleteMessage(ctx, deleteMessageRequest)
 	require.NoError(t, err)
 	chat = getChat(t, parent)
 	require.Equal(t, int32(1), chat.GetAssistantMessageCount())
 	require.InDelta(t, expectedPrice, chat.GetPrice(), 1e-12)
 
 	// Re-deleting with allow_missing is a no-op on the count.
-	_, err = aiServiceClient.DeleteMessage(ctx, &aiservicepb.DeleteMessageRequest{
+	deleteMessageRequest2 := &aiservicepb.DeleteMessageRequest{
 		Name:         deletedMessage.GetName(),
 		AllowMissing: true,
-	})
+	}
+	_, err = aiServiceClient.DeleteMessage(ctx, deleteMessageRequest2)
 	require.NoError(t, err)
 	require.Equal(t, int32(1), getChat(t, parent).GetAssistantMessageCount())
 
 	// Undeleting restores it.
-	_, err = aiServiceClient.UndeleteMessage(ctx, &aiservicepb.UndeleteMessageRequest{Name: deletedMessage.GetName()})
+	undeleteMessageRequest := &aiservicepb.UndeleteMessageRequest{Name: deletedMessage.GetName()}
+	_, err = aiServiceClient.UndeleteMessage(ctx, undeleteMessageRequest)
 	require.NoError(t, err)
 	require.Equal(t, int32(2), getChat(t, parent).GetAssistantMessageCount())
 }
@@ -86,25 +90,29 @@ func TestChatRollup(t *testing.T) {
 func TestChatLastGeneratedMessage(t *testing.T) {
 	t.Parallel()
 	parent := newChatParent()
-	userParent := parent[:strings.LastIndex(parent, "/chats/")]
+	chatRn, err := aipb.ParseChatRn(parent)
+	require.NoError(t, err)
+	userRn := chatRn.UserRn()
+	userParent := userRn.String()
 
 	// Two successful generations, then a third failing on the exhausted script.
-	_, err := generate(t, parent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one"), newAssistantText("two")))
+	_, err = generate(t, parent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one"), newAssistantText("two")))
 	require.NoError(t, err)
 	second, err := generate(t, parent, newToolSet(), &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "again"}}}})
 	require.NoError(t, err)
 	_, err = generate(t, parent, newToolSet(), &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "fail"}}}})
 	require.Error(t, err)
-	_, err = aiServiceClient.CreateMessage(ctx, &aiservicepb.CreateMessageRequest{
+	createMessageRequest := &aiservicepb.CreateMessageRequest{
 		Parent:  parent,
 		Message: &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "later"}}}},
-	})
+	}
+	_, err = aiServiceClient.CreateMessage(ctx, createMessageRequest)
 	require.NoError(t, err)
 	generated := second.GetGeneratedMessage()
 	require.NotZero(t, generated.GetModelUsage().GetInputToken().GetQuantity())
 
 	// A chat whose only generation failed has none.
-	failedParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	failedParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 	_, err = generate(t, failedParent, newToolSet(), newScriptedUserMessage(t))
 	require.Error(t, err)
 
@@ -120,10 +128,12 @@ func TestChatLastGeneratedMessage(t *testing.T) {
 		require.Nil(t, byName[failedParent].GetLastGeneratedMessageModelUsage())
 	}
 	requireLastGeneration(t, getChat(t, parent), getChat(t, failedParent))
-	batchGetChatsResponse, err := aiServiceClient.BatchGetChats(ctx, &aiservicepb.BatchGetChatsRequest{Parent: userParent, Names: []string{parent, failedParent}})
+	batchGetChatsRequest := &aiservicepb.BatchGetChatsRequest{Parent: userParent, Names: []string{parent, failedParent}}
+	batchGetChatsResponse, err := aiServiceClient.BatchGetChats(ctx, batchGetChatsRequest)
 	require.NoError(t, err)
 	requireLastGeneration(t, batchGetChatsResponse.GetChats()...)
-	listChatsResponse, err := aiServiceClient.ListChats(ctx, &aiservicepb.ListChatsRequest{Parent: userParent})
+	listChatsRequest := &aiservicepb.ListChatsRequest{Parent: userParent}
+	listChatsResponse, err := aiServiceClient.ListChats(ctx, listChatsRequest)
 	require.NoError(t, err)
 	require.Len(t, listChatsResponse.GetChats(), 2)
 	requireLastGeneration(t, listChatsResponse.GetChats()...)

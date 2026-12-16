@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	//lint:ignore corelibs verifies raw gRPC status.Status proto equality with no DebugInfo details
 	"google.golang.org/grpc/status"
 
 	grpcrequire "github.com/malonaz/core/go/grpc/require"

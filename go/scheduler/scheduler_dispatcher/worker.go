@@ -14,6 +14,7 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	//lint:ignore corelibs needs grpcstatus.ErrorProto, Convert().Proto(), and Code()
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -123,14 +124,14 @@ var operationTypeURL = typeURLPrefix + string((&longrunningpb.Operation{}).Proto
 
 // errUnfinishedOperation is a handler bug: a long-running operation handler
 // must do the work and return the operation done.
-var errUnfinishedOperation = grpcstatus.Error(codes.FailedPrecondition, "runner returned an unfinished operation")
+var errUnfinishedOperation = status.Errorf(codes.FailedPrecondition, "runner returned an unfinished operation").Err()
 
 // unwrapOperation records a done operation's outcome as if the handler had
 // returned it directly: its response as the job's, its error as the attempt's.
 func unwrapOperation(envelope *anypb.Any) (*anypb.Any, error) {
 	operation := &longrunningpb.Operation{}
 	if err := envelope.UnmarshalTo(operation); err != nil {
-		return nil, grpcstatus.Errorf(codes.Internal, "unmarshaling operation: %v", err)
+		return nil, status.Errorf(codes.Internal, "unmarshaling operation: %v", err).Err()
 	}
 	if !operation.GetDone() {
 		return nil, errUnfinishedOperation
@@ -153,11 +154,11 @@ type route struct {
 // since the job was created) is a precondition failure.
 func routing(claimed *store.ClaimedJob) (*route, error) {
 	if claimed.QueuePolicy == nil || claimed.QueueEndpoint == nil || claimed.QueueResponseType == nil {
-		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "queue %s does not exist", claimed.Queue)
+		return nil, status.Errorf(codes.FailedPrecondition, "queue %s does not exist", claimed.Queue).Err()
 	}
 	policy, err := claimed.Policy()
 	if err != nil {
-		return nil, grpcstatus.Error(codes.Internal, err.Error())
+		return nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
 	return &route{endpoint: *claimed.QueueEndpoint, responseType: *claimed.QueueResponseType, policy: policy}, nil
 }
@@ -232,11 +233,11 @@ func runHeartbeat(
 func (s *Service) invoke(ctx context.Context, route *route, job *model.Job) (*anypb.Any, error) {
 	connection, err := s.endpoints.Acquire(ctx, route.endpoint)
 	if err != nil {
-		return nil, grpcstatus.Errorf(codes.Unavailable, "connecting to %s: %v", route.endpoint, err)
+		return nil, status.Errorf(codes.Unavailable, "connecting to %s: %v", route.endpoint, err).Err()
 	}
 	payload := &anypb.Any{}
 	if err := pbutil.Unmarshal(job.Payload, payload); err != nil {
-		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "unmarshaling payload: %v", err)
+		return nil, status.Errorf(codes.FailedPrecondition, "unmarshaling payload: %v", err).Err()
 	}
 	ctx = metadata.AppendToOutgoingContext(ctx, scheduler.JobMetadataKey, transition.JobName(job))
 	// Attempts are the scheduler's to account for: no transparent retries.

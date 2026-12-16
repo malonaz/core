@@ -8,8 +8,8 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/stretchr/testify/require"
+	rpcstatuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
@@ -155,7 +155,11 @@ func TestBuildMessages_MultimodalToolResult(t *testing.T) {
 				ai.NewToolResultImageBlock(ai.NewImageFromData([]byte("jpg"), "image/jpeg")),
 			)),
 			ai.NewToolResultBlock(ai.NewToolResult("echo", "toolu_3", "plain text")),
-			ai.NewToolResultBlock(ai.NewErrorToolResult("fail", "toolu_4", grpcstatus.Error(codes.NotFound, "missing"))),
+			ai.NewToolResultBlock(&aipb.ToolResult{
+				ToolName:   "fail",
+				ToolCallId: "toolu_4",
+				Result:     &aipb.ToolResult_Error{Error: &rpcstatuspb.Status{Code: int32(codes.NotFound), Message: "missing"}},
+			}),
 		),
 	}
 

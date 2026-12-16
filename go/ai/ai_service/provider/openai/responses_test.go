@@ -430,7 +430,8 @@ func TestNewResponseParams_MultimodalToolResult(t *testing.T) {
 		),
 	}
 
-	params, err := newResponseParams(model, &aiservicepb.GenerateMessageRequest{}, messages)
+	generateMessageRequest := &aiservicepb.GenerateMessageRequest{}
+	params, err := newResponseParams(model, generateMessageRequest, messages)
 	require.NoError(t, err)
 	raw, err := json.Marshal(params)
 	require.NoError(t, err)

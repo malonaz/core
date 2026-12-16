@@ -16,7 +16,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/emptypb"
 	corev1 "k8s.io/api/core/v1"
@@ -26,6 +25,7 @@ import (
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/workspace/pod"
 	"github.com/malonaz/core/go/workspace/workspace_service"
 )
@@ -103,7 +103,7 @@ func (f *fakeTerminalPod) AttachTerminal(ctx context.Context, _ ...grpc.CallOpti
 	if f.attachErr != nil {
 		return nil, f.attachErr
 	}
-	return nil, grpcstatus.Error(codes.Unimplemented, "not wired")
+	return nil, status.Errorf(codes.Unimplemented, "not wired").Err()
 }
 
 func serveGatewayGRPC(t *testing.T, service *Service) workspacegatewayservicepb.WorkspaceGatewayServiceClient {
@@ -162,20 +162,24 @@ func TestGatewayListGetDeleteOnStoppedWorkspaceDoNotStart(t *testing.T) {
 	fakePod := &fakeTerminalPod{}
 	environment.service.dialExec = fakePod.dial
 
-	listResponse, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace})
+	listTerminalsRequest := &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace}
+	listResponse, err := environment.service.ListTerminals(ctx, listTerminalsRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{}, listResponse)
 	require.Empty(t, environment.manager.starts)
 
-	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testTerminal})
+	getTerminalRequest := &workspacegatewayservicepb.GetTerminalRequest{Name: testTerminal}
+	_, err = environment.service.GetTerminal(ctx, getTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.Empty(t, environment.manager.starts)
 
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal})
+	deleteTerminalRequest := &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.Empty(t, environment.manager.starts)
 
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal, AllowMissing: true})
+	deleteTerminalRequest2 := &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal, AllowMissing: true}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest2)
 	require.NoError(t, err)
 	require.Empty(t, environment.manager.starts)
 
@@ -183,11 +187,12 @@ func TestGatewayListGetDeleteOnStoppedWorkspaceDoNotStart(t *testing.T) {
 	gatewayClient := serveGatewayGRPC(t, environment.service)
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
 			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
 		},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest))
 	_, err = stream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.Empty(t, environment.manager.starts)
@@ -207,7 +212,8 @@ func TestGatewayListGetDeleteOnRunningWorkspace(t *testing.T) {
 	}
 	environment.service.dialExec = fakePod.dial
 
-	listResponse, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace})
+	listTerminalsRequest := &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace}
+	listResponse, err := environment.service.ListTerminals(ctx, listTerminalsRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{
 		Terminals: []*pb.Terminal{
@@ -222,12 +228,14 @@ func TestGatewayListGetDeleteOnRunningWorkspace(t *testing.T) {
 	_, touched := pod.LastActiveTime(workspacePod)
 	require.False(t, touched)
 
-	got, err := environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testWorkspace + "/terminals/a"})
+	getTerminalRequest := &workspacegatewayservicepb.GetTerminalRequest{Name: testWorkspace + "/terminals/a"}
+	got, err := environment.service.GetTerminal(ctx, getTerminalRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &pb.Terminal{Name: testWorkspace + "/terminals/a", State: pb.Terminal_STATE_RUNNING, AttachedCount: 2}, got)
 	require.Equal(t, []string{"terminals/a"}, fakePod.gotNames)
 
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: testWorkspace + "/terminals/a", AllowMissing: true})
+	deleteTerminalRequest := &workspacegatewayservicepb.DeleteTerminalRequest{Name: testWorkspace + "/terminals/a", AllowMissing: true}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest)
 	require.NoError(t, err)
 	require.Empty(t, cmp.Diff([]*workspaceservicepb.DeleteTerminalRequest{{Name: "terminals/a", AllowMissing: true}}, fakePod.deletedRequests, protocmp.Transform()))
 }
@@ -243,69 +251,85 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	gatewayClient := serveGatewayGRPC(t, environment.service)
 
 	// Invalid resource names and wildcards.
-	_, err = environment.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: "bad"})
+	createTerminalRequest := &workspacegatewayservicepb.CreateTerminalRequest{Parent: "bad"}
+	_, err = environment.service.CreateTerminal(ctx, createTerminalRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	_, err = environment.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: "organizations/o/users/-/workspaces/w"})
+	createTerminalRequest2 := &workspacegatewayservicepb.CreateTerminalRequest{Parent: "organizations/o/users/-/workspaces/w"}
+	_, err = environment.service.CreateTerminal(ctx, createTerminalRequest2)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: "bad"})
+	getTerminalRequest := &workspacegatewayservicepb.GetTerminalRequest{Name: "bad"}
+	_, err = environment.service.GetTerminal(ctx, getTerminalRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: "bad"})
+	listTerminalsRequest := &workspacegatewayservicepb.ListTerminalsRequest{Parent: "bad"}
+	_, err = environment.service.ListTerminals(ctx, listTerminalsRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: "bad"})
+	deleteTerminalRequest := &workspacegatewayservicepb.DeleteTerminalRequest{Name: "bad"}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Missing workspace.
 	missingWorkspace := "organizations/o/users/u/workspaces/other"
-	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: missingWorkspace})
+	listTerminalsRequest2 := &workspacegatewayservicepb.ListTerminalsRequest{Parent: missingWorkspace}
+	_, err = environment.service.ListTerminals(ctx, listTerminalsRequest2)
 	grpcrequire.Error(t, codes.NotFound, err)
-	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: missingWorkspace + "/terminals/t-1"})
+	getTerminalRequest2 := &workspacegatewayservicepb.GetTerminalRequest{Name: missingWorkspace + "/terminals/t-1"}
+	_, err = environment.service.GetTerminal(ctx, getTerminalRequest2)
 	grpcrequire.Error(t, codes.NotFound, err)
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingWorkspace + "/terminals/t-1"})
+	deleteTerminalRequest2 := &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingWorkspace + "/terminals/t-1"}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest2)
 	grpcrequire.Error(t, codes.NotFound, err)
-	deleteMissingWorkspaceResponse, err := environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{
+	deleteTerminalRequest3 := &workspacegatewayservicepb.DeleteTerminalRequest{
 		Name:         missingWorkspace + "/terminals/t-1",
 		AllowMissing: true,
-	})
+	}
+	deleteMissingWorkspaceResponse, err := environment.service.DeleteTerminal(ctx, deleteTerminalRequest3)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &emptypb.Empty{}, deleteMissingWorkspaceResponse)
 
 	// Dial failure maps to Unavailable.
 	fakePod.dialErr = errors.New("connection refused")
-	_, err = environment.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace})
+	createTerminalRequest3 := &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace}
+	_, err = environment.service.CreateTerminal(ctx, createTerminalRequest3)
 	grpcrequire.Error(t, codes.Unavailable, err)
-	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace})
+	listTerminalsRequest3 := &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace}
+	_, err = environment.service.ListTerminals(ctx, listTerminalsRequest3)
 	grpcrequire.Error(t, codes.Unavailable, err)
 	fakePod.dialErr = nil
 
 	// Pod RPC errors propagate cleanly.
-	fakePod.createErr = grpcstatus.Error(codes.AlreadyExists, "duplicate")
-	_, err = environment.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace})
+	fakePod.createErr = status.Errorf(codes.AlreadyExists, "duplicate").Err()
+	createTerminalRequest4 := &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace}
+	_, err = environment.service.CreateTerminal(ctx, createTerminalRequest4)
 	grpcrequire.Error(t, codes.AlreadyExists, err)
 	fakePod.createErr = nil
 
-	fakePod.getErr = grpcstatus.Error(codes.NotFound, "missing")
-	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testTerminal})
+	fakePod.getErr = status.Errorf(codes.NotFound, "missing").Err()
+	getTerminalRequest3 := &workspacegatewayservicepb.GetTerminalRequest{Name: testTerminal}
+	_, err = environment.service.GetTerminal(ctx, getTerminalRequest3)
 	grpcrequire.Error(t, codes.NotFound, err)
 	fakePod.getErr = nil
 
-	fakePod.listErr = grpcstatus.Error(codes.Unavailable, "pod down")
-	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace})
+	fakePod.listErr = status.Errorf(codes.Unavailable, "pod down").Err()
+	listTerminalsRequest4 := &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace}
+	_, err = environment.service.ListTerminals(ctx, listTerminalsRequest4)
 	grpcrequire.Error(t, codes.Unavailable, err)
 	fakePod.listErr = nil
 
-	fakePod.deleteErr = grpcstatus.Error(codes.NotFound, "missing")
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal})
+	fakePod.deleteErr = status.Errorf(codes.NotFound, "missing").Err()
+	deleteTerminalRequest4 := &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest4)
 	grpcrequire.Error(t, codes.NotFound, err)
 	fakePod.deleteErr = nil
 
-	fakePod.attachErr = grpcstatus.Error(codes.Unavailable, "pod unreachable")
+	fakePod.attachErr = status.Errorf(codes.Unavailable, "pod unreachable").Err()
 	attachFailStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, attachFailStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
 			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testTerminal},
 		},
-	}))
+	}
+	require.NoError(t, attachFailStream.Send(attachTerminalRequest))
 	_, err = attachFailStream.Recv()
 	grpcrequire.Error(t, codes.Unavailable, err)
 	fakePod.attachErr = nil
@@ -319,16 +343,18 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 
 	stdinFirst, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, stdinFirst.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest2 := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("oops")},
-	}))
+	}
+	require.NoError(t, stdinFirst.Send(attachTerminalRequest2))
 	_, err = stdinFirst.Recv()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// StartWorkspace failure on CreateTerminal propagates cleanly.
 	stoppedEnv := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	stoppedEnv.manager.startError = grpcstatus.New(codes.FailedPrecondition, "workspace is stopping")
-	_, err = stoppedEnv.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace})
+	stoppedEnv.manager.startError = status.Errorf(codes.FailedPrecondition, "workspace is stopping")
+	createTerminalRequest5 := &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace}
+	_, err = stoppedEnv.service.CreateTerminal(ctx, createTerminalRequest5)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 }
 
@@ -370,11 +396,12 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	gatewayClient := serveGatewayGRPC(t, environment.service)
 
 	// Create terminal through gateway.
-	created, err := gatewayClient.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{
+	createTerminalRequest := &workspacegatewayservicepb.CreateTerminalRequest{
 		Parent:     testWorkspace,
 		TerminalId: "e2e",
 		Terminal:   &pb.Terminal{Command: []string{"sh"}, Term: "xterm-ghostty"},
-	})
+	}
+	created, err := gatewayClient.CreateTerminal(ctx, createTerminalRequest)
 	require.NoError(t, err)
 	require.Equal(t, testWorkspace+"/terminals/e2e", created.GetName())
 
@@ -386,17 +413,19 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	// Attach through gateway, send stdin + resize, and verify KeepActive advances last-active.
 	stream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
 			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{
 				Name: testWorkspace + "/terminals/e2e",
 				Size: &pb.TerminalSize{Cols: 100, Rows: 30, WidthPx: 800, HeightPx: 600},
 			},
 		},
-	}))
-	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest))
+	attachTerminalRequest2 := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Stdin{Stdin: []byte("echo GATEWAY_HELLO\n")},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest2))
 
 	var outBuf bytes.Buffer
 	for !strings.Contains(outBuf.String(), "GATEWAY_HELLO") {
@@ -411,13 +440,15 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	}
 
 	// Resize through gateway.
-	require.NoError(t, stream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest3 := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Size{
 			Size: &pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860},
 		},
-	}))
+	}
+	require.NoError(t, stream.Send(attachTerminalRequest3))
 	require.Eventually(t, func() bool {
-		got, err := gatewayClient.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testWorkspace + "/terminals/e2e"})
+		getTerminalRequest := &workspacegatewayservicepb.GetTerminalRequest{Name: testWorkspace + "/terminals/e2e"}
+		got, err := gatewayClient.GetTerminal(ctx, getTerminalRequest)
 		return err == nil && cmp.Equal(&pb.TerminalSize{Cols: 132, Rows: 43, WidthPx: 1056, HeightPx: 860}, got.GetSize(), protocmp.Transform())
 	}, 2*time.Second, 20*time.Millisecond)
 
@@ -444,11 +475,12 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	// Reattach, then trigger pod shutdown and verify WORKSPACE_STOPPED propagates through gateway!
 	stream2, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, stream2.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest4 := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
 			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/e2e"},
 		},
-	}))
+	}
+	require.NoError(t, stream2.Send(attachTerminalRequest4))
 	var replayBuf bytes.Buffer
 	for !strings.Contains(replayBuf.String(), "GATEWAY_HELLO") {
 		resp, err := stream2.Recv()
@@ -477,11 +509,12 @@ func TestGatewayAttachTerminalEndToEndRelayAndHeartbeat(t *testing.T) {
 	// Attaching to a missing terminal surfaces pod's NotFound cleanly through gateway.
 	missingStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
-	require.NoError(t, missingStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
+	attachTerminalRequest5 := &workspacegatewayservicepb.AttachTerminalRequest{
 		Content: &workspacegatewayservicepb.AttachTerminalRequest_Configuration{
 			Configuration: &workspacegatewayservicepb.AttachTerminalConfiguration{Name: testWorkspace + "/terminals/missing"},
 		},
-	}))
+	}
+	require.NoError(t, missingStream.Send(attachTerminalRequest5))
 	_, err = missingStream.Recv()
 	grpcrequire.Error(t, codes.NotFound, err)
 }
@@ -531,7 +564,7 @@ func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
 		podCtx, cancelPod := context.WithCancel(clientCtx)
 		defer cancelPod()
 
-		invalidErr := grpcstatus.Error(codes.InvalidArgument, "bad client frame")
+		invalidErr := status.Errorf(codes.InvalidArgument, "bad client frame").Err()
 		clientMsg := "invalid"
 		clientStream := &fakeClientBidiStream{
 			ctx:  clientCtx,
@@ -560,7 +593,7 @@ func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
 		podCtx, cancelPod := context.WithCancel(clientCtx)
 		defer cancelPod()
 
-		recvErr := grpcstatus.Error(codes.Aborted, "client stream broken")
+		recvErr := status.Errorf(codes.Aborted, "client stream broken").Err()
 		clientStream := &fakeClientBidiStream{
 			ctx:  clientCtx,
 			recv: func() (*string, error) { return nil, recvErr },
@@ -703,16 +736,17 @@ func TestGatewayListTerminalsPaginationAndNotFoundRewriting(t *testing.T) {
 			{Name: "terminals/b", State: pb.Terminal_STATE_RUNNING},
 			{Name: "terminals/c", State: pb.Terminal_STATE_EXITED},
 		},
-		getErr:    grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
-		deleteErr: grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
+		getErr:    status.Errorf(codes.NotFound, "terminal terminals/missing does not exist").Err(),
+		deleteErr: status.Errorf(codes.NotFound, "terminal terminals/missing does not exist").Err(),
 	}
 	environment.service.dialExec = fakePod.dial
 
 	// Paginate 3 terminals with page_size=2, then page_size=2 for the final page.
-	page1, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+	listTerminalsRequest := &workspacegatewayservicepb.ListTerminalsRequest{
 		Parent:   testWorkspace,
 		PageSize: 2,
-	})
+	}
+	page1, err := environment.service.ListTerminals(ctx, listTerminalsRequest)
 	require.NoError(t, err)
 	require.NotEmpty(t, page1.GetNextPageToken())
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{
@@ -723,11 +757,12 @@ func TestGatewayListTerminalsPaginationAndNotFoundRewriting(t *testing.T) {
 		NextPageToken: page1.GetNextPageToken(),
 	}, page1)
 
-	page2, err := environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+	listTerminalsRequest2 := &workspacegatewayservicepb.ListTerminalsRequest{
 		Parent:    testWorkspace,
 		PageSize:  2,
 		PageToken: page1.GetNextPageToken(),
-	})
+	}
+	page2, err := environment.service.ListTerminals(ctx, listTerminalsRequest2)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ListTerminalsResponse{
 		Terminals: []*pb.Terminal{
@@ -736,19 +771,22 @@ func TestGatewayListTerminalsPaginationAndNotFoundRewriting(t *testing.T) {
 	}, page2)
 
 	// Invalid page_token returns InvalidArgument.
-	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{
+	listTerminalsRequest3 := &workspacegatewayservicepb.ListTerminalsRequest{
 		Parent:    testWorkspace,
 		PageToken: "not-a-valid-page-token",
-	})
+	}
+	_, err = environment.service.ListTerminals(ctx, listTerminalsRequest3)
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	// Proxied NotFound errors report the full gateway terminal resource name.
 	missingName := testWorkspace + "/terminals/missing"
-	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: missingName})
+	getTerminalRequest := &workspacegatewayservicepb.GetTerminalRequest{Name: missingName}
+	_, err = environment.service.GetTerminal(ctx, getTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.ErrorContains(t, err, missingName)
 
-	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingName})
+	deleteTerminalRequest := &workspacegatewayservicepb.DeleteTerminalRequest{Name: missingName}
+	_, err = environment.service.DeleteTerminal(ctx, deleteTerminalRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.ErrorContains(t, err, missingName)
 }

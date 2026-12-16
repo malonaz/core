@@ -143,9 +143,9 @@ func (s *Service) ResumeSchedule(ctx context.Context, request *pb.ResumeSchedule
 	return s.setScheduleState(ctx, request.GetName(), request.GetEtag(), schedulerpb.ScheduleState_SCHEDULE_STATE_ENABLED)
 }
 
-// scheduleRunRequestIDNamespace scopes a run's request id to its schedule, so
-// one id sent to two schedules runs both.
-var scheduleRunRequestIDNamespace = uuid.MustParse("3a1d766a-f665-4b72-a639-56c83ae4bf3e")
+// scheduleNamespace derives deterministic job create request ids for schedule
+// runs and ticks, scoped by distinct "<method>/<seed>" prefixes.
+var scheduleNamespace = aip.MustGetUUIDNamespace(&schedulerpb.Schedule{})
 
 // RunSchedule creates the job a tick would, due now, in the service's namespace,
 // leaving the recurrence alone.
@@ -163,7 +163,7 @@ func (s *Service) RunSchedule(ctx context.Context, request *pb.RunScheduleReques
 		createJobRequest.Job.ExpireTime = timestamppb.New(transition.Now().Add(runWindow.AsDuration()))
 	}
 	if request.GetRequestId() != "" {
-		createJobRequest.RequestId = uuid.NewV5(scheduleRunRequestIDNamespace, schedule.GetName()+"/"+request.GetRequestId()).String()
+		createJobRequest.RequestId = uuid.NewV5(scheduleNamespace, "run/"+schedule.GetName()+"/"+request.GetRequestId()).String()
 	}
 	return s.createJob(ctx, createJobRequest, schedule.GetName())
 }

@@ -266,7 +266,7 @@ func TestDelete_User(t *testing.T) {
 	t.Run("AllowMissing_NeverExisted", func(t *testing.T) {
 		t.Parallel()
 		deleteUserRequest := &userservicepb.DeleteUserRequest{
-			Name:         organization.Name + "/users/never-existed-user",
+			Name:         userName(t, organization.Name, "never-existed-user"),
 			AllowMissing: true,
 		}
 		_, err := userServiceClient.DeleteUser(ctx, deleteUserRequest)
@@ -276,7 +276,7 @@ func TestDelete_User(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		t.Parallel()
 		deleteUserRequest := &userservicepb.DeleteUserRequest{
-			Name: organization.Name + "/users/nonexistent-user-del",
+			Name: userName(t, organization.Name, "nonexistent-user-del"),
 		}
 		_, err := userServiceClient.DeleteUser(ctx, deleteUserRequest)
 		grpcrequire.Error(t, codes.NotFound, err)

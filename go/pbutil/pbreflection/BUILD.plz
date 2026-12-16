@@ -42,6 +42,7 @@ go_test(
     ],
     deps = [
         ":pbreflection",
+        "//go/grpc/status",
         "//malonaz/codegen/aip/v1",
         "//malonaz/codegen/gateway/v1",
         "//malonaz/test/library/library_service/v1",
@@ -50,7 +51,6 @@ go_test(
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__credentials__insecure",
         "//third_party/go:google.golang.org__grpc__reflection__grpc_reflection_v1",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__reflect__protodesc",
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",

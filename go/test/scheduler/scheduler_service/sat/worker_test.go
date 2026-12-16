@@ -23,7 +23,8 @@ import (
 func TestProcess_Succeeds(t *testing.T) {
 	t.Parallel()
 	value := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.EchoRequest{Value: value})
+	echoRequest := &processorpb.EchoRequest{Value: value}
+	created := createJob(t, echoRequest)
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
@@ -54,7 +55,8 @@ func TestProcess_ScheduleTime(t *testing.T) {
 		value := uuid.MustNewV7().String()
 		delay := 2 * time.Second
 		scheduleTime := time.Now().Add(delay).Truncate(time.Microsecond)
-		created := createJob(t, &processorpb.EchoRequest{Value: value}, scheduler.WithScheduleTime(scheduleTime))
+		echoRequest := &processorpb.EchoRequest{Value: value}
+		created := createJob(t, echoRequest, scheduler.WithScheduleTime(scheduleTime))
 
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
@@ -67,8 +69,10 @@ func TestProcess_ScheduleTime(t *testing.T) {
 		// The serial queue runs one job at a time, so invocation order is claim order rather than a goroutine race.
 		run := uuid.MustNewV7().String()
 		base := time.Now().Add(1500 * time.Millisecond)
-		late := createJob(t, &processorpb.SerialRequest{Value: run + "-late"}, scheduler.WithScheduleTime(base.Add(200*time.Millisecond)))
-		early := createJob(t, &processorpb.SerialRequest{Value: run + "-early"}, scheduler.WithScheduleTime(base))
+		serialRequest := &processorpb.SerialRequest{Value: run + "-late"}
+		late := createJob(t, serialRequest, scheduler.WithScheduleTime(base.Add(200*time.Millisecond)))
+		serialRequest2 := &processorpb.SerialRequest{Value: run + "-early"}
+		early := createJob(t, serialRequest2, scheduler.WithScheduleTime(base))
 
 		waitForTerminal(t, late.GetName())
 		waitForTerminal(t, early.GetName())
@@ -79,7 +83,8 @@ func TestProcess_ScheduleTime(t *testing.T) {
 func TestProcess_RetriesWithBackoff(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 2, Code: int32(codes.Unavailable)})
+	flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 2, Code: int32(codes.Unavailable)}
+	created := createJob(t, flakyRequest)
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
@@ -102,7 +107,8 @@ func TestProcess_RetriesWithBackoff(t *testing.T) {
 func TestProcess_RetryKeepsLastErrorWhilePending(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Internal)})
+	flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Internal)}
+	created := createJob(t, flakyRequest)
 
 	// Between the first failure and the retry the job is PENDING with the error and next schedule visible.
 	job := waitForJob(t, created.GetName(), func(job *schedulerpb.Job) bool {
@@ -120,7 +126,8 @@ func TestProcess_RetryKeepsLastErrorWhilePending(t *testing.T) {
 func TestProcess_ExhaustsAttempts(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 100, Code: int32(codes.Internal)})
+	flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 100, Code: int32(codes.Internal)}
+	created := createJob(t, flakyRequest)
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
@@ -139,7 +146,8 @@ func TestProcess_ExhaustsAttempts(t *testing.T) {
 func TestProcess_Timeout(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.DeadlineRequest{Key: key, Duration: durationpb.New(deadlineTimeout + time.Second)})
+	deadlineRequest := &processorpb.DeadlineRequest{Key: key, Duration: durationpb.New(deadlineTimeout + time.Second)}
+	created := createJob(t, deadlineRequest)
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
@@ -160,7 +168,8 @@ func TestProcess_LongJobUnderTimeoutIsNotKilled(t *testing.T) {
 	// Runs for several lease durations: only lease renewal keeps it alive.
 	key := uuid.MustNewV7().String()
 	duration := 3 * leaseDuration
-	created := createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(duration)})
+	sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(duration)}
+	created := createJob(t, sleepRequest)
 
 	running := waitForState(t, created.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 	require.NotNil(t, running.GetLockTime())
@@ -186,7 +195,8 @@ func TestProcess_LapsedLeaseIsReaped(t *testing.T) {
 	t.Parallel()
 	// A job stuck RUNNING with an expired lease is what a crashed worker leaves behind.
 	value := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.EchoRequest{Value: value}, scheduler.WithScheduleTime(farFuture))
+	echoRequest := &processorpb.EchoRequest{Value: value}
+	created := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
 
 	postgresClient, err := satEnvironment.GetPostgresClient(ctx, "scheduler")
 	require.NoError(t, err)
@@ -214,8 +224,10 @@ func TestCancelJob(t *testing.T) {
 	t.Run("pending", func(t *testing.T) {
 		t.Parallel()
 		value := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.EchoRequest{Value: value}, scheduler.WithScheduleTime(farFuture))
-		cancelled, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: created.GetName()})
+		echoRequest := &processorpb.EchoRequest{Value: value}
+		created := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: created.GetName()}
+		cancelled, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_CANCELLED, cancelled.GetState())
 		require.Equal(t, int32(codes.Canceled), cancelled.GetError().GetCode())
@@ -224,7 +236,8 @@ func TestCancelJob(t *testing.T) {
 		grpcrequire.Equal(t, cancelled, getJob(t, created.GetName()))
 
 		// Terminal: cancelling again is refused.
-		_, err = schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: created.GetName()})
+		cancelJobRequest2 := &schedulerservicepb.CancelJobRequest{Name: created.GetName()}
+		_, err = schedulerServiceClient.CancelJob(ctx, cancelJobRequest2)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 		require.Empty(t, testProcessor.calls(value))
 	})
@@ -232,10 +245,12 @@ func TestCancelJob(t *testing.T) {
 	t.Run("running", func(t *testing.T) {
 		t.Parallel()
 		key := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)})
+		sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)}
+		created := createJob(t, sleepRequest)
 		waitForState(t, created.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 
-		cancelled, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: created.GetName()})
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: created.GetName()}
+		cancelled, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_CANCELLED, cancelled.GetState())
 
@@ -253,7 +268,8 @@ func TestCancelJob(t *testing.T) {
 
 	t.Run("not found", func(t *testing.T) {
 		t.Parallel()
-		_, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: "jobs/does-not-exist"})
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: "jobs/does-not-exist"}
+		_, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 }
@@ -265,11 +281,13 @@ func TestRetryJob(t *testing.T) {
 		t.Parallel()
 		// Fails through every attempt of the first run; the manual attempt succeeds.
 		key := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: flakyMaxAttempts, Code: int32(codes.Internal)})
+		flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: flakyMaxAttempts, Code: int32(codes.Internal)}
+		created := createJob(t, flakyRequest)
 		failed := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, failed.GetState())
 
-		retried, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: created.GetName()})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: created.GetName()}
+		retried, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		require.NoError(t, err)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_PENDING, retried.GetState())
 		require.Equal(t, int32(flakyMaxAttempts), retried.GetAttemptCount())
@@ -298,10 +316,12 @@ func TestRetryJob(t *testing.T) {
 		// Cancelled before it ran, so the policy's attempts are untouched: a retryable
 		// failure would be retried, and succeed, were the attempt not manual.
 		key := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Internal)}, scheduler.WithScheduleTime(farFuture))
+		flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Internal)}
+		created := createJob(t, flakyRequest, scheduler.WithScheduleTime(farFuture))
 		cancelJob(t, created.GetName())
 
-		_, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: created.GetName()})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: created.GetName()}
+		_, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		require.NoError(t, err)
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
@@ -317,10 +337,13 @@ func TestRetryJob(t *testing.T) {
 	t.Run("cancelled job runs again", func(t *testing.T) {
 		t.Parallel()
 		value := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.EchoRequest{Value: value}, scheduler.WithScheduleTime(farFuture))
-		_, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: created.GetName()})
+		echoRequest := &processorpb.EchoRequest{Value: value}
+		created := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: created.GetName()}
+		_, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		require.NoError(t, err)
-		retried, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: created.GetName()})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: created.GetName()}
+		retried, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		require.NoError(t, err)
 		require.Nil(t, retried.GetScheduleTime(), "retry runs immediately")
 		job := waitForTerminal(t, created.GetName())
@@ -331,28 +354,36 @@ func TestRetryJob(t *testing.T) {
 		t.Parallel()
 		// A succeeded job's work is done: re-running it would repeat its side effects.
 		value := uuid.MustNewV7().String()
-		succeeded := createJob(t, &processorpb.EchoRequest{Value: value})
+		echoRequest := &processorpb.EchoRequest{Value: value}
+		succeeded := createJob(t, echoRequest)
 		waitForState(t, succeeded.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
-		_, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: succeeded.GetName()})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: succeeded.GetName()}
+		_, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 		require.Len(t, testProcessor.calls(value), 1)
 
-		created := createJob(t, &processorpb.EchoRequest{Value: "retry-pending"}, scheduler.WithScheduleTime(farFuture))
-		_, err = schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: created.GetName()})
+		echoRequest2 := &processorpb.EchoRequest{Value: "retry-pending"}
+		created := createJob(t, echoRequest2, scheduler.WithScheduleTime(farFuture))
+		retryJobRequest2 := &schedulerservicepb.RetryJobRequest{Name: created.GetName()}
+		_, err = schedulerServiceClient.RetryJob(ctx, retryJobRequest2)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 
 		key := uuid.MustNewV7().String()
-		running := createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)})
+		sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)}
+		running := createJob(t, sleepRequest)
 		waitForState(t, running.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
-		_, err = schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: running.GetName()})
+		retryJobRequest3 := &schedulerservicepb.RetryJobRequest{Name: running.GetName()}
+		_, err = schedulerServiceClient.RetryJob(ctx, retryJobRequest3)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
-		_, err = schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: running.GetName()})
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: running.GetName()}
+		_, err = schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		require.NoError(t, err)
 	})
 
 	t.Run("not found", func(t *testing.T) {
 		t.Parallel()
-		_, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: "jobs/does-not-exist"})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: "jobs/does-not-exist"}
+		_, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 }
@@ -362,7 +393,8 @@ func TestReportJobProgress(t *testing.T) {
 
 	t.Run("running job", func(t *testing.T) {
 		t.Parallel()
-		created := createJob(t, &processorpb.ProgressRequest{Steps: 3})
+		progressRequest := &processorpb.ProgressRequest{Steps: 3}
+		created := createJob(t, progressRequest)
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
 		require.Equal(t, int32(3), unpackAny[*processorpb.Step](t, job.GetProgress()).GetIndex())
@@ -370,7 +402,8 @@ func TestReportJobProgress(t *testing.T) {
 
 	t.Run("job that is not running", func(t *testing.T) {
 		t.Parallel()
-		created := createJob(t, &processorpb.EchoRequest{Value: "progress"}, scheduler.WithScheduleTime(farFuture))
+		echoRequest := &processorpb.EchoRequest{Value: "progress"}
+		created := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
 		reportJobProgressRequest := &schedulerservicepb.ReportJobProgressRequest{Name: created.GetName(), Progress: mustAny(t, &processorpb.Step{Index: 1})}
 		_, err := schedulerServiceClient.ReportJobProgress(ctx, reportJobProgressRequest)
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
@@ -392,7 +425,8 @@ func TestProcess_Concurrency(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			names[i] = createJob(t, &processorpb.EchoRequest{Value: fmt.Sprintf("%s-%d", run, i)}).GetName()
+			echoRequest := &processorpb.EchoRequest{Value: fmt.Sprintf("%s-%d", run, i)}
+			names[i] = createJob(t, echoRequest).GetName()
 		}()
 	}
 	wg.Wait()
@@ -408,7 +442,8 @@ func TestProcess_Concurrency(t *testing.T) {
 func TestRetention_PurgesJobs(t *testing.T) {
 	t.Parallel()
 	value := uuid.MustNewV7().String()
-	created := createJob(t, &processorpb.EchoRequest{Value: value})
+	echoRequest := &processorpb.EchoRequest{Value: value}
+	created := createJob(t, echoRequest)
 	waitForState(t, created.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 
 	postgresClient, err := satEnvironment.GetPostgresClient(ctx, "scheduler")
@@ -418,7 +453,8 @@ func TestRetention_PurgesJobs(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		_, err := schedulerServiceClient.GetJob(ctx, &schedulerservicepb.GetJobRequest{Name: created.GetName()})
+		getJobRequest := &schedulerservicepb.GetJobRequest{Name: created.GetName()}
+		_, err := schedulerServiceClient.GetJob(ctx, getJobRequest)
 		return err != nil && codes.NotFound == grpcCode(err)
 	}, waitTimeout, 50*time.Millisecond)
 }
@@ -430,7 +466,8 @@ func TestProcess_ExpireTime(t *testing.T) {
 		t.Parallel()
 		// Already past: never claimable, so the reaper fails it without a processor call.
 		value := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.EchoRequest{Value: value}, scheduler.WithExpireTime(time.Now().Add(-time.Second)))
+		echoRequest := &processorpb.EchoRequest{Value: value}
+		created := createJob(t, echoRequest, scheduler.WithExpireTime(time.Now().Add(-time.Second)))
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
 		require.Equal(t, int32(codes.DeadlineExceeded), job.GetError().GetCode())
@@ -441,7 +478,8 @@ func TestProcess_ExpireTime(t *testing.T) {
 		require.Empty(t, testProcessor.calls(value))
 
 		// A retry drops the expiry, so the job now runs.
-		retried, err := schedulerServiceClient.RetryJob(ctx, &schedulerservicepb.RetryJobRequest{Name: created.GetName()})
+		retryJobRequest := &schedulerservicepb.RetryJobRequest{Name: created.GetName()}
+		retried, err := schedulerServiceClient.RetryJob(ctx, retryJobRequest)
 		require.NoError(t, err)
 		require.Nil(t, retried.GetExpireTime())
 		job = waitForTerminal(t, created.GetName())
@@ -451,12 +489,14 @@ func TestProcess_ExpireTime(t *testing.T) {
 
 	t.Run("must follow schedule_time", func(t *testing.T) {
 		t.Parallel()
-		_, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", &processorpb.EchoRequest{Value: "x"},
+		echoRequest := &processorpb.EchoRequest{Value: "x"}
+		_, err := scheduler.CreateJob(ctx, schedulerServiceClient, "", echoRequest,
 			scheduler.WithScheduleTime(farFuture), scheduler.WithExpireTime(farFuture.Add(-time.Minute)))
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 
 		// Rescheduling past it is refused too.
-		job := createJob(t, &processorpb.EchoRequest{Value: "x"}, scheduler.WithScheduleTime(farFuture), scheduler.WithExpireTime(farFuture.Add(time.Minute)))
+		echoRequest2 := &processorpb.EchoRequest{Value: "x"}
+		job := createJob(t, echoRequest2, scheduler.WithScheduleTime(farFuture), scheduler.WithExpireTime(farFuture.Add(time.Minute)))
 		updateJobRequest := &schedulerservicepb.UpdateJobRequest{
 			Job:        &schedulerpb.Job{Name: job.GetName(), ScheduleTime: timestamppb.New(farFuture.Add(time.Hour))},
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"schedule_time"}},
@@ -471,7 +511,8 @@ func TestProcess_ExpireTime(t *testing.T) {
 		// an expiry 1.2s out is never reachable by the second attempt.
 		key := uuid.MustNewV7().String()
 		expireTime := time.Now().Add(deadlineTimeout + 200*time.Millisecond)
-		created := createJob(t, &processorpb.DeadlineRequest{Key: key, Duration: durationpb.New(sleepTimeout)}, scheduler.WithExpireTime(expireTime))
+		deadlineRequest := &processorpb.DeadlineRequest{Key: key, Duration: durationpb.New(sleepTimeout)}
+		created := createJob(t, deadlineRequest, scheduler.WithExpireTime(expireTime))
 
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
@@ -490,7 +531,8 @@ func TestProcess_Metadata(t *testing.T) {
 	t.Run("attempt history", func(t *testing.T) {
 		t.Parallel()
 		key := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 2, Code: int32(codes.Internal)})
+		flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 2, Code: int32(codes.Internal)}
+		created := createJob(t, flakyRequest)
 		require.Nil(t, created.GetMetadata())
 
 		job := waitForTerminal(t, created.GetName())
@@ -517,12 +559,14 @@ func TestProcess_Metadata(t *testing.T) {
 	t.Run("worker is recorded while running", func(t *testing.T) {
 		t.Parallel()
 		key := uuid.MustNewV7().String()
-		created := createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)})
+		sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)}
+		created := createJob(t, sleepRequest)
 		running := waitForState(t, created.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
 		require.NotEmpty(t, running.GetMetadata().GetWorker())
 		require.Empty(t, running.GetMetadata().GetAttempts(), "an attempt is recorded once it ends")
 
-		cancelled, err := schedulerServiceClient.CancelJob(ctx, &schedulerservicepb.CancelJobRequest{Name: created.GetName()})
+		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: created.GetName()}
+		cancelled, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
 		require.NoError(t, err)
 		require.Empty(t, cancelled.GetMetadata().GetWorker())
 		require.Len(t, cancelled.GetMetadata().GetAttempts(), 1)

@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/malonaz/core/gengo/tracker/model"
@@ -59,9 +58,7 @@ func TestHistoryJournalsPreserveWrappedCauses(t *testing.T) {
 			journalErr := transitionJournal(context.Background(), outbox.NewJournal(fakeExecer{err: tc.cause}), []*model.Transition{transitionModel})
 			require.ErrorIs(t, journalErr, tc.cause)
 
-			statusErr := status.FromError(journalErr, "writing transitions").Err()
-			st, ok := grpcstatus.FromError(statusErr)
-			require.True(t, ok)
+			st := status.FromError(journalErr, "writing transitions").Status()
 			require.Equal(t, tc.wantCode, st.Code())
 			require.NotContains(t, st.Message(), "rpc error: code =")
 		})
@@ -70,9 +67,7 @@ func TestHistoryJournalsPreserveWrappedCauses(t *testing.T) {
 			journalErr := assignmentJournal(context.Background(), outbox.NewJournal(fakeExecer{err: tc.cause}), []*model.Assignment{assignmentModel})
 			require.ErrorIs(t, journalErr, tc.cause)
 
-			statusErr := status.FromError(journalErr, "writing assignment").Err()
-			st, ok := grpcstatus.FromError(statusErr)
-			require.True(t, ok)
+			st := status.FromError(journalErr, "writing assignment").Status()
 			require.Equal(t, tc.wantCode, st.Code())
 			require.NotContains(t, st.Message(), "rpc error: code =")
 		})

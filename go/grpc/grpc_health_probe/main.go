@@ -31,8 +31,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/encoding/gzip"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
+	//lint:ignore corelibs standalone upstream probe inspects raw status.FromError Code and Message
 	"google.golang.org/grpc/status"
 )
 
@@ -214,8 +217,9 @@ func main() {
 
 	opts := []grpc.DialOption{
 		grpc.WithUserAgent(flUserAgent),
-		grpc.WithBlock(),
 	}
+	//lint:ignore SA1019 DialContext with WithBlock is required to enforce -connect-timeout separately from -rpc-timeout
+	opts = append(opts, grpc.WithBlock())
 	if flTLS && flSPIFFE {
 		log.Printf("-tls and -spiffe are mutually incompatible")
 		retcode = StatusInvalidArguments
@@ -230,7 +234,8 @@ func main() {
 		}
 		opts = append(opts, grpc.WithTransportCredentials(creds))
 	} else if flSPIFFE {
-		spiffeCtx, _ := context.WithTimeout(ctx, flRPCTimeout)
+		spiffeCtx, spiffeCancel := context.WithTimeout(ctx, flRPCTimeout)
+		defer spiffeCancel()
 		source, err := workloadapi.NewX509Source(spiffeCtx)
 		if err != nil {
 			log.Printf("failed to initialize tls credentials with spiffe. error=%v", err)
@@ -247,14 +252,11 @@ func main() {
 		creds := credentials.NewTLS(tlsconfig.MTLSClientConfig(source, source, tlsconfig.AuthorizeAny()))
 		opts = append(opts, grpc.WithTransportCredentials(creds))
 	} else {
-		opts = append(opts, grpc.WithInsecure())
+		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	}
 
 	if flGZIP {
-		opts = append(opts,
-			grpc.WithCompressor(grpc.NewGZIPCompressor()),
-			grpc.WithDecompressor(grpc.NewGZIPDecompressor()),
-		)
+		opts = append(opts, grpc.WithDefaultCallOptions(grpc.UseCompressor(gzip.Name)))
 	}
 
 	if flVerbose {
@@ -263,6 +265,7 @@ func main() {
 	connStart := time.Now()
 	dialCtx, dialCancel := context.WithTimeout(ctx, flConnTimeout)
 	defer dialCancel()
+	//lint:ignore SA1019 DialContext with WithBlock is required to enforce -connect-timeout separately from -rpc-timeout
 	conn, err := grpc.DialContext(dialCtx, flAddr, opts...)
 	if err != nil {
 		if err == context.DeadlineExceeded {
@@ -283,9 +286,10 @@ func main() {
 	rpcCtx, rpcCancel := context.WithTimeout(ctx, flRPCTimeout)
 	defer rpcCancel()
 	rpcCtx = metadata.NewOutgoingContext(rpcCtx, flRPCHeaders.MD)
+	healthCheckRequest := &healthpb.HealthCheckRequest{
+		Service: flService}
 	resp, err := healthpb.NewHealthClient(conn).Check(rpcCtx,
-		&healthpb.HealthCheckRequest{
-			Service: flService})
+		healthCheckRequest)
 	if err != nil {
 		if stat, ok := status.FromError(err); ok && stat.Code() == codes.Unimplemented {
 			log.Printf("error: this server does not implement the grpc health protocol (grpc.health.v1.Health): %s", stat.Message())

@@ -10,7 +10,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	rpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -21,6 +20,7 @@ import (
 	aippb "github.com/malonaz/core/genproto/codegen/aip/v1"
 	gatewaypb "github.com/malonaz/core/genproto/codegen/gateway/v1"
 	libraryservicepb "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // fileDescriptorProtos returns fd and its transitive imports, as a reflection
@@ -151,13 +151,13 @@ func TestResolveSchema_StaleMemCacheFallback(t *testing.T) {
 		memCacheMu.Unlock()
 	})
 
-	client := &failingReflectionClient{err: grpcstatus.Error(codes.Unavailable, "connection refused")}
+	client := &failingReflectionClient{err: status.Errorf(codes.Unavailable, "connection refused").Err()}
 	resolved, err := ResolveSchema(t.Context(), client, WithMemCache(key, time.Minute))
 	require.NoError(t, err)
 	require.Same(t, cached, resolved)
 	require.Equal(t, 1, client.calls)
 
-	coldClient := &failingReflectionClient{err: grpcstatus.Error(codes.Unavailable, "connection refused")}
+	coldClient := &failingReflectionClient{err: status.Errorf(codes.Unavailable, "connection refused").Err()}
 	_, err = ResolveSchema(t.Context(), coldClient, WithMemCache(key+"-cold", time.Minute))
 	require.Error(t, err)
 	require.Equal(t, 1, coldClient.calls)

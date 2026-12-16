@@ -14,7 +14,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -23,6 +22,7 @@ import (
 	mockpb "github.com/malonaz/core/genproto/test/mock/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/authentication/v2/authenticationtest"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 )
 
@@ -225,7 +225,14 @@ func writeRaw(t testing.TB, content string) string {
 	return path
 }
 
-func code(err error) codes.Code { return grpcstatus.Code(err) }
+func code(err error) codes.Code {
+	for candidate := codes.OK; candidate <= codes.Unauthenticated; candidate++ {
+		if status.HasCode(err, candidate) {
+			return candidate
+		}
+	}
+	return codes.Unknown
+}
 
 func mustSymmetricKey(secret string) string {
 	key, err := authentication.SymmetricKey(secret)

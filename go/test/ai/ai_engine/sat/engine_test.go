@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	aienginepb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	aitool "github.com/malonaz/core/go/ai/tool"
 	"github.com/malonaz/core/go/aip"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
 const serviceFullName = "malonaz.ai.ai_engine.v1.AiEngine"
@@ -71,7 +71,7 @@ func TestCreateServiceToolSetUnknownMethodName(t *testing.T) {
 		MethodNames:     []string{"CreateTool", "RemovedMethod"},
 	}
 	_, err := aiEngineClient.CreateServiceToolSet(ctx, createServiceToolSetRequest)
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	grpcrequire.Error(t, codes.InvalidArgument, err)
 }
 
 func TestParseToolCallDiscovery(t *testing.T) {
@@ -175,7 +175,7 @@ func TestParseToolCallInvalidFieldMask(t *testing.T) {
 				ToolSets: []*aipb.ToolSet{toolSet},
 			}
 			_, err = aiEngineClient.ParseToolCall(ctx, parseToolCallRequest)
-			require.Equal(t, codes.InvalidArgument, status.Code(err))
+			grpcrequire.Error(t, codes.InvalidArgument, err)
 		})
 	}
 }

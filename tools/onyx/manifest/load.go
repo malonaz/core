@@ -6,9 +6,10 @@ import (
 	"os"
 
 	"buf.build/go/protovalidate"
-	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"gopkg.in/yaml.v3"
+
+	"github.com/malonaz/core/go/pbutil"
 )
 
 // Load reads a YAML manifest into the message and validates it.
@@ -29,12 +30,12 @@ func decode(filename string, message proto.Message) error {
 	if err := yaml.Unmarshal(bytes, &data); err != nil {
 		return fmt.Errorf("%s: %w", filename, err)
 	}
-	// Through JSON so protojson enforces the schema: unknown fields are errors.
+	// Through JSON so pbutil enforces the schema: unknown fields are errors.
 	jsonBytes, err := json.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("%s: %w", filename, err)
 	}
-	if err := protojson.Unmarshal(jsonBytes, message); err != nil {
+	if err := pbutil.JSONUnmarshalStrict(jsonBytes, message); err != nil {
 		return fmt.Errorf("%s: %w", filename, err)
 	}
 	return nil

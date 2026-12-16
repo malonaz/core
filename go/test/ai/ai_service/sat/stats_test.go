@@ -1,7 +1,6 @@
 package sat
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -16,17 +15,26 @@ import (
 	"github.com/malonaz/core/go/uuid"
 )
 
+// newUserRn returns a fresh user resource name, so each test aggregates only its own
+// chats: stats queries are unfiltered aggregations over the whole table.
+func newUserRn() *aipb.UserRn {
+	return &aipb.UserRn{
+		Organization: uuid.MustNewV7().String(),
+		User:         uuid.MustNewV7().String(),
+	}
+}
+
 // newUserParent returns a fresh user, so each test aggregates only its own
 // chats: stats queries are unfiltered aggregations over the whole table.
 func newUserParent() string {
-	return "organizations/" + uuid.MustNewV7().String() +
-		"/users/" + uuid.MustNewV7().String()
+	return newUserRn().String()
 }
 
 func TestComputeStats(t *testing.T) {
 	t.Parallel()
-	userParent := newUserParent()
-	chatParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	userRn := newUserRn()
+	userParent := userRn.String()
+	chatParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 
 	// Two generations in one chat: each persists the user's input message plus
 	// the generated assistant message.
@@ -71,8 +79,9 @@ func TestComputeStats(t *testing.T) {
 
 func TestComputeStatsGranularityBuckets(t *testing.T) {
 	t.Parallel()
-	userParent := newUserParent()
-	chatParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	userRn := newUserRn()
+	userParent := userRn.String()
+	chatParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 
 	_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
 	require.NoError(t, err)
@@ -112,13 +121,13 @@ func TestComputeStatsEmptyUser(t *testing.T) {
 
 func TestComputeStatsOrganization(t *testing.T) {
 	t.Parallel()
-	userParent := newUserParent()
-	chatParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	userRn := newUserRn()
+	chatParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 	_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
 	require.NoError(t, err)
 
 	// Organization-scoped stats aggregate across the organization's users.
-	organization := userParent[:strings.Index(userParent, "/users/")]
+	organization := userRn.OrganizationRn().String()
 	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: organization}
 	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
 	require.NoError(t, err)
@@ -128,18 +137,21 @@ func TestComputeStatsOrganization(t *testing.T) {
 
 func TestComputeStatsUserBreakdown(t *testing.T) {
 	t.Parallel()
-	organization := "organizations/" + uuid.MustNewV7().String()
-	firstUser := organization + "/users/" + uuid.MustNewV7().String()
-	secondUser := organization + "/users/" + uuid.MustNewV7().String()
-	for _, user := range []string{firstUser, secondUser, secondUser} {
-		chatParent := user + "/chats/" + uuid.MustNewV7().String()
+	organizationRn := &aipb.OrganizationRn{Organization: uuid.MustNewV7().String()}
+	organization := organizationRn.String()
+	firstUserRn := organizationRn.UserRn(uuid.MustNewV7().String())
+	secondUserRn := organizationRn.UserRn(uuid.MustNewV7().String())
+	firstUser := firstUserRn.String()
+	secondUser := secondUserRn.String()
+	for _, userRn := range []*aipb.UserRn{firstUserRn, secondUserRn, secondUserRn} {
+		chatParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 		_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
 		require.NoError(t, err)
 	}
 
 	// Every user of the organization: the organization's totals plus one entry per user.
 	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
-		Name:        organization + "/users/-",
+		Name:        organizationRn.UserRn("-").String(),
 		Granularity: aipb.StatsGranularity_STATS_GRANULARITY_DAY,
 	}
 	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
@@ -190,24 +202,27 @@ func TestComputeStatsInvalidName(t *testing.T) {
 
 func TestComputeStatsPriceOnly(t *testing.T) {
 	t.Parallel()
-	userParent := newUserParent()
-	chatParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	userRn := newUserRn()
+	userParent := userRn.String()
+	chatParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 
 	_, err := generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one")))
 	require.NoError(t, err)
 	_, err = generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("two")))
 	require.NoError(t, err)
 
-	fullStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
 		View: aipb.StatsView_STATS_VIEW_FULL,
-	})
+	}
+	fullStats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
 	require.NoError(t, err)
 
-	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
+	computeStatsRequest2 := &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
 		View: aipb.StatsView_STATS_VIEW_BASIC,
-	})
+	}
+	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest2)
 	require.NoError(t, err)
 
 	require.Nil(t, priceOnlyStats.GetTotals().GetChats())
@@ -217,15 +232,17 @@ func TestComputeStatsPriceOnly(t *testing.T) {
 	require.InDelta(t, fullStats.GetTotals().GetDecisions().GetPrice(), priceOnlyStats.GetTotals().GetDecisions().GetPrice(), 1e-9)
 
 	// Organization-level and per-user breakdown also match full totals.
-	organizationParent := strings.Split(userParent, "/users/")[0]
-	orgFull, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
-		Name: organizationParent + "/users/-",
-	})
+	organizationUsersWildcard := userRn.OrganizationRn().UserRn("-").String()
+	computeStatsRequest3 := &aiservicepb.ComputeStatsRequest{
+		Name: organizationUsersWildcard,
+	}
+	orgFull, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest3)
 	require.NoError(t, err)
-	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
-		Name: organizationParent + "/users/-",
+	computeStatsRequest4 := &aiservicepb.ComputeStatsRequest{
+		Name: organizationUsersWildcard,
 		View: aipb.StatsView_STATS_VIEW_BASIC,
-	})
+	}
+	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest4)
 	require.NoError(t, err)
 	require.InDelta(t, orgFull.GetTotals().GetMessages().GetPrice(), orgPriceOnly.GetTotals().GetMessages().GetPrice(), 1e-9)
 	require.Len(t, orgPriceOnly.GetUserStats(), 1)

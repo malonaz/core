@@ -21,6 +21,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	//lint:ignore corelibs implements GRPCStatus() *status.Status interface and builds synthetic DebugInfo status
 	grpcstatus "google.golang.org/grpc/status"
 )
 

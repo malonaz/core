@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"go.einride.tech/aip/resourcename"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -309,15 +309,14 @@ func (s *Service) cancel(now time.Time) jobTransition {
 		if transition.IsTerminal(job.GetState()) {
 			return &statePreconditionError{name: job.GetName(), state: job.GetState()}
 		}
-		cancelled := grpcstatus.New(codes.Canceled, "cancelled by client")
 		if job.GetState() == schedulerpb.JobState_JOB_STATE_RUNNING {
-			transition.RecordAttempt(job, now, cancelled.Err(), nil)
+			transition.RecordAttempt(job, now, status.Errorf(codes.Canceled, "cancelled by client").Err(), nil)
 		}
 		job.State = schedulerpb.JobState_JOB_STATE_CANCELLED
 		job.CompleteTime = timestamppb.New(now)
 		job.LockTime = nil
 		job.PurgeTime = transition.PurgeTime(now, policy, s.opts.Retention)
-		job.Error = cancelled.Proto()
+		job.Error = &statuspb.Status{Code: int32(codes.Canceled), Message: "cancelled by client"}
 		transition.Observe(job, job.State)
 		return nil
 	}

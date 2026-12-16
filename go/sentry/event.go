@@ -18,6 +18,7 @@ import (
 	"go.einride.tech/aip/resourcename"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
+	//lint:ignore corelibs extracts raw gRPC status code and DebugInfo details from logged error attrs
 	grpcstatus "google.golang.org/grpc/status"
 )
 

@@ -137,8 +137,7 @@ func StreamClientTrailerPropagation() grpc.StreamClientInterceptor {
 // logs the trailer metadata once we're done consuming the stream messages.
 type wrappedStream struct {
 	grpc.ClientStream
-	ctx    context.Context
-	method string
+	ctx context.Context
 }
 
 // RecvMsg wraps the original RecvMsg call and captures trailers on EOF.

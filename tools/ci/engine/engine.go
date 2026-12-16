@@ -201,7 +201,7 @@ func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA str
 		return nil, fmt.Errorf("creating lint worktree: %w", err)
 	}
 	defer func() {
-		_ = engine.repository.RemoveWorktree(context.Background(), worktreeDir)
+		_ = engine.repository.RemoveWorktree(context.WithoutCancel(ctx), worktreeDir)
 		_ = os.RemoveAll(worktreeDir)
 	}()
 

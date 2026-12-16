@@ -233,7 +233,11 @@ func (f *fakeScheduler) CreateJob(ctx context.Context, request *schedulerservice
 	if job, ok := f.requestIDToJob[request.GetRequestId()]; ok {
 		return job, nil
 	}
-	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j" + strconv.Itoa(len(f.created))}, nil
+	jobRn, err := schedulerpb.NewJobRn(request.GetParent(), "j"+strconv.Itoa(len(f.created)))
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerpb.Job{Name: jobRn.String()}, nil
 }
 
 // fakeSecrets is every pod's WorkspaceService.
@@ -267,9 +271,14 @@ type testEnvironment struct {
 	scheduler   *fakeScheduler
 	secrets     *fakeSecrets
 	kubeletNode *syncNode
+	userRn      *pb.UserRn
 	user        string
 	repo        string
 	shared      string
+}
+
+func (e *testEnvironment) jobName(id string) string {
+	return (&schedulerpb.UserJobRn{Organization: e.userRn.Organization, User: e.userRn.User, Job: id}).String()
 }
 
 type syncNode struct {
@@ -293,8 +302,9 @@ func (n *syncNode) set(name string) {
 // SHARED filesystem of a user of its own. A kubelet runs every pod created on testNode.
 func newTestEnvironment(t *testing.T) *testEnvironment {
 	t.Helper()
-	user := "organizations/o/users/" + uuid.MustNewV7().String()
-	repo, shared := user+"/filesystems/repo", user+"/filesystems/shared"
+	userRn := &pb.UserRn{Organization: "o", User: uuid.MustNewV7().String()}
+	user := userRn.String()
+	repo, shared := userRn.FilesystemRn("repo").String(), userRn.FilesystemRn("shared").String()
 	filesystems := &fakeFilesystems{
 		filesystems: map[string]*pb.Filesystem{
 			repo:   {Name: repo, Kind: pb.Filesystem_KIND_LOCAL},
@@ -333,6 +343,7 @@ func newTestEnvironment(t *testing.T) *testEnvironment {
 		scheduler:   scheduler,
 		secrets:     secrets,
 		kubeletNode: kubeletNode,
+		userRn:      userRn,
 		user:        user,
 		repo:        repo,
 		shared:      shared,
@@ -465,7 +476,7 @@ func TestCreateWorkspace(t *testing.T) {
 		_, err := environment.createWorkspace(t, "w1")
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 
-		name := environment.user + "/workspaces/w1"
+		name := environment.userRn.WorkspaceRn("w1").String()
 		_, err = environment.getWorkspace(t, name)
 		grpcrequire.Error(t, codes.NotFound, err)
 		requireProtosEqual(t, []call{
@@ -513,14 +524,16 @@ func TestWorkspaceLifecycle(t *testing.T) {
 	requireProtosEqual(t, []*workspaceservicepb.UpdateEnvironmentRequest{updateEnvironmentRequest}, environment.secrets.sets)
 
 	// A turn snapshots the LOCAL read-write mount only.
+	snapshotJob := (&schedulerpb.RootJobRn{Job: "snapshot"}).String()
+	stopJob := (&schedulerpb.RootJobRn{Job: "stop"}).String()
 	snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{Name: name, Turn: "turn-1"}
-	snapshotWorkspaceResponse, err := environment.service.RunSnapshotWorkspace(jobContext("jobs/snapshot"), snapshotWorkspaceRequest)
+	snapshotWorkspaceResponse, err := environment.service.RunSnapshotWorkspace(jobContext(snapshotJob), snapshotWorkspaceRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacemanagerservicepb.SnapshotWorkspaceResponse{Snapshots: []string{environment.repo + "/snapshots/s1"}}, snapshotWorkspaceResponse)
 
 	// Stop: a last snapshot, then the pod goes.
 	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: name}
-	stopped, err := environment.service.RunStopWorkspace(jobContext("jobs/stop"), stopWorkspaceRequest)
+	stopped, err := environment.service.RunStopWorkspace(jobContext(stopJob), stopWorkspaceRequest)
 	require.NoError(t, err)
 	expected = &pb.Workspace{
 		Name:           name,
@@ -537,17 +550,17 @@ func TestWorkspaceLifecycle(t *testing.T) {
 		{
 			Parent:    environment.repo,
 			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_TURN, Turn: "turn-1"},
-			RequestId: uuid.NewV5(snapshotNamespace, "jobs/snapshot/"+environment.repo).String(),
+			RequestId: uuid.NewV5(snapshotNamespace, snapshotJob+"/"+environment.repo).String(),
 		},
 		{
 			Parent:    environment.repo,
 			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_STOP},
-			RequestId: uuid.NewV5(snapshotNamespace, "jobs/stop/"+environment.repo).String(),
+			RequestId: uuid.NewV5(snapshotNamespace, stopJob+"/"+environment.repo).String(),
 		},
 	}, environment.filesystems.snapshots)
 
 	// Stopping again, or setting secrets once stopped, does nothing.
-	again, err := environment.service.RunStopWorkspace(jobContext("jobs/stop"), stopWorkspaceRequest)
+	again, err := environment.service.RunStopWorkspace(jobContext(stopJob), stopWorkspaceRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, stopped, again)
 	setWorkspaceSecretsResponse, err = environment.service.SetWorkspaceSecrets(context.Background(), setWorkspaceSecretsRequest)
@@ -704,15 +717,17 @@ func TestSnapshotWorkspaceMeasuresShared(t *testing.T) {
 	environment.startWorkspace(t, created.GetName())
 
 	// A turn snapshots the LOCAL mount and measures the SHARED one on the workspace's node.
+	snapshotJob := (&schedulerpb.RootJobRn{Job: "snapshot"}).String()
+	stopJob := (&schedulerpb.RootJobRn{Job: "stop"}).String()
 	snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{Name: created.GetName(), Turn: "turn-1"}
-	snapshotWorkspaceResponse, err := environment.service.RunSnapshotWorkspace(jobContext("jobs/snapshot"), snapshotWorkspaceRequest)
+	snapshotWorkspaceResponse, err := environment.service.RunSnapshotWorkspace(jobContext(snapshotJob), snapshotWorkspaceRequest)
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacemanagerservicepb.SnapshotWorkspaceResponse{Snapshots: []string{environment.repo + "/snapshots/s1"}}, snapshotWorkspaceResponse)
 
 	// A failed measure does not fail the stop.
 	environment.filesystems.measureErr = status.Errorf(codes.Unavailable, "agent down").Err()
 	stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: created.GetName()}
-	stopped, err := environment.service.RunStopWorkspace(jobContext("jobs/stop"), stopWorkspaceRequest)
+	stopped, err := environment.service.RunStopWorkspace(jobContext(stopJob), stopWorkspaceRequest)
 	require.NoError(t, err)
 	require.Equal(t, pb.Workspace_STATE_STOPPED, stopped.GetState())
 
@@ -722,12 +737,12 @@ func TestSnapshotWorkspaceMeasuresShared(t *testing.T) {
 		{
 			Parent:    environment.repo,
 			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_TURN, Turn: "turn-1"},
-			RequestId: uuid.NewV5(snapshotNamespace, "jobs/snapshot/"+environment.repo).String(),
+			RequestId: uuid.NewV5(snapshotNamespace, snapshotJob+"/"+environment.repo).String(),
 		},
 		{
 			Parent:    environment.repo,
 			Snapshot:  &pb.Snapshot{Trigger: pb.Snapshot_TRIGGER_STOP},
-			RequestId: uuid.NewV5(snapshotNamespace, "jobs/stop/"+environment.repo).String(),
+			RequestId: uuid.NewV5(snapshotNamespace, stopJob+"/"+environment.repo).String(),
 		},
 	}, environment.filesystems.snapshots)
 }
@@ -854,11 +869,11 @@ func TestStartAfterFailedOperation(t *testing.T) {
 	parent := environment.user
 	failedRequestID := uuid.NewV5(workspaceNamespace, name+"/"+created.GetEtag()).String()
 	failed := &schedulerpb.Job{
-		Name:  parent + "/jobs/failed",
+		Name:  environment.jobName("failed"),
 		State: schedulerpb.JobState_JOB_STATE_FAILED,
 		Error: status.Errorf(codes.Unavailable, "waiting for pod: deadline exceeded").Proto(),
 	}
-	running := &schedulerpb.Job{Name: parent + "/jobs/running", State: schedulerpb.JobState_JOB_STATE_RUNNING}
+	running := &schedulerpb.Job{Name: environment.jobName("running"), State: schedulerpb.JobState_JOB_STATE_RUNNING}
 	retriedRequestID := uuid.NewV5(workspaceNamespace, failedRequestID+"/"+parent+"/operations/failed").String()
 	environment.scheduler.requestIDToJob = map[string]*schedulerpb.Job{failedRequestID: failed, retriedRequestID: running}
 
@@ -919,7 +934,8 @@ func TestReconcilePods(t *testing.T) {
 	overrun := environment.reapablePod(t, "overrun", now.Add(-13*time.Hour), now.Add(-time.Minute))
 	// An orphan: its workspace was deleted without it.
 	orphan := environment.reapablePod(t, "orphan", now.Add(-time.Hour), now.Add(-time.Hour))
-	_, err := environment.service.WorkspaceManagerServiceServer.DeleteWorkspace(context.Background(), &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: orphan.Annotations[pod.AnnotationWorkspace]})
+	deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: orphan.Annotations[pod.AnnotationWorkspace]}
+	_, err := environment.service.WorkspaceManagerServiceServer.DeleteWorkspace(context.Background(), deleteWorkspaceRequest)
 	require.NoError(t, err)
 
 	require.NoError(t, environment.service.reconcile(context.Background()))
@@ -1024,9 +1040,9 @@ func TestReconcileDeletedPods(t *testing.T) {
 		require.NoError(t, err)
 		// Succeeded covers a lost node too: its snapshot is recorded empty, without the agent.
 		environment.scheduler.requestIDToJob = map[string]*schedulerpb.Job{
-			deletedSnapshotRequest(succeeded).GetRequestId(): {Name: environment.user + "/jobs/succeeded", State: schedulerpb.JobState_JOB_STATE_SUCCEEDED},
+			deletedSnapshotRequest(succeeded).GetRequestId(): {Name: environment.jobName("succeeded"), State: schedulerpb.JobState_JOB_STATE_SUCCEEDED},
 			deletedSnapshotRequest(failed).GetRequestId(): {
-				Name:  environment.user + "/jobs/failed",
+				Name:  environment.jobName("failed"),
 				State: schedulerpb.JobState_JOB_STATE_FAILED,
 				Error: status.Errorf(codes.Unavailable, "no running agent").Proto(),
 			},
@@ -1185,7 +1201,7 @@ func (e *testEnvironment) setState(t *testing.T, id string, state pb.Workspace_S
 
 // newJob names a job of its own.
 func newJob() string {
-	return "jobs/" + uuid.MustNewV7().String()
+	return (&schedulerpb.RootJobRn{Job: uuid.MustNewV7().String()}).String()
 }
 
 // jobContext is the context the scheduler runs a job in.
@@ -1362,14 +1378,14 @@ func TestRunStartWorkspaceLocalNodePlacement(t *testing.T) {
 	// record an unplaced writerless filesystem.
 	environment.filesystems.setNodeErr = nil
 	environment.filesystems.setNodes = nil
-	placedRO := environment.user + "/filesystems/placed-ro"
-	writerRO := environment.user + "/filesystems/writer-ro"
-	unplacedRO := environment.user + "/filesystems/unplaced-ro"
+	placedRO := environment.userRn.FilesystemRn("placed-ro").String()
+	writerRO := environment.userRn.FilesystemRn("writer-ro").String()
+	unplacedRO := environment.userRn.FilesystemRn("unplaced-ro").String()
 	environment.filesystems.filesystems[placedRO] = &pb.Filesystem{Name: placedRO, Kind: pb.Filesystem_KIND_LOCAL, Node: "node-a"}
 	environment.filesystems.filesystems[writerRO] = &pb.Filesystem{
 		Name:        writerRO,
 		Kind:        pb.Filesystem_KIND_LOCAL,
-		Attachments: []*pb.Attachment{{Workspace: environment.user + "/workspaces/writer", Mode: pb.Mount_MODE_READ_WRITE}},
+		Attachments: []*pb.Attachment{{Workspace: environment.userRn.WorkspaceRn("writer").String(), Mode: pb.Mount_MODE_READ_WRITE}},
 	}
 	environment.filesystems.filesystems[unplacedRO] = &pb.Filesystem{Name: unplacedRO, Kind: pb.Filesystem_KIND_LOCAL}
 	createReadOnlyRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
@@ -1418,7 +1434,8 @@ func TestOOMMemoryBump(t *testing.T) {
 	markOOM()
 
 	// SetWorkspaceSecrets reports Applied: false on an ended pod instead of dialing it.
-	secretsResponse, err := environment.service.SetWorkspaceSecrets(ctx, &workspacemanagerservicepb.SetWorkspaceSecretsRequest{Name: name})
+	setWorkspaceSecretsRequest := &workspacemanagerservicepb.SetWorkspaceSecretsRequest{Name: name}
+	secretsResponse, err := environment.service.SetWorkspaceSecrets(ctx, setWorkspaceSecretsRequest)
 	require.NoError(t, err)
 	require.False(t, secretsResponse.GetApplied())
 
@@ -1560,7 +1577,7 @@ func TestCreateWorkspaceCountLimits(t *testing.T) {
 		// Idempotent retry with the same RequestId at the cap succeeds.
 		retried, err := environment.service.CreateWorkspace(ctx, createSecondRequest)
 		require.NoError(t, err)
-		require.Equal(t, environment.user+"/workspaces/w2", retried.GetName())
+		require.Equal(t, environment.userRn.WorkspaceRn("w2").String(), retried.GetName())
 
 		// Deleting one workspace frees a slot.
 		deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: first.GetName()}
@@ -1569,17 +1586,17 @@ func TestCreateWorkspaceCountLimits(t *testing.T) {
 
 		created, err := environment.service.CreateWorkspace(ctx, createThirdRequest)
 		require.NoError(t, err)
-		require.Equal(t, environment.user+"/workspaces/w3", created.GetName())
+		require.Equal(t, environment.userRn.WorkspaceRn("w3").String(), created.GetName())
 	})
 
 	t.Run("per-organization cap across users", func(t *testing.T) {
 		environment := newTestEnvironment(t)
 		environment.service.opts.MaxWorkspacesPerOrganization = 2
 
-		organization := "organizations/org-" + uuid.MustNewV7().String()
-		userOne := organization + "/users/u1"
-		userTwo := organization + "/users/u2"
-		otherOrganizationUser := "organizations/other-" + uuid.MustNewV7().String() + "/users/u1"
+		organizationRn := &pb.OrganizationRn{Organization: "org-" + uuid.MustNewV7().String()}
+		userOne := organizationRn.UserRn("u1").String()
+		userTwo := organizationRn.UserRn("u2").String()
+		otherOrganizationUser := (&pb.UserRn{Organization: "other-" + uuid.MustNewV7().String(), User: "u1"}).String()
 
 		createUserOneFirst := &workspacemanagerservicepb.CreateWorkspaceRequest{
 			Parent:      userOne,
@@ -1621,7 +1638,7 @@ func TestCreateWorkspaceCountLimits(t *testing.T) {
 		environment.service.opts.MaxWorkspacesPerUser = 1
 		environment.service.opts.MaxWorkspacesPerOrganization = 1
 
-		uniqueUser := "organizations/wildcard-" + uuid.MustNewV7().String() + "/users/u1"
+		uniqueUser := (&pb.UserRn{Organization: "wildcard-" + uuid.MustNewV7().String(), User: "u1"}).String()
 		seedRequest := &workspacemanagerservicepb.CreateWorkspaceRequest{
 			Parent:      uniqueUser,
 			WorkspaceId: "w1",
@@ -1750,8 +1767,8 @@ func TestReconcileSharedQuotaEnforcement(t *testing.T) {
 	}
 
 	// Brand new pods (< SharedQuotaCheckInterval old) are not measured immediately.
-	podOne := updatePodTimes(nameOne, "shared-rw-uid-1", now)
-	podTwo := updatePodTimes(nameTwo, "shared-rw-uid-2", now)
+	updatePodTimes(nameOne, "shared-rw-uid-1", now)
+	updatePodTimes(nameTwo, "shared-rw-uid-2", now)
 
 	require.NoError(t, environment.service.reconcile(ctx))
 	require.Empty(t, environment.filesystems.measures)
@@ -1759,8 +1776,8 @@ func TestReconcileSharedQuotaEnforcement(t *testing.T) {
 
 	// Age both pods past SharedQuotaCheckInterval: two pods sharing one SHARED filesystem trigger
 	// only ONE MeasureFilesystem call (deduplicated per filesystem).
-	podOne = updatePodTimes(nameOne, "shared-rw-uid-1", now.Add(-2*time.Minute))
-	podTwo = updatePodTimes(nameTwo, "shared-rw-uid-2", now.Add(-2*time.Minute))
+	podOne := updatePodTimes(nameOne, "shared-rw-uid-1", now.Add(-2*time.Minute))
+	podTwo := updatePodTimes(nameTwo, "shared-rw-uid-2", now.Add(-2*time.Minute))
 
 	require.NoError(t, environment.service.reconcile(ctx))
 	requireProtosEqual(t, []*filesystemservicepb.MeasureFilesystemRequest{
@@ -1823,7 +1840,8 @@ func TestReconcileSharedQuotaEnforcement(t *testing.T) {
 	// Stopping both workspaces prunes the filesystem's quota check history entry and next start mounts read-only.
 	for _, workspaceName := range []string{nameOne, nameTwo} {
 		stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: workspaceName}
-		_, err := environment.service.RunStopWorkspace(jobContext("jobs/stop-"+pod.Name(workspaceName)), stopWorkspaceRequest)
+		stopJob := (&schedulerpb.RootJobRn{Job: "stop-" + pod.Name(workspaceName)}).String()
+		_, err := environment.service.RunStopWorkspace(jobContext(stopJob), stopWorkspaceRequest)
 		require.NoError(t, err)
 	}
 	require.NoError(t, environment.service.reconcile(ctx))
@@ -1864,7 +1882,7 @@ func TestHardeningPodOptsAndAnnotations(t *testing.T) {
 	t.Run("applies ephemeral storage and bandwidth annotations to created pod", func(t *testing.T) {
 		ctx := context.Background()
 		opts := baseOpts()
-		user := "organizations/o/users/" + uuid.MustNewV7().String()
+		user := (&pb.UserRn{Organization: "o", User: uuid.MustNewV7().String()}).String()
 		filesystems := &fakeFilesystems{
 			filesystems: map[string]*pb.Filesystem{},
 			refuse:      map[string]bool{},

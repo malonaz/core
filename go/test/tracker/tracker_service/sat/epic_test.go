@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
@@ -19,7 +18,7 @@ const epicWithParentMessage = "an epic cannot have a parent_issue: clear parent_
 func requireEpicWithParent(t *testing.T, err error) {
 	t.Helper()
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	require.Contains(t, status.Convert(err).Message(), epicWithParentMessage)
+	require.ErrorContains(t, err, epicWithParentMessage)
 }
 
 // updateIssue applies the issue's fields named by the paths.
@@ -105,7 +104,8 @@ func TestEpic_Allowed(t *testing.T) {
 	require.Equal(t, promoted.GetName(), demoted.GetParentIssue())
 
 	// Epics are a filter away.
-	epics, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_EPIC"})
+	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_EPIC"}
+	epics, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
 	require.NoError(t, err)
 	require.Len(t, epics.GetIssues(), 1)
 	require.Equal(t, promoted.GetName(), epics.GetIssues()[0].GetName())

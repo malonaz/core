@@ -151,14 +151,16 @@ func TestScopedGrantBesideConditionsAndWildcard(t *testing.T) {
 	t.Run("a grant over * on a method whose resources are not derived", func(t *testing.T) {
 		f := newScopedFixture(t)
 		f.issuer.GrantsCel = `[Grant{role: "librarian", scope: "*"}]`
-		_, err := unary(t, f.interceptor(t), echoMethod, bearer(f.token(t, nil)), &mockpb.EchoRequest{})
+		echoRequest := &mockpb.EchoRequest{}
+		_, err := unary(t, f.interceptor(t), echoMethod, bearer(f.token(t, nil)), echoRequest)
 		require.NoError(t, err)
 	})
 	for _, scope := range []string{"organizations/-", ""} {
 		t.Run("a scope that covers nothing: "+scope, func(t *testing.T) {
 			f := newScopedFixture(t)
 			f.issuer.GrantsCel = `[Grant{role: "librarian", scope: "` + scope + `"}]`
-			_, err := unary(t, f.interceptor(t), getBookMethod, bearer(f.token(t, nil)), &librarypb.GetBookRequest{Name: "organizations/-/shelves/-/books/-"})
+			getBookRequest := &librarypb.GetBookRequest{Name: "organizations/-/shelves/-/books/-"}
+			_, err := unary(t, f.interceptor(t), getBookMethod, bearer(f.token(t, nil)), getBookRequest)
 			require.Equal(t, codes.PermissionDenied, code(err), "%v", err)
 		})
 	}
@@ -170,9 +172,11 @@ func TestScopedServiceAccountGrant(t *testing.T) {
 	f := newFixture(t)
 	f.configuration.ServiceAccounts[0].Grants[0].Scope = "organizations/1"
 	interceptor := f.interceptor(t)
-	_, err := unary(t, interceptor, getBookMethod, apiKey("key-1"), &librarypb.GetBookRequest{Name: "organizations/1/shelves/1/books/1"})
+	getBookRequest := &librarypb.GetBookRequest{Name: "organizations/1/shelves/1/books/1"}
+	_, err := unary(t, interceptor, getBookMethod, apiKey("key-1"), getBookRequest)
 	require.NoError(t, err)
-	_, err = unary(t, interceptor, getBookMethod, apiKey("key-1"), &librarypb.GetBookRequest{Name: "organizations/2/shelves/1/books/1"})
+	getBookRequest2 := &librarypb.GetBookRequest{Name: "organizations/2/shelves/1/books/1"}
+	_, err = unary(t, interceptor, getBookMethod, apiKey("key-1"), getBookRequest2)
 	require.Equal(t, codes.PermissionDenied, code(err), "%v", err)
 
 	for name, test := range map[string]struct {

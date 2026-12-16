@@ -7,7 +7,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 
 	filesystemservicepb "github.com/malonaz/core/genproto/workspace/filesystem_service/v1"
@@ -180,8 +179,8 @@ func (s *Service) snapshotDeletedPod(ctx context.Context, name string, workspace
 	if err != nil {
 		return false, err
 	}
-	if operation.GetError() != nil {
-		return true, grpcstatus.FromProto(operation.GetError()).Err()
+	if operationError := operation.GetError(); operationError != nil {
+		return true, status.Errorf(codes.Code(operationError.GetCode()), "%s", operationError.GetMessage()).Err()
 	}
 	return operation.GetDone(), nil
 }

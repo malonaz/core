@@ -42,7 +42,8 @@ func scheduleParents() map[string]string {
 // newSchedule declares an Echo schedule with the given cron in UTC.
 func newSchedule(t *testing.T, cronExpression string) *schedulerpb.Schedule {
 	t.Helper()
-	return &schedulerpb.Schedule{Payload: mustAny(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}), Cron: cronExpression}
+	echoRequest := &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}
+	return &schedulerpb.Schedule{Payload: mustAny(t, echoRequest), Cron: cronExpression}
 }
 
 func createSchedule(t *testing.T, parent string, schedule *schedulerpb.Schedule) *schedulerpb.Schedule {
@@ -201,7 +202,8 @@ func TestSchedule_CRUD(t *testing.T) {
 	require.Equal(t, 4*time.Hour, rezoned.GetNextScheduleTime().AsTime().Sub(updated.GetNextScheduleTime().AsTime()), "midnight New York is 04:00 UTC in July")
 
 	// A payload of the same type replaces the request every tick sends; another type would need another queue.
-	payload := mustAny(t, &processorpb.EchoRequest{Value: "replaced"})
+	echoRequest := &processorpb.EchoRequest{Value: "replaced"}
+	payload := mustAny(t, echoRequest)
 	updateScheduleRequest = &schedulerservicepb.UpdateScheduleRequest{
 		Schedule:   &schedulerpb.Schedule{Name: created.GetName(), Payload: payload},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"payload"}},
@@ -212,7 +214,8 @@ func TestSchedule_CRUD(t *testing.T) {
 	require.Equal(t, rezoned.GetQueue(), repaid.GetQueue())
 	require.Equal(t, rezoned.GetNextScheduleTime().AsTime(), repaid.GetNextScheduleTime().AsTime(), "a payload leaves the recurrence")
 	grpcrequire.Equal(t, repaid, getSchedule(t, created.GetName()))
-	updateScheduleRequest.Schedule.Payload = mustAny(t, &processorpb.SleepRequest{})
+	sleepRequest := &processorpb.SleepRequest{}
+	updateScheduleRequest.Schedule.Payload = mustAny(t, sleepRequest)
 	_, err = schedulerServiceClient.UpdateSchedule(ctx, updateScheduleRequest)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 	grpcrequire.Equal(t, payload, getSchedule(t, created.GetName()).GetPayload())
@@ -252,7 +255,8 @@ func TestSchedule_CRUD(t *testing.T) {
 	deleteScheduleRequest.Etag = ""
 	_, err = schedulerServiceClient.DeleteSchedule(ctx, deleteScheduleRequest)
 	require.NoError(t, err)
-	_, err = schedulerServiceClient.GetSchedule(ctx, &schedulerservicepb.GetScheduleRequest{Name: created.GetName()})
+	getScheduleRequest := &schedulerservicepb.GetScheduleRequest{Name: created.GetName()}
+	_, err = schedulerServiceClient.GetSchedule(ctx, getScheduleRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
@@ -269,7 +273,8 @@ func TestSchedule_Validation(t *testing.T) {
 	})
 	t.Run("payload no queue routes", func(t *testing.T) {
 		t.Parallel()
-		grpcrequire.Error(t, codes.InvalidArgument, create(&schedulerpb.Schedule{Payload: mustAny(t, &processorpb.UnroutedRequest{}), Cron: rareCron}))
+		unroutedRequest := &processorpb.UnroutedRequest{}
+		grpcrequire.Error(t, codes.InvalidArgument, create(&schedulerpb.Schedule{Payload: mustAny(t, unroutedRequest), Cron: rareCron}))
 	})
 	t.Run("missing cron", func(t *testing.T) {
 		t.Parallel()
@@ -482,14 +487,16 @@ func TestSchedule_PauseResume(t *testing.T) {
 	time.Sleep(tickSettle)
 	require.Empty(t, scheduleJobs(t, resumed))
 
-	_, err = schedulerServiceClient.PauseSchedule(ctx, &schedulerservicepb.PauseScheduleRequest{Name: created.GetName() + "x"})
+	pauseScheduleRequest2 := &schedulerservicepb.PauseScheduleRequest{Name: created.GetName() + "x"}
+	_, err = schedulerServiceClient.PauseSchedule(ctx, pauseScheduleRequest2)
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
 func TestSchedule_UpdateWhilePausedKeepsNoTick(t *testing.T) {
 	t.Parallel()
 	created := createSchedule(t, "", newSchedule(t, rareCron))
-	_, err := schedulerServiceClient.PauseSchedule(ctx, &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()})
+	pauseScheduleRequest := &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()}
+	_, err := schedulerServiceClient.PauseSchedule(ctx, pauseScheduleRequest)
 	require.NoError(t, err)
 	updateScheduleRequest := &schedulerservicepb.UpdateScheduleRequest{
 		Schedule:   &schedulerpb.Schedule{Name: created.GetName(), Cron: "* * * * *"},
@@ -499,11 +506,13 @@ func TestSchedule_UpdateWhilePausedKeepsNoTick(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "* * * * *", updated.GetCron())
 	require.Nil(t, updated.GetNextScheduleTime(), "a recurrence change on a paused schedule waits for the resume")
-	resumed, err := schedulerServiceClient.ResumeSchedule(ctx, &schedulerservicepb.ResumeScheduleRequest{Name: created.GetName()})
+	resumeScheduleRequest := &schedulerservicepb.ResumeScheduleRequest{Name: created.GetName()}
+	resumed, err := schedulerServiceClient.ResumeSchedule(ctx, resumeScheduleRequest)
 	require.NoError(t, err)
 	require.Zero(t, resumed.GetNextScheduleTime().AsTime().Second())
 	// Pause again before it fires.
-	_, err = schedulerServiceClient.PauseSchedule(ctx, &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()})
+	pauseScheduleRequest2 := &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()}
+	_, err = schedulerServiceClient.PauseSchedule(ctx, pauseScheduleRequest2)
 	require.NoError(t, err)
 }
 
@@ -516,7 +525,8 @@ func TestSchedule_DeleteLeavesJobs(t *testing.T) {
 	deleteScheduleRequest := &schedulerservicepb.DeleteScheduleRequest{Name: created.GetName()}
 	_, err := schedulerServiceClient.DeleteSchedule(ctx, deleteScheduleRequest)
 	require.NoError(t, err)
-	_, err = schedulerServiceClient.GetSchedule(ctx, &schedulerservicepb.GetScheduleRequest{Name: created.GetName()})
+	getScheduleRequest := &schedulerservicepb.GetScheduleRequest{Name: created.GetName()}
+	_, err = schedulerServiceClient.GetSchedule(ctx, getScheduleRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 
 	job := waitForTerminal(t, schedule.GetLastJob())
@@ -573,7 +583,8 @@ func TestSchedule_Run(t *testing.T) {
 func TestSchedule_RunPaused(t *testing.T) {
 	t.Parallel()
 	created := createSchedule(t, "", newSchedule(t, rareCron))
-	paused, err := schedulerServiceClient.PauseSchedule(ctx, &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()})
+	pauseScheduleRequest := &schedulerservicepb.PauseScheduleRequest{Name: created.GetName()}
+	paused, err := schedulerServiceClient.PauseSchedule(ctx, pauseScheduleRequest)
 	require.NoError(t, err)
 
 	job := runSchedule(t, created.GetName(), "")
@@ -587,6 +598,7 @@ func TestSchedule_RunPaused(t *testing.T) {
 	requestID := uuid.MustNewV7().String()
 	require.NotEqual(t, runSchedule(t, created.GetName(), requestID).GetName(), runSchedule(t, other.GetName(), requestID).GetName())
 
-	_, err = schedulerServiceClient.RunSchedule(ctx, &schedulerservicepb.RunScheduleRequest{Name: created.GetName() + "x"})
+	runScheduleRequest := &schedulerservicepb.RunScheduleRequest{Name: created.GetName() + "x"}
+	_, err = schedulerServiceClient.RunSchedule(ctx, runScheduleRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
 }

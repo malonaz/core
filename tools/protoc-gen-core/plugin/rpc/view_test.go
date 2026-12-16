@@ -167,10 +167,11 @@ func buildViewTestPlugin(
 	addDep(modelpb.File_malonaz_codegen_model_v1_model_proto)
 	deps = append(deps, fdp)
 
-	gen, err := protogen.Options{}.New(&pluginpb.CodeGeneratorRequest{
+	codeGeneratorRequest := &pluginpb.CodeGeneratorRequest{
 		FileToGenerate: []string{"example/v1/item.proto"},
 		ProtoFile:      deps,
-	})
+	}
+	gen, err := protogen.Options{}.New(codeGeneratorRequest)
 	require.NoError(t, err)
 	require.NoError(t, resource.RegisterAnnotations(gen.Files))
 

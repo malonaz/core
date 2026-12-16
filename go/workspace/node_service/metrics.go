@@ -8,7 +8,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // The operations timed, each a log line and a series of phases.
@@ -149,7 +150,10 @@ func (t *operationTimer) with(attributes ...any) {
 // for a failure of the agent's own, so Sentry sees those and not refused requests.
 func (s *Service) endOperation(ctx context.Context, timer *operationTimer, err error) {
 	duration := time.Since(timer.start)
-	code := grpcstatus.Code(err)
+	code := codes.OK
+	if err != nil {
+		code = status.FromError(err, "").Status().Code()
+	}
 	operationDurationHistogram.WithLabelValues(timer.operation, code.String()).Observe(duration.Seconds())
 	attributes := append(timer.attributes, "total_ms", milliseconds(duration))
 	switch code {

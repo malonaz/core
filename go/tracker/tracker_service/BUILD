@@ -49,7 +49,6 @@ go_test(
         "//third_party/go:github.com__jackc__pgx__v5__pgconn",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
     ],
 )

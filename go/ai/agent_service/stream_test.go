@@ -96,8 +96,10 @@ func TestStream_LocalTurn(t *testing.T) {
 	finalGeneration := textGeneration("all done")
 	finalGeneration.deltas = []*aipb.Block{ai.NewTextBlock("all")}
 	service.aiService.script(agent.Chat, toolCallGeneration, finalGeneration)
-	fullStream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true})
-	basicStream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name})
+	streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true}
+	fullStream := openTestStream(t, service, streamAgentRequest)
+	streamAgentRequest2 := &agentservicepb.StreamAgentRequest{Name: agent.Name}
+	basicStream := openTestStream(t, service, streamAgentRequest2)
 	for _, stream := range []*testStream{fullStream, basicStream} {
 		first := stream.next(t)
 		require.Equal(t, agent.Name, first.Agent)
@@ -139,7 +141,8 @@ func TestStream_LocalTurn(t *testing.T) {
 func TestStream_IncludesLaterDescendants(t *testing.T) {
 	service := newTestService(t)
 	agent := createTestAgent(t, service)
-	stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeDescendants: true})
+	streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeDescendants: true}
+	stream := openTestStream(t, service, streamAgentRequest)
 	require.Equal(t, agent.Name, stream.next(t).Agent)
 
 	subAgent := createTestSubAgent(t, service, agent)
@@ -165,7 +168,8 @@ func TestStream_ProxiesTheReplicaRunningTheTurn(t *testing.T) {
 	)
 
 	sendText(t, replicaA, agent.Name, "go")
-	stream := openTestStream(t, replicaB, &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true})
+	streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true}
+	stream := openTestStream(t, replicaB, streamAgentRequest)
 	require.Equal(t, agentpb.Agent_STATE_RUNNING, stream.next(t).GetSnapshot().GetState())
 	// Replica B proxies replica A once A's hub holds its forwarded stream.
 	require.Eventually(t, func() bool {
@@ -222,7 +226,8 @@ func TestStream_QueuedMessagesReachEveryReplica(t *testing.T) {
 	replicaA := newIdleReplica(t, aiService)
 	replicaB := newIdleReplica(t, aiService)
 	agent := createTestAgent(t, replicaA)
-	stream := openTestStream(t, replicaB, &agentservicepb.StreamAgentRequest{Name: agent.Name})
+	streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name}
+	stream := openTestStream(t, replicaB, streamAgentRequest)
 	require.Equal(t, agent.Name, stream.next(t).Agent)
 
 	// Queued through the other replica, the message reaches B's stream through its poll; through B, through its hub.

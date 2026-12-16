@@ -25,7 +25,6 @@ go:
     github.com/sashabaranov/go-openai: ["//third_party/go/patches:go-openai.patch"]
 lint:
   go:
-    baseline: golint-baseline.yaml
     exclude:
       # Uncopied onyx_main_src / onyx_service_src targets whose generated sources live only in plz-out/gen.
       - cmd/tsunade

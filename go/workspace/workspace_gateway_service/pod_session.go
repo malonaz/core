@@ -10,7 +10,6 @@ import (
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -162,8 +161,8 @@ func (s *Service) startWorkspace(ctx context.Context, workspace *pb.Workspace) e
 			return status.FromError(err, "waiting for workspace %s to start", workspace.GetName()).Err()
 		}
 	}
-	if operation.GetError() != nil {
-		return status.FromError(grpcstatus.FromProto(operation.GetError()).Err(), "starting workspace %s", workspace.GetName()).Err()
+	if operationError := operation.GetError(); operationError != nil {
+		return status.Errorf(codes.Code(operationError.GetCode()), "starting workspace %s: %s", workspace.GetName(), operationError.GetMessage()).Err()
 	}
 	return nil
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	rpcstatuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
+	//lint:ignore corelibs reads raw status.Message() which core/go/grpc/status does not expose
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 

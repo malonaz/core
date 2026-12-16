@@ -16,6 +16,7 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
+	//lint:ignore corelibs uses status.Convert().Message() and .Proto() which core/go/grpc/status does not expose
 	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -40,9 +41,9 @@ const instructionsMessageID = "instructions"
 
 var (
 	// toolResultNamespace derives a tool result's request id from its call.
-	toolResultNamespace = uuid.MustParse("0d7c4b0e-5f2a-4c39-9b57-2a8f3e61c4d1")
+	toolResultNamespace = aip.MustGetUUIDNamespace(&aipb.Message{})
 	// reportNamespace derives the request id of a turn's report to the parent from the turn's final message.
-	reportNamespace = uuid.MustParse("e3b54a8c-1f6d-4e2b-a7c0-94d2f8b1e365")
+	reportNamespace = aip.MustGetUUIDNamespace(&agentpb.Agent{})
 
 	errToolCallInterrupted = errors.New("interrupted by a server restart; the call may or may not have completed")
 	errToolCallCancelled   = errors.New("cancelled: the turn was cancelled before this call completed; it may or may not have run")
@@ -952,7 +953,7 @@ func (r *turnRunner) persistToolResult(ctx context.Context, toolResult *aipb.Too
 	createMessageRequest := &aiservicepb.CreateMessageRequest{
 		Parent:    r.agent.GetChat(),
 		Message:   ai.NewToolMessage(ai.NewToolResultBlock(toolResult)),
-		RequestId: uuid.NewV5(toolResultNamespace, r.agent.GetChat()+"/"+toolResult.GetToolCallId()).String(),
+		RequestId: uuid.NewV5(toolResultNamespace, "tool_result/"+r.agent.GetChat()+"/"+toolResult.GetToolCallId()).String(),
 	}
 	message, err := r.service.aiServiceClient.CreateMessage(ctx, createMessageRequest)
 	if err != nil {

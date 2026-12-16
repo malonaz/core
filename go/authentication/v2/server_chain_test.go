@@ -17,6 +17,7 @@ import (
 
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	libraryv1 "github.com/malonaz/core/genproto/test/library/v1"
 	mockpb "github.com/malonaz/core/genproto/test/mock/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/certs"
@@ -43,8 +44,9 @@ func TestCoreServerChain(t *testing.T) {
 		if _, err := authentication.GetSession(ctx); err == nil {
 			rewriteSessions.Add(1)
 		}
-		if strings.HasPrefix(request.GetName(), "shelves/") {
-			request.Name = "organizations/1/" + request.GetName()
+		if parts := strings.Split(request.GetName(), "/"); len(parts) == 4 && parts[0] == "shelves" && parts[2] == "books" {
+			organizationRn := &libraryv1.OrganizationRn{Organization: "1"}
+			request.Name = organizationRn.BookRn(parts[1], parts[3]).String()
 		}
 		return nil
 	}
@@ -109,12 +111,14 @@ func TestCoreServerChain(t *testing.T) {
 	require.EqualValues(t, 0, rewriteSessions.Load(), "rewrites run before any session")
 
 	mock := mockpb.NewMockServiceClient(connection)
-	stream, err := mock.EchoStream(context.Background(), &mockpb.EchoRequest{Message: "legacy"})
+	echoRequest := &mockpb.EchoRequest{Message: "legacy"}
+	stream, err := mock.EchoStream(context.Background(), echoRequest)
 	require.NoError(t, err)
 	response, err := stream.Recv()
 	require.NoError(t, err, "the stream's rule read its first request rewritten")
 	require.Equal(t, "canonical", response.GetMessage())
-	stream, err = mock.EchoStream(context.Background(), &mockpb.EchoRequest{Message: "other"})
+	echoRequest2 := &mockpb.EchoRequest{Message: "other"}
+	stream, err = mock.EchoStream(context.Background(), echoRequest2)
 	require.NoError(t, err)
 	_, err = stream.Recv()
 	require.True(t, status.HasCode(err, codes.Unauthenticated), "%v", err)
