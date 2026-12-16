@@ -147,6 +147,30 @@ func pendingOneOffFilter(agentRn *agentpb.AgentRn) string {
 	return pendingRunFilter(agentRn) + " AND NOT schedule:*"
 }
 
+// pendingOneOffSelfWakeFilter selects an agent's pending one-off self-wake runs (delay/time with a message).
+func pendingOneOffSelfWakeFilter(agentRn *agentpb.AgentRn) string {
+	return fmt.Sprintf("%s AND labels.%q = %q", pendingOneOffFilter(agentRn), agentpb.Labels.Wake.GetKey(), agentpb.Labels.Wake.Self)
+}
+
+// hasPendingOneOffSelfWake reports whether an agent has a pending one-off self-wake job: a sub-agent paused between
+// polling ticks defers reporting to its parent until a turn finishes with no pending self-wake.
+func (s *Service) hasPendingOneOffSelfWake(ctx context.Context, agentName string) (bool, error) {
+	agentRn, err := agentpb.ParseAgentRn(agentName)
+	if err != nil {
+		return false, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+	}
+	listJobsRequest := &schedulerservicepb.ListJobsRequest{
+		Parent:   agentRn.UserRn().String(),
+		Filter:   pendingOneOffSelfWakeFilter(agentRn),
+		PageSize: 1,
+	}
+	listJobsResponse, err := s.schedulerServiceClient.ListJobs(s.asService(ctx), listJobsRequest)
+	if err != nil {
+		return false, err
+	}
+	return len(listJobsResponse.GetJobs()) > 0, nil
+}
+
 // cancelSchedules deletes an agent's schedules and cancels its pending runs, one-offs and ticks alike, as the service.
 // Idempotent.
 func (s *Service) cancelSchedules(ctx context.Context, name string) error {
@@ -187,7 +211,8 @@ func (s *Service) cancelSchedules(ctx context.Context, name string) error {
 const scheduleToolDescription = "Schedule yourself to be woken later: recurring with a `cron` and the user's `time_zone` " +
 	"(e.g. `0 9 * * *` in `Europe/Paris` for 9am every day, their 9am), or once at a `time` or after a `delay`. " +
 	"Each run either wakes you with a `message`, continuing this conversation with everything you know: for follow-ups " +
-	"that need your context; or launches a `sub_agent`, as create_agents does, with its task: for self-contained " +
+	"that need your context (when a sub-agent schedules a one-off `message` for itself, its turn ends silently without " +
+	"waking its parent until a turn finishes with no pending self-wake); or launches a `sub_agent`, as create_agents does, with its task: for self-contained " +
 	"recurring work, as each run starts from a fresh context and only its report reaches you. Write the message or task " +
 	"for your future self: what to do, and for whom. Returns the schedule's name, for cancel_schedule. " +
 	"The runs arrive by themselves: end your turn after scheduling."

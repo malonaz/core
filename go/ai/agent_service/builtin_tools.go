@@ -172,7 +172,7 @@ const createAgentsToolDescription = "Launch one or more sub-agents, each working
 	"Every sub-agent launched without a `definition` MUST be given `instructions`, its system prompt, alongside its `title` and `task`: one without is refused. " +
 	"Each sub-agent runs either a `definition` you may launch, which sets its instructions and tools, " +
 	"or ad-hoc `instructions` with `tools` (a subset of yours, defaulting to all of them). " +
-	"Its `model` and `reasoning_effort` default to yours, unless its definition sets them: then omit them. " +
+	"Its `model` and `reasoning_effort` default to yours (or your auto-routing policy, so each sub-agent routes on its own task), unless its definition sets them: then omit them. " +
 	"It receives its `task` as its first message and shares none of your context: include everything it needs, and what to report back. " +
 	"Launching never blocks: this returns the sub-agents' names at once. " +
 	"After launching, END YOUR TURN: each time a sub-agent ends a turn, its report arrives as a new message that wakes you, naming the sub-agent. " +
@@ -262,7 +262,8 @@ func mayLaunchSubAgents(agent *agentpb.Agent) error {
 }
 
 // newSubAgent validates a launch against what the caller may delegate: only its own definitions and tools. The model
-// and reasoning effort default to the caller's, unless the definition sets them.
+// and reasoning effort default to the caller's (or its auto-routing policy when still running on an auto-routed
+// selection, so the sub-agent routes on its own task), unless the definition sets them.
 func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, arguments *agentservicepb.CreateAgentsToolArguments_SubAgent) (*agentpb.Agent, error) {
 	spec := agent.GetSpec()
 	subAgent := &agentpb.Agent{
@@ -288,7 +289,7 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 		}
 		launch := &agentpb.AgentSpec{Model: arguments.GetModel(), ReasoningEffort: arguments.GetReasoningEffort()}
 		if definition.GetSpec().GetModel() == "" {
-			launch.Model = cmp.Or(launch.Model, spec.GetModel())
+			launch.Model = cmp.Or(launch.Model, s.defaultSubAgentModel(agent))
 		}
 		if !ai.IsAutoModel(launch.Model) && !ai.IsAutoModel(definition.GetSpec().GetModel()) &&
 			definition.GetSpec().GetReasoningEffort() == aipb.ReasoningEffort_REASONING_EFFORT_UNSPECIFIED {
@@ -310,7 +311,7 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 	if err != nil {
 		return nil, err
 	}
-	model := cmp.Or(arguments.GetModel(), spec.GetModel())
+	model := cmp.Or(arguments.GetModel(), s.defaultSubAgentModel(agent))
 	effort := arguments.GetReasoningEffort()
 	if !ai.IsAutoModel(model) {
 		effort = cmp.Or(effort, spec.GetReasoningEffort())
@@ -323,6 +324,19 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 		MaxSubAgentDepth: spec.GetMaxSubAgentDepth() - 1,
 	}
 	return subAgent, nil
+}
+
+// defaultSubAgentModel returns the model a sub-agent inherits when neither the launch nor its definition sets one.
+// When the parent is still running on an auto-routed selection (not manually overridden via UpdateAgent), the sub-agent
+// inherits that auto policy so it routes on its own task instead of inheriting the parent's resolved model and effort.
+func (s *Service) defaultSubAgentModel(agent *agentpb.Agent) string {
+	spec := agent.GetSpec()
+	if selection := agent.GetModelSelection(); s.modelRouter != nil && selection.GetPolicy() != "" &&
+		selection.GetModel() == spec.GetModel() &&
+		selection.GetReasoningEffort() == spec.GetReasoningEffort() {
+		return ai.AutoModel(selection.GetPolicy())
+	}
+	return spec.GetModel()
 }
 
 // approvalStrictness orders tool approvals from the loosest: no approval, approval of the calls with side effects,
