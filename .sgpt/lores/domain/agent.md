@@ -27,7 +27,7 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
     sampling (or list order when weights are 0), skips classification when all levels resolve to the same
     `(model, effort)`, otherwise calls `AiService.CreateDecision` (`asService`, idempotent on `agent-route/{agent}`,
     labelled `purpose=route`, with a `ChoiceQuestion` built from the policy's tiers plus `high_stakes` and
-    `needs_context`). When `needs_context >= needs_context_threshold` (e.g. a bare ticket or PR link), round 1 runs on
+    `needs_context`). When `needs_context >= needs_context_threshold` (e.g. a bare ticket or PR link) and the top level is not already confident (`< 0.65`), round 1 runs on
     `tiers[0]` as a scout without locking `spec.model`; once its tool results land, round 2 classifies the opening
     message plus tool results (`agent-route-resolved/{agent}`, no `needs_context`, `model_selection.scouted = true`)
     and locks `spec.model`, `spec.reasoning_effort` (if not caller-pinned) and `Agent.model_selection` under the lease

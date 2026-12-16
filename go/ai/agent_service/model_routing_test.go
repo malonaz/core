@@ -892,4 +892,100 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		require.Len(t, aiService.decisionRequests[0].GetDecision().GetQuestions(), 2)
 		aiService.mutex.Unlock()
 	})
+
+	t.Run("skips scout when top level probability is already confident", func(t *testing.T) {
+		ctx := context.Background()
+		configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
+		aiService := newFakeAiService()
+		aiService.defaultGeneration = textGeneration("done")
+		aiService.scriptDecisions(
+			&fakeDecision{answers: scriptedScoutAnswers(map[string]float64{"quick": 0.02, "standard": 0.13, "complex": 0.85}, 0.10, 0.80)},
+		)
+		service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
+		user := newTestUser(t)
+
+		createAgentRequest := &agentservicepb.CreateAgentRequest{
+			Parent: user,
+			Agent: &agentpb.Agent{
+				Title: "Confident top level",
+				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
+			},
+		}
+		agent, err := service.CreateAgent(ctx, createAgentRequest)
+		require.NoError(t, err)
+
+		sendText(t, service, agent.GetName(), "Work on ENG-1078: Add Go static analysis and convention analyzers to plz lint")
+		finished := waitForIdle(t, service, agent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+
+		expectedRoute := &agentpb.ModelSelection{
+			Decision:        finished.GetModelSelection().GetDecision(),
+			Policy:          "default",
+			Level:           "complex",
+			Model:           routingDeepModel,
+			ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_HIGH,
+			Reason:          "Escalated to complex level (85%)",
+			Scouted:         false,
+		}
+		require.Empty(t, cmp.Diff(expectedRoute, finished.GetModelSelection(), protocmp.Transform()))
+		require.Equal(t, 1, aiService.decisionCallCount())
+		aiService.mutex.Lock()
+		defer aiService.mutex.Unlock()
+		require.Len(t, aiService.generateRequests, 1)
+		require.Equal(t, routingDeepModel, aiService.generateRequests[0].GetModel())
+	})
+}
+
+func TestAutoModelRouting_TurnOneSubAgentInheritsResolvedModel(t *testing.T) {
+	ctx := context.Background()
+	configPath := writeRoutingConfigFile(t, defaultRoutingConfigJSON())
+	aiService := newFakeAiService()
+	aiService.defaultGeneration = textGeneration("child done")
+	aiService.scriptDecisions(
+		&fakeDecision{answers: scriptedRoutingAnswers(map[string]float64{"quick": 0.95, "standard": 0.03, "complex": 0.02}, 0.01)},
+	)
+	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
+	user := newTestUser(t)
+
+	createAgentRequest := &agentservicepb.CreateAgentRequest{
+		Parent: user,
+		Agent: &agentpb.Agent{
+			Title: "Auto parent",
+			Spec: &agentpb.AgentSpec{
+				Model:            ai.AutoModel("default"),
+				MaxSubAgentDepth: 2,
+			},
+		},
+	}
+	parent, err := service.CreateAgent(ctx, createAgentRequest)
+	require.NoError(t, err)
+
+	createAgentsCall := newToolCall("call-sub", createAgentsToolName, map[string]any{
+		"tool_call_title": "Launch sub-agent",
+		"agents": []any{
+			map[string]any{
+				"title":        "Child",
+				"task":         "check status",
+				"instructions": "Answer briefly.",
+			},
+		},
+	})
+	aiService.script(
+		parent.GetChat(),
+		toolCallGeneration(createAgentsCall),
+		textGeneration("launched child"),
+		textGeneration("all done"),
+	)
+
+	sendText(t, service, parent.GetName(), "delegate a quick check")
+	finishedParent := waitForIdle(t, service, parent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, routingFastModel, finishedParent.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, finishedParent.GetSpec().GetReasoningEffort())
+
+	children := listChildAgents(t, service, finishedParent)
+	require.Len(t, children, 1)
+	finishedChild := waitForIdle(t, service, children[0].GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, routingFastModel, finishedChild.GetSpec().GetModel())
+	require.Equal(t, aipb.ReasoningEffort_REASONING_EFFORT_LOW, finishedChild.GetSpec().GetReasoningEffort())
+	require.Nil(t, finishedChild.GetModelSelection())
+	require.Equal(t, 1, aiService.decisionCallCount())
 }
