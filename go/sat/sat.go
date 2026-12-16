@@ -137,6 +137,7 @@ type SAT struct {
 	// logPath is the absolute path of the log start writes, empty when Debug sends it to stdout.
 	logPath   string
 	logWriter *bufferedLogWriter
+	tracker   *testTracker
 
 	// NatsStore buffers everything published to Config.NatsSubjects, or is nil if none were
 	// given. It subscribes before any SUT starts, so events emitted during boot are caught too.
@@ -153,8 +154,17 @@ type SAT struct {
 func newSAT(config *Config) *SAT {
 	return &SAT{
 		config:          config,
+		tracker:         newTestTracker(),
 		postgresClients: map[string]*postgres.Client{},
 	}
+}
+
+// ActiveTests returns the names of tests currently executing in this SAT run, sorted.
+func (s *SAT) ActiveTests() []string {
+	if s.tracker == nil {
+		return nil
+	}
+	return s.tracker.ActiveTests()
 }
 
 // AddCleanup registers a function teardown runs, in reverse order of registration: what is
@@ -415,10 +425,10 @@ func (s *SAT) start(ctx context.Context) error {
 	return nil
 }
 
-// printLog copies the last maxBytes of what the SAT logged (postgres, the jobs and the SUTs) to w:
-// Please holds a test's whole output in memory, so a full debug log can exhaust a small machine. It
-// reads the log start wrote wherever the caller now runs, after teardown too, and prints nothing
-// for a SAT never started or in Debug, whose log went to stdout already.
+// printLog writes a bounded, filtered summary (up to maxBytes, preserving WARN/ERROR and DebugInfo
+// stacks) of what the SAT logged (postgres, the jobs and the SUTs) to w. It reads the log start
+// wrote wherever the caller now runs, after teardown too, and prints nothing for a SAT never
+// started or in Debug, whose log went to stdout already.
 func (s *SAT) printLog(w io.Writer, maxBytes int64) error {
 	if s.logPath == "" {
 		return nil
@@ -432,11 +442,89 @@ func (s *SAT) printLog(w io.Writer, maxBytes int64) error {
 	if err != nil {
 		return err
 	}
-	if info.Size() > maxBytes {
-		if _, err := file.Seek(-maxBytes, io.SeekEnd); err != nil {
+	readLimit := max(maxBytes, int64(maxLogReadBytes))
+	if info.Size() > readLimit {
+		if _, err := file.Seek(-readLimit, io.SeekEnd); err != nil {
 			return err
 		}
 	}
-	_, err = io.Copy(w, file)
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(filterLog(data, int(maxBytes)))
 	return err
+}
+
+// printTestLogs writes a bounded, filtered server log slice for each failed test span to w.
+func (s *SAT) printTestLogs(w io.Writer, spans []testLogSpan, maxBytesPerTest int) error {
+	if s.logPath == "" || len(spans) == 0 {
+		return nil
+	}
+	file, err := os.Open(s.logPath)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	fileSize := info.Size()
+
+	for _, span := range spans {
+		raw, err := readLogIntervals(file, fileSize, span.intervals, maxLogReadBytes)
+		if err != nil {
+			return err
+		}
+		if len(raw) == 0 {
+			continue
+		}
+		if _, err := fmt.Fprintf(w, "\n=== SAT SERVER LOGS: %s ===\n", span.name); err != nil {
+			return err
+		}
+		if _, err := w.Write(filterLog(raw, maxBytesPerTest)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func readLogIntervals(file *os.File, fileSize int64, intervals []logInterval, maxTotalBytes int64) ([]byte, error) {
+	if len(intervals) == 0 || fileSize == 0 {
+		return nil, nil
+	}
+	// Clamp intervals to fileSize and keep at most maxTotalBytes from the tail of the intervals.
+	clamped := make([]logInterval, 0, len(intervals))
+	var total int64
+	for _, interval := range intervals {
+		start := max(interval.start, int64(0))
+		end := min(interval.end, fileSize)
+		if end <= start {
+			continue
+		}
+		clamped = append(clamped, logInterval{start: start, end: end})
+		total += end - start
+	}
+	if total == 0 {
+		return nil, nil
+	}
+	skip := max(total-maxTotalBytes, int64(0))
+	output := make([]byte, 0, total-skip)
+	for _, interval := range clamped {
+		length := interval.end - interval.start
+		if skip >= length {
+			skip -= length
+			continue
+		}
+		readStart := interval.start + skip
+		skip = 0
+		chunk := make([]byte, interval.end-readStart)
+		n, err := file.ReadAt(chunk, readStart)
+		if err != nil && err != io.EOF {
+			return nil, err
+		}
+		output = append(output, chunk[:n]...)
+	}
+	return output, nil
 }

@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -155,4 +157,104 @@ func TestMustConnectSocket(t *testing.T) {
 	require.NotNil(t, connection)
 	s.cleanup()
 	require.Equal(t, "SHUTDOWN", connection.GetState().String())
+}
+
+func TestFilterLog(t *testing.T) {
+	t.Run("preserves WARN, ERROR, and DebugInfo stacks under budget", func(t *testing.T) {
+		var raw bytes.Buffer
+		for i := range 200 {
+			fmt.Fprintf(&raw, "time=2026-12-16T18:00:00Z level=DEBUG msg=\"noisy debug %03d\" payload=%s\n", i, strings.Repeat("x", 80))
+			if i == 10 {
+				raw.WriteString("time=2026-12-16T18:00:01Z level=WARN msg=\"early warning\"\n")
+			}
+			if i == 50 {
+				raw.WriteString("time=2026-12-16T18:00:02Z level=ERROR msg=\"boom\"\n")
+				raw.WriteString("time=2026-12-16T18:00:02Z level=DEBUG msg=\"error debug info\" method=/pkg.Svc/Call stack=[a.go:10 b.go:20]\n")
+			}
+		}
+
+		const limit = 2048
+		filtered := filterLog(raw.Bytes(), limit)
+		require.LessOrEqual(t, len(filtered), limit)
+		text := string(filtered)
+		require.Contains(t, text, `level=WARN msg="early warning"`)
+		require.Contains(t, text, `level=ERROR msg="boom"`)
+		require.Contains(t, text, `msg="error debug info"`)
+		require.Contains(t, text, `noisy debug 199`)
+	})
+
+	t.Run("preserves JSON WARN/ERROR/DebugInfo and Go panic blocks", func(t *testing.T) {
+		var raw bytes.Buffer
+		for i := range 100 {
+			fmt.Fprintf(&raw, "{\"time\":\"2026-12-16T18:00:00Z\",\"level\":\"DEBUG\",\"msg\":\"debug %03d\",\"pad\":\"%s\"}\n", i, strings.Repeat("y", 80))
+			if i == 5 {
+				raw.WriteString("{\"time\":\"2026-12-16T18:00:01Z\",\"level\":\"ERROR\",\"msg\":\"json failure\"}\n")
+				raw.WriteString("{\"time\":\"2026-12-16T18:00:01Z\",\"level\":\"DEBUG\",\"msg\":\"error debug info\",\"stack\":[\"f.go:1\"]}\n")
+			}
+			if i == 10 {
+				raw.WriteString("panic: nil pointer dereference\ngoroutine 1 [running]:\nmain.crash()\n\t/app/main.go:42\n")
+			}
+		}
+
+		const limit = 2048
+		filtered := filterLog(raw.Bytes(), limit)
+		require.LessOrEqual(t, len(filtered), limit)
+		text := string(filtered)
+		require.Contains(t, text, `"msg":"json failure"`)
+		require.Contains(t, text, `"msg":"error debug info"`)
+		require.Contains(t, text, "panic: nil pointer dereference")
+		require.Contains(t, text, "/app/main.go:42")
+	})
+
+	t.Run("bounds error floods keeping newest errors", func(t *testing.T) {
+		var raw bytes.Buffer
+		for i := range 200 {
+			fmt.Fprintf(&raw, "time=2026-12-16T18:00:00Z level=ERROR msg=\"err %03d\" detail=%s\n", i, strings.Repeat("e", 60))
+		}
+		const limit = 1024
+		filtered := filterLog(raw.Bytes(), limit)
+		require.LessOrEqual(t, len(filtered), limit)
+		require.Contains(t, string(filtered), `msg="err 199"`)
+		require.NotContains(t, string(filtered), `msg="err 000"`)
+	})
+}
+
+func TestTestTracker(t *testing.T) {
+	tracker := newTestTracker()
+	tracker.ObserveStdoutLine("=== RUN   TestAlpha\n", 100)
+	tracker.ObserveStdoutLine("=== PAUSE TestAlpha\n", 150)
+	tracker.ObserveStdoutLine("=== RUN   TestBeta\n", 200)
+	require.Equal(t, []string{"TestBeta"}, tracker.ActiveTests())
+
+	tracker.ObserveStdoutLine("=== CONT  TestAlpha\n", 300)
+	require.Equal(t, []string{"TestAlpha", "TestBeta"}, tracker.ActiveTests())
+
+	tracker.ObserveStdoutLine("=== RUN   TestAlpha/sub\n", 320)
+	tracker.ObserveStdoutLine("--- FAIL: TestAlpha/sub (0.10s)\n", 450)
+	tracker.ObserveStdoutLine("--- FAIL: TestAlpha (0.20s)\n", 460)
+	tracker.ObserveStdoutLine("--- PASS: TestBeta (0.30s)\n", 500)
+	require.Empty(t, tracker.ActiveTests())
+
+	// Leaf subtest TestAlpha/sub is kept; parent TestAlpha is omitted to avoid duplicate slices.
+	require.Equal(t, []testLogSpan{
+		{name: "TestAlpha/sub", intervals: []logInterval{{start: 320, end: 450}}},
+	}, tracker.FailedSpans())
+
+	require.False(t, tracker.NoTestsToRun())
+	tracker.ObserveStderrLine("testing: warning: no tests to run\n")
+	require.True(t, tracker.NoTestsToRun())
+}
+
+func TestPrintTestLogs(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "sat.log")
+	content := "boot line\ntest-one line\ntest-two line\n"
+	require.NoError(t, os.WriteFile(logPath, []byte(content), 0o600))
+
+	s := &SAT{logPath: logPath}
+	spans := []testLogSpan{
+		{name: "TestOne", intervals: []logInterval{{start: int64(len("boot line\n")), end: int64(len("boot line\ntest-one line\n"))}}},
+	}
+	var output bytes.Buffer
+	require.NoError(t, s.printTestLogs(&output, spans, defaultLogMaxBytes))
+	require.Equal(t, "\n=== SAT SERVER LOGS: TestOne ===\ntest-one line\n", output.String())
 }

@@ -16,10 +16,11 @@ const (
 // lines, each a write of its own unbuffered, which made the log the test binary's costliest work.
 // It flushes on an interval, so the log can still be followed while the run goes.
 type bufferedLogWriter struct {
-	mutex  sync.Mutex
-	writer *bufio.Writer
-	stop   chan struct{}
-	done   chan struct{}
+	mutex   sync.Mutex
+	writer  *bufio.Writer
+	written int64
+	stop    chan struct{}
+	done    chan struct{}
 }
 
 func newBufferedLogWriter(output io.Writer) *bufferedLogWriter {
@@ -36,7 +37,16 @@ func newBufferedLogWriter(output io.Writer) *bufferedLogWriter {
 func (w *bufferedLogWriter) Write(p []byte) (int, error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	return w.writer.Write(p)
+	n, err := w.writer.Write(p)
+	w.written += int64(n)
+	return n, err
+}
+
+// BytesWritten returns the total number of bytes accepted by the writer so far.
+func (w *bufferedLogWriter) BytesWritten() int64 {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	return w.written
 }
 
 func (w *bufferedLogWriter) flush() {

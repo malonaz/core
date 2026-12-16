@@ -18,6 +18,7 @@ go_test(
             "//go/test/user/migrations",
         ],
     },
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/grpc/require",

@@ -7,6 +7,7 @@ go_test(
     data = [
         "//cmd/ai-engine",
     ],
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/ai/tool",

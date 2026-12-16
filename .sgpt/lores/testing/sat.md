@@ -46,8 +46,10 @@ func TestMain(m *testing.M) {
 ```
 
 - `sat.Main` is all of TestMain: data layout, start, `setup`, `m.Run`, checks, teardown in reverse, exit. A
-  failed setup, failed tests or a panic print the last 4 MiB of `sat.log`, then the error. Never write
-  TestMain/run/cleanup-stack plumbing.
+  failed test prints its sliced server logs (capped at 32 KiB per failed test, preserving WARN/ERROR,
+  `DebugInfo` stacks and panics); a failed setup, check or panic prints a 32 KiB filtered summary of `sat.log`.
+  A test filter that matches 0 tests exits non-zero. SUTs default to `LOGGING_FORMAT=text` (greppable).
+  Never write TestMain/run/cleanup-stack plumbing.
 - Start order: mocks and HTTP stand-ins → NATS → streams → `NatsStore` → postgres + each database's init/migrate jobs →
   SUTs, started together (dependents become ready together), each ready once `/readiness` on its
   `HealthPort` (default 4040, onyx's) answers 200: the binary's own declaration that every server,
