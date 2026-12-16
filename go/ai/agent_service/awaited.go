@@ -12,6 +12,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/pbutil"
 )
 
 // errAwaitedToolCallCancelled resolves the calls an agent awaits when its turn is cancelled.
@@ -92,6 +93,8 @@ func grantIndex(grants []*agentpb.AgentSpec_ToolGrant, tool string) int {
 func (s *Service) ResolveToolCall(ctx context.Context, request *agentservicepb.ResolveToolCallRequest) (*agentpb.Agent, error) {
 	return s.settleToolCall(ctx, request.Name, request.ToolCallId, func(agent *agentpb.Agent, awaitedToolCall *agentpb.AwaitedToolCall, resolver requester) (bool, error) {
 		toolResult := proto.CloneOf(request.Result)
+		// NUL bytes cannot be stored: stripped before validation, which catches a field they emptied.
+		pbutil.StripNulBytes(toolResult)
 		toolResult.ToolName = awaitedToolCall.GetToolName()
 		toolResult.ToolCallId = awaitedToolCall.GetToolCallId()
 		if err := ai.ValidateToolResult(toolResult); err != nil {

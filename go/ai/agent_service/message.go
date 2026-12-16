@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"buf.build/go/protovalidate"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -15,6 +16,7 @@ import (
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -61,6 +63,12 @@ func (s *Service) MessageAgent(ctx context.Context, request *agentservicepb.Mess
 // already running its owner's max_running_sub_agents: only an agent's own message_agent sets it.
 func (s *Service) messageAgent(ctx context.Context, name string, message *aipb.Message, sender requester, requestID string, capWake bool) (*agentpb.Agent, error) {
 	message = proto.CloneOf(message)
+	// NUL bytes (pasted text) cannot be stored: re-validated if stripped, so a required field cannot become empty.
+	if pbutil.StripNulBytes(message) {
+		if err := protovalidate.Validate(message); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "validating message: %v", err).Err()
+		}
+	}
 	sender.stamp(message, agentpb.Annotations.Sender)
 	if size := proto.Size(message); size > maxQueuedMessageBytes {
 		return nil, status.Errorf(codes.InvalidArgument, "the message is %d bytes, over the %d a message may hold: reference large data by URL instead of inlining it", size, maxQueuedMessageBytes).Err()

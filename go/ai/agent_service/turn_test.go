@@ -370,3 +370,22 @@ func TestTurn_RetriesUnfinishedToolCallWithoutPartialToolCalls(t *testing.T) {
 		require.True(t, requests[0].GetConfiguration().GetStreamPartialToolCalls())
 	})
 }
+
+func TestTurn_NulBytesAreStrippedFromMessages(t *testing.T) {
+	service := newTestService(t)
+	agent := createTestAgent(t, service)
+	service.aiService.script(agent.Chat, textGeneration("hello back"))
+
+	// A required field holding only NUL bytes is refused once they are stripped.
+	toolResultMessage := ai.NewUserMessage(ai.NewToolResultBlock(ai.NewToolResult("\x00", "call-1", "output")))
+	messageAgentRequest := &agentservicepb.MessageAgentRequest{Name: agent.Name, Message: toolResultMessage}
+	_, err := service.MessageAgent(ownerContext(t, agent.Name), messageAgentRequest)
+	require.True(t, status.HasCode(err, codes.InvalidArgument), "error: %v", err)
+
+	sendText(t, service, agent.Name, "hel\x00lo")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	messages := deliveredMessages(t, service, agent.Name)
+	require.Len(t, messages, 1)
+	require.Equal(t, []string{"hello"}, deliveredTexts(t, service, agent.Chat, messages[0].Name))
+}

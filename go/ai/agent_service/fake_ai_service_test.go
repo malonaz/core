@@ -22,6 +22,7 @@ import (
 	"github.com/malonaz/core/go/aip"
 	coregrpc "github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/uuid"
 )
 
@@ -285,10 +286,13 @@ func (c *fakeAiService) UpdateChat(ctx context.Context, request *aiservicepb.Upd
 }
 
 // CreateMessage appends a message to its chat: an existing message id is AlreadyExists, a replayed request id
-// returns the message it created.
+// returns the message it created, and a NUL byte is InvalidArgument, as Postgres cannot store one.
 func (c *fakeAiService) CreateMessage(ctx context.Context, request *aiservicepb.CreateMessageRequest, _ ...grpc.CallOption) (*aipb.Message, error) {
 	if err := authenticate(ctx); err != nil {
 		return nil, err
+	}
+	if err := pbutil.ValidateNoNulBytes(request.Message); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating resource: %v", err).Err()
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
