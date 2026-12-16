@@ -163,7 +163,7 @@ func (s *userService_OrganizationServer) CreateOrganization(ctx context.Context,
 	{
 		subject := v13.GetOrganizationStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, organization); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing created event: %v", err).Err()
+			return nil, status.FromError(err, "publishing created event").Err()
 		}
 	}
 	return organization, nil
@@ -299,7 +299,7 @@ func (s *userService_OrganizationServer) updateOrganization(ctx context.Context,
 	{
 		subject := v13.GetOrganizationStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, organization, existingOrganization, request.GetUpdateMask()); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing updated event: %v", err).Err()
+			return nil, status.FromError(err, "publishing updated event").Err()
 		}
 	}
 	return organization, nil
@@ -309,7 +309,7 @@ func (s *userService_OrganizationServer) publishResourceDeletedEvent(ctx context
 	{
 		subject := v13.GetOrganizationStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, s.natsClient, organization); err != nil {
-			return status.Errorf(codes.Internal, "publishing deleted event: %v", err).Err()
+			return status.FromError(err, "publishing deleted event").Err()
 		}
 	}
 	return nil
@@ -636,7 +636,7 @@ func (s *userService_UserServer) CreateUser(ctx context.Context, request *v11.Cr
 	{
 		subject := v13.GetUserStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, user); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing created event: %v", err).Err()
+			return nil, status.FromError(err, "publishing created event").Err()
 		}
 	}
 	return user, nil
@@ -772,7 +772,7 @@ func (s *userService_UserServer) updateUser(ctx context.Context, request *v11.Up
 	{
 		subject := v13.GetUserStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, user, existingUser, request.GetUpdateMask()); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing updated event: %v", err).Err()
+			return nil, status.FromError(err, "publishing updated event").Err()
 		}
 	}
 	return user, nil
@@ -782,7 +782,7 @@ func (s *userService_UserServer) publishResourceDeletedEvent(ctx context.Context
 	{
 		subject := v13.GetUserStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, s.natsClient, user); err != nil {
-			return status.Errorf(codes.Internal, "publishing deleted event: %v", err).Err()
+			return status.FromError(err, "publishing deleted event").Err()
 		}
 	}
 	return nil

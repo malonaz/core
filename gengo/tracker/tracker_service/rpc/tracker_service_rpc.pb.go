@@ -473,7 +473,7 @@ func (s *trackerService_IssueServer) publishIssueCreatedEvents(ctx context.Conte
 	{
 		subject := v13.GetIssueStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, issue); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -498,7 +498,7 @@ func (s *trackerService_IssueServer) publishIssueUpdatedEvents(ctx context.Conte
 	{
 		subject := v13.GetIssueStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, publisher, issue, previousIssue, updateMask); err != nil {
-			return status.Errorf(codes.Internal, "journaling updated event: %v", err).Err()
+			return fmt.Errorf("journaling updated event: %w", err)
 		}
 	}
 	return nil
@@ -525,7 +525,7 @@ func (s *trackerService_IssueServer) publishIssueDeletedEvents(ctx context.Conte
 	{
 		subject := v13.GetIssueStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, publisher, issue); err != nil {
-			return status.Errorf(codes.Internal, "journaling deleted event: %v", err).Err()
+			return fmt.Errorf("journaling deleted event: %w", err)
 		}
 	}
 	return nil
@@ -1059,7 +1059,7 @@ func (s *trackerService_TransitionServer) publishTransitionCreatedEvents(ctx con
 	{
 		subject := v13.GetTransitionStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, transition); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -1176,7 +1176,7 @@ func (s *trackerService_AssignmentServer) publishAssignmentCreatedEvents(ctx con
 	{
 		subject := v13.GetAssignmentStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, assignment); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -1293,7 +1293,7 @@ func (s *trackerService_CommentServer) publishCommentCreatedEvents(ctx context.C
 	{
 		subject := v13.GetCommentStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, comment); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -1318,7 +1318,7 @@ func (s *trackerService_CommentServer) publishCommentUpdatedEvents(ctx context.C
 	{
 		subject := v13.GetCommentStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, publisher, comment, previousComment, updateMask); err != nil {
-			return status.Errorf(codes.Internal, "journaling updated event: %v", err).Err()
+			return fmt.Errorf("journaling updated event: %w", err)
 		}
 	}
 	return nil
@@ -1345,7 +1345,7 @@ func (s *trackerService_CommentServer) publishCommentDeletedEvents(ctx context.C
 	{
 		subject := v13.GetCommentStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, publisher, comment); err != nil {
-			return status.Errorf(codes.Internal, "journaling deleted event: %v", err).Err()
+			return fmt.Errorf("journaling deleted event: %w", err)
 		}
 	}
 	return nil
@@ -1692,7 +1692,7 @@ func (s *trackerService_LinkServer) publishLinkCreatedEvents(ctx context.Context
 	{
 		subject := v13.GetLinkStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, link); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -1717,7 +1717,7 @@ func (s *trackerService_LinkServer) publishLinkDeletedEvents(ctx context.Context
 	{
 		subject := v13.GetLinkStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, publisher, link); err != nil {
-			return status.Errorf(codes.Internal, "journaling deleted event: %v", err).Err()
+			return fmt.Errorf("journaling deleted event: %w", err)
 		}
 	}
 	return nil

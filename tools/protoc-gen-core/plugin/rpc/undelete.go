@@ -125,8 +125,8 @@ func (mc *methodCtx) generateUndeletedEventPublisher() {
 			mc.gen.resourcePkgIdent(mc.mi.rpc.Message, "Get"+mc.natsStreamGoName),
 			xstrings.ToPascalCase(subject)))
 		g.P(fmt.Sprintf("    if err := subject.Publish(ctx, s.natsClient, %s); err != nil {", resourceVar))
-		g.P(fmt.Sprintf("      return %s(%s, \"publishing %s event: %%v\", err).Err()",
-			mc.statusErrorf(), mc.codes("Internal"), subject))
+		g.P(fmt.Sprintf("      return %s(err, \"publishing %s event\").Err()",
+			mc.statusFromError(), subject))
 		g.P("    }")
 		g.P("  }")
 	}

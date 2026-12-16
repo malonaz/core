@@ -359,6 +359,8 @@ func (mc *methodCtx) generateImportSink(imp *importMethod, createRequest *protog
 	g.P("    if err != nil {")
 	g.P(fmt.Sprintf("      if %s(err, %s) {", mc.errorsIs(), mc.errAlreadyExists))
 	g.P(fmt.Sprintf("        err = %s(%s, \"%s already exists\").Err()", mc.statusErrorf(), mc.codes("AlreadyExists"), pr.Desc.Singular))
+	g.P("      } else {")
+	g.P(fmt.Sprintf("        err = %s(err, \"inserting %s\").Err()", mc.statusFromError(), pr.Desc.Singular))
 	g.P("      }")
 	g.P("      if err := s.Fail(ctx, err); err != nil {")
 	g.P("        return nil, err")
