@@ -1,12 +1,16 @@
 package sat
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"sync"
 	"testing"
 )
 
@@ -20,9 +24,8 @@ const (
 	migratorDataVariable = "DATA_MIGRATOR"
 )
 
-// logTail bounds what a failed run prints of the SAT's log: Please holds a test's whole output in
-// memory, and a full debug log exhausts a small machine.
-const logTail = 4 << 20
+// logTail bounds what a failed run prints of the SAT's log (or each failed test's slice).
+const logTail = defaultLogMaxBytes
 
 // Main is a sat's TestMain. It starts the environment config describes, runs setup (connecting
 // the tests' clients, adding checks), runs the tests and then the checks, tears everything down in
@@ -41,12 +44,21 @@ func Main(m *testing.M, config *Config, setup func(ctx context.Context, s *SAT) 
 func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) (code int) {
 	ctx := context.Background()
 	var err error
+	skipLogDump := false
 	defer func() {
 		recovered := recover()
 		s.cleanup()
-		if recovered != nil || err != nil || code != 0 {
-			if err := s.printLog(os.Stdout, logTail); err != nil {
-				fmt.Fprintln(os.Stderr, "printing the SAT's log:", err)
+		if !skipLogDump && (recovered != nil || err != nil || code != 0) {
+			failedSpans := s.tracker.FailedSpans()
+			if len(failedSpans) > 0 {
+				if printErr := s.printTestLogs(os.Stdout, failedSpans, logTail); printErr != nil {
+					fmt.Fprintln(os.Stderr, "printing per-test SAT logs:", printErr)
+				}
+			}
+			if len(failedSpans) == 0 || recovered != nil {
+				if printErr := s.printLog(os.Stdout, logTail); printErr != nil {
+					fmt.Fprintln(os.Stderr, "printing the SAT's log:", printErr)
+				}
 			}
 		}
 		// After the log's tail, where it is not buried.
@@ -68,12 +80,83 @@ func (s *SAT) main(m *testing.M, setup func(ctx context.Context, s *SAT) error) 
 			return 1
 		}
 	}
-	code = m.Run()
+	code = s.runWithTracking(m)
+	if code == 0 && s.tracker.NoTestsToRun() {
+		err = noTestsMatchedError()
+		skipLogDump = true
+		return 1
+	}
 	// Run after failed tests too: what they find explains failures.
 	if err = s.check(); err != nil && code == 0 {
 		code = 1
 	}
 	return code
+}
+
+func (s *SAT) runWithTracking(m *testing.M) int {
+	stdoutReader, stdoutWriter, err := os.Pipe()
+	if err != nil {
+		return m.Run()
+	}
+	stderrReader, stderrWriter, err := os.Pipe()
+	if err != nil {
+		stdoutReader.Close()
+		stdoutWriter.Close()
+		return m.Run()
+	}
+
+	originalStdout, originalStderr := os.Stdout, os.Stderr
+	os.Stdout, os.Stderr = stdoutWriter, stderrWriter
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		defer stdoutReader.Close()
+		s.teeOutput(stdoutReader, originalStdout, func(line string) {
+			var offset int64
+			if s.logWriter != nil {
+				offset = s.logWriter.BytesWritten()
+			}
+			s.tracker.ObserveStdoutLine(line, offset)
+		})
+	}()
+	go func() {
+		defer wg.Done()
+		defer stderrReader.Close()
+		s.teeOutput(stderrReader, originalStderr, func(line string) {
+			s.tracker.ObserveStderrLine(line)
+		})
+	}()
+
+	defer func() {
+		os.Stdout, os.Stderr = originalStdout, originalStderr
+		stdoutWriter.Close()
+		stderrWriter.Close()
+		wg.Wait()
+	}()
+	return m.Run()
+}
+
+func (s *SAT) teeOutput(reader io.Reader, destination io.Writer, observe func(string)) {
+	bufferedReader := bufio.NewReader(reader)
+	for {
+		line, err := bufferedReader.ReadString('\n')
+		if len(line) > 0 {
+			_, _ = io.WriteString(destination, line)
+			observe(line)
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func noTestsMatchedError() error {
+	if runFlag := flag.Lookup("test.run"); runFlag != nil && runFlag.Value.String() != "" {
+		return fmt.Errorf("no tests matched filter %q", runFlag.Value.String())
+	}
+	return errors.New("no tests to run")
 }
 
 // check runs every check, so that one failing does not hide the next.

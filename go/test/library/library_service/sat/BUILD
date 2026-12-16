@@ -51,6 +51,7 @@ go_test(
             "//go/test/library/migrations",
         ],
     },
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",

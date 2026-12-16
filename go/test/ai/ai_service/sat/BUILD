@@ -16,6 +16,7 @@ go_test(
             "//go/ai/migrations",
         ],
     },
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/ai",

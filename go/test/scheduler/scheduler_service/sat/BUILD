@@ -22,6 +22,7 @@ go_test(
             "//go/scheduler/migrations",
         ],
     },
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/aip",

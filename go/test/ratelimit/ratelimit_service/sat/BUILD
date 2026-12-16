@@ -15,6 +15,7 @@ go_test(
             "//go/ratelimit/migrations",
         ],
     },
+    labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
         "//go/grpc/require",

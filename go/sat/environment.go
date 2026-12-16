@@ -12,7 +12,7 @@ import (
 // defaultEnvironmentVariables are every SUT's, whatever the sat.
 var defaultEnvironmentVariables = map[string]string{
 	"LOGGING_LEVEL":  "debug",
-	"LOGGING_FORMAT": "pretty",
+	"LOGGING_FORMAT": "text",
 	"GOGC":           strconv.Itoa(gcPercent),
 }
 
