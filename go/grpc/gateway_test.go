@@ -62,10 +62,11 @@ func TestForwardResponseOptionHTTPHeadersForwarder(t *testing.T) {
 
 func TestNoIndex(t *testing.T) {
 	testCases := []struct {
-		name       string
-		method     string
-		headers    map[string]string
-		statusCode int
+		name            string
+		method          string
+		headerToValue   map[string]string
+		statusCode      int
+		expectPreflight bool
 	}{
 		{
 			name:       "ok",
@@ -85,26 +86,30 @@ func TestNoIndex(t *testing.T) {
 		{
 			name:   "cors preflight",
 			method: http.MethodOptions,
-			headers: map[string]string{
+			headerToValue: map[string]string{
 				"Origin":                        "https://example.com",
 				"Access-Control-Request-Method": http.MethodGet,
 			},
-			statusCode: http.StatusOK,
+			statusCode:      http.StatusOK,
+			expectPreflight: true,
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
+			nextCalled := false
 			handler := noIndex(allowCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				nextCalled = true
 				w.WriteHeader(testCase.statusCode)
 			})))
 			request := httptest.NewRequest(testCase.method, "/v1/test", nil)
-			for key, value := range testCase.headers {
+			for key, value := range testCase.headerToValue {
 				request.Header.Set(key, value)
 			}
 			recorder := httptest.NewRecorder()
 			handler.ServeHTTP(recorder, request)
 
 			response := recorder.Result()
+			require.Equal(t, !testCase.expectPreflight, nextCalled)
 			require.Equal(t, testCase.statusCode, response.StatusCode)
 			require.Equal(t, "noindex, nofollow, noarchive", response.Header.Get("X-Robots-Tag"))
 		})
