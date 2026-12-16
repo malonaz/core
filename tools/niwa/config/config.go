@@ -62,7 +62,7 @@ type GoLint struct {
 	Baseline string `yaml:"baseline"`
 	// Exclude lists files and directories skipped from Go analysis.
 	Exclude []string `yaml:"exclude"`
-	// Disable lists check names or globs (e.g. "SA1019", "inlinereq") turned off repository-wide.
+	// Disable lists check names or globs (e.g. "SA1019", "rnconcat") turned off repository-wide.
 	Disable []string `yaml:"disable"`
 }
 

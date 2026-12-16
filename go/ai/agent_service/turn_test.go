@@ -272,8 +272,7 @@ func TestTurn_RetriesUnfinishedToolCallWithoutPartialToolCalls(t *testing.T) {
 			textGeneration("recovered"),
 		)
 
-		streamAgentRequest := &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true}
-		stream := openTestStream(t, service, streamAgentRequest)
+		stream := openTestStream(t, service, &agentservicepb.StreamAgentRequest{Name: agent.Name, IncludeTranscript: true})
 		require.Equal(t, agentpb.Agent_STATE_IDLE, stream.next(t).GetSnapshot().GetState())
 
 		sendText(t, service, agent.Name, "go")

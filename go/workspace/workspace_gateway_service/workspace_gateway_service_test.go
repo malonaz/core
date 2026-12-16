@@ -261,8 +261,7 @@ func TestRunExecStartsWorkspace(t *testing.T) {
 		t.Run(state.String(), func(t *testing.T) {
 			// Stopped, or running with its pod lost: either is started first.
 			environment := newTestEnvironment(t, state)
-			execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "pwd"}
-			response, err := environment.service.RunExec(asJob(), execRequest)
+			response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "pwd"})
 			require.NoError(t, err)
 			grpcrequire.Equal(t, &workspacegatewayservicepb.ExecResponse{Output: "ran pwd"}, response)
 			expected := &workspacemanagerservicepb.StartWorkspaceRequest{
@@ -317,8 +316,7 @@ func TestRunExecCancelled(t *testing.T) {
 		environment.scheduler.state = schedulerpb.JobState_JOB_STATE_CANCELLED
 		environment.scheduler.mutex.Unlock()
 	}()
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"}
-	_, err := environment.service.RunExec(asJob(), execRequest)
+	_, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
 	grpcrequire.Error(t, codes.Canceled, err)
 	environment.server.mutex.Lock()
 	defer environment.server.mutex.Unlock()
@@ -376,8 +374,7 @@ func TestRunExecCancelledByDispatcher(t *testing.T) {
 				environment.scheduler.mutex.Unlock()
 				cancel()
 			}()
-			execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"}
-			_, err := environment.service.RunExec(ctx, execRequest)
+			_, err := environment.service.RunExec(ctx, &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
 			grpcrequire.Error(t, codes.Canceled, err)
 			environment.server.mutex.Lock()
 			defer environment.server.mutex.Unlock()
@@ -396,8 +393,7 @@ func TestRunExecLostCall(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 		cancel()
 	}()
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"}
-	_, err := environment.service.RunExec(ctx, execRequest)
+	_, err := environment.service.RunExec(ctx, &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "sleep 100"})
 	grpcrequire.Error(t, codes.Canceled, err)
 	environment.server.mutex.Lock()
 	defer environment.server.mutex.Unlock()
@@ -553,8 +549,7 @@ func TestRunExecOOMKilled(t *testing.T) {
 		_, _ = environment.clientset.CoreV1().Pods(testNamespace).UpdateStatus(ctx, oomPod, metav1.UpdateOptions{})
 	}()
 
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "heavy"}
-	response, err := environment.service.RunExec(asJob(), execRequest)
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "heavy"})
 	require.NoError(t, err)
 	require.Equal(t, int32(137), response.GetExitCode())
 	require.Contains(t, response.GetOutput(), "OOM-killed")
@@ -570,8 +565,7 @@ func TestRunExecEndedPodRestarts(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, endedPod, metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "echo ok"}
-	response, err := environment.service.RunExec(asJob(), execRequest)
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "echo ok"})
 	require.NoError(t, err)
 	require.Equal(t, int32(0), response.GetExitCode())
 	require.Len(t, environment.manager.starts, 1)

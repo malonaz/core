@@ -38,7 +38,7 @@ Only what niwa cannot derive:
   tree and reads generated Go directly from `plz-out/gen`; `plz codegen` and `plz tidy` still
   materialize copies on demand (with `plz tidy` feeding the copied `.go` files to `go modules`).
 - `lint.commands`: name → shell command, run alongside the lint (e.g. biome).
-- `lint.go`: enables `go lint` (`go vet`, `staticcheck` `SA*` + `U1000`, and Wave 1 convention analyzers `corelibs`, `uuidns`, `rnconcat`, `ctxdetach`, `inlinereq`) on changed packages (or all packages in CI), resolving `gengo/`-remapped directories and stubbing missing `//go:embed` targets in memory via `packages.Config.Overlay`. Accepts `baseline` (YAML per-file/check count ratchet), `exclude` (skipped paths), and `disable` (disabled check names/globs). Individual exceptions use `//lint:ignore <check> <reason>`.
+- `lint.go`: enables `go lint` (`go vet`, `staticcheck` `SA*` + `U1000`, and convention analyzers `corelibs`, `uuidns`, `rnconcat`, `ctxdetach`) on changed packages (or all packages in CI), resolving `gengo/`-remapped directories and stubbing missing `//go:embed` targets in memory via `packages.Config.Overlay`. Accepts `baseline` (YAML per-file/check count ratchet), `exclude` (skipped paths), and `disable` (disabled check names/globs). Individual exceptions use `//lint:ignore <check> <reason>`.
 
 ## Rules worth knowing
 - **niwa only sees what git would track** (`git ls-files`, ignored files excluded): `.gitignore` is

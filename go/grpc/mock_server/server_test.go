@@ -101,10 +101,9 @@ func TestDefaultResponse(t *testing.T) {
 
 func TestWithPayload(t *testing.T) {
 	server, mockServiceClient := newTestServer(t)
-	echoRequest := &mockpb.EchoRequest{Count: 1}
 	server.Expect().
 		Unary(echoMethodName).
-		WithPayload(echoRequest).
+		WithPayload(&mockpb.EchoRequest{Count: 1}).
 		Return(&mockpb.EchoResponse{Message: "matched"})
 
 	matching := &mockpb.EchoRequest{Count: 1}
@@ -283,10 +282,9 @@ func TestServesHealthChecks(t *testing.T) {
 func TestGeneratedRecorder(t *testing.T) {
 	server, mockServiceClient := newTestServer(t)
 	mockService := testmock.NewMockServiceMock(server)
-	echoRequest2 := &mockpb.EchoRequest{Count: 1}
 	mockService.Expect().
 		Echo().
-		WithPayload(echoRequest2).
+		WithPayload(&mockpb.EchoRequest{Count: 1}).
 		Return(&mockpb.EchoResponse{Message: "generated"}).
 		Times(1)
 
@@ -470,8 +468,7 @@ func TestConn(t *testing.T) {
 		}).
 		Times(1)
 	mockService.Expect().EchoStream().Return(&mockpb.EchoResponse{Count: 7}).Times(1)
-	echoRequest2 := &mockpb.EchoRequest{Count: 9}
-	mockService.Expect().Echo().WithPayload(echoRequest2).
+	mockService.Expect().Echo().WithPayload(&mockpb.EchoRequest{Count: 9}).
 		ReturnError(status.Errorf(codes.NotFound, "gone").Err())
 	mockServiceClient := mockpb.NewMockServiceClient(server.Conn())
 

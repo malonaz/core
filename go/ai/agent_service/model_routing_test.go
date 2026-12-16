@@ -400,11 +400,10 @@ func TestAutoModelRouting_PolicyBias(t *testing.T) {
 	)
 	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	engineerAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent:  &agentpb.Agent{Title: "Engineer", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("quality")}},
-	}
-	engineerAgent, err := service.CreateAgent(ctx, createAgentRequest)
+	})
 	require.NoError(t, err)
 	sendText(t, service, engineerAgent.GetName(), "summarize the payment webhook flow")
 	finishedEngineer := waitForIdle(t, service, engineerAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
@@ -412,11 +411,10 @@ func TestAutoModelRouting_PolicyBias(t *testing.T) {
 	require.Equal(t, "complex", finishedEngineer.GetModelSelection().GetLevel())
 	require.Equal(t, routingDeepModel, finishedEngineer.GetSpec().GetModel())
 
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	operatorAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent:  &agentpb.Agent{Title: "Operator", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("cost")}},
-	}
-	operatorAgent, err := service.CreateAgent(ctx, createAgentRequest2)
+	})
 	require.NoError(t, err)
 	sendText(t, service, operatorAgent.GetName(), "summarize the payment webhook flow")
 	finishedOperator := waitForIdle(t, service, operatorAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
@@ -457,22 +455,20 @@ func TestAutoModelRouting_CustomTwoTierPolicy(t *testing.T) {
 	)
 	service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	cheapAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent:  &agentpb.Agent{Title: "Cheap", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("two-tier")}},
-	}
-	cheapAgent, err := service.CreateAgent(ctx, createAgentRequest)
+	})
 	require.NoError(t, err)
 	sendText(t, service, cheapAgent.GetName(), "what time is it")
 	finishedCheap := waitForIdle(t, service, cheapAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
 	require.Equal(t, "cheap", finishedCheap.GetModelSelection().GetLevel())
 	require.Equal(t, routingFastModel, finishedCheap.GetSpec().GetModel())
 
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	frontierAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent:  &agentpb.Agent{Title: "Frontier", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("two-tier")}},
-	}
-	frontierAgent, err := service.CreateAgent(ctx, createAgentRequest2)
+	})
 	require.NoError(t, err)
 	sendText(t, service, frontierAgent.GetName(), "design a distributed lock")
 	finishedFrontier := waitForIdle(t, service, frontierAgent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)
@@ -616,13 +612,12 @@ func TestAutoModelRouting_TitlesUntitledAgentAfterResolve(t *testing.T) {
 	user := newTestUser(t)
 	aiService.scriptTitles(user, textGeneration("Check staging health"))
 
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent: &agentpb.Agent{
 			Spec: &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 		},
-	}
-	agent, err := service.CreateAgent(ctx, createAgentRequest)
+	})
 	require.NoError(t, err)
 
 	sendText(t, service, agent.GetName(), "is staging healthy right now?")
@@ -643,22 +638,20 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 	userRn, err := agentpb.ParseUserRn(user)
 	require.NoError(t, err)
 
-	createDefinitionRequest := &agentservicepb.CreateDefinitionRequest{
+	openDefinition, err := service.CreateDefinition(ctx, &agentservicepb.CreateDefinitionRequest{
 		Parent:     userRn.OrganizationRn().String(),
 		Definition: &agentpb.Definition{Title: "Open", Spec: &agentpb.AgentSpec{}},
-	}
-	openDefinition, err := service.CreateDefinition(ctx, createDefinitionRequest)
+	})
 	require.NoError(t, err)
 
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent: &agentpb.Agent{
 			Title:      "Overridable",
 			Definition: openDefinition.GetName(),
 			Spec:       &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 		},
-	}
-	agent, err := service.CreateAgent(ctx, createAgentRequest)
+	})
 	require.NoError(t, err)
 
 	sendText(t, service, agent.GetName(), "quick check")
@@ -705,17 +698,15 @@ func TestUpdateAgent_ModelOverride(t *testing.T) {
 	_, err = service.UpdateAgent(ctx, autoModelRequest)
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 
-	createDefinitionRequest2 := &agentservicepb.CreateDefinitionRequest{
+	fixedDefinition, err := service.CreateDefinition(ctx, &agentservicepb.CreateDefinitionRequest{
 		Parent:     userRn.OrganizationRn().String(),
 		Definition: &agentpb.Definition{Title: "Fixed", Spec: &agentpb.AgentSpec{Model: routingFastModel}},
-	}
-	fixedDefinition, err := service.CreateDefinition(ctx, createDefinitionRequest2)
+	})
 	require.NoError(t, err)
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	fixedAgent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 		Parent: user,
 		Agent:  &agentpb.Agent{Title: "Fixed", Definition: fixedDefinition.GetName()},
-	}
-	fixedAgent, err := service.CreateAgent(ctx, createAgentRequest2)
+	})
 	require.NoError(t, err)
 	overrideFixedRequest := &agentservicepb.UpdateAgentRequest{
 		Agent:      &agentpb.Agent{Name: fixedAgent.GetName(), Spec: &agentpb.AgentSpec{Model: routingDeepModel}},
@@ -787,14 +778,13 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 		user := newTestUser(t)
 
-		createAgentRequest := &agentservicepb.CreateAgentRequest{
+		agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 			Parent: user,
 			Agent: &agentpb.Agent{
 				Title: "Ticket agent",
 				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
-		}
-		agent, err := service.CreateAgent(ctx, createAgentRequest)
+		})
 		require.NoError(t, err)
 
 		aiService.script(
@@ -848,14 +838,13 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 		user := newTestUser(t)
 
-		createAgentRequest := &agentservicepb.CreateAgentRequest{
+		agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 			Parent: user,
 			Agent: &agentpb.Agent{
 				Title: "Clarify agent",
 				Spec:  &agentpb.AgentSpec{Model: ai.AutoModel("default")},
 			},
-		}
-		agent, err := service.CreateAgent(ctx, createAgentRequest)
+		})
 		require.NoError(t, err)
 
 		sendText(t, service, agent.GetName(), "ENG-999")
@@ -890,11 +879,10 @@ func TestAutoModelRouting_ScoutDeferredRouting(t *testing.T) {
 		service := newTestReplica(t, aiService, func(opts *Opts) { opts.ModelRouting = configPath })
 		user := newTestUser(t)
 
-		createAgentRequest := &agentservicepb.CreateAgentRequest{
+		agent, err := service.CreateAgent(ctx, &agentservicepb.CreateAgentRequest{
 			Parent: user,
 			Agent:  &agentpb.Agent{Title: "No scout", Spec: &agentpb.AgentSpec{Model: ai.AutoModel("no-scout")}},
-		}
-		agent, err := service.CreateAgent(ctx, createAgentRequest)
+		})
 		require.NoError(t, err)
 		sendText(t, service, agent.GetName(), "ENG-342")
 		finished := waitForIdle(t, service, agent.GetName(), agentpb.Turn_OUTCOME_SUCCEEDED)

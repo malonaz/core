@@ -99,12 +99,10 @@ func TestDiscover_RevertsDrift(t *testing.T) {
 	drifted, err := schedulerServiceClient.UpdateQueue(ctx, updateQueueRequest)
 	require.NoError(t, err)
 	require.EqualValues(t, 7, drifted.GetPolicy().GetMaxAttempts())
-	pauseQueueRequest := &schedulerservicepb.PauseQueueRequest{Name: queue.GetName()}
-	paused, err := schedulerServiceClient.PauseQueue(ctx, pauseQueueRequest)
+	paused, err := schedulerServiceClient.PauseQueue(ctx, &schedulerservicepb.PauseQueueRequest{Name: queue.GetName()})
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		resumeQueueRequest := &schedulerservicepb.ResumeQueueRequest{Name: queue.GetName()}
-		_, _ = schedulerServiceClient.ResumeQueue(ctx, resumeQueueRequest)
+		_, _ = schedulerServiceClient.ResumeQueue(ctx, &schedulerservicepb.ResumeQueueRequest{Name: queue.GetName()})
 	})
 	overridePolicy := proto.CloneOf(drifted.GetPolicy())
 	overridePolicy.MaxConcurrency = 3
@@ -211,14 +209,12 @@ func TestDiscover_EndpointMoves(t *testing.T) {
 	}
 	t.Cleanup(func() { setEndpoint(t, processorURL) })
 
-	redialRequest := &processorpb.RedialRequest{Value: uuid.MustNewV7().String()}
-	live := createJob(t, redialRequest)
+	live := createJob(t, &processorpb.RedialRequest{Value: uuid.MustNewV7().String()})
 	waitForState(t, live.GetName(), schedulerpb.JobState_JOB_STATE_SUCCEEDED)
 
 	setEndpoint(t, deadURL)
 	value := uuid.MustNewV7().String()
-	redialRequest2 := &processorpb.RedialRequest{Value: value}
-	dead := createJob(t, redialRequest2)
+	dead := createJob(t, &processorpb.RedialRequest{Value: value})
 	failing := waitForJob(t, dead.GetName(), func(job *schedulerpb.Job) bool { return job.GetAttemptCount() >= 2 })
 	require.Equal(t, int32(codes.Unavailable), failing.GetMetadata().GetAttempts()[0].GetError().GetCode())
 	require.Empty(t, testProcessor.calls(value))

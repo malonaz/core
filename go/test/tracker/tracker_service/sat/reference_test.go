@@ -28,16 +28,14 @@ func TestReference_SubIssueProgress(t *testing.T) {
 	require.EqualValues(t, 3, got.GetSubIssueCount())
 	require.Zero(t, children[2].GetSubIssueCount())
 
-	listIssuesRequest := &trackerservicepb.ListIssuesRequest{
+	closed, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{
 		Parent: space.GetName(),
 		Filter: `parent_issue = "` + parent.GetName() + `" AND (state = ISSUE_STATE_DONE OR state = ISSUE_STATE_CANCELED)`,
-	}
-	closed, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, closed.GetIssues(), 2)
 
-	listIssuesRequest2 := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "sub_issue_count > 0"}
-	epics, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest2)
+	epics, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "sub_issue_count > 0"})
 	require.NoError(t, err)
 	require.Len(t, epics.GetIssues(), 1)
 	require.Equal(t, parent.GetName(), epics.GetIssues()[0].GetName())

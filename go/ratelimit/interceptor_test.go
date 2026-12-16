@@ -102,8 +102,7 @@ func TestInterceptor_CountsByKey(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, session := range []*authenticationpb.Session{sessionOf("users/alice", "203.0.113.7"), sessionOf("users/bob", "203.0.113.7"), sessionOf("", "203.0.113.8")} {
-		echoRequest := &mockpb.EchoRequest{Message: "Hello"}
-		handled, err := call(t, interceptor, echoMethod, session, echoRequest)
+		handled, err := call(t, interceptor, echoMethod, session, &mockpb.EchoRequest{Message: "Hello"})
 		require.NoError(t, err)
 		require.True(t, handled)
 	}
@@ -139,8 +138,7 @@ func TestInterceptor_Refuses(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	echoRequest := &mockpb.EchoRequest{}
-	handled, err := call(t, interceptor, echoMethod, sessionOf("users/alice", "203.0.113.7"), echoRequest)
+	handled, err := call(t, interceptor, echoMethod, sessionOf("users/alice", "203.0.113.7"), &mockpb.EchoRequest{})
 	require.False(t, handled)
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "%v", err)
 	require.ErrorContains(t, err, `rate limit "by-principal" exceeded`)
@@ -182,8 +180,7 @@ func TestInterceptor_WordsTheDelay(t *testing.T) {
 		}}
 		interceptor, err := newInterceptor(t, service, &ratelimitpb.Rule{Id: "by-address", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: []*ratelimitpb.Limit{newLimit(1, time.Hour)}})
 		require.NoError(t, err)
-		echoRequest := &mockpb.EchoRequest{}
-		_, err = call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), echoRequest)
+		_, err = call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), &mockpb.EchoRequest{})
 		localizedMessages := details[*errdetails.LocalizedMessage](err)
 		require.Len(t, localizedMessages, 1)
 		require.Equal(t, "Too many requests. Try again in "+want+".", localizedMessages[0].GetMessage())
@@ -204,8 +201,7 @@ func TestInterceptor_DryRunRefusesNothing(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	echoRequest := &mockpb.EchoRequest{}
-	handled, err := call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), echoRequest)
+	handled, err := call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), &mockpb.EchoRequest{})
 	require.NoError(t, err)
 	require.True(t, handled)
 	// Counted apart, the enforced rules first: what a dry run would refuse takes nothing from them.
@@ -221,8 +217,7 @@ func TestInterceptor_LetsThroughWhatItCannotCount(t *testing.T) {
 	}}
 	interceptor, err := newInterceptor(t, service, &ratelimitpb.Rule{Id: "by-address", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: []*ratelimitpb.Limit{newLimit(1, time.Hour)}})
 	require.NoError(t, err)
-	echoRequest := &mockpb.EchoRequest{}
-	handled, err := call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), echoRequest)
+	handled, err := call(t, interceptor, echoMethod, sessionOf("", "203.0.113.7"), &mockpb.EchoRequest{})
 	require.NoError(t, err)
 	require.True(t, handled)
 	require.Len(t, service.requests, 1)
@@ -237,16 +232,14 @@ func TestInterceptor_CountsOutsideCallersOnly(t *testing.T) {
 	carried := sessionOf("users/alice", "203.0.113.7")
 	carried.Caller = &authenticationpb.Principal{Subject: "serviceAccounts/gateway"}
 	for method, session := range map[string]*authenticationpb.Session{echoMethod: carried, echoStreamMethod: sessionOf("", "203.0.113.7")} {
-		echoRequest := &mockpb.EchoRequest{}
-		handled, err := call(t, interceptor, method, session, echoRequest)
+		handled, err := call(t, interceptor, method, session, &mockpb.EchoRequest{})
 		require.NoError(t, err)
 		require.True(t, handled)
 	}
 	require.Empty(t, service.requests)
 
 	// Without a session there is no authentication before it: a fault of the server, not a call to let through.
-	echoRequest2 := &mockpb.EchoRequest{}
-	_, err = interceptor.Unary()(context.Background(), echoRequest2, &grpc.UnaryServerInfo{FullMethod: echoMethod}, nil)
+	_, err = interceptor.Unary()(context.Background(), &mockpb.EchoRequest{}, &grpc.UnaryServerInfo{FullMethod: echoMethod}, nil)
 	require.True(t, status.HasCode(err, codes.Internal), "%v", err)
 }
 

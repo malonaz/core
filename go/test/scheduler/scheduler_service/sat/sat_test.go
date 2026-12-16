@@ -266,8 +266,7 @@ func getQueue(t *testing.T, name string) *schedulerpb.Queue {
 func declareQueue(t *testing.T, endpoint string, policy *policypb.QueuePolicy) *schedulerpb.Queue {
 	t.Helper()
 	method := "Method" + strings.ReplaceAll(uuid.MustNewV7().String(), "-", "")
-	createQueueRequest := &schedulerservicepb.CreateQueueRequest{Queue: fakeQueue(method, endpoint, policy)}
-	queue, err := schedulerServiceClient.CreateQueue(ctx, createQueueRequest)
+	queue, err := schedulerServiceClient.CreateQueue(ctx, &schedulerservicepb.CreateQueueRequest{Queue: fakeQueue(method, endpoint, policy)})
 	require.NoError(t, err)
 	t.Cleanup(func() { deleteQueueOnceIdle(t, queue.GetName()) })
 	return queue

@@ -104,8 +104,7 @@ func TestEpic_Allowed(t *testing.T) {
 	require.Equal(t, promoted.GetName(), demoted.GetParentIssue())
 
 	// Epics are a filter away.
-	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_EPIC"}
-	epics, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	epics, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_EPIC"})
 	require.NoError(t, err)
 	require.Len(t, epics.GetIssues(), 1)
 	require.Equal(t, promoted.GetName(), epics.GetIssues()[0].GetName())

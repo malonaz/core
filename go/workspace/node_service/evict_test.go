@@ -448,22 +448,20 @@ func TestNodePublishVolumeResourceExhausted(t *testing.T) {
 		nodeDst := newTestNode(t, objectsHead)
 		objectsHead.getError[headKey(testFilesystem)] = syscall.ENOSPC
 		objectsHead.takeGets()
-		nodePublishVolumeRequest := &csi.NodePublishVolumeRequest{
+		_, err = nodeDst.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
 			TargetPath:    filepath.Join(t.TempDir(), "mount"),
 			VolumeContext: map[string]string{filesystemAttribute: testFilesystem, kindAttribute: kindLocal},
-		}
-		_, err = nodeDst.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest)
+		})
 		grpcrequire.Error(t, codes.ResourceExhausted, err)
 		require.Equal(t, []string{headKey(testFilesystem)}, objectsHead.takeGets())
 
 		// Cache overlay ENOSPC returns ResourceExhausted.
 		nodeCache := newTestNode(t, newFakeObjects())
 		nodeCache.mounter.overlayError = syscall.ENOSPC
-		nodePublishVolumeRequest2 := &csi.NodePublishVolumeRequest{
+		_, err = nodeCache.csi.NodePublishVolume(context.Background(), &csi.NodePublishVolumeRequest{
 			TargetPath:    filepath.Join(t.TempDir(), "mount"),
 			VolumeContext: map[string]string{kindAttribute: kindCache, cacheAttribute: "gomodcache"},
-		}
-		_, err = nodeCache.csi.NodePublishVolume(context.Background(), nodePublishVolumeRequest2)
+		})
 		grpcrequire.Error(t, codes.ResourceExhausted, err)
 	})
 }

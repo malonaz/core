@@ -24,8 +24,7 @@ func fillReplica(t *testing.T, sleep time.Duration, args ...string) (*binary.Bin
 	key := uuid.MustNewV7().String()
 	names := make([]string, 0, (replicaCount+1)*maxParallelJobs)
 	for range cap(names) {
-		sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleep)}
-		names = append(names, createJob(t, sleepRequest).GetName())
+		names = append(names, createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleep)}).GetName())
 	}
 	var held []*schedulerpb.Job
 	require.Eventually(t, func() bool {
@@ -53,8 +52,7 @@ func TestShutdown_DrainsInFlightJobs(t *testing.T) {
 	start := time.Now()
 	var fresh []string
 	for len(fresh) < 20 {
-		echoRequest := &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}
-		fresh = append(fresh, createJob(t, echoRequest).GetName())
+		fresh = append(fresh, createJob(t, &processorpb.EchoRequest{Value: uuid.MustNewV7().String()}).GetName())
 		time.Sleep(50 * time.Millisecond)
 	}
 	<-stopped

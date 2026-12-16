@@ -211,8 +211,7 @@ func TestGetCommandReadsOutputSoFar(t *testing.T) {
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &pb.Command{Name: "commands/job-1", Command: "echo started; sleep 10", State: pb.Command_STATE_RUNNING, Output: "started\n"}, command)
 
-	cancelCommandRequest := &pb.CancelCommandRequest{Name: "commands/job-1"}
-	_, err = service.CancelCommand(context.Background(), cancelCommandRequest)
+	_, err = service.CancelCommand(context.Background(), &pb.CancelCommandRequest{Name: "commands/job-1"})
 	require.NoError(t, err)
 }
 

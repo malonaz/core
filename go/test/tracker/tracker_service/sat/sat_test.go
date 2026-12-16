@@ -83,8 +83,7 @@ func createSpace(t *testing.T) *trackerpb.Space {
 // createIssue files an issue in the space.
 func createIssue(t *testing.T, space string, issue *trackerpb.Issue) *trackerpb.Issue {
 	t.Helper()
-	createIssueRequest := &trackerservicepb.CreateIssueRequest{Parent: space, Issue: issue}
-	created, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	created, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{Parent: space, Issue: issue})
 	require.NoError(t, err)
 	return created
 }
@@ -92,8 +91,7 @@ func createIssue(t *testing.T, space string, issue *trackerpb.Issue) *trackerpb.
 // transition moves an issue to the state.
 func transition(t *testing.T, issue string, state trackerpb.IssueState) *trackerpb.Issue {
 	t.Helper()
-	transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue, State: state}
-	transitioned, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+	transitioned, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue, State: state})
 	require.NoError(t, err)
 	return transitioned
 }
@@ -101,8 +99,7 @@ func transition(t *testing.T, issue string, state trackerpb.IssueState) *tracker
 // assign hands an issue to the assignee, empty to unassign it.
 func assign(t *testing.T, issue, assignee string) *trackerpb.Issue {
 	t.Helper()
-	assignIssueRequest := &trackerservicepb.AssignIssueRequest{Name: issue, Assignee: assignee, Actor: assignee}
-	assigned, err := trackerServiceClient.AssignIssue(ctx, assignIssueRequest)
+	assigned, err := trackerServiceClient.AssignIssue(ctx, &trackerservicepb.AssignIssueRequest{Name: issue, Assignee: assignee, Actor: assignee})
 	require.NoError(t, err)
 	return assigned
 }

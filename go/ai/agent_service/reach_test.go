@@ -96,29 +96,23 @@ func TestReach_CatalogueListsWhatTheCallerCouldCall(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	listToolsRequest := &agentservicepb.ListToolsRequest{Parent: libraryToolSet}
-	listToolsResponse, err := client.ListTools(ctx, listToolsRequest)
+	listToolsResponse, err := client.ListTools(ctx, &agentservicepb.ListToolsRequest{Parent: libraryToolSet})
 	require.NoError(t, err)
 	require.Equal(t, []string{libraryTool("GetBook")}, toolNames(listToolsResponse.GetTools()))
-	getToolRequest := &agentservicepb.GetToolRequest{Name: libraryTool("DeleteBook")}
-	_, err = client.GetTool(ctx, getToolRequest)
+	_, err = client.GetTool(ctx, &agentservicepb.GetToolRequest{Name: libraryTool("DeleteBook")})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
 
 	// A set none of whose tools the caller could call is not theirs to see.
-	getToolSetRequest := &agentservicepb.GetToolSetRequest{Name: mockToolSet}
-	_, err = client.GetToolSet(ctx, getToolSetRequest)
+	_, err = client.GetToolSet(ctx, &agentservicepb.GetToolSetRequest{Name: mockToolSet})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
-	listToolsRequest2 := &agentservicepb.ListToolsRequest{Parent: mockToolSet}
-	_, err = client.ListTools(ctx, listToolsRequest2)
+	_, err = client.ListTools(ctx, &agentservicepb.ListToolsRequest{Parent: mockToolSet})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
-	listToolSetsRequest := &agentservicepb.ListToolSetsRequest{}
-	listToolSetsResponse, err := client.ListToolSets(ctx, listToolSetsRequest)
+	listToolSetsResponse, err := client.ListToolSets(ctx, &agentservicepb.ListToolSetsRequest{})
 	require.NoError(t, err)
 	require.Equal(t, []string{"toolSets/genui", healthToolSet, libraryToolSet}, toolSetNames(listToolSetsResponse.GetToolSets()))
 
 	// A target serving no AuthorizationService trims nothing: its own rules decide every call.
-	listToolsRequest3 := &agentservicepb.ListToolsRequest{Parent: healthToolSet}
-	listToolsResponse, err = client.ListTools(ctx, listToolsRequest3)
+	listToolsResponse, err = client.ListTools(ctx, &agentservicepb.ListToolsRequest{Parent: healthToolSet})
 	require.NoError(t, err)
 	require.Equal(t, []string{healthCheckGrant, healthToolSet + "/tools/List"}, toolNames(listToolsResponse.GetTools()))
 }

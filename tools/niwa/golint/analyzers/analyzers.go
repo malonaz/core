@@ -15,7 +15,6 @@ func All() []*analysis.Analyzer {
 		UUIDNamespace,
 		ResourceNameConcat,
 		ContextDetach,
-		InlineRequest,
 	}
 }
 

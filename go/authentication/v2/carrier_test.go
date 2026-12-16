@@ -239,8 +239,7 @@ func TestCarrier(t *testing.T) {
 		require.Equal(t, "serviceAccounts/worker", seen.session.GetPrincipal().GetSubject())
 		require.Equal(t, "serviceAccounts/gateway", seen.session.GetCaller().GetSubject())
 
-		echoRequest2 := &mockpb.EchoRequest{Message: "closed"}
-		stream, err = gatewayClient.EchoStream(p.as(t, "worker"), echoRequest2)
+		stream, err = gatewayClient.EchoStream(p.as(t, "worker"), &mockpb.EchoRequest{Message: "closed"})
 		require.NoError(t, err)
 		_, err = stream.Recv()
 		require.True(t, status.HasCode(err, codes.PermissionDenied), "%v", err)

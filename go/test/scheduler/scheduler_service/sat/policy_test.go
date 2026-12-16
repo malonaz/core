@@ -39,8 +39,7 @@ func TestProcess_MaxConcurrency(t *testing.T) {
 	const count = 6
 	names := make([]string, count)
 	for i := range names {
-		limitedRequest := &processorpb.LimitedRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(4 * time.Second)}
-		names[i] = createJob(t, limitedRequest, labels).GetName()
+		names[i] = createJob(t, &processorpb.LimitedRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(4 * time.Second)}, labels).GetName()
 	}
 
 	deadline := time.Now().Add(waitTimeout)
@@ -65,8 +64,7 @@ func TestProcess_UnlimitedConcurrency(t *testing.T) {
 	const count = 6
 	names := make([]string, count)
 	for i := range names {
-		sleepRequest := &processorpb.SleepRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(2 * time.Second)}
-		names[i] = createJob(t, sleepRequest, labels).GetName()
+		names[i] = createJob(t, &processorpb.SleepRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(2 * time.Second)}, labels).GetName()
 	}
 	require.Eventually(t, func() bool { return countRunning(t, run) > limitedConcurrency }, waitTimeout, 20*time.Millisecond)
 	for _, name := range names {
@@ -77,8 +75,7 @@ func TestProcess_UnlimitedConcurrency(t *testing.T) {
 func TestProcess_NonRetryableCodeFailsAtOnce(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
-	flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.InvalidArgument)}
-	created := createJob(t, flakyRequest)
+	created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.InvalidArgument)})
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
@@ -93,8 +90,7 @@ func TestProcess_RetryInfoOverridesBackoff(t *testing.T) {
 	t.Parallel()
 	key := uuid.MustNewV7().String()
 	retryDelay := 1500 * time.Millisecond
-	flakyRequest := &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable), RetryDelay: durationpb.New(retryDelay)}
-	created := createJob(t, flakyRequest)
+	created := createJob(t, &processorpb.FlakyRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable), RetryDelay: durationpb.New(retryDelay)})
 
 	job := waitForTerminal(t, created.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
@@ -115,8 +111,7 @@ func TestUpdateQueue_PolicyAppliesToNextJob(t *testing.T) {
 	queue := getQueue(t, tunableQueue)
 
 	key := uuid.MustNewV7().String()
-	tunableRequest := &processorpb.TunableRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable)}
-	first := createJob(t, tunableRequest)
+	first := createJob(t, &processorpb.TunableRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable)})
 	job := waitForTerminal(t, first.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
 	require.Equal(t, int32(1), job.GetAttemptCount())
@@ -132,8 +127,7 @@ func TestUpdateQueue_PolicyAppliesToNextJob(t *testing.T) {
 	require.Equal(t, 200*time.Millisecond, updated.GetPolicy().GetRetryBackoff().GetInitial().AsDuration(), "the rest of the policy is kept")
 
 	key = uuid.MustNewV7().String()
-	tunableRequest2 := &processorpb.TunableRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable)}
-	second := createJob(t, tunableRequest2)
+	second := createJob(t, &processorpb.TunableRequest{Key: key, Failures: 1, Code: int32(codes.Unavailable)})
 	job = waitForTerminal(t, second.GetName())
 	require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
 	require.Equal(t, int32(2), job.GetAttemptCount())
@@ -183,8 +177,7 @@ func TestUpdateQueue_PolicyOverride(t *testing.T) {
 		labels := scheduler.WithLabels(map[string]string{"run": run})
 		names := make([]string, 4)
 		for i := range names {
-			limitedRequest := &processorpb.LimitedRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(2 * time.Second)}
-			names[i] = createJob(t, limitedRequest, labels).GetName()
+			names[i] = createJob(t, &processorpb.LimitedRequest{Key: fmt.Sprintf("%s-%d", run, i), Duration: durationpb.New(2 * time.Second)}, labels).GetName()
 		}
 		require.Eventually(t, func() bool { return countRunning(t, run) > limitedConcurrency }, waitTimeout, 20*time.Millisecond)
 		for _, name := range names {

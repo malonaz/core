@@ -495,8 +495,7 @@ func TestUserProfile_JoinFields_AfterParentDeletion(t *testing.T) {
 	_, err = userServiceClient.DeleteUser(ctx, deleteUserRequest)
 	require.NoError(t, err)
 
-	getUserProfileRequest := &userservicepb.GetUserProfileRequest{Name: profileName}
-	profile, err := userServiceClient.GetUserProfile(ctx, getUserProfileRequest)
+	profile, err := userServiceClient.GetUserProfile(ctx, &userservicepb.GetUserProfileRequest{Name: profileName})
 	require.NoError(t, err)
 	require.NotNil(t, profile.DeleteTime)
 	require.Equal(t, "bio before delete", profile.Bio)

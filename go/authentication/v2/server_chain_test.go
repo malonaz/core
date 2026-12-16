@@ -111,14 +111,12 @@ func TestCoreServerChain(t *testing.T) {
 	require.EqualValues(t, 0, rewriteSessions.Load(), "rewrites run before any session")
 
 	mock := mockpb.NewMockServiceClient(connection)
-	echoRequest := &mockpb.EchoRequest{Message: "legacy"}
-	stream, err := mock.EchoStream(context.Background(), echoRequest)
+	stream, err := mock.EchoStream(context.Background(), &mockpb.EchoRequest{Message: "legacy"})
 	require.NoError(t, err)
 	response, err := stream.Recv()
 	require.NoError(t, err, "the stream's rule read its first request rewritten")
 	require.Equal(t, "canonical", response.GetMessage())
-	echoRequest2 := &mockpb.EchoRequest{Message: "other"}
-	stream, err = mock.EchoStream(context.Background(), echoRequest2)
+	stream, err = mock.EchoStream(context.Background(), &mockpb.EchoRequest{Message: "other"})
 	require.NoError(t, err)
 	_, err = stream.Recv()
 	require.True(t, status.HasCode(err, codes.Unauthenticated), "%v", err)

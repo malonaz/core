@@ -274,14 +274,12 @@ func TestEdge_ScopedGrantDoesNotAllow(t *testing.T) {
 	f := newFixture(t)
 	f.configuration.Roles[1].Rules[0].Methods = []string{batchGetBooksMethod}
 	f.issuer.GrantsCel = `[Grant{role: "reader", scope: "organizations/1"}]`
-	batchGetBooksRequest := &librarypb.BatchGetBooksRequest{}
-	_, err := unary(t, f.interceptor(t), batchGetBooksMethod, bearer(f.token(t, nil)), batchGetBooksRequest)
+	_, err := unary(t, f.interceptor(t), batchGetBooksMethod, bearer(f.token(t, nil)), &librarypb.BatchGetBooksRequest{})
 	require.True(t, status.HasCode(err, codes.PermissionDenied), "%v", err)
 
 	t.Run("beside a grant over *", func(t *testing.T) {
 		f.issuer.GrantsCel = `[Grant{role: "reader", scope: "organizations/1"}, Grant{role: "reader", scope: "*"}]`
-		batchGetBooksRequest := &librarypb.BatchGetBooksRequest{}
-		_, err := unary(t, f.interceptor(t), batchGetBooksMethod, bearer(f.token(t, nil)), batchGetBooksRequest)
+		_, err := unary(t, f.interceptor(t), batchGetBooksMethod, bearer(f.token(t, nil)), &librarypb.BatchGetBooksRequest{})
 		require.NoError(t, err)
 	})
 }
@@ -307,8 +305,7 @@ func TestEdge_NoGrantAllows(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			createBookRequest := &librarypb.CreateBookRequest{}
-			_, err := unary(t, interceptor, createBookMethod, test.md, createBookRequest)
+			_, err := unary(t, interceptor, createBookMethod, test.md, &librarypb.CreateBookRequest{})
 			require.True(t, status.HasCode(err, test.code), "%v", err)
 		})
 	}

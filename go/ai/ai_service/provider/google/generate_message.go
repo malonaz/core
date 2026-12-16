@@ -38,8 +38,7 @@ func (c *Client) StreamGenerateMessage(
 	requestMessages []*aipb.Message,
 	sender *provider.AsyncMessageContentSender,
 ) error {
-	getModelRequest := &aiservicepb.GetModelRequest{Name: request.Model}
-	model, err := c.modelService.GetModel(ctx, getModelRequest)
+	model, err := c.modelService.GetModel(ctx, &aiservicepb.GetModelRequest{Name: request.Model})
 	if err != nil {
 		return err
 	}

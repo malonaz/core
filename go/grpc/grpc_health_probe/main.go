@@ -286,10 +286,9 @@ func main() {
 	rpcCtx, rpcCancel := context.WithTimeout(ctx, flRPCTimeout)
 	defer rpcCancel()
 	rpcCtx = metadata.NewOutgoingContext(rpcCtx, flRPCHeaders.MD)
-	healthCheckRequest := &healthpb.HealthCheckRequest{
-		Service: flService}
 	resp, err := healthpb.NewHealthClient(conn).Check(rpcCtx,
-		healthCheckRequest)
+		&healthpb.HealthCheckRequest{
+			Service: flService})
 	if err != nil {
 		if stat, ok := status.FromError(err); ok && stat.Code() == codes.Unimplemented {
 			log.Printf("error: this server does not implement the grpc health protocol (grpc.health.v1.Health): %s", stat.Message())

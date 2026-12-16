@@ -64,8 +64,7 @@ func TestToolCatalogue_SetsListedByNameEachCarryingItsError(t *testing.T) {
 		}
 	})
 
-	listToolSetsRequest := &agentservicepb.ListToolSetsRequest{}
-	response, err := service.ListToolSets(context.Background(), listToolSetsRequest)
+	response, err := service.ListToolSets(context.Background(), &agentservicepb.ListToolSetsRequest{})
 	require.NoError(t, err)
 	require.Equal(t, []string{"toolSets/genui", healthToolSet, "toolSets/" + workspaceService, "toolSets/" + unreachable}, toolSetNames(response.ToolSets))
 	// Comments travel with the reflection a descriptor set built with its source info serves.
@@ -74,21 +73,17 @@ func TestToolCatalogue_SetsListedByNameEachCarryingItsError(t *testing.T) {
 	require.Nil(t, response.ToolSets[1].Error)
 	require.Equal(t, int32(codes.Unavailable), response.ToolSets[3].Error.GetCode())
 
-	listToolSetsRequest2 := &agentservicepb.ListToolSetsRequest{PageSize: 3}
-	firstPage, err := service.ListToolSets(context.Background(), listToolSetsRequest2)
+	firstPage, err := service.ListToolSets(context.Background(), &agentservicepb.ListToolSetsRequest{PageSize: 3})
 	require.NoError(t, err)
-	listToolSetsRequest3 := &agentservicepb.ListToolSetsRequest{PageSize: 3, PageToken: firstPage.NextPageToken}
-	secondPage, err := service.ListToolSets(context.Background(), listToolSetsRequest3)
+	secondPage, err := service.ListToolSets(context.Background(), &agentservicepb.ListToolSetsRequest{PageSize: 3, PageToken: firstPage.NextPageToken})
 	require.NoError(t, err)
 	require.Equal(t, toolSetNames(response.ToolSets), append(toolSetNames(firstPage.ToolSets), toolSetNames(secondPage.ToolSets)...))
 	require.Empty(t, secondPage.NextPageToken)
 
-	getToolSetRequest := &agentservicepb.GetToolSetRequest{Name: "toolSets/" + unreachable}
-	toolSet, err := service.GetToolSet(context.Background(), getToolSetRequest)
+	toolSet, err := service.GetToolSet(context.Background(), &agentservicepb.GetToolSetRequest{Name: "toolSets/" + unreachable})
 	require.NoError(t, err)
 	require.Equal(t, int32(codes.Unavailable), toolSet.Error.GetCode())
-	getToolSetRequest2 := &agentservicepb.GetToolSetRequest{Name: "toolSets/no.such.Service"}
-	_, err = service.GetToolSet(context.Background(), getToolSetRequest2)
+	_, err = service.GetToolSet(context.Background(), &agentservicepb.GetToolSetRequest{Name: "toolSets/no.such.Service"})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
 }
 
@@ -105,13 +100,11 @@ func TestToolCatalogue_ToolsListedByNameWithTheirFacts(t *testing.T) {
 	})
 
 	// Streaming methods are no tools: Watch is absent.
-	listToolsRequest := &agentservicepb.ListToolsRequest{Parent: healthToolSet}
-	response, err := service.ListTools(context.Background(), listToolsRequest)
+	response, err := service.ListTools(context.Background(), &agentservicepb.ListToolsRequest{Parent: healthToolSet})
 	require.NoError(t, err)
 	require.Equal(t, []string{healthCheckGrant, healthToolSet + "/tools/List"}, toolNames(response.Tools))
 
-	listToolsRequest2 := &agentservicepb.ListToolsRequest{Parent: "toolSets/" + workspaceService}
-	response, err = service.ListTools(context.Background(), listToolsRequest2)
+	response, err = service.ListTools(context.Background(), &agentservicepb.ListToolsRequest{Parent: "toolSets/" + workspaceService})
 	require.NoError(t, err)
 	nameToTool := map[string]*agentpb.Tool{}
 	for _, tool := range response.Tools {
@@ -123,29 +116,24 @@ func TestToolCatalogue_ToolsListedByNameWithTheirFacts(t *testing.T) {
 	require.False(t, exec.ResolvedByClient)
 
 	// Across sets, an unreadable one is left out; on its own, it fails.
-	listToolsRequest3 := &agentservicepb.ListToolsRequest{Parent: "toolSets/-", PageSize: 1000}
-	response, err = service.ListTools(context.Background(), listToolsRequest3)
+	response, err = service.ListTools(context.Background(), &agentservicepb.ListToolsRequest{Parent: "toolSets/-", PageSize: 1000})
 	require.NoError(t, err)
 	names := toolNames(response.Tools)
 	require.True(t, slices.IsSorted(names))
 	require.Contains(t, names, healthCheckGrant)
 	require.Contains(t, names, "toolSets/genui/tools/Choice")
-	listToolsRequest4 := &agentservicepb.ListToolsRequest{Parent: "toolSets/" + unreachable}
-	_, err = service.ListTools(context.Background(), listToolsRequest4)
+	_, err = service.ListTools(context.Background(), &agentservicepb.ListToolsRequest{Parent: "toolSets/" + unreachable})
 	require.True(t, status.HasCode(err, codes.Unavailable), "%v", err)
 
 	// Genui components change nothing; input components await a client's result.
-	getToolRequest := &agentservicepb.GetToolRequest{Name: "toolSets/genui/tools/Choice"}
-	choice, err := service.GetTool(context.Background(), getToolRequest)
+	choice, err := service.GetTool(context.Background(), &agentservicepb.GetToolRequest{Name: "toolSets/genui/tools/Choice"})
 	require.NoError(t, err)
 	require.True(t, choice.ReadOnly)
 	require.True(t, choice.ResolvedByClient)
-	getToolRequest2 := &agentservicepb.GetToolRequest{Name: "toolSets/genui/tools/Table"}
-	table, err := service.GetTool(context.Background(), getToolRequest2)
+	table, err := service.GetTool(context.Background(), &agentservicepb.GetToolRequest{Name: "toolSets/genui/tools/Table"})
 	require.NoError(t, err)
 	require.False(t, table.ResolvedByClient)
-	getToolRequest3 := &agentservicepb.GetToolRequest{Name: healthToolSet + "/tools/Watch"}
-	_, err = service.GetTool(context.Background(), getToolRequest3)
+	_, err = service.GetTool(context.Background(), &agentservicepb.GetToolRequest{Name: healthToolSet + "/tools/Watch"})
 	require.True(t, status.HasCode(err, codes.NotFound), "%v", err)
 }
 

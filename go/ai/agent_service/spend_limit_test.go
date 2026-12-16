@@ -58,11 +58,9 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 	require.True(t, proto.Equal(expectedDefaults, defaults), "expected %v, got %v", expectedDefaults, defaults)
 
 	// Invalid defaults resource names are rejected.
-	getSpendLimitDefaultsRequest := &agentservicepb.GetSpendLimitDefaultsRequest{Name: ""}
-	_, err = replica.GetSpendLimitDefaults(ctx, getSpendLimitDefaultsRequest)
+	_, err = replica.GetSpendLimitDefaults(ctx, &agentservicepb.GetSpendLimitDefaultsRequest{Name: ""})
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
-	getSpendLimitDefaultsRequest2 := &agentservicepb.GetSpendLimitDefaultsRequest{Name: "other"}
-	_, err = replica.GetSpendLimitDefaults(ctx, getSpendLimitDefaultsRequest2)
+	_, err = replica.GetSpendLimitDefaults(ctx, &agentservicepb.GetSpendLimitDefaultsRequest{Name: "other"})
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 
 	userRn, err := agentpb.ParseUserRn(newTestUser(t))
@@ -72,8 +70,7 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 
 	// Unwritten lazy singleton reads with nil cap.
 	orgLimitName := organizationRn.OrganizationSpendLimitRn().String()
-	getSpendLimitRequest := &agentservicepb.GetSpendLimitRequest{Name: orgLimitName}
-	orgLimit, err := replica.GetSpendLimit(ctx, getSpendLimitRequest)
+	orgLimit, err := replica.GetSpendLimit(ctx, &agentservicepb.GetSpendLimitRequest{Name: orgLimitName})
 	require.NoError(t, err)
 	require.Equal(t, orgLimitName, orgLimit.GetName())
 	require.Nil(t, orgLimit.GetCap())
@@ -89,18 +86,16 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 
 	// At the $200 default: CreateAgent and MessageAgent are blocked with ResourceExhausted.
 	aiService.setSpend(organizationRn.String(), 200.00)
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest2)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
-	messageAgentRequest := &agentservicepb.MessageAgentRequest{
+	_, err = replica.MessageAgent(userCtx, &agentservicepb.MessageAgentRequest{
 		Name:    agent.GetName(),
 		Message: ai.NewUserMessage(ai.NewTextBlock("hello")),
-	}
-	_, err = replica.MessageAgent(userCtx, messageAgentRequest)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// Bump the org limit manually to $1000.50: requests succeed again immediately (cache refreshed on write).
@@ -115,58 +110,52 @@ func TestSpendLimitOrganizationAndDefaults(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1000.50", updatedOrgLimit.GetCap().GetMonthlyUsd().GetValue())
 
-	createAgentRequest3 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest3)
+	})
 	require.NoError(t, err)
 
 	// Explicit $0 cap blocks all spend even when spend is 0.
 	aiService.setSpend(organizationRn.String(), 0)
-	updateSpendLimitRequest := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: orgLimitName,
 			Cap:  spendCap("0"),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest)
+	})
 	require.NoError(t, err)
-	createAgentRequest4 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest4)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// Clearing cap reverts to the $200 default.
-	updateSpendLimitRequest2 := &agentservicepb.UpdateSpendLimitRequest{
+	clearedOrgLimit, err := replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: orgLimitName,
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	clearedOrgLimit, err := replica.UpdateSpendLimit(ctx, updateSpendLimitRequest2)
+	})
 	require.NoError(t, err)
 	require.Nil(t, clearedOrgLimit.GetCap())
 
 	aiService.setSpend(organizationRn.String(), 150)
-	createAgentRequest5 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest5)
+	})
 	require.NoError(t, err)
 
 	// BatchGetSpendLimits returns both written and unwritten orgs.
 	otherUserRn, err := agentpb.ParseUserRn(newTestUser(t))
 	require.NoError(t, err)
 	otherOrgRn := otherUserRn.OrganizationRn()
-	batchGetSpendLimitsRequest := &agentservicepb.BatchGetSpendLimitsRequest{
+	batchResponse, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
 		Names: []string{orgLimitName, otherOrgRn.OrganizationSpendLimitRn().String()},
-	}
-	batchResponse, err := replica.BatchGetSpendLimits(ctx, batchGetSpendLimitsRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, batchResponse.GetSpendLimits(), 2)
 }
@@ -184,33 +173,30 @@ func TestSpendLimitUserDefaultAndOverrides(t *testing.T) {
 	require.NoError(t, err)
 	organizationRn := seedUserRn.OrganizationRn()
 	// Bump internal org limit so user limits are what gate spend.
-	updateSpendLimitRequest := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: organizationRn.OrganizationSpendLimitRn().String(),
 			Cap:  spendCap("10000"),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest)
+	})
 	require.NoError(t, err)
 
 	// User without an explicit override defaults to $200: $199.99 allowed, $200 blocked.
 	regularUserRn := organizationRn.UserRn("regular")
 	regularCtx := ctxWithUserAndRoles(ctx, regularUserRn.String())
 	aiService.setSpend(regularUserRn.String(), 199.99)
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	agent, err := replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	agent, err := replica.CreateAgent(regularCtx, createAgentRequest)
+	})
 	require.NoError(t, err)
 
 	aiService.setSpend(regularUserRn.String(), 200)
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(regularCtx, createAgentRequest2)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// WakeAgent also enforces the $200 default user limit (runs as service account without user session).
@@ -218,70 +204,62 @@ func TestSpendLimitUserDefaultAndOverrides(t *testing.T) {
 		Caller: &authenticationpb.Principal{Subject: dispatcherAccount},
 	})
 	wakeCtx = metadata.NewIncomingContext(wakeCtx, metadata.Pairs("x-scheduler-job", "jobs/user-default-blocked"))
-	wakeAgentRequest := &agentservicepb.WakeAgentRequest{
+	_, err = replica.WakeAgent(wakeCtx, &agentservicepb.WakeAgentRequest{
 		Name: agent.GetName(),
 		Wake: &agentservicepb.WakeAgentRequest_Message{Message: "wake up"},
-	}
-	_, err = replica.WakeAgent(wakeCtx, wakeAgentRequest)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// Explicit user cap overrides the $200 default (higher cap: $1000).
 	userLimitName := regularUserRn.UserSpendLimitRn().String()
-	updateSpendLimitRequest2 := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: userLimitName,
 			Cap:  spendCap("1000"),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest2)
+	})
 	require.NoError(t, err)
 
 	aiService.setSpend(regularUserRn.String(), 999)
-	createAgentRequest3 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(regularCtx, createAgentRequest3)
+	})
 	require.NoError(t, err)
 
 	aiService.setSpend(regularUserRn.String(), 1000)
-	createAgentRequest4 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(regularCtx, createAgentRequest4)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// Clearing the user cap reverts to the $200 default.
-	updateSpendLimitRequest3 := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: userLimitName},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest3)
+	})
 	require.NoError(t, err)
 
 	aiService.setSpend(regularUserRn.String(), 200)
-	createAgentRequest5 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(regularCtx, &agentservicepb.CreateAgentRequest{
 		Parent: regularUserRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(regularCtx, createAgentRequest5)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 
 	// BatchGetSpendLimits returns both written and unwritten users.
 	otherUserRn := organizationRn.UserRn("other")
 	otherLimitName := otherUserRn.UserSpendLimitRn().String()
-	updateSpendLimitRequest4 := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: otherLimitName, Cap: spendCap("750")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest4)
+	})
 	require.NoError(t, err)
-	batchGetSpendLimitsRequest := &agentservicepb.BatchGetSpendLimitsRequest{
+	batchResponse, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
 		Names: []string{otherLimitName, userLimitName},
-	}
-	batchResponse, err := replica.BatchGetSpendLimits(ctx, batchGetSpendLimitsRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, batchResponse.GetSpendLimits(), 2)
 	require.Equal(t, "750", batchResponse.GetSpendLimits()[0].GetCap().GetMonthlyUsd().GetValue())
@@ -306,40 +284,36 @@ func TestSpendLimitCacheTTL(t *testing.T) {
 
 	// Populate cache with default (nil cap -> $200).
 	aiService.setSpend(organizationRn.String(), 150)
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest)
+	})
 	require.NoError(t, err)
 
 	// Update directly through the embedded server (simulating another replica's write to $100).
-	updateSpendLimitRequest := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.AgentServiceServer.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{
 			Name: organizationRn.OrganizationSpendLimitRn().String(),
 			Cap:  spendCap("100"),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.AgentServiceServer.UpdateSpendLimit(ctx, updateSpendLimitRequest)
+	})
 	require.NoError(t, err)
 
 	// Before 30m TTL expires: cached value ($200 default) still applies, so $150 is allowed.
 	now = now.Add(29 * time.Minute)
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest2)
+	})
 	require.NoError(t, err)
 
 	// After 30m TTL expires: fresh DB read picks up $100 cap, so $150 is blocked.
 	now = now.Add(2 * time.Minute)
-	createAgentRequest3 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest3)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 }
 
@@ -358,11 +332,10 @@ func TestSpendLimitWakeAgentAndTurnGeneration(t *testing.T) {
 
 	// Create agent while under limit.
 	aiService.setSpend(organizationRn.String(), 100)
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	agent, err := replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	agent, err := replica.CreateAgent(userCtx, createAgentRequest)
+	})
 	require.NoError(t, err)
 
 	// Raise spend over the limit: WakeAgent is blocked with ResourceExhausted.
@@ -371,11 +344,10 @@ func TestSpendLimitWakeAgentAndTurnGeneration(t *testing.T) {
 		Caller: &authenticationpb.Principal{Subject: dispatcherAccount},
 	})
 	wakeCtx = metadata.NewIncomingContext(wakeCtx, metadata.Pairs("x-scheduler-job", "jobs/test-job"))
-	wakeAgentRequest := &agentservicepb.WakeAgentRequest{
+	_, err = replica.WakeAgent(wakeCtx, &agentservicepb.WakeAgentRequest{
 		Name: agent.GetName(),
 		Wake: &agentservicepb.WakeAgentRequest_Message{Message: "wake up"},
-	}
-	_, err = replica.WakeAgent(wakeCtx, wakeAgentRequest)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 }
 
@@ -392,8 +364,7 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 	unwrittenUserLimitName := organizationRn.UserRn("unwritten").UserSpendLimitRn().String()
 
 	// Unwritten org and user limits read as defaults with deterministic etags.
-	getSpendLimitRequest := &agentservicepb.GetSpendLimitRequest{Name: orgLimitName}
-	orgDefault, err := replica.GetSpendLimit(ctx, getSpendLimitRequest)
+	orgDefault, err := replica.GetSpendLimit(ctx, &agentservicepb.GetSpendLimitRequest{Name: orgLimitName})
 	require.NoError(t, err)
 	require.Equal(t, orgLimitName, orgDefault.GetName())
 	require.Nil(t, orgDefault.GetCreateTime())
@@ -401,54 +372,48 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 	require.NotEmpty(t, orgDefault.GetEtag())
 
 	// Stale etag on unwritten org limit is rejected.
-	updateSpendLimitRequest := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: orgLimitName, Etag: "stale", Cap: spendCap("100")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest)
+	})
 	require.True(t, status.HasCode(err, codes.Aborted), "got: %v", err)
 
 	// First upsert inserts the org row (user_id IS NULL); second upsert updates it via ON CONFLICT.
-	updateSpendLimitRequest2 := &agentservicepb.UpdateSpendLimitRequest{
+	createdOrg, err := replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: orgLimitName, Etag: orgDefault.GetEtag(), Cap: spendCap("300")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	createdOrg, err := replica.UpdateSpendLimit(ctx, updateSpendLimitRequest2)
+	})
 	require.NoError(t, err)
 	require.NotNil(t, createdOrg.GetCreateTime())
 	require.Equal(t, "300", createdOrg.GetCap().GetMonthlyUsd().GetValue())
 
 	// Stale etag on written org row is rejected.
-	updateSpendLimitRequest3 := &agentservicepb.UpdateSpendLimitRequest{
+	_, err = replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: orgLimitName, Etag: orgDefault.GetEtag(), Cap: spendCap("400")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	_, err = replica.UpdateSpendLimit(ctx, updateSpendLimitRequest3)
+	})
 	require.True(t, status.HasCode(err, codes.Aborted), "got: %v", err)
 
-	updateSpendLimitRequest4 := &agentservicepb.UpdateSpendLimitRequest{
+	updatedOrg, err := replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: orgLimitName, Etag: createdOrg.GetEtag(), Cap: spendCap("400")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	updatedOrg, err := replica.UpdateSpendLimit(ctx, updateSpendLimitRequest4)
+	})
 	require.NoError(t, err)
 	require.Equal(t, createdOrg.GetCreateTime().AsTime(), updatedOrg.GetCreateTime().AsTime())
 	require.Equal(t, "400", updatedOrg.GetCap().GetMonthlyUsd().GetValue())
 
 	// User row under the same org does not collide with the org row.
-	updateSpendLimitRequest5 := &agentservicepb.UpdateSpendLimitRequest{
+	createdUser, err := replica.UpdateSpendLimit(ctx, &agentservicepb.UpdateSpendLimitRequest{
 		SpendLimit: &agentpb.SpendLimit{Name: userLimitName, Cap: spendCap("50")},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"cap"}},
-	}
-	createdUser, err := replica.UpdateSpendLimit(ctx, updateSpendLimitRequest5)
+	})
 	require.NoError(t, err)
 	require.Equal(t, "50", createdUser.GetCap().GetMonthlyUsd().GetValue())
 
 	// Unscoped BatchGet mixes org and user limits (written and unwritten) in order.
-	batchGetSpendLimitsRequest := &agentservicepb.BatchGetSpendLimitsRequest{
+	mixed, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
 		Names: []string{orgLimitName, userLimitName, unwrittenUserLimitName},
-	}
-	mixed, err := replica.BatchGetSpendLimits(ctx, batchGetSpendLimitsRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, mixed.GetSpendLimits(), 3)
 	require.Equal(t, orgLimitName, mixed.GetSpendLimits()[0].GetName())
@@ -495,14 +460,11 @@ func TestSpendLimitValidation(t *testing.T) {
 		require.Error(t, validator.Validate(invalid), "expected %v to fail validation", invalid)
 	}
 
-	getSpendLimitDefaultsRequest := &agentservicepb.GetSpendLimitDefaultsRequest{
+	require.NoError(t, validator.Validate(&agentservicepb.GetSpendLimitDefaultsRequest{
 		Name: (&agentpb.SpendLimitDefaultsRn{}).String(),
-	}
-	require.NoError(t, validator.Validate(getSpendLimitDefaultsRequest))
-	getSpendLimitDefaultsRequest2 := &agentservicepb.GetSpendLimitDefaultsRequest{}
-	require.Error(t, validator.Validate(getSpendLimitDefaultsRequest2))
-	getSpendLimitDefaultsRequest3 := &agentservicepb.GetSpendLimitDefaultsRequest{Name: "other"}
-	require.Error(t, validator.Validate(getSpendLimitDefaultsRequest3))
+	}))
+	require.Error(t, validator.Validate(&agentservicepb.GetSpendLimitDefaultsRequest{}))
+	require.Error(t, validator.Validate(&agentservicepb.GetSpendLimitDefaultsRequest{Name: "other"}))
 }
 
 func TestMonthlySpendCacheTTLAndRollover(t *testing.T) {
@@ -523,11 +485,10 @@ func TestMonthlySpendCacheTTLAndRollover(t *testing.T) {
 
 	// First check queries ComputeStats with STATS_VIEW_BASIC and caches $150.
 	aiService.setSpend(organizationRn.String(), 150)
-	createAgentRequest := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, 1, aiService.computeStatsCallCount())
 	require.Equal(t, aipb.StatsView_STATS_VIEW_BASIC, aiService.lastComputeStats.GetView())
@@ -535,43 +496,39 @@ func TestMonthlySpendCacheTTLAndRollover(t *testing.T) {
 	// Within 30s TTL: cached $150 is reused without calling ComputeStats again.
 	aiService.setSpend(organizationRn.String(), 250)
 	now = now.Add(10 * time.Second)
-	createAgentRequest2 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest2)
+	})
 	require.NoError(t, err)
 	require.Equal(t, 1, aiService.computeStatsCallCount())
 
 	// recordSpend increments the cached spend in place: $150 + $60 = $210 blocks immediately without a DB query.
 	replica.recordSpend(userRn, 60)
-	createAgentRequest3 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest3)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 	require.Equal(t, 1, aiService.computeStatsCallCount())
 
 	// Crossing UTC month rollover (even within the 30s TTL) invalidates the previous month's cache entry.
 	aiService.setSpend(organizationRn.String(), 0)
 	now = now.Add(10 * time.Second) // 2027-01-01 00:00:05 UTC
-	createAgentRequest4 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest4)
+	})
 	require.NoError(t, err)
 	require.Equal(t, 2, aiService.computeStatsCallCount())
 
 	// After 30s TTL expires within the same month: fresh ComputeStats call runs and blocks at $250.
 	aiService.setSpend(organizationRn.String(), 250)
 	now = now.Add(31 * time.Second)
-	createAgentRequest5 := &agentservicepb.CreateAgentRequest{
+	_, err = replica.CreateAgent(userCtx, &agentservicepb.CreateAgentRequest{
 		Parent: userRn.String(),
 		Agent:  &agentpb.Agent{Spec: &agentpb.AgentSpec{Model: testModel}},
-	}
-	_, err = replica.CreateAgent(userCtx, createAgentRequest5)
+	})
 	require.True(t, status.HasCode(err, codes.ResourceExhausted), "got: %v", err)
 	require.Equal(t, 3, aiService.computeStatsCallCount())
 }

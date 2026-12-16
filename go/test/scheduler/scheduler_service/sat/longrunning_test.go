@@ -33,16 +33,14 @@ func TestWaitJob(t *testing.T) {
 
 	t.Run("returns on completion", func(t *testing.T) {
 		t.Parallel()
-		sleepRequest := &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(500 * time.Millisecond)}
-		created := createJob(t, sleepRequest)
+		created := createJob(t, &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(500 * time.Millisecond)})
 		job := waitJob(t, created.GetName(), 10*time.Second)
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
 	})
 
 	t.Run("returns the live job on timeout", func(t *testing.T) {
 		t.Parallel()
-		sleepRequest := &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)}
-		created := createJob(t, sleepRequest)
+		created := createJob(t, &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)})
 		t.Cleanup(func() { cancelJob(t, created.GetName()) })
 		start := time.Now()
 		job := waitJob(t, created.GetName(), 300*time.Millisecond)
@@ -52,8 +50,7 @@ func TestWaitJob(t *testing.T) {
 
 	t.Run("caps the timeout", func(t *testing.T) {
 		t.Parallel()
-		sleepRequest := &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)}
-		created := createJob(t, sleepRequest)
+		created := createJob(t, &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)})
 		t.Cleanup(func() { cancelJob(t, created.GetName()) })
 		start := time.Now()
 		job := waitJob(t, created.GetName(), time.Hour)
@@ -65,8 +62,7 @@ func TestWaitJob(t *testing.T) {
 
 	t.Run("unset timeout means the cap", func(t *testing.T) {
 		t.Parallel()
-		sleepRequest := &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)}
-		created := createJob(t, sleepRequest)
+		created := createJob(t, &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)})
 		t.Cleanup(func() { cancelJob(t, created.GetName()) })
 		start := time.Now()
 		waitJobRequest := &schedulerservicepb.WaitJobRequest{Name: created.GetName()}
@@ -89,8 +85,7 @@ func TestWorker_UnwrapsOperations(t *testing.T) {
 	t.Run("done with response", func(t *testing.T) {
 		t.Parallel()
 		value := uuid.MustNewV7().String()
-		operateRequest := &processorpb.OperateRequest{Value: value}
-		created := createJob(t, operateRequest)
+		created := createJob(t, &processorpb.OperateRequest{Value: value})
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_SUCCEEDED, job.GetState())
 		require.Equal(t, value, unpackAny[*processorpb.EchoResponse](t, job.GetResponse()).GetValue())
@@ -99,8 +94,7 @@ func TestWorker_UnwrapsOperations(t *testing.T) {
 	t.Run("done with error", func(t *testing.T) {
 		t.Parallel()
 		value := uuid.MustNewV7().String()
-		operateRequest := &processorpb.OperateRequest{Value: value, Code: int32(codes.Internal)}
-		created := createJob(t, operateRequest)
+		created := createJob(t, &processorpb.OperateRequest{Value: value, Code: int32(codes.Internal)})
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
 		require.Equal(t, int32(codes.Internal), job.GetError().GetCode())
@@ -112,8 +106,7 @@ func TestWorker_UnwrapsOperations(t *testing.T) {
 	t.Run("unfinished fails without retry", func(t *testing.T) {
 		t.Parallel()
 		value := uuid.MustNewV7().String()
-		operateRequest := &processorpb.OperateRequest{Value: value, Unfinished: true}
-		created := createJob(t, operateRequest)
+		created := createJob(t, &processorpb.OperateRequest{Value: value, Unfinished: true})
 		job := waitForTerminal(t, created.GetName())
 		require.Equal(t, schedulerpb.JobState_JOB_STATE_FAILED, job.GetState())
 		require.Equal(t, int32(codes.FailedPrecondition), job.GetError().GetCode())

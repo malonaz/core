@@ -52,8 +52,7 @@ func TestConnectBeforeServerIsBound(t *testing.T) {
 
 	callCtx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
-	healthCheckRequest := &healthpb.HealthCheckRequest{}
-	response, err := healthpb.NewHealthClient(connection.Get()).Check(callCtx, healthCheckRequest)
+	response, err := healthpb.NewHealthClient(connection.Get()).Check(callCtx, &healthpb.HealthCheckRequest{})
 	require.NoError(t, err)
 	require.Equal(t, healthpb.HealthCheckResponse_SERVING, response.GetStatus())
 }
@@ -104,13 +103,11 @@ func TestCallMetadata(t *testing.T) {
 		return map[string]string{"x-call": fmt.Sprint(requestInfo.Method, " ", calls)}, nil
 	})
 	for _, expected := range []string{"/grpc.health.v1.Health/Check 1", "/grpc.health.v1.Health/Check 2"} {
-		healthCheckRequest := &healthpb.HealthCheckRequest{}
-		_, err := healthClient.Check(ctx, healthCheckRequest)
+		_, err := healthClient.Check(ctx, &healthpb.HealthCheckRequest{})
 		require.NoError(t, err)
 		require.Equal(t, []string{expected}, <-received)
 	}
-	healthCheckRequest2 := &healthpb.HealthCheckRequest{}
-	_, err = healthClient.Check(context.Background(), healthCheckRequest2)
+	_, err = healthClient.Check(context.Background(), &healthpb.HealthCheckRequest{})
 	require.NoError(t, err)
 	require.Empty(t, <-received)
 }
@@ -161,8 +158,7 @@ func TestTLSServerName(t *testing.T) {
 		t.Cleanup(func() { connection.Close() })
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		healthCheckRequest := &healthpb.HealthCheckRequest{}
-		_, err = healthpb.NewHealthClient(connection.Get()).Check(ctx, healthCheckRequest)
+		_, err = healthpb.NewHealthClient(connection.Get()).Check(ctx, &healthpb.HealthCheckRequest{})
 		return err
 	}
 	require.NoError(t, check(&ClientOpts{Host: "127.0.0.1", Port: port, TLSServerName: "ws-1.workspaces.workspace.internal"}))

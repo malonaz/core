@@ -934,8 +934,7 @@ func TestReconcilePods(t *testing.T) {
 	overrun := environment.reapablePod(t, "overrun", now.Add(-13*time.Hour), now.Add(-time.Minute))
 	// An orphan: its workspace was deleted without it.
 	orphan := environment.reapablePod(t, "orphan", now.Add(-time.Hour), now.Add(-time.Hour))
-	deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: orphan.Annotations[pod.AnnotationWorkspace]}
-	_, err := environment.service.WorkspaceManagerServiceServer.DeleteWorkspace(context.Background(), deleteWorkspaceRequest)
+	_, err := environment.service.WorkspaceManagerServiceServer.DeleteWorkspace(context.Background(), &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: orphan.Annotations[pod.AnnotationWorkspace]})
 	require.NoError(t, err)
 
 	require.NoError(t, environment.service.reconcile(context.Background()))
@@ -1434,8 +1433,7 @@ func TestOOMMemoryBump(t *testing.T) {
 	markOOM()
 
 	// SetWorkspaceSecrets reports Applied: false on an ended pod instead of dialing it.
-	setWorkspaceSecretsRequest := &workspacemanagerservicepb.SetWorkspaceSecretsRequest{Name: name}
-	secretsResponse, err := environment.service.SetWorkspaceSecrets(ctx, setWorkspaceSecretsRequest)
+	secretsResponse, err := environment.service.SetWorkspaceSecrets(ctx, &workspacemanagerservicepb.SetWorkspaceSecretsRequest{Name: name})
 	require.NoError(t, err)
 	require.False(t, secretsResponse.GetApplied())
 

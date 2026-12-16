@@ -80,8 +80,7 @@ func checkHealth(t *testing.T, address string, transportCredentials credentials.
 	defer connection.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	healthCheckRequest := &healthpb.HealthCheckRequest{}
-	_, err = healthpb.NewHealthClient(connection).Check(ctx, healthCheckRequest)
+	_, err = healthpb.NewHealthClient(connection).Check(ctx, &healthpb.HealthCheckRequest{})
 	return err
 }
 

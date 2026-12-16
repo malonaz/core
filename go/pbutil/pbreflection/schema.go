@@ -530,10 +530,9 @@ func resolve(ctx context.Context, client rpb.ServerReflectionClient, files []str
 }
 
 func listServices(stream rpb.ServerReflection_ServerReflectionInfoClient) ([]string, error) {
-	serverReflectionRequest := &rpb.ServerReflectionRequest{
+	if err := stream.Send(&rpb.ServerReflectionRequest{
 		MessageRequest: &rpb.ServerReflectionRequest_ListServices{},
-	}
-	if err := stream.Send(serverReflectionRequest); err != nil {
+	}); err != nil {
 		return nil, err
 	}
 	resp, err := stream.Recv()

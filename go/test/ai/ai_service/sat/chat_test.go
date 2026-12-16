@@ -14,8 +14,7 @@ import (
 
 func getChat(t *testing.T, name string) *aipb.Chat {
 	t.Helper()
-	getChatRequest := &aiservicepb.GetChatRequest{Name: name}
-	chat, err := aiServiceClient.GetChat(ctx, getChatRequest)
+	chat, err := aiServiceClient.GetChat(ctx, &aiservicepb.GetChatRequest{Name: name})
 	require.NoError(t, err)
 	return chat
 }
@@ -50,8 +49,7 @@ func TestChatRollup(t *testing.T) {
 	require.Equal(t, int32(2), chat.GetUserMessageCount())
 	require.Equal(t, int32(2), chat.GetAssistantMessageCount())
 	// The last user message is turn 2's input: the newest live user message.
-	listMessagesRequest := &aiservicepb.ListMessagesRequest{Parent: parent, Filter: "role = ROLE_USER", OrderBy: "create_time desc"}
-	listResponse, err := aiServiceClient.ListMessages(ctx, listMessagesRequest)
+	listResponse, err := aiServiceClient.ListMessages(ctx, &aiservicepb.ListMessagesRequest{Parent: parent, Filter: "role = ROLE_USER", OrderBy: "create_time desc"})
 	require.NoError(t, err)
 	require.Equal(t, listResponse.GetMessages()[0].GetName(), chat.GetLastUserMessage())
 	expectedPrice := firstResponse.GetGeneratedMessage().GetPrice() + secondResponse.GetGeneratedMessage().GetPrice()
@@ -60,27 +58,24 @@ func TestChatRollup(t *testing.T) {
 	require.InDelta(t, expectedPrice, ai.ModelUsageCost(chat.GetModelUsages()[0]), 1e-12)
 
 	// Deleting a message moves its count; spend is append-only.
-	deleteMessageRequest := &aiservicepb.DeleteMessageRequest{
+	deletedMessage, err := aiServiceClient.DeleteMessage(ctx, &aiservicepb.DeleteMessageRequest{
 		Name: secondResponse.GetGeneratedMessage().GetName(),
-	}
-	deletedMessage, err := aiServiceClient.DeleteMessage(ctx, deleteMessageRequest)
+	})
 	require.NoError(t, err)
 	chat = getChat(t, parent)
 	require.Equal(t, int32(1), chat.GetAssistantMessageCount())
 	require.InDelta(t, expectedPrice, chat.GetPrice(), 1e-12)
 
 	// Re-deleting with allow_missing is a no-op on the count.
-	deleteMessageRequest2 := &aiservicepb.DeleteMessageRequest{
+	_, err = aiServiceClient.DeleteMessage(ctx, &aiservicepb.DeleteMessageRequest{
 		Name:         deletedMessage.GetName(),
 		AllowMissing: true,
-	}
-	_, err = aiServiceClient.DeleteMessage(ctx, deleteMessageRequest2)
+	})
 	require.NoError(t, err)
 	require.Equal(t, int32(1), getChat(t, parent).GetAssistantMessageCount())
 
 	// Undeleting restores it.
-	undeleteMessageRequest := &aiservicepb.UndeleteMessageRequest{Name: deletedMessage.GetName()}
-	_, err = aiServiceClient.UndeleteMessage(ctx, undeleteMessageRequest)
+	_, err = aiServiceClient.UndeleteMessage(ctx, &aiservicepb.UndeleteMessageRequest{Name: deletedMessage.GetName()})
 	require.NoError(t, err)
 	require.Equal(t, int32(2), getChat(t, parent).GetAssistantMessageCount())
 }
@@ -128,12 +123,10 @@ func TestChatLastGeneratedMessage(t *testing.T) {
 		require.Nil(t, byName[failedParent].GetLastGeneratedMessageModelUsage())
 	}
 	requireLastGeneration(t, getChat(t, parent), getChat(t, failedParent))
-	batchGetChatsRequest := &aiservicepb.BatchGetChatsRequest{Parent: userParent, Names: []string{parent, failedParent}}
-	batchGetChatsResponse, err := aiServiceClient.BatchGetChats(ctx, batchGetChatsRequest)
+	batchGetChatsResponse, err := aiServiceClient.BatchGetChats(ctx, &aiservicepb.BatchGetChatsRequest{Parent: userParent, Names: []string{parent, failedParent}})
 	require.NoError(t, err)
 	requireLastGeneration(t, batchGetChatsResponse.GetChats()...)
-	listChatsRequest := &aiservicepb.ListChatsRequest{Parent: userParent}
-	listChatsResponse, err := aiServiceClient.ListChats(ctx, listChatsRequest)
+	listChatsResponse, err := aiServiceClient.ListChats(ctx, &aiservicepb.ListChatsRequest{Parent: userParent})
 	require.NoError(t, err)
 	require.Len(t, listChatsResponse.GetChats(), 2)
 	requireLastGeneration(t, listChatsResponse.GetChats()...)
