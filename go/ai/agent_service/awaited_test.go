@@ -743,3 +743,18 @@ func TestAwaited_ResolveMultimodalToolResult(t *testing.T) {
 	}
 	grpcrequire.Equal(t, expectedContentBlocks, persisted.GetContentBlocks())
 }
+
+func TestAwaited_ResolveStripsNulBytes(t *testing.T) {
+	healthServer := &fakeHealthServer{}
+	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
+	agent := createGatedAgent(t, service)
+	service.aiService.script(agent.Chat, toolCallGeneration(healthCheckCall("call-1", "by-hand")), textGeneration("done"))
+	sendText(t, service, agent.Name, "check")
+	waitForState(t, service, agent.Name, agentpb.Agent_STATE_AWAITING)
+
+	_, err := resolve(t, service, agent.Name, "call-1", ai.NewToolResult("", "", "SERV\x00ING"))
+	require.NoError(t, err)
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	require.Equal(t, "SERVING", toolResults(service.aiService.messages(agent.Chat))["call-1"].GetContent())
+}

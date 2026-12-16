@@ -92,6 +92,8 @@ func (s *fakeHealthServer) Check(ctx context.Context, request *grpc_health_v1.He
 	switch request.Service {
 	case "missing":
 		return nil, status.Errorf(codes.NotFound, "service missing is unknown").Err()
+	case "binary":
+		return nil, status.Errorf(codes.DataLoss, "read \x00binary\x00 output").Err()
 	case "slow":
 		time.Sleep(300 * time.Millisecond)
 	case "block":
@@ -186,6 +188,23 @@ func TestTools_MethodOnMappedTarget(t *testing.T) {
 		require.NotNil(t, tool, name)
 		require.Contains(t, tool.GetJsonSchema().GetRequired(), "tool_call_title", name)
 	}
+}
+
+func TestTools_NulBytesAreStrippedFromResults(t *testing.T) {
+	healthServer := &fakeHealthServer{}
+	service := newTestReplica(t, newFakeAiService(), targetSelf, healthServer.register)
+	agent := createTestAgent(t, service, healthCheckGrant)
+	service.aiService.script(agent.Chat,
+		toolCallGeneration(newToolCall("call-1", healthCheckTool, map[string]any{"tool_call_title": "Check a binary service", "service": "binary"})),
+		textGeneration("checked"),
+	)
+
+	sendText(t, service, agent.Name, "check")
+
+	waitForIdle(t, service, agent.Name, agentpb.Turn_OUTCOME_SUCCEEDED)
+	toolResultError := toolResults(service.aiService.messages(agent.Chat))["call-1"].GetError()
+	require.Equal(t, int32(codes.DataLoss), toolResultError.GetCode())
+	require.Equal(t, "read binary output", toolResultError.GetMessage())
 }
 
 func TestTools_ServiceCoHostedOnTheReplica(t *testing.T) {

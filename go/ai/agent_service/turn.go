@@ -29,6 +29,7 @@ import (
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
+	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbjson"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -937,6 +938,8 @@ func (r *turnRunner) persistToolResult(ctx context.Context, toolResult *aipb.Too
 	if approver, ok := r.toolCallIDToApprover[toolResult.GetToolCallId()]; ok {
 		approver.stamp(toolResult, agentpb.Annotations.ApprovedBy)
 	}
+	// Tool output (a binary file a command printed) may hold NUL bytes, which the chat refuses.
+	pbutil.StripNulBytes(toolResult)
 	if err := r.fence(ctx); err != nil {
 		return err
 	}
