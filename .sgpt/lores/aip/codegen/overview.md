@@ -132,7 +132,9 @@ registry is per package — cross-package parent/child links do not exist):
   loans under lenders naming an application. `back_reference` is a
   resource-name field on the joined resource whose `resource_reference` is
   this resource; the correlation is `joined.<back_reference> = <this name>`, rebuilt from
-  this row's identifier columns, so index the column. Equality only: to count
+  this row's identifier columns, so index the column with a full (never
+  partial, e.g. `WHERE col <> ''`) index: the planner cannot prove the rebuilt
+  name satisfies the predicate and scans the table per row. Equality only: to count
   rows naming a descendant, store the ancestor's name beside it (onikisu's
   `Loan.application`, derived from `application_revision`). Reference:
   `Author.book_count` (back along `Book.author`) +
