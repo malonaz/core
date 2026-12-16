@@ -90,14 +90,15 @@ func TestProcessorReceive(t *testing.T) {
 		return &fakeJetStreamMessage{
 			data:     validPayload,
 			headers:  nats.Header{"X-Test": {"1"}},
-			metadata: &jetstream.MsgMetadata{Timestamp: timestamp},
+			metadata: &jetstream.MsgMetadata{Timestamp: timestamp, NumDelivered: 3},
 		}
 	}
 
 	type receiveOutcome struct {
-		Payloads []string
-		ErrText  string
-		Logs     []loggedRecord
+		Payloads     []string
+		NumDelivered []uint64
+		ErrText      string
+		Logs         []loggedRecord
 	}
 
 	run := func(batch *fakeMessageBatch) (receiveOutcome, error) {
@@ -110,17 +111,20 @@ func TestProcessorReceive(t *testing.T) {
 
 		messages, receiveErr := processor.receive(batch)
 		var payloads []string
+		var numDelivered []uint64
 		for _, message := range messages {
 			payloads = append(payloads, message.Payload.GetName())
+			numDelivered = append(numDelivered, message.NumDelivered)
 		}
 		var errText string
 		if receiveErr != nil {
 			errText = receiveErr.Error()
 		}
 		return receiveOutcome{
-			Payloads: payloads,
-			ErrText:  errText,
-			Logs:     logHandler.records,
+			Payloads:     payloads,
+			NumDelivered: numDelivered,
+			ErrText:      errText,
+			Logs:         logHandler.records,
 		}, receiveErr
 	}
 
@@ -147,7 +151,8 @@ func TestProcessorReceive(t *testing.T) {
 		})
 		require.NoError(t, receiveErr)
 		require.Equal(t, receiveOutcome{
-			Payloads: []string{"test.stream"},
+			Payloads:     []string{"test.stream"},
+			NumDelivered: []uint64{3},
 			Logs: []loggedRecord{
 				{
 					Level:   slog.LevelWarn,
@@ -181,8 +186,9 @@ func TestProcessorReceive(t *testing.T) {
 		})
 		require.ErrorIs(t, receiveErr, jetstream.ErrConsumerDeleted)
 		require.Equal(t, receiveOutcome{
-			Payloads: []string{"test.stream"},
-			ErrText:  "consuming message batch: nats: consumer deleted",
+			Payloads:     []string{"test.stream"},
+			NumDelivered: []uint64{3},
+			ErrText:      "consuming message batch: nats: consumer deleted",
 		}, outcome)
 	})
 

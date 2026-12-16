@@ -24,10 +24,11 @@ const (
 )
 
 type Message[T proto.Message] struct {
-	Timestamp time.Time
-	Headers   map[string][]string
-	Payload   T
-	natsMsg   jetstream.Msg
+	Timestamp    time.Time
+	NumDelivered uint64
+	Headers      map[string][]string
+	Payload      T
+	natsMsg      jetstream.Msg
 }
 
 // Acknowledges the message.
@@ -301,10 +302,11 @@ func (p *Processor[T]) receive(batch jetstream.MessageBatch) ([]*Message[T], err
 			return messages, fmt.Errorf("getting message metadata: %w", err)
 		}
 		messages = append(messages, &Message[T]{
-			Timestamp: metadata.Timestamp,
-			Headers:   natsMessage.Headers(),
-			Payload:   payload,
-			natsMsg:   natsMessage,
+			Timestamp:    metadata.Timestamp,
+			NumDelivered: metadata.NumDelivered,
+			Headers:      natsMessage.Headers(),
+			Payload:      payload,
+			natsMsg:      natsMessage,
 		})
 	}
 	if err := batch.Error(); err != nil {
