@@ -207,14 +207,14 @@ export type SpeechToTextSegment = Message<"malonaz.ai.ai_service.v1.SpeechToText
   speaker?: number;
 
   /**
-   * Offset of the segment's start from the start of the audio.
+   * Offset of the segment's start relative to the start of the audio.
    *
    * @generated from field: google.protobuf.Duration start_offset = 2;
    */
   startOffset?: Duration;
 
   /**
-   * Offset of the segment's end from the start of the audio.
+   * Offset of the segment's end relative to the start of the audio.
    *
    * @generated from field: google.protobuf.Duration end_offset = 3;
    */

@@ -1217,7 +1217,7 @@ var File_malonaz_ai_ai_engine_v1_ai_engine_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\n" +
-	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17google/api/client.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\x98\x05\n" +
+	"'malonaz/ai/ai_engine/v1/ai_engine.proto\x12\x17malonaz.ai.ai_engine.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x18malonaz/ai/v1/tool.proto\"\x98\x05\n" +
 	"\x11CreateToolRequest\x12g\n" +
 	"\x14descriptor_reference\x18\x01 \x01(\v2,.malonaz.ai.ai_engine.v1.DescriptorReferenceB\x06\xbaH\x03\xc8\x01\x01R\x13descriptorReference\x12_\n" +
 	"\x14schema_configuration\x18\x02 \x01(\v2,.malonaz.ai.ai_engine.v1.SchemaConfigurationR\x13schemaConfiguration:\xb8\x03\xbaH\xb4\x03\x1a\xb1\x03\n" +
@@ -1266,14 +1266,14 @@ const file_malonaz_ai_ai_engine_v1_ai_engine_proto_rawDesc = "" +
 	"\x13DescriptorReference\x12\x1a\n" +
 	"\amessage\x18\x01 \x01(\tH\x00R\amessage\x12\x18\n" +
 	"\x06method\x18\x02 \x01(\tH\x00R\x06methodB\x12\n" +
-	"\tfull_name\x12\x05\xbaH\x02\b\x012\xb5\x04\n" +
-	"\bAiEngine\x12R\n" +
+	"\tfull_name\x12\x05\xbaH\x02\b\x012\xce\x05\n" +
+	"\bAiEngine\x12f\n" +
 	"\n" +
-	"CreateTool\x12*.malonaz.ai.ai_engine.v1.CreateToolRequest\x1a\x13.malonaz.ai.v1.Tool\"\x03\x90\x02\x01\x12|\n" +
-	"\x10BatchCreateTools\x120.malonaz.ai.ai_engine.v1.BatchCreateToolsRequest\x1a1.malonaz.ai.ai_engine.v1.BatchCreateToolsResponse\"\x03\x90\x02\x01\x12s\n" +
-	"\rParseToolCall\x12-.malonaz.ai.ai_engine.v1.ParseToolCallRequest\x1a..malonaz.ai.ai_engine.v1.ParseToolCallResponse\"\x03\x90\x02\x01\x12d\n" +
-	"\x13CreateDiscoveryTool\x123.malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest\x1a\x13.malonaz.ai.v1.Tool\"\x03\x90\x02\x01\x12i\n" +
-	"\x14CreateServiceToolSet\x124.malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest\x1a\x16.malonaz.ai.v1.ToolSet\"\x03\x90\x02\x01\x1a\x11\xcaA\x0eai.malonaz.comB2Z0github.com/malonaz/core/genproto/ai/ai_engine/v1b\x06proto3"
+	"CreateTool\x12*.malonaz.ai.ai_engine.v1.CreateToolRequest\x1a\x13.malonaz.ai.v1.Tool\"\x17\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/v1/tools\x90\x02\x01\x12\x9c\x01\n" +
+	"\x10BatchCreateTools\x120.malonaz.ai.ai_engine.v1.BatchCreateToolsRequest\x1a1.malonaz.ai.ai_engine.v1.BatchCreateToolsResponse\"#\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/tools:batchCreate\x90\x02\x01\x12\x99\x01\n" +
+	"\rParseToolCall\x12-.malonaz.ai.ai_engine.v1.ParseToolCallRequest\x1a..malonaz.ai.ai_engine.v1.ParseToolCallResponse\")\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/toolCalls:parseToolCall\x90\x02\x01\x12\x81\x01\n" +
+	"\x13CreateDiscoveryTool\x123.malonaz.ai.ai_engine.v1.CreateDiscoveryToolRequest\x1a\x13.malonaz.ai.v1.Tool\" \x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/discoveryTools\x90\x02\x01\x12\x87\x01\n" +
+	"\x14CreateServiceToolSet\x124.malonaz.ai.ai_engine.v1.CreateServiceToolSetRequest\x1a\x16.malonaz.ai.v1.ToolSet\"!\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/serviceToolSets\x90\x02\x01\x1a\x11\xcaA\x0eai.malonaz.comB2Z0github.com/malonaz/core/genproto/ai/ai_engine/v1b\x06proto3"
 
 var file_malonaz_ai_ai_engine_v1_ai_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_malonaz_ai_ai_engine_v1_ai_engine_proto_goTypes = []any{

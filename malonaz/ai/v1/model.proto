@@ -3,6 +3,7 @@ syntax = "proto3";
 package malonaz.ai.v1;
 
 import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
@@ -42,6 +43,7 @@ message Model {
   //
   // * `providers/google/models/gemini-1.5-flash-001`
   string name = 1 [
+    (google.api.field_behavior) = IDENTIFIER,
     (buf.validate.field).required = true,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.max_len = 128

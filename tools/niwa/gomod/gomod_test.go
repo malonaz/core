@@ -200,7 +200,7 @@ ignore ignored_dir
 	require.NoError(t, err)
 	t.Setenv("GOCACHE", filepath.Join(base, "gocache"))
 	t.Setenv("GOMODCACHE", filepath.Join(base, "gomodcache"))
-	r, err := repo.Open(filepath.Join(base, "repo"), goBin, "gofmt", "buf")
+	r, err := repo.Open(filepath.Join(base, "repo"), goBin, "gofmt", "buf", "api-linter")
 	require.NoError(t, err)
 
 	ctx := context.Background()
@@ -242,7 +242,7 @@ func TestIgnoredByGoMod(t *testing.T) {
 func TestWalkErrors(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/root\n"), 0o644))
-	r, err := repo.Open(root, filepath.Join(root, "missing-go"), "gofmt", "buf")
+	r, err := repo.Open(root, filepath.Join(root, "missing-go"), "gofmt", "buf", "api-linter")
 	require.NoError(t, err)
 	_, err = list(context.Background(), r, nil)
 	require.Error(t, err)
@@ -260,7 +260,7 @@ func TestCollectRepoFilesExtra(t *testing.T) {
 	write("svc/service.tmpl.go", "package svc\n")
 	write("genproto/v1/a.pb.go", "package v1\n")
 
-	r, err := repo.Open(root, "go", "gofmt", "buf")
+	r, err := repo.Open(root, "go", "gofmt", "buf", "api-linter")
 	require.NoError(t, err)
 	ctx := context.Background()
 	_, err = r.Git(ctx, "init")

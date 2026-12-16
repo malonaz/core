@@ -3,6 +3,7 @@ syntax = "proto3";
 package malonaz.ai.v1;
 
 import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ai/v1";
@@ -19,6 +20,7 @@ message Voice {
   // Required. The resource name of the voice.
   // Format: voices/{voice}
   string name = 1 [
+    (google.api.field_behavior) = IDENTIFIER,
     (buf.validate.field).required = true,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.max_len = 128

@@ -288,9 +288,9 @@ var File_malonaz_ai_v1_voice_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_voice_proto_rawDesc = "" +
 	"\n" +
-	"\x19malonaz/ai/v1/voice.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\"\x86\x03\n" +
-	"\x05Voice\x12!\n" +
-	"\x04name\x18\x01 \x01(\tB\r\xbaH\n" +
+	"\x19malonaz/ai/v1/voice.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\"\x89\x03\n" +
+	"\x05Voice\x12$\n" +
+	"\x04name\x18\x01 \x01(\tB\x10\xe0A\b\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x01R\x04name\x120\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\r\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x01R\vdisplayName\x12-\n" +

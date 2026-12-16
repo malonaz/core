@@ -352,6 +352,10 @@ service AgentService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc WakeAgent(WakeAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/users/*/agents/*}:wake"
+      body: "*"
+    };
     option (malonaz.codegen.scheduler.v1.method).policy = {
       attempt_timeout: {seconds: 30}
       max_attempts: 5
@@ -366,6 +370,10 @@ service AgentService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc LaunchAgent(LaunchAgentRequest) returns (malonaz.ai.agent.v1.Agent) {
+    option (google.api.http) = {
+      post: "/v1/{definition=organizations/*/definitions/*}:launchAgent"
+      body: "*"
+    };
     option (malonaz.codegen.scheduler.v1.method).policy = {
       attempt_timeout: {seconds: 30}
       max_attempts: 5

@@ -25,13 +25,14 @@ type Repo struct {
 	// Config is the repository's niwa.yaml.
 	Config *config.Config
 
-	goTool    string
-	gofmtTool string
-	bufTool   string
+	goTool        string
+	gofmtTool     string
+	bufTool       string
+	apiLinterTool string
 }
 
-// Open opens the repository at root with the given go, gofmt and buf binaries.
-func Open(root, goTool, gofmtTool, bufTool string) (*Repo, error) {
+// Open opens the repository at root with the given go, gofmt, buf and api-linter binaries.
+func Open(root, goTool, gofmtTool, bufTool, apiLinterTool string) (*Repo, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
@@ -45,12 +46,13 @@ func Open(root, goTool, gofmtTool, bufTool string) (*Repo, error) {
 		return nil, err
 	}
 	return &Repo{
-		Root:      root,
-		Module:    modfile.ModulePath(goMod),
-		Config:    configuration,
-		goTool:    absolute(goTool),
-		gofmtTool: absolute(gofmtTool),
-		bufTool:   absolute(bufTool),
+		Root:          root,
+		Module:        modfile.ModulePath(goMod),
+		Config:        configuration,
+		goTool:        absolute(goTool),
+		gofmtTool:     absolute(gofmtTool),
+		bufTool:       absolute(bufTool),
+		apiLinterTool: absolute(apiLinterTool),
 	}, nil
 }
 
@@ -77,6 +79,16 @@ func (r *Repo) Gofmt(ctx context.Context, args ...string) ([]byte, error) {
 // Buf runs buf.
 func (r *Repo) Buf(ctx context.Context, args ...string) ([]byte, error) {
 	return r.run(ctx, nil, r.bufTool, args...)
+}
+
+// BufInDir runs buf in dir rather than the repository root.
+func (r *Repo) BufInDir(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	return r.runInDir(ctx, dir, nil, r.bufTool, args...)
+}
+
+// APILinter runs api-linter.
+func (r *Repo) APILinter(ctx context.Context, args ...string) ([]byte, error) {
+	return r.run(ctx, nil, r.apiLinterTool, args...)
 }
 
 // Plz runs please.
@@ -160,9 +172,13 @@ func (r *Repo) gitFiles(ctx context.Context, args ...string) ([]string, error) {
 
 // run runs a command at the root, returning its stdout or an error carrying its stderr.
 func (r *Repo) run(ctx context.Context, env []string, name string, args ...string) ([]byte, error) {
+	return r.runInDir(ctx, r.Root, env, name, args...)
+}
+
+func (r *Repo) runInDir(ctx context.Context, dir string, env []string, name string, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	command := exec.CommandContext(ctx, name, args...)
-	command.Dir = r.Root
+	command.Dir = dir
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	command.Env = os.Environ()
@@ -175,7 +191,11 @@ func (r *Repo) run(ctx context.Context, env []string, name string, args ...strin
 	if err := command.Run(); err != nil {
 		// Linters report on stdout, everything else on stderr: the failure carries both.
 		output := strings.TrimSpace(quiet(stderr.String()) + "\n" + stdout.String())
-		return nil, fmt.Errorf("%s %s: %w\n%s", filepath.Base(name), args[0], err, output)
+		subcommand := ""
+		if len(args) > 0 {
+			subcommand = " " + args[0]
+		}
+		return nil, fmt.Errorf("%s%s: %w\n%s", filepath.Base(name), subcommand, err, output)
 	}
 	return stdout.Bytes(), nil
 }

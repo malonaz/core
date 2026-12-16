@@ -29,6 +29,11 @@ func Task(name string, run func(ctx context.Context) (string, error)) Step {
 	return task{name: name, fn: run}
 }
 
+// WarnTask is an advisory named step: a non-nil error prints a warning without failing the pipeline.
+func WarnTask(name string, run func(ctx context.Context) (string, error)) Step {
+	return task{name: name, fn: run, warnOnly: true}
+}
+
 // Sequence runs steps one after the other, stopping at the first failure.
 func Sequence(steps ...Step) Step {
 	return sequence(steps)
@@ -45,15 +50,16 @@ func Run(ctx context.Context, step Step) error {
 }
 
 type task struct {
-	name string
-	fn   func(ctx context.Context) (string, error)
+	name     string
+	fn       func(ctx context.Context) (string, error)
+	warnOnly bool
 }
 
 func (t task) run(ctx context.Context, printer *printer) error {
 	start := time.Now()
 	summary, err := t.fn(ctx)
-	printer.print(t.name, time.Since(start), summary, err)
-	if err != nil {
+	printer.print(t.name, time.Since(start), summary, err, t.warnOnly)
+	if err != nil && !t.warnOnly {
 		return ErrFailed
 	}
 	return nil
@@ -87,10 +93,14 @@ type printer struct {
 	color  bool
 }
 
-func (p *printer) print(name string, duration time.Duration, summary string, err error) {
-	mark, detail := p.paint("✓", green), summary
+func (p *printer) print(name string, duration time.Duration, summary string, err error, warnOnly bool) {
+	mark, detail, gutterColor := p.paint("✓", green), summary, red
 	if err != nil {
-		mark, detail = p.paint("✗", red), ""
+		if warnOnly {
+			mark, detail, gutterColor = p.paint("!", yellow), "warning", yellow
+		} else {
+			mark, detail = p.paint("✗", red), ""
+		}
 	}
 	elapsed := p.paint(fmt.Sprintf("%5.2fs", duration.Seconds()), dim)
 	line := strings.TrimRight(fmt.Sprintf("%s %-12s %s  %s", mark, name, elapsed, detail), " ")
@@ -100,15 +110,16 @@ func (p *printer) print(name string, duration time.Duration, summary string, err
 	fmt.Fprintln(p.writer, line)
 	if err != nil {
 		for _, errorLine := range strings.Split(strings.TrimSpace(err.Error()), "\n") {
-			fmt.Fprintln(p.writer, p.paint("  │ ", red)+errorLine)
+			fmt.Fprintln(p.writer, p.paint("  │ ", gutterColor)+errorLine)
 		}
 	}
 }
 
 const (
-	green = "32"
-	red   = "31"
-	dim   = "2"
+	green  = "32"
+	yellow = "33"
+	red    = "31"
+	dim    = "2"
 )
 
 func (p *printer) paint(text, color string) string {

@@ -978,13 +978,13 @@ var File_malonaz_ai_v1_model_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"\x19malonaz/ai/v1/model.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"d\n" +
+	"\x19malonaz/ai/v1/model.proto\x12\rmalonaz.ai.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"d\n" +
 	"\x13ProviderModelConfig\x12\x1f\n" +
 	"\vprovider_id\x18\x01 \x01(\tR\n" +
 	"providerId\x12,\n" +
-	"\x06models\x18\x02 \x03(\v2\x14.malonaz.ai.v1.ModelR\x06models\"\xbc\x04\n" +
-	"\x05Model\x12!\n" +
-	"\x04name\x18\x01 \x01(\tB\r\xbaH\n" +
+	"\x06models\x18\x02 \x03(\v2\x14.malonaz.ai.v1.ModelR\x06models\"\xbf\x04\n" +
+	"\x05Model\x12$\n" +
+	"\x04name\x18\x01 \x01(\tB\x10\xe0A\b\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x01R\x04name\x129\n" +
 	"\x11provider_model_id\x18\x02 \x01(\tB\r\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x01R\x0fproviderModelId\x12*\n" +

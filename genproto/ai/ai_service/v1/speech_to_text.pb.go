@@ -431,9 +431,9 @@ type SpeechToTextSegment struct {
 	// Zero-based id of the voice, only meaningful within one response. Unset when the provider does
 	// not identify speakers.
 	Speaker *int32 `protobuf:"varint,1,opt,name=speaker,proto3,oneof" json:"speaker,omitempty"`
-	// Offset of the segment's start from the start of the audio.
+	// Offset of the segment's start relative to the start of the audio.
 	StartOffset *durationpb.Duration `protobuf:"bytes,2,opt,name=start_offset,json=startOffset,proto3" json:"start_offset,omitempty"`
-	// Offset of the segment's end from the start of the audio.
+	// Offset of the segment's end relative to the start of the audio.
 	EndOffset *durationpb.Duration `protobuf:"bytes,3,opt,name=end_offset,json=endOffset,proto3" json:"end_offset,omitempty"`
 	// The spoken text.
 	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
@@ -549,9 +549,9 @@ type SpeechToTextSegment_builder struct {
 	// Zero-based id of the voice, only meaningful within one response. Unset when the provider does
 	// not identify speakers.
 	Speaker *int32
-	// Offset of the segment's start from the start of the audio.
+	// Offset of the segment's start relative to the start of the audio.
 	StartOffset *durationpb.Duration
-	// Offset of the segment's end from the start of the audio.
+	// Offset of the segment's end relative to the start of the audio.
 	EndOffset *durationpb.Duration
 	// The spoken text.
 	Text string
