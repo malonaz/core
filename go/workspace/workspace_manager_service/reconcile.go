@@ -5,10 +5,12 @@ import (
 	"strconv"
 	"time"
 
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 
+	filesystemservicepb "github.com/malonaz/core/genproto/workspace/filesystem_service/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 	"github.com/malonaz/core/go/aip"
@@ -17,9 +19,24 @@ import (
 	"github.com/malonaz/core/go/workspace/pod"
 )
 
-// stuckTimeout is how long a workspace may stay STARTING or STOPPING before the reconciler acts:
-// longer than a start or stop takes, so it never races one in flight.
-const stuckTimeout = 10 * time.Minute
+const (
+	// stuckTimeout is how long a workspace may stay STARTING or STOPPING before the reconciler acts:
+	// longer than a start or stop takes, so it never races one in flight.
+	stuckTimeout = 10 * time.Minute
+	// defaultSharedQuotaMeasureTimeout bounds each EFS MeasureFilesystem RPC so a slow directory or
+	// hung node never stalls the reconciler loop.
+	defaultSharedQuotaMeasureTimeout = 15 * time.Second
+	// sharedQuotaMeasureConcurrency bounds parallel MeasureFilesystem RPCs per reconcile pass.
+	sharedQuotaMeasureConcurrency = 8
+	// maxSharedQuotaJitterTolerance prevents sub-second ticker jitter from skipping every other pass
+	// when SharedQuotaCheckInterval equals reconcileInterval.
+	maxSharedQuotaJitterTolerance = 5 * time.Second
+)
+
+type runningSharedPod struct {
+	workspace *pb.Workspace
+	pod       *corev1.Pod
+}
 
 var workspaceNamespace = aip.MustGetUUIDNamespace(&pb.Workspace{})
 
@@ -33,6 +50,7 @@ func (s *Service) reconcile(ctx context.Context) error {
 	}
 	now := time.Now()
 	podNameToPod := make(map[string]*corev1.Pod, len(workspacePods))
+	sharedFilesystemToPods := map[string][]runningSharedPod{}
 	for i := range workspacePods {
 		workspacePod := &workspacePods[i]
 		podNameToPod[workspacePod.Name] = workspacePod
@@ -45,8 +63,17 @@ func (s *Service) reconcile(ctx context.Context) error {
 		if !pod.IsEnded(workspacePod) {
 			s.ensureCertificate(ctx, workspacePod)
 		}
-		if err := s.reconcilePod(ctx, workspacePod, now); err != nil {
+		runningWorkspace, err := s.reconcilePod(ctx, workspacePod, now)
+		if err != nil {
 			s.log.WarnContext(ctx, "reconciling workspace pod", "pod", workspacePod.Name, "error", err)
+		}
+		if runningWorkspace != nil && runningWorkspace.GetNode() != "" {
+			for _, filesystemName := range pod.ReadWriteSharedFilesystems(workspacePod) {
+				sharedFilesystemToPods[filesystemName] = append(sharedFilesystemToPods[filesystemName], runningSharedPod{
+					workspace: runningWorkspace,
+					pod:       workspacePod,
+				})
+			}
 		}
 	}
 	workspaces, err := s.listActiveWorkspaces(ctx)
@@ -59,38 +86,42 @@ func (s *Service) reconcile(ctx context.Context) error {
 			s.log.WarnContext(ctx, "reconciling workspace", "workspace", workspace.GetName(), "error", err)
 		}
 	}
+	// Run EFS quota walks in a bounded phase after pod/workspace reconciliation so slow walks never
+	// stall certificate renewals, idle stops, OOM cleanup, or drained-pod finalizer releases.
+	s.enforceSharedQuotas(ctx, sharedFilesystemToPods, now)
 	return nil
 }
 
 // reconcilePod deletes a pod no running workspace owns, stops the workspace of one unused past the
 // idle timeout or alive past the most a pod may (an agent looping on commands never goes idle), and
 // snapshots one unused past snapshot-idle: the backstop for turn ends nobody signals.
-func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, now time.Time) error {
+// It returns the RUNNING workspace when the pod stays active and eligible for shared-quota checks.
+func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, now time.Time) (*pb.Workspace, error) {
 	name := workspacePod.Annotations[pod.AnnotationWorkspace]
 	getWorkspaceRequest := &workspacemanagerservicepb.GetWorkspaceRequest{Name: name}
 	workspace, err := s.GetWorkspace(ctx, getWorkspaceRequest)
 	if err != nil {
 		if status.HasCode(err, codes.NotFound, codes.InvalidArgument) {
-			return s.pods.Delete(ctx, workspacePod.Name)
+			return nil, s.pods.Delete(ctx, workspacePod.Name)
 		}
-		return err
+		return nil, err
 	}
 	switch workspace.GetState() {
 	case pb.Workspace_STATE_STOPPED:
 		// Left over from a stop that failed after its snapshots.
-		return s.pods.Delete(ctx, workspacePod.Name)
+		return nil, s.pods.Delete(ctx, workspacePod.Name)
 	case pb.Workspace_STATE_RUNNING:
 		if pod.IsEnded(workspacePod) {
 			s.recordOOM(ctx, workspace, workspacePod)
-			return s.pods.Delete(ctx, workspacePod.Name)
+			return nil, s.pods.Delete(ctx, workspacePod.Name)
 		}
 		if s.expired(workspacePod, now) {
 			// Derived from the pod: the passes until it stops start one operation.
-			return s.stopWorkspace(ctx, name, string(workspacePod.UID))
+			return nil, s.stopWorkspace(ctx, name, string(workspacePod.UID))
 		}
 		lastActive, ok := pod.LastActiveTime(workspacePod)
 		if !ok || now.Sub(lastActive) < s.opts.SnapshotIdle {
-			return nil
+			return workspace, nil
 		}
 		// Derived from the pod's last use: one snapshot per stretch of use, whatever the passes.
 		snapshotWorkspaceRequest := &workspacemanagerservicepb.SnapshotWorkspaceRequest{
@@ -98,9 +129,9 @@ func (s *Service) reconcilePod(ctx context.Context, workspacePod *corev1.Pod, no
 			RequestId: uuid.NewV5(workspaceNamespace, name+"/"+string(workspacePod.UID)+"/"+workspacePod.Annotations[pod.AnnotationLastActive]).String(),
 		}
 		_, err := s.SnapshotWorkspace(ctx, snapshotWorkspaceRequest)
-		return err
+		return workspace, err
 	}
-	return nil
+	return nil, nil
 }
 
 // reconcileDeletedPod releases a pod deleted by anyone but this manager, a node drain mostly, once
@@ -229,4 +260,110 @@ func (s *Service) expired(workspacePod *corev1.Pod, now time.Time) bool {
 		lastActive = createTime
 	}
 	return now.Sub(lastActive) >= s.opts.IdleTimeout || now.Sub(createTime) >= s.opts.MaxRunDuration
+}
+
+// enforceSharedQuotas measures each distinct read-write SHARED filesystem at most once per
+// SharedQuotaCheckInterval (bounded concurrency and per-call timeout) and stops every running
+// workspace mounting an over-quota filesystem read-write so its next start mounts it read-only.
+func (s *Service) enforceSharedQuotas(ctx context.Context, sharedFilesystemToPods map[string][]runningSharedPod, now time.Time) {
+	s.pruneSharedQuotaCheckHistory(sharedFilesystemToPods)
+	if s.opts.SharedQuotaCheckInterval <= 0 || len(sharedFilesystemToPods) == 0 {
+		return
+	}
+	effectiveInterval := s.opts.SharedQuotaCheckInterval - min(s.opts.SharedQuotaCheckInterval/10, maxSharedQuotaJitterTolerance)
+	eg, ctxEg := errgroup.WithContext(ctx)
+	eg.SetLimit(sharedQuotaMeasureConcurrency)
+	for filesystemName, mountedPods := range sharedFilesystemToPods {
+		if !s.sharedQuotaCheckDue(filesystemName, mountedPods, now, effectiveInterval) {
+			continue
+		}
+		filesystemName := filesystemName
+		mountedPods := mountedPods
+		eg.Go(func() error {
+			s.enforceSharedFilesystemQuota(ctxEg, filesystemName, mountedPods, now)
+			return nil
+		})
+	}
+	_ = eg.Wait()
+}
+
+func (s *Service) sharedQuotaCheckDue(filesystemName string, mountedPods []runningSharedPod, now time.Time, effectiveInterval time.Duration) bool {
+	s.sharedQuotaCheckMutex.Lock()
+	defer s.sharedQuotaCheckMutex.Unlock()
+	lastCheck, ok := s.filesystemNameToLastSharedQuotaCheck[filesystemName]
+	if !ok {
+		lastCheck = mountedPods[0].pod.CreationTimestamp.Time
+		for _, mounted := range mountedPods[1:] {
+			if mounted.pod.CreationTimestamp.Time.Before(lastCheck) {
+				lastCheck = mounted.pod.CreationTimestamp.Time
+			}
+		}
+	}
+	return now.Sub(lastCheck) >= effectiveInterval
+}
+
+func (s *Service) enforceSharedFilesystemQuota(ctx context.Context, filesystemName string, mountedPods []runningSharedPod, now time.Time) {
+	measureTimeout := s.sharedQuotaMeasureTimeout
+	if measureTimeout <= 0 {
+		measureTimeout = defaultSharedQuotaMeasureTimeout
+	}
+	measureCtx, cancel := context.WithTimeout(ctx, measureTimeout)
+	defer cancel()
+
+	node := mountedPods[0].workspace.GetNode()
+	measureFilesystemRequest := &filesystemservicepb.MeasureFilesystemRequest{
+		Name: filesystemName,
+		Node: node,
+	}
+	measured, err := s.filesystemServiceClient.MeasureFilesystem(measureCtx, measureFilesystemRequest)
+	if err != nil {
+		s.log.WarnContext(ctx, "measuring shared filesystem for quota enforcement",
+			"filesystem", filesystemName,
+			"node", node,
+			"error", err,
+		)
+		s.recordSharedQuotaCheck(filesystemName, now)
+		return
+	}
+	if !pod.OverQuota(measured) {
+		s.recordSharedQuotaCheck(filesystemName, now)
+		return
+	}
+
+	allStopped := true
+	for _, mounted := range mountedPods {
+		s.log.WarnContext(ctx, "stopping workspace with over-quota shared filesystem",
+			"workspace", mounted.workspace.GetName(),
+			"filesystem", filesystemName,
+			"used_bytes", measured.GetUsedBytes(),
+			"quota_bytes", measured.GetQuotaBytes(),
+		)
+		if err := s.stopWorkspace(ctx, mounted.workspace.GetName(), string(mounted.pod.UID)+"/shared-quota"); err != nil {
+			allStopped = false
+			s.log.WarnContext(ctx, "stopping over-quota workspace failed; will retry on next reconcile",
+				"workspace", mounted.workspace.GetName(),
+				"filesystem", filesystemName,
+				"error", err,
+			)
+		}
+	}
+	if allStopped {
+		s.recordSharedQuotaCheck(filesystemName, now)
+	}
+}
+
+func (s *Service) recordSharedQuotaCheck(filesystemName string, now time.Time) {
+	s.sharedQuotaCheckMutex.Lock()
+	defer s.sharedQuotaCheckMutex.Unlock()
+	s.filesystemNameToLastSharedQuotaCheck[filesystemName] = now
+}
+
+func (s *Service) pruneSharedQuotaCheckHistory(sharedFilesystemToPods map[string][]runningSharedPod) {
+	s.sharedQuotaCheckMutex.Lock()
+	defer s.sharedQuotaCheckMutex.Unlock()
+	for filesystemName := range s.filesystemNameToLastSharedQuotaCheck {
+		if _, alive := sharedFilesystemToPods[filesystemName]; !alive {
+			delete(s.filesystemNameToLastSharedQuotaCheck, filesystemName)
+		}
+	}
 }

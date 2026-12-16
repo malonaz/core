@@ -47,6 +47,10 @@ type runningCommand struct {
 // CreateCommand implements the interface.
 func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRequest) (*pb.Command, error) {
 	if request.GetCommandId() == "" {
+		if err := s.acquireCommandSlot(); err != nil {
+			return nil, err
+		}
+		defer s.releaseCommandSlot()
 		return s.runCommand(ctx, "", request.GetCommand(), newCappedBuffer(outputLimit/2))
 	}
 	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand())
@@ -54,6 +58,24 @@ func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRe
 		return nil, err
 	}
 	return waitCommand(ctx, running)
+}
+
+func (s *Service) acquireCommandSlot() error {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	if s.maxConcurrentCommands > 0 && s.activeCommands >= s.maxConcurrentCommands {
+		return status.Errorf(codes.ResourceExhausted, "concurrent command limit (%d) reached", s.maxConcurrentCommands).Err()
+	}
+	s.activeCommands++
+	return nil
+}
+
+func (s *Service) releaseCommandSlot() {
+	s.commandsMutex.Lock()
+	defer s.commandsMutex.Unlock()
+	if s.activeCommands > 0 {
+		s.activeCommands--
+	}
 }
 
 // GetCommand implements the interface.
@@ -120,16 +142,21 @@ func (s *Service) startCommand(name string, command *pb.Command) (*runningComman
 	if _, ok := s.nameToCommand[name]; ok {
 		return nil, status.Errorf(codes.AlreadyExists, "command %s already exists", name).Err()
 	}
+	if s.maxConcurrentCommands > 0 && s.activeCommands >= s.maxConcurrentCommands {
+		return nil, status.Errorf(codes.ResourceExhausted, "concurrent command limit (%d) reached", s.maxConcurrentCommands).Err()
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	started := proto.CloneOf(command)
 	started.Name, started.State = name, pb.Command_STATE_RUNNING
 	started.ExitCode, started.Output, started.TimedOut = 0, "", false
 	running := &runningCommand{cancel: cancel, started: started, output: newCappedBuffer(outputLimit / 2), done: make(chan struct{})}
+	s.activeCommands++
 	s.nameToCommand[name] = running
 	retention := commandRetention
 	go func() {
 		defer cancel()
 		running.exited, running.err = s.runCommand(ctx, name, command, running.output)
+		s.releaseCommandSlot()
 		close(running.done)
 		time.AfterFunc(retention, func() {
 			s.commandsMutex.Lock()
@@ -159,6 +186,9 @@ func (s *Service) runCommand(ctx context.Context, name string, request *pb.Comma
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
+	}
+	if s.maxCommandTimeout > 0 && timeout > s.maxCommandTimeout {
+		timeout = s.maxCommandTimeout
 	}
 	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

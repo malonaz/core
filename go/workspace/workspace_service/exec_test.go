@@ -248,3 +248,90 @@ func exitedAs(command *pb.Command, outcome *pb.Command) *pb.Command {
 	exited.ExitCode, exited.Output, exited.TimedOut = outcome.GetExitCode(), outcome.GetOutput(), outcome.GetTimedOut()
 	return exited
 }
+
+func TestCreateCommandConcurrentLimit(t *testing.T) {
+	retention := commandRetention
+	commandRetention = time.Minute
+	t.Cleanup(func() { commandRetention = retention })
+
+	directory := t.TempDir()
+	service, err := New(&Opts{Directory: directory, MaxConcurrentCommands: 2})
+	require.NoError(t, err)
+
+	inlineCtx, cancelInline := context.WithCancel(context.Background())
+	defer cancelInline()
+	inlineDone := make(chan error, 1)
+	go func() {
+		createCommandRequest := &pb.CreateCommandRequest{
+			Command: &pb.Command{Command: "echo inline-started; sleep 10"},
+		}
+		_, runErr := service.CreateCommand(inlineCtx, createCommandRequest)
+		inlineDone <- runErr
+	}()
+
+	detachedDone := make(chan error, 1)
+	go func() {
+		createCommandRequest := &pb.CreateCommandRequest{
+			CommandId: "job-1",
+			Command:   &pb.Command{Command: "echo detached-started; sleep 10"},
+		}
+		_, runErr := service.CreateCommand(context.Background(), createCommandRequest)
+		detachedDone <- runErr
+	}()
+
+	require.Eventually(t, func() bool {
+		service.commandsMutex.Lock()
+		defer service.commandsMutex.Unlock()
+		return service.activeCommands == 2
+	}, 2*time.Second, 20*time.Millisecond)
+
+	// Both inline and detached commands are rejected once the limit is reached.
+	inlineRejectedRequest := &pb.CreateCommandRequest{Command: &pb.Command{Command: "true"}}
+	_, err = service.CreateCommand(context.Background(), inlineRejectedRequest)
+	grpcrequire.Error(t, codes.ResourceExhausted, err)
+
+	detachedRejectedRequest := &pb.CreateCommandRequest{CommandId: "job-2", Command: &pb.Command{Command: "true"}}
+	_, err = service.CreateCommand(context.Background(), detachedRejectedRequest)
+	grpcrequire.Error(t, codes.ResourceExhausted, err)
+
+	// Existing detached command ID still returns AlreadyExists even at capacity.
+	duplicateRequest := &pb.CreateCommandRequest{CommandId: "job-1", Command: &pb.Command{Command: "true"}}
+	_, err = service.CreateCommand(context.Background(), duplicateRequest)
+	grpcrequire.Error(t, codes.AlreadyExists, err)
+
+	// Cancelling the detached command releases its slot immediately, well before commandRetention.
+	cancelCommandRequest := &pb.CancelCommandRequest{Name: "commands/job-1"}
+	_, err = service.CancelCommand(context.Background(), cancelCommandRequest)
+	require.NoError(t, err)
+	grpcrequire.Error(t, codes.Canceled, <-detachedDone)
+
+	// The exited detached command is still retained, yet its execution slot is free.
+	replacementCommand := &pb.Command{Command: "echo ok"}
+	replacementRequest := &pb.CreateCommandRequest{CommandId: "job-2", Command: replacementCommand}
+	exited, err := service.CreateCommand(context.Background(), replacementRequest)
+	require.NoError(t, err)
+	expected := exitedAs(replacementCommand, &pb.Command{Output: "ok\n"})
+	expected.Name = "commands/job-2"
+	grpcrequire.Equal(t, expected, exited)
+
+	cancelInline()
+	grpcrequire.Error(t, codes.Canceled, <-inlineDone)
+	require.Eventually(t, func() bool {
+		service.commandsMutex.Lock()
+		defer service.commandsMutex.Unlock()
+		return service.activeCommands == 0
+	}, 2*time.Second, 20*time.Millisecond)
+}
+
+func TestCreateCommandMaxTimeoutClamp(t *testing.T) {
+	service, err := New(&Opts{Directory: t.TempDir(), MaxCommandTimeout: 400 * time.Millisecond})
+	require.NoError(t, err)
+
+	command := &pb.Command{Command: "echo started; sleep 10", TimeoutSeconds: 60}
+	createCommandRequest := &pb.CreateCommandRequest{Command: command}
+	start := time.Now()
+	exited, err := service.CreateCommand(context.Background(), createCommandRequest)
+	require.NoError(t, err)
+	require.Less(t, time.Since(start), 2*time.Second)
+	grpcrequire.Equal(t, exitedAs(command, &pb.Command{ExitCode: -1, Output: "started\n", TimedOut: true}), exited)
+}

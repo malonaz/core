@@ -20,6 +20,7 @@ import (
 
 	pb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/http/ssrf"
 )
 
 type fakePageRenderer struct {
@@ -902,4 +903,79 @@ func TestFetchPageLiveChromium(t *testing.T) {
 		require.Equal(t, defaultBrowserUserAgent, observedUserAgent)
 		require.NotContains(t, observedUserAgent, "HeadlessChrome")
 	}
+}
+
+func TestFetchPageSSRFAndBrowserLimitErrors(t *testing.T) {
+	httpServer := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/redirect-file":
+			responseWriter.Header().Set("Location", "file:///etc/passwd")
+			responseWriter.WriteHeader(http.StatusFound)
+		case "/shell":
+			responseWriter.Header().Set("Content-Type", "text/html")
+			_, _ = responseWriter.Write([]byte(`<!doctype html><html><body><div id="root"></div><script>window.x=1;</script></body></html>`))
+		default:
+			_, _ = responseWriter.Write([]byte("secret"))
+		}
+	}))
+	defer httpServer.Close()
+
+	t.Run("blocks loopback, metadata, and private IPs when blockPrivateIPs is enabled", func(t *testing.T) {
+		service, err := New(&Opts{Directory: t.TempDir(), BlockPrivateIPs: true})
+		require.NoError(t, err)
+		service.fetchedDir = t.TempDir()
+		t.Cleanup(func() { service.chromium.shutdown() })
+
+		for _, blockedURI := range []string{
+			httpServer.URL + "/secret",
+			"http://127.0.0.1:8080/secret",
+			"http://[::1]:8080/secret",
+			"http://localhost:8080/secret",
+			"http://169.254.169.254/latest/meta-data/",
+			"http://10.0.0.1/internal",
+			"http://192.168.1.1/internal",
+		} {
+			fetchPageRequest := &pb.FetchPageRequest{Uri: blockedURI}
+			_, err := service.FetchPage(context.Background(), fetchPageRequest)
+			grpcrequire.Error(t, codes.PermissionDenied, err)
+		}
+	})
+
+	t.Run("rejects redirect to non-http scheme", func(t *testing.T) {
+		service, _ := newFetchTestService(t, &fakePageRenderer{})
+		fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/redirect-file"}
+		_, err := service.FetchPage(context.Background(), fetchPageRequest)
+		grpcrequire.Error(t, codes.Unavailable, err)
+	})
+
+	t.Run("maps browser SSRF, tab limit, and response size errors to gRPC codes", func(t *testing.T) {
+		for _, testCase := range []struct {
+			name         string
+			renderErr    error
+			expectedCode codes.Code
+		}{
+			{
+				name:         "blocked address",
+				renderErr:    fmt.Errorf("%w: 169.254.169.254", ssrf.ErrBlockedAddress),
+				expectedCode: codes.PermissionDenied,
+			},
+			{
+				name:         "too many browser tabs",
+				renderErr:    fmt.Errorf("%w (4)", errTooManyBrowserTabs),
+				expectedCode: codes.ResourceExhausted,
+			},
+			{
+				name:         "rendered response too large",
+				renderErr:    fmt.Errorf("%w: 2048 bytes exceeds limit of 1024 bytes", errBrowserResponseTooLarge),
+				expectedCode: codes.ResourceExhausted,
+			},
+		} {
+			t.Run(testCase.name, func(t *testing.T) {
+				service, _ := newFetchTestService(t, &fakePageRenderer{renderErr: testCase.renderErr})
+				fetchPageRequest := &pb.FetchPageRequest{Uri: httpServer.URL + "/shell"}
+				_, err := service.FetchPage(context.Background(), fetchPageRequest)
+				grpcrequire.Error(t, testCase.expectedCode, err)
+			})
+		}
+	})
 }

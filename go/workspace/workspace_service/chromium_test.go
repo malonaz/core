@@ -3,6 +3,10 @@ package workspace_service
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -10,6 +14,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/http/ssrf"
 )
 
 func TestChromiumManagerIdleReapLifecycle(t *testing.T) {
@@ -20,7 +26,7 @@ func TestChromiumManagerIdleReapLifecycle(t *testing.T) {
 
 	manager := newChromiumManager()
 	manager.idleTimeout = 40 * time.Millisecond
-	manager.startBrowser = func(userDataDir string) (context.Context, func(), error) {
+	manager.startBrowser = func(userDataDir string, _ string) (context.Context, func(), error) {
 		startCount.Add(1)
 		mutex.Lock()
 		createdDirectories = append(createdDirectories, userDataDir)
@@ -105,7 +111,7 @@ func TestChromiumManagerAcquireFailures(t *testing.T) {
 	t.Run("cancelled context does not start browser", func(t *testing.T) {
 		started := false
 		manager := newChromiumManager()
-		manager.startBrowser = func(userDataDir string) (context.Context, func(), error) {
+		manager.startBrowser = func(userDataDir string, _ string) (context.Context, func(), error) {
 			started = true
 			return context.Background(), func() {}, nil
 		}
@@ -122,7 +128,7 @@ func TestChromiumManagerAcquireFailures(t *testing.T) {
 		var failedDirectory string
 		expectedErr := errors.New("browser launch failed")
 		manager := newChromiumManager()
-		manager.startBrowser = func(userDataDir string) (context.Context, func(), error) {
+		manager.startBrowser = func(userDataDir string, _ string) (context.Context, func(), error) {
 			failedDirectory = userDataDir
 			return nil, nil, expectedErr
 		}
@@ -133,5 +139,106 @@ func TestChromiumManagerAcquireFailures(t *testing.T) {
 		require.NotEmpty(t, failedDirectory)
 		_, statErr := os.Stat(failedDirectory)
 		require.True(t, os.IsNotExist(statErr), "expected temp user-data-dir to be cleaned up on start failure")
+	})
+}
+
+func TestChromiumManagerMaxConcurrentTabs(t *testing.T) {
+	manager := newChromiumManager()
+	manager.maxConcurrentTabs = 2
+	manager.startBrowser = func(_ string, _ string) (context.Context, func(), error) {
+		browserCtx, browserCancel := context.WithCancel(context.Background())
+		return browserCtx, browserCancel, nil
+	}
+	defer manager.shutdown()
+
+	_, firstRelease, err := manager.acquire(context.Background())
+	require.NoError(t, err)
+	_, secondRelease, err := manager.acquire(context.Background())
+	require.NoError(t, err)
+
+	_, _, err = manager.acquire(context.Background())
+	require.ErrorIs(t, err, errTooManyBrowserTabs)
+
+	firstRelease()
+
+	_, thirdRelease, err := manager.acquire(context.Background())
+	require.NoError(t, err)
+	secondRelease()
+	thirdRelease()
+}
+
+func TestChromiumManagerProxyAndSSRFHardening(t *testing.T) {
+	t.Run("starts and cleans up ssrf proxy alongside browser", func(t *testing.T) {
+		upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
+			_, _ = responseWriter.Write([]byte("internal"))
+		}))
+		defer upstream.Close()
+
+		var capturedProxyURL string
+		manager := newChromiumManager()
+		manager.blockPrivateIPs = true
+		manager.maxResponseBytes = 4 << 20
+		manager.startBrowser = func(_ string, proxyURL string) (context.Context, func(), error) {
+			capturedProxyURL = proxyURL
+			browserCtx, browserCancel := context.WithCancel(context.Background())
+			return browserCtx, browserCancel, nil
+		}
+
+		_, release, err := manager.acquire(context.Background())
+		require.NoError(t, err)
+		require.NotEmpty(t, capturedProxyURL)
+
+		proxyURL, err := url.Parse(capturedProxyURL)
+		require.NoError(t, err)
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.Proxy = http.ProxyURL(proxyURL)
+		client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+		response, err := client.Get(upstream.URL)
+		require.NoError(t, err)
+		response.Body.Close()
+		require.Equal(t, http.StatusForbidden, response.StatusCode)
+
+		release()
+		manager.shutdown()
+
+		// Proxy listener is closed after shutdown.
+		connection, dialErr := net.DialTimeout("tcp", proxyURL.Host, time.Second)
+		if connection != nil {
+			_ = connection.Close()
+		}
+		require.Error(t, dialErr)
+	})
+
+	t.Run("does not start proxy when blockPrivateIPs is disabled", func(t *testing.T) {
+		var capturedProxyURL string
+		manager := newChromiumManager()
+		manager.blockPrivateIPs = false
+		manager.maxResponseBytes = 4 << 20
+		manager.startBrowser = func(_ string, proxyURL string) (context.Context, func(), error) {
+			capturedProxyURL = proxyURL
+			browserCtx, browserCancel := context.WithCancel(context.Background())
+			return browserCtx, browserCancel, nil
+		}
+		defer manager.shutdown()
+
+		_, release, err := manager.acquire(context.Background())
+		require.NoError(t, err)
+		require.Empty(t, capturedProxyURL)
+		release()
+	})
+
+	t.Run("renderHTML pre-validates host before starting chromium", func(t *testing.T) {
+		started := false
+		manager := newChromiumManager()
+		manager.blockPrivateIPs = true
+		manager.startBrowser = func(_ string, _ string) (context.Context, func(), error) {
+			started = true
+			return context.Background(), func() {}, nil
+		}
+		defer manager.shutdown()
+
+		_, _, _, err := manager.renderHTML(context.Background(), "http://169.254.169.254/latest/meta-data/")
+		require.ErrorIs(t, err, ssrf.ErrBlockedAddress)
+		require.False(t, started)
 	})
 }

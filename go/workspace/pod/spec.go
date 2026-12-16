@@ -81,6 +81,9 @@ type Config struct {
 	// CacheMountOrganizations restricts CacheMounts to workspaces owned by these organizations
 	// (e.g. "organizations/hearth"). Empty allows none.
 	CacheMountOrganizations []string
+	// Annotations are extra annotations merged onto every workspace pod. System annotations
+	// (AnnotationWorkspace, AnnotationMounts) always take precedence.
+	Annotations map[string]string
 }
 
 // Name is the pod of a workspace: a hash of its resource name, unique across owners.
@@ -241,6 +244,13 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 		},
 	}}
 
+	annotations := make(map[string]string, len(config.Annotations)+2)
+	for key, value := range config.Annotations {
+		annotations[key] = value
+	}
+	annotations[AnnotationWorkspace] = workspace.GetName()
+	annotations[AnnotationMounts] = MountsHash(workspace.GetMounts())
+
 	automountServiceAccountToken := false
 	enableServiceLinks := false
 	pod := &corev1.Pod{
@@ -248,7 +258,7 @@ func Spec(config *Config, workspace *pb.Workspace, filesystemNameToFilesystem ma
 			Name:        Name(workspace.GetName()),
 			Namespace:   config.Namespace,
 			Labels:      map[string]string{LabelName: labelValue},
-			Annotations: map[string]string{AnnotationWorkspace: workspace.GetName(), AnnotationMounts: MountsHash(workspace.GetMounts())},
+			Annotations: annotations,
 			Finalizers:  []string{FinalizerSnapshot},
 		},
 		Spec: corev1.PodSpec{
@@ -300,6 +310,33 @@ func MountsHash(mounts []*pb.Mount) string {
 // HasMounts reports whether a pod was built with those mounts.
 func HasMounts(pod *corev1.Pod, mounts []*pb.Mount) bool {
 	return pod.Annotations[AnnotationMounts] == MountsHash(mounts)
+}
+
+// ReadWriteSharedFilesystems returns the resource names of every SHARED filesystem mounted
+// read-write by workspacePod.
+func ReadWriteSharedFilesystems(workspacePod *corev1.Pod) []string {
+	if workspacePod == nil {
+		return nil
+	}
+	var filesystems []string
+	for _, volume := range workspacePod.Spec.Volumes {
+		if volume.CSI == nil || volume.CSI.Driver != csiDriver {
+			continue
+		}
+		if volume.CSI.VolumeAttributes["kind"] != "shared" {
+			continue
+		}
+		if volume.CSI.ReadOnly != nil && *volume.CSI.ReadOnly {
+			continue
+		}
+		if volume.CSI.VolumeAttributes["readOnly"] == "true" {
+			continue
+		}
+		if filesystem := volume.CSI.VolumeAttributes["filesystem"]; filesystem != "" {
+			filesystems = append(filesystems, filesystem)
+		}
+	}
+	return filesystems
 }
 
 // ClientOpts addresses a running pod's workspace-server by its IP, with the port and TLS its spec

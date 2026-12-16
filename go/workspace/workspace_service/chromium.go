@@ -5,12 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"sync"
 	"time"
 
+	"github.com/chromedp/cdproto/browser"
 	"github.com/chromedp/chromedp"
+
+	"github.com/malonaz/core/go/http/ssrf"
 )
 
 const (
@@ -20,7 +24,11 @@ const (
 	defaultBrowserUserAgent    = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
 )
 
-var errChromiumNotFound = errors.New("chromium binary not found in PATH or /usr/bin/chromium")
+var (
+	errChromiumNotFound        = errors.New("chromium binary not found in PATH or /usr/bin/chromium")
+	errTooManyBrowserTabs      = errors.New("concurrent browser tab limit reached")
+	errBrowserResponseTooLarge = errors.New("rendered html exceeds maximum response size")
+)
 
 // pageRenderer renders a URL to HTML using a browser engine.
 // Overridden in tests so FetchPage unit tests run hermetically without Chromium.
@@ -31,13 +39,17 @@ type pageRenderer interface {
 // chromiumManager owns a single lazily started headless Chromium browser shared
 // across FetchPage fallbacks and stateful browser RPCs, reaping it after idleTimeout.
 type chromiumManager struct {
-	mutex       sync.Mutex
-	idleTimeout time.Duration
-	settleDelay time.Duration
+	mutex             sync.Mutex
+	idleTimeout       time.Duration
+	settleDelay       time.Duration
+	blockPrivateIPs   bool
+	maxConcurrentTabs int
+	maxResponseBytes  int64
 
 	browserCtx    context.Context
 	browserCancel func()
 	userDataDir   string
+	proxy         *ssrf.Proxy
 	activeCount   int
 	idleTimer     *time.Timer
 	generation    uint64
@@ -46,7 +58,7 @@ type chromiumManager struct {
 
 	// startBrowser launches the shared allocator and root browser context.
 	// Defaults to startChromiumBrowser; overridden in tests for hermetic lifecycle testing.
-	startBrowser func(userDataDir string) (context.Context, func(), error)
+	startBrowser func(userDataDir string, proxyURL string) (context.Context, func(), error)
 }
 
 func newChromiumManager() *chromiumManager {
@@ -72,12 +84,12 @@ func findChromiumBinary() (string, error) {
 	return "", errChromiumNotFound
 }
 
-func startChromiumBrowser(userDataDir string) (context.Context, func(), error) {
+func startChromiumBrowser(userDataDir string, proxyURL string) (context.Context, func(), error) {
 	binaryPath, err := findChromiumBinary()
 	if err != nil {
 		return nil, nil, err
 	}
-	allocatorOptions := make([]chromedp.ExecAllocatorOption, 0, len(chromedp.DefaultExecAllocatorOptions)+12)
+	allocatorOptions := make([]chromedp.ExecAllocatorOption, 0, len(chromedp.DefaultExecAllocatorOptions)+16)
 	allocatorOptions = append(allocatorOptions, chromedp.DefaultExecAllocatorOptions[:]...)
 	allocatorOptions = append(allocatorOptions,
 		chromedp.ExecPath(binaryPath),
@@ -93,6 +105,14 @@ func startChromiumBrowser(userDataDir string) (context.Context, func(), error) {
 		chromedp.Flag("lang", "en-US,en"),
 		chromedp.WindowSize(1280, 800),
 	)
+	if proxyURL != "" {
+		allocatorOptions = append(allocatorOptions,
+			chromedp.Flag("proxy-server", proxyURL),
+			chromedp.Flag("proxy-bypass-list", "<-loopback>"),
+			chromedp.Flag("disable-quic", true),
+			chromedp.Flag("force-webrtc-ip-handling-policy", "disable_non_proxied_udp"),
+		)
+	}
 	allocatorCtx, allocatorCancel := chromedp.NewExecAllocator(context.Background(), allocatorOptions...)
 	browserCtx, browserCancel := chromedp.NewContext(allocatorCtx)
 	// Start the browser once on browserCtx so concurrent child tabs share one process
@@ -101,6 +121,13 @@ func startChromiumBrowser(userDataDir string) (context.Context, func(), error) {
 		browserCancel()
 		allocatorCancel()
 		return nil, nil, fmt.Errorf("starting chromium browser: %w", err)
+	}
+	if _, err := chromedp.CallBrowser(browserCtx, browser.SetDownloadBehavior, browser.SetDownloadBehaviorParams{
+		Behavior: browser.SetDownloadBehaviorBehaviorDeny,
+	}); err != nil {
+		browserCancel()
+		allocatorCancel()
+		return nil, nil, fmt.Errorf("disabling chromium downloads: %w", err)
 	}
 	cancel := func() {
 		cancelCtx, cancelTimeout := context.WithTimeout(browserCtx, chromiumCancelGracePeriod)
@@ -130,6 +157,11 @@ func (m *chromiumManager) acquire(ctx context.Context) (context.Context, func(),
 		m.mutex.Unlock()
 		return nil, nil, errors.New("chromium manager is shutting down")
 	}
+	if m.maxConcurrentTabs > 0 && m.activeCount >= m.maxConcurrentTabs {
+		maxTabs := m.maxConcurrentTabs
+		m.mutex.Unlock()
+		return nil, nil, fmt.Errorf("%w (%d)", errTooManyBrowserTabs, maxTabs)
+	}
 	if m.idleTimer != nil {
 		m.idleTimer.Stop()
 		m.idleTimer = nil
@@ -137,29 +169,48 @@ func (m *chromiumManager) acquire(ctx context.Context) (context.Context, func(),
 
 	var staleCancel func()
 	var staleUserDataDir string
+	var staleProxy *ssrf.Proxy
 	if m.browserCtx == nil || m.browserCtx.Err() != nil {
 		staleCancel = m.browserCancel
 		staleUserDataDir = m.userDataDir
+		staleProxy = m.proxy
 		m.browserCtx = nil
 		m.browserCancel = nil
 		m.userDataDir = ""
+		m.proxy = nil
 
 		userDataDir, err := os.MkdirTemp("", "workspace-chromium-*")
 		if err != nil {
 			m.mutex.Unlock()
-			cleanupChromiumResources(staleCancel, staleUserDataDir)
+			cleanupChromiumResources(staleCancel, staleUserDataDir, staleProxy)
 			return nil, nil, fmt.Errorf("creating chromium user-data-dir: %w", err)
 		}
-		browserCtx, browserCancel, err := m.startBrowser(userDataDir)
+		var proxy *ssrf.Proxy
+		var proxyURL string
+		if m.blockPrivateIPs {
+			proxy, err = ssrf.NewProxy(ssrf.ProxyOptions{
+				BlockPrivateIPs:  true,
+				MaxResponseBytes: m.maxResponseBytes,
+			})
+			if err != nil {
+				m.mutex.Unlock()
+				_ = os.RemoveAll(userDataDir)
+				cleanupChromiumResources(staleCancel, staleUserDataDir, staleProxy)
+				return nil, nil, fmt.Errorf("starting chromium proxy: %w", err)
+			}
+			proxyURL = proxy.URL()
+		}
+		browserCtx, browserCancel, err := m.startBrowser(userDataDir, proxyURL)
 		if err != nil {
 			m.mutex.Unlock()
-			_ = os.RemoveAll(userDataDir)
-			cleanupChromiumResources(staleCancel, staleUserDataDir)
+			cleanupChromiumResources(nil, userDataDir, proxy)
+			cleanupChromiumResources(staleCancel, staleUserDataDir, staleProxy)
 			return nil, nil, err
 		}
 		m.browserCtx = browserCtx
 		m.browserCancel = browserCancel
 		m.userDataDir = userDataDir
+		m.proxy = proxy
 		m.generation++
 	}
 
@@ -168,7 +219,7 @@ func (m *chromiumManager) acquire(ctx context.Context) (context.Context, func(),
 	browserCtx := m.browserCtx
 	m.mutex.Unlock()
 
-	cleanupChromiumResources(staleCancel, staleUserDataDir)
+	cleanupChromiumResources(staleCancel, staleUserDataDir, staleProxy)
 
 	var releaseOnce sync.Once
 	release := func() {
@@ -202,14 +253,16 @@ func (m *chromiumManager) reapIdle(expectedGeneration uint64) {
 	}
 	browserCancel := m.browserCancel
 	userDataDir := m.userDataDir
+	proxy := m.proxy
 	onIdle := m.onIdle
 	m.browserCtx = nil
 	m.browserCancel = nil
 	m.userDataDir = ""
+	m.proxy = nil
 	m.idleTimer = nil
 	m.mutex.Unlock()
 
-	cleanupChromiumResources(browserCancel, userDataDir)
+	cleanupChromiumResources(browserCancel, userDataDir, proxy)
 	if onIdle != nil {
 		onIdle()
 	}
@@ -224,17 +277,22 @@ func (m *chromiumManager) shutdown() {
 	}
 	browserCancel := m.browserCancel
 	userDataDir := m.userDataDir
+	proxy := m.proxy
 	m.browserCtx = nil
 	m.browserCancel = nil
 	m.userDataDir = ""
+	m.proxy = nil
 	m.mutex.Unlock()
 
-	cleanupChromiumResources(browserCancel, userDataDir)
+	cleanupChromiumResources(browserCancel, userDataDir, proxy)
 }
 
-func cleanupChromiumResources(cancel func(), userDataDir string) {
+func cleanupChromiumResources(cancel func(), userDataDir string, proxy *ssrf.Proxy) {
 	if cancel != nil {
 		cancel()
+	}
+	if proxy != nil {
+		_ = proxy.Close()
 	}
 	if userDataDir != "" {
 		_ = os.RemoveAll(userDataDir)
@@ -242,6 +300,16 @@ func cleanupChromiumResources(cancel func(), userDataDir string) {
 }
 
 func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string) (string, string, int, error) {
+	if m.blockPrivateIPs {
+		parsedURL, err := url.Parse(rawURL)
+		if err != nil {
+			return "", "", 0, fmt.Errorf("parsing url %q: %w", rawURL, err)
+		}
+		if err := ssrf.ValidateHost(ctx, nil, parsedURL.Hostname()); err != nil {
+			return "", "", 0, err
+		}
+	}
+
 	browserCtx, release, err := m.acquire(ctx)
 	if err != nil {
 		return "", "", 0, err
@@ -280,6 +348,9 @@ func (m *chromiumManager) renderHTML(ctx context.Context, rawURL string) (string
 	renderedHTML, err := chromedp.Run(actionCtx, chromedp.Evaluate[string](`document.documentElement.outerHTML`))
 	if err != nil {
 		return "", "", 0, fmt.Errorf("reading rendered html: %w", err)
+	}
+	if m.maxResponseBytes > 0 && int64(len(renderedHTML)) > m.maxResponseBytes {
+		return "", "", 0, fmt.Errorf("%w: %d bytes exceeds limit of %d bytes", errBrowserResponseTooLarge, len(renderedHTML), m.maxResponseBytes)
 	}
 	finalURL, err := chromedp.Run(actionCtx, chromedp.Evaluate[string](`window.location.href`))
 	if err != nil {

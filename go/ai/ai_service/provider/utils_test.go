@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/http/ssrf"
 )
 
 func TestIsPublicAddress(t *testing.T) {
@@ -36,7 +38,7 @@ func TestIsPublicAddress(t *testing.T) {
 	}
 	gotAddressToPublic := make(map[string]bool, len(addressToPublic))
 	for address := range addressToPublic {
-		gotAddressToPublic[address] = isPublicAddress(netip.MustParseAddr(address))
+		gotAddressToPublic[address] = ssrf.IsPublicAddress(netip.MustParseAddr(address))
 	}
 	require.Equal(t, addressToPublic, gotAddressToPublic)
 }
@@ -60,7 +62,7 @@ func TestDownload(t *testing.T) {
 	rootCAs := x509.NewCertPool()
 	rootCAs.AddCert(server.Certificate())
 	testClient := newDownloadClient(func(address netip.Addr) bool {
-		return address == serverAddress || isPublicAddress(address)
+		return address == serverAddress || ssrf.IsPublicAddress(address)
 	}, rootCAs)
 
 	testCases := []struct {
@@ -80,13 +82,13 @@ func TestDownload(t *testing.T) {
 			name:          "metadata address",
 			client:        downloadClient,
 			url:           "https://169.254.169.254/latest/meta-data/",
-			expectedError: `downloading https://169.254.169.254/latest/meta-data/: Get "https://169.254.169.254/latest/meta-data/": dial tcp 169.254.169.254:443: address 169.254.169.254 is not public`,
+			expectedError: `downloading https://169.254.169.254/latest/meta-data/: Get "https://169.254.169.254/latest/meta-data/": dial tcp 169.254.169.254:443: address is not public: 169.254.169.254`,
 		},
 		{
 			name:          "loopback address",
 			client:        downloadClient,
 			url:           server.URL + "/image",
-			expectedError: `downloading ` + server.URL + `/image: Get "` + server.URL + `/image": dial tcp ` + server.Listener.Addr().String() + `: address 127.0.0.1 is not public`,
+			expectedError: `downloading ` + server.URL + `/image: Get "` + server.URL + `/image": dial tcp ` + server.Listener.Addr().String() + `: address is not public: 127.0.0.1`,
 		},
 		{
 			name:         "success",
@@ -104,7 +106,7 @@ func TestDownload(t *testing.T) {
 			name:          "redirect to metadata address",
 			client:        testClient,
 			url:           server.URL + "/redirect-to-metadata",
-			expectedError: `downloading ` + server.URL + `/redirect-to-metadata: Get "https://169.254.169.254/latest/meta-data/": dial tcp 169.254.169.254:443: address 169.254.169.254 is not public`,
+			expectedError: `downloading ` + server.URL + `/redirect-to-metadata: Get "https://169.254.169.254/latest/meta-data/": dial tcp 169.254.169.254:443: address is not public: 169.254.169.254`,
 		},
 		{
 			name:          "redirect to http scheme",

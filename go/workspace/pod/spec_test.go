@@ -513,4 +513,110 @@ func TestSpecResourceRequests(t *testing.T) {
 			require.Error(t, err)
 		}
 	})
+
+	t.Run("ephemeral storage preserved alongside resource overrides", func(t *testing.T) {
+		ephemeralConfig := testConfig()
+		ephemeralConfig.Resources = corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("250m"),
+				corev1.ResourceMemory:           resource.MustParse("512Mi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("256Mi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("2"),
+				corev1.ResourceMemory:           resource.MustParse("2Gi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("6Gi"),
+			},
+		}
+		workspace := testWorkspace()
+		workspace.ResourceRequests = &pb.ResourceRequests{Cpu: "1"}
+		workspacePod, err := Spec(ephemeralConfig, workspace, testFilesystemNameToFilesystem)
+		require.NoError(t, err)
+		expected := corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("1"),
+				corev1.ResourceMemory:           resource.MustParse("512Mi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("256Mi"),
+			},
+			Limits: corev1.ResourceList{
+				corev1.ResourceCPU:              resource.MustParse("2"),
+				corev1.ResourceMemory:           resource.MustParse("2Gi"),
+				corev1.ResourceEphemeralStorage: resource.MustParse("6Gi"),
+			},
+		}
+		require.Equal(t, expected, workspacePod.Spec.Containers[0].Resources)
+	})
+}
+
+func TestSpecAnnotations(t *testing.T) {
+	config := testConfig()
+	config.Annotations = map[string]string{
+		"kubernetes.io/egress-bandwidth":  "50M",
+		"kubernetes.io/ingress-bandwidth": "50M",
+		AnnotationWorkspace:               "spoofed-workspace",
+		AnnotationMounts:                  "spoofed-mounts",
+	}
+	workspace := testWorkspace()
+	workspacePod, err := Spec(config, workspace, testFilesystemNameToFilesystem)
+	require.NoError(t, err)
+
+	// Mutating config after Spec must not affect the built pod.
+	config.Annotations["kubernetes.io/egress-bandwidth"] = "999M"
+
+	expectedAnnotations := map[string]string{
+		"kubernetes.io/egress-bandwidth":  "50M",
+		"kubernetes.io/ingress-bandwidth": "50M",
+		AnnotationWorkspace:               testWorkspaceName,
+		AnnotationMounts:                  MountsHash(workspace.GetMounts()),
+	}
+	require.Equal(t, expectedAnnotations, workspacePod.Annotations)
+}
+
+func TestReadWriteSharedFilesystems(t *testing.T) {
+	require.Nil(t, ReadWriteSharedFilesystems(nil))
+
+	secondShared := "organizations/o/users/u/filesystems/shared-2"
+	overQuotaShared := "organizations/o/users/u/filesystems/shared-over"
+	workspace := &pb.Workspace{
+		Name: testWorkspaceName,
+		Mounts: []*pb.Mount{
+			{Filesystem: repoFilesystem, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE},
+			{Filesystem: sharedFilesystem, Path: "/shared/me", Mode: pb.Mount_MODE_READ_WRITE},
+			{Filesystem: secondShared, Path: "/shared/ro", Mode: pb.Mount_MODE_READ_ONLY},
+			{Filesystem: overQuotaShared, Path: "/shared/over", Mode: pb.Mount_MODE_READ_WRITE},
+		},
+	}
+	filesystemNameToFilesystem := map[string]*pb.Filesystem{
+		repoFilesystem:   {Name: repoFilesystem, Kind: pb.Filesystem_KIND_LOCAL},
+		sharedFilesystem: {Name: sharedFilesystem, Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 1000, UsedBytes: 500},
+		secondShared:     {Name: secondShared, Kind: pb.Filesystem_KIND_SHARED},
+		overQuotaShared:  {Name: overQuotaShared, Kind: pb.Filesystem_KIND_SHARED, QuotaBytes: 100, UsedBytes: 200},
+	}
+	config := testConfig()
+	config.CacheMounts = []CacheMount{{Name: "gomodcache", Path: "/go/pkg/mod"}}
+	config.CacheMountOrganizations = []string{"organizations/o"}
+
+	workspacePod, err := Spec(config, workspace, filesystemNameToFilesystem)
+	require.NoError(t, err)
+	require.Equal(t, []string{sharedFilesystem}, ReadWriteSharedFilesystems(workspacePod))
+
+	// A CSI volume with nil ReadOnly and readOnly attribute "true" is treated as read-only;
+	// nil ReadOnly without readOnly="true" is treated as read-write.
+	workspacePod.Spec.Volumes = append(workspacePod.Spec.Volumes,
+		corev1.Volume{
+			Name: "mount-nil-ro-attr",
+			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+				Driver:           csiDriver,
+				VolumeAttributes: map[string]string{"kind": "shared", "readOnly": "true", "filesystem": "organizations/o/users/u/filesystems/attr-ro"},
+			}},
+		},
+		corev1.Volume{
+			Name: "mount-nil-rw",
+			VolumeSource: corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{
+				Driver:           csiDriver,
+				VolumeAttributes: map[string]string{"kind": "shared", "filesystem": secondShared},
+			}},
+		},
+	)
+	require.Equal(t, []string{sharedFilesystem, secondShared}, ReadWriteSharedFilesystems(workspacePod))
 }
