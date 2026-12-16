@@ -17,3 +17,5 @@ migrations:
     hash: 244e2126a89e7089d7427def6df23462
   - path: tracker/007_link_replica_identity.sql
     hash: bbf2a595aa2c34052d5ebf2da9fa1711
+  - path: tracker/008_issue_parent_issue_index.sql
+    hash: a9201aaf0b8cbe2c7f82f629e7d0b85c
