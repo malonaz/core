@@ -119,7 +119,8 @@ func (mc *methodCtx) generateSoftDeleteBody(method *protogen.Method) {
 		// Already a tombstone: no write of its own for the event to ride on.
 		g.P(fmt.Sprintf("        if err := s.%s(ctx, s.store.Journal(), %s); err != nil {",
 			mc.outboxPublisherFN("Deleted"), goident.Var(resourceGoName)))
-		g.P("          return nil, err")
+		g.P(fmt.Sprintf("          return nil, %s(err, \"soft deleting %s\").Err()",
+			mc.statusFromError(), pr.Desc.Singular))
 		g.P("        }")
 	}
 	g.P(fmt.Sprintf("        return %s, nil", goident.Var(resourceGoName)))
@@ -243,8 +244,8 @@ func (mc *methodCtx) generateDeletedEventPublisher() {
 			mc.gen.resourcePkgIdent(mc.mi.rpc.Message, "Get"+mc.natsStreamGoName),
 			xstrings.ToPascalCase(subject)))
 		g.P(fmt.Sprintf("    if err := subject.Publish(ctx, s.natsClient, %s); err != nil {", goident.Var(resourceGoName)))
-		g.P(fmt.Sprintf("      return %s(%s, \"publishing %s event: %%v\", err).Err()",
-			mc.statusErrorf(), mc.codes("Internal"), subject))
+		g.P(fmt.Sprintf("      return %s(err, \"publishing %s event\").Err()",
+			mc.statusFromError(), subject))
 		g.P("    }")
 		g.P("  }")
 	}

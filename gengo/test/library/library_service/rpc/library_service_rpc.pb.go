@@ -1209,7 +1209,7 @@ func (s *libraryService_ShelfServer) publishShelfCreatedEvents(ctx context.Conte
 	{
 		subject := v14.GetShelfStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, publisher, shelf); err != nil {
-			return status.Errorf(codes.Internal, "journaling created event: %v", err).Err()
+			return fmt.Errorf("journaling created event: %w", err)
 		}
 	}
 	return nil
@@ -1234,13 +1234,13 @@ func (s *libraryService_ShelfServer) publishShelfUpdatedEvents(ctx context.Conte
 	{
 		subject := v14.GetShelfStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, publisher, shelf, previousShelf, updateMask); err != nil {
-			return status.Errorf(codes.Internal, "journaling updated event: %v", err).Err()
+			return fmt.Errorf("journaling updated event: %w", err)
 		}
 	}
 	{
 		subject := v14.GetShelfStream().GetGenreChangeSubject()
 		if err := subject.Publish(ctx, publisher, shelf, previousShelf, updateMask); err != nil {
-			return status.Errorf(codes.Internal, "journaling genre_change event: %v", err).Err()
+			return fmt.Errorf("journaling genre_change event: %w", err)
 		}
 	}
 	return nil
@@ -1267,7 +1267,7 @@ func (s *libraryService_ShelfServer) publishShelfDeletedEvents(ctx context.Conte
 	{
 		subject := v14.GetShelfStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, publisher, shelf); err != nil {
-			return status.Errorf(codes.Internal, "journaling deleted event: %v", err).Err()
+			return fmt.Errorf("journaling deleted event: %w", err)
 		}
 	}
 	return nil
@@ -1292,7 +1292,7 @@ func (s *libraryService_ShelfServer) publishShelfUndeletedEvents(ctx context.Con
 	{
 		subject := v14.GetShelfStream().GetUndeletedSubject()
 		if err := subject.Publish(ctx, publisher, shelf); err != nil {
-			return status.Errorf(codes.Internal, "journaling undeleted event: %v", err).Err()
+			return fmt.Errorf("journaling undeleted event: %w", err)
 		}
 	}
 	return nil
@@ -1503,7 +1503,7 @@ func (s *libraryService_ShelfServer) DeleteShelf(ctx context.Context, request *v
 					return nil, err
 				}
 				if err := s.publishShelfDeletedEvents(ctx, s.store.Journal(), shelf); err != nil {
-					return nil, err
+					return nil, status.FromError(err, "soft deleting shelf").Err()
 				}
 				return shelf, nil
 			}
@@ -2005,7 +2005,7 @@ func (s *libraryService_BookServer) updateBook(ctx context.Context, request *v12
 	{
 		subject := v14.GetBookStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, book, existingBook, request.GetUpdateMask()); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing updated event: %v", err).Err()
+			return nil, status.FromError(err, "publishing updated event").Err()
 		}
 	}
 	return book, nil
@@ -2015,7 +2015,7 @@ func (s *libraryService_BookServer) publishResourceDeletedEvent(ctx context.Cont
 	{
 		subject := v14.GetBookStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, s.natsClient, book); err != nil {
-			return status.Errorf(codes.Internal, "publishing deleted event: %v", err).Err()
+			return status.FromError(err, "publishing deleted event").Err()
 		}
 	}
 	return nil
@@ -3129,7 +3129,7 @@ func (s *libraryService_CaseServer) CreateCase(ctx context.Context, request *v12
 	{
 		subject := v14.GetCaseStream().GetCreatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, case_); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing created event: %v", err).Err()
+			return nil, status.FromError(err, "publishing created event").Err()
 		}
 	}
 	return case_, nil
@@ -3265,7 +3265,7 @@ func (s *libraryService_CaseServer) updateCase(ctx context.Context, request *v12
 	{
 		subject := v14.GetCaseStream().GetUpdatedSubject()
 		if err := subject.Publish(ctx, s.natsClient, case_, existingCase, request.GetUpdateMask()); err != nil {
-			return nil, status.Errorf(codes.Internal, "publishing updated event: %v", err).Err()
+			return nil, status.FromError(err, "publishing updated event").Err()
 		}
 	}
 	return case_, nil
@@ -3275,7 +3275,7 @@ func (s *libraryService_CaseServer) publishResourceDeletedEvent(ctx context.Cont
 	{
 		subject := v14.GetCaseStream().GetDeletedSubject()
 		if err := subject.Publish(ctx, s.natsClient, case_); err != nil {
-			return status.Errorf(codes.Internal, "publishing deleted event: %v", err).Err()
+			return status.FromError(err, "publishing deleted event").Err()
 		}
 	}
 	return nil
@@ -3349,7 +3349,7 @@ func (s *libraryService_CaseServer) publishResourceUndeletedEvent(ctx context.Co
 	{
 		subject := v14.GetCaseStream().GetUndeletedSubject()
 		if err := subject.Publish(ctx, s.natsClient, case_); err != nil {
-			return status.Errorf(codes.Internal, "publishing undeleted event: %v", err).Err()
+			return status.FromError(err, "publishing undeleted event").Err()
 		}
 	}
 	return nil
@@ -3514,7 +3514,7 @@ func (s *libraryService_CaseServer) BatchCreateCases(ctx context.Context, reques
 		{
 			subject := v14.GetCaseStream().GetCreatedSubject()
 			if err := subject.Publish(ctx, s.natsClient, case_); err != nil {
-				return nil, status.Errorf(codes.Internal, "publishing created event: %v", err).Err()
+				return nil, status.FromError(err, "publishing created event").Err()
 			}
 		}
 	}
@@ -3822,6 +3822,8 @@ func (s *ImportBooksSink) insert(ctx context.Context, requestIDs []string, bookM
 		if err != nil {
 			if errors.Is(err, model.ErrBookAlreadyExists) {
 				err = status.Errorf(codes.AlreadyExists, "book already exists").Err()
+			} else {
+				err = status.FromError(err, "inserting book").Err()
 			}
 			if err := s.Fail(ctx, err); err != nil {
 				return nil, err
@@ -3872,7 +3874,7 @@ func (s *ImportBooksSink) Import(ctx context.Context, books []*v14.Book) ([]*v14
 		{
 			subject := v14.GetBookStream().GetImportedSubject()
 			if err := subject.Publish(ctx, s.server.natsClient, book); err != nil {
-				return nil, status.Errorf(codes.Internal, "publishing imported event: %v", err).Err()
+				return nil, status.FromError(err, "publishing imported event").Err()
 			}
 		}
 	}

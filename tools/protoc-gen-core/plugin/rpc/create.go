@@ -332,8 +332,8 @@ func (mc *methodCtx) publishEvents(eventOpts []*codegennatspb.EventMethodOptions
 			mc.gen.resourcePkgIdent(mc.mi.rpc.Message, "Get"+mc.natsStreamGoName),
 			xstrings.ToPascalCase(subject)))
 		mc.g.P(fmt.Sprintf("    if err := subject.Publish(ctx, %s, %s); err != nil {", natsClient, resourceVar))
-		mc.g.P(fmt.Sprintf("      return nil, %s(%s, \"publishing %s event: %%v\", err).Err()",
-			mc.statusErrorf(), mc.codes("Internal"), subject))
+		mc.g.P(fmt.Sprintf("      return nil, %s(err, \"publishing %s event\").Err()",
+			mc.statusFromError(), subject))
 		mc.g.P("    }")
 		mc.g.P("  }")
 	}

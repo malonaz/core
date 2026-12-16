@@ -3,6 +3,7 @@ package tracker_service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 
 	"google.golang.org/grpc/codes"
@@ -149,7 +150,7 @@ func transitionJournal(ctx context.Context, publisher nats.Publisher, rows []*mo
 			return status.Errorf(codes.Internal, "converting transition from model to pb: %v", err).Err()
 		}
 		if err := trackerpb.GetTransitionStream().GetCreatedSubject().Publish(ctx, publisher, transition); err != nil {
-			return status.Errorf(codes.Internal, "journaling transition created event: %v", err).Err()
+			return fmt.Errorf("journaling transition created event: %w", err)
 		}
 	}
 	return nil
@@ -163,7 +164,7 @@ func assignmentJournal(ctx context.Context, publisher nats.Publisher, rows []*mo
 			return status.Errorf(codes.Internal, "converting assignment from model to pb: %v", err).Err()
 		}
 		if err := trackerpb.GetAssignmentStream().GetCreatedSubject().Publish(ctx, publisher, assignment); err != nil {
-			return status.Errorf(codes.Internal, "journaling assignment created event: %v", err).Err()
+			return fmt.Errorf("journaling assignment created event: %w", err)
 		}
 	}
 	return nil

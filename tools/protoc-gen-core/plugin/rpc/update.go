@@ -303,8 +303,8 @@ func (mc *methodCtx) generateUpdatedEvents(resourceVar, existingVar string) {
 			xstrings.ToPascalCase(subject)))
 		mc.g.P(fmt.Sprintf("    if err := subject.Publish(ctx, s.natsClient, %s, %s, request.GetUpdateMask()); err != nil {",
 			resourceVar, existingVar))
-		mc.g.P(fmt.Sprintf("      return nil, %s(%s, \"publishing %s event: %%v\", err).Err()",
-			mc.statusErrorf(), mc.codes("Internal"), subject))
+		mc.g.P(fmt.Sprintf("      return nil, %s(err, \"publishing %s event\").Err()",
+			mc.statusFromError(), subject))
 		mc.g.P("    }")
 		mc.g.P("  }")
 	}

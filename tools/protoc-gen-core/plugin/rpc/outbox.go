@@ -106,8 +106,8 @@ func (mc *methodCtx) generateOutboxPublisher(kind string, eventOpts []*codegenna
 		g.P(fmt.Sprintf("    subject := %s().Get%sSubject()",
 			mc.gen.resourcePkgIdent(mc.mi.rpc.Message, "Get"+mc.natsStreamGoName), xstrings.ToPascalCase(subject)))
 		g.P(fmt.Sprintf("    if err := subject.Publish(ctx, publisher, %s%s); err != nil {", resourceVar, extraArgs))
-		g.P(fmt.Sprintf("      return %s(%s, \"journaling %s event: %%v\", err).Err()",
-			mc.statusErrorf(), mc.codes("Internal"), subject))
+		g.P(fmt.Sprintf("      return %s(\"journaling %s event: %%w\", err)",
+			mc.fmtErrorf(), subject))
 		g.P("    }")
 		g.P("  }")
 	}
