@@ -59,3 +59,59 @@ func TestForwardResponseOptionHTTPHeadersForwarder(t *testing.T) {
 		})
 	}
 }
+
+func TestNoIndex(t *testing.T) {
+	testCases := []struct {
+		name            string
+		method          string
+		headerToValue   map[string]string
+		statusCode      int
+		expectPreflight bool
+	}{
+		{
+			name:       "ok",
+			method:     http.MethodGet,
+			statusCode: http.StatusOK,
+		},
+		{
+			name:       "redirect",
+			method:     http.MethodGet,
+			statusCode: http.StatusFound,
+		},
+		{
+			name:       "forbidden",
+			method:     http.MethodGet,
+			statusCode: http.StatusForbidden,
+		},
+		{
+			name:   "cors preflight",
+			method: http.MethodOptions,
+			headerToValue: map[string]string{
+				"Origin":                        "https://example.com",
+				"Access-Control-Request-Method": http.MethodGet,
+			},
+			statusCode:      http.StatusOK,
+			expectPreflight: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			nextCalled := false
+			handler := noIndex(allowCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				nextCalled = true
+				w.WriteHeader(testCase.statusCode)
+			})))
+			request := httptest.NewRequest(testCase.method, "/v1/test", nil)
+			for key, value := range testCase.headerToValue {
+				request.Header.Set(key, value)
+			}
+			recorder := httptest.NewRecorder()
+			handler.ServeHTTP(recorder, request)
+
+			response := recorder.Result()
+			require.Equal(t, !testCase.expectPreflight, nextCalled)
+			require.Equal(t, testCase.statusCode, response.StatusCode)
+			require.Equal(t, "noindex, nofollow, noarchive", response.Header.Get("X-Robots-Tag"))
+		})
+	}
+}
