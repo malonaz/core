@@ -65,10 +65,12 @@ and core pins v3.98.0). Move Gemini to its SDK when a release has it, if it remo
 - OpenAI (`providers/openai/models/gpt-6-luna`): a predicate takes no criteria, so the boolean
   descriptions are appended to the instructions; documents are refused; cached tokens are
   subtracted from `input_tokens`.
-- Gemini (`providers/google/models/gemini-decision-1`): the Developer API only, so it needs
+- Gemini (`providers/google/models/gemini-decision-2`, `gemini-decision-1`): the Developer API only, so it needs
   `GOOGLE_API_KEY`, not the Vertex credentials; adjacent text blocks get a newline between them
   because Gemini joins them with nothing; a safety block is a 400 (`InvalidArgument`) for the
-  whole request.
+  whole request. Decision 2 has the same wire shape, limits and price as 1, but its yes/no
+  probabilities span the full 0-1 range and its probabilities differ: moving a caller from 1 to 2
+  means recalibrating its thresholds.
 - TypeSafe (`providers/typesafe/models/jev-1.14`, `jev-1.13`, key `TYPESAFE_API_KEY`): text only
   (their images are not production-ready), one text is sent as a string and several as a list.
 - Mock: the decision carries its own script, `mock.Script(answers...)` in the
@@ -107,7 +109,7 @@ None of the three stores anything: no decision id, no retrieve/list, no streamin
 | | OpenAI | Gemini | TypeSafe (Jev) |
 | --- | --- | --- | --- |
 | Call | `POST /v1/decisions` | `POST /v1beta/decisions` (Developer API only, **not Vertex**) | `POST https://api.typesafe.ai/v1/systemone` |
-| Models | `gpt-6-luna` | `gemini-decision-1` | `jev-1.14.0`, `jev-1.13.0` (aliases `jev-latest`, `jev-preview` move) |
+| Models | `gpt-6-luna` | `gemini-decision-2`, `gemini-decision-1` | `jev-1.14.0`, `jev-1.13.0` (aliases `jev-latest`, `jev-preview` move) |
 | Input field | `input`: string or items (user/developer/system/assistant messages, function and custom tool calls + outputs) | `input`: string or content blocks | `state`: string, JSON object or array |
 | Input media | text, images (data URL or public https), `input_json`; no files, no audio | text, image, audio, video, PDF (inline base64 or Files API / https URI, 15 MB per URL) | text/JSON; PNG/JPEG via the `assets` map + placeholder strings, behind `TypeSafe-Danger-Zone-Images: true` (not production-ready per their docs) |
 | Questions | ordered array, optional `name`, 1-400 | map, key `[A-Za-z0-9_-]{1,64}`, 1-1000 | map, no count limit (64k tokens per request, 32k per question; 262k with `TypeSafe-Danger-Zone-Long-Context: true`) |
@@ -123,13 +125,15 @@ None of the three stores anything: no decision id, no retrieve/list, no streamin
 ## Answers
 
 - Yes/no: OpenAI `probability`; Gemini `noul` + `confidence`; Jev `noul` only.
-  **Gemini clamps to 0.01-0.99**: a threshold above 0.99 never matches.
+  **Gemini Decision 1 clamps to 0.01-0.99**: a threshold above 0.99 never matches. Decision 2
+  covers the full 0-1 range.
 - Choice: the selected option, a probability per option (OpenAI: array of `{value, probability}`;
   Gemini/Jev: map), `confidence`.
 - Score: `score` = probability-weighted mean of the zero-based level index (can fall between
-  levels), a probability per level, `confidence`; Gemini/Jev also echo a `legend`.
+  levels), a probability per level, `confidence` (spread-aware on Gemini Decision 2); Gemini/Jev
+  also echo a `legend`.
 - **`confidence` is not comparable across providers.** Gemini: the top outcome's probability
-  (`max(p, 1-p)` for yes/no). Jev: `(p_max - 1/n) / (1 - 1/n)` for a choice, an ordered variant
+  (`max(p, 1-p)` for yes/no; spread-aware for a score on Decision 2). Jev: `(p_max - 1/n) / (1 - 1/n)` for a choice, an ordered variant
   for a score, none for a noul. OpenAI: undocumented; its doc examples match Jev's formula
   (0.95 of 4 → 0.93, 0.7 of 3 → 0.55). Probabilities are the only uniform quantity.
 - Refusals: OpenAI answers a single question with `type: "refusal"` while the others still answer.
