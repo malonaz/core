@@ -229,7 +229,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	g.httpServer.Handler = allowCORS(mux)
+	g.httpServer.Handler = noIndex(allowCORS(mux))
 	g.log.InfoContext(ctx, "serving")
 	// Stopped before serving: a clean exit, like a stop during Serve.
 	if err := g.httpServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -290,6 +290,14 @@ func (g *Gateway) incomingHeaderMatcher(key string) (string, bool) {
 	}
 
 	return "", false
+}
+
+// noIndex keeps search engines from indexing gRPC gateway endpoints.
+func noIndex(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+		h.ServeHTTP(w, r)
+	})
 }
 
 // allowCORS allows Cross Origin Resource Sharing from any origin.
