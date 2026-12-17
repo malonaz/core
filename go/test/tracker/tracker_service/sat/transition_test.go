@@ -21,8 +21,7 @@ func TestTransition_History(t *testing.T) {
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Lifecycle"})
 	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	move := func(state trackerpb.IssueState) *trackerpb.Issue {
-		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state, Actor: agent}
-		moved, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+		moved, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state, Actor: agent})
 		require.NoError(t, err)
 		require.Equal(t, state, moved.GetState())
 		return moved
@@ -38,8 +37,7 @@ func TestTransition_History(t *testing.T) {
 	require.EqualValues(t, 5, done.GetTransitionCount())
 	require.Equal(t, issue.GetName()+"/transitions/5", done.GetLatestTransition())
 
-	listTransitionsRequest := &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()}
-	history, err := trackerServiceClient.ListTransitions(ctx, listTransitionsRequest)
+	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()})
 	require.NoError(t, err)
 	var states []trackerpb.IssueState
 	for _, transition := range history.GetTransitions() {
@@ -63,36 +61,32 @@ func TestTransition_Refusals(t *testing.T) {
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Refusals"})
 
 	t.Run("SameState", func(t *testing.T) {
-		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_TODO}
-		_, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_TODO})
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 	})
 
 	t.Run("StaleCount", func(t *testing.T) {
 		transition(t, issue.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
-		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{
+		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{
 			Name:            issue.GetName(),
 			State:           trackerpb.IssueState_ISSUE_STATE_CANCELED,
 			TransitionCount: proto.Int64(issue.GetTransitionCount()),
-		}
-		_, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+		})
 		grpcrequire.Error(t, codes.Aborted, err)
 		got := getIssue(t, issue.GetName())
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, got.GetState())
 
-		transitionIssueRequest2 := &trackerservicepb.TransitionIssueRequest{
+		done, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{
 			Name:            issue.GetName(),
 			State:           trackerpb.IssueState_ISSUE_STATE_DONE,
 			TransitionCount: proto.Int64(got.GetTransitionCount()),
-		}
-		done, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest2)
+		})
 		require.NoError(t, err)
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_DONE, done.GetState())
 	})
 
 	t.Run("Unspecified", func(t *testing.T) {
-		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue.GetName()}
-		_, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName()})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 }
@@ -111,8 +105,7 @@ func TestTransition_Concurrent(t *testing.T) {
 	errs := make(chan error, len(states))
 	for _, state := range states {
 		go func() {
-			transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state}
-			_, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+			_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state})
 			if status.HasCode(err, codes.FailedPrecondition) {
 				err = nil // Lost to a transition into the same state.
 			}
@@ -123,8 +116,7 @@ func TestTransition_Concurrent(t *testing.T) {
 		require.NoError(t, <-errs)
 	}
 	got := getIssue(t, issue.GetName())
-	listTransitionsRequest := &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()}
-	history, err := trackerServiceClient.ListTransitions(ctx, listTransitionsRequest)
+	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{Parent: issue.GetName()})
 	require.NoError(t, err)
 	require.Len(t, history.GetTransitions(), int(got.GetTransitionCount()))
 	require.Equal(t, history.GetTransitions()[len(history.GetTransitions())-1].GetState(), got.GetState())

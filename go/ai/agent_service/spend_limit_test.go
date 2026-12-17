@@ -424,19 +424,17 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 	require.Nil(t, mixed.GetSpendLimits()[2].GetCap())
 
 	// Parent-scoped BatchGet accepts matching children and rejects deeper patterns.
-	batchGetSpendLimitsRequest2 := &agentservicepb.BatchGetSpendLimitsRequest{
+	usersBatch, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
 		Parent: organizationRn.UserRn("-").String(),
 		Names:  []string{userLimitName, unwrittenUserLimitName},
-	}
-	usersBatch, err := replica.BatchGetSpendLimits(ctx, batchGetSpendLimitsRequest2)
+	})
 	require.NoError(t, err)
 	require.Len(t, usersBatch.GetSpendLimits(), 2)
 
-	batchGetSpendLimitsRequest3 := &agentservicepb.BatchGetSpendLimitsRequest{
+	_, err = replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
 		Parent: organizationRn.String(),
 		Names:  []string{userLimitName},
-	}
-	_, err = replica.BatchGetSpendLimits(ctx, batchGetSpendLimitsRequest3)
+	})
 	require.True(t, status.HasCode(err, codes.InvalidArgument), "got: %v", err)
 }
 

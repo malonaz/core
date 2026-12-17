@@ -236,8 +236,7 @@ func TestRunExecRunningWorkspace(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(context.Background(), readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5}
-	response, err := environment.service.RunExec(asJob(), execRequest)
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5})
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ExecResponse{Output: "ran ls"}, response)
 	require.Empty(t, environment.manager.starts)
@@ -295,8 +294,7 @@ func TestRunExecRetry(t *testing.T) {
 			environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 			environment.scheduler.attempt = 2
 			environment.server.running, environment.server.forgotten = tc.running, tc.forgotten
-			execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "make"}
-			response, err := environment.service.RunExec(asJob(), execRequest)
+			response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "make"})
 			require.NoError(t, err)
 			grpcrequire.Equal(t, tc.expected, response)
 			require.Len(t, environment.server.commands, tc.creates)
@@ -404,17 +402,13 @@ func TestRunExecErrors(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 	environment.manager.startError = status.Errorf(codes.FailedPrecondition, "workspace is stopping")
 
-	execRequest := &workspacegatewayservicepb.ExecRequest{Command: "ls"}
-	_, err := environment.service.RunExec(asJob(), execRequest)
+	_, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Command: "ls"})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	execRequest2 := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls"}
-	_, err = environment.service.RunExec(context.Background(), execRequest2)
+	_, err = environment.service.RunExec(context.Background(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls"})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
-	execRequest3 := &workspacegatewayservicepb.ExecRequest{Name: "organizations/o/users/u/workspaces/other", Command: "ls"}
-	_, err = environment.service.RunExec(asJob(), execRequest3)
+	_, err = environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: "organizations/o/users/u/workspaces/other", Command: "ls"})
 	grpcrequire.Error(t, codes.NotFound, err)
-	execRequest4 := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls"}
-	_, err = environment.service.RunExec(asJob(), execRequest4)
+	_, err = environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls"})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 	require.Empty(t, environment.server.commands)
 }
@@ -452,12 +446,11 @@ func TestEditFile(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(context.Background(), readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	editFileRequest := &workspacegatewayservicepb.EditFileRequest{
+	response, err := environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{
 		Name:  testWorkspace,
 		Path:  "main.go",
 		Edits: []*pb.FileEdit{{OldString: "old", NewString: "new"}},
-	}
-	response, err := environment.service.EditFile(context.Background(), editFileRequest)
+	})
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.EditFileResponse{
 		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3→new\n"}},
@@ -498,12 +491,11 @@ func TestEditFile(t *testing.T) {
 
 func TestEditFileStartsWorkspace(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	editFileRequest := &workspacegatewayservicepb.EditFileRequest{
+	_, err := environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{
 		Name:  testWorkspace,
 		Path:  "main.go",
 		Edits: []*pb.FileEdit{{OldString: "old"}},
-	}
-	_, err := environment.service.EditFile(context.Background(), editFileRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, environment.manager.starts, 1)
 }
@@ -513,18 +505,15 @@ func TestEditFileErrors(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(context.Background(), readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	editFileRequest := &workspacegatewayservicepb.EditFileRequest{Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}}
-	_, err = environment.service.EditFile(context.Background(), editFileRequest)
+	_, err = environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
-	editFileRequest2 := &workspacegatewayservicepb.EditFileRequest{Name: "organizations/o/users/u/workspaces/other", Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}}
-	_, err = environment.service.EditFile(context.Background(), editFileRequest2)
+	_, err = environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{Name: "organizations/o/users/u/workspaces/other", Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}})
 	grpcrequire.Error(t, codes.NotFound, err)
 	require.Empty(t, environment.server.edits)
 
 	// The pod's error reaches the caller unwrapped.
 	environment.server.editError = status.Errorf(codes.FailedPrecondition, "No replacement was performed").Err()
-	editFileRequest3 := &workspacegatewayservicepb.EditFileRequest{Name: testWorkspace, Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}}
-	_, err = environment.service.EditFile(context.Background(), editFileRequest3)
+	_, err = environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{Name: testWorkspace, Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}})
 	require.Equal(t, environment.server.editError, err)
 }
 

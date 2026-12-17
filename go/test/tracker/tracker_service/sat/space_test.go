@@ -73,8 +73,7 @@ func TestSpace_Owner(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ada, updated.GetOwner())
 
-	listSpacesRequest := &trackerservicepb.ListSpacesRequest{Parent: organization, Filter: `owner = "` + ada + `"`}
-	listSpacesResponse, err := trackerServiceClient.ListSpaces(ctx, listSpacesRequest)
+	listSpacesResponse, err := trackerServiceClient.ListSpaces(ctx, &trackerservicepb.ListSpacesRequest{Parent: organization, Filter: `owner = "` + ada + `"`})
 	require.NoError(t, err)
 	require.Len(t, listSpacesResponse.GetSpaces(), 1)
 }
@@ -87,11 +86,10 @@ func TestSpace_Comments(t *testing.T) {
 	author := space.GetOwner()
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Work"})
 	comment := func(parent, body string) *trackerpb.Comment {
-		createCommentRequest := &trackerservicepb.CreateCommentRequest{
+		created, err := trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 			Parent:  parent,
 			Comment: &trackerpb.Comment{Author: author, Body: body},
-		}
-		created, err := trackerServiceClient.CreateComment(ctx, createCommentRequest)
+		})
 		require.NoError(t, err)
 		return created
 	}
@@ -142,21 +140,17 @@ func TestSpace_DeleteForce(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Doomed"})
-	createCommentRequest := &trackerservicepb.CreateCommentRequest{
+	_, err := trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 		Parent:  issue.GetName(),
 		Comment: &trackerpb.Comment{Author: userOf(t, space.GetName(), "malon"), Body: "Bye"},
-	}
-	_, err := trackerServiceClient.CreateComment(ctx, createCommentRequest)
+	})
 	require.NoError(t, err)
 
-	deleteSpaceRequest := &trackerservicepb.DeleteSpaceRequest{Name: space.GetName()}
-	_, err = trackerServiceClient.DeleteSpace(ctx, deleteSpaceRequest)
+	_, err = trackerServiceClient.DeleteSpace(ctx, &trackerservicepb.DeleteSpaceRequest{Name: space.GetName()})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 
-	deleteSpaceRequest2 := &trackerservicepb.DeleteSpaceRequest{Name: space.GetName(), Force: true}
-	_, err = trackerServiceClient.DeleteSpace(ctx, deleteSpaceRequest2)
+	_, err = trackerServiceClient.DeleteSpace(ctx, &trackerservicepb.DeleteSpaceRequest{Name: space.GetName(), Force: true})
 	require.NoError(t, err)
-	getIssueRequest := &trackerservicepb.GetIssueRequest{Name: issue.GetName()}
-	_, err = trackerServiceClient.GetIssue(ctx, getIssueRequest)
+	_, err = trackerServiceClient.GetIssue(ctx, &trackerservicepb.GetIssueRequest{Name: issue.GetName()})
 	grpcrequire.Error(t, codes.NotFound, err)
 }

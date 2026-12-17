@@ -264,67 +264,51 @@ func TestBatchDeleteJobs(t *testing.T) {
 
 	t.Run("deletes every job", func(t *testing.T) {
 		t.Parallel()
-		echoRequest := &processorpb.EchoRequest{Value: "batch-delete"}
-		first := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
-		echoRequest2 := &processorpb.EchoRequest{Value: "batch-delete"}
-		second := createJob(t, echoRequest2, scheduler.WithScheduleTime(farFuture))
-		batchDeleteJobsRequest := &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{first.GetName(), second.GetName()}}
-		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest)
+		first := createJob(t, &processorpb.EchoRequest{Value: "batch-delete"}, scheduler.WithScheduleTime(farFuture))
+		second := createJob(t, &processorpb.EchoRequest{Value: "batch-delete"}, scheduler.WithScheduleTime(farFuture))
+		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{first.GetName(), second.GetName()}})
 		require.NoError(t, err)
 		for _, name := range []string{first.GetName(), second.GetName()} {
-			getJobRequest := &schedulerservicepb.GetJobRequest{Name: name}
-			_, err = schedulerServiceClient.GetJob(ctx, getJobRequest)
+			_, err = schedulerServiceClient.GetJob(ctx, &schedulerservicepb.GetJobRequest{Name: name})
 			grpcrequire.Error(t, codes.NotFound, err)
 		}
 	})
 
 	t.Run("missing deletes nothing", func(t *testing.T) {
 		t.Parallel()
-		echoRequest := &processorpb.EchoRequest{Value: "batch-delete"}
-		job := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
+		job := createJob(t, &processorpb.EchoRequest{Value: "batch-delete"}, scheduler.WithScheduleTime(farFuture))
 		names := []string{job.GetName(), "jobs/does-not-exist"}
-		batchDeleteJobsRequest := &schedulerservicepb.BatchDeleteJobsRequest{Names: names}
-		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest)
+		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: names})
 		grpcrequire.Error(t, codes.NotFound, err)
 		require.ErrorContains(t, err, "does-not-exist")
-		getJobRequest := &schedulerservicepb.GetJobRequest{Name: job.GetName()}
-		_, err = schedulerServiceClient.GetJob(ctx, getJobRequest)
+		_, err = schedulerServiceClient.GetJob(ctx, &schedulerservicepb.GetJobRequest{Name: job.GetName()})
 		require.NoError(t, err)
-		batchDeleteJobsRequest2 := &schedulerservicepb.BatchDeleteJobsRequest{Names: names, AllowMissing: true}
-		_, err = schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest2)
+		_, err = schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: names, AllowMissing: true})
 		require.NoError(t, err)
-		getJobRequest2 := &schedulerservicepb.GetJobRequest{Name: job.GetName()}
-		_, err = schedulerServiceClient.GetJob(ctx, getJobRequest2)
+		_, err = schedulerServiceClient.GetJob(ctx, &schedulerservicepb.GetJobRequest{Name: job.GetName()})
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 
 	t.Run("running deletes nothing", func(t *testing.T) {
 		t.Parallel()
 		key := uuid.MustNewV7().String()
-		sleepRequest := &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)}
-		running := createJob(t, sleepRequest)
-		echoRequest := &processorpb.EchoRequest{Value: key}
-		pending := createJob(t, echoRequest, scheduler.WithScheduleTime(farFuture))
+		running := createJob(t, &processorpb.SleepRequest{Key: key, Duration: durationpb.New(sleepTimeout)})
+		pending := createJob(t, &processorpb.EchoRequest{Value: key}, scheduler.WithScheduleTime(farFuture))
 		waitForState(t, running.GetName(), schedulerpb.JobState_JOB_STATE_RUNNING)
-		batchDeleteJobsRequest := &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{running.GetName(), pending.GetName()}}
-		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest)
+		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{running.GetName(), pending.GetName()}})
 		grpcrequire.Error(t, codes.FailedPrecondition, err)
 		require.ErrorContains(t, err, running.GetName())
-		getJobRequest := &schedulerservicepb.GetJobRequest{Name: pending.GetName()}
-		_, err = schedulerServiceClient.GetJob(ctx, getJobRequest)
+		_, err = schedulerServiceClient.GetJob(ctx, &schedulerservicepb.GetJobRequest{Name: pending.GetName()})
 		require.NoError(t, err)
 		cancelJob(t, running.GetName())
 	})
 
 	t.Run("name under another parent", func(t *testing.T) {
 		t.Parallel()
-		echoRequest := &processorpb.EchoRequest{Value: "batch-delete"}
-		job := createJobUnder(t, "organizations/batch-delete", echoRequest, scheduler.WithScheduleTime(farFuture))
-		batchDeleteJobsRequest := &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{(&schedulerpb.OrganizationJobRn{Organization: "other", Job: path.Base(job.GetName())}).String()}}
-		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest)
+		job := createJobUnder(t, "organizations/batch-delete", &processorpb.EchoRequest{Value: "batch-delete"}, scheduler.WithScheduleTime(farFuture))
+		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{(&schedulerpb.OrganizationJobRn{Organization: "other", Job: path.Base(job.GetName())}).String()}})
 		grpcrequire.Error(t, codes.NotFound, err)
-		batchDeleteJobsRequest2 := &schedulerservicepb.BatchDeleteJobsRequest{Parent: "organizations/other", Names: []string{job.GetName()}}
-		_, err = schedulerServiceClient.BatchDeleteJobs(ctx, batchDeleteJobsRequest2)
+		_, err = schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Parent: "organizations/other", Names: []string{job.GetName()}})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 }
@@ -484,8 +468,7 @@ func TestListJobs(t *testing.T) {
 		require.Equal(t, []string{done1.GetName(), done2.GetName(), later.GetName(), sooner.GetName()}, names(append(firstPage.GetJobs(), secondPage.GetJobs()...)))
 	})
 	t.Run("invalid filter", func(t *testing.T) {
-		listJobsRequest := &schedulerservicepb.ListJobsRequest{Filter: "no_such_field = 1"}
-		_, err := schedulerServiceClient.ListJobs(ctx, listJobsRequest)
+		_, err := schedulerServiceClient.ListJobs(ctx, &schedulerservicepb.ListJobsRequest{Filter: "no_such_field = 1"})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 }
@@ -508,8 +491,7 @@ func TestJob_Parents(t *testing.T) {
 	}
 	list := func(t *testing.T, parent string) []string {
 		t.Helper()
-		listJobsRequest := &schedulerservicepb.ListJobsRequest{Parent: parent, Filter: filter}
-		jobs, err := aip.Paginate[*schedulerpb.Job](ctx, listJobsRequest, schedulerServiceClient.ListJobs)
+		jobs, err := aip.Paginate[*schedulerpb.Job](ctx, &schedulerservicepb.ListJobsRequest{Parent: parent, Filter: filter}, schedulerServiceClient.ListJobs)
 		require.NoError(t, err)
 		return names(jobs)
 	}
@@ -538,14 +520,11 @@ func TestJob_Parents(t *testing.T) {
 	})
 
 	t.Run("invalid parent", func(t *testing.T) {
-		listJobsRequest := &schedulerservicepb.ListJobsRequest{Parent: "teams/x"}
-		_, err := schedulerServiceClient.ListJobs(ctx, listJobsRequest)
+		_, err := schedulerServiceClient.ListJobs(ctx, &schedulerservicepb.ListJobsRequest{Parent: "teams/x"})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
-		echoRequest := &processorpb.EchoRequest{Value: "x"}
-		_, err = scheduler.CreateJob(ctx, schedulerServiceClient, "teams/x", echoRequest)
+		_, err = scheduler.CreateJob(ctx, schedulerServiceClient, "teams/x", &processorpb.EchoRequest{Value: "x"})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
-		echoRequest2 := &processorpb.EchoRequest{Value: "x"}
-		_, err = scheduler.CreateJob(ctx, schedulerServiceClient, "organizations/-", echoRequest2)
+		_, err = scheduler.CreateJob(ctx, schedulerServiceClient, "organizations/-", &processorpb.EchoRequest{Value: "x"})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 

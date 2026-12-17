@@ -50,11 +50,10 @@ func TestReference_Refusals(t *testing.T) {
 	stranger := createIssue(t, other.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Stranger"})
 
 	setParent := func(issue, parentIssue string) error {
-		updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+		_, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 			Issue:      &trackerpb.Issue{Name: issue, ParentIssue: parentIssue},
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"parent_issue"}},
-		}
-		_, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+		})
 		return err
 	}
 	grpcrequire.Error(t, codes.FailedPrecondition, setParent(grandparent.GetName(), parent.GetName()))
@@ -63,18 +62,16 @@ func TestReference_Refusals(t *testing.T) {
 	grpcrequire.Error(t, codes.InvalidArgument, setParent(parent.GetName(), issueName(t, space.GetName(), "999")))
 	require.NoError(t, setParent(parent.GetName(), ""))
 
-	createIssueRequest := &trackerservicepb.CreateIssueRequest{
+	_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 		Parent: space.GetName(),
 		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Waits", DependsOn: []string{grandparent.GetName(), issueName(t, space.GetName(), "999")}},
-	}
-	_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 	waits := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Waits", DependsOn: []string{grandparent.GetName(), parent.GetName()}})
 	require.Equal(t, []string{grandparent.GetName(), parent.GetName()}, waits.GetDependsOn())
 
 	// Who waits on the grandparent: the reverse edge is a filter.
-	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: `depends_on:"` + grandparent.GetName() + `"`}
-	response, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: `depends_on:"` + grandparent.GetName() + `"`})
 	require.NoError(t, err)
 	require.Len(t, response.GetIssues(), 1)
 	require.Equal(t, waits.GetName(), response.GetIssues()[0].GetName())

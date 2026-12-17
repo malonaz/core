@@ -410,8 +410,7 @@ func TestAgent_ViewAgentStampsLastViewTimeWithoutAdvancingUpdateTime(t *testing.
 
 	missingUserRn, err := agentpb.ParseUserRn(newTestUser(t))
 	require.NoError(t, err)
-	viewAgentRequest := &agentservicepb.ViewAgentRequest{Name: missingUserRn.AgentRn("missing").String()}
-	_, err = service.ViewAgent(context.Background(), viewAgentRequest)
+	_, err = service.ViewAgent(context.Background(), &agentservicepb.ViewAgentRequest{Name: missingUserRn.AgentRn("missing").String()})
 	require.True(t, status.HasCode(err, codes.NotFound), err)
 }
 

@@ -333,8 +333,7 @@ func TestDeleteFilesystem(t *testing.T) {
 	deleteFilesystemRequest := &filesystemservicepb.DeleteFilesystemRequest{Name: filesystem.GetName()}
 	_, err = service.DeleteFilesystem(context.Background(), deleteFilesystemRequest)
 	require.NoError(t, err)
-	missingRequest := &filesystemservicepb.DeleteFilesystemRequest{Name: userRn.FilesystemRn("missing").String(), AllowMissing: true}
-	_, err = service.DeleteFilesystem(context.Background(), missingRequest)
+	_, err = service.DeleteFilesystem(context.Background(), &filesystemservicepb.DeleteFilesystemRequest{Name: userRn.FilesystemRn("missing").String(), AllowMissing: true})
 	require.NoError(t, err)
 	require.Len(t, scheduler.created, 2)
 }
@@ -714,8 +713,7 @@ func TestSetFilesystemNode(t *testing.T) {
 	sharedRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: shared.GetName(), Node: "node-a"}
 	_, err = service.SetFilesystemNode(context.Background(), sharedRequest)
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
-	missingRequest := &filesystemservicepb.SetFilesystemNodeRequest{Name: userRn.FilesystemRn("missing").String(), Node: "node-a"}
-	_, err = service.SetFilesystemNode(context.Background(), missingRequest)
+	_, err = service.SetFilesystemNode(context.Background(), &filesystemservicepb.SetFilesystemNodeRequest{Name: userRn.FilesystemRn("missing").String(), Node: "node-a"})
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 

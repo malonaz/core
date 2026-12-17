@@ -43,8 +43,7 @@ func TestComputeStats(t *testing.T) {
 	_, err = generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("two")))
 	require.NoError(t, err)
 
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: userParent}
-	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	stats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{Name: userParent})
 	require.NoError(t, err)
 
 	require.NotNil(t, stats.GetComputeTime())
@@ -89,15 +88,14 @@ func TestComputeStatsGranularityBuckets(t *testing.T) {
 	// A day-granular window around now: everything just written lands in
 	// today's bucket, and the bucket totals must match the interval totals.
 	now := time.Now().UTC()
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
+	stats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
 		Interval: &intervalpb.Interval{
 			StartTime: timestamppb.New(now.AddDate(0, 0, -1)),
 			EndTime:   timestamppb.New(now.AddDate(0, 0, 1)),
 		},
 		Granularity: aipb.StatsGranularity_STATS_GRANULARITY_DAY,
-	}
-	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	})
 	require.NoError(t, err)
 
 	require.Len(t, stats.GetBuckets(), 1)
@@ -112,8 +110,7 @@ func TestComputeStatsGranularityBuckets(t *testing.T) {
 
 func TestComputeStatsEmptyUser(t *testing.T) {
 	t.Parallel()
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: newUserParent()}
-	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	stats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{Name: newUserParent()})
 	require.NoError(t, err)
 	require.Zero(t, stats.GetTotals().GetChats().GetCount())
 	require.Zero(t, stats.GetTotals().GetMessages().GetCount())
@@ -128,8 +125,7 @@ func TestComputeStatsOrganization(t *testing.T) {
 
 	// Organization-scoped stats aggregate across the organization's users.
 	organization := userRn.OrganizationRn().String()
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: organization}
-	stats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	stats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{Name: organization})
 	require.NoError(t, err)
 	require.Equal(t, int32(1), stats.GetTotals().GetChats().GetCount())
 	require.Equal(t, int32(2), stats.GetTotals().GetMessages().GetCount())
@@ -195,8 +191,7 @@ func TestComputeStatsUserBreakdown(t *testing.T) {
 
 func TestComputeStatsInvalidName(t *testing.T) {
 	t.Parallel()
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{Name: "providers/foo"}
-	_, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	_, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{Name: "providers/foo"})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 }
 
@@ -211,18 +206,16 @@ func TestComputeStatsPriceOnly(t *testing.T) {
 	_, err = generate(t, chatParent, newToolSet(), newScriptedUserMessage(t, newAssistantText("two")))
 	require.NoError(t, err)
 
-	computeStatsRequest := &aiservicepb.ComputeStatsRequest{
+	fullStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
 		View: aipb.StatsView_STATS_VIEW_FULL,
-	}
-	fullStats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest)
+	})
 	require.NoError(t, err)
 
-	computeStatsRequest2 := &aiservicepb.ComputeStatsRequest{
+	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: userParent,
 		View: aipb.StatsView_STATS_VIEW_BASIC,
-	}
-	priceOnlyStats, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest2)
+	})
 	require.NoError(t, err)
 
 	require.Nil(t, priceOnlyStats.GetTotals().GetChats())
@@ -233,16 +226,14 @@ func TestComputeStatsPriceOnly(t *testing.T) {
 
 	// Organization-level and per-user breakdown also match full totals.
 	organizationUsersWildcard := userRn.OrganizationRn().UserRn("-").String()
-	computeStatsRequest3 := &aiservicepb.ComputeStatsRequest{
+	orgFull, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: organizationUsersWildcard,
-	}
-	orgFull, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest3)
+	})
 	require.NoError(t, err)
-	computeStatsRequest4 := &aiservicepb.ComputeStatsRequest{
+	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, &aiservicepb.ComputeStatsRequest{
 		Name: organizationUsersWildcard,
 		View: aipb.StatsView_STATS_VIEW_BASIC,
-	}
-	orgPriceOnly, err := aiServiceClient.ComputeStats(ctx, computeStatsRequest4)
+	})
 	require.NoError(t, err)
 	require.InDelta(t, orgFull.GetTotals().GetMessages().GetPrice(), orgPriceOnly.GetTotals().GetMessages().GetPrice(), 1e-9)
 	require.Len(t, orgPriceOnly.GetUserStats(), 1)

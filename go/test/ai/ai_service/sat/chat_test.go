@@ -97,11 +97,10 @@ func TestChatLastGeneratedMessage(t *testing.T) {
 	require.NoError(t, err)
 	_, err = generate(t, parent, newToolSet(), &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "fail"}}}})
 	require.Error(t, err)
-	createMessageRequest := &aiservicepb.CreateMessageRequest{
+	_, err = aiServiceClient.CreateMessage(ctx, &aiservicepb.CreateMessageRequest{
 		Parent:  parent,
 		Message: &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "later"}}}},
-	}
-	_, err = aiServiceClient.CreateMessage(ctx, createMessageRequest)
+	})
 	require.NoError(t, err)
 	generated := second.GetGeneratedMessage()
 	require.NotZero(t, generated.GetModelUsage().GetInputToken().GetQuantity())

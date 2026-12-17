@@ -165,8 +165,7 @@ func TestLink_DeleteIssue(t *testing.T) {
 	deleteIssueRequest = &trackerservicepb.DeleteIssueRequest{Name: issue.GetName(), Force: true}
 	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
 	require.NoError(t, err)
-	listLinksRequest := &trackerservicepb.ListLinksRequest{Parent: allIssuesOf(t, space.GetName())}
-	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
+	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, &trackerservicepb.ListLinksRequest{Parent: allIssuesOf(t, space.GetName())})
 	require.NoError(t, err)
 	require.Empty(t, listLinksResponse.GetLinks())
 }

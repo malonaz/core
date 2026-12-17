@@ -107,8 +107,7 @@ func assign(t *testing.T, issue, assignee string) *trackerpb.Issue {
 // getIssue reads an issue.
 func getIssue(t *testing.T, name string) *trackerpb.Issue {
 	t.Helper()
-	getIssueRequest := &trackerservicepb.GetIssueRequest{Name: name}
-	issue, err := trackerServiceClient.GetIssue(ctx, getIssueRequest)
+	issue, err := trackerServiceClient.GetIssue(ctx, &trackerservicepb.GetIssueRequest{Name: name})
 	require.NoError(t, err)
 	return issue
 }

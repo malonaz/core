@@ -18,13 +18,12 @@ func TestAssignment_Claim(t *testing.T) {
 	space := createSpace(t)
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Up for grabs"})
 	claim := func(agent string) (*trackerpb.Issue, error) {
-		assignIssueRequest := &trackerservicepb.AssignIssueRequest{
+		return trackerServiceClient.AssignIssue(ctx, &trackerservicepb.AssignIssueRequest{
 			Name:            issue.GetName(),
 			Assignee:        agent,
 			Actor:           agent,
 			AssignmentCount: proto.Int64(issue.GetAssignmentCount()),
-		}
-		return trackerServiceClient.AssignIssue(ctx, assignIssueRequest)
+		})
 	}
 	winner := agentOf(t, space.GetName(), "malon", "7f3k")
 	claimed, err := claim(winner)
@@ -52,12 +51,10 @@ func TestAssignment_History(t *testing.T) {
 	require.Empty(t, released.GetAssignee())
 	require.Equal(t, issue.GetName()+"/assignments/3", released.GetLatestAssignment())
 
-	assignIssueRequest := &trackerservicepb.AssignIssueRequest{Name: issue.GetName()}
-	_, err := trackerServiceClient.AssignIssue(ctx, assignIssueRequest)
+	_, err := trackerServiceClient.AssignIssue(ctx, &trackerservicepb.AssignIssueRequest{Name: issue.GetName()})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 
-	listAssignmentsRequest := &trackerservicepb.ListAssignmentsRequest{Parent: issue.GetName()}
-	history, err := trackerServiceClient.ListAssignments(ctx, listAssignmentsRequest)
+	history, err := trackerServiceClient.ListAssignments(ctx, &trackerservicepb.ListAssignmentsRequest{Parent: issue.GetName()})
 	require.NoError(t, err)
 	var assignees []string
 	for _, assignment := range history.GetAssignments() {
@@ -74,17 +71,15 @@ func TestHistory_Organization(t *testing.T) {
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
 	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 	for _, issue := range []*trackerpb.Issue{first, second} {
-		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, Actor: agent}
-		_, err := trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)
+		_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS, Actor: agent})
 		require.NoError(t, err)
 	}
 
-	listTransitionsRequest := &trackerservicepb.ListTransitionsRequest{
+	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{
 		Parent:  allIssuesOf(t, space.GetName()),
 		Filter:  `actor = "` + agent + `"`,
 		OrderBy: "create_time desc",
-	}
-	history, err := trackerServiceClient.ListTransitions(ctx, listTransitionsRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, history.GetTransitions(), 2)
 	require.Equal(t, second.GetName()+"/transitions/2", history.GetTransitions()[0].GetName())

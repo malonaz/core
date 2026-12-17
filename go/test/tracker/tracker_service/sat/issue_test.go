@@ -21,14 +21,13 @@ func TestIssue_Numbering(t *testing.T) {
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
 	require.Equal(t, issueName(t, space.GetName(), "1"), first.GetName())
 
-	batchCreateIssuesRequest := &trackerservicepb.BatchCreateIssuesRequest{
+	batch, err := trackerServiceClient.BatchCreateIssues(ctx, &trackerservicepb.BatchCreateIssuesRequest{
 		Parent: space.GetName(),
 		Requests: []*trackerservicepb.CreateIssueRequest{
 			{Issue: &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"}},
 			{Issue: &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Third"}},
 		},
-	}
-	batch, err := trackerServiceClient.BatchCreateIssues(ctx, batchCreateIssuesRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, issueName(t, space.GetName(), "2"), batch.GetIssues()[0].GetName())
 	require.Equal(t, issueName(t, space.GetName(), "3"), batch.GetIssues()[1].GetName())
@@ -36,17 +35,15 @@ func TestIssue_Numbering(t *testing.T) {
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
 	}
 
-	deleteIssueRequest := &trackerservicepb.DeleteIssueRequest{Name: batch.GetIssues()[1].GetName()}
-	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: batch.GetIssues()[1].GetName()})
 	require.NoError(t, err)
 
 	// A dry run previews the next number without taking it.
-	createIssueRequest := &trackerservicepb.CreateIssueRequest{
+	preview, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 		Parent:       space.GetName(),
 		Issue:        &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Preview"},
 		ValidateOnly: true,
-	}
-	preview, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, issueName(t, space.GetName(), "4"), preview.GetName())
 	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, preview.GetState())
@@ -68,20 +65,18 @@ func TestIssue_Create(t *testing.T) {
 		require.Empty(t, issue.GetAssignee())
 		require.Zero(t, issue.GetAssignmentCount())
 
-		getTransitionRequest := &trackerservicepb.GetTransitionRequest{Name: issue.GetLatestTransition()}
-		first, err := trackerServiceClient.GetTransition(ctx, getTransitionRequest)
+		first, err := trackerServiceClient.GetTransition(ctx, &trackerservicepb.GetTransitionRequest{Name: issue.GetLatestTransition()})
 		require.NoError(t, err)
 		require.Equal(t, creator, first.GetActor())
 	})
 
 	t.Run("IssueIDRejected", func(t *testing.T) {
 		t.Parallel()
-		createIssueRequest := &trackerservicepb.CreateIssueRequest{
+		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 			Parent:  space.GetName(),
 			IssueId: "42",
 			Issue:   &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Chosen"},
-		}
-		_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 
@@ -89,11 +84,10 @@ func TestIssue_Create(t *testing.T) {
 		t.Parallel()
 		unknownSpaceRn, err := trackerpb.NewSpaceRn(newOrganization(), "eng")
 		require.NoError(t, err)
-		createIssueRequest := &trackerservicepb.CreateIssueRequest{
+		_, err = trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 			Parent: unknownSpaceRn.String(),
 			Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Orphan"},
-		}
-		_, err = trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+		})
 		grpcrequire.Error(t, codes.NotFound, err)
 	})
 
@@ -117,11 +111,10 @@ func TestIssue_Create(t *testing.T) {
 		t.Parallel()
 		issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Fixed"})
 		for _, path := range []string{"state", "assignee"} {
-			updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+			_, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 				Issue:      &trackerpb.Issue{Name: issue.GetName(), State: trackerpb.IssueState_ISSUE_STATE_DONE, Assignee: creator},
 				UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{path}},
-			}
-			_, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+			})
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		}
 	})
@@ -133,29 +126,23 @@ func TestIssue_Delete(t *testing.T) {
 	space := createSpace(t)
 	quiet := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Quiet"})
 	transition(t, quiet.GetName(), trackerpb.IssueState_ISSUE_STATE_CANCELED)
-	deleteIssueRequest := &trackerservicepb.DeleteIssueRequest{Name: quiet.GetName()}
-	_, err := trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
+	_, err := trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: quiet.GetName()})
 	require.NoError(t, err)
 
 	discussed := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Discussed"})
-	createCommentRequest := &trackerservicepb.CreateCommentRequest{
+	_, err = trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 		Parent:  discussed.GetName(),
 		Comment: &trackerpb.Comment{Author: userOf(t, space.GetName(), "malon"), Body: "Hm"},
-	}
-	_, err = trackerServiceClient.CreateComment(ctx, createCommentRequest)
+	})
 	require.NoError(t, err)
-	deleteIssueRequest2 := &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()}
-	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest2)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
-	deleteIssueRequest3 := &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), Force: true}
-	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest3)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), Force: true})
 	require.NoError(t, err)
 
-	deleteIssueRequest4 := &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), AllowMissing: true}
-	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest4)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName(), AllowMissing: true})
 	require.NoError(t, err)
-	deleteIssueRequest5 := &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()}
-	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest5)
+	_, err = trackerServiceClient.DeleteIssue(ctx, &trackerservicepb.DeleteIssueRequest{Name: discussed.GetName()})
 	grpcrequire.Error(t, codes.NotFound, err)
 }
 
@@ -174,8 +161,7 @@ func TestIssue_Queries(t *testing.T) {
 	malonAgents := agentOf(t, space.GetName(), "malon", "*")
 
 	list := func(filter string) []string {
-		listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: allSpaces, Filter: filter, OrderBy: "create_time"}
-		response, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+		response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: allSpaces, Filter: filter, OrderBy: "create_time"})
 		require.NoError(t, err)
 		var names []string
 		for _, issue := range response.GetIssues() {
@@ -189,8 +175,7 @@ func TestIssue_Queries(t *testing.T) {
 	require.Equal(t, []string{byMalon.GetName(), unassigned.GetName()}, list(`state = ISSUE_STATE_TODO`))
 	require.Equal(t, []string{byAgent.GetName()}, list(`state = ISSUE_STATE_IN_PROGRESS AND assignee = "`+malonAgents+`"`))
 
-	searchIssuesRequest := &trackerservicepb.SearchIssuesRequest{Parent: allSpaces, Query: "eng 1"}
-	search, err := trackerServiceClient.SearchIssues(ctx, searchIssuesRequest)
+	search, err := trackerServiceClient.SearchIssues(ctx, &trackerservicepb.SearchIssuesRequest{Parent: allSpaces, Query: "eng 1"})
 	require.NoError(t, err)
 	require.NotEmpty(t, search.GetIssues())
 	require.Equal(t, byAgent.GetName(), search.GetIssues()[0].GetName())
@@ -206,25 +191,22 @@ func TestIssue_Kind(t *testing.T) {
 	createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Broken key"})
 
 	for _, kind := range []trackerpb.IssueKind{trackerpb.IssueKind_ISSUE_KIND_UNSPECIFIED, trackerpb.IssueKind(42)} {
-		createIssueRequest := &trackerservicepb.CreateIssueRequest{
+		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 			Parent: space.GetName(),
 			Issue:  &trackerpb.Issue{Kind: kind, Title: "Kindless"},
-		}
-		_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	}
 
-	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_SPIKE"}
-	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_SPIKE"})
 	require.NoError(t, err)
 	require.Len(t, listIssuesResponse.GetIssues(), 1)
 	require.Equal(t, spike.GetName(), listIssuesResponse.GetIssues()[0].GetName())
 
-	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+	updated, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 		Issue:      &trackerpb.Issue{Name: idea.GetName(), Kind: trackerpb.IssueKind_ISSUE_KIND_TASK},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"kind"}},
-	}
-	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssueKind_ISSUE_KIND_TASK, updated.GetKind())
 }
@@ -239,11 +221,10 @@ func TestIssue_Priority(t *testing.T) {
 	urgent := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Outage", Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT})
 	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT, urgent.GetPriority())
 
-	createIssueRequest := &trackerservicepb.CreateIssueRequest{
+	_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 		Parent: space.GetName(),
 		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Unknown", Priority: trackerpb.IssuePriority(42)},
-	}
-	_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "priority = ISSUE_PRIORITY_URGENT"}
@@ -261,11 +242,10 @@ func TestIssue_Priority(t *testing.T) {
 	}
 	require.Equal(t, []string{urgent.GetName(), low.GetName(), unprioritized.GetName()}, names)
 
-	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+	updated, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 		Issue:      &trackerpb.Issue{Name: low.GetName(), Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"priority"}},
-	}
-	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH, updated.GetPriority())
 }
