@@ -26,7 +26,7 @@ from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"p\n\x05Limit\x12\x1c\n\x07permits\x18\x01 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xc0\x84= \x00\x12\x35\n\x06period\x18\x02 \x01(\x0b\x32\x19.google.protobuf.DurationB\n\xbaH\x07\xaa\x01\x04\x32\x02\x08\x01\x12\x12\n\npersistent\x18\x03 \x01(\x08\"\xbe\x03\n\x04Rule\x12-\n\x02id\x18\x01 \x01(\tB!\xbaH\x1er\x1c\x18?2\x18^[a-z0-9]+(-[a-z0-9]+)*$\x12\x1b\n\x07methods\x18\x02 \x03(\tB\n\xbaH\x07\x92\x01\x04\x08\x01\x18\x01\x12\x18\n\x07key_cel\x18\x03 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x35\n\x06limits\x18\x04 \x03(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x08\xbaH\x05\x92\x01\x02\x10\n\x12\x0f\n\x07\x64ry_run\x18\x05 \x01(\x08\x12#\n\x0emax_concurrent\x18\x06 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xa0\x8d\x06(\x00\x12N\n\x1a\x63oncurrency_lease_duration\x18\x07 \x01(\x0b\x32\x19.google.protobuf.DurationB\x0f\xbaH\x0c\xaa\x01\t\"\x03\x08\x90\x1c\x32\x02\x08\x01:\x92\x01\xbaH\x8e\x01\x1a\x8b\x01\n\x1drule_has_limit_or_concurrency\x12\x38rule must configure at least one limit or max_concurrent\x1a\x30size(this.limits) > 0 || this.max_concurrent > 0\"\x8e\x01\n\rConfiguration\x12}\n\x05rules\x18\x01 \x03(\x0b\x32\x1a.malonaz.ratelimit.v1.RuleBR\xbaHO\xba\x01L\n\x0funique_rule_ids\x12\x17rule ids must be unique\x1a this.map(rule, rule.id).unique()B/Z-github.com/malonaz/core/genproto/ratelimit/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"_\n\x05Limit\x12\x1c\n\x07permits\x18\x01 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xc0\x84= \x00\x12\x38\n\x06period\x18\x02 \x01(\x0b\x32\x19.google.protobuf.DurationB\r\xbaH\n\xaa\x01\x04\x32\x02\x08\x01\xc8\x01\x01\"\xbe\x03\n\x04Rule\x12-\n\x02id\x18\x01 \x01(\tB!\xbaH\x1er\x1c\x18?2\x18^[a-z0-9]+(-[a-z0-9]+)*$\x12\x1b\n\x07methods\x18\x02 \x03(\tB\n\xbaH\x07\x92\x01\x04\x08\x01\x18\x01\x12\x18\n\x07key_cel\x18\x03 \x01(\tB\x07\xbaH\x04r\x02\x10\x01\x12\x35\n\x06limits\x18\x04 \x03(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x08\xbaH\x05\x92\x01\x02\x10\n\x12\x0f\n\x07\x64ry_run\x18\x05 \x01(\x08\x12#\n\x0emax_concurrent\x18\x06 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xa0\x8d\x06(\x00\x12N\n\x1a\x63oncurrency_lease_duration\x18\x07 \x01(\x0b\x32\x19.google.protobuf.DurationB\x0f\xbaH\x0c\xaa\x01\t\"\x03\x08\x90\x1c\x32\x02\x08\x01:\x92\x01\xbaH\x8e\x01\x1a\x8b\x01\n\x1drule_has_limit_or_concurrency\x12\x38rule must configure at least one limit or max_concurrent\x1a\x30size(this.limits) > 0 || this.max_concurrent > 0\"\x8e\x01\n\rConfiguration\x12}\n\x05rules\x18\x01 \x03(\x0b\x32\x1a.malonaz.ratelimit.v1.RuleBR\xbaHO\xba\x01L\n\x0funique_rule_ids\x12\x17rule ids must be unique\x1a this.map(rule, rule.id).unique()B/Z-github.com/malonaz/core/genproto/ratelimit/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -37,7 +37,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_LIMIT'].fields_by_name['permits']._loaded_options = None
   _globals['_LIMIT'].fields_by_name['permits']._serialized_options = b'\272H\010\032\006\030\300\204= \000'
   _globals['_LIMIT'].fields_by_name['period']._loaded_options = None
-  _globals['_LIMIT'].fields_by_name['period']._serialized_options = b'\272H\007\252\001\0042\002\010\001'
+  _globals['_LIMIT'].fields_by_name['period']._serialized_options = b'\272H\n\252\001\0042\002\010\001\310\001\001'
   _globals['_RULE'].fields_by_name['id']._loaded_options = None
   _globals['_RULE'].fields_by_name['id']._serialized_options = b'\272H\036r\034\030?2\030^[a-z0-9]+(-[a-z0-9]+)*$'
   _globals['_RULE'].fields_by_name['methods']._loaded_options = None
@@ -55,9 +55,9 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CONFIGURATION'].fields_by_name['rules']._loaded_options = None
   _globals['_CONFIGURATION'].fields_by_name['rules']._serialized_options = b'\272HO\272\001L\n\017unique_rule_ids\022\027rule ids must be unique\032 this.map(rule, rule.id).unique()'
   _globals['_LIMIT']._serialized_start=123
-  _globals['_LIMIT']._serialized_end=235
-  _globals['_RULE']._serialized_start=238
-  _globals['_RULE']._serialized_end=684
-  _globals['_CONFIGURATION']._serialized_start=687
-  _globals['_CONFIGURATION']._serialized_end=829
+  _globals['_LIMIT']._serialized_end=218
+  _globals['_RULE']._serialized_start=221
+  _globals['_RULE']._serialized_end=667
+  _globals['_CONFIGURATION']._serialized_start=670
+  _globals['_CONFIGURATION']._serialized_end=812
 # @@protoc_insertion_point(module_scope)

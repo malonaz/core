@@ -26,10 +26,6 @@ class RateLimitServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def RefundPermits(self, stream: 'grpclib.server.Stream[malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsRequest, malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsResponse]') -> None:
-        pass
-
-    @abc.abstractmethod
     async def ResetBuckets(self, stream: 'grpclib.server.Stream[malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsRequest, malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsResponse]') -> None:
         pass
 
@@ -46,12 +42,6 @@ class RateLimitServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ReleasePermitsRequest,
                 malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ReleasePermitsResponse,
-            ),
-            '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/RefundPermits': grpclib.const.Handler(
-                self.RefundPermits,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsRequest,
-                malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsResponse,
             ),
             '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ResetBuckets': grpclib.const.Handler(
                 self.ResetBuckets,
@@ -76,12 +66,6 @@ class RateLimitServiceStub:
             '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ReleasePermits',
             malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ReleasePermitsRequest,
             malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ReleasePermitsResponse,
-        )
-        self.RefundPermits = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/RefundPermits',
-            malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsRequest,
-            malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.RefundPermitsResponse,
         )
         self.ResetBuckets = grpclib.client.UnaryUnaryMethod(
             channel,

@@ -98,8 +98,8 @@ type Bucket_builder struct {
 	// Key of the bucket, opaque to the service: whatever the caller limits by, such as a rule and a
 	// hash of the client's address. Calls naming the same key share its bucket.
 	Key string
-	// The limit to hold the bucket to. A bucket remembers only when it is full again (or total count
-	// for permanent limits), so a changed limit applies from the next call.
+	// The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
+	// limit applies from the next call.
 	Limit *v1.Limit
 }
 
@@ -292,14 +292,13 @@ func (b0 AcquirePermitsRequest_builder) Build() *AcquirePermitsRequest {
 
 // Response message for RateLimitService.AcquirePermits.
 type AcquirePermitsResponse struct {
-	state                               protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Acquired                 bool                   `protobuf:"varint,1,opt,name=acquired,proto3"`
-	xxx_hidden_RetryDelay               *durationpb.Duration   `protobuf:"bytes,2,opt,name=retry_delay,json=retryDelay,proto3"`
-	xxx_hidden_ExhaustedKeys            []string               `protobuf:"bytes,3,rep,name=exhausted_keys,json=exhaustedKeys,proto3"`
-	xxx_hidden_LeaseId                  string                 `protobuf:"bytes,4,opt,name=lease_id,json=leaseId,proto3"`
-	xxx_hidden_PermanentlyExhaustedKeys []string               `protobuf:"bytes,5,rep,name=permanently_exhausted_keys,json=permanentlyExhaustedKeys,proto3"`
-	unknownFields                       protoimpl.UnknownFields
-	sizeCache                           protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Acquired      bool                   `protobuf:"varint,1,opt,name=acquired,proto3"`
+	xxx_hidden_RetryDelay    *durationpb.Duration   `protobuf:"bytes,2,opt,name=retry_delay,json=retryDelay,proto3"`
+	xxx_hidden_ExhaustedKeys []string               `protobuf:"bytes,3,rep,name=exhausted_keys,json=exhaustedKeys,proto3"`
+	xxx_hidden_LeaseId       string                 `protobuf:"bytes,4,opt,name=lease_id,json=leaseId,proto3"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *AcquirePermitsResponse) Reset() {
@@ -355,13 +354,6 @@ func (x *AcquirePermitsResponse) GetLeaseId() string {
 	return ""
 }
 
-func (x *AcquirePermitsResponse) GetPermanentlyExhaustedKeys() []string {
-	if x != nil {
-		return x.xxx_hidden_PermanentlyExhaustedKeys
-	}
-	return nil
-}
-
 func (x *AcquirePermitsResponse) SetAcquired(v bool) {
 	x.xxx_hidden_Acquired = v
 }
@@ -376,10 +368,6 @@ func (x *AcquirePermitsResponse) SetExhaustedKeys(v []string) {
 
 func (x *AcquirePermitsResponse) SetLeaseId(v string) {
 	x.xxx_hidden_LeaseId = v
-}
-
-func (x *AcquirePermitsResponse) SetPermanentlyExhaustedKeys(v []string) {
-	x.xxx_hidden_PermanentlyExhaustedKeys = v
 }
 
 func (x *AcquirePermitsResponse) HasRetryDelay() bool {
@@ -398,8 +386,8 @@ type AcquirePermitsResponse_builder struct {
 
 	// Whether a permit was taken from every bucket and concurrency slot. When false, none was taken.
 	Acquired bool
-	// How long until every exhausted windowed bucket or concurrency slot has capacity again. Unset
-	// when acquired or when a permanent bucket is exhausted.
+	// How long until every exhausted bucket or concurrency slot has capacity again. Unset when
+	// acquired.
 	RetryDelay *durationpb.Duration
 	// Keys of the buckets or concurrency slots that had no permit, in request order (buckets first,
 	// then concurrency slots). Empty when acquired.
@@ -407,9 +395,6 @@ type AcquirePermitsResponse_builder struct {
 	// Identifier of the concurrency lease acquired by this call, to pass to ReleasePermits on
 	// completion. Empty when no concurrency slots were requested or when not acquired.
 	LeaseId string
-	// Keys of permanent buckets that were exhausted (retrying will not succeed until reset or
-	// refunded). Subset of `exhausted_keys`.
-	PermanentlyExhaustedKeys []string
 }
 
 func (b0 AcquirePermitsResponse_builder) Build() *AcquirePermitsResponse {
@@ -420,7 +405,6 @@ func (b0 AcquirePermitsResponse_builder) Build() *AcquirePermitsResponse {
 	x.xxx_hidden_RetryDelay = b.RetryDelay
 	x.xxx_hidden_ExhaustedKeys = b.ExhaustedKeys
 	x.xxx_hidden_LeaseId = b.LeaseId
-	x.xxx_hidden_PermanentlyExhaustedKeys = b.PermanentlyExhaustedKeys
 	return m0
 }
 
@@ -527,109 +511,6 @@ func (b0 ReleasePermitsResponse_builder) Build() *ReleasePermitsResponse {
 	return m0
 }
 
-// Request message for RateLimitService.RefundPermits.
-type RefundPermitsRequest struct {
-	state           protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Keys []string               `protobuf:"bytes,1,rep,name=keys,proto3"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *RefundPermitsRequest) Reset() {
-	*x = RefundPermitsRequest{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefundPermitsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefundPermitsRequest) ProtoMessage() {}
-
-func (x *RefundPermitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *RefundPermitsRequest) GetKeys() []string {
-	if x != nil {
-		return x.xxx_hidden_Keys
-	}
-	return nil
-}
-
-func (x *RefundPermitsRequest) SetKeys(v []string) {
-	x.xxx_hidden_Keys = v
-}
-
-type RefundPermitsRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// Keys of the permanent buckets to refund one permit on.
-	Keys []string
-}
-
-func (b0 RefundPermitsRequest_builder) Build() *RefundPermitsRequest {
-	m0 := &RefundPermitsRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Keys = b.Keys
-	return m0
-}
-
-// Response message for RateLimitService.RefundPermits.
-type RefundPermitsResponse struct {
-	state         protoimpl.MessageState `protogen:"opaque.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RefundPermitsResponse) Reset() {
-	*x = RefundPermitsResponse{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefundPermitsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefundPermitsResponse) ProtoMessage() {}
-
-func (x *RefundPermitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-type RefundPermitsResponse_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-}
-
-func (b0 RefundPermitsResponse_builder) Build() *RefundPermitsResponse {
-	m0 := &RefundPermitsResponse{}
-	b, x := &b0, m0
-	_, _ = b, x
-	return m0
-}
-
 // Request message for RateLimitService.ResetBuckets.
 type ResetBucketsRequest struct {
 	state           protoimpl.MessageState `protogen:"opaque.v1"`
@@ -640,7 +521,7 @@ type ResetBucketsRequest struct {
 
 func (x *ResetBucketsRequest) Reset() {
 	*x = ResetBucketsRequest{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[8]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -652,7 +533,7 @@ func (x *ResetBucketsRequest) String() string {
 func (*ResetBucketsRequest) ProtoMessage() {}
 
 func (x *ResetBucketsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[8]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +558,7 @@ func (x *ResetBucketsRequest) SetKeys(v []string) {
 type ResetBucketsRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Keys of the buckets to reset across in-memory state and Postgres.
+	// Keys of the buckets to reset in memory.
 	Keys []string
 }
 
@@ -698,7 +579,7 @@ type ResetBucketsResponse struct {
 
 func (x *ResetBucketsResponse) Reset() {
 	*x = ResetBucketsResponse{}
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[9]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -710,7 +591,7 @@ func (x *ResetBucketsResponse) String() string {
 func (*ResetBucketsResponse) ProtoMessage() {}
 
 func (x *ResetBucketsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[9]
+	mi := &file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -754,33 +635,27 @@ const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDes
 	"\x11concurrency_slots\x18\x02 \x03(\v27.malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlotBr\xbaHo\xba\x01g\n" +
 	"\x1cunique_concurrency_slot_keys\x12$concurrency slot keys must be unique\x1a!this.map(slot, slot.key).unique()\x92\x01\x02\x10\n" +
 	"R\x10concurrencySlots:\xa2\x01\xbaH\x9e\x01\x1a\x9b\x01\n" +
-	"\"acquire_has_buckets_or_concurrency\x129at least one bucket or concurrency slot must be specified\x1a:size(this.buckets) > 0 || size(this.concurrency_slots) > 0\"\xf0\x01\n" +
+	"\"acquire_has_buckets_or_concurrency\x129at least one bucket or concurrency slot must be specified\x1a:size(this.buckets) > 0 || size(this.concurrency_slots) > 0\"\xb2\x01\n" +
 	"\x16AcquirePermitsResponse\x12\x1a\n" +
 	"\bacquired\x18\x01 \x01(\bR\bacquired\x12:\n" +
 	"\vretry_delay\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\n" +
 	"retryDelay\x12%\n" +
 	"\x0eexhausted_keys\x18\x03 \x03(\tR\rexhaustedKeys\x12\x19\n" +
-	"\blease_id\x18\x04 \x01(\tR\aleaseId\x12<\n" +
-	"\x1apermanently_exhausted_keys\x18\x05 \x03(\tR\x18permanentlyExhaustedKeys\">\n" +
+	"\blease_id\x18\x04 \x01(\tR\aleaseId\">\n" +
 	"\x15ReleasePermitsRequest\x12%\n" +
 	"\blease_id\x18\x01 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\aleaseId\"\x18\n" +
-	"\x16ReleasePermitsResponse\"A\n" +
-	"\x14RefundPermitsRequest\x12)\n" +
-	"\x04keys\x18\x01 \x03(\tB\x15\xbaH\x12\x92\x01\x0f\b\x01\x10\n" +
-	"\x18\x01\"\ar\x05\x10\x01\x18\x80\x02R\x04keys\"\x17\n" +
-	"\x15RefundPermitsResponse\"@\n" +
+	"\x16ReleasePermitsResponse\"@\n" +
 	"\x13ResetBucketsRequest\x12)\n" +
 	"\x04keys\x18\x01 \x03(\tB\x15\xbaH\x12\x92\x01\x0f\b\x01\x10\n" +
 	"\x18\x01\"\ar\x05\x10\x01\x18\x80\x02R\x04keys\"\x16\n" +
-	"\x14ResetBucketsResponse2\xd1\x04\n" +
+	"\x14ResetBucketsResponse2\xc2\x03\n" +
 	"\x10RateLimitService\x12\x8f\x01\n" +
 	"\x0eAcquirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse\x12\x8f\x01\n" +
-	"\x0eReleasePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse\x12\x8c\x01\n" +
-	"\rRefundPermits\x12<.malonaz.ratelimit.ratelimit_service.v1.RefundPermitsRequest\x1a=.malonaz.ratelimit.ratelimit_service.v1.RefundPermitsResponse\x12\x89\x01\n" +
+	"\x0eReleasePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse\x12\x89\x01\n" +
 	"\fResetBuckets\x12;.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest\x1a<.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3"
 
-var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_goTypes = []any{
 	(*Bucket)(nil),                 // 0: malonaz.ratelimit.ratelimit_service.v1.Bucket
 	(*ConcurrencySlot)(nil),        // 1: malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot
@@ -788,32 +663,28 @@ var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_goTypes 
 	(*AcquirePermitsResponse)(nil), // 3: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
 	(*ReleasePermitsRequest)(nil),  // 4: malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest
 	(*ReleasePermitsResponse)(nil), // 5: malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse
-	(*RefundPermitsRequest)(nil),   // 6: malonaz.ratelimit.ratelimit_service.v1.RefundPermitsRequest
-	(*RefundPermitsResponse)(nil),  // 7: malonaz.ratelimit.ratelimit_service.v1.RefundPermitsResponse
-	(*ResetBucketsRequest)(nil),    // 8: malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest
-	(*ResetBucketsResponse)(nil),   // 9: malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse
-	(*v1.Limit)(nil),               // 10: malonaz.ratelimit.v1.Limit
-	(*durationpb.Duration)(nil),    // 11: google.protobuf.Duration
+	(*ResetBucketsRequest)(nil),    // 6: malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest
+	(*ResetBucketsResponse)(nil),   // 7: malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse
+	(*v1.Limit)(nil),               // 8: malonaz.ratelimit.v1.Limit
+	(*durationpb.Duration)(nil),    // 9: google.protobuf.Duration
 }
 var file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_depIdxs = []int32{
-	10, // 0: malonaz.ratelimit.ratelimit_service.v1.Bucket.limit:type_name -> malonaz.ratelimit.v1.Limit
-	11, // 1: malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot.lease_duration:type_name -> google.protobuf.Duration
-	0,  // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.buckets:type_name -> malonaz.ratelimit.ratelimit_service.v1.Bucket
-	1,  // 3: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.concurrency_slots:type_name -> malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot
-	11, // 4: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse.retry_delay:type_name -> google.protobuf.Duration
-	2,  // 5: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
-	4,  // 6: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ReleasePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest
-	6,  // 7: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.RefundPermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.RefundPermitsRequest
-	8,  // 8: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets:input_type -> malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest
-	3,  // 9: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
-	5,  // 10: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ReleasePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse
-	7,  // 11: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.RefundPermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.RefundPermitsResponse
-	9,  // 12: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets:output_type -> malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	8, // 0: malonaz.ratelimit.ratelimit_service.v1.Bucket.limit:type_name -> malonaz.ratelimit.v1.Limit
+	9, // 1: malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot.lease_duration:type_name -> google.protobuf.Duration
+	0, // 2: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.buckets:type_name -> malonaz.ratelimit.ratelimit_service.v1.Bucket
+	1, // 3: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest.concurrency_slots:type_name -> malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot
+	9, // 4: malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse.retry_delay:type_name -> google.protobuf.Duration
+	2, // 5: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
+	4, // 6: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ReleasePermits:input_type -> malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest
+	6, // 7: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets:input_type -> malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest
+	3, // 8: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse
+	5, // 9: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ReleasePermits:output_type -> malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse
+	7, // 10: malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets:output_type -> malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_init() }
@@ -827,7 +698,7 @@ func file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_init() 
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDesc), len(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

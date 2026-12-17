@@ -21,20 +21,15 @@ const (
 	leaderPodLabelValue         = "leader"
 )
 
-// ReadinessCheck reports ready once the service has completed startup initialization. When
-// Kubernetes leader election is enabled, traffic routing to the active leader uses the
-// `rate-limit-service/role=leader` pod label rather than failing readiness on the standby pod, so
-// Deployment rolling updates and PodDisruptionBudgets never deadlock waiting for a standby pod.
+// ReadinessCheck reports ready once the service has started. When Kubernetes leader election is
+// enabled, traffic routing uses the `rate-limit-service/role=leader` pod label rather than failing
+// readiness on the standby pod, so Deployment rolling updates and PDBs never deadlock.
 func (s *Service) ReadinessCheck(_ context.Context) error {
 	return nil
 }
 
 func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 	if !s.opts.LeaderElection {
-		if err := s.preloadPermanentBuckets(ctx); err != nil {
-			s.log.WarnContext(ctx, "preloading permanent buckets on startup failed; falling back to lazy cache", "error", err)
-		}
-		s.leader.Store(true)
 		return func() {}, nil
 	}
 
@@ -93,17 +88,12 @@ func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 				Name:            s.opts.LeaderElectionLeaseName,
 				Callbacks: leaderelection.LeaderCallbacks{
 					OnStartedLeading: func(electedCtx context.Context) {
-						s.memory.clearVolatileState()
-						if err := s.preloadPermanentBuckets(electedCtx); err != nil {
-							s.log.WarnContext(electedCtx, "preloading permanent buckets on leader election failed; falling back to lazy cache", "error", err)
-						}
-						s.leader.Store(true)
+						s.memory.clear()
 						s.claimLeaderPodLabel(electedCtx, clientset, namespace, identity)
 						s.log.InfoContext(electedCtx, "acquired rate-limit leader lease", "identity", identity, "lease", s.opts.LeaderElectionLeaseName, "namespace", namespace)
 					},
 					OnStoppedLeading: func() {
-						s.leader.Store(false)
-						s.memory.clearVolatileState()
+						s.memory.clear()
 						s.clearLeaderPodLabel(clientset, namespace, identity)
 						s.log.Info("released rate-limit leader lease", "identity", identity, "lease", s.opts.LeaderElectionLeaseName)
 					},
@@ -126,7 +116,6 @@ func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 	}()
 
 	return func() {
-		s.leader.Store(false)
 		s.clearLeaderPodLabel(clientset, namespace, identity)
 		cancel()
 		<-done

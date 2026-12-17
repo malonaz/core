@@ -70,14 +70,8 @@ func compileRules(configuration *ratelimitpb.Configuration) (map[string][]*rule,
 	for _, configured := range configuration.GetRules() {
 		periodSet := map[time.Duration]struct{}{}
 		for _, limit := range configured.GetLimits() {
-			var period time.Duration
-			if limit.GetPeriod() != nil {
-				period = limit.GetPeriod().AsDuration()
-			}
+			period := limit.GetPeriod().AsDuration()
 			if _, ok := periodSet[period]; ok {
-				if period == 0 {
-					return nil, fmt.Errorf("rule %q: two permanent limits", configured.GetId())
-				}
 				return nil, fmt.Errorf("rule %q: two limits per %s", configured.GetId(), period)
 			}
 			periodSet[period] = struct{}{}

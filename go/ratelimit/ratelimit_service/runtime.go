@@ -1,12 +1,10 @@
-// Package ratelimit_service holds the buckets rate limits are counted in: sharded in-memory GCRA
-// and concurrency leases for hot-path windowed limits, plus write-through cached Postgres buckets
-// for permanent and opt-in persistent limits.
+// Package ratelimit_service holds the in-memory windowed GCRA buckets and concurrency leases rate
+// limits are counted in.
 package ratelimit_service
 
 import (
 	"context"
 	"fmt"
-	"sync/atomic"
 	"time"
 
 	"github.com/malonaz/core/go/routine"
@@ -14,7 +12,7 @@ import (
 
 type Opts struct {
 	PurgeInterval           time.Duration `long:"purge-interval"              env:"PURGE_INTERVAL"              default:"1m"                 description:"Interval between passes deleting replenished buckets and expired concurrency leases"`
-	LeaderElection          bool          `long:"leader-election"             env:"LEADER_ELECTION"             description:"Enable Kubernetes Lease leader election so only the active leader reports ready"`
+	LeaderElection          bool          `long:"leader-election"             env:"LEADER_ELECTION"             description:"Enable Kubernetes Lease leader election with pod leader-label routing"`
 	LeaderElectionLeaseName string        `long:"leader-election-lease-name"  env:"LEADER_ELECTION_LEASE_NAME"  default:"rate-limit-service" description:"Kubernetes Lease name for leader election"`
 	LeaderElectionNamespace string        `long:"leader-election-namespace"   env:"LEADER_ELECTION_NAMESPACE"   description:"Kubernetes namespace for the leader election Lease (defaults to in-cluster namespace)"`
 	LeaderElectionIdentity  string        `long:"leader-election-identity"    env:"LEADER_ELECTION_IDENTITY"    description:"Unique identity for leader election (defaults to pod hostname)"`
@@ -23,7 +21,6 @@ type Opts struct {
 
 type runtime struct {
 	memory *memoryStore
-	leader atomic.Bool
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {

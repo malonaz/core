@@ -15,10 +15,9 @@ import (
 const shardCount = 256
 
 type memoryShard struct {
-	mutex               sync.Mutex
-	keyToReplenishTime  map[string]time.Time
-	keyToConcurrency    map[string]map[string]time.Time
-	keyToPermanentCount map[string]int64
+	mutex              sync.Mutex
+	keyToReplenishTime map[string]time.Time
+	keyToConcurrency   map[string]map[string]time.Time
 }
 
 type leaseEntry struct {
@@ -26,8 +25,8 @@ type leaseEntry struct {
 	maxExpiresAt time.Time
 }
 
-// memoryStore holds in-memory windowed GCRA buckets, concurrency leases, and the write-through
-// cache of permanent bucket counts across fixed shards locked in ascending index order.
+// memoryStore holds in-memory windowed GCRA buckets and concurrency leases across fixed shards
+// locked in ascending index order.
 type memoryStore struct {
 	shards        [shardCount]memoryShard
 	leasePrefix   string
@@ -44,9 +43,8 @@ func newMemoryStore() *memoryStore {
 	}
 	for i := range store.shards {
 		store.shards[i] = memoryShard{
-			keyToReplenishTime:  map[string]time.Time{},
-			keyToConcurrency:    map[string]map[string]time.Time{},
-			keyToPermanentCount: map[string]int64{},
+			keyToReplenishTime: map[string]time.Time{},
+			keyToConcurrency:   map[string]map[string]time.Time{},
 		}
 	}
 	return store
@@ -83,62 +81,8 @@ func (m *memoryStore) nextLeaseID() string {
 	return m.leasePrefix + strconv.FormatUint(m.leaseSequence.Add(1), 36)
 }
 
-type memoryCheckResult struct {
-	exhaustedKeyToRetryDelay map[string]time.Duration
-	permanentlyExhaustedSet  map[string]struct{}
-}
-
-func (r *memoryCheckResult) hasExhausted() bool {
-	return len(r.exhaustedKeyToRetryDelay) > 0 || len(r.permanentlyExhaustedSet) > 0
-}
-
-// checkReadOnly inspects in-memory windowed buckets, concurrency slots, and cached permanent counts
-// without mutating any bucket. Used before touching Postgres so exhausted callers pay zero DB cost.
-func (m *memoryStore) checkReadOnly(
-	now time.Time,
-	windowedBuckets []*pb.Bucket,
-	permanentBuckets []*pb.Bucket,
-	concurrencySlots []*pb.ConcurrencySlot,
-) memoryCheckResult {
-	keys := make([]string, 0, len(windowedBuckets)+len(permanentBuckets)+len(concurrencySlots))
-	for _, bucket := range windowedBuckets {
-		keys = append(keys, bucket.GetKey())
-	}
-	for _, bucket := range permanentBuckets {
-		keys = append(keys, bucket.GetKey())
-	}
-	for _, slot := range concurrencySlots {
-		keys = append(keys, slot.GetKey())
-	}
-	unlock := m.lockShards(keys...)
-	defer unlock()
-
-	result := memoryCheckResult{
-		exhaustedKeyToRetryDelay: map[string]time.Duration{},
-		permanentlyExhaustedSet:  map[string]struct{}{},
-	}
-	for _, bucket := range windowedBuckets {
-		if retryDelay, exhausted := m.checkWindowedLocked(now, bucket); exhausted {
-			result.exhaustedKeyToRetryDelay[bucket.GetKey()] = retryDelay
-		}
-	}
-	for _, bucket := range permanentBuckets {
-		shard := &m.shards[shardIndex(bucket.GetKey())]
-		if count, ok := shard.keyToPermanentCount[bucket.GetKey()]; ok && count >= int64(bucket.GetLimit().GetPermits()) {
-			result.permanentlyExhaustedSet[bucket.GetKey()] = struct{}{}
-		}
-	}
-	for _, slot := range concurrencySlots {
-		if retryDelay, exhausted := m.checkConcurrencyLocked(now, slot); exhausted {
-			result.exhaustedKeyToRetryDelay[slot.GetKey()] = retryDelay
-		}
-	}
-	return result
-}
-
-// acquireWindowedAndConcurrency atomically acquires all in-memory windowed buckets and concurrency
-// slots, or none.
-func (m *memoryStore) acquireWindowedAndConcurrency(
+// acquire atomically takes permits from all windowed buckets and concurrency slots, or from none.
+func (m *memoryStore) acquire(
 	now time.Time,
 	windowedBuckets []*pb.Bucket,
 	concurrencySlots []*pb.ConcurrencySlot,
@@ -208,21 +152,6 @@ func (m *memoryStore) acquireWindowedAndConcurrency(
 	return true, leaseID, nil
 }
 
-func (m *memoryStore) checkWindowedLocked(now time.Time, bucket *pb.Bucket) (time.Duration, bool) {
-	period := bucket.GetLimit().GetPeriod().AsDuration()
-	interval := period / time.Duration(bucket.GetLimit().GetPermits())
-	shard := &m.shards[shardIndex(bucket.GetKey())]
-	base := now
-	if existing, ok := shard.keyToReplenishTime[bucket.GetKey()]; ok && existing.After(base) {
-		base = existing
-	}
-	retryTime := base.Add(interval).Add(-period)
-	if retryTime.After(now) {
-		return retryTime.Sub(now), true
-	}
-	return 0, false
-}
-
 func (m *memoryStore) checkConcurrencyLocked(now time.Time, slot *pb.ConcurrencySlot) (time.Duration, bool) {
 	key := slot.GetKey()
 	shard := &m.shards[shardIndex(key)]
@@ -274,33 +203,8 @@ func (m *memoryStore) releaseLease(leaseID string) {
 	}
 }
 
-func (m *memoryStore) setPermanentCounts(keyToCount map[string]int64) {
-	if len(keyToCount) == 0 {
-		return
-	}
-	keys := make([]string, 0, len(keyToCount))
-	for key := range keyToCount {
-		keys = append(keys, key)
-	}
-	unlock := m.lockShards(keys...)
-	defer unlock()
-	for key, count := range keyToCount {
-		m.shards[shardIndex(key)].keyToPermanentCount[key] = count
-	}
-}
-
-// replaceAllPermanentCounts replaces the permanent cache wholesale on leadership acquisition.
-func (m *memoryStore) replaceAllPermanentCounts(keyToCount map[string]int64) {
-	for i := range m.shards {
-		m.shards[i].mutex.Lock()
-		clear(m.shards[i].keyToPermanentCount)
-		m.shards[i].mutex.Unlock()
-	}
-	m.setPermanentCounts(keyToCount)
-}
-
-// clearVolatileState drops windowed and concurrency state when taking or losing leadership.
-func (m *memoryStore) clearVolatileState() {
+// clear drops all in-memory state when acquiring or releasing leadership.
+func (m *memoryStore) clear() {
 	for i := range m.shards {
 		m.shards[i].mutex.Lock()
 		clear(m.shards[i].keyToReplenishTime)
@@ -319,7 +223,6 @@ func (m *memoryStore) resetKeys(keys []string) {
 		shard := &m.shards[shardIndex(key)]
 		delete(shard.keyToReplenishTime, key)
 		delete(shard.keyToConcurrency, key)
-		delete(shard.keyToPermanentCount, key)
 	}
 }
 

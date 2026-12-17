@@ -24,22 +24,15 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Limit is a number of permits per period (5 per hour), or a permanent lifetime cap when `period`
-// is unset (5 total). A windowed bucket holds at most `permits` and regains them evenly through
-// the period; a permanent bucket is stored in Postgres and never purged.
+// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
+// them one at a time, evenly through the period.
 type Limit struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
-	// is unset).
+	// Permits a full bucket holds, regained over one period.
 	Permits int32 `protobuf:"varint,1,opt,name=permits,proto3" json:"permits,omitempty"`
 	// The period the permits are regained over. At least a second, so that with the cap on `permits`
-	// a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
-	// permanent: `permits` are granted once for the lifetime of the key.
-	Period *durationpb.Duration `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
-	// When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
-	// failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
-	// path latency. Ignored for permanent limits, which are always stored in Postgres.
-	Persistent    bool `protobuf:"varint,3,opt,name=persistent,proto3" json:"persistent,omitempty"`
+	// a permit is never regained faster than the bucket's clock resolves.
+	Period        *durationpb.Duration `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -83,23 +76,12 @@ func (x *Limit) GetPeriod() *durationpb.Duration {
 	return nil
 }
 
-func (x *Limit) GetPersistent() bool {
-	if x != nil {
-		return x.Persistent
-	}
-	return false
-}
-
 func (x *Limit) SetPermits(v int32) {
 	x.Permits = v
 }
 
 func (x *Limit) SetPeriod(v *durationpb.Duration) {
 	x.Period = v
-}
-
-func (x *Limit) SetPersistent(v bool) {
-	x.Persistent = v
 }
 
 func (x *Limit) HasPeriod() bool {
@@ -116,17 +98,11 @@ func (x *Limit) ClearPeriod() {
 type Limit_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
-	// is unset).
+	// Permits a full bucket holds, regained over one period.
 	Permits int32
 	// The period the permits are regained over. At least a second, so that with the cap on `permits`
-	// a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
-	// permanent: `permits` are granted once for the lifetime of the key.
+	// a permit is never regained faster than the bucket's clock resolves.
 	Period *durationpb.Duration
-	// When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
-	// failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
-	// path latency. Ignored for permanent limits, which are always stored in Postgres.
-	Persistent bool
 }
 
 func (b0 Limit_builder) Build() *Limit {
@@ -135,7 +111,6 @@ func (b0 Limit_builder) Build() *Limit {
 	_, _ = b, x
 	x.Permits = b.Permits
 	x.Period = b.Period
-	x.Persistent = b.Persistent
 	return m0
 }
 
@@ -154,7 +129,7 @@ type Rule struct {
 	// empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
 	// the anonymous calls alone.
 	KeyCel string `protobuf:"bytes,3,opt,name=key_cel,json=keyCel,proto3" json:"key_cel,omitempty"`
-	// The windowed and/or permanent limits every key is held to, all at once. No two share a period.
+	// The windowed limits every key is held to, all at once. No two share a period.
 	Limits []*Limit `protobuf:"bytes,4,rep,name=limits,proto3" json:"limits,omitempty"`
 	// Count and report the calls the rule would refuse, without refusing them: how a limit is tried
 	// on real traffic before it is enforced.
@@ -296,7 +271,7 @@ type Rule_builder struct {
 	// empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
 	// the anonymous calls alone.
 	KeyCel string
-	// The windowed and/or permanent limits every key is held to, all at once. No two share a period.
+	// The windowed limits every key is held to, all at once. No two share a period.
 	Limits []*Limit
 	// Count and report the calls the rule would refuse, without refusing them: how a limit is tried
 	// on real traffic before it is enforced.
@@ -387,14 +362,11 @@ var File_malonaz_ratelimit_v1_ratelimit_proto protoreflect.FileDescriptor
 
 const file_malonaz_ratelimit_v1_ratelimit_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"\x8d\x01\n" +
+	"$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"p\n" +
 	"\x05Limit\x12%\n" +
-	"\apermits\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84= \x00R\apermits\x12=\n" +
-	"\x06period\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\n" +
-	"\xbaH\a\xaa\x01\x042\x02\b\x01R\x06period\x12\x1e\n" +
-	"\n" +
-	"persistent\x18\x03 \x01(\bR\n" +
-	"persistent\"\x8c\x04\n" +
+	"\apermits\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84= \x00R\apermits\x12@\n" +
+	"\x06period\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\r\xbaH\n" +
+	"\xc8\x01\x01\xaa\x01\x042\x02\b\x01R\x06period\"\x8c\x04\n" +
 	"\x04Rule\x121\n" +
 	"\x02id\x18\x01 \x01(\tB!\xbaH\x1er\x1c\x18?2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x02id\x12$\n" +
 	"\amethods\x18\x02 \x03(\tB\n" +

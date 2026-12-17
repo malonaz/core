@@ -21,7 +21,6 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	RateLimitService_AcquirePermits_FullMethodName = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits"
 	RateLimitService_ReleasePermits_FullMethodName = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ReleasePermits"
-	RateLimitService_RefundPermits_FullMethodName  = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/RefundPermits"
 	RateLimitService_ResetBuckets_FullMethodName   = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ResetBuckets"
 )
 
@@ -29,11 +28,10 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
-// callers. Windowed and concurrency limits live in memory by default for sub-millisecond hot-path
-// latency; permanent limits and opt-in persistent windowed limits are stored in Postgres. It keeps
-// no configuration and knows no caller: each call brings the keys it limits by and the limits it
-// enforces. It has no HTTP binding: no one outside the platform has a use for it.
+// RateLimitService holds the in-memory buckets and concurrency leases rate limits are counted in,
+// shared by every replica of its callers over gRPC. It keeps no configuration and knows no caller:
+// each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
+// outside the platform has a use for it.
 type RateLimitServiceClient interface {
 	// Takes a permit from every bucket and concurrency slot, or from none: a call held to several
 	// limits, 60 a minute and 1000 a day, passes them all or spends nothing. Being over a limit is an
@@ -44,11 +42,7 @@ type RateLimitServiceClient interface {
 	// expires. Idempotent: releasing an unknown or already-expired lease succeeds.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReleasePermits(ctx context.Context, in *ReleasePermitsRequest, opts ...grpc.CallOption) (*ReleasePermitsResponse, error)
-	// Refunds one permit on each named permanent bucket (floored at zero), updating both Postgres and
-	// the in-memory cache. Used when an operation fails after acquiring a permanent permit.
-	// See: https://google.aip.dev/136 (Custom methods).
-	RefundPermits(ctx context.Context, in *RefundPermitsRequest, opts ...grpc.CallOption) (*RefundPermitsResponse, error)
-	// Resets the named buckets across in-memory state and Postgres (both windowed and permanent).
+	// Resets the named buckets and concurrency slots in memory.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ResetBuckets(ctx context.Context, in *ResetBucketsRequest, opts ...grpc.CallOption) (*ResetBucketsResponse, error)
 }
@@ -81,16 +75,6 @@ func (c *rateLimitServiceClient) ReleasePermits(ctx context.Context, in *Release
 	return out, nil
 }
 
-func (c *rateLimitServiceClient) RefundPermits(ctx context.Context, in *RefundPermitsRequest, opts ...grpc.CallOption) (*RefundPermitsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RefundPermitsResponse)
-	err := c.cc.Invoke(ctx, RateLimitService_RefundPermits_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *rateLimitServiceClient) ResetBuckets(ctx context.Context, in *ResetBucketsRequest, opts ...grpc.CallOption) (*ResetBucketsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ResetBucketsResponse)
@@ -105,11 +89,10 @@ func (c *rateLimitServiceClient) ResetBuckets(ctx context.Context, in *ResetBuck
 // All implementations should embed UnimplementedRateLimitServiceServer
 // for forward compatibility.
 //
-// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
-// callers. Windowed and concurrency limits live in memory by default for sub-millisecond hot-path
-// latency; permanent limits and opt-in persistent windowed limits are stored in Postgres. It keeps
-// no configuration and knows no caller: each call brings the keys it limits by and the limits it
-// enforces. It has no HTTP binding: no one outside the platform has a use for it.
+// RateLimitService holds the in-memory buckets and concurrency leases rate limits are counted in,
+// shared by every replica of its callers over gRPC. It keeps no configuration and knows no caller:
+// each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
+// outside the platform has a use for it.
 type RateLimitServiceServer interface {
 	// Takes a permit from every bucket and concurrency slot, or from none: a call held to several
 	// limits, 60 a minute and 1000 a day, passes them all or spends nothing. Being over a limit is an
@@ -120,11 +103,7 @@ type RateLimitServiceServer interface {
 	// expires. Idempotent: releasing an unknown or already-expired lease succeeds.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ReleasePermits(context.Context, *ReleasePermitsRequest) (*ReleasePermitsResponse, error)
-	// Refunds one permit on each named permanent bucket (floored at zero), updating both Postgres and
-	// the in-memory cache. Used when an operation fails after acquiring a permanent permit.
-	// See: https://google.aip.dev/136 (Custom methods).
-	RefundPermits(context.Context, *RefundPermitsRequest) (*RefundPermitsResponse, error)
-	// Resets the named buckets across in-memory state and Postgres (both windowed and permanent).
+	// Resets the named buckets and concurrency slots in memory.
 	// See: https://google.aip.dev/136 (Custom methods).
 	ResetBuckets(context.Context, *ResetBucketsRequest) (*ResetBucketsResponse, error)
 }
@@ -141,9 +120,6 @@ func (UnimplementedRateLimitServiceServer) AcquirePermits(context.Context, *Acqu
 }
 func (UnimplementedRateLimitServiceServer) ReleasePermits(context.Context, *ReleasePermitsRequest) (*ReleasePermitsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReleasePermits not implemented")
-}
-func (UnimplementedRateLimitServiceServer) RefundPermits(context.Context, *RefundPermitsRequest) (*RefundPermitsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RefundPermits not implemented")
 }
 func (UnimplementedRateLimitServiceServer) ResetBuckets(context.Context, *ResetBucketsRequest) (*ResetBucketsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResetBuckets not implemented")
@@ -204,24 +180,6 @@ func _RateLimitService_ReleasePermits_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RateLimitService_RefundPermits_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RefundPermitsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RateLimitServiceServer).RefundPermits(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RateLimitService_RefundPermits_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RateLimitServiceServer).RefundPermits(ctx, req.(*RefundPermitsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _RateLimitService_ResetBuckets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ResetBucketsRequest)
 	if err := dec(in); err != nil {
@@ -254,10 +212,6 @@ var RateLimitService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReleasePermits",
 			Handler:    _RateLimitService_ReleasePermits_Handler,
-		},
-		{
-			MethodName: "RefundPermits",
-			Handler:    _RateLimitService_RefundPermits_Handler,
 		},
 		{
 			MethodName: "ResetBuckets",

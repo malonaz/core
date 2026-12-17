@@ -35,10 +35,8 @@ const (
 type rateLimitService struct {
 	requests       []*ratelimitservicepb.AcquirePermitsRequest
 	releaseLeaseID []string
-	refundRequests []*ratelimitservicepb.RefundPermitsRequest
 	refuse         func(*ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error)
 	releaseErr     error
-	refundErr      error
 }
 
 func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimitservicepb.AcquirePermitsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.AcquirePermitsResponse, error) {
@@ -59,14 +57,6 @@ func (s *rateLimitService) ReleasePermits(_ context.Context, request *ratelimits
 		return nil, s.releaseErr
 	}
 	return &ratelimitservicepb.ReleasePermitsResponse{}, nil
-}
-
-func (s *rateLimitService) RefundPermits(_ context.Context, request *ratelimitservicepb.RefundPermitsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.RefundPermitsResponse, error) {
-	s.refundRequests = append(s.refundRequests, request)
-	if s.refundErr != nil {
-		return nil, s.refundErr
-	}
-	return &ratelimitservicepb.RefundPermitsResponse{}, nil
 }
 
 func (s *rateLimitService) ResetBuckets(_ context.Context, _ *ratelimitservicepb.ResetBucketsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.ResetBucketsResponse, error) {
@@ -314,7 +304,6 @@ func TestNewInterceptor_RefusesAFaultyConfiguration(t *testing.T) {
 		"a key reading an unknown name":   {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `session.subject`, Limits: limits}}, `undeclared reference`},
 		"a stream's key reading request":  {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoStreamMethod}, KeyCel: `request.message`, Limits: limits}}, `undeclared reference`},
 		"two limits per period":           {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: []*ratelimitpb.Limit{newLimit(1, time.Hour), newLimit(5, time.Hour)}}}, `two limits per 1h0m0s`},
-		"two permanent limits":            {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: []*ratelimitpb.Limit{{Permits: 1}, {Permits: 5}}}}, `two permanent limits`},
 		"a method held to over 10 limits": {elevenLimits, `is held to 12 limits`},
 		"two rules of one id":             {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: limits}, {Id: "rule", Methods: []string{echoMethod}, KeyCel: `principal.subject`, Limits: limits}}, `rule ids must be unique`},
 		"a rule without limits":           {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`}}, `rule must configure at least one limit or max_concurrent`},
@@ -339,57 +328,6 @@ func TestNewInterceptor_RefusesAFaultyConfiguration(t *testing.T) {
 		// No rules is a configuration: nothing is limited.
 		_, err = ratelimit.NewInterceptor(&ratelimit.Opts{Config: path, Timeout: time.Second}, &rateLimitService{})
 		require.NoError(t, err)
-	})
-}
-
-func TestInterceptor_PermanentLimitAndRefundOnError(t *testing.T) {
-	t.Run("permanent refusal omits retry info", func(t *testing.T) {
-		service := &rateLimitService{refuse: func(request *ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error) {
-			key := request.GetBuckets()[0].GetKey()
-			return &ratelimitservicepb.AcquirePermitsResponse{
-				ExhaustedKeys:            []string{key},
-				PermanentlyExhaustedKeys: []string{key},
-			}, nil
-		}}
-		interceptor, err := newInterceptor(t, service, &ratelimitpb.Rule{
-			Id:      "max-quotes",
-			Methods: []string{echoMethod},
-			KeyCel:  `principal.subject`,
-			Limits:  []*ratelimitpb.Limit{{Permits: 5}},
-		})
-		require.NoError(t, err)
-
-		handled, err := call(t, interceptor, echoMethod, sessionOf("users/alice", "203.0.113.7"), &mockpb.EchoRequest{})
-		require.False(t, handled)
-		require.True(t, status.HasCode(err, codes.ResourceExhausted), "%v", err)
-		require.Empty(t, details[*errdetails.RetryInfo](err))
-		errorInfos := details[*errdetails.ErrorInfo](err)
-		require.Len(t, errorInfos, 1)
-		require.Equal(t, map[string]string{"rule": "max-quotes", "permanent": "true"}, errorInfos[0].GetMetadata())
-		localizedMessages := details[*errdetails.LocalizedMessage](err)
-		require.Len(t, localizedMessages, 1)
-		require.Equal(t, "Limit reached.", localizedMessages[0].GetMessage())
-	})
-
-	t.Run("refunds permanent permit on handler error and tolerates refund failure", func(t *testing.T) {
-		service := &rateLimitService{refundErr: errors.New("db hiccup")}
-		interceptor, err := newInterceptor(t, service, &ratelimitpb.Rule{
-			Id:      "max-quotes",
-			Methods: []string{echoMethod},
-			KeyCel:  `principal.subject`,
-			Limits:  []*ratelimitpb.Limit{{Permits: 5}},
-		})
-		require.NoError(t, err)
-
-		handlerErr := status.Errorf(codes.InvalidArgument, "bad quote").Err()
-		ctx := authenticationtest.NewContext(context.Background(), sessionOf("users/alice", "203.0.113.7"))
-		_, err = interceptor.Unary()(ctx, &mockpb.EchoRequest{}, &grpc.UnaryServerInfo{FullMethod: echoMethod}, func(context.Context, any) (any, error) {
-			return nil, handlerErr
-		})
-		require.ErrorIs(t, err, handlerErr)
-		require.Len(t, service.refundRequests, 1)
-		require.Len(t, service.refundRequests[0].GetKeys(), 1)
-		require.Regexp(t, `^max-quotes/permanent/[A-Za-z0-9_-]{43}$`, service.refundRequests[0].GetKeys()[0])
 	})
 }
 

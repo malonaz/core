@@ -22,13 +22,9 @@ go_library(
     ],
     visibility = ["PUBLIC"],
     deps = [
-        "//go/grpc/status",
-        "//go/postgres",
         "//go/routine",
         "//go/uuid",
         "//malonaz/ratelimit/ratelimit_service/v1",
-        "//third_party/go:github.com__jackc__pgx__v5",
-        "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__types",
@@ -44,11 +40,9 @@ go_test(
     srcs = ["memory_test.go"],
     deps = [
         ":ratelimit_service",
-        "//go/grpc/status",
         "//malonaz/ratelimit/ratelimit_service/v1",
         "//malonaz/ratelimit/v1",
         "//third_party/go:github.com__stretchr__testify__require",
-        "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
     ],
 )

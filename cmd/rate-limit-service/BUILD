@@ -25,7 +25,6 @@ go_binary(
         "//go/health",
         "//go/lifecycle",
         "//go/logging",
-        "//go/postgres",
         "//go/pprof",
         "//go/prometheus",
         "//go/ratelimit",

@@ -87,28 +87,18 @@ func (i *Interceptor) WithLogger(logger *slog.Logger) *Interceptor {
 	return i
 }
 
-// acquiredCall holds resources acquired for one RPC that must be cleaned up on completion or error.
-type acquiredCall struct {
-	leaseIDs      []string
-	permanentKeys []string
-}
-
 // Unary returns the unary server interceptor. It runs after authentication's, whose session keys
 // read, and like it skips health checks, which carry none.
 func (i *Interceptor) Unary() grpc.UnaryServerInterceptor {
 	interceptor := func(ctx context.Context, request any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		acquired, err := i.limit(ctx, info.FullMethod, request)
+		leaseIDs, err := i.limit(ctx, info.FullMethod, request)
 		if err != nil {
 			return nil, err
 		}
-		if len(acquired.leaseIDs) > 0 {
-			defer i.releaseLeases(ctx, acquired.leaseIDs)
+		if len(leaseIDs) > 0 {
+			defer i.releaseLeases(ctx, leaseIDs)
 		}
-		response, err := handler(ctx, request)
-		if err != nil && len(acquired.permanentKeys) > 0 {
-			i.refundPermanent(ctx, acquired.permanentKeys)
-		}
-		return response, err
+		return handler(ctx, request)
 	}
 	return grpc_selector.UnaryServerInterceptor(interceptor, middleware.AllButHealth)
 }
@@ -116,36 +106,32 @@ func (i *Interceptor) Unary() grpc.UnaryServerInterceptor {
 // Stream returns the stream server interceptor. A stream is counted once, as it opens.
 func (i *Interceptor) Stream() grpc.StreamServerInterceptor {
 	interceptor := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
-		acquired, err := i.limit(stream.Context(), info.FullMethod, nil)
+		leaseIDs, err := i.limit(stream.Context(), info.FullMethod, nil)
 		if err != nil {
 			return err
 		}
-		if len(acquired.leaseIDs) > 0 {
-			defer i.releaseLeases(stream.Context(), acquired.leaseIDs)
+		if len(leaseIDs) > 0 {
+			defer i.releaseLeases(stream.Context(), leaseIDs)
 		}
-		err = handler(srv, stream)
-		if err != nil && len(acquired.permanentKeys) > 0 {
-			i.refundPermanent(stream.Context(), acquired.permanentKeys)
-		}
-		return err
+		return handler(srv, stream)
 	}
 	return grpc_selector.StreamServerInterceptor(interceptor, middleware.AllButHealth)
 }
 
 // limit counts a call against the rules of its method, and refuses it when one is over its limit.
 // It never fails a call for a reason of its own: one it cannot count goes through.
-func (i *Interceptor) limit(ctx context.Context, method string, request any) (acquiredCall, error) {
+func (i *Interceptor) limit(ctx context.Context, method string, request any) ([]string, error) {
 	rules := i.methodToRules[method]
 	if len(rules) == 0 {
-		return acquiredCall{}, nil
+		return nil, nil
 	}
 	session, err := authentication.GetSession(ctx)
 	if err != nil {
-		return acquiredCall{}, status.Errorf(codes.Internal, "rate limiting %s: %v", method, err).Err()
+		return nil, status.Errorf(codes.Internal, "rate limiting %s: %v", method, err).Err()
 	}
 	// Limits hold callers outside the platform: a call another server presents was counted at the edge.
 	if session.GetCaller() != nil {
-		return acquiredCall{}, nil
+		return nil, nil
 	}
 	// An absent principal, actor or client reads as an empty one: its fields are "".
 	activation := map[string]any{
@@ -154,20 +140,17 @@ func (i *Interceptor) limit(ctx context.Context, method string, request any) (ac
 		"client":    cmp.Or(session.GetClient(), &authenticationpb.Client{}),
 		"request":   request,
 	}
-	var acquired acquiredCall
+	var leaseIDs []string
 	// Dry runs are counted apart, so that what they would refuse takes nothing from the enforced rules.
 	for _, dryRun := range []bool{false, true} {
 		outcome, err := i.acquirePermits(ctx, rules, dryRun, activation)
 		if err != nil {
 			uncountedCounter.Inc()
 			i.log.WarnContext(ctx, "letting a call through uncounted", "method", method, "error", err)
-			return acquired, nil
+			return leaseIDs, nil
 		}
 		if outcome.leaseID != "" {
-			acquired.leaseIDs = append(acquired.leaseIDs, outcome.leaseID)
-		}
-		if !dryRun && len(outcome.permanentKeys) > 0 {
-			acquired.permanentKeys = append(acquired.permanentKeys, outcome.permanentKeys...)
+			leaseIDs = append(leaseIDs, outcome.leaseID)
 		}
 		if outcome.refusedBy == nil {
 			continue
@@ -175,28 +158,25 @@ func (i *Interceptor) limit(ctx context.Context, method string, request any) (ac
 		grpcService, grpcMethod := middleware.MustParseFullMethod(method)
 		refusedCounter.WithLabelValues(grpcService, grpcMethod, outcome.refusedBy.GetId(), strconv.FormatBool(dryRun)).Inc()
 		if dryRun {
-			i.log.InfoContext(ctx, "rate limit dry run: would refuse", "method", method, "rule", outcome.refusedBy.GetId(), "retry_delay", outcome.retryDelay, "permanent", outcome.permanent)
+			i.log.InfoContext(ctx, "rate limit dry run: would refuse", "method", method, "rule", outcome.refusedBy.GetId(), "retry_delay", outcome.retryDelay)
 			continue
 		}
 		middleware.InjectLogFields(ctx, "rate_limit_rule", outcome.refusedBy.GetId())
-		return acquiredCall{}, refusal(ctx, outcome.refusedBy, outcome.retryDelay, outcome.permanent)
+		return nil, refusal(ctx, outcome.refusedBy, outcome.retryDelay)
 	}
-	return acquired, nil
+	return leaseIDs, nil
 }
 
 type acquireOutcome struct {
-	refusedBy     *rule
-	retryDelay    time.Duration
-	permanent     bool
-	leaseID       string
-	permanentKeys []string
+	refusedBy  *rule
+	retryDelay time.Duration
+	leaseID    string
 }
 
 // acquirePermits takes a permit from every limit and concurrency slot of the rules matching dryRun.
 func (i *Interceptor) acquirePermits(ctx context.Context, rules []*rule, dryRun bool, activation map[string]any) (acquireOutcome, error) {
 	acquirePermitsRequest := &ratelimitservicepb.AcquirePermitsRequest{}
 	keyToRule := map[string]*rule{}
-	var permanentKeys []string
 	for _, rule := range rules {
 		if rule.GetDryRun() != dryRun {
 			continue
@@ -210,13 +190,7 @@ func (i *Interceptor) acquirePermits(ctx context.Context, rules []*rule, dryRun 
 			continue
 		}
 		for _, limit := range rule.GetLimits() {
-			var bucketKey string
-			if limit.GetPeriod() == nil {
-				bucketKey = newPermanentBucketKey(rule.GetId(), key)
-				permanentKeys = append(permanentKeys, bucketKey)
-			} else {
-				bucketKey = newBucketKey(rule.GetId(), limit.GetPeriod().AsDuration(), key)
-			}
+			bucketKey := newBucketKey(rule.GetId(), limit.GetPeriod().AsDuration(), key)
 			keyToRule[bucketKey] = rule
 			bucket := &ratelimitservicepb.Bucket{Key: bucketKey, Limit: limit}
 			acquirePermitsRequest.Buckets = append(acquirePermitsRequest.Buckets, bucket)
@@ -246,16 +220,7 @@ func (i *Interceptor) acquirePermits(ctx context.Context, rules []*rule, dryRun 
 		return acquireOutcome{}, err
 	}
 	if acquirePermitsResponse.GetAcquired() {
-		return acquireOutcome{
-			leaseID:       acquirePermitsResponse.GetLeaseId(),
-			permanentKeys: permanentKeys,
-		}, nil
-	}
-	if len(acquirePermitsResponse.GetPermanentlyExhaustedKeys()) > 0 {
-		return acquireOutcome{
-			refusedBy: keyToRule[acquirePermitsResponse.GetPermanentlyExhaustedKeys()[0]],
-			permanent: true,
-		}, nil
+		return acquireOutcome{leaseID: acquirePermitsResponse.GetLeaseId()}, nil
 	}
 	return acquireOutcome{
 		refusedBy:  keyToRule[acquirePermitsResponse.GetExhaustedKeys()[0]],
@@ -274,23 +239,9 @@ func (i *Interceptor) releaseLeases(ctx context.Context, leaseIDs []string) {
 	}
 }
 
-func (i *Interceptor) refundPermanent(ctx context.Context, keys []string) {
-	refundCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), i.timeout)
-	defer cancel()
-	refundPermitsRequest := &ratelimitservicepb.RefundPermitsRequest{Keys: keys}
-	if _, err := i.rateLimitServiceClient.RefundPermits(refundCtx, refundPermitsRequest); err != nil {
-		i.log.WarnContext(refundCtx, "refunding permanent permits after handler error", "keys", keys, "error", err)
-	}
-}
-
 // newBucketKey names the bucket of one windowed limit of a rule for a key.
 func newBucketKey(ruleID string, period time.Duration, key string) string {
 	return ruleID + "/" + period.String() + "/" + hashKey(key)
-}
-
-// newPermanentBucketKey names the permanent bucket of a rule for a key.
-func newPermanentBucketKey(ruleID string, key string) string {
-	return ruleID + "/permanent/" + hashKey(key)
 }
 
 // newConcurrencySlotKey names the concurrency slot of a rule for a key.
@@ -304,15 +255,8 @@ func hashKey(key string) string {
 }
 
 // refusal is the error of a call over a rule's limit: RESOURCE_EXHAUSTED naming the rule, with
-// the delay as a message for a person, as google.rpc.RetryInfo and as a retry-after header for
-// retryable limits.
-func refusal(ctx context.Context, rule *rule, retryDelay time.Duration, permanent bool) error {
-	if permanent {
-		return status.Errorf(codes.ResourceExhausted, "rate limit %q exceeded (permanent)", rule.GetId()).
-			WithLocalizedMessage("Limit reached.").
-			WithErrorInfo(ErrorInfoReason, ErrorInfoDomain, map[string]string{"rule": rule.GetId(), "permanent": "true"}).
-			Err()
-	}
+// the delay as a message for a person, as google.rpc.RetryInfo and as a retry-after header.
+func refusal(ctx context.Context, rule *rule, retryDelay time.Duration) error {
 	retryAfter := strconv.Itoa(int(math.Ceil(retryDelay.Seconds())))
 	// Best effort: the delay is in the error either way.
 	_ = grpc.SetHeader(ctx, metadata.Pairs(retryAfterHeader, retryAfter))
