@@ -79,9 +79,10 @@ func buildEmbedOverlay(root string, relFiles []string) map[string][]byte {
 				}
 				singleFile := isSingleFileEmbedType(valueSpec.Type)
 				for _, pattern := range patterns {
+					includeHidden := strings.HasPrefix(pattern, "all:")
 					cleanPattern := strings.TrimPrefix(pattern, "all:")
 					globMatches, _ := filepath.Glob(filepath.Join(dir, cleanPattern))
-					if len(globMatches) > 0 {
+					if matchesHaveEmbeddableFiles(globMatches, includeHidden) {
 						continue
 					}
 					stubPath := stubPathForEmbed(dir, cleanPattern, singleFile)
@@ -158,14 +159,53 @@ func isSingleFileEmbedType(expr ast.Expr) bool {
 	}
 }
 
+func matchesHaveEmbeddableFiles(matches []string, includeHidden bool) bool {
+	for _, match := range matches {
+		info, err := os.Stat(match)
+		if err != nil {
+			continue
+		}
+		if !info.IsDir() {
+			return true
+		}
+		if dirHasEmbeddableFile(match, includeHidden) {
+			return true
+		}
+	}
+	return false
+}
+
+func dirHasEmbeddableFile(root string, includeHidden bool) bool {
+	found := false
+	_ = filepath.WalkDir(root, func(p string, entry os.DirEntry, err error) error {
+		if err != nil || found {
+			return nil
+		}
+		if p == root {
+			return nil
+		}
+		name := entry.Name()
+		if !includeHidden && (strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !entry.IsDir() {
+			found = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
+}
+
 func stubPathForEmbed(dir, pattern string, singleFile bool) string {
 	if singleFile {
 		return filepath.Join(dir, pattern)
 	}
 	if strings.ContainsAny(pattern, "*?[") {
-		expanded := strings.ReplaceAll(pattern, "*", "stub")
-		expanded = strings.ReplaceAll(expanded, "?", "x")
-		return filepath.Join(dir, expanded)
+		return filepath.Join(dir, expandGlobStub(pattern))
 	}
 	base := filepath.Base(pattern)
 	// Directory embeds (no file extension, or dot-prefixed dirs like .sgpt/lores) need a file inside
@@ -174,4 +214,33 @@ func stubPathForEmbed(dir, pattern string, singleFile bool) string {
 		return filepath.Join(dir, pattern, "stub")
 	}
 	return filepath.Join(dir, pattern)
+}
+
+func expandGlobStub(pattern string) string {
+	var builder strings.Builder
+	for i := 0; i < len(pattern); i++ {
+		switch pattern[i] {
+		case '*':
+			builder.WriteString("stub")
+		case '?':
+			builder.WriteByte('x')
+		case '[':
+			end := strings.IndexByte(pattern[i+1:], ']')
+			if end == -1 {
+				builder.WriteByte('[')
+				continue
+			}
+			// Pick the first literal character from the character class (skipping leading '^'/'!').
+			classBody := pattern[i+1 : i+1+end]
+			ch := byte('a')
+			if len(classBody) > 0 && classBody[0] != '^' && classBody[0] != '!' {
+				ch = classBody[0]
+			}
+			builder.WriteByte(ch)
+			i += end + 1
+		default:
+			builder.WriteByte(pattern[i])
+		}
+	}
+	return builder.String()
 }

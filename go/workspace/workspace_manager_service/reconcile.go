@@ -180,7 +180,7 @@ func (s *Service) snapshotDeletedPod(ctx context.Context, name string, workspace
 		return false, err
 	}
 	if operationError := operation.GetError(); operationError != nil {
-		return true, status.Errorf(codes.Code(operationError.GetCode()), "%s", operationError.GetMessage()).Err()
+		return true, status.ErrorProto(operationError)
 	}
 	return operation.GetDone(), nil
 }

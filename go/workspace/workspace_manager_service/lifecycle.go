@@ -323,7 +323,7 @@ func (s *Service) waitOperation(ctx context.Context, operation *longrunningpb.Op
 		}
 	}
 	if operationError := operation.GetError(); operationError != nil {
-		return status.Errorf(codes.Code(operationError.GetCode()), "%s", operationError.GetMessage()).Err()
+		return status.ErrorProto(operationError)
 	}
 	if err := operation.GetResponse().UnmarshalTo(response); err != nil {
 		return status.Errorf(codes.Internal, "unpacking operation response: %v", err).Err()

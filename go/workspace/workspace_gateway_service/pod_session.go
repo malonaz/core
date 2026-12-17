@@ -162,7 +162,7 @@ func (s *Service) startWorkspace(ctx context.Context, workspace *pb.Workspace) e
 		}
 	}
 	if operationError := operation.GetError(); operationError != nil {
-		return status.Errorf(codes.Code(operationError.GetCode()), "starting workspace %s: %s", workspace.GetName(), operationError.GetMessage()).Err()
+		return status.FromError(status.ErrorProto(operationError), "starting workspace %s", workspace.GetName()).Err()
 	}
 	return nil
 }

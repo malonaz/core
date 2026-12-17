@@ -150,10 +150,7 @@ func (t *operationTimer) with(attributes ...any) {
 // for a failure of the agent's own, so Sentry sees those and not refused requests.
 func (s *Service) endOperation(ctx context.Context, timer *operationTimer, err error) {
 	duration := time.Since(timer.start)
-	code := codes.OK
-	if err != nil {
-		code = status.FromError(err, "").Status().Code()
-	}
+	code := status.Code(err)
 	operationDurationHistogram.WithLabelValues(timer.operation, code.String()).Observe(duration.Seconds())
 	attributes := append(timer.attributes, "total_ms", milliseconds(duration))
 	switch code {

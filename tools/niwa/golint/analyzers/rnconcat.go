@@ -154,7 +154,7 @@ func looksLikeResourceNameConcat(parts []ast.Expr) bool {
 	}
 	hasDynamic := false
 	var literals []string
-	for i, part := range parts {
+	for _, part := range parts {
 		lit, ok := part.(*ast.BasicLit)
 		if !ok || lit.Kind != token.STRING {
 			hasDynamic = true
@@ -168,11 +168,6 @@ func looksLikeResourceNameConcat(parts []ast.Expr) bool {
 			return false
 		}
 		literals = append(literals, value)
-		// Leading literal like "organizations/" + id.
-		if i == 0 && matchesPrefix(value) {
-			// Still check all remaining parts for URL exclusions below.
-			continue
-		}
 	}
 	if !hasDynamic || len(literals) == 0 {
 		return false

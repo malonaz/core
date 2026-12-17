@@ -226,12 +226,7 @@ func writeRaw(t testing.TB, content string) string {
 }
 
 func code(err error) codes.Code {
-	for candidate := codes.OK; candidate <= codes.Unauthenticated; candidate++ {
-		if status.HasCode(err, candidate) {
-			return candidate
-		}
-	}
-	return codes.Unknown
+	return status.Code(err)
 }
 
 func mustSymmetricKey(secret string) string {

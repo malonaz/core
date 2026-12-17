@@ -133,8 +133,12 @@ var EnvFS embed.FS
 
 //go:embed all:.sgpt/lores
 var LoresFS embed.FS
+
+//go:embed empty_dir
+var EmptyDirFS embed.FS
 `,
 	})
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "embedded", "empty_dir"), 0o755))
 
 	diagnostics, err := Lint(context.Background(), Options{
 		Root:       root,
@@ -150,8 +154,10 @@ var LoresFS embed.FS
 	// Verify no stub files were written into the working tree.
 	entries, err := os.ReadDir(filepath.Join(root, "embedded"))
 	require.NoError(t, err)
-	require.Len(t, entries, 1)
-	require.Equal(t, "embed.go", entries[0].Name())
+	require.Len(t, entries, 2)
+	emptyEntries, err := os.ReadDir(filepath.Join(root, "embedded", "empty_dir"))
+	require.NoError(t, err)
+	require.Empty(t, emptyEntries)
 }
 
 func TestLintGengoRemapAndGeneratedFilter(t *testing.T) {

@@ -212,13 +212,11 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 	runnerConfig := config.DefaultConfig
 	runnerConfig.Checks = []string{"all"}
 
+	if opts.GoTool != "" && filepath.IsAbs(opts.GoTool) {
+		ensureDirInPath(filepath.Dir(opts.GoTool))
+	}
 	env := append([]string{}, os.Environ()...)
 	env = append(env, "GOTOOLCHAIN=local")
-	if opts.GoTool != "" && filepath.IsAbs(opts.GoTool) {
-		goDir := filepath.Dir(opts.GoTool)
-		ensureDirInPath(goDir)
-		env = append(env, "PATH="+goDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	}
 
 	packagesConfig := &packages.Config{
 		Context: ctx,

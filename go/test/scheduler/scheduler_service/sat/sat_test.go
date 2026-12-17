@@ -347,5 +347,5 @@ func mustAny(t *testing.T, message proto.Message) *anypb.Any {
 }
 
 func grpcCode(err error) codes.Code {
-	return status.FromError(err, "").Status().Code()
+	return status.Code(err)
 }
