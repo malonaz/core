@@ -812,7 +812,8 @@ type CreateAgentsToolArguments_SubAgent struct {
 	// The sub-agent's reasoning effort. Defaults to yours. Omit it when the definition sets one.
 	ReasoningEffort v1.ReasoningEffort `protobuf:"varint,6,opt,name=reasoning_effort,json=reasoningEffort,proto3,enum=malonaz.ai.v1.ReasoningEffort" json:"reasoning_effort,omitempty"`
 	// An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-	// defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
+	// defaults to yours and may only tighten it; your approval policy is always given. The built-in agent tools are
+	// always given. Refused with a definition.
 	Tools         []*v11.AgentSpec_ToolGrant `protobuf:"bytes,7,rep,name=tools,proto3" json:"tools,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -940,7 +941,8 @@ type CreateAgentsToolArguments_SubAgent_builder struct {
 	// The sub-agent's reasoning effort. Defaults to yours. Omit it when the definition sets one.
 	ReasoningEffort v1.ReasoningEffort
 	// An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-	// defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
+	// defaults to yours and may only tighten it; your approval policy is always given. The built-in agent tools are
+	// always given. Refused with a definition.
 	Tools []*v11.AgentSpec_ToolGrant
 }
 

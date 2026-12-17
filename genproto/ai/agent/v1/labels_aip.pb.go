@@ -14,9 +14,10 @@ type LabelWake struct {
 }
 
 type LabelPurpose struct {
-	GetKey func() string
-	Title  string
-	Route  string
+	GetKey   func() string
+	Title    string
+	Route    string
+	Approval string
 }
 
 type LabelSet struct {
@@ -42,7 +43,8 @@ var Labels = LabelSet{
 		GetKey: func() string {
 			return "agent.ai.malonaz.com/purpose"
 		},
-		Title: "title",
-		Route: "route",
+		Title:    "title",
+		Route:    "route",
+		Approval: "approval",
 	},
 }

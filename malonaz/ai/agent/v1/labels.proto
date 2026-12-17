@@ -21,7 +21,8 @@ option (malonaz.codegen.aip.v1.label) = {
   key: "agent.ai.malonaz.com/purpose"
   values: [
     "title",
-    "route"
+    "route",
+    "approval"
   ]
-  description: "On an AiService chat or decision labelled agent.ai.malonaz.com/agent: why the AgentService created it. `title`: a scratch chat where it generated the title of an agent created without one. `route`: a decision classifying an auto-routed agent's first message."
+  description: "On an AiService chat or decision labelled agent.ai.malonaz.com/agent: why the AgentService created it. `title`: a scratch chat where it generated the title of an agent created without one. `route`: a decision classifying an auto-routed agent's first message. `approval`: a decision classifying whether one of the agent's calls to a tool granted with APPROVAL_AUTO awaits approval, its request id derived from the chat and the tool call id."
 };

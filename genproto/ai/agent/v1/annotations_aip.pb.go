@@ -16,14 +16,17 @@ type AnnotationSet struct {
 	ResolvedBy aip.StringAnnotation
 	// Beside agent.ai.malonaz.com/sender, approved-by or resolved-by: the subject of the actor of the call that sent, approved or resolved, who made it for the principal those name (an operator logged in as a user). Absent when the principal made the call themselves.
 	Actor aip.StringAnnotation
+	// On the result of a call to a tool granted with APPROVAL_AUTO that ran without awaiting approval: the resource name of the decision (organizations/{organization}/users/{user}/decisions/{decision}) by which the spec's approval policy cleared it, labelled agent.ai.malonaz.com/purpose=approval.
+	ApprovalDecision aip.StringAnnotation
 	// On a call to a long-running tool: the resource name of the operation it started, stamped by the AgentService as soon as the tool's target returned it pending, so clients follow its metadata and cancel it while the call runs.
 	Operation aip.StringAnnotation
 }
 
 var Annotations = AnnotationSet{
-	Sender:     aip.StringAnnotation{Key: "agent.ai.malonaz.com/sender"},
-	ApprovedBy: aip.StringAnnotation{Key: "agent.ai.malonaz.com/approved-by"},
-	ResolvedBy: aip.StringAnnotation{Key: "agent.ai.malonaz.com/resolved-by"},
-	Actor:      aip.StringAnnotation{Key: "agent.ai.malonaz.com/actor"},
-	Operation:  aip.StringAnnotation{Key: "agent.ai.malonaz.com/operation"},
+	Sender:           aip.StringAnnotation{Key: "agent.ai.malonaz.com/sender"},
+	ApprovedBy:       aip.StringAnnotation{Key: "agent.ai.malonaz.com/approved-by"},
+	ResolvedBy:       aip.StringAnnotation{Key: "agent.ai.malonaz.com/resolved-by"},
+	Actor:            aip.StringAnnotation{Key: "agent.ai.malonaz.com/actor"},
+	ApprovalDecision: aip.StringAnnotation{Key: "agent.ai.malonaz.com/approval-decision"},
+	Operation:        aip.StringAnnotation{Key: "agent.ai.malonaz.com/operation"},
 }

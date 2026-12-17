@@ -4,6 +4,7 @@ go_library(
         "agent_limits_model.pb.go",
         "agent_model.pb.go",
         "annotations_model.pb.go",
+        "approval_policy_model.pb.go",
         "definition_model.pb.go",
         "labels_model.pb.go",
         "model_routing_model.pb.go",

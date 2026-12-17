@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "malonaz/ai/agent/v1/approval_policy.proto";
 import "malonaz/ai/v1/message.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/model/v1/model.proto";
@@ -97,6 +98,11 @@ message AgentSpec {
     message: "a tool or tool set is granted at most once"
     expression: "this.tools.all(grant, this.tools.filter(other, other.tool_set == grant.tool_set && other.tool == grant.tool).size() == 1)"
   };
+  option (buf.validate.message).cel = {
+    id: "agent_spec.approval_policy_instructions"
+    message: "approval_policy.instructions is required when a tool grant uses APPROVAL_AUTO"
+    expression: "!this.tools.exists(grant, grant.approval == 3) || this.approval_policy.instructions != ''"
+  };
 
   // The system prompt the agent runs under.
   string instructions = 1 [(buf.validate.field).string.max_len = 262144];
@@ -134,6 +140,10 @@ message AgentSpec {
     lte: 8
   }];
 
+  // How calls to tools granted with APPROVAL_AUTO are classified. Required
+  // when a grant uses APPROVAL_AUTO. Ad-hoc sub-agents inherit their parent's.
+  ApprovalPolicy approval_policy = 7;
+
   // A ToolGrant gives the agent a tool, or every tool of a set, and says when
   // its calls await the user's approval. A tool granted inside a granted set
   // does not add it: it refines the set's approval for that tool.
@@ -148,6 +158,10 @@ message AgentSpec {
       APPROVAL_REQUIRED = 1;
       // No call awaits approval.
       APPROVAL_NOT_REQUIRED = 2;
+      // Calls to read-only tools run; any other is classified by the spec's
+      // [approval_policy][malonaz.ai.agent.v1.AgentSpec.approval_policy] and
+      // awaits approval only when flagged.
+      APPROVAL_AUTO = 3;
     }
 
     reserved 1;

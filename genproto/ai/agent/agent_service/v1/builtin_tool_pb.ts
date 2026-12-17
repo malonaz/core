@@ -108,7 +108,8 @@ export type CreateAgentsToolArguments_SubAgent = Message<"malonaz.ai.agent.agent
 
   /**
    * An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-   * defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
+   * defaults to yours and may only tighten it; your approval policy is always given. The built-in agent tools are
+   * always given. Refused with a definition.
    *
    * @generated from field: repeated malonaz.ai.agent.v1.AgentSpec.ToolGrant tools = 7;
    */
@@ -169,7 +170,8 @@ export type CreateAgentsToolArguments_SubAgentValid = Message<"malonaz.ai.agent.
 
   /**
    * An ad-hoc sub-agent's tools: yours, or tools of the sets you hold. Defaults to all of yours. A tool's approval
-   * defaults to yours and may only tighten it. The built-in agent tools are always given. Refused with a definition.
+   * defaults to yours and may only tighten it; your approval policy is always given. The built-in agent tools are
+   * always given. Refused with a definition.
    *
    * @generated from field: repeated malonaz.ai.agent.v1.AgentSpec.ToolGrant tools = 7;
    */
