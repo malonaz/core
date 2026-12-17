@@ -41,7 +41,7 @@ func (s *Service) reapLapsedLeases(ctx context.Context) error {
 		[]any{int16(schedulerpb.JobState_JOB_STATE_RUNNING), now},
 		func(job *store.LockedJob) error {
 			return transition.Mutate(&job.Job, now, func(job *schedulerpb.Job) error {
-				transition.RecordAttempt(job, now, status.Errorf(codes.Unavailable, "lease lapsed").Err(), nil)
+				transition.RecordAttempt(job, now, status.ErrorProto(&statuspb.Status{Code: int32(codes.Unavailable), Message: "lease lapsed"}), nil)
 				job.State = schedulerpb.JobState_JOB_STATE_PENDING
 				job.LockTime = nil
 				return nil

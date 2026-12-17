@@ -54,7 +54,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 	needsGo := opts.Args.Command == "tidy" || (opts.Args.Command == "lint" && r.Config.Lint.Go != nil)
-	if opts.Go == "" && needsGo && opts.GoVersionFile != "" {
+	if opts.Go == "" && needsGo {
 		resolved, err := repo.ResolveGo(ctx, ".", opts.GoVersionFile)
 		if err != nil {
 			return err
@@ -73,17 +73,18 @@ func run(ctx context.Context) error {
 	}
 	generated := codegen.New(r, codegenOptions)
 	formatProto, generate := format.Proto(r), generated.Step()
-	checks := []pipeline.Step{
+	goStep := format.Go(r)
+	if r.Config.Lint.Go != nil {
+		// Sequence go lint after gofmt so gofmt -w never mutates files while golint reads them.
+		goStep = pipeline.Sequence(goStep, golint.Step(r))
+	}
+	maintain := pipeline.Parallel(
 		buildfile.Step(r, generated.Source),
-		format.Go(r),
+		goStep,
 		format.LintProto(r),
 		format.APILintProto(r),
 		format.AdvisoryBreakingProto(r, opts.Base),
-	}
-	if r.Config.Lint.Go != nil {
-		checks = append(checks, golint.Step(r))
-	}
-	maintain := pipeline.Parallel(checks...)
+	)
 	nameToCommand := map[string]pipeline.Step{
 		"lint": lint(r, formatProto, generate, maintain),
 		// Modules come after codegen: generated code (onyx mains, protos) imports packages too.

@@ -309,14 +309,15 @@ func (s *Service) cancel(now time.Time) jobTransition {
 		if transition.IsTerminal(job.GetState()) {
 			return &statePreconditionError{name: job.GetName(), state: job.GetState()}
 		}
+		cancelled := &statuspb.Status{Code: int32(codes.Canceled), Message: "cancelled by client"}
 		if job.GetState() == schedulerpb.JobState_JOB_STATE_RUNNING {
-			transition.RecordAttempt(job, now, status.Errorf(codes.Canceled, "cancelled by client").Err(), nil)
+			transition.RecordAttempt(job, now, status.ErrorProto(cancelled), nil)
 		}
 		job.State = schedulerpb.JobState_JOB_STATE_CANCELLED
 		job.CompleteTime = timestamppb.New(now)
 		job.LockTime = nil
 		job.PurgeTime = transition.PurgeTime(now, policy, s.opts.Retention)
-		job.Error = &statuspb.Status{Code: int32(codes.Canceled), Message: "cancelled by client"}
+		job.Error = cancelled
 		transition.Observe(job, job.State)
 		return nil
 	}

@@ -203,6 +203,8 @@ func (s *Server) dialBackend() (*grpc.ClientConn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dialing %s: %w", endpoint, err)
 	}
+	// Begin connecting eagerly so HealthCheckFn observes backend reachability before the first request.
+	conn.Connect()
 	s.log.Info("connected to backend", "endpoint", endpoint)
 	return conn, nil
 }
