@@ -6,6 +6,7 @@ go_library(
         "embed.go",
         "golint.go",
         "remap.go",
+        "scope.go",
     ],
     visibility = ["PUBLIC"],
     deps = [
@@ -27,7 +28,10 @@ go_library(
 
 go_test(
     name = "test",
-    srcs = ["golint_test.go"],
+    srcs = [
+        "golint_test.go",
+        "scope_test.go",
+    ],
     data = ["//tools/go:toolchain"],
     deps = [
         ":golint",

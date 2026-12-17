@@ -88,6 +88,23 @@ func (m *remapper) ResolveDir(dir string) string {
 	return dir
 }
 
+// ToSourceDir maps a generated-copy directory (e.g. gengo/payment/store) back to its
+// handwritten source directory (payment/store) when that directory contains Go files.
+func (m *remapper) ToSourceDir(dir string) string {
+	dir = filepath.ToSlash(filepath.Clean(dir))
+	for _, rule := range m.rules {
+		suffix, ok := strings.CutPrefix(dir, rule.copyPrefix+"/")
+		if !ok {
+			continue
+		}
+		sourceRel := path.Join(rule.sourcePrefix, suffix)
+		if dirHasGoFiles(filepath.Join(m.root, filepath.FromSlash(sourceRel))) {
+			return sourceRel
+		}
+	}
+	return dir
+}
+
 // ToSourcePath maps a repo-relative path inside a generated-copy directory back to its handwritten
 // source file when that handwritten file exists.
 func (m *remapper) ToSourcePath(relPath string) string {

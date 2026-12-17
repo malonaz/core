@@ -65,24 +65,24 @@ type Options struct {
 
 const hint = "Suppress a deliberate exception with `//lint:ignore <check> <reason>`."
 
-// Step runs Go static analysis on changed packages (or all packages in CI).
+// Step runs Go static analysis on changed packages locally, changed + transitive reverse-importers
+// on PR/merge_group CI runs, and all packages on master pushes.
 func Step(r *repo.Repo) pipeline.Step {
 	return pipeline.Task("go lint", func(ctx context.Context) (string, error) {
-		changedFiles, err := r.ChangedFiles(ctx, "*.go")
-		if err != nil {
-			return "", err
-		}
-		if len(changedFiles) == 0 {
-			return "", nil
-		}
-		remapper := newRemapper(r.Root, r.Module, r.Config.Go.Remap)
-		patterns := resolvePackagePatterns(changedFiles, r.Config.Go.ThirdParty, r.Config.Lint.Go.Exclude, remapper)
-		if len(patterns) == 0 {
-			return "", nil
-		}
 		allFiles, err := r.Files(ctx, "*.go")
 		if err != nil {
 			return "", err
+		}
+		if len(allFiles) == 0 {
+			return "", nil
+		}
+		remapper := newRemapper(r.Root, r.Module, r.Config.Go.Remap)
+		patterns, err := selectPackagePatterns(ctx, r, remapper, allFiles)
+		if err != nil {
+			return "", err
+		}
+		if len(patterns) == 0 {
+			return "", nil
 		}
 		var baseline *Baseline
 		if path := r.Config.Lint.Go.Baseline; path != "" {
@@ -172,10 +172,6 @@ func initCacheSalt() {
 		}
 	})
 }
-
-// defaultBatchSize bounds peak memory when linting hundreds of packages in CI (each batch
-// releases its AST/IR/SSA graphs while reusing the disk cache for shared dependencies).
-const defaultBatchSize = 15
 
 // Lint runs the configured analyzers over opts.Patterns and returns the sorted, filtered diagnostics.
 func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
@@ -271,8 +267,9 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 		loadErrors []string
 	)
 
-	for start := 0; start < len(opts.Patterns); start += defaultBatchSize {
-		end := min(start+defaultBatchSize, len(opts.Patterns))
+	batchSize := batchSizeForMemory()
+	for start := 0; start < len(opts.Patterns); start += batchSize {
+		end := min(start+batchSize, len(opts.Patterns))
 		batchPatterns := opts.Patterns[start:end]
 
 		results, err := runBatch(runnerConfig, diskCache, packagesConfig, selectedAnalyzers, opts.Module, batchPatterns)
