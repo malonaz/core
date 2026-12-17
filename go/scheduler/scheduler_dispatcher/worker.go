@@ -14,8 +14,6 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	//lint:ignore corelibs needs grpcstatus.ErrorProto, Convert().Proto(), and Code()
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -137,7 +135,7 @@ func unwrapOperation(envelope *anypb.Any) (*anypb.Any, error) {
 		return nil, errUnfinishedOperation
 	}
 	if operation.GetError() != nil {
-		return nil, grpcstatus.ErrorProto(operation.GetError())
+		return nil, status.ErrorProto(operation.GetError())
 	}
 	return operation.GetResponse(), nil
 }
@@ -280,12 +278,12 @@ func (s *Service) complete(ctx context.Context, log *slog.Logger, job *model.Job
 		case nextScheduleTime != nil:
 			job.State = schedulerpb.JobState_JOB_STATE_PENDING
 			job.ScheduleTime = nextScheduleTime
-			job.Error = grpcstatus.Convert(err).Proto()
+			job.Error = status.Convert(err).Proto()
 		default:
 			job.State = schedulerpb.JobState_JOB_STATE_FAILED
 			job.CompleteTime = timestamppb.New(now)
 			job.PurgeTime = transition.PurgeTime(now, policy, s.opts.Retention)
-			job.Error = grpcstatus.Convert(err).Proto()
+			job.Error = status.Convert(err).Proto()
 		}
 		transition.Observe(job, job.State)
 		return nil
@@ -332,7 +330,7 @@ func retryDelayOf(err error) *durationpb.Duration {
 // job must fail instead: the error is not retryable, the attempt was a manual
 // retry, attempts are exhausted, or the wait would reach past the expiry.
 func retryTime(job *schedulerpb.Job, policy *policypb.QueuePolicy, retryDelay *durationpb.Duration, now time.Time, err error) *timestamppb.Timestamp {
-	if err == nil || !slices.Contains(policy.GetRetryableCodes(), codepb.Code(grpcstatus.Code(err))) {
+	if err == nil || !slices.Contains(policy.GetRetryableCodes(), codepb.Code(status.Code(err))) {
 		return nil
 	}
 	if transition.IsManual(job) {

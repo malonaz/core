@@ -16,6 +16,7 @@ import (
 	"buf.build/go/protovalidate"
 	grpc_recovery "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -23,13 +24,12 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 	grpc_reflection_v1 "google.golang.org/grpc/reflection/grpc_reflection_v1"
-	//lint:ignore corelibs recoverPanic runs outside DebugInfoScrubber and intentionally omits DebugInfo stack frames
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc/middleware"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/health"
 	"github.com/malonaz/core/go/lifecycle"
 	"github.com/malonaz/core/go/pbutil"
@@ -193,7 +193,7 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 func (s *Server) recoverPanic(ctx context.Context, p any) error {
 	method, _ := grpc.Method(ctx)
 	s.log.ErrorContext(ctx, "panic", "grpc.method", method, "panic", p, "stack", string(debug.Stack()))
-	return grpcstatus.Error(codes.Internal, "panic")
+	return status.FromProto(&spb.Status{Code: int32(codes.Internal), Message: "panic"}).Err()
 }
 
 func (s *Server) WithLogger(logger *slog.Logger) *Server {

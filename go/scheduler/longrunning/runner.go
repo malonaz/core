@@ -6,8 +6,6 @@ import (
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
-	//lint:ignore corelibs needs grpcstatus.Convert(err).Proto() to pack Operation error status
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 
@@ -110,5 +108,5 @@ func Failed(ctx context.Context, err error) (*longrunningpb.Operation, error) {
 	if nameErr != nil {
 		return nil, nameErr
 	}
-	return &longrunningpb.Operation{Name: name, Done: true, Result: &longrunningpb.Operation_Error{Error: grpcstatus.Convert(err).Proto()}}, nil
+	return &longrunningpb.Operation{Name: name, Done: true, Result: &longrunningpb.Operation_Error{Error: status.Convert(err).Proto()}}, nil
 }

@@ -16,8 +16,6 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	//lint:ignore corelibs uses status.Convert().Message() and .Proto() which core/go/grpc/status does not expose
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -41,9 +39,11 @@ const instructionsMessageID = "instructions"
 
 var (
 	// toolResultNamespace derives a tool result's request id from its call.
-	toolResultNamespace = aip.MustGetUUIDNamespace(&aipb.Message{})
+	//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
+	toolResultNamespace = uuid.MustParse("0d7c4b0e-5f2a-4c39-9b57-2a8f3e61c4d1")
 	// reportNamespace derives the request id of a turn's report to the parent from the turn's final message.
-	reportNamespace = aip.MustGetUUIDNamespace(&agentpb.Agent{})
+	//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
+	reportNamespace = uuid.MustParse("e3b54a8c-1f6d-4e2b-a7c0-94d2f8b1e365")
 
 	errToolCallInterrupted = errors.New("interrupted by a server restart; the call may or may not have completed")
 	errToolCallCancelled   = errors.New("cancelled: the turn was cancelled before this call completed; it may or may not have run")
@@ -99,7 +99,7 @@ func (s *Service) runTurn(turn *turn) *turnEnd {
 		s.log.Warn("turn failed", "agent", turn.agent, "error", err)
 		turnEnd.outcome = agentpb.Turn_OUTCOME_FAILED
 		turnEnd.err = err
-		turnEnd.report = fmt.Sprintf("My turn failed: %s", grpcstatus.Convert(err).Message())
+		turnEnd.report = fmt.Sprintf("My turn failed: %s", status.Convert(err).Message())
 	default:
 		turnEnd.outcome = agentpb.Turn_OUTCOME_SUCCEEDED
 		if finalMessage != nil {
@@ -159,7 +159,7 @@ func (s *Service) endTurn(ctx context.Context, name string, turnEnd *turnEnd) (b
 			latestTurn.EndTime = timestamppb.New(t.now)
 			latestTurn.Outcome = turnEnd.outcome
 			if turnEnd.err != nil {
-				latestTurn.Error = grpcstatus.Convert(turnEnd.err).Proto()
+				latestTurn.Error = status.Convert(turnEnd.err).Proto()
 			}
 			// A failed or cancelled turn goes on only for the messages queued while it ran: one it failed to deliver
 			// would fail again.
@@ -953,7 +953,7 @@ func (r *turnRunner) persistToolResult(ctx context.Context, toolResult *aipb.Too
 	createMessageRequest := &aiservicepb.CreateMessageRequest{
 		Parent:    r.agent.GetChat(),
 		Message:   ai.NewToolMessage(ai.NewToolResultBlock(toolResult)),
-		RequestId: uuid.NewV5(toolResultNamespace, "tool_result/"+r.agent.GetChat()+"/"+toolResult.GetToolCallId()).String(),
+		RequestId: uuid.NewV5(toolResultNamespace, r.agent.GetChat()+"/"+toolResult.GetToolCallId()).String(),
 	}
 	message, err := r.service.aiServiceClient.CreateMessage(ctx, createMessageRequest)
 	if err != nil {

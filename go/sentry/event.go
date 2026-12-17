@@ -13,13 +13,12 @@ import (
 
 	"github.com/getsentry/sentry-go"
 	"github.com/malonaz/core/go/grpc/middleware"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/logging"
 	"github.com/malonaz/core/go/scheduler"
 	"go.einride.tech/aip/resourcename"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
-	//lint:ignore corelibs extracts raw gRPC status code and DebugInfo details from logged error attrs
-	grpcstatus "google.golang.org/grpc/status"
 )
 
 const (
@@ -340,16 +339,16 @@ func findDebugInfo(f fields) *errdetails.DebugInfo {
 }
 
 // errorStatus returns the status the "error" attr wraps, mapping context errors.
-func errorStatus(f fields) (*grpcstatus.Status, bool) {
+func errorStatus(f fields) (*status.Status, bool) {
 	err, ok := f["error"].Any().(error)
 	if !ok {
 		return nil, false
 	}
-	if st, ok := grpcstatus.FromError(err); ok {
+	if st, ok := status.AsStatus(err); ok {
 		return st, true
 	}
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-		return grpcstatus.FromContextError(err), true
+		return status.FromContextError(err), true
 	}
 	return nil, false
 }

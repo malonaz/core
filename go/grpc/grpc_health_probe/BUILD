@@ -3,6 +3,7 @@ go_binary(
     srcs = ["main.go"],
     visibility = ["PUBLIC"],
     deps = [
+        "//go/grpc/status",
         "//third_party/go:github.com__spiffe__go-spiffe__v2__spiffetls__tlsconfig",
         "//third_party/go:github.com__spiffe__go-spiffe__v2__workloadapi",
         "//third_party/go:google.golang.org__grpc",
@@ -12,6 +13,5 @@ go_binary(
         "//third_party/go:google.golang.org__grpc__encoding__gzip",
         "//third_party/go:google.golang.org__grpc__health__grpc_health_v1",
         "//third_party/go:google.golang.org__grpc__metadata",
-        "//third_party/go:google.golang.org__grpc__status",
     ],
 )

@@ -9,13 +9,13 @@ import (
 
 	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	//lint:ignore corelibs scrubs and injects raw gRPC status details without adding DebugInfo stack frames
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/protoadapt"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 )
 
@@ -48,7 +48,7 @@ func StreamServerDebugInfoScrubber() grpc.StreamServerInterceptor {
 }
 
 func (s *debugInfoScrubber) scrubDebugInfo(ctx context.Context, fullMethod string, err error) error {
-	st, ok := status.FromError(err)
+	st, ok := status.AsStatus(err)
 	if !ok {
 		return err
 	}
@@ -78,7 +78,7 @@ func (s *debugInfoScrubber) scrubDebugInfo(ctx context.Context, fullMethod strin
 		return err
 	}
 
-	newSt := status.New(st.Code(), st.Message())
+	newSt := status.FromProto(&spb.Status{Code: int32(st.Code()), Message: st.Message()})
 	if len(otherDetails) > 0 {
 		var newErr error
 		newSt, newErr = newSt.WithDetails(otherDetails...)
@@ -117,7 +117,7 @@ func StreamServerErrorInfoInjector() grpc.StreamServerInterceptor {
 }
 
 func injectErrorInfo(ctx context.Context, fullMethod string, err error) error {
-	st, ok := status.FromError(err)
+	st, ok := status.AsStatus(err)
 	if !ok {
 		// Match grpc-go's wire conversion before logging sees a raw context error as Unknown.
 		if contextStatus := status.FromContextError(err); contextStatus.Code() != codes.Unknown {
@@ -168,7 +168,7 @@ func injectErrorInfo(ctx context.Context, fullMethod string, err error) error {
 
 	allDetails := append([]protoadapt.MessageV1{newErrorInfo}, existingDetails...)
 
-	newSt := status.New(st.Code(), st.Message())
+	newSt := status.FromProto(&spb.Status{Code: int32(st.Code()), Message: st.Message()})
 	newSt, detailsErr := newSt.WithDetails(allDetails...)
 	if detailsErr != nil {
 		slog.ErrorContext(ctx, "injecting error info",

@@ -36,9 +36,14 @@ const runInBackgroundDescription = "If true, return the operation as soon as it 
 	"it with Operations_CancelOperation. To keep working while a long call runs. response_read_mask prunes the " +
 	"operation's response, present once it is done."
 
+// toolRequestIDNamespace derives the request id of an RPC tool call from the call's id.
+//
+//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
+var toolRequestIDNamespace = uuid.MustParse("6d1f2b84-93a7-4c5e-b0d8-71e4a9c3f652")
+
 // toolCallRequestID derives the request id of an RPC tool call from the call's id.
 func toolCallRequestID(agentName, toolCallID string) string {
-	return uuid.NewV5(agentNamespace, "tool_call/"+agentName+"/"+toolCallID).String()
+	return uuid.NewV5(toolRequestIDNamespace, agentName+"/"+toolCallID).String()
 }
 
 // toolbox holds the tools of one turn of an agent: the built-in tools, and its spec's gRPC methods and genui components.

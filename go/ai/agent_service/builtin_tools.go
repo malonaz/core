@@ -12,8 +12,6 @@ import (
 	"buf.build/go/protovalidate"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
-	//lint:ignore corelibs reads raw status.Message() which core/go/grpc/status does not expose
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -46,6 +44,12 @@ const (
 	// never something to wait for.
 	endTurnHint = "End your turn now: each reply arrives later as a new message that wakes you. Never poll for it."
 )
+
+// builtinToolNamespace derives the request ids of what built-in tools create from their call's id, so a call run
+// again after a crash creates nothing twice.
+//
+//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
+var builtinToolNamespace = uuid.MustParse("9b1f6c2e-7d84-4a53-b0e6-3c5a8f21d947")
 
 // builtinTools are the tools every agent holds, implemented natively.
 type builtinTools struct {
@@ -149,10 +153,9 @@ func newBuiltinTool[T proto.Message](
 	return &builtinTool{tool: tool, execute: execute}, nil
 }
 
-// builtinRequestID derives the request id of something a built-in tool call creates, so a call run again after a crash
-// creates nothing twice.
+// builtinRequestID derives the request id of something a built-in tool call creates.
 func builtinRequestID(agent *agentpb.Agent, toolCall *aipb.ToolCall, parts ...string) string {
-	return uuid.NewV5(agentNamespace, strings.Join(append([]string{"builtin_tool", agent.GetName(), toolCall.GetId()}, parts...), "/")).String()
+	return uuid.NewV5(builtinToolNamespace, strings.Join(append([]string{agent.GetName(), toolCall.GetId()}, parts...), "/")).String()
 }
 
 // structuredToolResult renders a message as a tool call's structured result.
@@ -235,7 +238,7 @@ func createAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCal
 			// Sending the task starts it running, so the session's running cap applies here too.
 			err := s.sendAgentMessage(ctx, agent, createdAgent.GetName(), task, builtinRequestID(agent, toolCall, strconv.Itoa(i), "task"), true)
 			if status.HasCode(err, codes.ResourceExhausted) {
-				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), title, grpcstatus.Convert(err).Message())
+				lines[i] = fmt.Sprintf("- %s (%q): created but idle, without its task (%s): give it the task with message_agent once a running sub-agent reports", createdAgent.GetName(), title, status.Convert(err).Message())
 				return nil
 			}
 			if err != nil {

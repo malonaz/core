@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
-	//lint:ignore corelibs checks whether err already carries a gRPC status via status.FromError
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -40,7 +38,7 @@ func (s *Service) transact(ctx context.Context, fn func(ctx context.Context, t *
 		t = &txn{Tx: tx, service: s, now: time.Now().UTC().Truncate(time.Microsecond)}
 		return fn(ctx, t)
 	}); err != nil {
-		if _, ok := grpcstatus.FromError(err); ok || errors.Is(err, errLeaseLost) {
+		if _, ok := status.AsStatus(err); ok || errors.Is(err, errLeaseLost) {
 			return err
 		}
 		return status.FromError(err, "running transaction").Err()

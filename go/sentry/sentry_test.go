@@ -18,11 +18,10 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	//lint:ignore corelibs implements GRPCStatus() *status.Status interface and builds synthetic DebugInfo status
-	grpcstatus "google.golang.org/grpc/status"
 )
 
 type captureTransport struct {
@@ -118,7 +117,7 @@ func TestHandler(t *testing.T) {
 		})
 	require.NoError(t, err)
 	jobCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs("x-scheduler-job", "organizations/o2/jobs/j1"))
-	statusStack, err := grpcstatus.New(codes.Internal, "syncing contact").WithDetails(&errdetails.DebugInfo{StackEntries: []string{
+	statusStack, err := status.FromProto(&spb.Status{Code: int32(codes.Internal), Message: "syncing contact"}).WithDetails(&errdetails.DebugInfo{StackEntries: []string{
 		"github.com/malonaz/core/go/store.(*Store).Get store.go:7",
 		"example.com/repo/user/user_processor.(*Service).handleContactMessage contact_message.go:55",
 	}})
@@ -524,11 +523,11 @@ func (h *recordingHandler) Handle(_ context.Context, record slog.Record) error {
 	return nil
 }
 
-// panicStatusError panics inside grpcstatus.FromError while the event is built.
+// panicStatusError panics inside status.AsStatus while the event is built.
 type panicStatusError struct{}
 
-func (panicStatusError) Error() string                  { return "boom" }
-func (panicStatusError) GRPCStatus() *grpcstatus.Status { panic("broken error") }
+func (panicStatusError) Error() string              { return "boom" }
+func (panicStatusError) GRPCStatus() *status.Status { panic("broken error") }
 
 func TestHandlerPanicDropsEvent(t *testing.T) {
 	next := &recordingHandler{}

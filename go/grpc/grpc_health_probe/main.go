@@ -35,8 +35,8 @@ import (
 	"google.golang.org/grpc/encoding/gzip"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
-	//lint:ignore corelibs standalone upstream probe inspects raw status.FromError Code and Message
-	"google.golang.org/grpc/status"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 var (
@@ -290,9 +290,9 @@ func main() {
 		&healthpb.HealthCheckRequest{
 			Service: flService})
 	if err != nil {
-		if stat, ok := status.FromError(err); ok && stat.Code() == codes.Unimplemented {
+		if stat, ok := status.AsStatus(err); ok && stat.Code() == codes.Unimplemented {
 			log.Printf("error: this server does not implement the grpc health protocol (grpc.health.v1.Health): %s", stat.Message())
-		} else if stat, ok := status.FromError(err); ok && stat.Code() == codes.DeadlineExceeded {
+		} else if stat, ok := status.AsStatus(err); ok && stat.Code() == codes.DeadlineExceeded {
 			log.Printf("timeout: health rpc did not complete within %v", flRPCTimeout)
 		} else {
 			log.Printf("error: health rpc failed: %+v", err)
