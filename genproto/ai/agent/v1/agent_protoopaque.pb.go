@@ -985,16 +985,17 @@ func (b0 Turn_builder) Build() *Turn {
 // An AwaitedToolCall is a tool call only a user can settle: by approving a call the agent service would run, or by
 // resolving any awaited call with its outcome.
 type AwaitedToolCall struct {
-	state                 protoimpl.MessageState      `protogen:"opaque.v1"`
-	xxx_hidden_ToolCallId string                      `protobuf:"bytes,1,opt,name=tool_call_id,json=toolCallId,proto3"`
-	xxx_hidden_ToolName   string                      `protobuf:"bytes,2,opt,name=tool_name,json=toolName,proto3"`
-	xxx_hidden_Tool       string                      `protobuf:"bytes,6,opt,name=tool,proto3"`
-	xxx_hidden_Title      string                      `protobuf:"bytes,3,opt,name=title,proto3"`
-	xxx_hidden_Message    string                      `protobuf:"bytes,7,opt,name=message,proto3"`
-	xxx_hidden_Reason     AwaitedToolCall_Reason      `protobuf:"varint,4,opt,name=reason,proto3,enum=malonaz.ai.agent.v1.AwaitedToolCall_Reason"`
-	xxx_hidden_Resolution *AwaitedToolCall_Resolution `protobuf:"bytes,5,opt,name=resolution,proto3"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                       protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_ToolCallId       string                      `protobuf:"bytes,1,opt,name=tool_call_id,json=toolCallId,proto3"`
+	xxx_hidden_ToolName         string                      `protobuf:"bytes,2,opt,name=tool_name,json=toolName,proto3"`
+	xxx_hidden_Tool             string                      `protobuf:"bytes,6,opt,name=tool,proto3"`
+	xxx_hidden_Title            string                      `protobuf:"bytes,3,opt,name=title,proto3"`
+	xxx_hidden_Message          string                      `protobuf:"bytes,7,opt,name=message,proto3"`
+	xxx_hidden_Reason           AwaitedToolCall_Reason      `protobuf:"varint,4,opt,name=reason,proto3,enum=malonaz.ai.agent.v1.AwaitedToolCall_Reason"`
+	xxx_hidden_Resolution       *AwaitedToolCall_Resolution `protobuf:"bytes,5,opt,name=resolution,proto3"`
+	xxx_hidden_ApprovalDecision string                      `protobuf:"bytes,8,opt,name=approval_decision,json=approvalDecision,proto3"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *AwaitedToolCall) Reset() {
@@ -1071,6 +1072,13 @@ func (x *AwaitedToolCall) GetResolution() *AwaitedToolCall_Resolution {
 	return nil
 }
 
+func (x *AwaitedToolCall) GetApprovalDecision() string {
+	if x != nil {
+		return x.xxx_hidden_ApprovalDecision
+	}
+	return ""
+}
+
 func (x *AwaitedToolCall) SetToolCallId(v string) {
 	x.xxx_hidden_ToolCallId = v
 }
@@ -1097,6 +1105,10 @@ func (x *AwaitedToolCall) SetReason(v AwaitedToolCall_Reason) {
 
 func (x *AwaitedToolCall) SetResolution(v *AwaitedToolCall_Resolution) {
 	x.xxx_hidden_Resolution = v
+}
+
+func (x *AwaitedToolCall) SetApprovalDecision(v string) {
+	x.xxx_hidden_ApprovalDecision = v
 }
 
 func (x *AwaitedToolCall) HasResolution() bool {
@@ -1129,6 +1141,11 @@ type AwaitedToolCall_builder struct {
 	Reason AwaitedToolCall_Reason
 	// How a user settled the call. Unset while it awaits.
 	Resolution *AwaitedToolCall_Resolution
+	// The decision of the spec's approval policy that flagged the call, for a
+	// call to a tool granted with APPROVAL_AUTO. Empty when the call awaits
+	// approval because no decision could be made.
+	// Format: organizations/{organization}/users/{user}/decisions/{decision}
+	ApprovalDecision string
 }
 
 func (b0 AwaitedToolCall_builder) Build() *AwaitedToolCall {
@@ -1142,6 +1159,7 @@ func (b0 AwaitedToolCall_builder) Build() *AwaitedToolCall {
 	x.xxx_hidden_Message = b.Message
 	x.xxx_hidden_Reason = b.Reason
 	x.xxx_hidden_Resolution = b.Resolution
+	x.xxx_hidden_ApprovalDecision = b.ApprovalDecision
 	return m0
 }
 
@@ -1524,7 +1542,7 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x13OUTCOME_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11OUTCOME_SUCCEEDED\x10\x01\x12\x12\n" +
 	"\x0eOUTCOME_FAILED\x10\x02\x12\x15\n" +
-	"\x11OUTCOME_CANCELLED\x10\x03\"\xf4\x05\n" +
+	"\x11OUTCOME_CANCELLED\x10\x03\"\xc2\x06\n" +
 	"\x0fAwaitedToolCall\x12 \n" +
 	"\ftool_call_id\x18\x01 \x01(\tR\n" +
 	"toolCallId\x12\x1b\n" +
@@ -1537,7 +1555,9 @@ const file_malonaz_ai_agent_v1_agent_proto_rawDesc = "" +
 	"\x06reason\x18\x04 \x01(\x0e2+.malonaz.ai.agent.v1.AwaitedToolCall.ReasonB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06reason\x12O\n" +
 	"\n" +
 	"resolution\x18\x05 \x01(\v2/.malonaz.ai.agent.v1.AwaitedToolCall.ResolutionR\n" +
-	"resolution\x1a\xb6\x02\n" +
+	"resolution\x12L\n" +
+	"\x11approval_decision\x18\b \x01(\tB\x1f\xe0A\x03\xfaA\x19\n" +
+	"\x17ai.malonaz.com/DecisionR\x10approvalDecision\x1a\xb6\x02\n" +
 	"\n" +
 	"Resolution\x12\x1a\n" +
 	"\bresolver\x18\x01 \x01(\tR\bresolver\x12\x14\n" +

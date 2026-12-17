@@ -40,6 +40,10 @@ const (
 	AgentSpec_ToolGrant_APPROVAL_REQUIRED AgentSpec_ToolGrant_Approval = 1
 	// No call awaits approval.
 	AgentSpec_ToolGrant_APPROVAL_NOT_REQUIRED AgentSpec_ToolGrant_Approval = 2
+	// Calls to read-only tools run; any other is classified by the spec's
+	// [approval_policy][malonaz.ai.agent.v1.AgentSpec.approval_policy] and
+	// awaits approval only when flagged.
+	AgentSpec_ToolGrant_APPROVAL_AUTO AgentSpec_ToolGrant_Approval = 3
 )
 
 // Enum value maps for AgentSpec_ToolGrant_Approval.
@@ -48,11 +52,13 @@ var (
 		0: "APPROVAL_UNSPECIFIED",
 		1: "APPROVAL_REQUIRED",
 		2: "APPROVAL_NOT_REQUIRED",
+		3: "APPROVAL_AUTO",
 	}
 	AgentSpec_ToolGrant_Approval_value = map[string]int32{
 		"APPROVAL_UNSPECIFIED":  0,
 		"APPROVAL_REQUIRED":     1,
 		"APPROVAL_NOT_REQUIRED": 2,
+		"APPROVAL_AUTO":         3,
 	}
 )
 
@@ -348,8 +354,11 @@ type AgentSpec struct {
 	// How many levels of sub-agents below it the agent may launch: 0 may not
 	// launch any. A sub-agent's is at most its parent's less one.
 	MaxSubAgentDepth int32 `protobuf:"varint,6,opt,name=max_sub_agent_depth,json=maxSubAgentDepth,proto3" json:"max_sub_agent_depth,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// How calls to tools granted with APPROVAL_AUTO are classified. Required
+	// when a grant uses APPROVAL_AUTO. Ad-hoc sub-agents inherit their parent's.
+	ApprovalPolicy *ApprovalPolicy `protobuf:"bytes,7,opt,name=approval_policy,json=approvalPolicy,proto3" json:"approval_policy,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AgentSpec) Reset() {
@@ -419,6 +428,13 @@ func (x *AgentSpec) GetMaxSubAgentDepth() int32 {
 	return 0
 }
 
+func (x *AgentSpec) GetApprovalPolicy() *ApprovalPolicy {
+	if x != nil {
+		return x.ApprovalPolicy
+	}
+	return nil
+}
+
 func (x *AgentSpec) SetInstructions(v string) {
 	x.Instructions = v
 }
@@ -441,6 +457,21 @@ func (x *AgentSpec) SetSubAgentDefinitions(v []string) {
 
 func (x *AgentSpec) SetMaxSubAgentDepth(v int32) {
 	x.MaxSubAgentDepth = v
+}
+
+func (x *AgentSpec) SetApprovalPolicy(v *ApprovalPolicy) {
+	x.ApprovalPolicy = v
+}
+
+func (x *AgentSpec) HasApprovalPolicy() bool {
+	if x == nil {
+		return false
+	}
+	return x.ApprovalPolicy != nil
+}
+
+func (x *AgentSpec) ClearApprovalPolicy() {
+	x.ApprovalPolicy = nil
 }
 
 type AgentSpec_builder struct {
@@ -470,6 +501,9 @@ type AgentSpec_builder struct {
 	// How many levels of sub-agents below it the agent may launch: 0 may not
 	// launch any. A sub-agent's is at most its parent's less one.
 	MaxSubAgentDepth int32
+	// How calls to tools granted with APPROVAL_AUTO are classified. Required
+	// when a grant uses APPROVAL_AUTO. Ad-hoc sub-agents inherit their parent's.
+	ApprovalPolicy *ApprovalPolicy
 }
 
 func (b0 AgentSpec_builder) Build() *AgentSpec {
@@ -482,6 +516,7 @@ func (b0 AgentSpec_builder) Build() *AgentSpec {
 	x.Tools = b.Tools
 	x.SubAgentDefinitions = b.SubAgentDefinitions
 	x.MaxSubAgentDepth = b.MaxSubAgentDepth
+	x.ApprovalPolicy = b.ApprovalPolicy
 	return m0
 }
 
@@ -696,7 +731,7 @@ var File_malonaz_ai_agent_v1_definition_proto protoreflect.FileDescriptor
 
 const file_malonaz_ai_agent_v1_definition_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/ai/agent/v1/definition.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xd0\x06\n" +
+	"$malonaz/ai/agent/v1/definition.proto\x12\x13malonaz.ai.agent.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)malonaz/ai/agent/v1/approval_policy.proto\x1a\x1bmalonaz/ai/v1/message.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\"\xd0\x06\n" +
 	"\n" +
 	"Definition\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
@@ -715,7 +750,8 @@ const file_malonaz_ai_agent_v1_definition_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xa0\x01\xeaAq\n" +
 	"\x1fagent.ai.malonaz.com/Definition\x125organizations/{organization}/definitions/{definition}*\vdefinitions2\n" +
-	"definitionҦ\x04\x00\x82\xf6,$52df68c3-048c-4b78-a12f-6056650a0113\"\xfc\a\n" +
+	"definitionҦ\x04\x00\x82\xf6,$52df68c3-048c-4b78-a12f-6056650a0113\"\xb3\n" +
+	"\n" +
 	"\tAgentSpec\x12-\n" +
 	"\finstructions\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x10R\finstructions\x12/\n" +
 	"\x05model\x18\x02 \x01(\tB\x19\xfaA\x16\n" +
@@ -724,19 +760,22 @@ const file_malonaz_ai_agent_v1_definition_proto_rawDesc = "" +
 	"\x05tools\x18\x04 \x03(\v2(.malonaz.ai.agent.v1.AgentSpec.ToolGrantB\t\xbaH\x06\x92\x01\x03\x10\x80\x02R\x05tools\x12`\n" +
 	"\x15sub_agent_definitions\x18\x05 \x03(\tB,\xfaA!\n" +
 	"\x1fagent.ai.malonaz.com/Definition\xbaH\x05\x92\x01\x02\x18\x01R\x13subAgentDefinitions\x128\n" +
-	"\x13max_sub_agent_depth\x18\x06 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\b(\x00R\x10maxSubAgentDepth\x1a\x88\x03\n" +
+	"\x13max_sub_agent_depth\x18\x06 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\b(\x00R\x10maxSubAgentDepth\x12L\n" +
+	"\x0fapproval_policy\x18\a \x01(\v2#.malonaz.ai.agent.v1.ApprovalPolicyR\x0eapprovalPolicy\x1a\x9b\x03\n" +
 	"\tToolGrant\x12U\n" +
 	"\btool_set\x18\x03 \x01(\tB8\xfaA\x1e\n" +
 	"\x1cagent.ai.malonaz.com/ToolSet\xbaH\x14r\x122\x10^toolSets/[^/]+$H\x00R\atoolSet\x12W\n" +
 	"\x04tool\x18\x04 \x01(\tBA\xfaA\x1b\n" +
 	"\x19agent.ai.malonaz.com/Tool\xbaH r\x1e2\x1c^toolSets/[^/]+/tools/[^/]+$H\x00R\x04tool\x12W\n" +
-	"\bapproval\x18\x02 \x01(\x0e21.malonaz.ai.agent.v1.AgentSpec.ToolGrant.ApprovalB\b\xbaH\x05\x82\x01\x02\x10\x01R\bapproval\"V\n" +
+	"\bapproval\x18\x02 \x01(\x0e21.malonaz.ai.agent.v1.AgentSpec.ToolGrant.ApprovalB\b\xbaH\x05\x82\x01\x02\x10\x01R\bapproval\"i\n" +
 	"\bApproval\x12\x18\n" +
 	"\x14APPROVAL_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11APPROVAL_REQUIRED\x10\x01\x12\x19\n" +
-	"\x15APPROVAL_NOT_REQUIRED\x10\x02B\x0e\n" +
-	"\x05grant\x12\x05\xbaH\x02\b\x01J\x04\b\x01\x10\x02R\x04name:\xc7\x01\xbaH\xc3\x01\x1a\xc0\x01\n" +
-	"\x17agent_spec.unique_tools\x12*a tool or tool set is granted at most once\x1aythis.tools.all(grant, this.tools.filter(other, other.tool_set == grant.tool_set && other.tool == grant.tool).size() == 1)B\x8f\x01\xeaA^\n" +
+	"\x15APPROVAL_NOT_REQUIRED\x10\x02\x12\x11\n" +
+	"\rAPPROVAL_AUTO\x10\x03B\x0e\n" +
+	"\x05grant\x12\x05\xbaH\x02\b\x01J\x04\b\x01\x10\x02R\x04name:\x9d\x03\xbaH\x99\x03\x1a\xc0\x01\n" +
+	"\x17agent_spec.unique_tools\x12*a tool or tool set is granted at most once\x1aythis.tools.all(grant, this.tools.filter(other, other.tool_set == grant.tool_set && other.tool == grant.tool).size() == 1)\x1a\xd3\x01\n" +
+	"'agent_spec.approval_policy_instructions\x12Mapproval_policy.instructions is required when a tool grant uses APPROVAL_AUTO\x1aY!this.tools.exists(grant, grant.approval == 3) || this.approval_policy.instructions != ''B\x8f\x01\xeaA^\n" +
 	"!agent.ai.malonaz.com/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganizationZ,github.com/malonaz/core/genproto/ai/agent/v1b\x06proto3"
 
 var file_malonaz_ai_agent_v1_definition_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
@@ -749,6 +788,7 @@ var file_malonaz_ai_agent_v1_definition_proto_goTypes = []any{
 	(*AgentSpec_ToolGrant)(nil),       // 4: malonaz.ai.agent.v1.AgentSpec.ToolGrant
 	(*timestamppb.Timestamp)(nil),     // 5: google.protobuf.Timestamp
 	(v1.ReasoningEffort)(0),           // 6: malonaz.ai.v1.ReasoningEffort
+	(*ApprovalPolicy)(nil),            // 7: malonaz.ai.agent.v1.ApprovalPolicy
 }
 var file_malonaz_ai_agent_v1_definition_proto_depIdxs = []int32{
 	5, // 0: malonaz.ai.agent.v1.Definition.create_time:type_name -> google.protobuf.Timestamp
@@ -758,12 +798,13 @@ var file_malonaz_ai_agent_v1_definition_proto_depIdxs = []int32{
 	2, // 4: malonaz.ai.agent.v1.Definition.spec:type_name -> malonaz.ai.agent.v1.AgentSpec
 	6, // 5: malonaz.ai.agent.v1.AgentSpec.reasoning_effort:type_name -> malonaz.ai.v1.ReasoningEffort
 	4, // 6: malonaz.ai.agent.v1.AgentSpec.tools:type_name -> malonaz.ai.agent.v1.AgentSpec.ToolGrant
-	0, // 7: malonaz.ai.agent.v1.AgentSpec.ToolGrant.approval:type_name -> malonaz.ai.agent.v1.AgentSpec.ToolGrant.Approval
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	7, // 7: malonaz.ai.agent.v1.AgentSpec.approval_policy:type_name -> malonaz.ai.agent.v1.ApprovalPolicy
+	0, // 8: malonaz.ai.agent.v1.AgentSpec.ToolGrant.approval:type_name -> malonaz.ai.agent.v1.AgentSpec.ToolGrant.Approval
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_agent_v1_definition_proto_init() }
@@ -771,6 +812,7 @@ func file_malonaz_ai_agent_v1_definition_proto_init() {
 	if File_malonaz_ai_agent_v1_definition_proto != nil {
 		return
 	}
+	file_malonaz_ai_agent_v1_approval_policy_proto_init()
 	file_malonaz_ai_agent_v1_definition_proto_msgTypes[3].OneofWrappers = []any{
 		(*AgentSpec_ToolGrant_ToolSet)(nil),
 		(*AgentSpec_ToolGrant_Tool)(nil),

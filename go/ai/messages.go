@@ -200,6 +200,29 @@ func ParseToolResult(toolResult *aipb.ToolResult) (string, error) {
 	}
 }
 
+// MessageText returns a message's text blocks, one per line, then a count of its attached images and documents.
+func MessageText(message *aipb.Message) string {
+	var parts []string
+	var images, documents int
+	for _, block := range message.GetBlocks() {
+		switch {
+		case block.GetText() != "":
+			parts = append(parts, block.GetText())
+		case block.GetImage() != nil:
+			images++
+		case block.GetDocument() != nil:
+			documents++
+		}
+	}
+	if images > 0 {
+		parts = append(parts, fmt.Sprintf("[%d attached image(s)]", images))
+	}
+	if documents > 0 {
+		parts = append(parts, fmt.Sprintf("[%d attached document(s)]", documents))
+	}
+	return strings.TrimSpace(strings.Join(parts, "\n"))
+}
+
 func FilterBlocks(blocks []*aipb.Block, blockTypes ...BlockType) []*aipb.Block {
 	typeSet := make(map[BlockType]struct{}, len(blockTypes))
 	for _, bt := range blockTypes {

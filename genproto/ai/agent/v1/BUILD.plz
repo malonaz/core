@@ -6,6 +6,7 @@ go_library(
         "agent_limits.pb.go",
         "annotations.pb.go",
         "annotations_aip.pb.go",
+        "approval_policy.pb.go",
         "definition.pb.go",
         "definition_aip.pb.go",
         "labels.pb.go",

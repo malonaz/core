@@ -69,6 +69,8 @@ type fakeAiService struct {
 	requestIDToDecision map[string]*aipb.Decision
 	scriptedDecisions   []*fakeDecision
 	decisionRequests    []*aiservicepb.CreateDecisionRequest
+	// decide, if set, answers every CreateDecision in place of the scripted decisions.
+	decide func(*aiservicepb.CreateDecisionRequest) *fakeDecision
 }
 
 // fakeDecision scripts one CreateDecision call: answers to return, or err.
@@ -122,6 +124,31 @@ func (c *fakeAiService) scriptDecisions(decisions ...*fakeDecision) {
 	c.scriptedDecisions = append(c.scriptedDecisions, decisions...)
 }
 
+// setDecide answers every CreateDecision with decide, in place of the scripted decisions.
+func (c *fakeAiService) setDecide(decide func(*aiservicepb.CreateDecisionRequest) *fakeDecision) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.decide = decide
+}
+
+// decisionRequestsByRequestID returns the CreateDecision requests that called the model, by request id.
+func (c *fakeAiService) decisionRequestsByRequestID() map[string]*aiservicepb.CreateDecisionRequest {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	requestIDToRequest := map[string]*aiservicepb.CreateDecisionRequest{}
+	for _, request := range c.decisionRequests {
+		requestIDToRequest[request.GetRequestId()] = request
+	}
+	return requestIDToRequest
+}
+
+// storedDecision returns the decision created under a parent with a request id.
+func (c *fakeAiService) storedDecision(parent, requestID string) *aipb.Decision {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return proto.CloneOf(c.requestIDToDecision[parent+"/"+requestID])
+}
+
 func (c *fakeAiService) decisionCallCount() int {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -141,11 +168,16 @@ func (c *fakeAiService) CreateDecision(ctx context.Context, request *aiservicepb
 		}
 	}
 	c.decisionRequests = append(c.decisionRequests, proto.CloneOf(request))
-	if len(c.scriptedDecisions) == 0 {
+	var scripted *fakeDecision
+	switch {
+	case c.decide != nil:
+		scripted = c.decide(request)
+	case len(c.scriptedDecisions) == 0:
 		return nil, status.Errorf(codes.Internal, "no scripted decision").Err()
+	default:
+		scripted = c.scriptedDecisions[0]
+		c.scriptedDecisions = c.scriptedDecisions[1:]
 	}
-	scripted := c.scriptedDecisions[0]
-	c.scriptedDecisions = c.scriptedDecisions[1:]
 	if scripted.err != nil {
 		return nil, scripted.err
 	}
@@ -429,6 +461,10 @@ func filterMessages(messages []*aipb.Message, filter string) ([]*aipb.Message, e
 	case ai.HistoryFilter:
 		keep = func(message *aipb.Message) bool {
 			return message.GetStatus() == nil && !aip.HasLabel(message, aipb.Labels.Superseded.GetKey())
+		}
+	case recentUserMessagesFilter:
+		keep = func(message *aipb.Message) bool {
+			return message.GetStatus() == nil && !aip.HasLabel(message, aipb.Labels.Superseded.GetKey()) && message.GetRole() == aipb.Role_ROLE_USER
 		}
 	default:
 		return nil, status.Errorf(codes.InvalidArgument, "unsupported filter %q", filter).Err()

@@ -268,7 +268,7 @@ func (r *turnRunner) routingContextText(ctx context.Context) (string, *aipb.Mess
 			}
 		}
 	}
-	return truncateRunes(strings.TrimSpace(strings.Join(parts, "\n")), routingInputMaxLength), openingMessage
+	return ai.TruncateRunes(strings.TrimSpace(strings.Join(parts, "\n")), routingInputMaxLength), openingMessage
 }
 
 func toolResultText(toolResult *aipb.ToolResult) string {
@@ -445,33 +445,8 @@ func percent(probability float64) int {
 	return int(math.Round(probability * 100))
 }
 
-func truncateRunes(text string, maxLength int) string {
-	if runes := []rune(text); len(runes) > maxLength {
-		return string(runes[:maxLength])
-	}
-	return text
-}
-
 func routingInputText(message *aipb.Message) string {
-	var parts []string
-	var images, documents int
-	for _, block := range message.GetBlocks() {
-		switch {
-		case block.GetText() != "":
-			parts = append(parts, block.GetText())
-		case block.GetImage() != nil:
-			images++
-		case block.GetDocument() != nil:
-			documents++
-		}
-	}
-	if images > 0 {
-		parts = append(parts, fmt.Sprintf("[%d attached image(s)]", images))
-	}
-	if documents > 0 {
-		parts = append(parts, fmt.Sprintf("[%d attached document(s)]", documents))
-	}
-	return truncateRunes(strings.TrimSpace(strings.Join(parts, "\n")), routingInputMaxLength)
+	return ai.TruncateRunes(ai.MessageText(message), routingInputMaxLength)
 }
 
 func routingQuestions(policy *agentpb.ModelRoutingPolicy, includeNeedsContext bool) []*aipb.Question {

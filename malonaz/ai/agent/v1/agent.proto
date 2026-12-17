@@ -357,4 +357,13 @@ message AwaitedToolCall {
 
   // How a user settled the call. Unset while it awaits.
   Resolution resolution = 5;
+
+  // The decision of the spec's approval policy that flagged the call, for a
+  // call to a tool granted with APPROVAL_AUTO. Empty when the call awaits
+  // approval because no decision could be made.
+  // Format: organizations/{organization}/users/{user}/decisions/{decision}
+  string approval_decision = 8 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "ai.malonaz.com/Decision"
+  ];
 }

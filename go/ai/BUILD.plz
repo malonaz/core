@@ -32,6 +32,7 @@ go_test(
         "messages_test.go",
         "metrics_test.go",
         "tool_result_test.go",
+        "utils_test.go",
     ],
     deps = [
         ":ai",

@@ -191,3 +191,15 @@ func TestParseToolResult(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "caption\n[image omitted]\nfooter", text)
 }
+
+func TestMessageText(t *testing.T) {
+	message := NewUserMessage(
+		NewTextBlock("  look at these"),
+		NewImageBlock(NewImageFromURL("https://example.com/a.png")),
+		NewTextBlock("and this"),
+		NewImageBlock(NewImageFromURL("https://example.com/b.png")),
+		NewDocumentBlock(NewDocumentFromURL("https://example.com/c.pdf", "application/pdf")),
+	)
+	require.Equal(t, "look at these\nand this\n[2 attached image(s)]\n[1 attached document(s)]", MessageText(message))
+	require.Empty(t, MessageText(NewUserMessage()))
+}
