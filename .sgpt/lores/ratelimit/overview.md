@@ -19,9 +19,11 @@ latency; permanent limits (`period` unset) and opt-in `persistent: true` windowe
 in Postgres (`ratelimit.permanent_bucket` and `ratelimit.bucket`).
 
 When deployed as a standalone service, two replicas run active/standby Kubernetes Lease leader
-election (`--rate-limit-service.leader-election`): only the leader passes `ReadinessCheck` so
-traffic routes to one pod, preloading `permanent_bucket` on election and write-through caching
-permanent counts so exhausted keys reject from memory with zero DB queries.
+election (`--rate-limit-service.leader-election`): the active leader labels its own Pod
+`rate-limit-service/role=leader` (cleared on handoff/shutdown) so the Kubernetes Service routes
+traffic to one pod while both pods stay Ready (avoiding Deployment rollout and PDB deadlocks),
+preloading `permanent_bucket` on election and write-through caching permanent counts so exhausted
+keys reject from memory with zero DB queries.
 
 ## The interceptor
 

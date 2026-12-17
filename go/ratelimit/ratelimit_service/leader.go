@@ -2,27 +2,30 @@ package ratelimit_service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/leaderelection"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 )
 
-const serviceAccountNamespacePath = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
+const (
+	serviceAccountNamespacePath = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
+	leaderPodLabelKey           = "rate-limit-service/role"
+	leaderPodLabelValue         = "leader"
+)
 
-// ReadinessCheck reports ready only when this instance is actively serving (always true when leader
-// election is disabled; true only while holding the Kubernetes Lease when enabled).
+// ReadinessCheck reports ready once the service has completed startup initialization. When
+// Kubernetes leader election is enabled, traffic routing to the active leader uses the
+// `rate-limit-service/role=leader` pod label rather than failing readiness on the standby pod, so
+// Deployment rolling updates and PodDisruptionBudgets never deadlock waiting for a standby pod.
 func (s *Service) ReadinessCheck(_ context.Context) error {
-	if !s.ready.Load() {
-		return errors.New("standby: waiting for leader lease")
-	}
 	return nil
 }
 
@@ -31,7 +34,7 @@ func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 		if err := s.preloadPermanentBuckets(ctx); err != nil {
 			s.log.WarnContext(ctx, "preloading permanent buckets on startup failed; falling back to lazy cache", "error", err)
 		}
-		s.ready.Store(true)
+		s.leader.Store(true)
 		return func() {}, nil
 	}
 
@@ -94,12 +97,14 @@ func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 						if err := s.preloadPermanentBuckets(electedCtx); err != nil {
 							s.log.WarnContext(electedCtx, "preloading permanent buckets on leader election failed; falling back to lazy cache", "error", err)
 						}
-						s.ready.Store(true)
+						s.leader.Store(true)
+						s.claimLeaderPodLabel(electedCtx, clientset, namespace, identity)
 						s.log.InfoContext(electedCtx, "acquired rate-limit leader lease", "identity", identity, "lease", s.opts.LeaderElectionLeaseName, "namespace", namespace)
 					},
 					OnStoppedLeading: func() {
-						s.ready.Store(false)
+						s.leader.Store(false)
 						s.memory.clearVolatileState()
+						s.clearLeaderPodLabel(clientset, namespace, identity)
 						s.log.Info("released rate-limit leader lease", "identity", identity, "lease", s.opts.LeaderElectionLeaseName)
 					},
 				},
@@ -121,8 +126,52 @@ func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 	}()
 
 	return func() {
-		s.ready.Store(false)
+		s.leader.Store(false)
+		s.clearLeaderPodLabel(clientset, namespace, identity)
 		cancel()
 		<-done
 	}, nil
+}
+
+// claimLeaderPodLabel removes stale leader labels from other pods and labels this pod as leader so
+// the Kubernetes Service routes traffic exclusively here. Retries while leadership is held.
+func (s *Service) claimLeaderPodLabel(ctx context.Context, clientset kubernetes.Interface, namespace, podName string) {
+	clearPatch := []byte(fmt.Sprintf(`{"metadata":{"labels":{%q:null}}}`, leaderPodLabelKey))
+	setPatch := []byte(fmt.Sprintf(`{"metadata":{"labels":{%q:%q}}}`, leaderPodLabelKey, leaderPodLabelValue))
+	selector := fmt.Sprintf("%s=%s", leaderPodLabelKey, leaderPodLabelValue)
+
+	for ctx.Err() == nil {
+		pods, err := clientset.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{LabelSelector: selector})
+		if err != nil {
+			s.log.WarnContext(ctx, "listing leader-labeled pods", "error", err)
+		} else {
+			for _, pod := range pods.Items {
+				if pod.Name == podName {
+					continue
+				}
+				if _, patchErr := clientset.CoreV1().Pods(namespace).Patch(ctx, pod.Name, types.MergePatchType, clearPatch, metav1.PatchOptions{}); patchErr != nil {
+					s.log.WarnContext(ctx, "clearing stale leader label", "pod", pod.Name, "error", patchErr)
+				}
+			}
+		}
+		if _, err := clientset.CoreV1().Pods(namespace).Patch(ctx, podName, types.MergePatchType, setPatch, metav1.PatchOptions{}); err == nil {
+			return
+		} else {
+			s.log.WarnContext(ctx, "setting leader pod label", "pod", podName, "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func (s *Service) clearLeaderPodLabel(clientset kubernetes.Interface, namespace, podName string) {
+	clearCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	clearPatch := []byte(fmt.Sprintf(`{"metadata":{"labels":{%q:null}}}`, leaderPodLabelKey))
+	if _, err := clientset.CoreV1().Pods(namespace).Patch(clearCtx, podName, types.MergePatchType, clearPatch, metav1.PatchOptions{}); err != nil {
+		s.log.WarnContext(clearCtx, "clearing leader pod label", "pod", podName, "error", err)
+	}
 }

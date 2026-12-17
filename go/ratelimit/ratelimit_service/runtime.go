@@ -23,7 +23,7 @@ type Opts struct {
 
 type runtime struct {
 	memory *memoryStore
-	ready  atomic.Bool
+	leader atomic.Bool
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {

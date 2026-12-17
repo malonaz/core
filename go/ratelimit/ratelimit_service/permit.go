@@ -439,7 +439,7 @@ func (s *Service) preloadPermanentBuckets(ctx context.Context) error {
 // purgeBuckets deletes replenished buckets from memory and Postgres, and expired concurrency leases.
 func (s *Service) purgeBuckets(ctx context.Context) error {
 	s.memory.purgeExpired(time.Now())
-	if !s.ready.Load() {
+	if !s.leader.Load() {
 		return nil
 	}
 	_, err := s.ratelimitPostgresClient.Exec(ctx, purgeBucketsQuery)

@@ -31,6 +31,7 @@ go_library(
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:k8s.io__apimachinery__pkg__apis__meta__v1",
+        "//third_party/go:k8s.io__apimachinery__pkg__types",
         "//third_party/go:k8s.io__client-go__kubernetes",
         "//third_party/go:k8s.io__client-go__rest",
         "//third_party/go:k8s.io__client-go__tools__leaderelection",
