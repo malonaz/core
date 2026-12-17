@@ -70,7 +70,11 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 	}
 	s.WithLogger(slog.Default())
 
-	grpcOptions := []grpc.ServerOption{grpc.MaxRecvMsgSize(MaximumMessageSize), grpc.MaxSendMsgSize(MaximumMessageSize)}
+	grpcOptions := []grpc.ServerOption{
+		grpc.MaxRecvMsgSize(MaximumMessageSize),
+		grpc.MaxSendMsgSize(MaximumMessageSize),
+		grpc.KeepaliveEnforcementPolicy(serverKeepAliveEnforcementPolicy),
+	}
 	grpcOptions = append(grpcOptions, options.GRPCOptions...)
 	if !opts.DisableTLS {
 		tlsConfig, err := certsOpts.ServerTLSConfig()
@@ -80,6 +84,14 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 		grpcOptions = append(grpcOptions, grpc.Creds(credentials.NewTLS(tlsConfig)))
 	} else {
 		s.log.Warn("starting without TLS")
+	}
+
+	if opts.DefaultTimeout < 0 {
+		return nil, fmt.Errorf("default timeout must be non-negative: %s", opts.DefaultTimeout)
+	}
+	methodToTimeout, err := middleware.ParseTimeoutOverrides(opts.TimeoutOverrides)
+	if err != nil {
+		return nil, fmt.Errorf("parsing timeout overrides: %w", err)
 	}
 
 	var preUnaryInterceptors, postUnaryInterceptors []grpc.UnaryServerInterceptor
@@ -118,6 +130,10 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 	// PRE (9): Error interceptor.
 	preUnaryInterceptors = append(preUnaryInterceptors, middleware.UnaryServerErrorInfoInjector())
 	preStreamInterceptors = append(preStreamInterceptors, middleware.StreamServerErrorInfoInjector())
+	// PRE (9.5): Server-side default unary deadline (caps caller deadlines, preserves tighter ones).
+	if opts.DefaultTimeout > 0 || len(methodToTimeout) > 0 {
+		preUnaryInterceptors = append(preUnaryInterceptors, grpc_selector.UnaryServerInterceptor(middleware.UnaryServerTimeout(opts.DefaultTimeout, methodToTimeout), middleware.AllButHealth))
+	}
 	// PRE (10): Rewrite hooks, before the options' interceptors: authentication decides on the request the handler runs.
 	preUnaryInterceptors = append(preUnaryInterceptors, middleware.UnaryServerRewriteHook())
 	preStreamInterceptors = append(preStreamInterceptors, middleware.StreamServerRewriteHook())

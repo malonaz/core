@@ -68,6 +68,9 @@ func NewConnection(opts *ClientOpts, certsOpts *certs.Opts, prometheusOpts *prom
 	client.options = append(client.options, grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaximumMessageSize)))
 	if !opts.useSocket() {
 		client.options = append(client.options, WithDNSBalancer())
+		if opts.Keepalive {
+			client.options = append(client.options, grpc.WithKeepaliveParams(clientKeepAliveParameters))
+		}
 	}
 
 	// Handle TLS / Plaintext configuration.

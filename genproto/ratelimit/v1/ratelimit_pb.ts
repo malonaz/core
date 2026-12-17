@@ -13,17 +13,19 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ratelimit/v1/ratelimit.proto.
  */
 export const file_malonaz_ratelimit_v1_ratelimit: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L3JhdGVsaW1pdC92MS9yYXRlbGltaXQucHJvdG8SFG1hbG9uYXoucmF0ZWxpbWl0LnYxIl8KBUxpbWl0EhwKB3Blcm1pdHMYASABKAVCC7pICBoGGMCEPSAAEjgKBnBlcmlvZBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkINukgKqgEEMgIIAcgBASK2AQoEUnVsZRItCgJpZBgBIAEoCUIhukgechwYPzIYXlthLXowLTldKygtW2EtejAtOV0rKSokEhsKB21ldGhvZHMYAiADKAlCCrpIB5IBBAgBGAESGAoHa2V5X2NlbBgDIAEoCUIHukgEcgIQARI3CgZsaW1pdHMYBCADKAsyGy5tYWxvbmF6LnJhdGVsaW1pdC52MS5MaW1pdEIKukgHkgEECAEQChIPCgdkcnlfcnVuGAUgASgIIo4BCg1Db25maWd1cmF0aW9uEn0KBXJ1bGVzGAEgAygLMhoubWFsb25hei5yYXRlbGltaXQudjEuUnVsZUJSukhPugFMCg91bmlxdWVfcnVsZV9pZHMSF3J1bGUgaWRzIG11c3QgYmUgdW5pcXVlGiB0aGlzLm1hcChydWxlLCBydWxlLmlkKS51bmlxdWUoKUIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9yYXRlbGltaXQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration]);
+  fileDesc("CiRtYWxvbmF6L3JhdGVsaW1pdC92MS9yYXRlbGltaXQucHJvdG8SFG1hbG9uYXoucmF0ZWxpbWl0LnYxInAKBUxpbWl0EhwKB3Blcm1pdHMYASABKAVCC7pICBoGGMCEPSAAEjUKBnBlcmlvZBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkIKukgHqgEEMgIIARISCgpwZXJzaXN0ZW50GAMgASgIIr4DCgRSdWxlEi0KAmlkGAEgASgJQiG6SB5yHBg/MhheW2EtejAtOV0rKC1bYS16MC05XSspKiQSGwoHbWV0aG9kcxgCIAMoCUIKukgHkgEECAEYARIYCgdrZXlfY2VsGAMgASgJQge6SARyAhABEjUKBmxpbWl0cxgEIAMoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qgi6SAWSAQIQChIPCgdkcnlfcnVuGAUgASgIEiMKDm1heF9jb25jdXJyZW50GAYgASgFQgu6SAgaBhigjQYoABJOChpjb25jdXJyZW5jeV9sZWFzZV9kdXJhdGlvbhgHIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkIPukgMqgEJIgMIkBwyAggBOpIBukiOARqLAQodcnVsZV9oYXNfbGltaXRfb3JfY29uY3VycmVuY3kSOHJ1bGUgbXVzdCBjb25maWd1cmUgYXQgbGVhc3Qgb25lIGxpbWl0IG9yIG1heF9jb25jdXJyZW50GjBzaXplKHRoaXMubGltaXRzKSA+IDAgfHwgdGhpcy5tYXhfY29uY3VycmVudCA+IDAijgEKDUNvbmZpZ3VyYXRpb24SfQoFcnVsZXMYASADKAsyGi5tYWxvbmF6LnJhdGVsaW1pdC52MS5SdWxlQlK6SE+6AUwKD3VuaXF1ZV9ydWxlX2lkcxIXcnVsZSBpZHMgbXVzdCBiZSB1bmlxdWUaIHRoaXMubWFwKHJ1bGUsIHJ1bGUuaWQpLnVuaXF1ZSgpQi9aLWdpdGh1Yi5jb20vbWFsb25hei9jb3JlL2dlbnByb3RvL3JhdGVsaW1pdC92MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_duration]);
 
 /**
- * Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
- * them one at a time, evenly through the period.
+ * Limit is a number of permits per period (5 per hour), or a permanent lifetime cap when `period`
+ * is unset (5 total). A windowed bucket holds at most `permits` and regains them evenly through
+ * the period; a permanent bucket is stored in Postgres and never purged.
  *
  * @generated from message malonaz.ratelimit.v1.Limit
  */
 export type Limit = Message<"malonaz.ratelimit.v1.Limit"> & {
   /**
-   * Permits a full bucket holds, regained over one period.
+   * Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
+   * is unset).
    *
    * @generated from field: int32 permits = 1;
    */
@@ -31,35 +33,24 @@ export type Limit = Message<"malonaz.ratelimit.v1.Limit"> & {
 
   /**
    * The period the permits are regained over. At least a second, so that with the cap on `permits`
-   * a permit is never regained faster than the bucket's clock resolves.
+   * a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
+   * permanent: `permits` are granted once for the lifetime of the key.
    *
    * @generated from field: google.protobuf.Duration period = 2;
    */
   period?: Duration;
-};
-
-/**
- * Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
- * them one at a time, evenly through the period.
- *
- * @generated from message malonaz.ratelimit.v1.Limit
- */
-export type LimitValid = Message<"malonaz.ratelimit.v1.Limit"> & {
-  /**
-   * Permits a full bucket holds, regained over one period.
-   *
-   * @generated from field: int32 permits = 1;
-   */
-  permits: number;
 
   /**
-   * The period the permits are regained over. At least a second, so that with the cap on `permits`
-   * a permit is never regained faster than the bucket's clock resolves.
+   * When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
+   * failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
+   * path latency. Ignored for permanent limits, which are always stored in Postgres.
    *
-   * @generated from field: google.protobuf.Duration period = 2;
+   * @generated from field: bool persistent = 3;
    */
-  period: Duration;
+  persistent: boolean;
 };
+
+export type LimitValid = Limit;
 
 /**
  * Describes the message malonaz.ratelimit.v1.Limit.
@@ -70,7 +61,7 @@ export const LimitSchema: GenMessage<Limit, {validType: LimitValid}> = /*@__PURE
 
 /**
  * Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
- * day for each address.
+ * day for each address, and/or at most N concurrent in-flight calls.
  *
  * @generated from message malonaz.ratelimit.v1.Rule
  */
@@ -102,7 +93,7 @@ export type Rule = Message<"malonaz.ratelimit.v1.Rule"> & {
   keyCel: string;
 
   /**
-   * The limits every key is held to, all at once. No two share a period.
+   * The windowed and/or permanent limits every key is held to, all at once. No two share a period.
    *
    * @generated from field: repeated malonaz.ratelimit.v1.Limit limits = 4;
    */
@@ -115,56 +106,25 @@ export type Rule = Message<"malonaz.ratelimit.v1.Rule"> & {
    * @generated from field: bool dry_run = 5;
    */
   dryRun: boolean;
+
+  /**
+   * Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
+   * lease bounded by the call's deadline and released when the handler returns.
+   *
+   * @generated from field: int32 max_concurrent = 6;
+   */
+  maxConcurrent: number;
+
+  /**
+   * Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
+   * Defaults to 60s when `max_concurrent` is set and this field is omitted.
+   *
+   * @generated from field: google.protobuf.Duration concurrency_lease_duration = 7;
+   */
+  concurrencyLeaseDuration?: Duration;
 };
 
-/**
- * Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
- * day for each address.
- *
- * @generated from message malonaz.ratelimit.v1.Rule
- */
-export type RuleValid = Message<"malonaz.ratelimit.v1.Rule"> & {
-  /**
-   * Unique identifier of the rule: what a refused caller, the logs and the metrics name it by.
-   *
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * Full method names ("/library.v1.LibraryService/GetBook"); "*" matches any run of characters.
-   * Each must match a registered method.
-   *
-   * @generated from field: repeated string methods = 2;
-   */
-  methods: string[];
-
-  /**
-   * CEL expression naming what a call is counted by, a string: `client.ip_address`,
-   * `principal.subject`, `request.destination`. It reads `principal` and `actor` (the subject of
-   * each is empty when absent), `client`, and on a unary method `request`. A call whose key is
-   * empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
-   * the anonymous calls alone.
-   *
-   * @generated from field: string key_cel = 3;
-   */
-  keyCel: string;
-
-  /**
-   * The limits every key is held to, all at once. No two share a period.
-   *
-   * @generated from field: repeated malonaz.ratelimit.v1.Limit limits = 4;
-   */
-  limits: LimitValid[];
-
-  /**
-   * Count and report the calls the rule would refuse, without refusing them: how a limit is tried
-   * on real traffic before it is enforced.
-   *
-   * @generated from field: bool dry_run = 5;
-   */
-  dryRun: boolean;
-};
+export type RuleValid = Rule;
 
 /**
  * Describes the message malonaz.ratelimit.v1.Rule.
@@ -187,19 +147,7 @@ export type Configuration = Message<"malonaz.ratelimit.v1.Configuration"> & {
   rules: Rule[];
 };
 
-/**
- * Configuration is the rate limits of a server's methods.
- *
- * @generated from message malonaz.ratelimit.v1.Configuration
- */
-export type ConfigurationValid = Message<"malonaz.ratelimit.v1.Configuration"> & {
-  /**
-   * The rules. A call is held to every rule naming its method.
-   *
-   * @generated from field: repeated malonaz.ratelimit.v1.Rule rules = 1;
-   */
-  rules: RuleValid[];
-};
+export type ConfigurationValid = Configuration;
 
 /**
  * Describes the message malonaz.ratelimit.v1.Configuration.

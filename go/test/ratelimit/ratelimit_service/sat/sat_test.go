@@ -94,9 +94,19 @@ func newKey() string {
 	return uuid.MustNewV7().String()
 }
 
-// newBucket returns the bucket of a key, held to permits per period.
+// newBucket returns an in-memory windowed bucket of a key, held to permits per period.
 func newBucket(key string, permits int32, period time.Duration) *pb.Bucket {
 	return &pb.Bucket{Key: key, Limit: &ratelimitpb.Limit{Permits: permits, Period: durationpb.New(period)}}
+}
+
+// newPersistentBucket returns a Postgres-backed windowed bucket of a key, held to permits per period.
+func newPersistentBucket(key string, permits int32, period time.Duration) *pb.Bucket {
+	return &pb.Bucket{Key: key, Limit: &ratelimitpb.Limit{Permits: permits, Period: durationpb.New(period), Persistent: true}}
+}
+
+// newPermanentBucket returns a Postgres-backed permanent lifetime cap bucket.
+func newPermanentBucket(key string, permits int32) *pb.Bucket {
+	return &pb.Bucket{Key: key, Limit: &ratelimitpb.Limit{Permits: permits}}
 }
 
 // acquirePermits asks a replica for a permit from every bucket.

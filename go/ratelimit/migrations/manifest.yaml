@@ -3,3 +3,5 @@
 migrations:
   - path: bucket/001_init.sql
     hash: 7d1e778494b4c0f8dd5f5db0c0c47f11
+  - path: bucket/002_permanent_bucket.sql
+    hash: 56b6e2f4adcacf200e37fe3085b04ef4

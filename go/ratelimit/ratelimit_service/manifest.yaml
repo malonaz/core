@@ -1,5 +1,7 @@
 name: rate-limit-service
 target: //go/ratelimit/ratelimit_service
+stop_before_servers: true
+readiness_check: true
 dependencies:
   - postgres_client:
       name: ratelimit

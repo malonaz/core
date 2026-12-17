@@ -24,15 +24,22 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
-// them one at a time, evenly through the period.
+// Limit is a number of permits per period (5 per hour), or a permanent lifetime cap when `period`
+// is unset (5 total). A windowed bucket holds at most `permits` and regains them evenly through
+// the period; a permanent bucket is stored in Postgres and never purged.
 type Limit struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
-	// Permits a full bucket holds, regained over one period.
+	// Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
+	// is unset).
 	Permits int32 `protobuf:"varint,1,opt,name=permits,proto3" json:"permits,omitempty"`
 	// The period the permits are regained over. At least a second, so that with the cap on `permits`
-	// a permit is never regained faster than the bucket's clock resolves.
-	Period        *durationpb.Duration `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
+	// a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
+	// permanent: `permits` are granted once for the lifetime of the key.
+	Period *durationpb.Duration `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
+	// When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
+	// failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
+	// path latency. Ignored for permanent limits, which are always stored in Postgres.
+	Persistent    bool `protobuf:"varint,3,opt,name=persistent,proto3" json:"persistent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,12 +83,23 @@ func (x *Limit) GetPeriod() *durationpb.Duration {
 	return nil
 }
 
+func (x *Limit) GetPersistent() bool {
+	if x != nil {
+		return x.Persistent
+	}
+	return false
+}
+
 func (x *Limit) SetPermits(v int32) {
 	x.Permits = v
 }
 
 func (x *Limit) SetPeriod(v *durationpb.Duration) {
 	x.Period = v
+}
+
+func (x *Limit) SetPersistent(v bool) {
+	x.Persistent = v
 }
 
 func (x *Limit) HasPeriod() bool {
@@ -98,11 +116,17 @@ func (x *Limit) ClearPeriod() {
 type Limit_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Permits a full bucket holds, regained over one period.
+	// Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
+	// is unset).
 	Permits int32
 	// The period the permits are regained over. At least a second, so that with the cap on `permits`
-	// a permit is never regained faster than the bucket's clock resolves.
+	// a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
+	// permanent: `permits` are granted once for the lifetime of the key.
 	Period *durationpb.Duration
+	// When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
+	// failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
+	// path latency. Ignored for permanent limits, which are always stored in Postgres.
+	Persistent bool
 }
 
 func (b0 Limit_builder) Build() *Limit {
@@ -111,11 +135,12 @@ func (b0 Limit_builder) Build() *Limit {
 	_, _ = b, x
 	x.Permits = b.Permits
 	x.Period = b.Period
+	x.Persistent = b.Persistent
 	return m0
 }
 
 // Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
-// day for each address.
+// day for each address, and/or at most N concurrent in-flight calls.
 type Rule struct {
 	state protoimpl.MessageState `protogen:"hybrid.v1"`
 	// Unique identifier of the rule: what a refused caller, the logs and the metrics name it by.
@@ -129,13 +154,19 @@ type Rule struct {
 	// empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
 	// the anonymous calls alone.
 	KeyCel string `protobuf:"bytes,3,opt,name=key_cel,json=keyCel,proto3" json:"key_cel,omitempty"`
-	// The limits every key is held to, all at once. No two share a period.
+	// The windowed and/or permanent limits every key is held to, all at once. No two share a period.
 	Limits []*Limit `protobuf:"bytes,4,rep,name=limits,proto3" json:"limits,omitempty"`
 	// Count and report the calls the rule would refuse, without refusing them: how a limit is tried
 	// on real traffic before it is enforced.
-	DryRun        bool `protobuf:"varint,5,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DryRun bool `protobuf:"varint,5,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	// Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
+	// lease bounded by the call's deadline and released when the handler returns.
+	MaxConcurrent int32 `protobuf:"varint,6,opt,name=max_concurrent,json=maxConcurrent,proto3" json:"max_concurrent,omitempty"`
+	// Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
+	// Defaults to 60s when `max_concurrent` is set and this field is omitted.
+	ConcurrencyLeaseDuration *durationpb.Duration `protobuf:"bytes,7,opt,name=concurrency_lease_duration,json=concurrencyLeaseDuration,proto3" json:"concurrency_lease_duration,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *Rule) Reset() {
@@ -198,6 +229,20 @@ func (x *Rule) GetDryRun() bool {
 	return false
 }
 
+func (x *Rule) GetMaxConcurrent() int32 {
+	if x != nil {
+		return x.MaxConcurrent
+	}
+	return 0
+}
+
+func (x *Rule) GetConcurrencyLeaseDuration() *durationpb.Duration {
+	if x != nil {
+		return x.ConcurrencyLeaseDuration
+	}
+	return nil
+}
+
 func (x *Rule) SetId(v string) {
 	x.Id = v
 }
@@ -218,6 +263,25 @@ func (x *Rule) SetDryRun(v bool) {
 	x.DryRun = v
 }
 
+func (x *Rule) SetMaxConcurrent(v int32) {
+	x.MaxConcurrent = v
+}
+
+func (x *Rule) SetConcurrencyLeaseDuration(v *durationpb.Duration) {
+	x.ConcurrencyLeaseDuration = v
+}
+
+func (x *Rule) HasConcurrencyLeaseDuration() bool {
+	if x == nil {
+		return false
+	}
+	return x.ConcurrencyLeaseDuration != nil
+}
+
+func (x *Rule) ClearConcurrencyLeaseDuration() {
+	x.ConcurrencyLeaseDuration = nil
+}
+
 type Rule_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -232,11 +296,17 @@ type Rule_builder struct {
 	// empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
 	// the anonymous calls alone.
 	KeyCel string
-	// The limits every key is held to, all at once. No two share a period.
+	// The windowed and/or permanent limits every key is held to, all at once. No two share a period.
 	Limits []*Limit
 	// Count and report the calls the rule would refuse, without refusing them: how a limit is tried
 	// on real traffic before it is enforced.
 	DryRun bool
+	// Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
+	// lease bounded by the call's deadline and released when the handler returns.
+	MaxConcurrent int32
+	// Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
+	// Defaults to 60s when `max_concurrent` is set and this field is omitted.
+	ConcurrencyLeaseDuration *durationpb.Duration
 }
 
 func (b0 Rule_builder) Build() *Rule {
@@ -248,6 +318,8 @@ func (b0 Rule_builder) Build() *Rule {
 	x.KeyCel = b.KeyCel
 	x.Limits = b.Limits
 	x.DryRun = b.DryRun
+	x.MaxConcurrent = b.MaxConcurrent
+	x.ConcurrencyLeaseDuration = b.ConcurrencyLeaseDuration
 	return m0
 }
 
@@ -315,20 +387,25 @@ var File_malonaz_ratelimit_v1_ratelimit_proto protoreflect.FileDescriptor
 
 const file_malonaz_ratelimit_v1_ratelimit_proto_rawDesc = "" +
 	"\n" +
-	"$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"p\n" +
+	"$malonaz/ratelimit/v1/ratelimit.proto\x12\x14malonaz.ratelimit.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\"\x8d\x01\n" +
 	"\x05Limit\x12%\n" +
-	"\apermits\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84= \x00R\apermits\x12@\n" +
-	"\x06period\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\r\xbaH\n" +
-	"\xc8\x01\x01\xaa\x01\x042\x02\b\x01R\x06period\"\xdb\x01\n" +
+	"\apermits\x18\x01 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84= \x00R\apermits\x12=\n" +
+	"\x06period\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\n" +
+	"\xbaH\a\xaa\x01\x042\x02\b\x01R\x06period\x12\x1e\n" +
+	"\n" +
+	"persistent\x18\x03 \x01(\bR\n" +
+	"persistent\"\x8c\x04\n" +
 	"\x04Rule\x121\n" +
 	"\x02id\x18\x01 \x01(\tB!\xbaH\x1er\x1c\x18?2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x02id\x12$\n" +
 	"\amethods\x18\x02 \x03(\tB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x18\x01R\amethods\x12 \n" +
-	"\akey_cel\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06keyCel\x12?\n" +
-	"\x06limits\x18\x04 \x03(\v2\x1b.malonaz.ratelimit.v1.LimitB\n" +
-	"\xbaH\a\x92\x01\x04\b\x01\x10\n" +
+	"\akey_cel\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06keyCel\x12=\n" +
+	"\x06limits\x18\x04 \x03(\v2\x1b.malonaz.ratelimit.v1.LimitB\b\xbaH\x05\x92\x01\x02\x10\n" +
 	"R\x06limits\x12\x17\n" +
-	"\adry_run\x18\x05 \x01(\bR\x06dryRun\"\x96\x01\n" +
+	"\adry_run\x18\x05 \x01(\bR\x06dryRun\x122\n" +
+	"\x0emax_concurrent\x18\x06 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xa0\x8d\x06(\x00R\rmaxConcurrent\x12h\n" +
+	"\x1aconcurrency_lease_duration\x18\a \x01(\v2\x19.google.protobuf.DurationB\x0f\xbaH\f\xaa\x01\t\"\x03\b\x90\x1c2\x02\b\x01R\x18concurrencyLeaseDuration:\x92\x01\xbaH\x8e\x01\x1a\x8b\x01\n" +
+	"\x1drule_has_limit_or_concurrency\x128rule must configure at least one limit or max_concurrent\x1a0size(this.limits) > 0 || this.max_concurrent > 0\"\x96\x01\n" +
 	"\rConfiguration\x12\x84\x01\n" +
 	"\x05rules\x18\x01 \x03(\v2\x1a.malonaz.ratelimit.v1.RuleBR\xbaHO\xba\x01L\n" +
 	"\x0funique_rule_ids\x12\x17rule ids must be unique\x1a this.map(rule, rule.id).unique()R\x05rulesB/Z-github.com/malonaz/core/genproto/ratelimit/v1b\x06proto3"
@@ -343,12 +420,13 @@ var file_malonaz_ratelimit_v1_ratelimit_proto_goTypes = []any{
 var file_malonaz_ratelimit_v1_ratelimit_proto_depIdxs = []int32{
 	3, // 0: malonaz.ratelimit.v1.Limit.period:type_name -> google.protobuf.Duration
 	0, // 1: malonaz.ratelimit.v1.Rule.limits:type_name -> malonaz.ratelimit.v1.Limit
-	1, // 2: malonaz.ratelimit.v1.Configuration.rules:type_name -> malonaz.ratelimit.v1.Rule
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	3, // 2: malonaz.ratelimit.v1.Rule.concurrency_lease_duration:type_name -> google.protobuf.Duration
+	1, // 3: malonaz.ratelimit.v1.Configuration.rules:type_name -> malonaz.ratelimit.v1.Rule
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ratelimit_v1_ratelimit_proto_init() }

@@ -12,9 +12,16 @@ labels:
 
 Two parts. The **interceptor** (`go/ratelimit`) decides who is limited: it holds the calls of a
 server's methods to the rules of a configuration. The **RateLimitService**
-(`go/ratelimit/ratelimit_service`) only counts: `AcquirePermits(buckets)` answers whether a call
-fits every limit it is held to, in Postgres so that every replica shares the count and a
-deployment does not reset it.
+(`go/ratelimit/ratelimit_service`) only counts: `AcquirePermits(buckets, concurrency_slots)` answers
+whether a call fits every limit it is held to. Windowed limits (`period` set) and concurrency slots
+(`max_concurrent`) live in a sharded in-memory store by default for sub-millisecond hot-path
+latency; permanent limits (`period` unset) and opt-in `persistent: true` windowed limits are stored
+in Postgres (`ratelimit.permanent_bucket` and `ratelimit.bucket`).
+
+When deployed as a standalone service, two replicas run active/standby Kubernetes Lease leader
+election (`--rate-limit-service.leader-election`): only the leader passes `ReadinessCheck` so
+traffic routes to one pod, preloading `permanent_bucket` on election and write-through caching
+permanent counts so exhausted keys reject from memory with zero DB queries.
 
 ## The interceptor
 
@@ -75,12 +82,20 @@ server there, never a call.
 - **The key is opaque.** The service never parses it: the caller builds it from whatever it limits
   by (a rule's id plus an IP address, a principal, a request field) and hashes what it would rather
   not store. Keys are global: prefix them with the rule and the limit, or two share a bucket.
-- **The limit comes with each call** (`Limit{permits, period}`: 5 per hour). Nothing is registered
-  or stored: a bucket is one timestamp, so a changed limit applies from the next call.
+- **The limit comes with each call** (`Limit{permits, period, persistent}`: 5 per hour in memory,
+  `persistent: true` in Postgres, or `period` unset for a permanent lifetime cap in Postgres).
+  Rules may also set `max_concurrent` (with `concurrency_lease_duration`, defaulting to `60s`),
+  returning a `lease_id` released via `ReleasePermits` when the handler finishes.
+- **Permanent limits & auto-refund**: when the interceptor enforces a permanent limit and the
+  handler returns an error, it calls `RefundPermits` (`context.WithoutCancel`) so failed calls do
+  not permanently burn a caller's cap. Refusals on permanent limits omit `retry-after` and
+  `RetryInfo` and return `"Limit reached."`. `ResetBuckets` clears buckets across memory and
+  Postgres.
 - **A refusal is a response** (`acquired = false`, `retry_delay` until every bucket has a permit,
-  `exhausted_keys` in the request's order), never RESOURCE_EXHAUSTED: that code logs at WARN and
-  trips error-rate alerts, and being over a limit is the answer asked for. The caller turns it into
-  its own error (RESOURCE_EXHAUSTED with `google.rpc.RetryInfo`).
+  `exhausted_keys` in the request's order, `permanently_exhausted_keys` for permanent caps), never
+  RESOURCE_EXHAUSTED: that code logs at WARN and trips error-rate alerts, and being over a limit is
+  the answer asked for. Context cancellations/deadlines map to `codes.Canceled` /
+  `codes.DeadlineExceeded`, not `codes.Internal`.
 - A bucket holds `permits` and regains one every `period / permits`: a daily limit is a rolling
   day, never a reset at midnight. There is no separate burst.
 - No HTTP binding and no resources: one custom method (AIP-136), called on the hot path.

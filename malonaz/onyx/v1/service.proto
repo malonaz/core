@@ -35,6 +35,10 @@ message ServiceManifest {
   // rather than after the servers' graceful stops: for a service whose stop releases work that
   // still needs the servers, or ends streams that would hold their graceful stop.
   bool stop_before_servers = 8;
+
+  // Register the service's ReadinessCheck(context.Context) error on its server's health server so
+  // readiness reflects service state (for example, leader election) without failing liveness.
+  bool readiness_check = 9;
 }
 
 // A generated component the Service embeds.

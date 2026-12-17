@@ -7,25 +7,35 @@ import "google/protobuf/duration.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ratelimit/v1";
 
-// Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
-// them one at a time, evenly through the period.
+// Limit is a number of permits per period (5 per hour), or a permanent lifetime cap when `period`
+// is unset (5 total). A windowed bucket holds at most `permits` and regains them evenly through
+// the period; a permanent bucket is stored in Postgres and never purged.
 message Limit {
-  // Permits a full bucket holds, regained over one period.
+  // Permits a full bucket holds, regained over one period (or total lifetime permits when `period`
+  // is unset).
   int32 permits = 1 [(buf.validate.field).int32 = {
     gt: 0
     lte: 1000000
   }];
   // The period the permits are regained over. At least a second, so that with the cap on `permits`
-  // a permit is never regained faster than the bucket's clock resolves.
-  google.protobuf.Duration period = 2 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).duration.gte = {seconds: 1}
-  ];
+  // a permit is never regained faster than the bucket's clock resolves. When unset, the limit is
+  // permanent: `permits` are granted once for the lifetime of the key.
+  google.protobuf.Duration period = 2 [(buf.validate.field).duration.gte = {seconds: 1}];
+  // When true, a windowed limit is stored in Postgres so counts survive rate-limit-service
+  // failovers. When false (the default), windowed limits live in memory for sub-millisecond hot
+  // path latency. Ignored for permanent limits, which are always stored in Postgres.
+  bool persistent = 3;
 }
 
 // Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
-// day for each address.
+// day for each address, and/or at most N concurrent in-flight calls.
 message Rule {
+  option (buf.validate.message).cel = {
+    id: "rule_has_limit_or_concurrency"
+    message: "rule must configure at least one limit or max_concurrent"
+    expression: "size(this.limits) > 0 || this.max_concurrent > 0"
+  };
+
   // Unique identifier of the rule: what a refused caller, the logs and the metrics name it by.
   string id = 1 [(buf.validate.field).string = {
     pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -43,14 +53,23 @@ message Rule {
   // empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
   // the anonymous calls alone.
   string key_cel = 3 [(buf.validate.field).string.min_len = 1];
-  // The limits every key is held to, all at once. No two share a period.
-  repeated Limit limits = 4 [(buf.validate.field).repeated = {
-    min_items: 1
-    max_items: 10
-  }];
+  // The windowed and/or permanent limits every key is held to, all at once. No two share a period.
+  repeated Limit limits = 4 [(buf.validate.field).repeated.max_items = 10];
   // Count and report the calls the rule would refuse, without refusing them: how a limit is tried
   // on real traffic before it is enforced.
   bool dry_run = 5;
+  // Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
+  // lease bounded by the call's deadline and released when the handler returns.
+  int32 max_concurrent = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100000
+  }];
+  // Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
+  // Defaults to 60s when `max_concurrent` is set and this field is omitted.
+  google.protobuf.Duration concurrency_lease_duration = 7 [(buf.validate.field).duration = {
+    gte: {seconds: 1}
+    lte: {seconds: 3600}
+  }];
 }
 
 // Configuration is the rate limits of a server's methods.

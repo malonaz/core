@@ -70,3 +70,14 @@ go_test(
         "//third_party/proto:google__rpc__status",
     ],
 )
+
+go_test(
+    name = "external_test",
+    srcs = ["timeout_test.go"],
+    external = True,
+    deps = [
+        ":middleware",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc",
+    ],
+)

@@ -19,8 +19,11 @@ import (
 	"github.com/malonaz/core/go/pbutil"
 )
 
-// maxBuckets is how many buckets one call to the RateLimitService may name.
-const maxBuckets = 10
+// maxBuckets and maxConcurrencySlots cap how many entries one call to RateLimitService may name.
+const (
+	maxBuckets          = 10
+	maxConcurrencySlots = 10
+)
 
 type Opts struct {
 	Config string `long:"config" env:"CONFIG" description:"Path to the rate limit configuration (jsonnet)" required:"true"`
@@ -67,8 +70,14 @@ func compileRules(configuration *ratelimitpb.Configuration) (map[string][]*rule,
 	for _, configured := range configuration.GetRules() {
 		periodSet := map[time.Duration]struct{}{}
 		for _, limit := range configured.GetLimits() {
-			period := limit.GetPeriod().AsDuration()
+			var period time.Duration
+			if limit.GetPeriod() != nil {
+				period = limit.GetPeriod().AsDuration()
+			}
 			if _, ok := periodSet[period]; ok {
+				if period == 0 {
+					return nil, fmt.Errorf("rule %q: two permanent limits", configured.GetId())
+				}
 				return nil, fmt.Errorf("rule %q: two limits per %s", configured.GetId(), period)
 			}
 			periodSet[period] = struct{}{}
@@ -88,12 +97,21 @@ func compileRules(configuration *ratelimitpb.Configuration) (map[string][]*rule,
 	for method, rules := range methodToRules {
 		// Enforced rules and dry runs are counted in a call each.
 		dryRunToBucketCount := map[bool]int{}
+		dryRunToConcurrencyCount := map[bool]int{}
 		for _, rule := range rules {
 			dryRunToBucketCount[rule.GetDryRun()] += len(rule.GetLimits())
+			if rule.GetMaxConcurrent() > 0 {
+				dryRunToConcurrencyCount[rule.GetDryRun()]++
+			}
 		}
 		for _, bucketCount := range dryRunToBucketCount {
 			if bucketCount > maxBuckets {
 				return nil, fmt.Errorf("%s is held to %d limits, over the %d a call may be", method, bucketCount, maxBuckets)
+			}
+		}
+		for _, concurrencyCount := range dryRunToConcurrencyCount {
+			if concurrencyCount > maxConcurrencySlots {
+				return nil, fmt.Errorf("%s is held to %d concurrency limits, over the %d a call may be", method, concurrencyCount, maxConcurrencySlots)
 			}
 		}
 	}

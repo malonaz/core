@@ -1,5 +1,5 @@
 // Who may call the sat's servers (go/authentication/v2).
-local acquirePermits = '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits';
+local rateLimitMethods = '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/*';
 
 {
   service_accounts: [
@@ -14,8 +14,8 @@ local acquirePermits = '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService
   ],
   roles: [
     { id: 'public', rules: [{ methods: ['/malonaz.test.mock.v1.MockService/*'] }] },
-    { id: 'limiter', rules: [{ methods: [acquirePermits] }] },
-    { id: 'carrier', rules: [{ methods: [acquirePermits], condition_cel: 'caller.subject != "" && principal.subject != caller.subject' }] },
+    { id: 'limiter', rules: [{ methods: [rateLimitMethods] }] },
+    { id: 'carrier', rules: [{ methods: [rateLimitMethods], condition_cel: 'caller.subject != "" && principal.subject != caller.subject' }] },
   ],
   public_roles: ['public'],
 }

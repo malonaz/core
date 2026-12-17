@@ -9,15 +9,30 @@ import "malonaz/ratelimit/v1/ratelimit.proto";
 option go_package = "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1";
 
 // RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
-// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
-// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
-// platform has a use for it.
+// callers. Windowed and concurrency limits live in memory by default for sub-millisecond hot-path
+// latency; permanent limits and opt-in persistent windowed limits are stored in Postgres. It keeps
+// no configuration and knows no caller: each call brings the keys it limits by and the limits it
+// enforces. It has no HTTP binding: no one outside the platform has a use for it.
 service RateLimitService {
-  // Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
-  // 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
-  // the response names the buckets that had no permit, and when to try again.
+  // Takes a permit from every bucket and concurrency slot, or from none: a call held to several
+  // limits, 60 a minute and 1000 a day, passes them all or spends nothing. Being over a limit is an
+  // answer, not an error: the response names the buckets that had no permit, and when to try again.
   // See: https://google.aip.dev/136 (Custom methods).
   rpc AcquirePermits(AcquirePermitsRequest) returns (AcquirePermitsResponse);
+
+  // Releases in-memory concurrency slots acquired by a prior AcquirePermits call before their lease
+  // expires. Idempotent: releasing an unknown or already-expired lease succeeds.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReleasePermits(ReleasePermitsRequest) returns (ReleasePermitsResponse);
+
+  // Refunds one permit on each named permanent bucket (floored at zero), updating both Postgres and
+  // the in-memory cache. Used when an operation fails after acquiring a permanent permit.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc RefundPermits(RefundPermitsRequest) returns (RefundPermitsResponse);
+
+  // Resets the named buckets across in-memory state and Postgres (both windowed and permanent).
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ResetBuckets(ResetBucketsRequest) returns (ResetBucketsResponse);
 }
 
 // Bucket is where a limit is counted: the permits left to one key.
@@ -28,33 +43,125 @@ message Bucket {
     min_len: 1
     max_len: 256
   }];
-  // The limit to hold the bucket to. A bucket remembers only when it is full again, so a changed
-  // limit applies from the next call.
+  // The limit to hold the bucket to. A bucket remembers only when it is full again (or total count
+  // for permanent limits), so a changed limit applies from the next call.
   malonaz.ratelimit.v1.Limit limit = 2 [(buf.validate.field).required = true];
+}
+
+// ConcurrencySlot bounds the number of concurrent in-flight calls for one key.
+message ConcurrencySlot {
+  // Key of the concurrency slot, opaque to the service.
+  string key = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  // Maximum number of concurrent in-flight calls allowed for this key.
+  int32 max_concurrent = 2 [(buf.validate.field).int32 = {
+    gt: 0
+    lte: 100000
+  }];
+  // Maximum duration the slot stays held if the caller crashes before calling ReleasePermits.
+  google.protobuf.Duration lease_duration = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).duration = {
+      gte: {seconds: 1}
+      lte: {seconds: 3600}
+    }
+  ];
 }
 
 // Request message for RateLimitService.AcquirePermits.
 message AcquirePermitsRequest {
+  option (buf.validate.message).cel = {
+    id: "acquire_has_buckets_or_concurrency"
+    message: "at least one bucket or concurrency slot must be specified"
+    expression: "size(this.buckets) > 0 || size(this.concurrency_slots) > 0"
+  };
+
   // The buckets to take a permit from, one per limit the call is held to.
   repeated Bucket buckets = 1 [
-    (buf.validate.field).repeated = {
-      min_items: 1
-      max_items: 10
-    },
+    (buf.validate.field).repeated.max_items = 10,
     (buf.validate.field).cel = {
       id: "unique_bucket_keys"
       message: "bucket keys must be unique"
       expression: "this.map(bucket, bucket.key).unique()"
     }
   ];
+  // The concurrency slots to acquire for the duration of the call.
+  repeated ConcurrencySlot concurrency_slots = 2 [
+    (buf.validate.field).repeated.max_items = 10,
+    (buf.validate.field).cel = {
+      id: "unique_concurrency_slot_keys"
+      message: "concurrency slot keys must be unique"
+      expression: "this.map(slot, slot.key).unique()"
+    }
+  ];
 }
 
 // Response message for RateLimitService.AcquirePermits.
 message AcquirePermitsResponse {
-  // Whether a permit was taken from every bucket. When false, none was taken from any.
+  // Whether a permit was taken from every bucket and concurrency slot. When false, none was taken.
   bool acquired = 1;
-  // How long until every bucket has a permit again. Unset when acquired.
+  // How long until every exhausted windowed bucket or concurrency slot has capacity again. Unset
+  // when acquired or when a permanent bucket is exhausted.
   google.protobuf.Duration retry_delay = 2;
-  // Keys of the buckets that had no permit, in the request's order. Empty when acquired.
+  // Keys of the buckets or concurrency slots that had no permit, in request order (buckets first,
+  // then concurrency slots). Empty when acquired.
   repeated string exhausted_keys = 3;
+  // Identifier of the concurrency lease acquired by this call, to pass to ReleasePermits on
+  // completion. Empty when no concurrency slots were requested or when not acquired.
+  string lease_id = 4;
+  // Keys of permanent buckets that were exhausted (retrying will not succeed until reset or
+  // refunded). Subset of `exhausted_keys`.
+  repeated string permanently_exhausted_keys = 5;
 }
+
+// Request message for RateLimitService.ReleasePermits.
+message ReleasePermitsRequest {
+  // Lease identifier returned by AcquirePermits.
+  string lease_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+  }];
+}
+
+// Response message for RateLimitService.ReleasePermits.
+message ReleasePermitsResponse {}
+
+// Request message for RateLimitService.RefundPermits.
+message RefundPermitsRequest {
+  // Keys of the permanent buckets to refund one permit on.
+  repeated string keys = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 256
+      }
+    }
+  }];
+}
+
+// Response message for RateLimitService.RefundPermits.
+message RefundPermitsResponse {}
+
+// Request message for RateLimitService.ResetBuckets.
+message ResetBucketsRequest {
+  // Keys of the buckets to reset across in-memory state and Postgres.
+  repeated string keys = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+    unique: true
+    items: {
+      string: {
+        min_len: 1
+        max_len: 256
+      }
+    }
+  }];
+}
+
+// Response message for RateLimitService.ResetBuckets.
+message ResetBucketsResponse {}
