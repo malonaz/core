@@ -64,12 +64,16 @@ type methodTool struct {
 	schemaBuilder *pbjson.SchemaBuilder
 	// The schema the tool was built from: it resolves a long-running method's response.
 	schema *pbreflection.Schema
-	// Whether a call awaits the user's approval.
+	// The tool's description, as the model was given it.
+	description string
+	// Whether a call awaits the user's approval, unless the approval policy clears it.
 	approvalRequired bool
+	// Whether the approval policy classifies a call: APPROVAL_AUTO on a method with side effects.
+	classified bool
 }
 
 // approvalRequired reports whether a call to a method awaits the user's approval: by its grant's setting, else unless
-// the method has no side effects.
+// the method has no side effects. Under APPROVAL_AUTO, the approval policy may clear a call it reports.
 func approvalRequired(approval agentpb.AgentSpec_ToolGrant_Approval, method protoreflect.MethodDescriptor) bool {
 	switch approval {
 	case agentpb.AgentSpec_ToolGrant_APPROVAL_REQUIRED:
@@ -96,6 +100,12 @@ func (b *toolbox) await(toolCall *aipb.ToolCall) (agentpb.AwaitedToolCall_Reason
 		return agentpb.AwaitedToolCall_REASON_APPROVAL, methodTool.resourceName, true
 	}
 	return agentpb.AwaitedToolCall_REASON_UNSPECIFIED, "", false
+}
+
+// classified returns the method tool of a call the approval policy classifies.
+func (b *toolbox) classified(toolCall *aipb.ToolCall) (*methodTool, bool) {
+	methodTool, ok := b.toolNameToMethodTool[toolCall.GetName()]
+	return methodTool, ok && methodTool.classified
 }
 
 // toolGrants indexes a spec's grants by what they grant.
@@ -345,12 +355,15 @@ func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbo
 			}
 			method := methodDescriptor.(protoreflect.MethodDescriptor)
 			toolRn := toolSetRn.ToolRn(string(method.Name()))
+			approval := grants.approval(toolRn)
 			toolbox.toolNameToMethodTool[tool.GetName()] = &methodTool{
 				resourceName:     toolRn.String(),
 				method:           method,
 				schemaBuilder:    builder.SchemaBuilder(),
 				schema:           schema,
-				approvalRequired: approvalRequired(grants.approval(toolRn), method),
+				description:      tool.GetDescription(),
+				approvalRequired: approvalRequired(approval, method),
+				classified:       approval == agentpb.AgentSpec_ToolGrant_APPROVAL_AUTO && !readOnly(method),
 			}
 		}
 	}

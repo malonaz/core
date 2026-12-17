@@ -232,6 +232,9 @@ type turnRunner struct {
 	awaitedToolCalls []*agentpb.AwaitedToolCall
 	// The approvers of the approved calls the turn runs, by tool call id: their results name them.
 	toolCallIDToApprover map[string]requester
+	// The approval policy's verdicts on the calls of the round, by tool call id: the results of the calls it cleared name
+	// its decision.
+	toolCallIDToVerdict map[string]approvalVerdict
 	// The persisted assistant message whose calls the turn runs, replaced as its calls are stamped one at a time.
 	assistantMessage      *aipb.Message
 	assistantMessageMutex sync.Mutex
@@ -465,6 +468,16 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 	for _, awaitedToolCall := range r.agent.GetLatestTurn().GetAwaitedToolCalls() {
 		toolCallIDToAwaitedToolCall[awaitedToolCall.GetToolCallId()] = awaitedToolCall
 	}
+	// A call the turn never recorded is classified again: its request id returns the decision made before.
+	var unrecordedToolCalls []*aipb.ToolCall
+	for _, toolCall := range unansweredToolCalls {
+		if _, ok := toolCallIDToAwaitedToolCall[toolCall.GetId()]; !ok {
+			unrecordedToolCalls = append(unrecordedToolCalls, toolCall)
+		}
+	}
+	if err := r.classifyToolCalls(ctx, unrecordedToolCalls); err != nil {
+		return err
+	}
 	var approvedToolCalls, reattachedToolCalls []*aipb.ToolCall
 	var stillAwaitedToolCalls []*agentpb.AwaitedToolCall
 	r.toolCallIDToApprover = map[string]requester{}
@@ -492,8 +505,8 @@ func (r *turnRunner) settle(ctx context.Context, unansweredToolCalls []*aipb.Too
 			}
 		}
 		if toolResult == nil {
-			if reason, tool, ok := r.toolbox.await(toolCall); ok {
-				stillAwaitedToolCalls = append(stillAwaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool, message))
+			if awaitedToolCall := r.awaitedToolCall(toolCall, message); awaitedToolCall != nil {
+				stillAwaitedToolCalls = append(stillAwaitedToolCalls, awaitedToolCall)
 				continue
 			}
 			if r.toolbox.reattachable(toolCall) {
@@ -557,16 +570,31 @@ func (r *turnRunner) updateAwaitedToolCalls(ctx context.Context, update func(*ag
 }
 
 // newAwaitedToolCall returns a call awaiting a user.
-func newAwaitedToolCall(toolCall *aipb.ToolCall, reason agentpb.AwaitedToolCall_Reason, tool, message string) *agentpb.AwaitedToolCall {
+func newAwaitedToolCall(toolCall *aipb.ToolCall, reason agentpb.AwaitedToolCall_Reason, tool, message, approvalDecision string) *agentpb.AwaitedToolCall {
 	title, _ := pbjson.GetTitle(toolCall.GetArguments().AsMap())
 	return &agentpb.AwaitedToolCall{
-		ToolCallId: toolCall.GetId(),
-		ToolName:   toolCall.GetName(),
-		Tool:       tool,
-		Title:      title,
-		Message:    message,
-		Reason:     reason,
+		ToolCallId:       toolCall.GetId(),
+		ToolName:         toolCall.GetName(),
+		Tool:             tool,
+		Title:            title,
+		Message:          message,
+		Reason:           reason,
+		ApprovalDecision: approvalDecision,
 	}
+}
+
+// awaitedToolCall returns a call of the round as awaiting a user, or nil if it runs: a call the toolbox gates runs only
+// once the approval policy cleared it.
+func (r *turnRunner) awaitedToolCall(toolCall *aipb.ToolCall, message string) *agentpb.AwaitedToolCall {
+	reason, tool, ok := r.toolbox.await(toolCall)
+	if !ok {
+		return nil
+	}
+	verdict, classified := r.toolCallIDToVerdict[toolCall.GetId()]
+	if classified && !verdict.flagged {
+		return nil
+	}
+	return newAwaitedToolCall(toolCall, reason, tool, message, verdict.decision)
 }
 
 // deliverMessages writes the agent's queued messages to its chat, each as its own user message named as it was queued:
@@ -852,14 +880,18 @@ func (r *turnRunner) announceToolCall(toolCall *aipb.ToolCall) {
 }
 
 // answerToolCalls answers a generation's tool calls: the calls the AiService answered with their results, the calls
-// only a user can settle by pausing the turn on them, once every other call ran.
+// only a user can settle by pausing the turn on them, once every other call ran. The approval policy classifies the
+// calls it governs first.
 func (r *turnRunner) answerToolCalls(ctx context.Context, calls []*aipb.ToolCall, message string) error {
+	if err := r.classifyToolCalls(ctx, calls); err != nil {
+		return err
+	}
 	var runnableToolCalls []*aipb.ToolCall
 	var awaitedToolCalls []*agentpb.AwaitedToolCall
 	for _, toolCall := range calls {
 		if toolCall.GetResult() == nil {
-			if reason, tool, ok := r.toolbox.await(toolCall); ok {
-				awaitedToolCalls = append(awaitedToolCalls, newAwaitedToolCall(toolCall, reason, tool, message))
+			if awaitedToolCall := r.awaitedToolCall(toolCall, message); awaitedToolCall != nil {
+				awaitedToolCalls = append(awaitedToolCalls, awaitedToolCall)
 				continue
 			}
 		}
@@ -942,10 +974,13 @@ func (r *turnRunner) runToolCalls(ctx context.Context, calls []*aipb.ToolCall) e
 }
 
 // persistToolResult persists a tool result as its own tool message, idempotently, and announces the call's end. The
-// result of an approved call names its approver.
+// result of an approved call names its approver, that of a call the approval policy cleared its decision.
 func (r *turnRunner) persistToolResult(ctx context.Context, toolResult *aipb.ToolResult) error {
 	if approver, ok := r.toolCallIDToApprover[toolResult.GetToolCallId()]; ok {
 		approver.stamp(toolResult, agentpb.Annotations.ApprovedBy)
+	}
+	if verdict, ok := r.toolCallIDToVerdict[toolResult.GetToolCallId()]; ok && !verdict.flagged {
+		agentpb.Annotations.ApprovalDecision.Set(toolResult, verdict.decision)
 	}
 	// Tool output (a binary file a command printed) may hold NUL bytes, which the chat refuses.
 	pbutil.StripNulBytes(toolResult)

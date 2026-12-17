@@ -1,6 +1,6 @@
 ---
 title: 'agent: the AgentService (go/ai/agent_service)'
-description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), a definition leaving the model and reasoning effort open to each launch (where it is enforced, the error contract), titles generated for untitled agents, turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
+description: 'The server-side agent framework: definitions and agents (malonaz.ai.agent.v1), a definition leaving the model and reasoning effort open to each launch (where it is enforced, the error contract), titles generated for untitled agents, turns run by leased replicas over Postgres (every write fenced on the lease), the caps on tool rounds, sub-agents, depth and schedules, queued messages, awaited calls (ApproveToolCall with always, ResolveToolCall total, APPROVAL_AUTO calls classified by a decision model, failing closed), the tool catalogue (ToolSet/Tool, derived, trimmed to what each caller could call as targets answer TestMethods, the toolbox to what the owner could) and specs granting tools by resource name (ToolGrant), sub-agents and their reports, schedules woken by the scheduler dispatcher, StreamAgent across replicas, the context gauge (`Chat.last_generated_message_model_usage`, joined), tool targets, and whose identity each call carries (the service''s own, the owner''s exchanged token on generations and tool calls, models gated by the host''s generation rule).'
 labels:
     repo: core
     topic: agent, ai
@@ -110,6 +110,22 @@ on whichever replica holds the agent's lease. A host (onikisu) serves it and rou
   one tool with `APPROVAL_NOT_REQUIRED`, and its other calls awaiting approval for the tool are approved. Scope: this
   agent and the ad-hoc sub-agents it launches afterwards (they inherit its grants); never the definition (org-wide)
   nor the set. Undone by `UpdateAgent` on `spec.tools` (validated as at creation).
+- Auto approval (`approval.go`): a grant's `APPROVAL_AUTO` runs read-only tools unasked and has every other call
+  classified against `AgentSpec.approval_policy` (top-level `ApprovalPolicy` in `approval_policy.proto`, holding only
+  `instructions`, max 16384 chars, required by CEL `agent_spec.approval_policy_instructions` once a grant uses AUTO) by
+  the `--default-approval-decision-model`. `classifyToolCalls` runs before the round's calls in `answerToolCalls` and,
+  for calls never recorded as awaited, in `settle`: one `AiService.CreateDecision` per call, concurrently, `asService`
+  under the owner's user, 10s timeout, labelled `agent.ai.malonaz.com/agent` and `purpose=approval`. The definition owns
+  the prompt: one boolean `require_approval` whose instructions are the policy's `instructions` verbatim (neutral
+  true/false descriptions); the input is data only: the last 3 user messages, the proposing assistant message (no tool
+  results: they must not sway it) and the call (name, tool, description, JSON arguments), each part bounded.
+  `request_id` is uuid v5 of `agent-approval/{chat}/{tool_call_id}`, so a takeover replays the persisted decision for
+  free. Probability `>= 0.5` awaits with `AwaitedToolCall.approval_decision`; below, the call runs and its result
+  carries `agent.ai.malonaz.com/approval-decision` (in `settle` a cleared call may have run: reattached or interrupted,
+  like any ungated call). Fail closed: no model, empty instructions (e.g. set through `UpdateAgent`, whose request
+  skips the CEL), a listing or RPC error, a timeout, a refusal or no answer await approval (warning logged), never run.
+  `approvalStrictness`: NOT_REQUIRED < AUTO < UNSPECIFIED < REQUIRED; ad-hoc sub-agents get the parent's
+  `approval_policy` and may only tighten its grants.
 - Who sent, settled or cancelled is recorded as the caller's principal and actor (annotations), never the owner.
 
 ## Built-in tools

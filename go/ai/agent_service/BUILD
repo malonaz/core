@@ -21,6 +21,7 @@ go_library(
     srcs = [
         "agent.go",
         "agent_limits.go",
+        "approval.go",
         "awaited.go",
         "builtin_tools.go",
         "cancel.go",
@@ -104,6 +105,7 @@ go_test(
     srcs = [
         "agent_limits_test.go",
         "agent_test.go",
+        "approval_test.go",
         "authentication_test.go",
         "awaited_test.go",
         "batch_get_test.go",

@@ -322,6 +322,7 @@ func (s *Service) newSubAgent(ctx context.Context, agent *agentpb.Agent, argumen
 		ReasoningEffort:  effort,
 		Tools:            tools,
 		MaxSubAgentDepth: spec.GetMaxSubAgentDepth() - 1,
+		ApprovalPolicy:   proto.CloneOf(spec.GetApprovalPolicy()),
 	}
 	return subAgent, nil
 }
@@ -339,12 +340,13 @@ func (s *Service) defaultSubAgentModel(agent *agentpb.Agent) string {
 	return spec.GetModel()
 }
 
-// approvalStrictness orders tool approvals from the loosest: no approval, approval of the calls with side effects,
-// approval of every call.
+// approvalStrictness orders tool approvals from the loosest: no approval, approval of the calls the approval policy
+// flags, approval of the calls with side effects, approval of every call.
 var approvalStrictness = map[agentpb.AgentSpec_ToolGrant_Approval]int{
 	agentpb.AgentSpec_ToolGrant_APPROVAL_NOT_REQUIRED: 0,
-	agentpb.AgentSpec_ToolGrant_APPROVAL_UNSPECIFIED:  1,
-	agentpb.AgentSpec_ToolGrant_APPROVAL_REQUIRED:     2,
+	agentpb.AgentSpec_ToolGrant_APPROVAL_AUTO:         1,
+	agentpb.AgentSpec_ToolGrant_APPROVAL_UNSPECIFIED:  2,
+	agentpb.AgentSpec_ToolGrant_APPROVAL_REQUIRED:     3,
 }
 
 // stricter returns the stricter of two approvals.
