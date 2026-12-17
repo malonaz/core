@@ -2,6 +2,7 @@ package workspace_gateway_service
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -16,7 +17,9 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
@@ -562,4 +565,58 @@ func TestRunExecEndedPodRestarts(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int32(0), response.GetExitCode())
 	require.Len(t, environment.manager.starts, 1)
+}
+
+func TestPodLookupContextErrors(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name     string
+		podErr   error
+		expected codes.Code
+	}{
+		{name: "canceled", podErr: context.Canceled, expected: codes.Canceled},
+		{name: "deadline exceeded", podErr: context.DeadlineExceeded, expected: codes.DeadlineExceeded},
+		{name: "non-context error", podErr: errors.New("apiserver unavailable"), expected: codes.Internal},
+	}
+
+	for _, testCase := range cases {
+		t.Run("existingRunningPod/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			listListeningPortsRequest := &workspacegatewayservicepb.ListListeningPortsRequest{Parent: testWorkspace}
+			_, err := environment.service.ListListeningPorts(ctx, listListeningPortsRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("runningPod/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			readFilesRequest := &workspacegatewayservicepb.ReadFilesRequest{
+				Name:  testWorkspace,
+				Files: []*pb.FileRead{{Path: "file"}},
+			}
+			_, err := environment.service.ReadFiles(ctx, readFilesRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("touch/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t, pb.Workspace_STATE_RUNNING)
+			_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(ctx, readyPod(testWorkspace), metav1.CreateOptions{})
+			require.NoError(t, err)
+			environment.clientset.PrependReactor("patch", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			editFileRequest := &workspacegatewayservicepb.EditFileRequest{
+				Name:  testWorkspace,
+				Path:  "main.go",
+				Edits: []*pb.FileEdit{{OldString: "old", NewString: "new"}},
+			}
+			_, err = environment.service.EditFile(ctx, editFileRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+	}
 }

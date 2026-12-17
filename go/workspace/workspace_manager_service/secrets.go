@@ -29,7 +29,7 @@ func (s *Service) SetWorkspaceSecrets(ctx context.Context, request *workspaceman
 		if apierrors.IsNotFound(err) {
 			return &workspacemanagerservicepb.SetWorkspaceSecretsResponse{}, nil
 		}
-		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 	}
 	if isTerminating(workspacePod) || pod.IsEnded(workspacePod) {
 		return &workspacemanagerservicepb.SetWorkspaceSecretsResponse{}, nil
@@ -37,7 +37,7 @@ func (s *Service) SetWorkspaceSecrets(ctx context.Context, request *workspaceman
 
 	client, closeClient, err := s.dialSecrets(ctx, workspacePod)
 	if err != nil {
-		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Unavailable), "reaching workspace: %v", err).Err()
 	}
 	defer closeClient()
 	updateEnvironmentRequest := &workspaceservicepb.UpdateEnvironmentRequest{

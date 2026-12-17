@@ -9,6 +9,7 @@ go_library(
     deps = [
         "//go/grpc",
         "//malonaz/workspace/v1",
+        "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:k8s.io__api__core__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__api__errors",
@@ -35,6 +36,7 @@ go_test(
         "//go/grpc",
         "//malonaz/workspace/v1",
         "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
         "//third_party/go:k8s.io__api__core__v1",
         "//third_party/go:k8s.io__apimachinery__pkg__api__resource",

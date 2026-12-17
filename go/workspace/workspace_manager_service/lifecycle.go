@@ -46,12 +46,12 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 			return workspace, nil
 		}
 		if err != nil && !apierrors.IsNotFound(err) {
-			return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+			return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 		}
 		// Waited out RUNNING: a drained pod's snapshot reaches its node only while the workspace is.
 		if err == nil && isTerminating(existing) {
 			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
-				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+				return nil, status.Errorf(pod.StatusCode(ctx, err, codes.DeadlineExceeded), "%v", err).Err()
 			}
 		}
 	}
@@ -78,18 +78,18 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 		if pod.IsEnded(existing) {
 			workspace = s.recordOOM(ctx, workspace, existing)
 			if err := s.pods.Delete(ctx, podName); err != nil {
-				return nil, status.Errorf(codes.Internal, "%v", err).Err()
+				return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "%v", err).Err()
 			}
 			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
-				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+				return nil, status.Errorf(pod.StatusCode(ctx, err, codes.DeadlineExceeded), "%v", err).Err()
 			}
 		} else if isTerminating(existing) {
 			if err := s.pods.WaitDeleted(ctx, podName); err != nil {
-				return nil, status.Errorf(codes.DeadlineExceeded, "%v", err).Err()
+				return nil, status.Errorf(pod.StatusCode(ctx, err, codes.DeadlineExceeded), "%v", err).Err()
 			}
 		}
 	} else if !apierrors.IsNotFound(err) {
-		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 	}
 	spec, err := pod.Spec(s.podConfig, workspace, filesystemNameToFilesystem)
 	if err != nil {
@@ -97,18 +97,18 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 	}
 	created, err := s.pods.GetOrCreate(ctx, spec)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "%v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "%v", err).Err()
 	}
 	// After the pod: its Secret is owned by it, so goes with it.
 	s.ensureCertificate(ctx, created)
 	ready, err := s.pods.WaitRunning(ctx, podName)
 	if err != nil {
-		return nil, status.Errorf(codes.Unavailable, "%v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Unavailable), "%v", err).Err()
 	}
 	// A start counts as use: the reconciler gives the workspace its idle timeout from now.
 	now := time.Now()
 	if ready, err = s.pods.Touch(ctx, ready, now); err != nil {
-		return nil, status.Errorf(codes.Internal, "%v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "%v", err).Err()
 	}
 
 	s.recordFilesystemNodes(ctx, workspace, ready.Spec.NodeName, filesystemNameToFilesystem)
@@ -234,13 +234,13 @@ func (s *Service) RunStopWorkspace(ctx context.Context, request *workspacemanage
 			stopped.LastActiveTime = timestamppb.New(lastActive)
 		}
 	} else if !apierrors.IsNotFound(err) {
-		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 	}
 	if _, err := s.snapshotMounts(ctx, workspace, pb.Snapshot_TRIGGER_STOP, "", job); err != nil {
 		return nil, err
 	}
 	if err := s.pods.Delete(ctx, podName); err != nil {
-		return nil, status.Errorf(codes.Internal, "%v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "%v", err).Err()
 	}
 
 	return s.updateWorkspace(ctx, workspace.GetName(), nil, stopped, "state", "node", "start_time", "last_active_time")

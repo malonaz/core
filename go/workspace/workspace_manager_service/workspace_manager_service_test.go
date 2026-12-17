@@ -1931,3 +1931,104 @@ func TestHardeningPodOptsAndAnnotations(t *testing.T) {
 		}
 	})
 }
+
+func TestPodOperationContextErrors(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name     string
+		podErr   error
+		expected codes.Code
+	}{
+		{name: "canceled", podErr: context.Canceled, expected: codes.Canceled},
+		{name: "deadline exceeded", podErr: context.DeadlineExceeded, expected: codes.DeadlineExceeded},
+		{name: "non-context error", podErr: errors.New("apiserver unavailable"), expected: codes.Internal},
+	}
+
+	for _, testCase := range cases {
+		t.Run("SetWorkspaceSecrets/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.startWorkspace(t, created.GetName())
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			setWorkspaceSecretsRequest := &workspacemanagerservicepb.SetWorkspaceSecretsRequest{
+				Name:    created.GetName(),
+				Secrets: []*workspaceservicepb.Secret{{EnvVar: "KEY", Value: []byte("val")}},
+			}
+			_, err = environment.service.SetWorkspaceSecrets(ctx, setWorkspaceSecretsRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("UpdateWorkspace/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.startWorkspace(t, created.GetName())
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			updateWorkspaceRequest := &workspacemanagerservicepb.UpdateWorkspaceRequest{
+				Workspace: &pb.Workspace{
+					Name:   created.GetName(),
+					Mounts: []*pb.Mount{{Filesystem: environment.repo, Path: "/workspace", Mode: pb.Mount_MODE_READ_WRITE}},
+				},
+				UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"mounts"}},
+			}
+			_, err = environment.service.UpdateWorkspace(ctx, updateWorkspaceRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("DeleteWorkspace/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.startWorkspace(t, created.GetName())
+			environment.clientset.PrependReactor("patch", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			deleteWorkspaceRequest := &workspacemanagerservicepb.DeleteWorkspaceRequest{Name: created.GetName()}
+			_, err = environment.service.DeleteWorkspace(ctx, deleteWorkspaceRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("RunStartWorkspace/running/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.startWorkspace(t, created.GetName())
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{Name: created.GetName()}
+			_, err = environment.service.RunStartWorkspace(ctx, startWorkspaceRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("RunStartWorkspace/stopped/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{Name: created.GetName()}
+			_, err = environment.service.RunStartWorkspace(ctx, startWorkspaceRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+
+		t.Run("RunStopWorkspace/"+testCase.name, func(t *testing.T) {
+			environment := newTestEnvironment(t)
+			created, err := environment.createWorkspace(t, "w1")
+			require.NoError(t, err)
+			environment.startWorkspace(t, created.GetName())
+			environment.clientset.PrependReactor("get", "pods", func(k8stesting.Action) (bool, k8sruntime.Object, error) {
+				return true, nil, testCase.podErr
+			})
+			stopWorkspaceRequest := &workspacemanagerservicepb.StopWorkspaceRequest{Name: created.GetName()}
+			_, err = environment.service.RunStopWorkspace(jobContext("jobs/stop"), stopWorkspaceRequest)
+			grpcrequire.Error(t, testCase.expected, err)
+		})
+	}
+}

@@ -3,10 +3,12 @@ package pod
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -285,4 +287,66 @@ func TestPodStatusHelpers(t *testing.T) {
 			Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
 		},
 	}))
+}
+
+func TestStatusCode(t *testing.T) {
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	expiredCtx, expire := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer expire()
+
+	for _, testCase := range []struct {
+		name     string
+		ctx      context.Context
+		err      error
+		fallback codes.Code
+		expected codes.Code
+	}{
+		{
+			name:     "wrapped context canceled",
+			ctx:      context.Background(),
+			err:      fmt.Errorf("getting pod: %w", context.Canceled),
+			fallback: codes.Internal,
+			expected: codes.Canceled,
+		},
+		{
+			name:     "wrapped context deadline exceeded",
+			ctx:      context.Background(),
+			err:      fmt.Errorf("getting pod: %w", context.DeadlineExceeded),
+			fallback: codes.Internal,
+			expected: codes.DeadlineExceeded,
+		},
+		{
+			name:     "canceled context with non-context error",
+			ctx:      canceledCtx,
+			err:      errors.New("connection closed"),
+			fallback: codes.Internal,
+			expected: codes.Canceled,
+		},
+		{
+			name:     "expired context with non-context error",
+			ctx:      expiredCtx,
+			err:      errors.New("i/o timeout"),
+			fallback: codes.Unavailable,
+			expected: codes.DeadlineExceeded,
+		},
+		{
+			name:     "non-context error uses fallback",
+			ctx:      context.Background(),
+			err:      errors.New("apiserver refused"),
+			fallback: codes.Internal,
+			expected: codes.Internal,
+		},
+		{
+			name:     "nil context uses fallback for non-context error",
+			ctx:      nil,
+			err:      errors.New("apiserver refused"),
+			fallback: codes.Unavailable,
+			expected: codes.Unavailable,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			require.Equal(t, testCase.expected, StatusCode(testCase.ctx, testCase.err, testCase.fallback))
+		})
+	}
 }
