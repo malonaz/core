@@ -47,3 +47,11 @@ func ExtractJSONString(content string) (string, error) {
 
 	return content[start : end+1], nil
 }
+
+// TruncateRunes returns text cut to its first maxLength runes.
+func TruncateRunes(text string, maxLength int) string {
+	if runes := []rune(text); len(runes) > maxLength {
+		return string(runes[:maxLength])
+	}
+	return text
+}
