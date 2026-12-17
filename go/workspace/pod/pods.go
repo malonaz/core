@@ -3,10 +3,12 @@ package pod
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
 
+	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -48,6 +50,23 @@ func (p *Pods) effectiveActivityInterval() time.Duration {
 		return p.activityInterval
 	}
 	return ActivityInterval
+}
+
+// StatusCode maps a pod operation error to a gRPC status code, preserving context cancellation
+// and deadline expiration instead of masking them with fallback.
+func StatusCode(ctx context.Context, err error, fallback codes.Code) codes.Code {
+	var ctxErr error
+	if ctx != nil {
+		ctxErr = ctx.Err()
+	}
+	switch {
+	case errors.Is(err, context.Canceled), errors.Is(ctxErr, context.Canceled):
+		return codes.Canceled
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(ctxErr, context.DeadlineExceeded):
+		return codes.DeadlineExceeded
+	default:
+		return fallback
+	}
 }
 
 // Get returns a pod: a NotFound error if it does not exist.

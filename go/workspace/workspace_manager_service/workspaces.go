@@ -120,7 +120,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, request *workspacemanager
 		if apierrors.IsNotFound(err) {
 			return workspace, nil
 		}
-		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 	}
 	if isTerminating(workspacePod) || pod.HasMounts(workspacePod, workspace.GetMounts()) {
 		return workspace, nil
@@ -138,7 +138,7 @@ func (s *Service) restartWorkspace(ctx context.Context, name string) (*pb.Worksp
 		return nil, err
 	}
 	if err := s.pods.Delete(ctx, pod.Name(name)); err != nil {
-		return nil, status.Errorf(codes.Internal, "deleting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "deleting pod: %v", err).Err()
 	}
 	// Derived from the etag going STARTING changed: a retry starts the same operation.
 	startWorkspaceRequest := &workspacemanagerservicepb.StartWorkspaceRequest{
@@ -173,7 +173,7 @@ func (s *Service) DeleteWorkspace(ctx context.Context, request *workspacemanager
 		}
 	}
 	if err := s.pods.Delete(ctx, pod.Name(workspace.GetName())); err != nil {
-		return nil, status.Errorf(codes.Internal, "deleting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "deleting pod: %v", err).Err()
 	}
 	if err := s.detachUnmounted(ctx, workspace.GetName(), nil); err != nil {
 		return nil, err

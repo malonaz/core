@@ -61,12 +61,12 @@ func (s *Service) openPodSession(ctx context.Context, workspaceName string, opts
 	}
 	if opts.touch || opts.keepActive {
 		if workspacePod, err = s.pods.Touch(ctx, workspacePod, time.Now()); err != nil {
-			return nil, status.Errorf(codes.Internal, "%v", err).Err()
+			return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "%v", err).Err()
 		}
 	}
 	client, closeClient, err := s.dialExec(ctx, workspacePod)
 	if err != nil {
-		return nil, status.Errorf(codes.Unavailable, "reaching workspace: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Unavailable), "reaching workspace: %v", err).Err()
 	}
 
 	var (
@@ -113,7 +113,7 @@ func (s *Service) runningPod(ctx context.Context, name string) (*corev1.Pod, err
 		case err == nil && existing.DeletionTimestamp == nil && !pod.IsEnded(existing):
 			return s.waitRunning(ctx, podName)
 		case err != nil && !apierrors.IsNotFound(err):
-			return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+			return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 		}
 	}
 	if err := s.startWorkspace(ctx, workspace); err != nil {
@@ -138,7 +138,7 @@ func (s *Service) existingRunningPod(ctx context.Context, name string) (*corev1.
 		if apierrors.IsNotFound(err) {
 			return nil, nil
 		}
-		return nil, status.Errorf(codes.Internal, "getting pod: %v", err).Err()
+		return nil, status.Errorf(pod.StatusCode(ctx, err, codes.Internal), "getting pod: %v", err).Err()
 	}
 	if existing.DeletionTimestamp != nil || !pod.IsReady(existing) {
 		return nil, nil
