@@ -30,15 +30,33 @@ genrule(
 
 API_LINTER_VERSION = "2.4.1"
 
+API_LINTER_X_NET_VERSION = "v0.64.0"
+
+remote_file(
+    name = "api_linter_src",
+    hashes = ["253dc16eac247991b2c27d37e044bba2f1c4040da4a20fc3e82af4e800149b91"],
+    url = f"https://github.com/googleapis/api-linter/archive/refs/tags/v{API_LINTER_VERSION}.tar.gz",
+)
+
+# Built from source with the repo's Go toolchain instead of the upstream prebuilt binary, which
+# lags on older Go stdlib / x/net CVEs and gets baked into workspace-server images.
 genrule(
     name = "api_linter",
+    srcs = [":api_linter_src"],
     out = "api-linter",
     binary = True,
     cmd = [
-        f"""
-        curl -fsSL https://github.com/googleapis/api-linter/releases/download/v{API_LINTER_VERSION}/api-linter-{API_LINTER_VERSION}-{CONFIG.OS}-$ARCH.tar.gz | tar -xzO api-linter > $OUT
-        """,
+        "set -eu",
+        'export HOME="$PWD/home" GOCACHE="$PWD/gocache" GOPATH="$PWD/gopath" GOMODCACHE="$PWD/gomodcache"',
+        "export GOTOOLCHAIN=local CGO_ENABLED=0",
+        f'export GOOS="{CONFIG.OS}" GOARCH="$ARCH"',
+        'mkdir -p "$HOME" "$GOCACHE" "$GOPATH" "$GOMODCACHE" src',
+        'tar -xzf "$SRCS" -C src --strip-components=1',
+        f'"$TOOLS_GO" get -C src golang.org/x/net@{API_LINTER_X_NET_VERSION}',
+        '"$TOOLS_GO" build -C src -trimpath -ldflags="-s -w" -o api-linter ./cmd/api-linter',
+        'mv src/api-linter "$OUT"',
     ],
+    tools = {"go": [CONFIG.GO.GO_TOOL]},
     visibility = ["PUBLIC"],
 )
 
@@ -51,13 +69,13 @@ genrule(
     tools = {"gofmt": ["//tools/go:toolchain|gofmt"]},
 )
 
-# Expected GOVERSION (e.g. go1.27.3), tiny to download so tidy reuses a matching host go
-# and only downloads //tools/go:toolchain when the host lacks that version.
+# Expected GOVERSION (e.g. go1.27.5), tiny to download so tidy reuses a matching host go
+# and only downloads the configured Go toolchain when the host lacks that version.
 genrule(
     name = "go_version",
     out = "go_version",
     cmd = "$TOOLS_GO env GOVERSION > $OUT",
-    tools = {"go": ["//tools/go:toolchain|go"]},
+    tools = {"go": [CONFIG.GO.GO_TOOL]},
 )
 
 def niwa_command(name, go = False):
