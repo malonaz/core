@@ -5,6 +5,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/malonaz/core/go/health"
 )
@@ -17,6 +18,8 @@ type ServerOpts struct {
 	GracefulStopTimeout int              `long:"graceful-stop-timeout" env:"GRACEFUL_STOP_TIMEOUT" description:"How many seconds to wait for graceful stop." default:"30"`
 	SocketPath          string           `long:"socket-path" env:"SOCKET_PATH" description:"Unix socket path to use instead of TCP port"`
 	EnableReflection    bool             `long:"enable-reflection" env:"ENABLE_REFLECTION" description:"enable the reflection api"`
+	DefaultTimeout      time.Duration    `long:"default-timeout" env:"DEFAULT_TIMEOUT" description:"Default deadline applied to unary RPCs (0 disables; tighter client deadlines are preserved)."`
+	TimeoutOverrides    []string         `long:"timeout-overrides" env:"TIMEOUT_OVERRIDES" env-delim:"," description:"Per-method unary timeout overrides as /service/Method=duration (0 disables for that method)."`
 }
 
 // ClientOpts holds a gRPC client opts.
@@ -27,6 +30,8 @@ type ClientOpts struct {
 	SocketPath string `long:"socket-path" env:"SOCKET_PATH" description:"Unix socket path to use instead of TCP port"`
 	// TLSServerName verifies the server certificate against this name instead of Host.
 	TLSServerName string `long:"tls-server-name" env:"TLS_SERVER_NAME" description:"Verify the server certificate against this name instead of Host."`
+	// Keepalive enables HTTP/2 keepalive pings so dead backend nodes are detected quickly.
+	Keepalive bool `long:"keepalive" env:"KEEPALIVE" description:"Enable HTTP/2 client keepalive pings."`
 }
 
 // GatewayOpts holds a gRPC gateway server opts.

@@ -1,5 +1,4 @@
-// Package ratelimit_service holds the buckets rate limits are counted in: one row per key in
-// Postgres, so that they are shared by every replica and outlive every deployment.
+// Package ratelimit_service holds the in-memory windowed GCRA buckets rate limits are counted in.
 package ratelimit_service
 
 import (
@@ -11,21 +10,40 @@ import (
 )
 
 type Opts struct {
-	PurgeInterval time.Duration `long:"purge-interval" env:"PURGE_INTERVAL" default:"1m" description:"Interval between passes deleting the buckets that are full again"`
+	PurgeInterval           time.Duration `long:"purge-interval"              env:"PURGE_INTERVAL"              default:"1m"                 description:"Interval between passes deleting replenished buckets"`
+	LeaderElection          bool          `long:"leader-election"             env:"LEADER_ELECTION"             description:"Enable Kubernetes Lease leader election with pod leader-label routing"`
+	LeaderElectionLeaseName string        `long:"leader-election-lease-name"  env:"LEADER_ELECTION_LEASE_NAME"  default:"rate-limit-service" description:"Kubernetes Lease name for leader election"`
+	LeaderElectionNamespace string        `long:"leader-election-namespace"   env:"LEADER_ELECTION_NAMESPACE"   description:"Kubernetes namespace for the leader election Lease (defaults to in-cluster namespace)"`
+	LeaderElectionIdentity  string        `long:"leader-election-identity"    env:"LEADER_ELECTION_IDENTITY"    description:"Unique identity for leader election (defaults to pod hostname)"`
+	LeaderElectionDuration  time.Duration `long:"leader-election-duration"    env:"LEADER_ELECTION_DURATION"    default:"5s"                 description:"Lease duration for leader election"`
 }
 
-type runtime struct{}
+type runtime struct {
+	memory *memoryStore
+}
 
 func newRuntime(opts *Opts) (*runtime, error) {
 	if opts.PurgeInterval <= 0 {
 		return nil, fmt.Errorf("purge-interval must be positive")
 	}
-	return &runtime{}, nil
+	if opts.LeaderElection && opts.LeaderElectionDuration < 2*time.Second {
+		return nil, fmt.Errorf("leader-election-duration must be at least 2s, got %s", opts.LeaderElectionDuration)
+	}
+	return &runtime{
+		memory: newMemoryStore(),
+	}, nil
 }
 
-// start runs the purge of the buckets that are full again.
+// start runs background bucket purging and optional Kubernetes Lease leader election.
 func (s *Service) start(ctx context.Context) (func(), error) {
+	stopLeaderElection, err := s.startLeaderElection(ctx)
+	if err != nil {
+		return nil, err
+	}
 	purgeRoutine := routine.New("rate-limit-purge", s.purgeBuckets).
 		WithTicker(s.opts.PurgeInterval).WithConstantBackOff(1).WithMetrics().WithLogger(s.log).Start(ctx)
-	return purgeRoutine.Close, nil
+	return func() {
+		stopLeaderElection()
+		purgeRoutine.Close()
+	}, nil
 }

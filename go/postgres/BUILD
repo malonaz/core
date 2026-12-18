@@ -36,6 +36,7 @@ go_test(
     deps = [
         ":postgres",
         "//third_party/go:github.com__jackc__pgx__v5__pgtype",
+        "//third_party/go:github.com__jackc__pgx__v5__pgxpool",
         "//third_party/go:github.com__lib__pq",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/proto:google__type__date",

@@ -13,8 +13,14 @@ labels:
 Two parts. The **interceptor** (`go/ratelimit`) decides who is limited: it holds the calls of a
 server's methods to the rules of a configuration. The **RateLimitService**
 (`go/ratelimit/ratelimit_service`) only counts: `AcquirePermits(buckets)` answers whether a call
-fits every limit it is held to, in Postgres so that every replica shares the count and a
-deployment does not reset it.
+fits every limit it is held to in a sharded in-memory store (zero database dependencies,
+sub-millisecond hot-path latency). Time-unbounded/permanent quotas live in a separate domain model,
+not in `RateLimitService`.
+
+When deployed as a standalone service, two replicas run active/standby Kubernetes Lease leader
+election (`--rate-limit-service.leader-election`): the active leader labels its own Pod
+`rate-limit-service/role=leader` (cleared on handoff/shutdown) so the Kubernetes Service routes
+traffic to one pod while both pods stay Ready (avoiding Deployment rollout and PDB deadlocks).
 
 ## The interceptor
 
@@ -53,8 +59,10 @@ server there, never a call.
   header through. The call's log line gains `rate_limit_rule`.
 - **It fails open.** A call it cannot count within `--rate-limit.timeout` (500ms), or whose key
   fails to evaluate, goes through, logged at WARN and counted in `ratelimit_uncounted_total`:
-  alert on that, as nothing else shows the limits are off. For the same reason the
-  RateLimitService is in no server's health.
+  alert on that, as nothing else shows the limits are off. Client retries are disabled on
+  `AcquirePermits` (`grpc_retry.WithMax(0)`) so an unreachable limiter fails open immediately
+  instead of burning the timeout in backoff. For the same reason the RateLimitService is in no
+  server's health.
 - **Dry runs** (`dry_run: true`) are counted apart from the enforced rules, in a second call, and
   refuse nothing: `ratelimit_refused_total{grpc_service, grpc_method, rule, dry_run}` and an INFO
   line say what they would have refused. Try a limit on real traffic before enforcing it. The
@@ -75,12 +83,11 @@ server there, never a call.
 - **The key is opaque.** The service never parses it: the caller builds it from whatever it limits
   by (a rule's id plus an IP address, a principal, a request field) and hashes what it would rather
   not store. Keys are global: prefix them with the rule and the limit, or two share a bucket.
-- **The limit comes with each call** (`Limit{permits, period}`: 5 per hour). Nothing is registered
-  or stored: a bucket is one timestamp, so a changed limit applies from the next call.
-- **A refusal is a response** (`acquired = false`, `retry_delay` until every bucket has a permit,
-  `exhausted_keys` in the request's order), never RESOURCE_EXHAUSTED: that code logs at WARN and
-  trips error-rate alerts, and being over a limit is the answer asked for. The caller turns it into
-  its own error (RESOURCE_EXHAUSTED with `google.rpc.RetryInfo`).
+- **The limit comes with each call** (`Limit{permits, period}`: 5 per hour, held in memory). Nothing
+  is registered or stored: a bucket is one timestamp, so a changed limit applies from the next call.
+- **A refusal is a response** (`acquired = false`, `retry_delay` until every bucket has a permit
+  again, `exhausted_keys` in the request's order), never RESOURCE_EXHAUSTED: that code logs at WARN
+  and trips error-rate alerts, and being over a limit is the answer asked for.
 - A bucket holds `permits` and regains one every `period / permits`: a daily limit is a rolling
   day, never a reset at midnight. There is no separate burst.
 - No HTTP binding and no resources: one custom method (AIP-136), called on the hot path.

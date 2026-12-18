@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/feature/rds/auth"
@@ -27,13 +28,15 @@ const (
 
 // Opts is the Client config containing the host, port, user and password.
 type Opts struct {
-	Host     string `long:"host"     env:"HOST"     default:"localhost" description:"Postgres host"`
-	Port     int    `long:"port"     env:"PORT"     default:"5432"      description:"Postgres port"`
-	User     string `long:"user"     env:"USER"     default:"postgres"  description:"Postgres username"`
-	Password string `long:"password" env:"PASSWORD" default:"postgres"  description:"Postgres password"`
-	Database string `long:"database" env:"DATABASE" default:"postgres"  description:"Postgres database"`
-	MaxConns int    `long:"maxconns" env:"MAXCONNS" default:"10"        description:"Max number of connections"`
-	SSLMode  string `long:"sslmode"  env:"SSLMODE"  default:"disable"   description:"Postgres SSL mode"`
+	Host             string        `long:"host"              env:"HOST"              default:"localhost" description:"Postgres host"`
+	Port             int           `long:"port"              env:"PORT"              default:"5432"      description:"Postgres port"`
+	User             string        `long:"user"              env:"USER"              default:"postgres"  description:"Postgres username"`
+	Password         string        `long:"password"          env:"PASSWORD"          default:"postgres"  description:"Postgres password"`
+	Database         string        `long:"database"          env:"DATABASE"          default:"postgres"  description:"Postgres database"`
+	MinConns         int           `long:"minconns"          env:"MINCONNS"          default:"0"         description:"Minimum number of idle connections kept warm in the pool"`
+	MaxConns         int           `long:"maxconns"          env:"MAXCONNS"          default:"10"        description:"Max number of connections"`
+	StatementTimeout time.Duration `long:"statement-timeout" env:"STATEMENT_TIMEOUT" default:"0s"        description:"Per-statement Postgres timeout applied to pooled connections (0 disables)"`
+	SSLMode          string        `long:"sslmode"           env:"SSLMODE"           default:"disable"   description:"Postgres SSL mode"`
 	// RDS IAM auth: each new connection signs a token with the AWS default credential chain in place of Password.
 	IAM bool `long:"iam" env:"IAM" description:"Authenticate with an RDS IAM token instead of the password"`
 }
@@ -91,7 +94,9 @@ func (c *Client) Start(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("parsing configuration: %w", err)
 	}
-	poolConfig.MaxConns = int32(c.opts.MaxConns)
+	if err := c.applyPoolOpts(poolConfig); err != nil {
+		return err
+	}
 	if c.opts.IAM {
 		if err := c.useIAMAuth(ctx, poolConfig); err != nil {
 			return err
@@ -103,6 +108,31 @@ func (c *Client) Start(ctx context.Context) error {
 	}
 	c.Pool = pool
 	log.InfoContext(ctx, "connected to postgres server")
+	return nil
+}
+
+// applyPoolOpts validates and applies pool sizing and connection runtime parameters.
+func (c *Client) applyPoolOpts(poolConfig *pgxpool.Config) error {
+	if c.opts.MinConns < 0 {
+		return fmt.Errorf("minconns must be non-negative, got %d", c.opts.MinConns)
+	}
+	if c.opts.MaxConns > 0 && c.opts.MinConns > c.opts.MaxConns {
+		return fmt.Errorf("minconns (%d) must not exceed maxconns (%d)", c.opts.MinConns, c.opts.MaxConns)
+	}
+	if c.opts.StatementTimeout < 0 {
+		return fmt.Errorf("statement-timeout must be non-negative, got %s", c.opts.StatementTimeout)
+	}
+	if c.opts.StatementTimeout > 0 && c.opts.StatementTimeout < time.Millisecond {
+		return fmt.Errorf("statement-timeout must be at least 1ms, got %s", c.opts.StatementTimeout)
+	}
+	poolConfig.MinConns = int32(c.opts.MinConns)
+	poolConfig.MaxConns = int32(c.opts.MaxConns)
+	if c.opts.StatementTimeout > 0 {
+		if poolConfig.ConnConfig.RuntimeParams == nil {
+			poolConfig.ConnConfig.RuntimeParams = map[string]string{}
+		}
+		poolConfig.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(c.opts.StatementTimeout.Milliseconds(), 10)
+	}
 	return nil
 }
 
