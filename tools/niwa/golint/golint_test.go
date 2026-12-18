@@ -272,3 +272,64 @@ func F(ctx context.Context, id string) (string, string) {
 	require.Len(t, diagnostics, 2)
 	require.Contains(t, diagnostics[0].Message, "[baseline allows 1, found 2]")
 }
+
+func TestLintCacheHitsAcrossRepoRoots(t *testing.T) {
+	goBin := resolveTestGo(t)
+	files := map[string]string{
+		"go.mod": "module example.com/cachemod\n\ngo 1.24\n",
+		"pkg/lib.go": `package pkg
+
+import "fmt"
+
+func Format(value string) string {
+	return fmt.Sprintf("%d", value)
+}
+`,
+	}
+
+	rootA := filepath.Join(t.TempDir(), "checkout-a")
+	rootB := filepath.Join(t.TempDir(), "checkout-b")
+	writeTestFiles(t, rootA, files)
+	writeTestFiles(t, rootB, files)
+
+	cacheDir := filepath.Join(t.TempDir(), "staticcheck-cache")
+	diagnosticsA, err := Lint(context.Background(), Options{
+		Root:     rootA,
+		Module:   "example.com/cachemod",
+		GoTool:   goBin,
+		Patterns: []string{"./pkg"},
+		CacheDir: cacheDir,
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, diagnosticsA)
+
+	entriesAfterA := countFiles(t, cacheDir)
+	require.Positive(t, entriesAfterA)
+
+	diagnosticsB, err := Lint(context.Background(), Options{
+		Root:     rootB,
+		Module:   "example.com/cachemod",
+		GoTool:   goBin,
+		Patterns: []string{"./pkg"},
+		CacheDir: cacheDir,
+	})
+	require.NoError(t, err)
+	require.Equal(t, diagnosticsA, diagnosticsB)
+	require.Equal(t, entriesAfterA, countFiles(t, cacheDir))
+}
+
+func countFiles(t *testing.T, dir string) int {
+	t.Helper()
+	count := 0
+	err := filepath.WalkDir(dir, func(_ string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !entry.IsDir() {
+			count++
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	return count
+}

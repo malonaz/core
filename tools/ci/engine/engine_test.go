@@ -467,3 +467,36 @@ func TestRunSuitesGitHubActionsOutputAndLocalFailureOutput(t *testing.T) {
 		require.Contains(t, rendered, "✗ suites failed  ")
 	})
 }
+
+func TestParallelLintReusesDeterministicWorktreePath(t *testing.T) {
+	ctx := context.Background()
+	repoDir, _ := initTestRepo(t)
+	execRunner := runner.Exec{}
+
+	var lintDirs []string
+	hybridRunner := runner.Func(func(ctx context.Context, command runner.Command) (string, error) {
+		if command.Name == "plz" {
+			if len(command.Args) == 1 && command.Args[0] == "lint" {
+				lintDirs = append(lintDirs, command.Dir)
+				return "", nil
+			}
+			if len(command.Args) >= 2 && command.Args[0] == "query" && command.Args[1] == "changes" {
+				return "", nil
+			}
+			return "", nil
+		}
+		return execRunner.Run(ctx, command)
+	})
+
+	ciEngine := engine.New(hybridRunner, &fakeStatusClient{}, repoDir, &bytes.Buffer{})
+	for range 2 {
+		_, err := ciEngine.RunSuites(ctx, []string{engine.SuiteCI, engine.SuiteLint}, engine.RunOptions{
+			BaseRef:  "origin/master",
+			Parallel: true,
+		})
+		require.NoError(t, err)
+	}
+	require.Len(t, lintDirs, 2)
+	require.Equal(t, lintDirs[0], lintDirs[1])
+	require.NotEqual(t, repoDir, lintDirs[0])
+}
