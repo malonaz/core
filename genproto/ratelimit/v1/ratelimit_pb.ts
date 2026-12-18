@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ratelimit/v1/ratelimit.proto.
  */
 export const file_malonaz_ratelimit_v1_ratelimit: GenFile = /*@__PURE__*/
-  fileDesc("CiRtYWxvbmF6L3JhdGVsaW1pdC92MS9yYXRlbGltaXQucHJvdG8SFG1hbG9uYXoucmF0ZWxpbWl0LnYxIl8KBUxpbWl0EhwKB3Blcm1pdHMYASABKAVCC7pICBoGGMCEPSAAEjgKBnBlcmlvZBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkINukgKqgEEMgIIAcgBASK+AwoEUnVsZRItCgJpZBgBIAEoCUIhukgechwYPzIYXlthLXowLTldKygtW2EtejAtOV0rKSokEhsKB21ldGhvZHMYAiADKAlCCrpIB5IBBAgBGAESGAoHa2V5X2NlbBgDIAEoCUIHukgEcgIQARI1CgZsaW1pdHMYBCADKAsyGy5tYWxvbmF6LnJhdGVsaW1pdC52MS5MaW1pdEIIukgFkgECEAoSDwoHZHJ5X3J1bhgFIAEoCBIjCg5tYXhfY29uY3VycmVudBgGIAEoBUILukgIGgYYoI0GKAASTgoaY29uY3VycmVuY3lfbGVhc2VfZHVyYXRpb24YByABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CD7pIDKoBCSIDCJAcMgIIATqSAbpIjgEaiwEKHXJ1bGVfaGFzX2xpbWl0X29yX2NvbmN1cnJlbmN5EjhydWxlIG11c3QgY29uZmlndXJlIGF0IGxlYXN0IG9uZSBsaW1pdCBvciBtYXhfY29uY3VycmVudBowc2l6ZSh0aGlzLmxpbWl0cykgPiAwIHx8IHRoaXMubWF4X2NvbmN1cnJlbnQgPiAwIo4BCg1Db25maWd1cmF0aW9uEn0KBXJ1bGVzGAEgAygLMhoubWFsb25hei5yYXRlbGltaXQudjEuUnVsZUJSukhPugFMCg91bmlxdWVfcnVsZV9pZHMSF3J1bGUgaWRzIG11c3QgYmUgdW5pcXVlGiB0aGlzLm1hcChydWxlLCBydWxlLmlkKS51bmlxdWUoKUIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9yYXRlbGltaXQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration]);
+  fileDesc("CiRtYWxvbmF6L3JhdGVsaW1pdC92MS9yYXRlbGltaXQucHJvdG8SFG1hbG9uYXoucmF0ZWxpbWl0LnYxIl8KBUxpbWl0EhwKB3Blcm1pdHMYASABKAVCC7pICBoGGMCEPSAAEjgKBnBlcmlvZBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkINukgKqgEEMgIIAcgBASK2AQoEUnVsZRItCgJpZBgBIAEoCUIhukgechwYPzIYXlthLXowLTldKygtW2EtejAtOV0rKSokEhsKB21ldGhvZHMYAiADKAlCCrpIB5IBBAgBGAESGAoHa2V5X2NlbBgDIAEoCUIHukgEcgIQARI3CgZsaW1pdHMYBCADKAsyGy5tYWxvbmF6LnJhdGVsaW1pdC52MS5MaW1pdEIKukgHkgEECAEQChIPCgdkcnlfcnVuGAUgASgIIo4BCg1Db25maWd1cmF0aW9uEn0KBXJ1bGVzGAEgAygLMhoubWFsb25hei5yYXRlbGltaXQudjEuUnVsZUJSukhPugFMCg91bmlxdWVfcnVsZV9pZHMSF3J1bGUgaWRzIG11c3QgYmUgdW5pcXVlGiB0aGlzLm1hcChydWxlLCBydWxlLmlkKS51bmlxdWUoKUIvWi1naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9yYXRlbGltaXQvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration]);
 
 /**
  * Limit is a number of permits per period: 5 per hour. A bucket holds at most `permits`, and regains
@@ -70,7 +70,7 @@ export const LimitSchema: GenMessage<Limit, {validType: LimitValid}> = /*@__PURE
 
 /**
  * Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
- * day for each address, and/or at most N concurrent in-flight calls.
+ * day for each address.
  *
  * @generated from message malonaz.ratelimit.v1.Rule
  */
@@ -102,7 +102,7 @@ export type Rule = Message<"malonaz.ratelimit.v1.Rule"> & {
   keyCel: string;
 
   /**
-   * The windowed limits every key is held to, all at once. No two share a period.
+   * The limits every key is held to, all at once. No two share a period.
    *
    * @generated from field: repeated malonaz.ratelimit.v1.Limit limits = 4;
    */
@@ -115,27 +115,11 @@ export type Rule = Message<"malonaz.ratelimit.v1.Rule"> & {
    * @generated from field: bool dry_run = 5;
    */
   dryRun: boolean;
-
-  /**
-   * Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
-   * lease bounded by the call's deadline and released when the handler returns.
-   *
-   * @generated from field: int32 max_concurrent = 6;
-   */
-  maxConcurrent: number;
-
-  /**
-   * Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
-   * Defaults to 60s when `max_concurrent` is set and this field is omitted.
-   *
-   * @generated from field: google.protobuf.Duration concurrency_lease_duration = 7;
-   */
-  concurrencyLeaseDuration?: Duration;
 };
 
 /**
  * Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
- * day for each address, and/or at most N concurrent in-flight calls.
+ * day for each address.
  *
  * @generated from message malonaz.ratelimit.v1.Rule
  */
@@ -167,7 +151,7 @@ export type RuleValid = Message<"malonaz.ratelimit.v1.Rule"> & {
   keyCel: string;
 
   /**
-   * The windowed limits every key is held to, all at once. No two share a period.
+   * The limits every key is held to, all at once. No two share a period.
    *
    * @generated from field: repeated malonaz.ratelimit.v1.Limit limits = 4;
    */
@@ -180,22 +164,6 @@ export type RuleValid = Message<"malonaz.ratelimit.v1.Rule"> & {
    * @generated from field: bool dry_run = 5;
    */
   dryRun: boolean;
-
-  /**
-   * Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
-   * lease bounded by the call's deadline and released when the handler returns.
-   *
-   * @generated from field: int32 max_concurrent = 6;
-   */
-  maxConcurrent: number;
-
-  /**
-   * Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
-   * Defaults to 60s when `max_concurrent` is set and this field is omitted.
-   *
-   * @generated from field: google.protobuf.Duration concurrency_lease_duration = 7;
-   */
-  concurrencyLeaseDuration?: Duration;
 };
 
 /**
