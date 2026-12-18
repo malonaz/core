@@ -41,6 +41,7 @@ go_library(
         "//third_party/go:google.golang.org__grpc__credentials__insecure",
         "//third_party/go:google.golang.org__grpc__encoding__gzip",
         "//third_party/go:google.golang.org__grpc__health__grpc_health_v1",
+        "//third_party/go:google.golang.org__grpc__keepalive",
         "//third_party/go:google.golang.org__grpc__metadata",
         "//third_party/go:google.golang.org__grpc__reflection",
         "//third_party/go:google.golang.org__grpc__reflection__grpc_reflection_v1",

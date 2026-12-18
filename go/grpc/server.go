@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	_ "google.golang.org/grpc/encoding/gzip"
 	"google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
 	grpc_reflection_v1 "google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/protobuf/reflect/protodesc"
@@ -41,6 +42,11 @@ const (
 	// maximum message size for the server (20 MB)
 	MaximumMessageSize = 20 * 1024 * 1024
 )
+
+var serverKeepAliveEnforcementPolicy = keepalive.EnforcementPolicy{
+	MinTime:             5 * time.Second,
+	PermitWithoutStream: true,
+}
 
 // ServerOptions holds what a caller adds to a server: interceptors between the default pre and post
 // chains (the first is the outermost), extra gRPC options, and a FileDescriptorSet for reflection.
