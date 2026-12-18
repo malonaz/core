@@ -37,6 +37,11 @@ type Go struct {
 	// third_party/go/BUILD.plz redirects every go_module target to that package when the config
 	// differs from this repository's third-party package.
 	HostRedirectConfig string `yaml:"host_redirect_config"`
+	// HostRedirectExcludeDirs lists repository-relative directory prefixes (e.g. "tools", "cmd")
+	// whose exclusive third-party dependencies are not redirected to the host repository: they
+	// stay built inside this subrepo so standalone tools do not require host repos to mirror
+	// tool-only dependencies.
+	HostRedirectExcludeDirs []string `yaml:"host_redirect_exclude_dirs"`
 	// SubrepoModules maps Go module paths to the Please subrepo names that build them.
 	SubrepoModules map[string]string `yaml:"subrepo_modules"`
 	// Remap rewrites an import path prefix before it is resolved, for code imported from where

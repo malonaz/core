@@ -79,21 +79,23 @@ type ignorePattern struct {
 }
 
 // list walks the repository's packages (including tests) and their transitive third-party imports
-// in a single pass across all target platforms, returning packages indexed like platforms.
-func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedPackage, error) {
+// in a single pass across all target platforms, returning packages indexed like platforms. When
+// HostRedirectExcludeDirs is set, it also returns the set of third-party import paths transitively
+// reachable from non-excluded repository directories; otherwise that set is nil (redirect all).
+func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedPackage, map[string]bool, error) {
 	pathToModule, env, err := loadModules(ctx, r)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	ignores, err := readIgnorePatterns(r.Path("go.mod"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	contexts := platformContexts(env.GOROOT, env.GOVERSION)
 
 	dirToFiles, err := collectRepoFiles(ctx, r, ignores, extraGoFiles)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	workerLimit := max(2, runtime.GOMAXPROCS(0))
@@ -117,12 +119,25 @@ func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedP
 		})
 	}
 	if err := eg.Wait(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	frontier := map[string]uint8{}
 	visited := map[string]uint8{}
-	for _, perPlatform := range repoImports {
+	excludeDirs := r.Config.Go.HostRedirectExcludeDirs
+	var redirectedSet map[string]bool
+	var redirectedQueue []string
+	if len(excludeDirs) > 0 {
+		redirectedSet = map[string]bool{}
+	}
+	for dirIndex, perPlatform := range repoImports {
+		excluded := false
+		if len(excludeDirs) > 0 {
+			relDir, err := filepath.Rel(r.Root, dirs[dirIndex])
+			if err == nil {
+				excluded = isExcludedDir(filepath.ToSlash(relDir), excludeDirs)
+			}
+		}
 		for i, imports := range perPlatform {
 			for _, importPath := range imports {
 				if !isThirdPartyImport(r.Module, importPath, pathToModule) {
@@ -130,6 +145,10 @@ func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedP
 				}
 				frontier[importPath] |= 1 << i
 				visited[importPath] |= 1 << i
+				if redirectedSet != nil && !excluded && !redirectedSet[importPath] {
+					redirectedSet[importPath] = true
+					redirectedQueue = append(redirectedQueue, importPath)
+				}
 			}
 		}
 	}
@@ -141,7 +160,7 @@ func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedP
 
 	for len(frontier) > 0 {
 		if err := ensureModuleDirs(ctx, r, env.GOMODCACHE, frontier, pathToModule); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		var toScan []string
@@ -163,7 +182,7 @@ func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedP
 				})
 			}
 			if err := egScan.Wait(); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			for i, importPath := range toScan {
 				importPathToScanned[importPath] = scanned[i]
@@ -196,12 +215,44 @@ func list(ctx context.Context, r *repo.Repo, extraGoFiles []string) ([][]listedP
 		frontier = nextFrontier
 	}
 
+	if redirectedSet != nil {
+		for len(redirectedQueue) > 0 {
+			current := redirectedQueue[0]
+			redirectedQueue = redirectedQueue[1:]
+			pkg := importPathToScanned[current]
+			if pkg == nil {
+				continue
+			}
+			for _, platformImports := range pkg.imports {
+				for _, dep := range platformImports {
+					if !redirectedSet[dep] {
+						redirectedSet[dep] = true
+						redirectedQueue = append(redirectedQueue, dep)
+					}
+				}
+			}
+		}
+	}
+
 	for i := range platformPackages {
 		slices.SortFunc(platformPackages[i], func(a, b listedPackage) int {
 			return strings.Compare(a.ImportPath, b.ImportPath)
 		})
 	}
-	return platformPackages, nil
+	return platformPackages, redirectedSet, nil
+}
+
+func isExcludedDir(relDir string, excludeDirs []string) bool {
+	for _, exclude := range excludeDirs {
+		prefix := strings.Trim(filepath.ToSlash(exclude), "/")
+		if prefix == "" {
+			continue
+		}
+		if relDir == prefix || strings.HasPrefix(relDir, prefix+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // loadModules queries `go list -m -json all` and `go env` once in parallel.

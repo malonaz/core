@@ -12,97 +12,150 @@ import (
 
 // render writes the third-party BUILD file: a config_setting per platform, then each module's
 // go_mod_download and a go_module per package. Modules in goConfig.SubrepoModules are skipped
-// because they are built by their Please subrepo. When goConfig.HostRedirectConfig is set, the
-// rules are wrapped so a host repo can redirect every target to its own third-party package.
-func render(modules []*module, goConfig config.Go) []byte {
-	var statements []build.Expr
+// because they are built by their Please subrepo. When goConfig.HostRedirectConfig is set, targets
+// in redirectedSet (or every target when redirectedSet is nil) are wrapped so a host repo can
+// redirect them to its own third-party package, while non-redirected targets (and their module
+// downloads) are emitted unconditionally so subrepo tools stay self-contained.
+func render(modules []*module, goConfig config.Go, redirectedSet map[string]bool) []byte {
+	var configStatements []build.Expr
 	for _, platform := range platforms {
-		statements = append(statements, configSetting(platform))
+		configStatements = append(configStatements, configSetting(platform))
 	}
+	if goConfig.HostRedirectConfig == "" {
+		statements := configStatements
+		for _, module := range modules {
+			if _, ok := goConfig.SubrepoModules[module.path]; ok {
+				continue
+			}
+			statements = append(statements, goModDownload(module, goConfig.Patches[module.path]))
+			for _, pkg := range module.packages {
+				statements = append(statements, goModule(module, pkg, goConfig.Imports, goConfig.SubrepoModules))
+			}
+		}
+		return build.Format(&build.File{Type: build.TypeBuild, Stmt: statements})
+	}
+
+	isRedirected := func(importPath string) bool {
+		return redirectedSet == nil || redirectedSet[importPath]
+	}
+
+	var alwaysModuleStatements []build.Expr
+	var fallbackStatements []build.Expr
 	var downloadNames, targetNames []string
 	for _, module := range modules {
 		if _, ok := goConfig.SubrepoModules[module.path]; ok {
 			continue
 		}
-		downloadNames = append(downloadNames, targetName(module.path))
-		statements = append(statements, goModDownload(module, goConfig.Patches[module.path]))
+		hasLocalPackage := false
 		for _, pkg := range module.packages {
-			targetNames = append(targetNames, targetName(pkg.importPath))
-			statements = append(statements, goModule(module, pkg, goConfig.Imports, goConfig.SubrepoModules))
+			if !isRedirected(pkg.importPath) {
+				hasLocalPackage = true
+				break
+			}
+		}
+		downloadRule := goModDownload(module, goConfig.Patches[module.path])
+		if hasLocalPackage {
+			alwaysModuleStatements = append(alwaysModuleStatements, downloadRule)
+		} else {
+			downloadNames = append(downloadNames, targetName(module.path))
+			fallbackStatements = append(fallbackStatements, downloadRule)
+		}
+		for _, pkg := range module.packages {
+			rule := goModule(module, pkg, goConfig.Imports, goConfig.SubrepoModules)
+			if isRedirected(pkg.importPath) {
+				targetNames = append(targetNames, targetName(pkg.importPath))
+				fallbackStatements = append(fallbackStatements, rule)
+			} else {
+				alwaysModuleStatements = append(alwaysModuleStatements, rule)
+			}
 		}
 	}
-	if goConfig.HostRedirectConfig != "" {
-		statements = []build.Expr{hostRedirect(goConfig.HostRedirectConfig, unique(downloadNames), unique(targetNames), statements)}
+
+	var statements []build.Expr
+	switch {
+	case len(alwaysModuleStatements) == 0:
+		statements = []build.Expr{hostRedirect(goConfig.HostRedirectConfig, unique(downloadNames), unique(targetNames), append(configStatements, fallbackStatements...))}
+	case len(downloadNames) == 0 && len(targetNames) == 0:
+		statements = append(configStatements, alwaysModuleStatements...)
+	default:
+		statements = append(configStatements, alwaysModuleStatements...)
+		statements = append(statements, hostRedirect(goConfig.HostRedirectConfig, unique(downloadNames), unique(targetNames), fallbackStatements))
 	}
 	return build.Format(&build.File{Type: build.TypeBuild, Stmt: statements})
 }
 
 func hostRedirect(configKey string, downloadNames, targetNames []string, fallback []build.Expr) build.Expr {
-	modIdent := &build.Ident{Name: "_mod"}
-	downloadNameExpr := &build.BinaryExpr{
-		X: &build.BinaryExpr{
-			X:  str("_"),
-			Op: "+",
-			Y:  modIdent,
-		},
-		Op: "+",
-		Y:  str("#download"),
-	}
-	downloadSrcExpr := &build.BinaryExpr{
-		X: &build.BinaryExpr{
+	var trueStatements []build.Expr
+	if len(downloadNames) > 0 {
+		modIdent := &build.Ident{Name: "_mod"}
+		downloadNameExpr := &build.BinaryExpr{
 			X: &build.BinaryExpr{
-				X:  str("@//"),
+				X:  str("_"),
 				Op: "+",
-				Y:  configExpr(configKey),
+				Y:  modIdent,
 			},
 			Op: "+",
-			Y:  str(":"),
-		},
-		Op: "+",
-		Y:  downloadNameExpr,
-	}
-	downloadRule := call("filegroup",
-		argument("name", downloadNameExpr),
-		argument("srcs", &build.ListExpr{List: []build.Expr{downloadSrcExpr}}),
-		argument("visibility", strs("PUBLIC")),
-	)
-	downloadList := strs(downloadNames...)
-	downloadList.ForceMultiLine = true
-	downloadForStmt := &build.ForStmt{
-		Vars: modIdent,
-		X:    downloadList,
-		Body: []build.Expr{downloadRule},
+			Y:  str("#download"),
+		}
+		downloadSrcExpr := &build.BinaryExpr{
+			X: &build.BinaryExpr{
+				X: &build.BinaryExpr{
+					X:  str("@//"),
+					Op: "+",
+					Y:  configExpr(configKey),
+				},
+				Op: "+",
+				Y:  str(":"),
+			},
+			Op: "+",
+			Y:  downloadNameExpr,
+		}
+		downloadRule := call("filegroup",
+			argument("name", downloadNameExpr),
+			argument("srcs", &build.ListExpr{List: []build.Expr{downloadSrcExpr}}),
+			argument("visibility", strs("PUBLIC")),
+		)
+		downloadList := strs(downloadNames...)
+		downloadList.ForceMultiLine = true
+		trueStatements = append(trueStatements, &build.ForStmt{
+			Vars: modIdent,
+			X:    downloadList,
+			Body: []build.Expr{downloadRule},
+		})
 	}
 
-	nameIdent := &build.Ident{Name: "_name"}
-	depExpr := &build.BinaryExpr{
-		X: &build.BinaryExpr{
+	if len(targetNames) > 0 {
+		nameIdent := &build.Ident{Name: "_name"}
+		depExpr := &build.BinaryExpr{
 			X: &build.BinaryExpr{
-				X:  str("@//"),
+				X: &build.BinaryExpr{
+					X:  str("@//"),
+					Op: "+",
+					Y:  configExpr(configKey),
+				},
 				Op: "+",
-				Y:  configExpr(configKey),
+				Y:  str(":"),
 			},
 			Op: "+",
-			Y:  str(":"),
-		},
-		Op: "+",
-		Y:  nameIdent,
+			Y:  nameIdent,
+		}
+		redirectRule := call("filegroup",
+			argument("name", nameIdent),
+			argument("exported_deps", &build.ListExpr{List: []build.Expr{depExpr}}),
+			argument("visibility", strs("PUBLIC")),
+		)
+		targetList := strs(targetNames...)
+		targetList.ForceMultiLine = true
+		trueStatements = append(trueStatements, &build.ForStmt{
+			Vars: nameIdent,
+			X:    targetList,
+			Body: []build.Expr{redirectRule},
+		})
 	}
-	redirectRule := call("filegroup",
-		argument("name", nameIdent),
-		argument("exported_deps", &build.ListExpr{List: []build.Expr{depExpr}}),
-		argument("visibility", strs("PUBLIC")),
-	)
-	targetList := strs(targetNames...)
-	targetList.ForceMultiLine = true
-	forStmt := &build.ForStmt{
-		Vars: nameIdent,
-		X:    targetList,
-		Body: []build.Expr{redirectRule},
-	}
+
 	return &build.IfStmt{
 		Cond:  configExpr(configKey),
-		True:  []build.Expr{downloadForStmt, forStmt},
+		True:  trueStatements,
 		False: fallback,
 	}
 }

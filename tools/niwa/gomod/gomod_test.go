@@ -32,7 +32,7 @@ func TestRender(t *testing.T) {
 	}
 	modules := resolve("example.com/root", platformPackages)
 	patches := map[string][]string{"example.com/c": {"//third_party/go/patches:c.patch"}}
-	content := render(modules, config.Go{Imports: imports, Patches: patches})
+	content := render(modules, config.Go{Imports: imports, Patches: patches}, nil)
 
 	golden := filepath.Join(testdata, "third_party.golden")
 	if *update {
@@ -77,7 +77,7 @@ func TestRenderHostRedirectAndIndex(t *testing.T) {
 		HostRedirectConfig: "CORE.THIRD_PARTY_GO",
 		Imports:            imports,
 	}
-	content := render(modules, goConfig)
+	content := render(modules, goConfig, nil)
 	rendered := string(content)
 	require.Contains(t, rendered, `if CONFIG.CORE.THIRD_PARTY_GO:`)
 	require.Contains(t, rendered, `exported_deps = ["@//" + CONFIG.CORE.THIRD_PARTY_GO + ":" + _name]`)
@@ -87,6 +87,66 @@ func TestRenderHostRedirectAndIndex(t *testing.T) {
 	require.Contains(t, rendered, `"example.com__c"`)
 	require.Contains(t, rendered, "\nelse:\n")
 
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "third_party/go"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "third_party/go/BUILD.plz"), content, 0o644))
+	r := &repo.Repo{Root: root, Config: &config.Config{Go: goConfig}}
+
+	importPathToTarget, err := Index(r)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		"example.com/a":          "//third_party/go:example.com__a",
+		"example.com/a/cpu":      "//third_party/go:example.com__a__cpu",
+		"example.com/a/internal": "//third_party/go:example.com__a__internal",
+		"example.com/a/unixonly": "//third_party/go:example.com__a__unixonly",
+		"example.com/c":          "//third_party/go:example.com__c",
+		"example.com/proto/p":    "//third_party/proto:p",
+	}, importPathToTarget)
+}
+
+func TestRenderHostRedirectPartial(t *testing.T) {
+	platformPackages := make([][]listedPackage, len(platforms))
+	for i, platform := range platforms {
+		output, err := os.ReadFile(filepath.Join(testdata, platform.String()+".json"))
+		require.NoError(t, err)
+		platformPackages[i], err = decode(output)
+		require.NoError(t, err)
+	}
+	modules := resolve("example.com/root", platformPackages)
+	goConfig := config.Go{
+		ThirdParty:         "third_party/go",
+		HostRedirectConfig: "CORE.THIRD_PARTY_GO",
+		Imports:            imports,
+	}
+	// example.com/c is redirected; example.com/a/cpu is also redirected (mixed module example.com/a);
+	// example.com/a, example.com/a/internal, and example.com/a/unixonly stay local to the subrepo.
+	redirectedSet := map[string]bool{
+		"example.com/c":     true,
+		"example.com/a/cpu": true,
+	}
+	content := render(modules, goConfig, redirectedSet)
+	rendered := string(content)
+
+	redirectStart := strings.Index(rendered, "if CONFIG.CORE.THIRD_PARTY_GO:")
+	require.Greater(t, redirectStart, 0)
+	unconditional := rendered[:redirectStart]
+	redirectBlock := rendered[redirectStart:]
+
+	// Config settings, local-only targets, and mixed-module downloads live outside the redirect block.
+	require.Contains(t, unconditional, `name = "__config_linux_amd64"`)
+	require.Contains(t, unconditional, `name = "example.com__a"`)
+	require.Contains(t, unconditional, `name = "example.com__a__unixonly"`)
+	require.Contains(t, unconditional, `module = "example.com/a"`)
+	require.NotContains(t, unconditional, `name = "example.com__a__cpu"`)
+	require.NotContains(t, unconditional, `name = "example.com__c"`)
+
+	// Only fully-redirected module downloads and redirected targets appear in the redirect block.
+	require.Contains(t, redirectBlock, `"example.com__c"`)
+	require.Contains(t, redirectBlock, `"example.com__a__cpu"`)
+	require.NotContains(t, redirectBlock, `"example.com__a__unixonly"`)
+	require.NotContains(t, redirectBlock, `"example.com__a",`)
+
+	// Index still discovers both unconditional and fallback go_module targets.
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "third_party/go"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "third_party/go/BUILD.plz"), content, 0o644))
@@ -116,7 +176,7 @@ func TestRenderSubrepoModules(t *testing.T) {
 	content := render(modules, config.Go{
 		Imports:        imports,
 		SubrepoModules: map[string]string{"example.com/c": "sub"},
-	})
+	}, nil)
 	rendered := string(content)
 	require.NotContains(t, rendered, `name = "example.com__c"`)
 	require.Contains(t, rendered, `deps = ["///sub//:c"]`)
@@ -204,9 +264,10 @@ ignore ignored_dir
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	walkedPackages, err := list(ctx, r, nil)
+	walkedPackages, redirectedSet, err := list(ctx, r, nil)
 	require.NoError(t, err)
-	walkedRendered := string(render(resolve(r.Module, walkedPackages), config.Go{}))
+	require.Nil(t, redirectedSet)
+	walkedRendered := string(render(resolve(r.Module, walkedPackages), config.Go{}, nil))
 
 	goListPackages := make([][]listedPackage, len(platforms))
 	for i, target := range platforms {
@@ -216,9 +277,66 @@ ignore ignored_dir
 		goListPackages[i], err = decode(output)
 		require.NoError(t, err)
 	}
-	goListRendered := string(render(resolve(r.Module, goListPackages), config.Go{}))
+	goListRendered := string(render(resolve(r.Module, goListPackages), config.Go{}, nil))
 
 	require.Equal(t, goListRendered, walkedRendered)
+}
+
+func TestWalkHostRedirectExcludeDirs(t *testing.T) {
+	base := t.TempDir()
+	writeFile := func(relPath, content string) {
+		full := filepath.Join(base, relPath)
+		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o755))
+		require.NoError(t, os.WriteFile(full, []byte(content), 0o644))
+	}
+
+	writeFile("mod_shared/go.mod", "module example.com/shared\n\ngo 1.24\n")
+	writeFile("mod_shared/shared.go", "package shared\n")
+
+	writeFile("mod_lib/go.mod", "module example.com/lib\n\ngo 1.24\n")
+	writeFile("mod_lib/lib.go", "package lib\n\nimport _ \"example.com/shared\"\n")
+
+	writeFile("mod_toolonly/go.mod", "module example.com/toolonly\n\ngo 1.24\n")
+	writeFile("mod_toolonly/toolonly.go", "package toolonly\n\nimport _ \"example.com/shared\"\n")
+
+	writeFile("repo/go.mod", `module example.com/root
+
+go 1.24
+
+require (
+	example.com/lib v1.0.0
+	example.com/shared v1.0.0
+	example.com/toolonly v1.0.0
+)
+
+replace (
+	example.com/lib => ../mod_lib
+	example.com/shared => ../mod_shared
+	example.com/toolonly => ../mod_toolonly
+)
+`)
+	writeFile("repo/niwa.yaml", "go:\n  host_redirect_config: CORE.THIRD_PARTY_GO\n  host_redirect_exclude_dirs:\n    - tools\n    - cmd\n")
+	writeFile("repo/go/pkg/pkg.go", "package pkg\n\nimport _ \"example.com/lib\"\n")
+	writeFile("repo/tools/mytool/main.go", "package main\n\nimport _ \"example.com/toolonly\"\n")
+
+	goBin := "tools/go/toolchain/bin/go"
+	if _, err := os.Stat(goBin); err != nil {
+		goBin, err = exec.LookPath("go")
+		require.NoError(t, err)
+	}
+	goBin, err := filepath.Abs(goBin)
+	require.NoError(t, err)
+	t.Setenv("GOCACHE", filepath.Join(base, "gocache"))
+	t.Setenv("GOMODCACHE", filepath.Join(base, "gomodcache"))
+	r, err := repo.Open(filepath.Join(base, "repo"), goBin, "gofmt", "buf", "api-linter")
+	require.NoError(t, err)
+
+	_, redirectedSet, err := list(context.Background(), r, nil)
+	require.NoError(t, err)
+	require.Equal(t, map[string]bool{
+		"example.com/lib":    true,
+		"example.com/shared": true,
+	}, redirectedSet)
 }
 
 func TestReleaseTags(t *testing.T) {
@@ -244,7 +362,7 @@ func TestWalkErrors(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/root\n"), 0o644))
 	r, err := repo.Open(root, filepath.Join(root, "missing-go"), "gofmt", "buf", "api-linter")
 	require.NoError(t, err)
-	_, err = list(context.Background(), r, nil)
+	_, _, err = list(context.Background(), r, nil)
 	require.Error(t, err)
 }
 

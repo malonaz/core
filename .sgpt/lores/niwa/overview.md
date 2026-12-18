@@ -88,7 +88,10 @@ Importers (like `onikisu`) consume `core` Go and proto packages directly from `/
   `core/third_party/go/BUILD.plz` in `if CONFIG.CORE.THIRD_PARTY_GO:` so importers setting
   `ThirdPartyGo = third_party/go` and `ThirdPartyProto = third_party/proto` under `[Plugin "core"]`
   redirect `///core//third_party/{go,proto}` back to the host repo's targets (zero duplicate Go
-  archives).
+  archives). **`go.host_redirect_exclude_dirs`** (set to `[tools, cmd]` in `core/niwa.yaml`) keeps
+  third-party targets used exclusively by subrepo tools/binaries built inside `///core` instead of
+  redirecting them, so host repos never need `dummy.go` imports or bootstrap steps when a core tool
+  adds a dependency.
 - **`go.subrepo_modules`** (set to `github.com/malonaz/core: core` in the importer's `niwa.yaml`):
   skips emitting `go_mod_download`/`go_module` for that module and resolves imports directly to
   `///core//...` (after `go.remap`).

@@ -36,12 +36,12 @@ func Step(r *repo.Repo, extraGoFiles func() []string) pipeline.Step {
 			if extraGoFiles != nil {
 				extra = extraGoFiles()
 			}
-			platformPackages, err := list(ctx, r, extra)
+			platformPackages, redirectedSet, err := list(ctx, r, extra)
 			if err != nil {
 				return "", err
 			}
 			modules := resolve(r.Module, platformPackages)
-			content := render(modules, r.Config.Go)
+			content := render(modules, r.Config.Go, redirectedSet)
 			summary := fmt.Sprintf("%d modules", len(modules))
 			written, err := write(buildFile(r), content)
 			if err != nil || !written {
