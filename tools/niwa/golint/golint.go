@@ -218,7 +218,9 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 		ensureDirInPath(filepath.Dir(opts.GoTool))
 	}
 	env := append([]string{}, os.Environ()...)
-	env = append(env, "GOTOOLCHAIN=local")
+	// Disable cgo so stdlib packages (net, os/user, crypto/x509) stay independent of the host gcc version
+	// and pre-warmed GOCACHE/staticcheck seeds hit across runner and workspace OS images.
+	env = append(env, "GOTOOLCHAIN=local", "CGO_ENABLED=0")
 
 	packagesConfig := &packages.Config{
 		Context:    ctx,
