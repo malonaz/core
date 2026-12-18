@@ -7,6 +7,7 @@ import (
 	"cloud.google.com/go/auth/credentials"
 	"google.golang.org/genai"
 
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/ai/ai_service/provider"
 )
 
@@ -25,6 +26,8 @@ type Client struct {
 	serviceAccount string
 	client         *genai.Client
 	modelService   *provider.ModelService
+	// attachmentBudgetBytes bounds the attachment bytes one request inlines.
+	attachmentBudgetBytes int
 }
 
 func NewClient(apiKey string, modelService *provider.ModelService) *Client {
@@ -32,7 +35,8 @@ func NewClient(apiKey string, modelService *provider.ModelService) *Client {
 		config: &genai.ClientConfig{
 			APIKey: apiKey,
 		},
-		modelService: modelService,
+		modelService:          modelService,
+		attachmentBudgetBytes: ai.MaxRequestAttachmentBytes,
 	}
 }
 
@@ -43,8 +47,9 @@ func NewVertexClient(opts *Opts, modelService *provider.ModelService) *Client {
 			Location: opts.Location,
 			Backend:  genai.BackendVertexAI,
 		},
-		serviceAccount: opts.ServiceAccount,
-		modelService:   modelService,
+		serviceAccount:        opts.ServiceAccount,
+		modelService:          modelService,
+		attachmentBudgetBytes: ai.MaxRequestAttachmentBytes,
 	}
 }
 

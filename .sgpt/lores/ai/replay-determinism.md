@@ -39,6 +39,9 @@ Anything rendered for a model goes through `ai.JSONMarshal` (protojson + `json.C
 - Store repairs instead of recomputing them: a stand-in result for a missing tool call
   (`pairToolCalls`) must be persisted once and replayed verbatim, never replaced later.
 - Leave out messages only at the end of the history (failed inputs, superseded forks).
+- One exception: past `ai.MaxRequestAttachmentBytes`, the Gemini provider replaces the oldest attachments
+  with a text stand-in (`provider.AttachmentBudget`), so the cut moves as a chat grows. Changed history
+  beats a chat that fails every turn over Gemini's 500 MiB request cap.
 - Store provider blocks verbatim: thinking text + signature, `redacted_thinking` data, OpenAI's
   encrypted reasoning. UI placeholders never go back to the provider.
 - A provider is only sent its own thoughts and signatures (`withoutForeignThoughts`): they are

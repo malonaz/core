@@ -406,43 +406,52 @@ func (c *Client) StreamGenerateMessage(
 // buildContents converts proto messages to genai contents, extracting system instructions separately
 // since the GenAI API treats them as a top-level config field rather than a message in the conversation.
 func (c *Client) buildContents(ctx context.Context, messages []*aipb.Message) ([]*genai.Content, string, error) {
-	var contents []*genai.Content
 	var systemInstruction string
-
 	for i, message := range messages {
+		if message.Role != aipb.Role_ROLE_SYSTEM {
+			continue
+		}
+		for j, block := range message.Blocks {
+			switch content := block.Content.(type) {
+			case *aipb.Block_Text:
+				if systemInstruction != "" {
+					systemInstruction += "\n\n"
+				}
+				systemInstruction += content.Text
+			default:
+				return nil, "", fmt.Errorf("message [%d] block [%d]: unexpected block type %T for SYSTEM role", i, j, content)
+			}
+		}
+	}
+
+	// Built newest first, so that the attachment budget keeps the latest attachments.
+	budget := provider.NewAttachmentBudget(c.attachmentBudgetBytes)
+	messageContents := make([]*genai.Content, len(messages))
+	for i := len(messages) - 1; i >= 0; i-- {
+		message := messages[i]
 		switch message.Role {
 		case aipb.Role_ROLE_SYSTEM:
-			for j, block := range message.Blocks {
-				switch content := block.Content.(type) {
-				case *aipb.Block_Text:
-					if systemInstruction != "" {
-						systemInstruction += "\n\n"
-					}
-					systemInstruction += content.Text
-				default:
-					return nil, "", fmt.Errorf("message [%d] block [%d]: unexpected block type %T for SYSTEM role", i, j, content)
-				}
-			}
+			continue
 
 		case aipb.Role_ROLE_USER:
-			parts, err := c.buildUserParts(ctx, message.Blocks)
+			parts, err := c.buildUserParts(ctx, budget, message.Blocks)
 			if err != nil {
 				return nil, "", fmt.Errorf("message [%d]: %w", i, err)
 			}
-			contents = append(contents, &genai.Content{
+			messageContents[i] = &genai.Content{
 				Role:  genai.RoleUser,
 				Parts: parts,
-			})
+			}
 
 		case aipb.Role_ROLE_ASSISTANT:
-			parts, err := c.buildAssistantParts(ctx, message.Blocks)
+			parts, err := c.buildAssistantParts(ctx, budget, message.Blocks)
 			if err != nil {
 				return nil, "", fmt.Errorf("message [%d]: %w", i, err)
 			}
-			contents = append(contents, &genai.Content{
+			messageContents[i] = &genai.Content{
 				Role:  genai.RoleModel,
 				Parts: parts,
-			})
+			}
 
 		case aipb.Role_ROLE_TOOL:
 			// All tool results of a message must land in a single Content:
@@ -454,7 +463,7 @@ func (c *Client) buildContents(ctx context.Context, messages []*aipb.Message) ([
 			for j, block := range message.Blocks {
 				switch content := block.Content.(type) {
 				case *aipb.Block_ToolResult:
-					part, err := c.buildToolResultPart(ctx, content.ToolResult)
+					part, err := c.buildToolResultPart(ctx, budget, content.ToolResult)
 					if err != nil {
 						return nil, "", fmt.Errorf("message [%d] block [%d]: %w", i, j, err)
 					}
@@ -463,22 +472,27 @@ func (c *Client) buildContents(ctx context.Context, messages []*aipb.Message) ([
 					return nil, "", fmt.Errorf("message [%d] block [%d]: unexpected block type %T for TOOL role", i, j, content)
 				}
 			}
-			contents = append(contents, &genai.Content{
+			messageContents[i] = &genai.Content{
 				Role:  genai.RoleUser,
 				Parts: parts,
-			})
+			}
 
 		default:
 			return nil, "", fmt.Errorf("message [%d]: unexpected role %v", i, message.Role)
 		}
+		if i == len(messages)-1 {
+			if err := budget.CheckNewestMessage(); err != nil {
+				return nil, "", err
+			}
+		}
 	}
 
+	contents := slices.DeleteFunc(messageContents, func(content *genai.Content) bool { return content == nil })
 	return contents, systemInstruction, nil
 }
 
 // buildUserParts converts user message blocks into genai parts.
-// Images are uploaded via the Files API using content-addressable naming.
-func (c *Client) buildUserParts(ctx context.Context, blocks []*aipb.Block) ([]*genai.Part, error) {
+func (c *Client) buildUserParts(ctx context.Context, budget *provider.AttachmentBudget, blocks []*aipb.Block) ([]*genai.Part, error) {
 	parts := make([]*genai.Part, 0, len(blocks))
 
 	for j, block := range blocks {
@@ -487,14 +501,14 @@ func (c *Client) buildUserParts(ctx context.Context, blocks []*aipb.Block) ([]*g
 			parts = append(parts, &genai.Part{Text: content.Text})
 
 		case *aipb.Block_Image:
-			part, err := c.buildImagePart(ctx, content.Image)
+			part, err := c.buildImagePart(ctx, budget, content.Image)
 			if err != nil {
 				return nil, fmt.Errorf("block [%d]: %w", j, err)
 			}
 			parts = append(parts, part)
 
 		case *aipb.Block_Document:
-			part, err := buildDocumentPart(ctx, content.Document)
+			part, err := buildDocumentPart(ctx, budget, content.Document)
 			if err != nil {
 				return nil, fmt.Errorf("block [%d]: %w", j, err)
 			}
@@ -508,59 +522,79 @@ func (c *Client) buildUserParts(ctx context.Context, blocks []*aipb.Block) ([]*g
 	return parts, nil
 }
 
-// buildImagePart converts an image proto to a genai Part with inline data.
-// URL-sourced images are downloaded and submitted as inline data.
-func (c *Client) buildImagePart(ctx context.Context, img *aipb.Image) (*genai.Part, error) {
+// buildImagePart converts an image proto to a genai Part with inline data, or a text stand-in once the
+// budget drops it. URL-sourced images are downloaded and submitted as inline data.
+func (c *Client) buildImagePart(ctx context.Context, budget *provider.AttachmentBudget, img *aipb.Image) (*genai.Part, error) {
 	if img.MediaType == "" {
 		return nil, fmt.Errorf("media_type required for image data")
 	}
 
+	var data []byte
 	switch source := img.Source.(type) {
 	case *aipb.Image_Data:
-		return inlinePart(source.Data, img.MediaType), nil
+		data = source.Data
 
 	case *aipb.Image_Url:
-		data, err := provider.Download(ctx, source.Url)
+		if budget.Exhausted() {
+			return omittedPart("image"), nil
+		}
+		downloaded, err := provider.Download(ctx, source.Url)
 		if err != nil {
 			return nil, fmt.Errorf("downloading image: %w", err)
 		}
-		return inlinePart(data, img.MediaType), nil
+		data = downloaded
 
 	default:
 		return nil, fmt.Errorf("unknown image source type: %T", source)
 	}
+	if !budget.Spend(len(data)) {
+		return omittedPart("image"), nil
+	}
+	return inlinePart(data, img.MediaType), nil
 }
 
-// buildDocumentPart converts a document proto to a genai Part with inline data.
-// URL-sourced documents are downloaded and submitted as inline data.
-func buildDocumentPart(ctx context.Context, doc *aipb.Document) (*genai.Part, error) {
+// buildDocumentPart converts a document proto to a genai Part with inline data, or a text stand-in once the
+// budget drops it. URL-sourced documents are downloaded and submitted as inline data.
+func buildDocumentPart(ctx context.Context, budget *provider.AttachmentBudget, doc *aipb.Document) (*genai.Part, error) {
 	if doc.MediaType == "" {
 		return nil, fmt.Errorf("media_type required for document data")
 	}
 
+	var data []byte
 	switch source := doc.Source.(type) {
 	case *aipb.Document_Data:
-		return inlinePart(source.Data, doc.MediaType), nil
+		data = source.Data
 
 	case *aipb.Document_Url:
-		data, err := provider.Download(ctx, source.Url)
+		if budget.Exhausted() {
+			return omittedPart("document"), nil
+		}
+		downloaded, err := provider.Download(ctx, source.Url)
 		if err != nil {
 			return nil, fmt.Errorf("downloading document: %w", err)
 		}
-		return inlinePart(data, doc.MediaType), nil
+		data = downloaded
 
 	default:
 		return nil, fmt.Errorf("unknown document source type: %T", source)
 	}
+	if !budget.Spend(len(data)) {
+		return omittedPart("document"), nil
+	}
+	return inlinePart(data, doc.MediaType), nil
 }
 
 func inlinePart(data []byte, mediaType string) *genai.Part {
 	return &genai.Part{InlineData: &genai.Blob{Data: data, MIMEType: mediaType}}
 }
 
+func omittedPart(kind string) *genai.Part {
+	return &genai.Part{Text: provider.OmittedAttachmentText(kind)}
+}
+
 // buildAssistantParts converts assistant message blocks into genai parts, preserving
 // thought signatures for multi-turn reasoning continuity.
-func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) ([]*genai.Part, error) {
+func (c *Client) buildAssistantParts(ctx context.Context, budget *provider.AttachmentBudget, blocks []*aipb.Block) ([]*genai.Part, error) {
 	var parts []*genai.Part
 
 	for j, block := range blocks {
@@ -607,7 +641,7 @@ func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) 
 			})
 
 		case *aipb.Block_Image:
-			imagePart, err := c.buildImagePart(ctx, content.Image)
+			imagePart, err := c.buildImagePart(ctx, budget, content.Image)
 			if err != nil {
 				return nil, fmt.Errorf("block [%d]: building image part: %w", j, err)
 			}
@@ -625,7 +659,7 @@ func (c *Client) buildAssistantParts(ctx context.Context, blocks []*aipb.Block) 
 // buildToolResultPart wraps a tool result into a genai FunctionResponse part.
 // Uses "output" as the key for successful results and "error" for failures.
 // Multimodal tool results carry text under "output" and image blocks as native FunctionResponse.Parts.
-func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolResult) (*genai.Part, error) {
+func (c *Client) buildToolResultPart(ctx context.Context, budget *provider.AttachmentBudget, toolResult *aipb.ToolResult) (*genai.Part, error) {
 	if contentBlocks := toolResult.GetContentBlocks(); contentBlocks != nil {
 		var texts []string
 		var parts []*genai.FunctionResponsePart
@@ -634,9 +668,13 @@ func (c *Client) buildToolResultPart(ctx context.Context, toolResult *aipb.ToolR
 			case *aipb.ToolResultBlock_Text:
 				texts = append(texts, content.Text)
 			case *aipb.ToolResultBlock_Image:
-				imagePart, err := c.buildImagePart(ctx, content.Image)
+				imagePart, err := c.buildImagePart(ctx, budget, content.Image)
 				if err != nil {
 					return nil, fmt.Errorf("content block [%d]: %w", i, err)
+				}
+				if imagePart.InlineData == nil {
+					texts = append(texts, imagePart.Text)
+					continue
 				}
 				// A URL-sourced image is only sized once downloaded.
 				if len(imagePart.InlineData.Data) > ai.MaxToolResultImageBytes {

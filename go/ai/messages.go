@@ -17,6 +17,9 @@ const (
 	MaxToolResultTotalImageBytes = 10 << 20
 	// MaxToolResultTextBytes bounds a tool result's text bytes across its blocks.
 	MaxToolResultTextBytes = 128 << 10
+	// MaxRequestAttachmentBytes bounds the attachment bytes one request inlines: base64 makes them 400 MiB, under
+	// Gemini's 500 MiB request cap with room for the text.
+	MaxRequestAttachmentBytes = 300 << 20
 )
 
 // HistoryFilter is the AIP-160 filter of the messages of a chat making up its conversation history: those neither

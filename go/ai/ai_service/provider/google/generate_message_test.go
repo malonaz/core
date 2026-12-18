@@ -525,3 +525,159 @@ func TestVertexMultimodalToolResult(t *testing.T) {
 		})
 	}
 }
+
+func TestVertexAttachmentBudget(t *testing.T) {
+	type wireInlineData struct {
+		MIMEType string `json:"mimeType"`
+		Data     string `json:"data"`
+	}
+	type wireFunctionResponse struct {
+		Name     string            `json:"name"`
+		Response map[string]string `json:"response"`
+	}
+	type wirePart struct {
+		Text             string                `json:"text,omitempty"`
+		InlineData       *wireInlineData       `json:"inlineData,omitempty"`
+		FunctionResponse *wireFunctionResponse `json:"functionResponse,omitempty"`
+	}
+	type wireContent struct {
+		Role  string     `json:"role"`
+		Parts []wirePart `json:"parts"`
+	}
+	type wireRequest struct {
+		Contents []wireContent `json:"contents"`
+	}
+	type result struct {
+		Request     wireRequest
+		PathToCount map[string]int
+	}
+
+	const budgetBytes = 1 << 20
+	oldBytes := bytes.Repeat([]byte{1}, 600<<10)
+	newBytes := bytes.Repeat([]byte{2}, 600<<10)
+	var mutex sync.Mutex
+	pathToCount := map[string]int{}
+	imageServer := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mutex.Lock()
+		pathToCount[request.URL.Path]++
+		mutex.Unlock()
+		switch request.URL.Path {
+		case "/old.png":
+			_, _ = writer.Write(oldBytes)
+		case "/new.png":
+			_, _ = writer.Write(newBytes)
+		default:
+			writer.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer imageServer.Close()
+	certPool := x509.NewCertPool()
+	certPool.AddCert(imageServer.Certificate())
+	t.Cleanup(provider.SetDownloadClientForTest(certPool))
+
+	runWithMessages := func(t *testing.T, messages []*aipb.Message) (*fakeVertex, error) {
+		t.Helper()
+		mutex.Lock()
+		clear(pathToCount)
+		mutex.Unlock()
+		ctx := context.Background()
+		modelService := provider.NewModelService()
+		vertex := &fakeVertex{chunks: []string{stopChunk}}
+		client := NewVertexClient(&Opts{Project: "project", Location: "global"}, modelService)
+		client.config.HTTPClient = &http.Client{Transport: vertex}
+		client.attachmentBudgetBytes = budgetBytes
+		require.NoError(t, client.Start(ctx))
+		require.NoError(t, modelService.RegisterProvider(ctx, client))
+
+		request := &aiservicepb.GenerateMessageRequest{Model: testModel}
+		stream := &testMessageStream{ctx: ctx}
+		sender := provider.NewAsyncMessageContentSender(stream, 100)
+		generationErr := client.StreamGenerateMessage(ctx, request, messages, sender)
+		sender.Close()
+		require.NoError(t, sender.Wait(ctx))
+		return vertex, generationErr
+	}
+	urlImage := func(path string) *aipb.Block {
+		return ai.NewImageBlock(&aipb.Image{Source: &aipb.Image_Url{Url: imageServer.URL + path}, MediaType: "image/png"})
+	}
+
+	t.Run("older attachments dropped newest first", func(t *testing.T) {
+		messages := []*aipb.Message{
+			ai.NewUserMessage(
+				ai.NewTextBlock("first"),
+				ai.NewDocumentBlock(ai.NewDocumentFromURL(imageServer.URL+"/missing.pdf", "application/pdf")),
+				urlImage("/old.png"),
+			),
+			ai.NewToolMessage(ai.NewToolResultBlock(ai.NewContentBlocksToolResult(
+				"shot", "call_1",
+				ai.NewToolResultImageBlock(ai.NewImageFromData(bytes.Repeat([]byte{3}, 500<<10), "image/jpeg")),
+			))),
+			ai.NewAssistantMessage(ai.NewTextBlock("ok")),
+			ai.NewUserMessage(ai.NewTextBlock("second"), urlImage("/new.png")),
+		}
+		vertex, err := runWithMessages(t, messages)
+		require.NoError(t, err)
+
+		actual := result{PathToCount: pathToCount}
+		require.NoError(t, json.Unmarshal(vertex.requestBody, &actual.Request))
+		expected := result{
+			Request: wireRequest{
+				Contents: []wireContent{
+					{
+						Role: "user",
+						Parts: []wirePart{
+							{Text: "first"},
+							{Text: "[document omitted: over the request's attachment budget]"},
+							{Text: "[image omitted: over the request's attachment budget]"},
+						},
+					},
+					{
+						Role: "user",
+						Parts: []wirePart{{FunctionResponse: &wireFunctionResponse{
+							Name:     "shot",
+							Response: map[string]string{"output": "[image omitted: over the request's attachment budget]"},
+						}}},
+					},
+					{Role: "model", Parts: []wirePart{{Text: "ok"}}},
+					{
+						Role: "user",
+						Parts: []wirePart{
+							{Text: "second"},
+							{InlineData: &wireInlineData{MIMEType: "image/png", Data: base64.StdEncoding.EncodeToString(newBytes)}},
+						},
+					},
+				},
+			},
+			// The tool image is the first not to fit; nothing older is downloaded.
+			PathToCount: map[string]int{"/new.png": 1},
+		}
+		require.Equal(t, expected, actual)
+	})
+
+	for _, testCase := range []struct {
+		name          string
+		messages      []*aipb.Message
+		errorContains string
+	}{
+		{
+			name:          "newest message over the budget",
+			messages:      []*aipb.Message{ai.NewUserMessage(urlImage("/old.png"), urlImage("/new.png"))},
+			errorContains: "this message's attachments exceed the 1 MiB a message may carry; send fewer or smaller files",
+		},
+		{
+			name: "failed download within the budget",
+			messages: []*aipb.Message{
+				ai.NewUserMessage(urlImage("/missing.png")),
+				ai.NewAssistantMessage(ai.NewTextBlock("ok")),
+				ai.NewUserMessage(ai.NewTextBlock("again")),
+			},
+			errorContains: "status 404",
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := runWithMessages(t, testCase.messages)
+			require.True(t, status.HasCode(err, codes.InvalidArgument), err)
+			require.ErrorContains(t, err, testCase.errorContains)
+		})
+	}
+}
