@@ -27,7 +27,7 @@ from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb
 from malonaz.ratelimit.v1 import ratelimit_pb2 as malonaz_dot_ratelimit_dot_v1_dot_ratelimit__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a$malonaz/ratelimit/v1/ratelimit.proto\"U\n\x06\x42ucket\x12\x17\n\x03key\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x02\x12\x32\n\x05limit\x18\x02 \x01(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x06\xbaH\x03\xc8\x01\x01\"\x96\x01\n\x0f\x43oncurrencySlot\x12\x17\n\x03key\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x02\x12#\n\x0emax_concurrent\x18\x02 \x01(\x05\x42\x0b\xbaH\x08\x1a\x06\x18\xa0\x8d\x06 \x00\x12\x45\n\x0elease_duration\x18\x03 \x01(\x0b\x32\x19.google.protobuf.DurationB\x12\xbaH\x0f\xaa\x01\t\"\x03\x08\x90\x1c\x32\x02\x08\x01\xc8\x01\x01\"\xab\x04\n\x15\x41\x63quirePermitsRequest\x12\xa3\x01\n\x07\x62uckets\x18\x01 \x03(\x0b\x32..malonaz.ratelimit.ratelimit_service.v1.BucketBb\xbaH_\x92\x01\x02\x10\n\xba\x01W\n\x12unique_bucket_keys\x12\x1a\x62ucket keys must be unique\x1a%this.map(bucket, bucket.key).unique()\x12\xc6\x01\n\x11\x63oncurrency_slots\x18\x02 \x03(\x0b\x32\x37.malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlotBr\xbaHo\x92\x01\x02\x10\n\xba\x01g\n\x1cunique_concurrency_slot_keys\x12$concurrency slot keys must be unique\x1a!this.map(slot, slot.key).unique():\xa2\x01\xbaH\x9e\x01\x1a\x9b\x01\n\"acquire_has_buckets_or_concurrency\x12\x39\x61t least one bucket or concurrency slot must be specified\x1a:size(this.buckets) > 0 || size(this.concurrency_slots) > 0\"\x84\x01\n\x16\x41\x63quirePermitsResponse\x12\x10\n\x08\x61\x63quired\x18\x01 \x01(\x08\x12.\n\x0bretry_delay\x18\x02 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x16\n\x0e\x65xhausted_keys\x18\x03 \x03(\t\x12\x10\n\x08lease_id\x18\x04 \x01(\t\"5\n\x15ReleasePermitsRequest\x12\x1c\n\x08lease_id\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x01\"\x18\n\x16ReleasePermitsResponse\":\n\x13ResetBucketsRequest\x12#\n\x04keys\x18\x01 \x03(\tB\x15\xbaH\x12\x92\x01\x0f\x08\x01\x10\n\x18\x01\"\x07r\x05\x10\x01\x18\x80\x02\"\x16\n\x14ResetBucketsResponse2\xc2\x03\n\x10RateLimitService\x12\x8f\x01\n\x0e\x41\x63quirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse\x12\x8f\x01\n\x0eReleasePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse\x12\x89\x01\n\x0cResetBuckets\x12;.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest\x1a<.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a$malonaz/ratelimit/v1/ratelimit.proto\"U\n\x06\x42ucket\x12\x17\n\x03key\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x02\x12\x32\n\x05limit\x18\x02 \x01(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x06\xbaH\x03\xc8\x01\x01\"\xbf\x01\n\x15\x41\x63quirePermitsRequest\x12\xa5\x01\n\x07\x62uckets\x18\x01 \x03(\x0b\x32..malonaz.ratelimit.ratelimit_service.v1.BucketBd\xbaHa\x92\x01\x04\x08\x01\x10\n\xba\x01W\n\x12unique_bucket_keys\x12\x1a\x62ucket keys must be unique\x1a%this.map(bucket, bucket.key).unique()\"r\n\x16\x41\x63quirePermitsResponse\x12\x10\n\x08\x61\x63quired\x18\x01 \x01(\x08\x12.\n\x0bretry_delay\x18\x02 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x16\n\x0e\x65xhausted_keys\x18\x03 \x03(\t\":\n\x13ResetBucketsRequest\x12#\n\x04keys\x18\x01 \x03(\tB\x15\xbaH\x12\x92\x01\x0f\x08\x01\x10\n\x18\x01\"\x07r\x05\x10\x01\x18\x80\x02\"\x16\n\x14ResetBucketsResponse2\xb0\x02\n\x10RateLimitService\x12\x8f\x01\n\x0e\x41\x63quirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse\x12\x89\x01\n\x0cResetBuckets\x12;.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest\x1a<.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,38 +39,20 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_BUCKET'].fields_by_name['key']._serialized_options = b'\272H\007r\005\020\001\030\200\002'
   _globals['_BUCKET'].fields_by_name['limit']._loaded_options = None
   _globals['_BUCKET'].fields_by_name['limit']._serialized_options = b'\272H\003\310\001\001'
-  _globals['_CONCURRENCYSLOT'].fields_by_name['key']._loaded_options = None
-  _globals['_CONCURRENCYSLOT'].fields_by_name['key']._serialized_options = b'\272H\007r\005\020\001\030\200\002'
-  _globals['_CONCURRENCYSLOT'].fields_by_name['max_concurrent']._loaded_options = None
-  _globals['_CONCURRENCYSLOT'].fields_by_name['max_concurrent']._serialized_options = b'\272H\010\032\006\030\240\215\006 \000'
-  _globals['_CONCURRENCYSLOT'].fields_by_name['lease_duration']._loaded_options = None
-  _globals['_CONCURRENCYSLOT'].fields_by_name['lease_duration']._serialized_options = b'\272H\017\252\001\t\"\003\010\220\0342\002\010\001\310\001\001'
   _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['buckets']._loaded_options = None
-  _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['buckets']._serialized_options = b'\272H_\222\001\002\020\n\272\001W\n\022unique_bucket_keys\022\032bucket keys must be unique\032%this.map(bucket, bucket.key).unique()'
-  _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['concurrency_slots']._loaded_options = None
-  _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['concurrency_slots']._serialized_options = b'\272Ho\222\001\002\020\n\272\001g\n\034unique_concurrency_slot_keys\022$concurrency slot keys must be unique\032!this.map(slot, slot.key).unique()'
-  _globals['_ACQUIREPERMITSREQUEST']._loaded_options = None
-  _globals['_ACQUIREPERMITSREQUEST']._serialized_options = b'\272H\236\001\032\233\001\n\"acquire_has_buckets_or_concurrency\0229at least one bucket or concurrency slot must be specified\032:size(this.buckets) > 0 || size(this.concurrency_slots) > 0'
-  _globals['_RELEASEPERMITSREQUEST'].fields_by_name['lease_id']._loaded_options = None
-  _globals['_RELEASEPERMITSREQUEST'].fields_by_name['lease_id']._serialized_options = b'\272H\007r\005\020\001\030\200\001'
+  _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['buckets']._serialized_options = b'\272Ha\222\001\004\010\001\020\n\272\001W\n\022unique_bucket_keys\022\032bucket keys must be unique\032%this.map(bucket, bucket.key).unique()'
   _globals['_RESETBUCKETSREQUEST'].fields_by_name['keys']._loaded_options = None
   _globals['_RESETBUCKETSREQUEST'].fields_by_name['keys']._serialized_options = b'\272H\022\222\001\017\010\001\020\n\030\001\"\007r\005\020\001\030\200\002'
   _globals['_BUCKET']._serialized_start=205
   _globals['_BUCKET']._serialized_end=290
-  _globals['_CONCURRENCYSLOT']._serialized_start=293
-  _globals['_CONCURRENCYSLOT']._serialized_end=443
-  _globals['_ACQUIREPERMITSREQUEST']._serialized_start=446
-  _globals['_ACQUIREPERMITSREQUEST']._serialized_end=1001
-  _globals['_ACQUIREPERMITSRESPONSE']._serialized_start=1004
-  _globals['_ACQUIREPERMITSRESPONSE']._serialized_end=1136
-  _globals['_RELEASEPERMITSREQUEST']._serialized_start=1138
-  _globals['_RELEASEPERMITSREQUEST']._serialized_end=1191
-  _globals['_RELEASEPERMITSRESPONSE']._serialized_start=1193
-  _globals['_RELEASEPERMITSRESPONSE']._serialized_end=1217
-  _globals['_RESETBUCKETSREQUEST']._serialized_start=1219
-  _globals['_RESETBUCKETSREQUEST']._serialized_end=1277
-  _globals['_RESETBUCKETSRESPONSE']._serialized_start=1279
-  _globals['_RESETBUCKETSRESPONSE']._serialized_end=1301
-  _globals['_RATELIMITSERVICE']._serialized_start=1304
-  _globals['_RATELIMITSERVICE']._serialized_end=1754
+  _globals['_ACQUIREPERMITSREQUEST']._serialized_start=293
+  _globals['_ACQUIREPERMITSREQUEST']._serialized_end=484
+  _globals['_ACQUIREPERMITSRESPONSE']._serialized_start=486
+  _globals['_ACQUIREPERMITSRESPONSE']._serialized_end=600
+  _globals['_RESETBUCKETSREQUEST']._serialized_start=602
+  _globals['_RESETBUCKETSREQUEST']._serialized_end=660
+  _globals['_RESETBUCKETSRESPONSE']._serialized_start=662
+  _globals['_RESETBUCKETSRESPONSE']._serialized_end=684
+  _globals['_RATELIMITSERVICE']._serialized_start=687
+  _globals['_RATELIMITSERVICE']._serialized_end=991
 # @@protoc_insertion_point(module_scope)

@@ -28,7 +28,7 @@ func TestMemoryStore_ConcurrentMultiKeyNoDeadlock(t *testing.T) {
 			if i%2 == 0 {
 				buckets = []*pb.Bucket{bucketB, bucketA}
 			}
-			ok, _, _ := store.acquire(now, buckets, nil)
+			ok, _ := store.acquire(now, buckets)
 			if ok {
 				acquired.Add(1)
 			}
@@ -39,39 +39,29 @@ func TestMemoryStore_ConcurrentMultiKeyNoDeadlock(t *testing.T) {
 
 	// Refused calls spent nothing of bucketB.
 	for range permits {
-		ok, _, _ := store.acquire(now, []*pb.Bucket{bucketB}, nil)
+		ok, _ := store.acquire(now, []*pb.Bucket{bucketB})
 		require.True(t, ok)
 	}
-	ok, _, _ := store.acquire(now, []*pb.Bucket{bucketB}, nil)
+	ok, _ := store.acquire(now, []*pb.Bucket{bucketB})
 	require.False(t, ok)
 }
 
-func TestMemoryStore_ConcurrencyResetAndPurge(t *testing.T) {
+func TestMemoryStore_ResetAndPurge(t *testing.T) {
 	store := newMemoryStore()
 	now := time.Now()
-	slot := &pb.ConcurrencySlot{
-		Key:           "slot-1",
-		MaxConcurrent: 1,
-		LeaseDuration: durationpb.New(5 * time.Second),
-	}
-	ok, leaseID, _ := store.acquire(now, nil, []*pb.ConcurrencySlot{slot})
-	require.True(t, ok)
-	require.NotEmpty(t, leaseID)
+	bucket := &pb.Bucket{Key: "k1", Limit: &ratelimitpb.Limit{Permits: 1, Period: durationpb.New(5 * time.Second)}}
 
-	ok, _, exhausted := store.acquire(now.Add(time.Second), nil, []*pb.ConcurrencySlot{slot})
+	ok, _ := store.acquire(now, []*pb.Bucket{bucket})
+	require.True(t, ok)
+	ok, exhausted := store.acquire(now.Add(time.Second), []*pb.Bucket{bucket})
 	require.False(t, ok)
-	require.Contains(t, exhausted, "slot-1")
+	require.Contains(t, exhausted, "k1")
 
-	store.purgeExpired(now.Add(6 * time.Second))
-	ok, leaseID2, _ := store.acquire(now.Add(6*time.Second), nil, []*pb.ConcurrencySlot{slot})
-	require.True(t, ok)
-	require.NotEmpty(t, leaseID2)
-
-	store.releaseLease(leaseID2)
-	ok, _, _ = store.acquire(now.Add(6*time.Second), nil, []*pb.ConcurrencySlot{slot})
+	store.resetKeys([]string{"k1"})
+	ok, _ = store.acquire(now.Add(time.Second), []*pb.Bucket{bucket})
 	require.True(t, ok)
 
-	store.resetKeys([]string{"slot-1"})
-	ok, _, _ = store.acquire(now.Add(6*time.Second), nil, []*pb.ConcurrencySlot{slot})
+	store.purgeExpired(now.Add(10 * time.Second))
+	ok, _ = store.acquire(now.Add(10*time.Second), []*pb.Bucket{bucket})
 	require.True(t, ok)
 }

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto.
  */
 export const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiVQoGQnVja2V0EhcKA2tleRgBIAEoCUIKukgHcgUQARiAAhIyCgVsaW1pdBgCIAEoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qga6SAPIAQEilgEKD0NvbmN1cnJlbmN5U2xvdBIXCgNrZXkYASABKAlCCrpIB3IFEAEYgAISIwoObWF4X2NvbmN1cnJlbnQYAiABKAVCC7pICBoGGKCNBiAAEkUKDmxlYXNlX2R1cmF0aW9uGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQhK6SA+qAQkiAwiQHDICCAHIAQEiqwQKFUFjcXVpcmVQZXJtaXRzUmVxdWVzdBKjAQoHYnVja2V0cxgBIAMoCzIuLm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkJ1Y2tldEJiukhfkgECEAq6AVcKEnVuaXF1ZV9idWNrZXRfa2V5cxIaYnVja2V0IGtleXMgbXVzdCBiZSB1bmlxdWUaJXRoaXMubWFwKGJ1Y2tldCwgYnVja2V0LmtleSkudW5pcXVlKCkSxgEKEWNvbmN1cnJlbmN5X3Nsb3RzGAIgAygLMjcubWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEuQ29uY3VycmVuY3lTbG90QnK6SG+SAQIQCroBZwocdW5pcXVlX2NvbmN1cnJlbmN5X3Nsb3Rfa2V5cxIkY29uY3VycmVuY3kgc2xvdCBrZXlzIG11c3QgYmUgdW5pcXVlGiF0aGlzLm1hcChzbG90LCBzbG90LmtleSkudW5pcXVlKCk6ogG6SJ4BGpsBCiJhY3F1aXJlX2hhc19idWNrZXRzX29yX2NvbmN1cnJlbmN5EjlhdCBsZWFzdCBvbmUgYnVja2V0IG9yIGNvbmN1cnJlbmN5IHNsb3QgbXVzdCBiZSBzcGVjaWZpZWQaOnNpemUodGhpcy5idWNrZXRzKSA+IDAgfHwgc2l6ZSh0aGlzLmNvbmN1cnJlbmN5X3Nsb3RzKSA+IDAihAEKFkFjcXVpcmVQZXJtaXRzUmVzcG9uc2USEAoIYWNxdWlyZWQYASABKAgSLgoLcmV0cnlfZGVsYXkYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SFgoOZXhoYXVzdGVkX2tleXMYAyADKAkSEAoIbGVhc2VfaWQYBCABKAkiNQoVUmVsZWFzZVBlcm1pdHNSZXF1ZXN0EhwKCGxlYXNlX2lkGAEgASgJQgq6SAdyBRABGIABIhgKFlJlbGVhc2VQZXJtaXRzUmVzcG9uc2UiOgoTUmVzZXRCdWNrZXRzUmVxdWVzdBIjCgRrZXlzGAEgAygJQhW6SBKSAQ8IARAKGAEiB3IFEAEYgAIiFgoUUmVzZXRCdWNrZXRzUmVzcG9uc2UywgMKEFJhdGVMaW1pdFNlcnZpY2USjwEKDkFjcXVpcmVQZXJtaXRzEj0ubWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEuQWNxdWlyZVBlcm1pdHNSZXF1ZXN0Gj4ubWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEuQWNxdWlyZVBlcm1pdHNSZXNwb25zZRKPAQoOUmVsZWFzZVBlcm1pdHMSPS5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5SZWxlYXNlUGVybWl0c1JlcXVlc3QaPi5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5SZWxlYXNlUGVybWl0c1Jlc3BvbnNlEokBCgxSZXNldEJ1Y2tldHMSOy5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5SZXNldEJ1Y2tldHNSZXF1ZXN0GjwubWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEuUmVzZXRCdWNrZXRzUmVzcG9uc2VCQVo/Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vcmF0ZWxpbWl0L3JhdGVsaW1pdF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_duration, file_malonaz_ratelimit_v1_ratelimit]);
+  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiVQoGQnVja2V0EhcKA2tleRgBIAEoCUIKukgHcgUQARiAAhIyCgVsaW1pdBgCIAEoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qga6SAPIAQEivwEKFUFjcXVpcmVQZXJtaXRzUmVxdWVzdBKlAQoHYnVja2V0cxgBIAMoCzIuLm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkJ1Y2tldEJkukhhkgEECAEQCroBVwoSdW5pcXVlX2J1Y2tldF9rZXlzEhpidWNrZXQga2V5cyBtdXN0IGJlIHVuaXF1ZRoldGhpcy5tYXAoYnVja2V0LCBidWNrZXQua2V5KS51bmlxdWUoKSJyChZBY3F1aXJlUGVybWl0c1Jlc3BvbnNlEhAKCGFjcXVpcmVkGAEgASgIEi4KC3JldHJ5X2RlbGF5GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhYKDmV4aGF1c3RlZF9rZXlzGAMgAygJIjoKE1Jlc2V0QnVja2V0c1JlcXVlc3QSIwoEa2V5cxgBIAMoCUIVukgSkgEPCAEQChgBIgdyBRABGIACIhYKFFJlc2V0QnVja2V0c1Jlc3BvbnNlMrACChBSYXRlTGltaXRTZXJ2aWNlEo8BCg5BY3F1aXJlUGVybWl0cxI9Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVxdWVzdBo+Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVzcG9uc2USiQEKDFJlc2V0QnVja2V0cxI7Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLlJlc2V0QnVja2V0c1JlcXVlc3QaPC5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5SZXNldEJ1Y2tldHNSZXNwb25zZUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9yYXRlbGltaXQvcmF0ZWxpbWl0X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration, file_malonaz_ratelimit_v1_ratelimit]);
 
 /**
  * Bucket is where a limit is counted: the permits left to one key.
@@ -71,69 +71,6 @@ export const BucketSchema: GenMessage<Bucket, {validType: BucketValid}> = /*@__P
   messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 0);
 
 /**
- * ConcurrencySlot bounds the number of concurrent in-flight calls for one key.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot
- */
-export type ConcurrencySlot = Message<"malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot"> & {
-  /**
-   * Key of the concurrency slot, opaque to the service.
-   *
-   * @generated from field: string key = 1;
-   */
-  key: string;
-
-  /**
-   * Maximum number of concurrent in-flight calls allowed for this key.
-   *
-   * @generated from field: int32 max_concurrent = 2;
-   */
-  maxConcurrent: number;
-
-  /**
-   * Maximum duration the slot stays held if the caller crashes before calling ReleasePermits.
-   *
-   * @generated from field: google.protobuf.Duration lease_duration = 3;
-   */
-  leaseDuration?: Duration;
-};
-
-/**
- * ConcurrencySlot bounds the number of concurrent in-flight calls for one key.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot
- */
-export type ConcurrencySlotValid = Message<"malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot"> & {
-  /**
-   * Key of the concurrency slot, opaque to the service.
-   *
-   * @generated from field: string key = 1;
-   */
-  key: string;
-
-  /**
-   * Maximum number of concurrent in-flight calls allowed for this key.
-   *
-   * @generated from field: int32 max_concurrent = 2;
-   */
-  maxConcurrent: number;
-
-  /**
-   * Maximum duration the slot stays held if the caller crashes before calling ReleasePermits.
-   *
-   * @generated from field: google.protobuf.Duration lease_duration = 3;
-   */
-  leaseDuration: Duration;
-};
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot.
- * Use `create(ConcurrencySlotSchema)` to create a new message.
- */
-export const ConcurrencySlotSchema: GenMessage<ConcurrencySlot, {validType: ConcurrencySlotValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 1);
-
-/**
  * Request message for RateLimitService.AcquirePermits.
  *
  * @generated from message malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest
@@ -145,13 +82,6 @@ export type AcquirePermitsRequest = Message<"malonaz.ratelimit.ratelimit_service
    * @generated from field: repeated malonaz.ratelimit.ratelimit_service.v1.Bucket buckets = 1;
    */
   buckets: Bucket[];
-
-  /**
-   * The concurrency slots to acquire for the duration of the call.
-   *
-   * @generated from field: repeated malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot concurrency_slots = 2;
-   */
-  concurrencySlots: ConcurrencySlot[];
 };
 
 /**
@@ -166,13 +96,6 @@ export type AcquirePermitsRequestValid = Message<"malonaz.ratelimit.ratelimit_se
    * @generated from field: repeated malonaz.ratelimit.ratelimit_service.v1.Bucket buckets = 1;
    */
   buckets: BucketValid[];
-
-  /**
-   * The concurrency slots to acquire for the duration of the call.
-   *
-   * @generated from field: repeated malonaz.ratelimit.ratelimit_service.v1.ConcurrencySlot concurrency_slots = 2;
-   */
-  concurrencySlots: ConcurrencySlotValid[];
 };
 
 /**
@@ -180,7 +103,7 @@ export type AcquirePermitsRequestValid = Message<"malonaz.ratelimit.ratelimit_se
  * Use `create(AcquirePermitsRequestSchema)` to create a new message.
  */
 export const AcquirePermitsRequestSchema: GenMessage<AcquirePermitsRequest, {validType: AcquirePermitsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 1);
 
 /**
  * Response message for RateLimitService.AcquirePermits.
@@ -189,35 +112,25 @@ export const AcquirePermitsRequestSchema: GenMessage<AcquirePermitsRequest, {val
  */
 export type AcquirePermitsResponse = Message<"malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse"> & {
   /**
-   * Whether a permit was taken from every bucket and concurrency slot. When false, none was taken.
+   * Whether a permit was taken from every bucket. When false, none was taken from any.
    *
    * @generated from field: bool acquired = 1;
    */
   acquired: boolean;
 
   /**
-   * How long until every exhausted bucket or concurrency slot has capacity again. Unset when
-   * acquired.
+   * How long until every bucket has a permit again. Unset when acquired.
    *
    * @generated from field: google.protobuf.Duration retry_delay = 2;
    */
   retryDelay?: Duration;
 
   /**
-   * Keys of the buckets or concurrency slots that had no permit, in request order (buckets first,
-   * then concurrency slots). Empty when acquired.
+   * Keys of the buckets that had no permit, in the request's order. Empty when acquired.
    *
    * @generated from field: repeated string exhausted_keys = 3;
    */
   exhaustedKeys: string[];
-
-  /**
-   * Identifier of the concurrency lease acquired by this call, to pass to ReleasePermits on
-   * completion. Empty when no concurrency slots were requested or when not acquired.
-   *
-   * @generated from field: string lease_id = 4;
-   */
-  leaseId: string;
 };
 
 export type AcquirePermitsResponseValid = AcquirePermitsResponse;
@@ -227,47 +140,7 @@ export type AcquirePermitsResponseValid = AcquirePermitsResponse;
  * Use `create(AcquirePermitsResponseSchema)` to create a new message.
  */
 export const AcquirePermitsResponseSchema: GenMessage<AcquirePermitsResponse, {validType: AcquirePermitsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 3);
-
-/**
- * Request message for RateLimitService.ReleasePermits.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest
- */
-export type ReleasePermitsRequest = Message<"malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest"> & {
-  /**
-   * Lease identifier returned by AcquirePermits.
-   *
-   * @generated from field: string lease_id = 1;
-   */
-  leaseId: string;
-};
-
-export type ReleasePermitsRequestValid = ReleasePermitsRequest;
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsRequest.
- * Use `create(ReleasePermitsRequestSchema)` to create a new message.
- */
-export const ReleasePermitsRequestSchema: GenMessage<ReleasePermitsRequest, {validType: ReleasePermitsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 4);
-
-/**
- * Response message for RateLimitService.ReleasePermits.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse
- */
-export type ReleasePermitsResponse = Message<"malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse"> & {
-};
-
-export type ReleasePermitsResponseValid = ReleasePermitsResponse;
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.ReleasePermitsResponse.
- * Use `create(ReleasePermitsResponseSchema)` to create a new message.
- */
-export const ReleasePermitsResponseSchema: GenMessage<ReleasePermitsResponse, {validType: ReleasePermitsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 5);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
 
 /**
  * Request message for RateLimitService.ResetBuckets.
@@ -290,7 +163,7 @@ export type ResetBucketsRequestValid = ResetBucketsRequest;
  * Use `create(ResetBucketsRequestSchema)` to create a new message.
  */
 export const ResetBucketsRequestSchema: GenMessage<ResetBucketsRequest, {validType: ResetBucketsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 6);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 3);
 
 /**
  * Response message for RateLimitService.ResetBuckets.
@@ -307,21 +180,21 @@ export type ResetBucketsResponseValid = ResetBucketsResponse;
  * Use `create(ResetBucketsResponseSchema)` to create a new message.
  */
 export const ResetBucketsResponseSchema: GenMessage<ResetBucketsResponse, {validType: ResetBucketsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 7);
+  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 4);
 
 /**
- * RateLimitService holds the in-memory buckets and concurrency leases rate limits are counted in,
- * shared by every replica of its callers over gRPC. It keeps no configuration and knows no caller:
- * each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
- * outside the platform has a use for it.
+ * RateLimitService holds the in-memory buckets rate limits are counted in, shared by every replica
+ * of its callers over gRPC. It keeps no configuration and knows no caller: each call brings the keys
+ * it limits by and the limits it enforces. It has no HTTP binding: no one outside the platform has
+ * a use for it.
  *
  * @generated from service malonaz.ratelimit.ratelimit_service.v1.RateLimitService
  */
 export const RateLimitService: GenService<{
   /**
-   * Takes a permit from every bucket and concurrency slot, or from none: a call held to several
-   * limits, 60 a minute and 1000 a day, passes them all or spends nothing. Being over a limit is an
-   * answer, not an error: the response names the buckets that had no permit, and when to try again.
+   * Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
+   * 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
+   * the response names the buckets that had no permit, and when to try again.
    * See: https://google.aip.dev/136 (Custom methods).
    *
    * @generated from rpc malonaz.ratelimit.ratelimit_service.v1.RateLimitService.AcquirePermits
@@ -332,19 +205,7 @@ export const RateLimitService: GenService<{
     output: typeof AcquirePermitsResponseSchema;
   },
   /**
-   * Releases in-memory concurrency slots acquired by a prior AcquirePermits call before their lease
-   * expires. Idempotent: releasing an unknown or already-expired lease succeeds.
-   * See: https://google.aip.dev/136 (Custom methods).
-   *
-   * @generated from rpc malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ReleasePermits
-   */
-  releasePermits: {
-    methodKind: "unary";
-    input: typeof ReleasePermitsRequestSchema;
-    output: typeof ReleasePermitsResponseSchema;
-  },
-  /**
-   * Resets the named buckets and concurrency slots in memory.
+   * Resets the named buckets in memory.
    * See: https://google.aip.dev/136 (Custom methods).
    *
    * @generated from rpc malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets

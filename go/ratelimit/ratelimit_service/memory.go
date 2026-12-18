@@ -3,13 +3,10 @@ package ratelimit_service
 import (
 	"hash/fnv"
 	"slices"
-	"strconv"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	pb "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1"
-	"github.com/malonaz/core/go/uuid"
 )
 
 const shardCount = 256
@@ -17,34 +14,19 @@ const shardCount = 256
 type memoryShard struct {
 	mutex              sync.Mutex
 	keyToReplenishTime map[string]time.Time
-	keyToConcurrency   map[string]map[string]time.Time
 }
 
-type leaseEntry struct {
-	keys         []string
-	maxExpiresAt time.Time
-}
-
-// memoryStore holds in-memory windowed GCRA buckets and concurrency leases across fixed shards
-// locked in ascending index order.
+// memoryStore holds in-memory windowed GCRA buckets across fixed shards locked in ascending index
+// order.
 type memoryStore struct {
-	shards        [shardCount]memoryShard
-	leasePrefix   string
-	leaseSequence atomic.Uint64
-
-	leaseMutex     sync.Mutex
-	leaseIDToEntry map[string]leaseEntry
+	shards [shardCount]memoryShard
 }
 
 func newMemoryStore() *memoryStore {
-	store := &memoryStore{
-		leasePrefix:    uuid.MustNewV7().String() + "-",
-		leaseIDToEntry: map[string]leaseEntry{},
-	}
+	store := &memoryStore{}
 	for i := range store.shards {
 		store.shards[i] = memoryShard{
 			keyToReplenishTime: map[string]time.Time{},
-			keyToConcurrency:   map[string]map[string]time.Time{},
 		}
 	}
 	return store
@@ -77,29 +59,18 @@ func (m *memoryStore) lockShards(keys ...string) func() {
 	}
 }
 
-func (m *memoryStore) nextLeaseID() string {
-	return m.leasePrefix + strconv.FormatUint(m.leaseSequence.Add(1), 36)
-}
-
-// acquire atomically takes permits from all windowed buckets and concurrency slots, or from none.
-func (m *memoryStore) acquire(
-	now time.Time,
-	windowedBuckets []*pb.Bucket,
-	concurrencySlots []*pb.ConcurrencySlot,
-) (acquired bool, leaseID string, exhaustedKeyToRetryDelay map[string]time.Duration) {
-	keys := make([]string, 0, len(windowedBuckets)+len(concurrencySlots))
-	for _, bucket := range windowedBuckets {
-		keys = append(keys, bucket.GetKey())
-	}
-	for _, slot := range concurrencySlots {
-		keys = append(keys, slot.GetKey())
+// acquire atomically takes a permit from every bucket, or from none.
+func (m *memoryStore) acquire(now time.Time, buckets []*pb.Bucket) (acquired bool, exhaustedKeyToRetryDelay map[string]time.Duration) {
+	keys := make([]string, len(buckets))
+	for i, bucket := range buckets {
+		keys[i] = bucket.GetKey()
 	}
 	unlock := m.lockShards(keys...)
 	defer unlock()
 
 	exhaustedKeyToRetryDelay = map[string]time.Duration{}
-	nextReplenishTimes := make([]time.Time, len(windowedBuckets))
-	for i, bucket := range windowedBuckets {
+	nextReplenishTimes := make([]time.Time, len(buckets))
+	for i, bucket := range buckets {
 		period := bucket.GetLimit().GetPeriod().AsDuration()
 		interval := period / time.Duration(bucket.GetLimit().GetPermits())
 		shard := &m.shards[shardIndex(bucket.GetKey())]
@@ -113,94 +84,14 @@ func (m *memoryStore) acquire(
 			exhaustedKeyToRetryDelay[bucket.GetKey()] = retryTime.Sub(now)
 		}
 	}
-	for _, slot := range concurrencySlots {
-		if retryDelay, exhausted := m.checkConcurrencyLocked(now, slot); exhausted {
-			exhaustedKeyToRetryDelay[slot.GetKey()] = retryDelay
-		}
-	}
 	if len(exhaustedKeyToRetryDelay) > 0 {
-		return false, "", exhaustedKeyToRetryDelay
+		return false, exhaustedKeyToRetryDelay
 	}
-
-	for i, bucket := range windowedBuckets {
+	for i, bucket := range buckets {
 		shard := &m.shards[shardIndex(bucket.GetKey())]
 		shard.keyToReplenishTime[bucket.GetKey()] = nextReplenishTimes[i]
 	}
-	if len(concurrencySlots) > 0 {
-		leaseID = m.nextLeaseID()
-		slotKeys := make([]string, len(concurrencySlots))
-		var maxExpiresAt time.Time
-		for i, slot := range concurrencySlots {
-			key := slot.GetKey()
-			slotKeys[i] = key
-			shard := &m.shards[shardIndex(key)]
-			leases := shard.keyToConcurrency[key]
-			if leases == nil {
-				leases = map[string]time.Time{}
-				shard.keyToConcurrency[key] = leases
-			}
-			expiresAt := now.Add(slot.GetLeaseDuration().AsDuration())
-			if expiresAt.After(maxExpiresAt) {
-				maxExpiresAt = expiresAt
-			}
-			leases[leaseID] = expiresAt
-		}
-		m.leaseMutex.Lock()
-		m.leaseIDToEntry[leaseID] = leaseEntry{keys: slotKeys, maxExpiresAt: maxExpiresAt}
-		m.leaseMutex.Unlock()
-	}
-	return true, leaseID, nil
-}
-
-func (m *memoryStore) checkConcurrencyLocked(now time.Time, slot *pb.ConcurrencySlot) (time.Duration, bool) {
-	key := slot.GetKey()
-	shard := &m.shards[shardIndex(key)]
-	leases := shard.keyToConcurrency[key]
-	if len(leases) == 0 {
-		return 0, false
-	}
-	var earliestExpiry time.Time
-	for leaseID, expiresAt := range leases {
-		if !expiresAt.After(now) {
-			delete(leases, leaseID)
-			continue
-		}
-		if earliestExpiry.IsZero() || expiresAt.Before(earliestExpiry) {
-			earliestExpiry = expiresAt
-		}
-	}
-	if len(leases) == 0 {
-		delete(shard.keyToConcurrency, key)
-		return 0, false
-	}
-	if len(leases) >= int(slot.GetMaxConcurrent()) {
-		return max(earliestExpiry.Sub(now), 100*time.Millisecond), true
-	}
-	return 0, false
-}
-
-// releaseLease frees concurrency slots held by leaseID. Idempotent for unknown or expired leases.
-func (m *memoryStore) releaseLease(leaseID string) {
-	m.leaseMutex.Lock()
-	entry, ok := m.leaseIDToEntry[leaseID]
-	if ok {
-		delete(m.leaseIDToEntry, leaseID)
-	}
-	m.leaseMutex.Unlock()
-	if !ok {
-		return
-	}
-	unlock := m.lockShards(entry.keys...)
-	defer unlock()
-	for _, key := range entry.keys {
-		shard := &m.shards[shardIndex(key)]
-		if leases := shard.keyToConcurrency[key]; leases != nil {
-			delete(leases, leaseID)
-			if len(leases) == 0 {
-				delete(shard.keyToConcurrency, key)
-			}
-		}
-	}
+	return true, nil
 }
 
 // clear drops all in-memory state when acquiring or releasing leadership.
@@ -208,25 +99,19 @@ func (m *memoryStore) clear() {
 	for i := range m.shards {
 		m.shards[i].mutex.Lock()
 		clear(m.shards[i].keyToReplenishTime)
-		clear(m.shards[i].keyToConcurrency)
 		m.shards[i].mutex.Unlock()
 	}
-	m.leaseMutex.Lock()
-	clear(m.leaseIDToEntry)
-	m.leaseMutex.Unlock()
 }
 
 func (m *memoryStore) resetKeys(keys []string) {
 	unlock := m.lockShards(keys...)
 	defer unlock()
 	for _, key := range keys {
-		shard := &m.shards[shardIndex(key)]
-		delete(shard.keyToReplenishTime, key)
-		delete(shard.keyToConcurrency, key)
+		delete(m.shards[shardIndex(key)].keyToReplenishTime, key)
 	}
 }
 
-// purgeExpired deletes replenished windowed buckets and expired concurrency leases shard by shard.
+// purgeExpired deletes replenished buckets shard by shard.
 func (m *memoryStore) purgeExpired(now time.Time) {
 	for i := range m.shards {
 		shard := &m.shards[i]
@@ -236,23 +121,6 @@ func (m *memoryStore) purgeExpired(now time.Time) {
 				delete(shard.keyToReplenishTime, key)
 			}
 		}
-		for key, leases := range shard.keyToConcurrency {
-			for leaseID, expiresAt := range leases {
-				if !expiresAt.After(now) {
-					delete(leases, leaseID)
-				}
-			}
-			if len(leases) == 0 {
-				delete(shard.keyToConcurrency, key)
-			}
-		}
 		shard.mutex.Unlock()
 	}
-	m.leaseMutex.Lock()
-	for leaseID, entry := range m.leaseIDToEntry {
-		if !entry.maxExpiresAt.After(now) {
-			delete(m.leaseIDToEntry, leaseID)
-		}
-	}
-	m.leaseMutex.Unlock()
 }

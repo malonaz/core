@@ -33,10 +33,8 @@ const (
 // rateLimitService is the RateLimitService as the interceptor calls it: it records every request
 // and answers each with what refuse returns, an acquired permit by default.
 type rateLimitService struct {
-	requests       []*ratelimitservicepb.AcquirePermitsRequest
-	releaseLeaseID []string
-	refuse         func(*ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error)
-	releaseErr     error
+	requests []*ratelimitservicepb.AcquirePermitsRequest
+	refuse   func(*ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error)
 }
 
 func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimitservicepb.AcquirePermitsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.AcquirePermitsResponse, error) {
@@ -44,19 +42,7 @@ func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimits
 	if s.refuse != nil {
 		return s.refuse(request)
 	}
-	response := &ratelimitservicepb.AcquirePermitsResponse{Acquired: true}
-	if len(request.GetConcurrencySlots()) > 0 {
-		response.LeaseId = "lease-1"
-	}
-	return response, nil
-}
-
-func (s *rateLimitService) ReleasePermits(_ context.Context, request *ratelimitservicepb.ReleasePermitsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.ReleasePermitsResponse, error) {
-	s.releaseLeaseID = append(s.releaseLeaseID, request.GetLeaseId())
-	if s.releaseErr != nil {
-		return nil, s.releaseErr
-	}
-	return &ratelimitservicepb.ReleasePermitsResponse{}, nil
+	return &ratelimitservicepb.AcquirePermitsResponse{Acquired: true}, nil
 }
 
 func (s *rateLimitService) ResetBuckets(_ context.Context, _ *ratelimitservicepb.ResetBucketsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.ResetBucketsResponse, error) {
@@ -306,7 +292,7 @@ func TestNewInterceptor_RefusesAFaultyConfiguration(t *testing.T) {
 		"two limits per period":           {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: []*ratelimitpb.Limit{newLimit(1, time.Hour), newLimit(5, time.Hour)}}}, `two limits per 1h0m0s`},
 		"a method held to over 10 limits": {elevenLimits, `is held to 12 limits`},
 		"two rules of one id":             {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: limits}, {Id: "rule", Methods: []string{echoMethod}, KeyCel: `principal.subject`, Limits: limits}}, `rule ids must be unique`},
-		"a rule without limits":           {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`}}, `rule must configure at least one limit or max_concurrent`},
+		"a rule without limits":           {[]*ratelimitpb.Rule{{Id: "rule", Methods: []string{echoMethod}, KeyCel: `client.ip_address`}}, `limits`},
 		"an id that is no slug":           {[]*ratelimitpb.Rule{{Id: "By Address", Methods: []string{echoMethod}, KeyCel: `client.ip_address`, Limits: limits}}, `id`},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -329,23 +315,4 @@ func TestNewInterceptor_RefusesAFaultyConfiguration(t *testing.T) {
 		_, err = ratelimit.NewInterceptor(&ratelimit.Opts{Config: path, Timeout: time.Second}, &rateLimitService{})
 		require.NoError(t, err)
 	})
-}
-
-func TestInterceptor_ConcurrencySlotAcquireAndRelease(t *testing.T) {
-	service := &rateLimitService{releaseErr: errors.New("transient")}
-	interceptor, err := newInterceptor(t, service, &ratelimitpb.Rule{
-		Id:            "in-flight",
-		Methods:       []string{echoMethod},
-		KeyCel:        `principal.subject`,
-		MaxConcurrent: 3,
-	})
-	require.NoError(t, err)
-
-	handled, err := call(t, interceptor, echoMethod, sessionOf("users/alice", "203.0.113.7"), &mockpb.EchoRequest{})
-	require.NoError(t, err)
-	require.True(t, handled)
-	require.Len(t, service.requests, 1)
-	require.Len(t, service.requests[0].GetConcurrencySlots(), 1)
-	require.Equal(t, int32(3), service.requests[0].GetConcurrencySlots()[0].GetMaxConcurrent())
-	require.Equal(t, []string{"lease-1"}, service.releaseLeaseID)
 }

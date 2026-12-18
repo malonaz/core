@@ -24,14 +24,8 @@ message Limit {
 }
 
 // Rule holds the calls of some methods to limits, counted apart for each key: 60 a minute and 1000 a
-// day for each address, and/or at most N concurrent in-flight calls.
+// day for each address.
 message Rule {
-  option (buf.validate.message).cel = {
-    id: "rule_has_limit_or_concurrency"
-    message: "rule must configure at least one limit or max_concurrent"
-    expression: "size(this.limits) > 0 || this.max_concurrent > 0"
-  };
-
   // Unique identifier of the rule: what a refused caller, the logs and the metrics name it by.
   string id = 1 [(buf.validate.field).string = {
     pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -49,23 +43,14 @@ message Rule {
   // empty is not counted by the rule: `principal.subject == "" ? client.ip_address : ""` counts
   // the anonymous calls alone.
   string key_cel = 3 [(buf.validate.field).string.min_len = 1];
-  // The windowed limits every key is held to, all at once. No two share a period.
-  repeated Limit limits = 4 [(buf.validate.field).repeated.max_items = 10];
+  // The limits every key is held to, all at once. No two share a period.
+  repeated Limit limits = 4 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 10
+  }];
   // Count and report the calls the rule would refuse, without refusing them: how a limit is tried
   // on real traffic before it is enforced.
   bool dry_run = 5;
-  // Maximum concurrent in-flight calls allowed per key (0 disables). Enforced in-memory with a
-  // lease bounded by the call's deadline and released when the handler returns.
-  int32 max_concurrent = 6 [(buf.validate.field).int32 = {
-    gte: 0
-    lte: 100000
-  }];
-  // Maximum lease duration for a concurrency slot if the caller crashes before releasing it.
-  // Defaults to 60s when `max_concurrent` is set and this field is omitted.
-  google.protobuf.Duration concurrency_lease_duration = 7 [(buf.validate.field).duration = {
-    gte: {seconds: 1}
-    lte: {seconds: 3600}
-  }];
 }
 
 // Configuration is the rate limits of a server's methods.

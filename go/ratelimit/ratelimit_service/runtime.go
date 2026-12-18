@@ -1,5 +1,4 @@
-// Package ratelimit_service holds the in-memory windowed GCRA buckets and concurrency leases rate
-// limits are counted in.
+// Package ratelimit_service holds the in-memory windowed GCRA buckets rate limits are counted in.
 package ratelimit_service
 
 import (
@@ -11,7 +10,7 @@ import (
 )
 
 type Opts struct {
-	PurgeInterval           time.Duration `long:"purge-interval"              env:"PURGE_INTERVAL"              default:"1m"                 description:"Interval between passes deleting replenished buckets and expired concurrency leases"`
+	PurgeInterval           time.Duration `long:"purge-interval"              env:"PURGE_INTERVAL"              default:"1m"                 description:"Interval between passes deleting replenished buckets"`
 	LeaderElection          bool          `long:"leader-election"             env:"LEADER_ELECTION"             description:"Enable Kubernetes Lease leader election with pod leader-label routing"`
 	LeaderElectionLeaseName string        `long:"leader-election-lease-name"  env:"LEADER_ELECTION_LEASE_NAME"  default:"rate-limit-service" description:"Kubernetes Lease name for leader election"`
 	LeaderElectionNamespace string        `long:"leader-election-namespace"   env:"LEADER_ELECTION_NAMESPACE"   description:"Kubernetes namespace for the leader election Lease (defaults to in-cluster namespace)"`

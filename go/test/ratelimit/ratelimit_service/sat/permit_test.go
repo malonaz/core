@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/types/known/durationpb"
 
 	pb "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1"
 	ratelimitpb "github.com/malonaz/core/genproto/ratelimit/v1"
@@ -130,49 +129,6 @@ func TestAcquirePermits_ResetBuckets(t *testing.T) {
 	_, err := rateLimitServiceClient.ResetBuckets(withAPIKey(apiKeySAT), resetBucketsRequest)
 	require.NoError(t, err)
 	require.True(t, acquirePermits(t, bucket).GetAcquired())
-}
-
-func TestAcquirePermits_ConcurrencySlotsAndRelease(t *testing.T) {
-	t.Parallel()
-	slotKey := newKey()
-	slot := &pb.ConcurrencySlot{
-		Key:           slotKey,
-		MaxConcurrent: 2,
-		LeaseDuration: durationpb.New(2 * time.Second),
-	}
-	acquire := func() *pb.AcquirePermitsResponse {
-		acquirePermitsRequest := &pb.AcquirePermitsRequest{ConcurrencySlots: []*pb.ConcurrencySlot{slot}}
-		acquirePermitsResponse, err := rateLimitServiceClient.AcquirePermits(withAPIKey(apiKeySAT), acquirePermitsRequest)
-		require.NoError(t, err)
-		return acquirePermitsResponse
-	}
-
-	first := acquire()
-	require.True(t, first.GetAcquired())
-	require.NotEmpty(t, first.GetLeaseId())
-	second := acquire()
-	require.True(t, second.GetAcquired())
-	require.NotEmpty(t, second.GetLeaseId())
-
-	third := acquire()
-	require.False(t, third.GetAcquired())
-	require.Equal(t, []string{slotKey}, third.GetExhaustedKeys())
-
-	// Releasing first lease frees a slot immediately.
-	releasePermitsRequest := &pb.ReleasePermitsRequest{LeaseId: first.GetLeaseId()}
-	_, err := rateLimitServiceClient.ReleasePermits(withAPIKey(apiKeySAT), releasePermitsRequest)
-	require.NoError(t, err)
-	fourth := acquire()
-	require.True(t, fourth.GetAcquired())
-
-	// Releasing twice is idempotent.
-	_, err = rateLimitServiceClient.ReleasePermits(withAPIKey(apiKeySAT), releasePermitsRequest)
-	require.NoError(t, err)
-
-	// Letting both remaining leases expire frees slots automatically.
-	time.Sleep(2200 * time.Millisecond)
-	fifth := acquire()
-	require.True(t, fifth.GetAcquired())
 }
 
 func TestAcquirePermits_Validation(t *testing.T) {
