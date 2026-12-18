@@ -186,7 +186,9 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 		err       error
 	)
 	if opts.CacheDir != "" {
-		diskCache, err = cache.Open(opts.CacheDir)
+		if err = os.MkdirAll(opts.CacheDir, 0o755); err == nil {
+			diskCache, err = cache.Open(opts.CacheDir)
+		}
 	} else {
 		diskCache, err = cache.Default()
 	}
@@ -219,11 +221,12 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 	env = append(env, "GOTOOLCHAIN=local")
 
 	packagesConfig := &packages.Config{
-		Context: ctx,
-		Dir:     opts.Root,
-		Env:     env,
-		Tests:   true,
-		Overlay: overlay,
+		Context:    ctx,
+		Dir:        opts.Root,
+		Env:        env,
+		BuildFlags: []string{"-trimpath"},
+		Tests:      true,
+		Overlay:    overlay,
 	}
 
 	selectedAnalyzers, enabledSet := AllAnalyzers(opts.Disabled)
@@ -238,15 +241,30 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 		return result
 	}
 
-	normalizeFile := func(filename string) string {
+	normalizeFile := func(pkgPath, filename string) string {
 		if filename == "" {
 			return ""
 		}
-		rel, err := filepath.Rel(opts.Root, filename)
-		if err != nil {
-			return filepath.ToSlash(filename)
+		if rel, err := filepath.Rel(opts.Root, filename); err == nil && !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel) {
+			return remapper.ToSourcePath(filepath.ToSlash(rel))
 		}
-		return remapper.ToSourcePath(filepath.ToSlash(rel))
+		// Cached diagnostics from another checkout root carry that checkout's absolute path;
+		// reconstruct the repo-relative path from the package's import path and basename.
+		if pkgRel, ok := moduleRelPath(opts.Module, pkgPath); ok {
+			base := filepath.Base(filename)
+			joined := base
+			if pkgRel != "" {
+				joined = pkgRel + "/" + base
+			}
+			return remapper.ToSourcePath(joined)
+		}
+		return filepath.ToSlash(filename)
+	}
+	localPathFor := func(normalizedFile, rawFilename string) string {
+		if normalizedFile != "" && !filepath.IsAbs(normalizedFile) {
+			return filepath.Join(opts.Root, filepath.FromSlash(normalizedFile))
+		}
+		return rawFilename
 	}
 
 	type unusedKey struct {
@@ -294,7 +312,12 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 				return nil, fmt.Errorf("loading analysis result for %s: %w", result.Package.PkgPath, err)
 			}
 
-			rules, directiveDiagnostics := parseDirectives(data.Directives, normalizeFile)
+			pkgPath := result.Package.PkgPath
+			normalizeForPkg := func(filename string) string {
+				return normalizeFile(pkgPath, filename)
+			}
+
+			rules, directiveDiagnostics := parseDirectives(data.Directives, normalizeForPkg)
 			batchIgnoreRules = append(batchIgnoreRules, rules...)
 			collected = append(collected, directiveDiagnostics...)
 
@@ -302,10 +325,10 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 				if !enabledSet[strings.ToLower(diag.Category)] {
 					continue
 				}
-				if diag.Position.Filename != "" && isGenerated(diag.Position.Filename) {
+				file := normalizeForPkg(diag.Position.Filename)
+				if diag.Position.Filename != "" && isGenerated(localPathFor(file, diag.Position.Filename)) {
 					continue
 				}
-				file := normalizeFile(diag.Position.Filename)
 				if remapper.IsCopyDir(filepath.Dir(file)) {
 					continue
 				}
@@ -349,10 +372,10 @@ func Lint(ctx context.Context, opts Options) ([]Diagnostic, error) {
 				continue
 			}
 			pos := entry.obj.DisplayPosition
-			if pos.Filename != "" && isGenerated(pos.Filename) {
+			file := normalizeFile(entry.key.pkgPath, pos.Filename)
+			if pos.Filename != "" && isGenerated(localPathFor(file, pos.Filename)) {
 				continue
 			}
-			file := normalizeFile(pos.Filename)
 			if remapper.IsCopyDir(filepath.Dir(file)) {
 				continue
 			}

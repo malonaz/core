@@ -189,12 +189,10 @@ func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA str
 		}
 	}
 
-	worktreeDir, err := os.MkdirTemp("", "tools-ci-lint-*")
-	if err != nil {
-		return nil, fmt.Errorf("creating temp dir for lint worktree: %w", err)
-	}
-	// git worktree add expects the target directory not to exist yet.
-	if err := os.Remove(worktreeDir); err != nil {
+	worktreeDir := lintWorktreeDir(engine.dir)
+	// Clean up any stale worktree left behind by a previously killed run.
+	_ = engine.repository.RemoveWorktree(ctx, worktreeDir)
+	if err := os.RemoveAll(worktreeDir); err != nil {
 		return nil, fmt.Errorf("preparing lint worktree path: %w", err)
 	}
 	if err := engine.repository.AddWorktree(ctx, worktreeDir, headSHA); err != nil {
@@ -211,6 +209,15 @@ func (engine *Engine) runLintInIsolatedWorktree(ctx context.Context, headSHA str
 	options.Owner = owner
 	options.Repo = repo
 	return worktreeEngine.RunSuite(ctx, options)
+}
+
+func lintWorktreeDir(repoDir string) string {
+	resolved := repoDir
+	if abs, err := filepath.Abs(repoDir); err == nil {
+		resolved = abs
+	}
+	sum := sha256.Sum256([]byte(resolved))
+	return filepath.Join(os.TempDir(), "tools-ci-lint-"+hex.EncodeToString(sum[:6]))
 }
 
 // RunResult summarizes the outcome of a suite run.
