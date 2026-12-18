@@ -288,8 +288,10 @@ func TestApproval_TakeoverReusesTheDecisions(t *testing.T) {
 func TestApproval_SubAgentsInheritThePolicy(t *testing.T) {
 	service := newTestService(t)
 	policy := &agentpb.ApprovalPolicy{Instructions: approvalInstructions}
+	userRn, err := agentpb.ParseUserRn(newTestUser(t))
+	require.NoError(t, err)
 	parent := &agentpb.Agent{
-		Name: newTestUser(t) + "/agents/parent",
+		Name: userRn.AgentRn("parent").String(),
 		Spec: &agentpb.AgentSpec{Model: testModel, Tools: []*agentpb.AgentSpec_ToolGrant{autoGrant("toolSets/pkg.Auto/tools/Call")}, ApprovalPolicy: policy, MaxSubAgentDepth: 1},
 	}
 
@@ -393,8 +395,10 @@ func TestApproval_FailsClosedWithoutModelOrInstructions(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.DefaultApprovalDecisionModel = testCase.model })
+			userRn, err := agentpb.ParseUserRn(newTestUser(t))
+			require.NoError(t, err)
 			agent := &agentpb.Agent{
-				Name: newTestUser(t) + "/agents/agent",
+				Name: userRn.AgentRn("agent").String(),
 				Spec: &agentpb.AgentSpec{Model: testModel, ApprovalPolicy: testCase.policy},
 			}
 			verdict := service.classifyToolCall(context.Background(), agent, nil, &methodTool{resourceName: healthCheckGrant}, healthCheckCall("call-1", "prod"))
