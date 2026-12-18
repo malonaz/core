@@ -83,8 +83,8 @@ server there, never a call.
 - **The key is opaque.** The service never parses it: the caller builds it from whatever it limits
   by (a rule's id plus an IP address, a principal, a request field) and hashes what it would rather
   not store. Keys are global: prefix them with the rule and the limit, or two share a bucket.
-- **The limit comes with each call** (`Limit{permits, period}`: 5 per hour, held in memory).
-  `ResetBuckets` clears buckets from memory.
+- **The limit comes with each call** (`Limit{permits, period}`: 5 per hour, held in memory). Nothing
+  is registered or stored: a bucket is one timestamp, so a changed limit applies from the next call.
 - **A refusal is a response** (`acquired = false`, `retry_delay` until every bucket has a permit
   again, `exhausted_keys` in the request's order), never RESOURCE_EXHAUSTED: that code logs at WARN
   and trips error-rate alerts, and being over a limit is the answer asked for.

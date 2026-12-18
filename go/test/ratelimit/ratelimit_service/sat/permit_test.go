@@ -118,19 +118,6 @@ func TestAcquirePermits_ConcurrentCallsNeverExceedTheLimit(t *testing.T) {
 	require.False(t, acquirePermits(t, looseBucket).GetAcquired())
 }
 
-func TestAcquirePermits_ResetBuckets(t *testing.T) {
-	t.Parallel()
-	key := newKey()
-	bucket := newBucket(key, 1, time.Hour)
-	require.True(t, acquirePermits(t, bucket).GetAcquired())
-	require.False(t, acquirePermits(t, bucket).GetAcquired())
-
-	resetBucketsRequest := &pb.ResetBucketsRequest{Keys: []string{key}}
-	_, err := rateLimitServiceClient.ResetBuckets(withAPIKey(apiKeySAT), resetBucketsRequest)
-	require.NoError(t, err)
-	require.True(t, acquirePermits(t, bucket).GetAcquired())
-}
-
 func TestAcquirePermits_Validation(t *testing.T) {
 	t.Parallel()
 	key := newKey()

@@ -46,7 +46,7 @@ func TestMemoryStore_ConcurrentMultiKeyNoDeadlock(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestMemoryStore_ResetAndPurge(t *testing.T) {
+func TestMemoryStore_Purge(t *testing.T) {
 	store := newMemoryStore()
 	now := time.Now()
 	bucket := &pb.Bucket{Key: "k1", Limit: &ratelimitpb.Limit{Permits: 1, Period: durationpb.New(5 * time.Second)}}
@@ -56,10 +56,6 @@ func TestMemoryStore_ResetAndPurge(t *testing.T) {
 	ok, exhausted := store.acquire(now.Add(time.Second), []*pb.Bucket{bucket})
 	require.False(t, ok)
 	require.Contains(t, exhausted, "k1")
-
-	store.resetKeys([]string{"k1"})
-	ok, _ = store.acquire(now.Add(time.Second), []*pb.Bucket{bucket})
-	require.True(t, ok)
 
 	store.purgeExpired(now.Add(10 * time.Second))
 	ok, _ = store.acquire(now.Add(10*time.Second), []*pb.Bucket{bucket})

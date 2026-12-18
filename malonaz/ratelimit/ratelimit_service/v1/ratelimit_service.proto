@@ -8,20 +8,16 @@ import "malonaz/ratelimit/v1/ratelimit.proto";
 
 option go_package = "github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1";
 
-// RateLimitService holds the in-memory buckets rate limits are counted in, shared by every replica
-// of its callers over gRPC. It keeps no configuration and knows no caller: each call brings the keys
-// it limits by and the limits it enforces. It has no HTTP binding: no one outside the platform has
-// a use for it.
+// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
+// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
+// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
+// platform has a use for it.
 service RateLimitService {
   // Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
   // 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
   // the response names the buckets that had no permit, and when to try again.
   // See: https://google.aip.dev/136 (Custom methods).
   rpc AcquirePermits(AcquirePermitsRequest) returns (AcquirePermitsResponse);
-
-  // Resets the named buckets in memory.
-  // See: https://google.aip.dev/136 (Custom methods).
-  rpc ResetBuckets(ResetBucketsRequest) returns (ResetBucketsResponse);
 }
 
 // Bucket is where a limit is counted: the permits left to one key.
@@ -62,22 +58,3 @@ message AcquirePermitsResponse {
   // Keys of the buckets that had no permit, in the request's order. Empty when acquired.
   repeated string exhausted_keys = 3;
 }
-
-// Request message for RateLimitService.ResetBuckets.
-message ResetBucketsRequest {
-  // Keys of the buckets to reset in memory.
-  repeated string keys = 1 [(buf.validate.field).repeated = {
-    min_items: 1
-    max_items: 10
-    unique: true
-    items: {
-      string: {
-        min_len: 1
-        max_len: 256
-      }
-    }
-  }];
-}
-
-// Response message for RateLimitService.ResetBuckets.
-message ResetBucketsResponse {}

@@ -34,7 +34,6 @@ type ServiceManifest struct {
 	xxx_hidden_Dependencies        *[]*Dependency         `protobuf:"bytes,6,rep,name=dependencies,proto3"`
 	xxx_hidden_Deployment          *MainManifest          `protobuf:"bytes,7,opt,name=deployment,proto3"`
 	xxx_hidden_StopBeforeServers   bool                   `protobuf:"varint,8,opt,name=stop_before_servers,json=stopBeforeServers,proto3"`
-	xxx_hidden_ReadinessCheck      bool                   `protobuf:"varint,9,opt,name=readiness_check,json=readinessCheck,proto3"`
 	unknownFields                  protoimpl.UnknownFields
 	sizeCache                      protoimpl.SizeCache
 }
@@ -124,13 +123,6 @@ func (x *ServiceManifest) GetStopBeforeServers() bool {
 	return false
 }
 
-func (x *ServiceManifest) GetReadinessCheck() bool {
-	if x != nil {
-		return x.xxx_hidden_ReadinessCheck
-	}
-	return false
-}
-
 func (x *ServiceManifest) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -161,10 +153,6 @@ func (x *ServiceManifest) SetDeployment(v *MainManifest) {
 
 func (x *ServiceManifest) SetStopBeforeServers(v bool) {
 	x.xxx_hidden_StopBeforeServers = v
-}
-
-func (x *ServiceManifest) SetReadinessCheck(v bool) {
-	x.xxx_hidden_ReadinessCheck = v
 }
 
 func (x *ServiceManifest) HasDeployment() bool {
@@ -200,9 +188,6 @@ type ServiceManifest_builder struct {
 	// rather than after the servers' graceful stops: for a service whose stop releases work that
 	// still needs the servers, or ends streams that would hold their graceful stop.
 	StopBeforeServers bool
-	// Register the service's ReadinessCheck(context.Context) error on its server's health server so
-	// readiness reflects service state (for example, leader election) without failing liveness.
-	ReadinessCheck bool
 }
 
 func (b0 ServiceManifest_builder) Build() *ServiceManifest {
@@ -217,7 +202,6 @@ func (b0 ServiceManifest_builder) Build() *ServiceManifest {
 	x.xxx_hidden_Dependencies = &b.Dependencies
 	x.xxx_hidden_Deployment = b.Deployment
 	x.xxx_hidden_StopBeforeServers = b.StopBeforeServers
-	x.xxx_hidden_ReadinessCheck = b.ReadinessCheck
 	return m0
 }
 
@@ -1291,7 +1275,7 @@ var File_malonaz_onyx_v1_service_proto protoreflect.FileDescriptor
 
 const file_malonaz_onyx_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1dmalonaz/onyx/v1/service.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1amalonaz/onyx/v1/main.proto\"\xdb\x03\n" +
+	"\x1dmalonaz/onyx/v1/service.proto\x12\x0fmalonaz.onyx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1amalonaz/onyx/v1/main.proto\"\xb2\x03\n" +
 	"\x0fServiceManifest\x123\n" +
 	"\x04name\x18\x01 \x01(\tB\x1f\xbaH\x1cr\x1a2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04name\x12\x1f\n" +
 	"\x06target\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06target\x12'\n" +
@@ -1302,8 +1286,7 @@ const file_malonaz_onyx_v1_service_proto_rawDesc = "" +
 	"\n" +
 	"deployment\x18\a \x01(\v2\x1d.malonaz.onyx.v1.MainManifestB\x06\xbaH\x03\xd8\x01\x03R\n" +
 	"deployment\x12.\n" +
-	"\x13stop_before_servers\x18\b \x01(\bR\x11stopBeforeServers\x12'\n" +
-	"\x0freadiness_check\x18\t \x01(\bR\x0ereadinessCheck\"\x8d\x02\n" +
+	"\x13stop_before_servers\x18\b \x01(\bR\x11stopBeforeServers\"\x8d\x02\n" +
 	"\aCodegen\x120\n" +
 	"\x03rpc\x18\x01 \x01(\v2\x1c.malonaz.onyx.v1.Codegen.RpcH\x00R\x03rpc\x1a\xc0\x01\n" +
 	"\x03Rpc\x123\n" +

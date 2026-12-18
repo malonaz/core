@@ -27,7 +27,7 @@ from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb
 from malonaz.ratelimit.v1 import ratelimit_pb2 as malonaz_dot_ratelimit_dot_v1_dot_ratelimit__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a$malonaz/ratelimit/v1/ratelimit.proto\"U\n\x06\x42ucket\x12\x17\n\x03key\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x02\x12\x32\n\x05limit\x18\x02 \x01(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x06\xbaH\x03\xc8\x01\x01\"\xbf\x01\n\x15\x41\x63quirePermitsRequest\x12\xa5\x01\n\x07\x62uckets\x18\x01 \x03(\x0b\x32..malonaz.ratelimit.ratelimit_service.v1.BucketBd\xbaHa\x92\x01\x04\x08\x01\x10\n\xba\x01W\n\x12unique_bucket_keys\x12\x1a\x62ucket keys must be unique\x1a%this.map(bucket, bucket.key).unique()\"r\n\x16\x41\x63quirePermitsResponse\x12\x10\n\x08\x61\x63quired\x18\x01 \x01(\x08\x12.\n\x0bretry_delay\x18\x02 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x16\n\x0e\x65xhausted_keys\x18\x03 \x03(\t\":\n\x13ResetBucketsRequest\x12#\n\x04keys\x18\x01 \x03(\tB\x15\xbaH\x12\x92\x01\x0f\x08\x01\x10\n\x18\x01\"\x07r\x05\x10\x01\x18\x80\x02\"\x16\n\x14ResetBucketsResponse2\xb0\x02\n\x10RateLimitService\x12\x8f\x01\n\x0e\x41\x63quirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponse\x12\x89\x01\n\x0cResetBuckets\x12;.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest\x1a<.malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n>malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto\x12&malonaz.ratelimit.ratelimit_service.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a$malonaz/ratelimit/v1/ratelimit.proto\"U\n\x06\x42ucket\x12\x17\n\x03key\x18\x01 \x01(\tB\n\xbaH\x07r\x05\x10\x01\x18\x80\x02\x12\x32\n\x05limit\x18\x02 \x01(\x0b\x32\x1b.malonaz.ratelimit.v1.LimitB\x06\xbaH\x03\xc8\x01\x01\"\xbf\x01\n\x15\x41\x63quirePermitsRequest\x12\xa5\x01\n\x07\x62uckets\x18\x01 \x03(\x0b\x32..malonaz.ratelimit.ratelimit_service.v1.BucketBd\xbaHa\x92\x01\x04\x08\x01\x10\n\xba\x01W\n\x12unique_bucket_keys\x12\x1a\x62ucket keys must be unique\x1a%this.map(bucket, bucket.key).unique()\"r\n\x16\x41\x63quirePermitsResponse\x12\x10\n\x08\x61\x63quired\x18\x01 \x01(\x08\x12.\n\x0bretry_delay\x18\x02 \x01(\x0b\x32\x19.google.protobuf.Duration\x12\x16\n\x0e\x65xhausted_keys\x18\x03 \x03(\t2\xa4\x01\n\x10RateLimitService\x12\x8f\x01\n\x0e\x41\x63quirePermits\x12=.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsRequest\x1a>.malonaz.ratelimit.ratelimit_service.v1.AcquirePermitsResponseBAZ?github.com/malonaz/core/genproto/ratelimit/ratelimit_service/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -41,18 +41,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_BUCKET'].fields_by_name['limit']._serialized_options = b'\272H\003\310\001\001'
   _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['buckets']._loaded_options = None
   _globals['_ACQUIREPERMITSREQUEST'].fields_by_name['buckets']._serialized_options = b'\272Ha\222\001\004\010\001\020\n\272\001W\n\022unique_bucket_keys\022\032bucket keys must be unique\032%this.map(bucket, bucket.key).unique()'
-  _globals['_RESETBUCKETSREQUEST'].fields_by_name['keys']._loaded_options = None
-  _globals['_RESETBUCKETSREQUEST'].fields_by_name['keys']._serialized_options = b'\272H\022\222\001\017\010\001\020\n\030\001\"\007r\005\020\001\030\200\002'
   _globals['_BUCKET']._serialized_start=205
   _globals['_BUCKET']._serialized_end=290
   _globals['_ACQUIREPERMITSREQUEST']._serialized_start=293
   _globals['_ACQUIREPERMITSREQUEST']._serialized_end=484
   _globals['_ACQUIREPERMITSRESPONSE']._serialized_start=486
   _globals['_ACQUIREPERMITSRESPONSE']._serialized_end=600
-  _globals['_RESETBUCKETSREQUEST']._serialized_start=602
-  _globals['_RESETBUCKETSREQUEST']._serialized_end=660
-  _globals['_RESETBUCKETSRESPONSE']._serialized_start=662
-  _globals['_RESETBUCKETSRESPONSE']._serialized_end=684
-  _globals['_RATELIMITSERVICE']._serialized_start=687
-  _globals['_RATELIMITSERVICE']._serialized_end=991
+  _globals['_RATELIMITSERVICE']._serialized_start=603
+  _globals['_RATELIMITSERVICE']._serialized_end=767
 # @@protoc_insertion_point(module_scope)

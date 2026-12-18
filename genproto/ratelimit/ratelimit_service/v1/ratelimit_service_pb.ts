@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto.
  */
 export const file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service: GenFile = /*@__PURE__*/
-  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiVQoGQnVja2V0EhcKA2tleRgBIAEoCUIKukgHcgUQARiAAhIyCgVsaW1pdBgCIAEoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qga6SAPIAQEivwEKFUFjcXVpcmVQZXJtaXRzUmVxdWVzdBKlAQoHYnVja2V0cxgBIAMoCzIuLm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkJ1Y2tldEJkukhhkgEECAEQCroBVwoSdW5pcXVlX2J1Y2tldF9rZXlzEhpidWNrZXQga2V5cyBtdXN0IGJlIHVuaXF1ZRoldGhpcy5tYXAoYnVja2V0LCBidWNrZXQua2V5KS51bmlxdWUoKSJyChZBY3F1aXJlUGVybWl0c1Jlc3BvbnNlEhAKCGFjcXVpcmVkGAEgASgIEi4KC3JldHJ5X2RlbGF5GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhYKDmV4aGF1c3RlZF9rZXlzGAMgAygJIjoKE1Jlc2V0QnVja2V0c1JlcXVlc3QSIwoEa2V5cxgBIAMoCUIVukgSkgEPCAEQChgBIgdyBRABGIACIhYKFFJlc2V0QnVja2V0c1Jlc3BvbnNlMrACChBSYXRlTGltaXRTZXJ2aWNlEo8BCg5BY3F1aXJlUGVybWl0cxI9Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVxdWVzdBo+Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVzcG9uc2USiQEKDFJlc2V0QnVja2V0cxI7Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLlJlc2V0QnVja2V0c1JlcXVlc3QaPC5tYWxvbmF6LnJhdGVsaW1pdC5yYXRlbGltaXRfc2VydmljZS52MS5SZXNldEJ1Y2tldHNSZXNwb25zZUJBWj9naXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9yYXRlbGltaXQvcmF0ZWxpbWl0X3NlcnZpY2UvdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_duration, file_malonaz_ratelimit_v1_ratelimit]);
+  fileDesc("Cj5tYWxvbmF6L3JhdGVsaW1pdC9yYXRlbGltaXRfc2VydmljZS92MS9yYXRlbGltaXRfc2VydmljZS5wcm90bxImbWFsb25hei5yYXRlbGltaXQucmF0ZWxpbWl0X3NlcnZpY2UudjEiVQoGQnVja2V0EhcKA2tleRgBIAEoCUIKukgHcgUQARiAAhIyCgVsaW1pdBgCIAEoCzIbLm1hbG9uYXoucmF0ZWxpbWl0LnYxLkxpbWl0Qga6SAPIAQEivwEKFUFjcXVpcmVQZXJtaXRzUmVxdWVzdBKlAQoHYnVja2V0cxgBIAMoCzIuLm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkJ1Y2tldEJkukhhkgEECAEQCroBVwoSdW5pcXVlX2J1Y2tldF9rZXlzEhpidWNrZXQga2V5cyBtdXN0IGJlIHVuaXF1ZRoldGhpcy5tYXAoYnVja2V0LCBidWNrZXQua2V5KS51bmlxdWUoKSJyChZBY3F1aXJlUGVybWl0c1Jlc3BvbnNlEhAKCGFjcXVpcmVkGAEgASgIEi4KC3JldHJ5X2RlbGF5GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhYKDmV4aGF1c3RlZF9rZXlzGAMgAygJMqQBChBSYXRlTGltaXRTZXJ2aWNlEo8BCg5BY3F1aXJlUGVybWl0cxI9Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVxdWVzdBo+Lm1hbG9uYXoucmF0ZWxpbWl0LnJhdGVsaW1pdF9zZXJ2aWNlLnYxLkFjcXVpcmVQZXJtaXRzUmVzcG9uc2VCQVo/Z2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vcmF0ZWxpbWl0L3JhdGVsaW1pdF9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_duration, file_malonaz_ratelimit_v1_ratelimit]);
 
 /**
  * Bucket is where a limit is counted: the permits left to one key.
@@ -143,50 +143,10 @@ export const AcquirePermitsResponseSchema: GenMessage<AcquirePermitsResponse, {v
   messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
 
 /**
- * Request message for RateLimitService.ResetBuckets.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest
- */
-export type ResetBucketsRequest = Message<"malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest"> & {
-  /**
-   * Keys of the buckets to reset in memory.
-   *
-   * @generated from field: repeated string keys = 1;
-   */
-  keys: string[];
-};
-
-export type ResetBucketsRequestValid = ResetBucketsRequest;
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.ResetBucketsRequest.
- * Use `create(ResetBucketsRequestSchema)` to create a new message.
- */
-export const ResetBucketsRequestSchema: GenMessage<ResetBucketsRequest, {validType: ResetBucketsRequestValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 3);
-
-/**
- * Response message for RateLimitService.ResetBuckets.
- *
- * @generated from message malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse
- */
-export type ResetBucketsResponse = Message<"malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse"> & {
-};
-
-export type ResetBucketsResponseValid = ResetBucketsResponse;
-
-/**
- * Describes the message malonaz.ratelimit.ratelimit_service.v1.ResetBucketsResponse.
- * Use `create(ResetBucketsResponseSchema)` to create a new message.
- */
-export const ResetBucketsResponseSchema: GenMessage<ResetBucketsResponse, {validType: ResetBucketsResponseValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 4);
-
-/**
- * RateLimitService holds the in-memory buckets rate limits are counted in, shared by every replica
- * of its callers over gRPC. It keeps no configuration and knows no caller: each call brings the keys
- * it limits by and the limits it enforces. It has no HTTP binding: no one outside the platform has
- * a use for it.
+ * RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
+ * callers and outliving their deployments. It keeps no configuration and knows no caller: each call
+ * brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
+ * platform has a use for it.
  *
  * @generated from service malonaz.ratelimit.ratelimit_service.v1.RateLimitService
  */
@@ -203,17 +163,6 @@ export const RateLimitService: GenService<{
     methodKind: "unary";
     input: typeof AcquirePermitsRequestSchema;
     output: typeof AcquirePermitsResponseSchema;
-  },
-  /**
-   * Resets the named buckets in memory.
-   * See: https://google.aip.dev/136 (Custom methods).
-   *
-   * @generated from rpc malonaz.ratelimit.ratelimit_service.v1.RateLimitService.ResetBuckets
-   */
-  resetBuckets: {
-    methodKind: "unary";
-    input: typeof ResetBucketsRequestSchema;
-    output: typeof ResetBucketsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 0);

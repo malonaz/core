@@ -30,12 +30,6 @@ func (s *Service) AcquirePermits(_ context.Context, request *pb.AcquirePermitsRe
 	return acquirePermitsResponse, nil
 }
 
-// ResetBuckets clears the named buckets from memory.
-func (s *Service) ResetBuckets(_ context.Context, request *pb.ResetBucketsRequest) (*pb.ResetBucketsResponse, error) {
-	s.memory.resetKeys(request.GetKeys())
-	return &pb.ResetBucketsResponse{}, nil
-}
-
 // purgeBuckets deletes replenished buckets from memory.
 func (s *Service) purgeBuckets(_ context.Context) error {
 	s.memory.purgeExpired(time.Now())

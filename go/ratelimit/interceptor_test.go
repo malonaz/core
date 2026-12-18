@@ -45,10 +45,6 @@ func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimits
 	return &ratelimitservicepb.AcquirePermitsResponse{Acquired: true}, nil
 }
 
-func (s *rateLimitService) ResetBuckets(_ context.Context, _ *ratelimitservicepb.ResetBucketsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.ResetBucketsResponse, error) {
-	return &ratelimitservicepb.ResetBucketsResponse{}, nil
-}
-
 // bucketKeys returns the keys of the buckets of every request, a list per request.
 func (s *rateLimitService) bucketKeys() [][]string {
 	var keys [][]string

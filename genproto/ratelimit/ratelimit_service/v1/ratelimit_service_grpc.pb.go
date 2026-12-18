@@ -20,26 +20,22 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	RateLimitService_AcquirePermits_FullMethodName = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits"
-	RateLimitService_ResetBuckets_FullMethodName   = "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ResetBuckets"
 )
 
 // RateLimitServiceClient is the client API for RateLimitService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// RateLimitService holds the in-memory buckets rate limits are counted in, shared by every replica
-// of its callers over gRPC. It keeps no configuration and knows no caller: each call brings the keys
-// it limits by and the limits it enforces. It has no HTTP binding: no one outside the platform has
-// a use for it.
+// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
+// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
+// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
+// platform has a use for it.
 type RateLimitServiceClient interface {
 	// Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
 	// 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
 	// the response names the buckets that had no permit, and when to try again.
 	// See: https://google.aip.dev/136 (Custom methods).
 	AcquirePermits(ctx context.Context, in *AcquirePermitsRequest, opts ...grpc.CallOption) (*AcquirePermitsResponse, error)
-	// Resets the named buckets in memory.
-	// See: https://google.aip.dev/136 (Custom methods).
-	ResetBuckets(ctx context.Context, in *ResetBucketsRequest, opts ...grpc.CallOption) (*ResetBucketsResponse, error)
 }
 
 type rateLimitServiceClient struct {
@@ -60,33 +56,20 @@ func (c *rateLimitServiceClient) AcquirePermits(ctx context.Context, in *Acquire
 	return out, nil
 }
 
-func (c *rateLimitServiceClient) ResetBuckets(ctx context.Context, in *ResetBucketsRequest, opts ...grpc.CallOption) (*ResetBucketsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ResetBucketsResponse)
-	err := c.cc.Invoke(ctx, RateLimitService_ResetBuckets_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // RateLimitServiceServer is the server API for RateLimitService service.
 // All implementations should embed UnimplementedRateLimitServiceServer
 // for forward compatibility.
 //
-// RateLimitService holds the in-memory buckets rate limits are counted in, shared by every replica
-// of its callers over gRPC. It keeps no configuration and knows no caller: each call brings the keys
-// it limits by and the limits it enforces. It has no HTTP binding: no one outside the platform has
-// a use for it.
+// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
+// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
+// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
+// platform has a use for it.
 type RateLimitServiceServer interface {
 	// Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
 	// 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
 	// the response names the buckets that had no permit, and when to try again.
 	// See: https://google.aip.dev/136 (Custom methods).
 	AcquirePermits(context.Context, *AcquirePermitsRequest) (*AcquirePermitsResponse, error)
-	// Resets the named buckets in memory.
-	// See: https://google.aip.dev/136 (Custom methods).
-	ResetBuckets(context.Context, *ResetBucketsRequest) (*ResetBucketsResponse, error)
 }
 
 // UnimplementedRateLimitServiceServer should be embedded to have
@@ -98,9 +81,6 @@ type UnimplementedRateLimitServiceServer struct{}
 
 func (UnimplementedRateLimitServiceServer) AcquirePermits(context.Context, *AcquirePermitsRequest) (*AcquirePermitsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AcquirePermits not implemented")
-}
-func (UnimplementedRateLimitServiceServer) ResetBuckets(context.Context, *ResetBucketsRequest) (*ResetBucketsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ResetBuckets not implemented")
 }
 func (UnimplementedRateLimitServiceServer) testEmbeddedByValue() {}
 
@@ -140,24 +120,6 @@ func _RateLimitService_AcquirePermits_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RateLimitService_ResetBuckets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ResetBucketsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RateLimitServiceServer).ResetBuckets(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RateLimitService_ResetBuckets_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RateLimitServiceServer).ResetBuckets(ctx, req.(*ResetBucketsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // RateLimitService_ServiceDesc is the grpc.ServiceDesc for RateLimitService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -168,10 +130,6 @@ var RateLimitService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AcquirePermits",
 			Handler:    _RateLimitService_AcquirePermits_Handler,
-		},
-		{
-			MethodName: "ResetBuckets",
-			Handler:    _RateLimitService_ResetBuckets_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

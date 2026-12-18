@@ -103,14 +103,6 @@ func (m *memoryStore) clear() {
 	}
 }
 
-func (m *memoryStore) resetKeys(keys []string) {
-	unlock := m.lockShards(keys...)
-	defer unlock()
-	for _, key := range keys {
-		delete(m.shards[shardIndex(key)].keyToReplenishTime, key)
-	}
-}
-
 // purgeExpired deletes replenished buckets shard by shard.
 func (m *memoryStore) purgeExpired(now time.Time) {
 	for i := range m.shards {

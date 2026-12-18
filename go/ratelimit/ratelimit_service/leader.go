@@ -21,13 +21,6 @@ const (
 	leaderPodLabelValue         = "leader"
 )
 
-// ReadinessCheck reports ready once the service has started. When Kubernetes leader election is
-// enabled, traffic routing uses the `rate-limit-service/role=leader` pod label rather than failing
-// readiness on the standby pod, so Deployment rolling updates and PDBs never deadlock.
-func (s *Service) ReadinessCheck(_ context.Context) error {
-	return nil
-}
-
 func (s *Service) startLeaderElection(ctx context.Context) (func(), error) {
 	if !s.opts.LeaderElection {
 		return func() {}, nil

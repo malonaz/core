@@ -543,14 +543,10 @@ func (g *generator) serviceStart(s *Service) {
 	g.P("defer ", v, "Stop()")
 }
 
-// healthChecks are what a service's health on a server depends on: its own databases and any
-// service-level readiness check. Not the gRPC services it dials: their health would cascade up the
-// call graph to every caller.
+// healthChecks are what a service's health on a server depends on: its own databases. Not the
+// gRPC services it dials: their health would cascade up the call graph to every caller.
 func (g *generator) healthChecks(s *Service) []string {
 	var checks []string
-	if s.GetReadinessCheck() {
-		checks = append(checks, serviceVar(s)+".ReadinessCheck")
-	}
 	for _, dep := range s.Dependencies {
 		switch {
 		case dep.Store != nil:

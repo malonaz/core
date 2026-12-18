@@ -21,10 +21,6 @@ class RateLimitServiceBase(abc.ABC):
     async def AcquirePermits(self, stream: 'grpclib.server.Stream[malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsRequest, malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsResponse]') -> None:
         pass
 
-    @abc.abstractmethod
-    async def ResetBuckets(self, stream: 'grpclib.server.Stream[malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsRequest, malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsResponse]') -> None:
-        pass
-
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
         return {
             '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits': grpclib.const.Handler(
@@ -32,12 +28,6 @@ class RateLimitServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsRequest,
                 malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsResponse,
-            ),
-            '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ResetBuckets': grpclib.const.Handler(
-                self.ResetBuckets,
-                grpclib.const.Cardinality.UNARY_UNARY,
-                malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsRequest,
-                malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsResponse,
             ),
         }
 
@@ -50,10 +40,4 @@ class RateLimitServiceStub:
             '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits',
             malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsRequest,
             malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.AcquirePermitsResponse,
-        )
-        self.ResetBuckets = grpclib.client.UnaryUnaryMethod(
-            channel,
-            '/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/ResetBuckets',
-            malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsRequest,
-            malonaz.ratelimit.ratelimit_service.v1.ratelimit_service_pb2.ResetBucketsResponse,
         )
