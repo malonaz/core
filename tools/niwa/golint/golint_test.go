@@ -279,9 +279,13 @@ func TestLintCacheHitsAcrossRepoRoots(t *testing.T) {
 		"go.mod": "module example.com/cachemod\n\ngo 1.24\n",
 		"pkg/lib.go": `package pkg
 
-import "fmt"
+import (
+	"fmt"
+	"net"
+)
 
 func Format(value string) string {
+	_ = net.IPv4zero
 	return fmt.Sprintf("%d", value)
 }
 `,
@@ -293,6 +297,7 @@ func Format(value string) string {
 	writeTestFiles(t, rootB, files)
 
 	cacheDir := filepath.Join(t.TempDir(), "staticcheck-cache")
+	t.Setenv("CGO_ENABLED", "1")
 	diagnosticsA, err := Lint(context.Background(), Options{
 		Root:     rootA,
 		Module:   "example.com/cachemod",
@@ -306,6 +311,7 @@ func Format(value string) string {
 	entriesAfterA := countFiles(t, cacheDir)
 	require.Positive(t, entriesAfterA)
 
+	t.Setenv("CGO_ENABLED", "0")
 	diagnosticsB, err := Lint(context.Background(), Options{
 		Root:     rootB,
 		Module:   "example.com/cachemod",
