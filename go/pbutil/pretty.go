@@ -7,13 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var prettyOptions = &pretty.Options{
-	Width:    120,
-	Prefix:   "",
-	Indent:   "  ",
-	SortKeys: true,
-}
-
 // PrettyPrint pretty prints a proto message to the given writer with colored JSON output.
 func MarshalPretty(m proto.Message) ([]byte, error) {
 	jsonBytes, err := JSONMarshalPretty(m)

@@ -876,16 +876,6 @@ func (mc *methodCtx) parentIDNames() []string {
 	return names[:len(names)-1]
 }
 
-func (mc *methodCtx) sharedVariableSet() map[string]bool {
-	set := make(map[string]bool, len(mc.unionVars))
-	for _, unionVariable := range mc.unionVars {
-		if unionVariable.Shared {
-			set[unionVariable.Name] = true
-		}
-	}
-	return set
-}
-
 // patternIDArgs returns the identifier arguments of the pattern in pattern order.
 func (mc *methodCtx) patternIDArgs(pattern *resource.ParsedPattern) string {
 	names := make([]string, len(pattern.Variables))

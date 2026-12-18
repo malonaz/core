@@ -567,7 +567,7 @@ func extractEntry(root *os.Root, tarReader *tar.Reader, tarHeader *tar.Header, c
 			return fmt.Errorf("link target %q is not local", tarHeader.Linkname)
 		}
 		return root.Link(linkTarget, path)
-	case tar.TypeReg, tar.TypeRegA:
+	case tar.TypeReg:
 		file, err := root.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, mode)
 		if err != nil {
 			return err

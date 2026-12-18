@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -15,6 +14,7 @@ import (
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 type fakeFetchPod struct {
@@ -94,7 +94,7 @@ func TestGatewayFetchPage(t *testing.T) {
 		require.NoError(t, err)
 
 		fakePod := &fakeFetchPod{
-			fetchErr: grpcstatus.Error(codes.FailedPrecondition, "unsupported content type"),
+			fetchErr: status.Errorf(codes.FailedPrecondition, "unsupported content type").Err(),
 		}
 		environment.service.dialExec = fakePod.dial
 

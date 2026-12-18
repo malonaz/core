@@ -1418,7 +1418,7 @@ func writePlainTarZst(t *testing.T, entries []struct {
 	tarWriter := tar.NewWriter(encoder)
 	for _, entry := range entries {
 		header := *entry.Header
-		if header.Typeflag == tar.TypeReg || header.Typeflag == tar.TypeRegA {
+		if header.Typeflag == tar.TypeReg {
 			header.Size = int64(len(entry.Content))
 		}
 		require.NoError(t, tarWriter.WriteHeader(&header))

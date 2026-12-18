@@ -7,13 +7,13 @@ go_library(
     visibility = ["PUBLIC"],
     deps = [
         "//go/grpc/middleware",
+        "//go/grpc/status",
         "//go/logging",
         "//go/scheduler",
         "//third_party/go:github.com__getsentry__sentry-go",
         "//third_party/go:go.einride.tech__aip__resourcename",
         "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",
         "//third_party/go:google.golang.org__grpc",
-        "//third_party/go:google.golang.org__grpc__status",
     ],
 )
 
@@ -38,6 +38,6 @@ go_test(
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__metadata",
-        "//third_party/go:google.golang.org__grpc__status",
+        "//third_party/proto:google__rpc__status",
     ],
 )

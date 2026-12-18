@@ -306,7 +306,7 @@ func TestBatchDeleteJobs(t *testing.T) {
 	t.Run("name under another parent", func(t *testing.T) {
 		t.Parallel()
 		job := createJobUnder(t, "organizations/batch-delete", &processorpb.EchoRequest{Value: "batch-delete"}, scheduler.WithScheduleTime(farFuture))
-		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{"organizations/other/jobs/" + path.Base(job.GetName())}})
+		_, err := schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Names: []string{(&schedulerpb.OrganizationJobRn{Organization: "other", Job: path.Base(job.GetName())}).String()}})
 		grpcrequire.Error(t, codes.NotFound, err)
 		_, err = schedulerServiceClient.BatchDeleteJobs(ctx, &schedulerservicepb.BatchDeleteJobsRequest{Parent: "organizations/other", Names: []string{job.GetName()}})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -468,8 +468,7 @@ func TestListJobs(t *testing.T) {
 		require.Equal(t, []string{done1.GetName(), done2.GetName(), later.GetName(), sooner.GetName()}, names(append(firstPage.GetJobs(), secondPage.GetJobs()...)))
 	})
 	t.Run("invalid filter", func(t *testing.T) {
-		listJobsRequest := &schedulerservicepb.ListJobsRequest{Filter: "no_such_field = 1"}
-		_, err := schedulerServiceClient.ListJobs(ctx, listJobsRequest)
+		_, err := schedulerServiceClient.ListJobs(ctx, &schedulerservicepb.ListJobsRequest{Filter: "no_such_field = 1"})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	})
 }
@@ -492,8 +491,7 @@ func TestJob_Parents(t *testing.T) {
 	}
 	list := func(t *testing.T, parent string) []string {
 		t.Helper()
-		listJobsRequest := &schedulerservicepb.ListJobsRequest{Parent: parent, Filter: filter}
-		jobs, err := aip.Paginate[*schedulerpb.Job](ctx, listJobsRequest, schedulerServiceClient.ListJobs)
+		jobs, err := aip.Paginate[*schedulerpb.Job](ctx, &schedulerservicepb.ListJobsRequest{Parent: parent, Filter: filter}, schedulerServiceClient.ListJobs)
 		require.NoError(t, err)
 		return names(jobs)
 	}
@@ -518,7 +516,7 @@ func TestJob_Parents(t *testing.T) {
 		require.Equal(t, []string{userJob.GetName()}, list(t, user))
 		require.ElementsMatch(t, []string{organizationJob.GetName(), otherOrganizationJob.GetName()}, list(t, "organizations/-"))
 		require.Equal(t, []string{userJob.GetName()}, list(t, "organizations/-/users/-"))
-		require.Empty(t, list(t, otherOrganization+"/users/-"))
+		require.Empty(t, list(t, (&schedulerpb.UserRn{Organization: "other-" + run, User: aip.Wildcard}).String()))
 	})
 
 	t.Run("invalid parent", func(t *testing.T) {

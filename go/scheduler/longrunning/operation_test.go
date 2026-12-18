@@ -34,7 +34,11 @@ type createJobClient struct {
 
 func (c *createJobClient) CreateJob(_ context.Context, request *pb.CreateJobRequest, _ ...grpc.CallOption) (*schedulerpb.Job, error) {
 	c.request = request
-	return &schedulerpb.Job{Name: request.GetParent() + "/jobs/j"}, nil
+	jobRn, err := schedulerpb.NewJobRn(request.GetParent(), "j")
+	if err != nil {
+		return nil, err
+	}
+	return &schedulerpb.Job{Name: jobRn.String()}, nil
 }
 
 func TestStartOptions(t *testing.T) {

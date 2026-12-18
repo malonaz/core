@@ -52,6 +52,18 @@ type Go struct {
 type Lint struct {
 	// Commands are shell commands run alongside niwa's steps, keyed by the name they report under.
 	Commands map[string]string `yaml:"commands"`
+	// Go runs go vet, staticcheck (SA, U1000), and core convention analyzers; unset leaves it off (`go: {}` turns it on).
+	Go *GoLint `yaml:"go"`
+}
+
+// GoLint configures Go static analysis and convention checks.
+type GoLint struct {
+	// Baseline is a YAML file recording pre-existing diagnostic counts per file and check so new code is blocked.
+	Baseline string `yaml:"baseline"`
+	// Exclude lists files and directories skipped from Go analysis.
+	Exclude []string `yaml:"exclude"`
+	// Disable lists check names or globs (e.g. "SA1019", "rnconcat") turned off repository-wide.
+	Disable []string `yaml:"disable"`
 }
 
 // Load reads root's niwa.yaml, defaulting what it leaves unset.

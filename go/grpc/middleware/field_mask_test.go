@@ -8,11 +8,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 	libraryv1 "github.com/malonaz/core/genproto/test/library/v1"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
 const (
@@ -42,14 +42,14 @@ func TestUnaryServerFieldMask(t *testing.T) {
 
 	t.Run("an invalid strict read mask fails before the handler runs", func(t *testing.T) {
 		_, called, err := invoke(maskContext(metadataKeyReadMaskStrict, "name,subject"), createBookFullMethod, newTestBook("1"))
-		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		grpcrequire.Error(t, codes.InvalidArgument, err)
 		require.Contains(t, err.Error(), "invalid read mask")
 		require.False(t, called)
 	})
 
 	t.Run("an invalid strict field mask fails before the handler runs", func(t *testing.T) {
 		_, called, err := invoke(maskContext(metadataKeyFieldMaskStrict, "books.subject"), listBooksFullMethod, &librarypb.ListBooksResponse{})
-		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		grpcrequire.Error(t, codes.InvalidArgument, err)
 		require.Contains(t, err.Error(), "invalid field mask")
 		require.False(t, called)
 	})
@@ -71,7 +71,7 @@ func TestUnaryServerFieldMask(t *testing.T) {
 
 	t.Run("envelope paths are rejected even when the list is empty", func(t *testing.T) {
 		_, called, err := invoke(maskContext(metadataKeyReadMaskStrict, "books"), listBooksFullMethod, &librarypb.ListBooksResponse{})
-		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		grpcrequire.Error(t, codes.InvalidArgument, err)
 		require.False(t, called)
 	})
 
@@ -114,7 +114,7 @@ func TestStreamServerFieldMask(t *testing.T) {
 			called = true
 			return nil
 		})
-		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		grpcrequire.Error(t, codes.InvalidArgument, err)
 		require.False(t, called)
 	})
 

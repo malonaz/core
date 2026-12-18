@@ -7,7 +7,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
@@ -137,8 +136,8 @@ func wireError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if _, ok := grpcstatus.FromError(err); ok {
+	if _, ok := status.AsStatus(err); ok {
 		return err
 	}
-	return grpcstatus.FromContextError(err).Err()
+	return status.FromContextError(err).Err()
 }

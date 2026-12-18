@@ -1,0 +1,40 @@
+go_library(
+    name = "golint",
+    srcs = [
+        "baseline.go",
+        "directives.go",
+        "embed.go",
+        "golint.go",
+        "remap.go",
+        "scope.go",
+    ],
+    visibility = ["PUBLIC"],
+    deps = [
+        "//third_party/go:golang.org__x__tools__go__analysis",
+        "//third_party/go:golang.org__x__tools__go__analysis__suite__vet",
+        "//third_party/go:golang.org__x__tools__go__packages",
+        "//third_party/go:gopkg.in__yaml.v3",
+        "//third_party/go:honnef.co__go__tools__config",
+        "//third_party/go:honnef.co__go__tools__go__buildid",
+        "//third_party/go:honnef.co__go__tools__lintcmd__cache",
+        "//third_party/go:honnef.co__go__tools__lintcmd__runner",
+        "//third_party/go:honnef.co__go__tools__staticcheck",
+        "//third_party/go:honnef.co__go__tools__unused",
+        "//tools/niwa/golint/analyzers",
+        "//tools/niwa/pipeline",
+        "//tools/niwa/repo",
+    ],
+)
+
+go_test(
+    name = "test",
+    srcs = [
+        "golint_test.go",
+        "scope_test.go",
+    ],
+    data = ["//tools/go:toolchain"],
+    deps = [
+        ":golint",
+        "//third_party/go:github.com__stretchr__testify__require",
+    ],
+)

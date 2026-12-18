@@ -27,7 +27,6 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
-	grpcstatus "google.golang.org/grpc/status"
 )
 
 const (
@@ -493,7 +492,7 @@ func (s *Service) markGenerationFailure(
 	// The request context is typically already cancelled when generation fails,
 	// so detach from it to ensure the failure is still persisted.
 	ctx = context.WithoutCancel(ctx)
-	errorStatus := grpcstatus.Convert(generationError).Proto()
+	errorStatus := status.Convert(generationError).Proto()
 	pbutil.StripNulBytes(errorStatus)
 
 	for _, inputMessage := range inputMessages {

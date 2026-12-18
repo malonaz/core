@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +17,6 @@ import (
 	grpc_prometheus "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
@@ -352,16 +352,6 @@ func (g *Gateway) gatewayOptionsMetadata(ctx context.Context, r *http.Request) m
 		r.Body = io.NopCloser(bytes.NewReader(body))
 	}
 	return md
-}
-
-func customMimeWrapper(routeToGatewayOptions map[string]*grpcpb.GatewayOptions, h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gatewayOptions := routeToGatewayOptions[r.URL.Path]
-		if gatewayOptions.GetCustomMime() != "" {
-			r.Header.Set("Content-Type", gatewayOptions.CustomMime)
-		}
-		h.ServeHTTP(w, r)
-	})
 }
 
 func preflightHandler(w http.ResponseWriter, r *http.Request) {

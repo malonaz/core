@@ -62,7 +62,7 @@ func TestTriage_TransitionOutOfTriage(t *testing.T) {
 	t.Parallel()
 	space := createTriageSpace(t)
 	user := userOf(t, space.GetName(), "malon")
-	agent := user + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	transitionAs := func(issue string, state trackerpb.IssueState, actor string) (*trackerpb.Issue, error) {
 		transitionIssueRequest := &trackerservicepb.TransitionIssueRequest{Name: issue, State: state, Actor: actor}
 		return trackerServiceClient.TransitionIssue(ctx, transitionIssueRequest)

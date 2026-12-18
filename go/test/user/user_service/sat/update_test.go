@@ -410,7 +410,7 @@ func TestUpdate_User(t *testing.T) {
 		t.Parallel()
 		updateUserRequest := &userservicepb.UpdateUserRequest{
 			User: &userpb.User{
-				Name:        organization.Name + "/users/nonexistent-update",
+				Name:        userName(t, organization.Name, "nonexistent-update"),
 				DisplayName: "Ghost",
 			},
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"display_name"}},

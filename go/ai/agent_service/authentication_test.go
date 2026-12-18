@@ -19,6 +19,7 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
+	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/aip"
 	authentication "github.com/malonaz/core/go/authentication/v2"
@@ -398,7 +399,7 @@ func TestWakeAgent_RunsOnlyForTheDispatcher(t *testing.T) {
 	// Through the server, as the dispatcher calls.
 	agentServiceClient := serverClient(t, service)
 	asJob := func(account string) context.Context {
-		return metadata.AppendToOutgoingContext(asAccount(t, account)(context.Background()), scheduler.JobMetadataKey, "jobs/"+account)
+		return metadata.AppendToOutgoingContext(asAccount(t, account)(context.Background()), scheduler.JobMetadataKey, (&schedulerpb.RootJobRn{Job: account}).String())
 	}
 	_, err := agentServiceClient.WakeAgent(asJob(otherAccountID), wakeAgentRequest)
 	require.True(t, status.HasCode(err, codes.PermissionDenied), err)
@@ -486,10 +487,10 @@ func TestMessageAgent_SentByTheCallerAndTheirActor(t *testing.T) {
 		_, err := service.MessageAgent(ctx, messageAgentRequest)
 		require.True(t, status.HasCode(err, codes.Unauthenticated), err)
 	}
-	messagedAgent, err := service.MessageAgent(sessionContext(harper, operator, ""), messageAgentRequest)
+	_, err := service.MessageAgent(sessionContext(harper, operator, ""), messageAgentRequest)
 	require.NoError(t, err)
 	messageAgentRequest.RequestId = uuid.MustNewV7().String()
-	messagedAgent, err = service.MessageAgent(sessionContext(harper, "", ""), messageAgentRequest)
+	messagedAgent, err := service.MessageAgent(sessionContext(harper, "", ""), messageAgentRequest)
 	require.NoError(t, err)
 
 	require.Len(t, messagedAgent.QueuedMessages, 2)

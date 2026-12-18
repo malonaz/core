@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -15,7 +16,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -25,10 +25,10 @@ import (
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	libraryv1pb "github.com/malonaz/core/genproto/test/library/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
-	"github.com/malonaz/core/go/uuid"
 )
 
 const (
@@ -120,12 +120,13 @@ func (f *fakeLongRunningTarget) operation(name string) (*longrunningpb.Operation
 	}
 	operation.Done = true
 	if fakeImport.titles[0] == "fail" {
-		operation.Result = &longrunningpb.Operation_Error{Error: grpcstatus.New(codes.FailedPrecondition, "the shelf is full").Proto()}
+		operation.Result = &longrunningpb.Operation_Error{Error: status.Errorf(codes.FailedPrecondition, "the shelf is full").Proto()}
 		return operation, nil
 	}
 	importBooksResponse := &librarypb.ImportBooksResponse{}
+	shelfRn := &libraryv1pb.ShelfRn{Organization: "o", Shelf: "s"}
 	for _, title := range fakeImport.titles {
-		importBooksResponse.Names = append(importBooksResponse.Names, "organizations/o/shelves/s/books/"+title)
+		importBooksResponse.Names = append(importBooksResponse.Names, shelfRn.BookRn(title).String())
 	}
 	response, err := anypb.New(importBooksResponse)
 	if err != nil {
@@ -138,7 +139,7 @@ func (f *fakeLongRunningTarget) operation(name string) (*longrunningpb.Operation
 func (f *fakeLongRunningTarget) ImportBooks(ctx context.Context, request *librarypb.ImportBooksRequest) (*longrunningpb.Operation, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	name := "organizations/o/operations/" + request.GetRequestId()
+	name := fakeOperationName(request.GetRequestId())
 	f.record(ctx, operationCall{method: importBooksMethod, operation: name})
 	if _, ok := f.operationToImport[name]; !ok {
 		f.operationToImport[name] = &fakeImport{titles: request.GetTitlesSource().GetTitles()}
@@ -197,9 +198,14 @@ func importCall(id string, titles ...string) *aipb.ToolCall {
 	})
 }
 
+// fakeOperationName returns the operation resource name the fake target assigns to a request id.
+func fakeOperationName(requestID string) string {
+	return strings.Join([]string{(&libraryv1pb.OrganizationRn{Organization: "o"}).String(), "operations", requestID}, "/")
+}
+
 // importOperation returns the name of the operation a call of ImportBooks starts: its request id derives from the call.
 func importOperation(agent *agentpb.Agent, toolCallID string) string {
-	return "organizations/o/operations/" + uuid.NewV5(toolRequestIDNamespace, agent.Name+"/"+toolCallID).String()
+	return fakeOperationName(toolCallRequestID(agent.Name, toolCallID))
 }
 
 func TestOperation_TheResponseOfADoneOperationIsTheResult(t *testing.T) {

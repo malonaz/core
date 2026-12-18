@@ -12,13 +12,14 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // TestMethodInvoker calls every kind of method of a server that answers a server stream twice and
@@ -57,7 +58,7 @@ func TestMethodInvoker(t *testing.T) {
 			return err
 		}
 		if err := stream.RecvMsg(&wrapperspb.StringValue{}); !errors.Is(err, io.EOF) {
-			return status.Errorf(codes.InvalidArgument, "expected one request, then the end of the stream: %v", err)
+			return status.Errorf(codes.InvalidArgument, "expected one request, then the end of the stream: %v", err).Err()
 		}
 		fullMethod, _ := grpc.MethodFromServerStream(stream)
 		responseCount := 1

@@ -7,7 +7,6 @@ import (
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -96,7 +95,7 @@ func (b *toolbox) awaitOperation(ctx context.Context, methodTool *methodTool, op
 	}
 	switch result := operation.GetResult().(type) {
 	case *longrunningpb.Operation_Error:
-		if err := grpcstatus.FromProto(result.Error).Err(); err != nil {
+		if err := status.FromProto(result.Error).Err(); err != nil {
 			return nil, err
 		}
 		return nil, status.Errorf(codes.Internal, "operation %s failed with an OK status", operation.GetName()).Err()

@@ -1,7 +1,6 @@
 package sat
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -86,10 +85,13 @@ func TestChatRollup(t *testing.T) {
 func TestChatLastGeneratedMessage(t *testing.T) {
 	t.Parallel()
 	parent := newChatParent()
-	userParent := parent[:strings.LastIndex(parent, "/chats/")]
+	chatRn, err := aipb.ParseChatRn(parent)
+	require.NoError(t, err)
+	userRn := chatRn.UserRn()
+	userParent := userRn.String()
 
 	// Two successful generations, then a third failing on the exhausted script.
-	_, err := generate(t, parent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one"), newAssistantText("two")))
+	_, err = generate(t, parent, newToolSet(), newScriptedUserMessage(t, newAssistantText("one"), newAssistantText("two")))
 	require.NoError(t, err)
 	second, err := generate(t, parent, newToolSet(), &aipb.Message{Role: aipb.Role_ROLE_USER, Blocks: []*aipb.Block{{Content: &aipb.Block_Text{Text: "again"}}}})
 	require.NoError(t, err)
@@ -104,7 +106,7 @@ func TestChatLastGeneratedMessage(t *testing.T) {
 	require.NotZero(t, generated.GetModelUsage().GetInputToken().GetQuantity())
 
 	// A chat whose only generation failed has none.
-	failedParent := userParent + "/chats/" + uuid.MustNewV7().String()
+	failedParent := userRn.ChatRn(uuid.MustNewV7().String()).String()
 	_, err = generate(t, failedParent, newToolSet(), newScriptedUserMessage(t))
 	require.Error(t, err)
 

@@ -76,7 +76,9 @@ func NewPublicTransport(base *http.Transport) *http.Transport {
 	}
 	transport := base.Clone()
 	transport.Proxy = nil // A proxy would dial on our behalf, bypassing the address check.
+	//lint:ignore SA1019 clears deprecated Transport.Dial field to prevent SSRF bypass
 	transport.Dial = nil
+	//lint:ignore SA1019 clears deprecated Transport.DialTLS field to prevent SSRF bypass
 	transport.DialTLS = nil
 	transport.DialTLSContext = nil
 	dialer := &net.Dialer{

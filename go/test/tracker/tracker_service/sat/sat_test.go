@@ -10,8 +10,10 @@ import (
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
+	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
+	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -61,7 +63,7 @@ func TestMain(m *testing.M) {
 
 // newOrganization returns a fresh organization, so parallel tests share nothing.
 func newOrganization() string {
-	return "organizations/" + uuid.MustNewV7().String()
+	return (&trackerpb.OrganizationRn{Organization: uuid.MustNewV7().String()}).String()
 }
 
 // createSpace creates the space `eng`, owned by malon, in a fresh organization.
@@ -71,7 +73,7 @@ func createSpace(t *testing.T) *trackerpb.Space {
 	createSpaceRequest := &trackerservicepb.CreateSpaceRequest{
 		Parent:  organization,
 		SpaceId: "eng",
-		Space:   &trackerpb.Space{Title: "Engine Delivery", Owner: organization + "/users/malon"},
+		Space:   &trackerpb.Space{Title: "Engine Delivery", Owner: userInOrganization(t, organization, "malon")},
 	}
 	space, err := trackerServiceClient.CreateSpace(ctx, createSpaceRequest)
 	require.NoError(t, err)
@@ -110,10 +112,50 @@ func getIssue(t *testing.T, name string) *trackerpb.Issue {
 	return issue
 }
 
+// userInOrganization returns the name of a user in the organization.
+func userInOrganization(t *testing.T, organization, user string) string {
+	t.Helper()
+	userRn, err := agentpb.NewUserRn(organization, user)
+	require.NoError(t, err)
+	return userRn.String()
+}
+
 // userOf returns the name of a user of the space's organization.
 func userOf(t *testing.T, space, user string) string {
 	t.Helper()
-	spaceRn := &trackerpb.SpaceRn{}
-	require.NoError(t, spaceRn.UnmarshalString(space))
-	return "organizations/" + spaceRn.Organization + "/users/" + user
+	spaceRn, err := trackerpb.ParseSpaceRn(space)
+	require.NoError(t, err)
+	return (&agentpb.UserRn{Organization: spaceRn.Organization, User: user}).String()
+}
+
+// agentOf returns the name of an agent of the space's organization.
+func agentOf(t *testing.T, space, user, agent string) string {
+	t.Helper()
+	spaceRn, err := trackerpb.ParseSpaceRn(space)
+	require.NoError(t, err)
+	return (&agentpb.AgentRn{Organization: spaceRn.Organization, User: user, Agent: agent}).String()
+}
+
+// allSpacesOf returns the wildcard space parent for the space's organization.
+func allSpacesOf(t *testing.T, space string) string {
+	t.Helper()
+	spaceRn, err := trackerpb.ParseSpaceRn(space)
+	require.NoError(t, err)
+	return spaceRn.OrganizationRn().SpaceRn(aip.Wildcard).String()
+}
+
+// allIssuesOf returns the wildcard issue parent for the space's organization.
+func allIssuesOf(t *testing.T, space string) string {
+	t.Helper()
+	spaceRn, err := trackerpb.ParseSpaceRn(space)
+	require.NoError(t, err)
+	return spaceRn.OrganizationRn().IssueRn(aip.Wildcard, aip.Wildcard).String()
+}
+
+// issueName returns the name of the numbered issue under the space.
+func issueName(t *testing.T, space, issue string) string {
+	t.Helper()
+	issueRn, err := trackerpb.NewIssueRn(space, issue)
+	require.NoError(t, err)
+	return issueRn.String()
 }

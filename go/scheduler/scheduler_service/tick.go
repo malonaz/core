@@ -20,6 +20,8 @@ const tickBatchSize = 100
 // scheduleTickRequestIDNamespace derives a tick's job create request id from
 // the schedule and the tick, so a pass interrupted after the insert replays
 // into the same job instead of a twin.
+//
+//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
 var scheduleTickRequestIDNamespace = uuid.MustParse("928b12d9-af1a-4eb5-b1d2-b3d6742b4772")
 
 // tickWhereClause selects the due ENABLED schedules this instance ticks: all

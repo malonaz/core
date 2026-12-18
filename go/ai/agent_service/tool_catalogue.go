@@ -8,7 +8,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
 	agentpb "github.com/malonaz/core/genproto/ai/agent/v1"
@@ -137,7 +136,7 @@ func (s *Service) readTools(ctx context.Context, id string) ([]*agentpb.Tool, er
 	toolSet, tools := s.readToolSet(ctx, id)
 	switch {
 	case toolSet.Error != nil:
-		return nil, grpcstatus.FromProto(toolSet.Error).Err()
+		return nil, status.FromProto(toolSet.Error).Err()
 	case !visible(toolSet, tools):
 		return nil, toolSetNotFound(id)
 	}
@@ -169,7 +168,7 @@ func (s *Service) readToolSet(ctx context.Context, id string) (*agentpb.ToolSet,
 	}
 	service, schema, err := s.toolRouter.service(s.asService(ctx), id)
 	if err != nil {
-		toolSet.Error = grpcstatus.Convert(err).Proto()
+		toolSet.Error = status.Convert(err).Proto()
 		return toolSet, nil
 	}
 	toolSet.Description = schema.GetComment(service.FullName(), pbreflection.CommentStyleMultiline)

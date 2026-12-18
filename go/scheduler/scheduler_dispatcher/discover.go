@@ -25,6 +25,8 @@ import (
 // queueRequestIDNamespace derives a queue's create request id from its namespace and
 // method, so replaying it (a restart, a concurrent replica) returns the existing queue
 // instead of colliding on it.
+//
+//lint:ignore uuidns persisted queue request_id namespace; changing breaks boot convergence against existing queues
 var queueRequestIDNamespace = uuid.MustParse("6b1f3f0e-2f9c-4c1e-9b0a-8e2b5b0f3c71")
 
 // Etag races between replicas converging concurrently resolve on the next

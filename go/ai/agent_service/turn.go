@@ -16,7 +16,6 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -39,12 +38,11 @@ import (
 const instructionsMessageID = "instructions"
 
 var (
-	// deliveryMessageNamespace derives the id of the message delivering queued messages from the oldest of them, so a
-	// delivery retried after a crash is persisted once.
-	deliveryMessageNamespace = uuid.MustParse("31a36018-4937-45ed-843c-19bb447034bf")
 	// toolResultNamespace derives a tool result's request id from its call.
+	//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
 	toolResultNamespace = uuid.MustParse("0d7c4b0e-5f2a-4c39-9b57-2a8f3e61c4d1")
 	// reportNamespace derives the request id of a turn's report to the parent from the turn's final message.
+	//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
 	reportNamespace = uuid.MustParse("e3b54a8c-1f6d-4e2b-a7c0-94d2f8b1e365")
 
 	errToolCallInterrupted = errors.New("interrupted by a server restart; the call may or may not have completed")
@@ -101,7 +99,7 @@ func (s *Service) runTurn(turn *turn) *turnEnd {
 		s.log.Warn("turn failed", "agent", turn.agent, "error", err)
 		turnEnd.outcome = agentpb.Turn_OUTCOME_FAILED
 		turnEnd.err = err
-		turnEnd.report = fmt.Sprintf("My turn failed: %s", grpcstatus.Convert(err).Message())
+		turnEnd.report = fmt.Sprintf("My turn failed: %s", status.Convert(err).Message())
 	default:
 		turnEnd.outcome = agentpb.Turn_OUTCOME_SUCCEEDED
 		if finalMessage != nil {
@@ -161,7 +159,7 @@ func (s *Service) endTurn(ctx context.Context, name string, turnEnd *turnEnd) (b
 			latestTurn.EndTime = timestamppb.New(t.now)
 			latestTurn.Outcome = turnEnd.outcome
 			if turnEnd.err != nil {
-				latestTurn.Error = grpcstatus.Convert(turnEnd.err).Proto()
+				latestTurn.Error = status.Convert(turnEnd.err).Proto()
 			}
 			// A failed or cancelled turn goes on only for the messages queued while it ran: one it failed to deliver
 			// would fail again.

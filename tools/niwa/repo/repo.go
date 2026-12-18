@@ -61,6 +61,16 @@ func (r *Repo) Path(elements ...string) string {
 	return filepath.Join(append([]string{r.Root}, elements...)...)
 }
 
+// GoTool returns the resolved go binary path.
+func (r *Repo) GoTool() string {
+	return r.goTool
+}
+
+// SetGoTool updates the go binary path used by Go and analysis tasks.
+func (r *Repo) SetGoTool(goTool string) {
+	r.goTool = absolute(goTool)
+}
+
 // Go runs the go tool.
 func (r *Repo) Go(ctx context.Context, args ...string) ([]byte, error) {
 	return r.run(ctx, nil, r.goTool, args...)

@@ -25,7 +25,7 @@ func TestSpace_KeyIsItsID(t *testing.T) {
 			createSpaceRequest := &trackerservicepb.CreateSpaceRequest{
 				Parent:  organization,
 				SpaceId: key,
-				Space:   &trackerpb.Space{Title: "Valid", Owner: organization + "/users/malon"},
+				Space:   &trackerpb.Space{Title: "Valid", Owner: userInOrganization(t, organization, "malon")},
 			}
 			_, err := trackerServiceClient.CreateSpace(ctx, createSpaceRequest)
 			require.NoError(t, err, key)
@@ -39,7 +39,7 @@ func TestSpace_KeyIsItsID(t *testing.T) {
 			createSpaceRequest := &trackerservicepb.CreateSpaceRequest{
 				Parent:  organization,
 				SpaceId: key,
-				Space:   &trackerpb.Space{Title: "Invalid", Owner: organization + "/users/malon"},
+				Space:   &trackerpb.Space{Title: "Invalid", Owner: userInOrganization(t, organization, "malon")},
 			}
 			_, err := trackerServiceClient.CreateSpace(ctx, createSpaceRequest)
 			grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -52,9 +52,9 @@ func TestSpace_Owner(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
 	organization := organizationOf(space.GetName())
-	require.Equal(t, organization+"/users/malon", space.GetOwner())
+	require.Equal(t, userOf(t, space.GetName(), "malon"), space.GetOwner())
 
-	for _, owner := range []string{"", organization + "/users/malon/agents/7f3k"} {
+	for _, owner := range []string{"", agentOf(t, space.GetName(), "malon", "7f3k")} {
 		createSpaceRequest := &trackerservicepb.CreateSpaceRequest{
 			Parent:  organization,
 			SpaceId: "other",
@@ -64,16 +64,16 @@ func TestSpace_Owner(t *testing.T) {
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	}
 
+	ada := userOf(t, space.GetName(), "ada")
 	updateSpaceRequest := &trackerservicepb.UpdateSpaceRequest{
-		Space:      &trackerpb.Space{Name: space.GetName(), Owner: organization + "/users/ada"},
+		Space:      &trackerpb.Space{Name: space.GetName(), Owner: ada},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"owner"}},
 	}
 	updated, err := trackerServiceClient.UpdateSpace(ctx, updateSpaceRequest)
 	require.NoError(t, err)
-	require.Equal(t, organization+"/users/ada", updated.GetOwner())
+	require.Equal(t, ada, updated.GetOwner())
 
-	listSpacesRequest := &trackerservicepb.ListSpacesRequest{Parent: organization, Filter: `owner = "` + organization + `/users/ada"`}
-	listSpacesResponse, err := trackerServiceClient.ListSpaces(ctx, listSpacesRequest)
+	listSpacesResponse, err := trackerServiceClient.ListSpaces(ctx, &trackerservicepb.ListSpacesRequest{Parent: organization, Filter: `owner = "` + ada + `"`})
 	require.NoError(t, err)
 	require.Len(t, listSpacesResponse.GetSpaces(), 1)
 }
@@ -86,11 +86,10 @@ func TestSpace_Comments(t *testing.T) {
 	author := space.GetOwner()
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Work"})
 	comment := func(parent, body string) *trackerpb.Comment {
-		createCommentRequest := &trackerservicepb.CreateCommentRequest{
+		created, err := trackerServiceClient.CreateComment(ctx, &trackerservicepb.CreateCommentRequest{
 			Parent:  parent,
 			Comment: &trackerpb.Comment{Author: author, Body: body},
-		}
-		created, err := trackerServiceClient.CreateComment(ctx, createCommentRequest)
+		})
 		require.NoError(t, err)
 		return created
 	}
@@ -116,8 +115,8 @@ func TestSpace_Comments(t *testing.T) {
 		return bodies
 	}
 	require.Equal(t, []string{"On track", "Decided: no Jira"}, bodies(space.GetName()))
-	require.Equal(t, []string{"On track", "Decided: no Jira"}, bodies(organizationOf(space.GetName())+"/spaces/-"))
-	require.Equal(t, []string{"Starting"}, bodies(organizationOf(space.GetName())+"/spaces/-/issues/-"))
+	require.Equal(t, []string{"On track", "Decided: no Jira"}, bodies(allSpacesOf(t, space.GetName())))
+	require.Equal(t, []string{"Starting"}, bodies(allIssuesOf(t, space.GetName())))
 
 	getCommentRequest := &trackerservicepb.GetCommentRequest{Name: status.GetName()}
 	gotComment, err := trackerServiceClient.GetComment(ctx, getCommentRequest)

@@ -145,6 +145,8 @@ func (s *Service) ResumeSchedule(ctx context.Context, request *pb.ResumeSchedule
 
 // scheduleRunRequestIDNamespace scopes a run's request id to its schedule, so
 // one id sent to two schedules runs both.
+//
+//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
 var scheduleRunRequestIDNamespace = uuid.MustParse("3a1d766a-f665-4b72-a639-56c83ae4bf3e")
 
 // RunSchedule creates the job a tick would, due now, in the service's namespace,

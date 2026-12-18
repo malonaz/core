@@ -49,8 +49,7 @@ type Opts struct {
 type runtime struct {
 	*provider.VoiceService
 	*provider.ModelService
-	cartesiaClient *cartesia.Client
-	providers      []provider.Provider
+	providers []provider.Provider
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {

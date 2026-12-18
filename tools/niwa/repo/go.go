@@ -4,19 +4,33 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"go/version"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/mod/modfile"
 )
 
 // defaultGoToolTarget is the fallback Please Go toolchain target when plugin.go.gotool is unset.
 const defaultGoToolTarget = "///core//tools/go:toolchain|go"
 
-// ResolveGo returns the path to a go binary matching the GOVERSION stored in versionFile.
-// It reuses `go` on PATH when its version matches (with GOTOOLCHAIN=local so Go never auto-downloads),
-// and otherwise builds and downloads the repository's configured Please Go toolchain.
+// ResolveGo returns the path to a suitable go binary. When versionFile is set, it reuses `go` on
+// PATH if its GOVERSION matches versionFile exactly; when versionFile is empty (e.g. a baked niwa
+// binary), it reuses `go` on PATH if its GOVERSION satisfies root/go.mod's go directive. Otherwise
+// it builds and downloads the repository's configured Please Go toolchain.
 func ResolveGo(ctx context.Context, root, versionFile string) (string, error) {
+	if versionFile == "" {
+		minVersion, err := goModMinVersion(root)
+		if err != nil {
+			return "", err
+		}
+		if hostGo, ok := compatibleHostGo(ctx, minVersion); ok {
+			return hostGo, nil
+		}
+		return buildPlzGo(ctx, root)
+	}
 	content, err := os.ReadFile(versionFile)
 	if err != nil {
 		return "", fmt.Errorf("reading go version file %s: %w", versionFile, err)
@@ -31,11 +45,25 @@ func ResolveGo(ctx context.Context, root, versionFile string) (string, error) {
 	return buildPlzGo(ctx, root)
 }
 
-// matchingHostGo returns the absolute path of `go` on PATH if its GOVERSION equals expectedVersion.
-func matchingHostGo(ctx context.Context, expectedVersion string) (string, bool) {
+func goModMinVersion(root string) (string, error) {
+	content, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return "", fmt.Errorf("reading go.mod: %w", err)
+	}
+	parsed, err := modfile.ParseLax("go.mod", content, nil)
+	if err != nil {
+		return "", fmt.Errorf("parsing go.mod: %w", err)
+	}
+	if parsed.Go == nil || parsed.Go.Version == "" {
+		return "", nil
+	}
+	return "go" + parsed.Go.Version, nil
+}
+
+func hostGoVersion(ctx context.Context) (string, string, bool) {
 	hostGo, err := exec.LookPath("go")
 	if err != nil {
-		return "", false
+		return "", "", false
 	}
 	if absPath, err := filepath.Abs(hostGo); err == nil {
 		hostGo = absPath
@@ -44,9 +72,27 @@ func matchingHostGo(ctx context.Context, expectedVersion string) (string, bool) 
 	command.Env = append(os.Environ(), "GOTOOLCHAIN=local")
 	output, err := command.Output()
 	if err != nil {
+		return "", "", false
+	}
+	return hostGo, strings.TrimSpace(string(output)), true
+}
+
+// compatibleHostGo returns the absolute path of `go` on PATH if its GOVERSION satisfies minVersion.
+func compatibleHostGo(ctx context.Context, minVersion string) (string, bool) {
+	hostGo, goVersion, ok := hostGoVersion(ctx)
+	if !ok {
 		return "", false
 	}
-	if strings.TrimSpace(string(output)) != expectedVersion {
+	if minVersion != "" && version.Compare(goVersion, minVersion) < 0 {
+		return "", false
+	}
+	return hostGo, true
+}
+
+// matchingHostGo returns the absolute path of `go` on PATH if its GOVERSION equals expectedVersion.
+func matchingHostGo(ctx context.Context, expectedVersion string) (string, bool) {
+	hostGo, goVersion, ok := hostGoVersion(ctx)
+	if !ok || goVersion != expectedVersion {
 		return "", false
 	}
 	return hostGo, true

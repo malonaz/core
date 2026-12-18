@@ -424,7 +424,7 @@ func TestQueueHourStats_Purged(t *testing.T) {
 	t.Parallel()
 	postgresClient, err := satEnvironment.GetPostgresClient(ctx, "scheduler")
 	require.NoError(t, err)
-	queue := "queues/" + strings.ReplaceAll(uuid.MustNewV7().String(), "-", "")
+	queue := (&schedulerpb.QueueRn{Queue: strings.ReplaceAll(uuid.MustNewV7().String(), "-", "")}).String()
 	// Past the default year of retention.
 	_, err = postgresClient.Exec(ctx, `INSERT INTO scheduler.queue_hour_stats (queue, hour, succeeded_count, failed_count, cancelled_count, attempt_count)
 VALUES ($1, $2, 1, 0, 0, 1)`, queue, time.Now().UTC().Add(-2*365*24*time.Hour).Truncate(time.Hour))

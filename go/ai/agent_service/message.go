@@ -30,6 +30,8 @@ const (
 
 // queuedMessageNamespace derives the id of a queued message from its request id: a replayed request finds the
 // message it queued, and its delivery writes the chat message of that id once.
+//
+//lint:ignore uuidns persisted legacy resource_id namespace; changing breaks idempotency across deploys
 var queuedMessageNamespace = uuid.MustParse("4c7e2a91-58d3-4b6f-9e0a-1f3b6d8c2e57")
 
 // MessageAgent queues a message from the caller on an agent, waking it if idle.

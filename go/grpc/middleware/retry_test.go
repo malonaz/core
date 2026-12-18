@@ -8,7 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // fakeClientStream delivers its messages, then ends with err.
@@ -31,7 +32,7 @@ func (s *fakeClientStream) RecvMsg(any) error {
 
 func TestStreamClientRetry(t *testing.T) {
 	serverStream := &grpc.StreamDesc{ServerStreams: true}
-	unavailable := status.Error(codes.Unavailable, "unavailable")
+	unavailable := status.Errorf(codes.Unavailable, "unavailable").Err()
 	for _, tc := range []struct {
 		name         string
 		attempts     []*fakeClientStream
@@ -55,8 +56,8 @@ func TestStreamClientRetry(t *testing.T) {
 		},
 		{
 			name:         "does not retry other codes",
-			attempts:     []*fakeClientStream{{err: status.Error(codes.Internal, "internal")}, {err: io.EOF}},
-			wantErr:      status.Error(codes.Internal, "internal"),
+			attempts:     []*fakeClientStream{{err: status.Errorf(codes.Internal, "internal").Err()}, {err: io.EOF}},
+			wantErr:      status.Errorf(codes.Internal, "internal").Err(),
 			wantAttempts: 1,
 		},
 	} {
@@ -87,8 +88,8 @@ func TestStreamClientRetry(t *testing.T) {
 
 func TestStreamClientRetry_BidiStreamOpen(t *testing.T) {
 	bidiStream := &grpc.StreamDesc{ClientStreams: true, ServerStreams: true}
-	unavailable := status.Error(codes.Unavailable, "connection refused")
-	internal := status.Error(codes.Internal, "internal")
+	unavailable := status.Errorf(codes.Unavailable, "connection refused").Err()
+	internal := status.Errorf(codes.Internal, "internal").Err()
 
 	t.Run("retries unavailable when opening stream", func(t *testing.T) {
 		attempts := 0

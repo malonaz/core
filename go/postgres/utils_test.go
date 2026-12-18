@@ -12,7 +12,8 @@ func TestGetDBColumns(t *testing.T) {
 		A int    `db:"yo"`
 		C string `db:"bla"`
 		D []string
-		E int  `dbbb:"notThisOne"`
+		E int `dbbb:"notThisOne"`
+		//lint:ignore U1000 unexported field with db tag verifies GetDBColumns ignores unexported fields
 		f bool `db:"notThisOneEither"`
 	}
 	tags := GetDBColumns(sample{})

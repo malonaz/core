@@ -5,9 +5,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
-	grpcstatus "google.golang.org/grpc/status"
 
 	"github.com/malonaz/core/gengo/scheduler/model"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 var (
@@ -35,6 +35,6 @@ var (
 )
 
 func observeAttempt(job *model.Job, duration time.Duration, err error) {
-	attemptCounter.WithLabelValues(job.Queue, job.Method, grpcstatus.Code(err).String()).Inc()
+	attemptCounter.WithLabelValues(job.Queue, job.Method, status.Code(err).String()).Inc()
 	attemptDurationHistogram.WithLabelValues(job.Queue, job.Method).Observe(duration.Seconds())
 }

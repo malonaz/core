@@ -21,9 +21,9 @@ go_test(
     labels = ["sat"],
     test_outputs = ["sat.log"],
     deps = [
+        "//go/aip",
         "//go/grpc/require",
         "//go/sat",
-        "//go/uuid",
         "//malonaz/test/user/user_service/v1",
         "//malonaz/test/user/v1",
         "//third_party/go:github.com__stretchr__testify__require",

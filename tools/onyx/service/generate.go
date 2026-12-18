@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	onyxpb "github.com/malonaz/core/genproto/onyx/v1"
 	"github.com/malonaz/core/tools/onyx/gen"
@@ -45,8 +47,9 @@ type dependency struct {
 }
 
 func (g *generator) field(name string) string {
-	if g.m.GetExportServiceFields() {
-		return strings.Title(name)
+	if g.m.GetExportServiceFields() && name != "" {
+		firstRune, size := utf8.DecodeRuneInString(name)
+		return string(unicode.ToUpper(firstRune)) + name[size:]
 	}
 	return name
 }

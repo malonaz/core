@@ -3,7 +3,6 @@ go_library(
     srcs = [
         "analysis.go",
         "conversions.go",
-        "utils.go",
     ],
     visibility = ["PUBLIC"],
     deps = [

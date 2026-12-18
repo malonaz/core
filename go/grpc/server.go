@@ -16,20 +16,20 @@ import (
 	"buf.build/go/protovalidate"
 	grpc_recovery "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	_ "google.golang.org/grpc/encoding/gzip"
 	"google.golang.org/grpc/health/grpc_health_v1"
-	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
 	grpc_reflection_v1 "google.golang.org/grpc/reflection/grpc_reflection_v1"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc/middleware"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/health"
 	"github.com/malonaz/core/go/lifecycle"
 	"github.com/malonaz/core/go/pbutil"
@@ -40,21 +40,6 @@ import (
 const (
 	// maximum message size for the server (20 MB)
 	MaximumMessageSize = 20 * 1024 * 1024
-)
-
-var (
-	serverKeepAliveEnforcementPolicy = keepalive.EnforcementPolicy{
-		MinTime:             5 * time.Second, // If a client pings more than once every 5 seconds, terminate the connection
-		PermitWithoutStream: true,            // Allow pings even when there are no active streams
-	}
-
-	serverKeepAliveParameters = keepalive.ServerParameters{
-		MaxConnectionIdle:     15 * time.Second, // If a client is idle for 15 seconds, send a GOAWAY.
-		MaxConnectionAge:      30 * time.Second, // If any connection is alive for more than 30 seconds, send a GOAWAY.
-		MaxConnectionAgeGrace: 5 * time.Second,  // Allow 5 seconds for pending RPCs to complete before forcibly closing connections.
-		Time:                  5 * time.Second,  // Ping the client if it is idle for 5 seconds to ensure the connection is still active.
-		Timeout:               1 * time.Second,  // Wait 1 second for the ping ack before assuming the connection is dead.
-	}
 )
 
 // ServerOptions holds what a caller adds to a server: interceptors between the default pre and post
@@ -208,7 +193,7 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 func (s *Server) recoverPanic(ctx context.Context, p any) error {
 	method, _ := grpc.Method(ctx)
 	s.log.ErrorContext(ctx, "panic", "grpc.method", method, "panic", p, "stack", string(debug.Stack()))
-	return grpcstatus.Error(codes.Internal, "panic")
+	return status.FromProto(&spb.Status{Code: int32(codes.Internal), Message: "panic"}).Err()
 }
 
 func (s *Server) WithLogger(logger *slog.Logger) *Server {

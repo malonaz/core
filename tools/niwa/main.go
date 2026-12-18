@@ -12,6 +12,7 @@ import (
 	"github.com/malonaz/core/tools/niwa/buildfile"
 	"github.com/malonaz/core/tools/niwa/codegen"
 	"github.com/malonaz/core/tools/niwa/format"
+	"github.com/malonaz/core/tools/niwa/golint"
 	"github.com/malonaz/core/tools/niwa/gomod"
 	"github.com/malonaz/core/tools/niwa/pipeline"
 	"github.com/malonaz/core/tools/niwa/repo"
@@ -46,19 +47,19 @@ func main() {
 func run(ctx context.Context) error {
 	goTool := opts.Go
 	if goTool == "" {
-		if opts.Args.Command == "tidy" && opts.GoVersionFile != "" {
-			resolved, err := repo.ResolveGo(ctx, ".", opts.GoVersionFile)
-			if err != nil {
-				return err
-			}
-			goTool = resolved
-		} else {
-			goTool = "go"
-		}
+		goTool = "go"
 	}
 	r, err := repo.Open(".", goTool, opts.Gofmt, opts.Buf, opts.APILinter)
 	if err != nil {
 		return err
+	}
+	needsGo := opts.Args.Command == "tidy" || (opts.Args.Command == "lint" && r.Config.Lint.Go != nil)
+	if opts.Go == "" && needsGo {
+		resolved, err := repo.ResolveGo(ctx, ".", opts.GoVersionFile)
+		if err != nil {
+			return err
+		}
+		r.SetGoTool(resolved)
 	}
 	// Codegen builds the formatted protos; everything after it reads its outputs.
 	uncommitted := r.Config.Codegen.Uncommitted
@@ -72,9 +73,14 @@ func run(ctx context.Context) error {
 	}
 	generated := codegen.New(r, codegenOptions)
 	formatProto, generate := format.Proto(r), generated.Step()
+	goStep := format.Go(r)
+	if r.Config.Lint.Go != nil {
+		// Sequence go lint after gofmt so gofmt -w never mutates files while golint reads them.
+		goStep = pipeline.Sequence(goStep, golint.Step(r))
+	}
 	maintain := pipeline.Parallel(
 		buildfile.Step(r, generated.Source),
-		format.Go(r),
+		goStep,
 		format.LintProto(r),
 		format.APILintProto(r),
 		format.AdvisoryBreakingProto(r, opts.Base),

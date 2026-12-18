@@ -17,6 +17,7 @@ go_library(
     ],
     visibility = ["PUBLIC"],
     deps = [
+        "//go/grpc/status",
         "//go/pbutil",
         "//go/pbutil/pbcanonicalize",
         "//go/pbutil/pbfieldmask",
@@ -34,7 +35,6 @@ go_library(
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__health__grpc_health_v1",
         "//third_party/go:google.golang.org__grpc__metadata",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__protoadapt",
         "//third_party/go:google.golang.org__protobuf__reflect__protopath",
@@ -42,6 +42,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
         "//third_party/proto:google__api__annotations",
+        "//third_party/proto:google__rpc__status",
     ],
 )
 
@@ -57,14 +58,15 @@ go_test(
     deps = [
         ":middleware",
         "//go/grpc/require",
+        "//go/grpc/status",
         "//malonaz/test/library/library_service/v1",
         "//malonaz/test/library/v1",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__metadata",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__wrapperspb",
+        "//third_party/proto:google__rpc__status",
     ],
 )

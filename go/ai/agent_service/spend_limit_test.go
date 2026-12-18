@@ -425,7 +425,7 @@ func TestSpendLimitMultiPatternLazySingleton(t *testing.T) {
 
 	// Parent-scoped BatchGet accepts matching children and rejects deeper patterns.
 	usersBatch, err := replica.BatchGetSpendLimits(ctx, &agentservicepb.BatchGetSpendLimitsRequest{
-		Parent: organizationRn.String() + "/users/-",
+		Parent: organizationRn.UserRn("-").String(),
 		Names:  []string{userLimitName, unwrittenUserLimitName},
 	})
 	require.NoError(t, err)

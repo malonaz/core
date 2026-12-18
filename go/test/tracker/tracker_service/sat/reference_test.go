@@ -59,12 +59,12 @@ func TestReference_Refusals(t *testing.T) {
 	grpcrequire.Error(t, codes.FailedPrecondition, setParent(grandparent.GetName(), parent.GetName()))
 	grpcrequire.Error(t, codes.InvalidArgument, setParent(parent.GetName(), parent.GetName()))
 	grpcrequire.Error(t, codes.InvalidArgument, setParent(parent.GetName(), stranger.GetName()))
-	grpcrequire.Error(t, codes.InvalidArgument, setParent(parent.GetName(), space.GetName()+"/issues/999"))
+	grpcrequire.Error(t, codes.InvalidArgument, setParent(parent.GetName(), issueName(t, space.GetName(), "999")))
 	require.NoError(t, setParent(parent.GetName(), ""))
 
 	_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 		Parent: space.GetName(),
-		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Waits", DependsOn: []string{grandparent.GetName(), space.GetName() + "/issues/999"}},
+		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Waits", DependsOn: []string{grandparent.GetName(), issueName(t, space.GetName(), "999")}},
 	})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 	waits := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Waits", DependsOn: []string{grandparent.GetName(), parent.GetName()}})

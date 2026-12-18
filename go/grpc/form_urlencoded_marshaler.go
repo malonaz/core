@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/url"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -33,7 +32,7 @@ func (u urlEncodedMarshaler) NewDecoder(r io.Reader) runtime.Decoder {
 		}
 
 		// Read the request body.
-		bytes, err := ioutil.ReadAll(r)
+		bytes, err := io.ReadAll(r)
 		if err != nil {
 			return err
 		}

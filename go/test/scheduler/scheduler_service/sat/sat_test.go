@@ -10,14 +10,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
-	processorpb "github.com/malonaz/core/genproto/test/scheduler/processor/v1"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/uuid"
@@ -194,11 +193,6 @@ func queueNameOf(ctx context.Context, service, method string) (string, error) {
 	return listQueuesResponse.GetQueues()[0].GetName(), nil
 }
 
-// requestType is the type URL of a processor method's request.
-func requestType(method string) string {
-	return "type.googleapis.com/malonaz.test.scheduler.processor.v1." + method + "Request"
-}
-
 // resourceID returns the last segment of a resource name.
 func resourceID(name string) string {
 	return name[strings.LastIndex(name, "/")+1:]
@@ -212,35 +206,6 @@ func typeURL(message proto.Message) string {
 		panic(err)
 	}
 	return payload.GetTypeUrl()
-}
-
-// queueFor returns the shared queue routing the message's type.
-func queueFor(message proto.Message) string {
-	switch message.(type) {
-	case *processorpb.EchoRequest:
-		return echoQueue
-	case *processorpb.FlakyRequest:
-		return flakyQueue
-	case *processorpb.SleepRequest:
-		return sleepQueue
-	case *processorpb.DeadlineRequest:
-		return deadlineQueue
-	case *processorpb.ProgressRequest:
-		return progressQueue
-	case *processorpb.LimitedRequest:
-		return limitedQueue
-	case *processorpb.SerialRequest:
-		return serialQueue
-	case *processorpb.PausableRequest:
-		return pausableQueue
-	case *processorpb.TunableRequest:
-		return tunableQueue
-	case *processorpb.RedialRequest:
-		return redialQueue
-	case *processorpb.OperateRequest:
-		return operateQueue
-	}
-	panic(fmt.Sprintf("no shared queue for %T", message))
 }
 
 // createJob creates a system job (no parent) in the message type's shared queue.
@@ -327,7 +292,7 @@ func deleteQueueOnceIdle(t *testing.T, name string) {
 	for _, job := range listJobsResponse.GetJobs() {
 		cancelJobRequest := &schedulerservicepb.CancelJobRequest{Name: job.GetName()}
 		_, err := schedulerServiceClient.CancelJob(ctx, cancelJobRequest)
-		require.True(t, err == nil || grpcCode(err) == codes.FailedPrecondition, "cancelling %s: %v", job.GetName(), err)
+		require.True(t, err == nil || status.HasCode(err, codes.FailedPrecondition), "cancelling %s: %v", job.GetName(), err)
 	}
 	require.Eventually(t, func() bool {
 		deleteQueueRequest := &schedulerservicepb.DeleteQueueRequest{Name: name, AllowMissing: true}
@@ -382,5 +347,5 @@ func mustAny(t *testing.T, message proto.Message) *anypb.Any {
 }
 
 func grpcCode(err error) codes.Code {
-	return grpcstatus.Code(err)
+	return status.Code(err)
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	statuspb "google.golang.org/genproto/googleapis/rpc/status"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -17,6 +16,7 @@ import (
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
 	"github.com/malonaz/core/go/aip"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // maxRecordedAttempts bounds the attempt history kept in a job's metadata.
@@ -97,7 +97,7 @@ func RecordAttempt(job *schedulerpb.Job, now time.Time, err error, retryDelay *d
 	}
 	if err != nil {
 		// Details may carry types this binary cannot resolve, which the JSON column cannot hold.
-		attemptStatus := grpcstatus.Convert(err)
+		attemptStatus := status.Convert(err)
 		attempt.Error = &statuspb.Status{Code: int32(attemptStatus.Code()), Message: attemptStatus.Message()}
 	}
 	metadata.Attempts = append(metadata.Attempts, attempt)

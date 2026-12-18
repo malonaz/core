@@ -24,6 +24,8 @@ import (
 )
 
 // wakeNamespace derives the request ids of a run from its job: a run replayed or retried creates nothing twice.
+//
+//lint:ignore uuidns persisted legacy request_id namespace; changing breaks idempotency across deploys
 var wakeNamespace = uuid.MustParse("7f550727-4cff-4528-b005-252e0434d446")
 
 // WakeAgent runs one of an agent's schedules: it queues the run's message on the agent, or launches the run's

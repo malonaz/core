@@ -12,11 +12,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/reflection"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	processorpb "github.com/malonaz/core/genproto/test/scheduler/processor/v1"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/scheduler"
 )
 
@@ -116,12 +116,9 @@ func (p *processor) Flaky(ctx context.Context, request *processorpb.FlakyRequest
 	if calls > request.GetFailures() {
 		return &processorpb.FlakyResponse{Calls: calls}, nil
 	}
-	failure := status.Newf(codes.Code(request.GetCode()), "flaky failure %d/%d", calls, request.GetFailures())
+	failure := status.Errorf(codes.Code(request.GetCode()), "flaky failure %d/%d", calls, request.GetFailures())
 	if request.GetRetryDelay() != nil {
-		var err error
-		if failure, err = failure.WithDetails(&errdetails.RetryInfo{RetryDelay: request.GetRetryDelay()}); err != nil {
-			return nil, err
-		}
+		failure = failure.WithDetails(&errdetails.RetryInfo{RetryDelay: request.GetRetryDelay()})
 	}
 	return nil, failure.Err()
 }
@@ -131,7 +128,7 @@ func (p *processor) Tunable(ctx context.Context, request *processorpb.TunableReq
 	if calls := int32(len(p.calls(request.GetKey()))); calls > request.GetFailures() {
 		return &processorpb.TunableResponse{}, nil
 	}
-	return nil, status.Errorf(codes.Code(request.GetCode()), "tunable failure")
+	return nil, status.Errorf(codes.Code(request.GetCode()), "tunable failure").Err()
 }
 
 func (p *processor) Pausable(ctx context.Context, request *processorpb.PausableRequest) (*processorpb.PausableResponse, error) {
@@ -198,7 +195,7 @@ func (p *processor) Operate(ctx context.Context, request *processorpb.OperateReq
 		return &longrunningpb.Operation{}, nil
 	}
 	if request.GetCode() != 0 {
-		return &longrunningpb.Operation{Done: true, Result: &longrunningpb.Operation_Error{Error: status.New(codes.Code(request.GetCode()), "operate failure").Proto()}}, nil
+		return &longrunningpb.Operation{Done: true, Result: &longrunningpb.Operation_Error{Error: status.Errorf(codes.Code(request.GetCode()), "operate failure").Proto()}}, nil
 	}
 	response, err := anypb.New(&processorpb.EchoResponse{Value: request.GetValue()})
 	if err != nil {
@@ -210,7 +207,7 @@ func (p *processor) Operate(ctx context.Context, request *processorpb.OperateReq
 func sleep(ctx context.Context, duration time.Duration) error {
 	select {
 	case <-ctx.Done():
-		return status.FromContextError(ctx.Err()).Err()
+		return status.FromError(ctx.Err(), "sleeping").Err()
 	case <-time.After(duration):
 		return nil
 	}

@@ -5,10 +5,12 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/malonaz/core/go/sat"
-	"github.com/malonaz/core/go/uuid"
+	"github.com/stretchr/testify/require"
 
 	userservicepb "github.com/malonaz/core/genproto/test/user/user_service/v1"
+	userpb "github.com/malonaz/core/genproto/test/user/v1"
+	"github.com/malonaz/core/go/aip"
+	"github.com/malonaz/core/go/sat"
 )
 
 var (
@@ -18,8 +20,16 @@ var (
 
 const userServicePort = 9090
 
-func getOrganizationParent() string {
-	return "organizations/" + uuid.MustNewV7().String()
+func userName(t *testing.T, organization, userID string) string {
+	t.Helper()
+	userRn, err := userpb.NewUserRn(organization, userID)
+	require.NoError(t, err)
+	return userRn.String()
+}
+
+func allUsersParent(t *testing.T, organization string) string {
+	t.Helper()
+	return userName(t, organization, aip.Wildcard)
 }
 
 func TestMain(m *testing.M) {

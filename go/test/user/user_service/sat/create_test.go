@@ -201,7 +201,7 @@ func TestCreate_User(t *testing.T) {
 		}
 		createdUser, err := userServiceClient.CreateUser(ctx, createUserRequest)
 		require.NoError(t, err)
-		require.Equal(t, organization.Name+"/users/custom-user-id", createdUser.Name)
+		require.Equal(t, userName(t, organization.Name, "custom-user-id"), createdUser.Name)
 	})
 
 	t.Run("GetMatchesCreateResponse", func(t *testing.T) {

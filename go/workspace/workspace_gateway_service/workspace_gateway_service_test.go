@@ -13,7 +13,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -28,6 +27,7 @@ import (
 	workspacemanagerservicepb "github.com/malonaz/core/genproto/workspace/workspace_manager_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/uuid"
 	"github.com/malonaz/core/go/workspace/pod"
@@ -46,14 +46,14 @@ type fakeManager struct {
 	longrunningpb.OperationsClient
 	clientset  *fake.Clientset
 	workspace  *pb.Workspace
-	startError *grpcstatus.Status
+	startError *status.Error
 	mutex      sync.Mutex
 	starts     []*workspacemanagerservicepb.StartWorkspaceRequest
 }
 
 func (f *fakeManager) GetWorkspace(ctx context.Context, request *workspacemanagerservicepb.GetWorkspaceRequest, _ ...grpc.CallOption) (*pb.Workspace, error) {
 	if request.GetName() != f.workspace.GetName() {
-		return nil, grpcstatus.Error(codes.NotFound, "no workspace")
+		return nil, status.Errorf(codes.NotFound, "no workspace").Err()
 	}
 	return f.workspace, nil
 }
@@ -100,7 +100,7 @@ func (f *fakeScheduler) ReportJobProgress(ctx context.Context, request *schedule
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	if f.state != schedulerpb.JobState_JOB_STATE_RUNNING {
-		return nil, grpcstatus.Error(codes.FailedPrecondition, "job is not running")
+		return nil, status.Errorf(codes.FailedPrecondition, "job is not running").Err()
 	}
 	execMetadata := &workspacegatewayservicepb.ExecMetadata{}
 	if err := request.GetProgress().UnmarshalTo(execMetadata); err != nil {
@@ -143,14 +143,14 @@ func (f *fakeCommandServer) CreateCommand(ctx context.Context, request *workspac
 	refused := f.running && len(f.commands) == 1
 	f.mutex.Unlock()
 	if refused {
-		return nil, grpcstatus.Error(codes.AlreadyExists, "command already runs")
+		return nil, status.Errorf(codes.AlreadyExists, "command already runs").Err()
 	}
 	if f.createError != nil {
 		return nil, f.createError
 	}
 	if f.block {
 		<-ctx.Done()
-		return nil, grpcstatus.FromContextError(ctx.Err()).Err()
+		return nil, status.FromError(ctx.Err(), "creating command").Err()
 	}
 	return exitedCommand("commands/"+request.GetCommandId(), request.GetCommand().GetCommand()), nil
 }
@@ -160,7 +160,7 @@ func (f *fakeCommandServer) WaitCommand(ctx context.Context, request *workspaces
 	defer f.mutex.Unlock()
 	f.waited = append(f.waited, request.GetName())
 	if f.forgotten {
-		return nil, grpcstatus.Error(codes.NotFound, "command does not exist")
+		return nil, status.Errorf(codes.NotFound, "command does not exist").Err()
 	}
 	return exitedCommand(request.GetName(), f.commands[0].GetCommand().GetCommand()), nil
 }
@@ -239,8 +239,7 @@ func TestRunExecRunningWorkspace(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(context.Background(), readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5}
-	response, err := environment.service.RunExec(asJob(), execRequest)
+	response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "ls", WorkingDirectory: "sub", TimeoutSeconds: 5})
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ExecResponse{Output: "ran ls"}, response)
 	require.Empty(t, environment.manager.starts)
@@ -298,8 +297,7 @@ func TestRunExecRetry(t *testing.T) {
 			environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
 			environment.scheduler.attempt = 2
 			environment.server.running, environment.server.forgotten = tc.running, tc.forgotten
-			execRequest := &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "make"}
-			response, err := environment.service.RunExec(asJob(), execRequest)
+			response, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Name: testWorkspace, Command: "make"})
 			require.NoError(t, err)
 			grpcrequire.Equal(t, tc.expected, response)
 			require.Len(t, environment.server.commands, tc.creates)
@@ -354,14 +352,14 @@ func TestRunExecCancelledByDispatcher(t *testing.T) {
 		{
 			name:            "job not found",
 			state:           schedulerpb.JobState_JOB_STATE_CANCELLED,
-			getJobError:     grpcstatus.Error(codes.NotFound, "job does not exist"),
+			getJobError:     status.Errorf(codes.NotFound, "job does not exist").Err(),
 			expectCancelled: []string{"commands/job-1"},
 		},
 		// Transient GetJob error: do not kill the command when the job state is unknown.
 		{
 			name:        "get job unavailable",
 			state:       schedulerpb.JobState_JOB_STATE_PENDING,
-			getJobError: grpcstatus.Error(codes.Unavailable, "scheduler unavailable"),
+			getJobError: status.Errorf(codes.Unavailable, "scheduler unavailable").Err(),
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -405,7 +403,7 @@ func TestRunExecLostCall(t *testing.T) {
 
 func TestRunExecErrors(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	environment.manager.startError = grpcstatus.New(codes.FailedPrecondition, "workspace is stopping")
+	environment.manager.startError = status.Errorf(codes.FailedPrecondition, "workspace is stopping")
 
 	_, err := environment.service.RunExec(asJob(), &workspacegatewayservicepb.ExecRequest{Command: "ls"})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
@@ -441,7 +439,7 @@ func TestReadFiles(t *testing.T) {
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspaceservicepb.ReadFilesRequest{Files: request.Files, MaxBytes: 100}, environment.server.readFilesRequest)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.ReadFilesResponse{Results: []*pb.FileReadResult{{Path: "file", Content: "     1→text\n", TotalLines: 1}}}, response)
-	environment.server.readFilesError = grpcstatus.Error(codes.Unavailable, "lost pod")
+	environment.server.readFilesError = status.Errorf(codes.Unavailable, "lost pod").Err()
 	_, err = environment.service.ReadFiles(ctx, request)
 	require.Equal(t, environment.server.readFilesError, err)
 }
@@ -451,12 +449,11 @@ func TestEditFile(t *testing.T) {
 	_, err := environment.clientset.CoreV1().Pods(testNamespace).Create(context.Background(), readyPod(testWorkspace), metav1.CreateOptions{})
 	require.NoError(t, err)
 
-	editFileRequest := &workspacegatewayservicepb.EditFileRequest{
+	response, err := environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{
 		Name:  testWorkspace,
 		Path:  "main.go",
 		Edits: []*pb.FileEdit{{OldString: "old", NewString: "new"}},
-	}
-	response, err := environment.service.EditFile(context.Background(), editFileRequest)
+	})
 	require.NoError(t, err)
 	grpcrequire.Equal(t, &workspacegatewayservicepb.EditFileResponse{
 		Results: []*pb.FileEditResult{{StartLine: 3, Snippet: "     3→new\n"}},
@@ -497,12 +494,11 @@ func TestEditFile(t *testing.T) {
 
 func TestEditFileStartsWorkspace(t *testing.T) {
 	environment := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	editFileRequest := &workspacegatewayservicepb.EditFileRequest{
+	_, err := environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{
 		Name:  testWorkspace,
 		Path:  "main.go",
 		Edits: []*pb.FileEdit{{OldString: "old"}},
-	}
-	_, err := environment.service.EditFile(context.Background(), editFileRequest)
+	})
 	require.NoError(t, err)
 	require.Len(t, environment.manager.starts, 1)
 }
@@ -519,7 +515,7 @@ func TestEditFileErrors(t *testing.T) {
 	require.Empty(t, environment.server.edits)
 
 	// The pod's error reaches the caller unwrapped.
-	environment.server.editError = grpcstatus.Error(codes.FailedPrecondition, "No replacement was performed")
+	environment.server.editError = status.Errorf(codes.FailedPrecondition, "No replacement was performed").Err()
 	_, err = environment.service.EditFile(context.Background(), &workspacegatewayservicepb.EditFileRequest{Name: testWorkspace, Path: "main.go", Edits: []*pb.FileEdit{{OldString: "old"}}})
 	require.Equal(t, environment.server.editError, err)
 }
@@ -533,7 +529,7 @@ func TestRunExecOOMKilled(t *testing.T) {
 	require.NoError(t, err)
 
 	// Mark the pod OOMKilled as soon as the command fails Unavailable (simulating kubelet updating status).
-	environment.server.createError = grpcstatus.Error(codes.Unavailable, "transport is closing")
+	environment.server.createError = status.Errorf(codes.Unavailable, "transport is closing").Err()
 	oomPod := workspacePod.DeepCopy()
 	oomPod.Status.Phase = corev1.PodFailed
 	oomPod.Status.ContainerStatuses = []corev1.ContainerStatus{{

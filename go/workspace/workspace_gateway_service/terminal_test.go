@@ -16,7 +16,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/emptypb"
 	corev1 "k8s.io/api/core/v1"
@@ -26,6 +25,7 @@ import (
 	workspacegatewayservicepb "github.com/malonaz/core/genproto/workspace/workspace_gateway_service/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/workspace/pod"
 	"github.com/malonaz/core/go/workspace/workspace_service"
 )
@@ -103,7 +103,7 @@ func (f *fakeTerminalPod) AttachTerminal(ctx context.Context, _ ...grpc.CallOpti
 	if f.attachErr != nil {
 		return nil, f.attachErr
 	}
-	return nil, grpcstatus.Error(codes.Unimplemented, "not wired")
+	return nil, status.Errorf(codes.Unimplemented, "not wired").Err()
 }
 
 func serveGatewayGRPC(t *testing.T, service *Service) workspacegatewayservicepb.WorkspaceGatewayServiceClient {
@@ -278,27 +278,27 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 	fakePod.dialErr = nil
 
 	// Pod RPC errors propagate cleanly.
-	fakePod.createErr = grpcstatus.Error(codes.AlreadyExists, "duplicate")
+	fakePod.createErr = status.Errorf(codes.AlreadyExists, "duplicate").Err()
 	_, err = environment.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace})
 	grpcrequire.Error(t, codes.AlreadyExists, err)
 	fakePod.createErr = nil
 
-	fakePod.getErr = grpcstatus.Error(codes.NotFound, "missing")
+	fakePod.getErr = status.Errorf(codes.NotFound, "missing").Err()
 	_, err = environment.service.GetTerminal(ctx, &workspacegatewayservicepb.GetTerminalRequest{Name: testTerminal})
 	grpcrequire.Error(t, codes.NotFound, err)
 	fakePod.getErr = nil
 
-	fakePod.listErr = grpcstatus.Error(codes.Unavailable, "pod down")
+	fakePod.listErr = status.Errorf(codes.Unavailable, "pod down").Err()
 	_, err = environment.service.ListTerminals(ctx, &workspacegatewayservicepb.ListTerminalsRequest{Parent: testWorkspace})
 	grpcrequire.Error(t, codes.Unavailable, err)
 	fakePod.listErr = nil
 
-	fakePod.deleteErr = grpcstatus.Error(codes.NotFound, "missing")
+	fakePod.deleteErr = status.Errorf(codes.NotFound, "missing").Err()
 	_, err = environment.service.DeleteTerminal(ctx, &workspacegatewayservicepb.DeleteTerminalRequest{Name: testTerminal})
 	grpcrequire.Error(t, codes.NotFound, err)
 	fakePod.deleteErr = nil
 
-	fakePod.attachErr = grpcstatus.Error(codes.Unavailable, "pod unreachable")
+	fakePod.attachErr = status.Errorf(codes.Unavailable, "pod unreachable").Err()
 	attachFailStream, err := gatewayClient.AttachTerminal(ctx)
 	require.NoError(t, err)
 	require.NoError(t, attachFailStream.Send(&workspacegatewayservicepb.AttachTerminalRequest{
@@ -327,7 +327,7 @@ func TestGatewayTerminalFailurePaths(t *testing.T) {
 
 	// StartWorkspace failure on CreateTerminal propagates cleanly.
 	stoppedEnv := newTestEnvironment(t, pb.Workspace_STATE_STOPPED)
-	stoppedEnv.manager.startError = grpcstatus.New(codes.FailedPrecondition, "workspace is stopping")
+	stoppedEnv.manager.startError = status.Errorf(codes.FailedPrecondition, "workspace is stopping")
 	_, err = stoppedEnv.service.CreateTerminal(ctx, &workspacegatewayservicepb.CreateTerminalRequest{Parent: testWorkspace})
 	grpcrequire.Error(t, codes.FailedPrecondition, err)
 }
@@ -531,7 +531,7 @@ func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
 		podCtx, cancelPod := context.WithCancel(clientCtx)
 		defer cancelPod()
 
-		invalidErr := grpcstatus.Error(codes.InvalidArgument, "bad client frame")
+		invalidErr := status.Errorf(codes.InvalidArgument, "bad client frame").Err()
 		clientMsg := "invalid"
 		clientStream := &fakeClientBidiStream{
 			ctx:  clientCtx,
@@ -560,7 +560,7 @@ func TestRelayBidiStreamClientErrPreservedAndCleanTeardown(t *testing.T) {
 		podCtx, cancelPod := context.WithCancel(clientCtx)
 		defer cancelPod()
 
-		recvErr := grpcstatus.Error(codes.Aborted, "client stream broken")
+		recvErr := status.Errorf(codes.Aborted, "client stream broken").Err()
 		clientStream := &fakeClientBidiStream{
 			ctx:  clientCtx,
 			recv: func() (*string, error) { return nil, recvErr },
@@ -703,8 +703,8 @@ func TestGatewayListTerminalsPaginationAndNotFoundRewriting(t *testing.T) {
 			{Name: "terminals/b", State: pb.Terminal_STATE_RUNNING},
 			{Name: "terminals/c", State: pb.Terminal_STATE_EXITED},
 		},
-		getErr:    grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
-		deleteErr: grpcstatus.Error(codes.NotFound, "terminal terminals/missing does not exist"),
+		getErr:    status.Errorf(codes.NotFound, "terminal terminals/missing does not exist").Err(),
+		deleteErr: status.Errorf(codes.NotFound, "terminal terminals/missing does not exist").Err(),
 	}
 	environment.service.dialExec = fakePod.dial
 

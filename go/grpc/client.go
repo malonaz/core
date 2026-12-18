@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"buf.build/go/protovalidate"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
@@ -14,7 +13,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
-	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/metadata"
 
 	"github.com/malonaz/core/go/certs"
@@ -22,14 +20,6 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/health"
 	"github.com/malonaz/core/go/prometheus"
-)
-
-var (
-	clientKeepAliveParameters = keepalive.ClientParameters{
-		Time:                10 * time.Second, // send pings every 10 seconds if there is no activity
-		Timeout:             time.Second,      // wait 1 second for ping ack before considering the connection dead
-		PermitWithoutStream: true,             // send pings even without active streams
-	}
 )
 
 // Connection is a gRPC client.
@@ -75,7 +65,7 @@ func NewConnection(opts *ClientOpts, certsOpts *certs.Opts, prometheusOpts *prom
 	}
 
 	// Default options.
-	client.options = append(client.options, grpc.WithMaxMsgSize(MaximumMessageSize))
+	client.options = append(client.options, grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaximumMessageSize)))
 	if !opts.useSocket() {
 		client.options = append(client.options, WithDNSBalancer())
 	}

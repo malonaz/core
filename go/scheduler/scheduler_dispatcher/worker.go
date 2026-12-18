@@ -3,6 +3,7 @@ package scheduler_dispatcher
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math"
 	"slices"
@@ -12,9 +13,9 @@ import (
 	grpc_retry "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/retry"
 	codepb "google.golang.org/genproto/googleapis/rpc/code"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -123,20 +124,26 @@ var operationTypeURL = typeURLPrefix + string((&longrunningpb.Operation{}).Proto
 
 // errUnfinishedOperation is a handler bug: a long-running operation handler
 // must do the work and return the operation done.
-var errUnfinishedOperation = grpcstatus.Error(codes.FailedPrecondition, "runner returned an unfinished operation")
+var errUnfinishedOperation = status.ErrorProto(&statuspb.Status{
+	Code:    int32(codes.FailedPrecondition),
+	Message: "runner returned an unfinished operation",
+})
 
 // unwrapOperation records a done operation's outcome as if the handler had
 // returned it directly: its response as the job's, its error as the attempt's.
 func unwrapOperation(envelope *anypb.Any) (*anypb.Any, error) {
 	operation := &longrunningpb.Operation{}
 	if err := envelope.UnmarshalTo(operation); err != nil {
-		return nil, grpcstatus.Errorf(codes.Internal, "unmarshaling operation: %v", err)
+		return nil, status.ErrorProto(&statuspb.Status{
+			Code:    int32(codes.Internal),
+			Message: fmt.Sprintf("unmarshaling operation: %v", err),
+		})
 	}
 	if !operation.GetDone() {
 		return nil, errUnfinishedOperation
 	}
 	if operation.GetError() != nil {
-		return nil, grpcstatus.ErrorProto(operation.GetError())
+		return nil, status.ErrorProto(operation.GetError())
 	}
 	return operation.GetResponse(), nil
 }
@@ -153,11 +160,17 @@ type route struct {
 // since the job was created) is a precondition failure.
 func routing(claimed *store.ClaimedJob) (*route, error) {
 	if claimed.QueuePolicy == nil || claimed.QueueEndpoint == nil || claimed.QueueResponseType == nil {
-		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "queue %s does not exist", claimed.Queue)
+		return nil, status.ErrorProto(&statuspb.Status{
+			Code:    int32(codes.FailedPrecondition),
+			Message: fmt.Sprintf("queue %s does not exist", claimed.Queue),
+		})
 	}
 	policy, err := claimed.Policy()
 	if err != nil {
-		return nil, grpcstatus.Error(codes.Internal, err.Error())
+		return nil, status.ErrorProto(&statuspb.Status{
+			Code:    int32(codes.Internal),
+			Message: err.Error(),
+		})
 	}
 	return &route{endpoint: *claimed.QueueEndpoint, responseType: *claimed.QueueResponseType, policy: policy}, nil
 }
@@ -232,11 +245,17 @@ func runHeartbeat(
 func (s *Service) invoke(ctx context.Context, route *route, job *model.Job) (*anypb.Any, error) {
 	connection, err := s.endpoints.Acquire(ctx, route.endpoint)
 	if err != nil {
-		return nil, grpcstatus.Errorf(codes.Unavailable, "connecting to %s: %v", route.endpoint, err)
+		return nil, status.ErrorProto(&statuspb.Status{
+			Code:    int32(codes.Unavailable),
+			Message: fmt.Sprintf("connecting to %s: %v", route.endpoint, err),
+		})
 	}
 	payload := &anypb.Any{}
 	if err := pbutil.Unmarshal(job.Payload, payload); err != nil {
-		return nil, grpcstatus.Errorf(codes.FailedPrecondition, "unmarshaling payload: %v", err)
+		return nil, status.ErrorProto(&statuspb.Status{
+			Code:    int32(codes.FailedPrecondition),
+			Message: fmt.Sprintf("unmarshaling payload: %v", err),
+		})
 	}
 	ctx = metadata.AppendToOutgoingContext(ctx, scheduler.JobMetadataKey, transition.JobName(job))
 	// Attempts are the scheduler's to account for: no transparent retries.
@@ -279,12 +298,12 @@ func (s *Service) complete(ctx context.Context, log *slog.Logger, job *model.Job
 		case nextScheduleTime != nil:
 			job.State = schedulerpb.JobState_JOB_STATE_PENDING
 			job.ScheduleTime = nextScheduleTime
-			job.Error = grpcstatus.Convert(err).Proto()
+			job.Error = status.Convert(err).Proto()
 		default:
 			job.State = schedulerpb.JobState_JOB_STATE_FAILED
 			job.CompleteTime = timestamppb.New(now)
 			job.PurgeTime = transition.PurgeTime(now, policy, s.opts.Retention)
-			job.Error = grpcstatus.Convert(err).Proto()
+			job.Error = status.Convert(err).Proto()
 		}
 		transition.Observe(job, job.State)
 		return nil
@@ -331,7 +350,7 @@ func retryDelayOf(err error) *durationpb.Duration {
 // job must fail instead: the error is not retryable, the attempt was a manual
 // retry, attempts are exhausted, or the wait would reach past the expiry.
 func retryTime(job *schedulerpb.Job, policy *policypb.QueuePolicy, retryDelay *durationpb.Duration, now time.Time, err error) *timestamppb.Timestamp {
-	if err == nil || !slices.Contains(policy.GetRetryableCodes(), codepb.Code(grpcstatus.Code(err))) {
+	if err == nil || !slices.Contains(policy.GetRetryableCodes(), codepb.Code(status.Code(err))) {
 		return nil
 	}
 	if transition.IsManual(job) {

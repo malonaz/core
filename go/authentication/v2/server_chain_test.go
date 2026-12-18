@@ -17,6 +17,7 @@ import (
 
 	authenticationpb "github.com/malonaz/core/genproto/authentication/v2"
 	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	libraryv1 "github.com/malonaz/core/genproto/test/library/v1"
 	mockpb "github.com/malonaz/core/genproto/test/mock/v1"
 	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/certs"
@@ -43,8 +44,9 @@ func TestCoreServerChain(t *testing.T) {
 		if _, err := authentication.GetSession(ctx); err == nil {
 			rewriteSessions.Add(1)
 		}
-		if strings.HasPrefix(request.GetName(), "shelves/") {
-			request.Name = "organizations/1/" + request.GetName()
+		if parts := strings.Split(request.GetName(), "/"); len(parts) == 4 && parts[0] == "shelves" && parts[2] == "books" {
+			organizationRn := &libraryv1.OrganizationRn{Organization: "1"}
+			request.Name = organizationRn.BookRn(parts[1], parts[3]).String()
 		}
 		return nil
 	}

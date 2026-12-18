@@ -3,7 +3,9 @@ package grpcwebproxy
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +13,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/malonaz/core/go/certs"
+	commongrpc "github.com/malonaz/core/go/grpc"
+	"github.com/malonaz/core/go/prometheus"
 )
 
 // response is what the client sees, and the path the grpc-web handler routed.
@@ -107,4 +113,29 @@ func TestWrapHTTPCompressesStreams(t *testing.T) {
 	rest, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	require.Equal(t, "first|second", string(first)+string(rest))
+}
+
+func TestHealthCheckDetectsUnreachableBackend(t *testing.T) {
+	closedListener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	unreachablePort := closedListener.Addr().(*net.TCPAddr).Port
+	require.NoError(t, closedListener.Close())
+
+	server := NewServer(&Opts{
+		Host: "127.0.0.1",
+		Port: 0,
+		Backend: &commongrpc.ClientOpts{
+			Host:       "127.0.0.1",
+			Port:       unreachablePort,
+			DisableTLS: true,
+		},
+	}, &certs.Opts{}, &prometheus.Opts{})
+	require.NoError(t, server.Listen(context.Background()))
+	t.Cleanup(func() { _ = server.Stop() })
+
+	check := server.HealthCheckFn()
+	require.Eventually(t, func() bool {
+		err := check(context.Background())
+		return err != nil && strings.Contains(err.Error(), "TRANSIENT_FAILURE")
+	}, 5*time.Second, 20*time.Millisecond)
 }

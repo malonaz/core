@@ -49,7 +49,6 @@ func (h *SlogPretty) Handle(ctx context.Context, r slog.Record) error {
 	buf := make([]byte, 0, 1024)
 
 	buf = h.appendHeader(buf, r)
-	//h.removeEmptyGroup(r)
 	if h.opts.Multiline {
 		buf = append(buf, '\n')
 		buf = h.appendMultilineGroupOrAttrs(buf, 1)
@@ -130,14 +129,6 @@ func (h *SlogPretty) withGroupOrAttrs(goa groupOrAttrs) *SlogPretty {
 	h2.goas[len(h2.goas)-1] = goa
 
 	return &h2
-}
-
-func (h *SlogPretty) removeEmptyGroup(r slog.Record) {
-	if r.NumAttrs() == 0 {
-		for len(h.goas) > 0 && h.goas[len(h.goas)-1].group != "" {
-			h.goas = h.goas[:len(h.goas)-1]
-		}
-	}
 }
 
 func (h *SlogPretty) appendMultilineGroupOrAttrs(buf []byte, level int) []byte {

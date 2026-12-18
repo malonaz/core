@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	trackerservicepb "github.com/malonaz/core/genproto/tracker/tracker_service/v1"
 	trackerpb "github.com/malonaz/core/genproto/tracker/v1"
 	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 // Each transition is a row of the issue's history; its state and times read off them.
@@ -19,7 +19,7 @@ func TestTransition_History(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Lifecycle"})
-	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	move := func(state trackerpb.IssueState) *trackerpb.Issue {
 		moved, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state, Actor: agent})
 		require.NoError(t, err)
@@ -106,7 +106,7 @@ func TestTransition_Concurrent(t *testing.T) {
 	for _, state := range states {
 		go func() {
 			_, err := trackerServiceClient.TransitionIssue(ctx, &trackerservicepb.TransitionIssueRequest{Name: issue.GetName(), State: state})
-			if grpcstatus.Code(err) == codes.FailedPrecondition {
+			if status.HasCode(err, codes.FailedPrecondition) {
 				err = nil // Lost to a transition into the same state.
 			}
 			errs <- err

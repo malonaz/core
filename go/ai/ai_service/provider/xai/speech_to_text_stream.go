@@ -178,7 +178,7 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 					}
 
 				default:
-					slog.WarnContext(ctx, "unknown event type %s", string(rawMsg))
+					slog.WarnContext(ctx, "unknown event type", "raw_message", string(rawMsg))
 				}
 
 			case "transcript":
@@ -205,7 +205,7 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 				}
 
 			default:
-				slog.WarnContext(ctx, "unknown event type %s", string(rawMsg))
+				slog.WarnContext(ctx, "unknown event type", "raw_message", string(rawMsg))
 			}
 		}
 	}

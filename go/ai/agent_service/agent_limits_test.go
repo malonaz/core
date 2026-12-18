@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	rpcstatuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
@@ -19,6 +18,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/aip"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/uuid"
 )
@@ -91,7 +91,7 @@ func TestAgentLimits_CapsTheSubAgentsASessionRunsAtOnce(t *testing.T) {
 
 	_, err = service.CreateAgent(ctx, createSubAgentRequest(t, rootAgent, uuid.MustNewV7().String()))
 	grpcrequire.Error(t, codes.ResourceExhausted, err)
-	require.Equal(t, "session "+rootAgent.Name+" already has the 2 sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent", grpcstatus.Convert(err).Message())
+	require.Equal(t, "session "+rootAgent.Name+" already has the 2 sub-agents it may run at once: wait for their reports, or give the task to an idle one with message_agent", status.Convert(err).Message())
 
 	// A replay at the cap returns the agent it created.
 	replayedAgent, err := service.CreateAgent(ctx, createSubAgentRequest(t, subAgent, replayedRequestID))

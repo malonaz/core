@@ -144,4 +144,56 @@ exit 1
 		_, err = ResolveGo(context.Background(), root, versionFile)
 		require.Error(t, err)
 	})
+
+	t.Run("without version file reuses compatible host go and falls back when too old or missing", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/a\n\ngo 1.27\n"), 0o644))
+
+		// Compatible host go on PATH is reused without running plz.
+		goodBin := t.TempDir()
+		hostGo := writeScript(goodBin, "go", `echo go1.27.5`)
+		writeScript(goodBin, "plz", `echo "plz should not run" >&2; exit 1`)
+		t.Setenv("PATH", goodBin)
+		resolved, err := ResolveGo(context.Background(), root, "")
+		require.NoError(t, err)
+		require.Equal(t, hostGo, resolved)
+
+		// Older host go falls back to plz toolchain.
+		oldBin := t.TempDir()
+		plzGo := writeScript(root, "fallback-go", `echo go1.27.5`)
+		writeScript(oldBin, "go", `echo go1.26.2`)
+		writeScript(oldBin, "plz", `
+if [ "$1" = "query" ]; then
+  echo "//tools/go:fallback_go"
+  exit 0
+fi
+if [ "$1" = "build" ]; then
+  echo "fallback-go"
+  exit 0
+fi
+exit 1
+`)
+		t.Setenv("PATH", oldBin)
+		resolved, err = ResolveGo(context.Background(), root, "")
+		require.NoError(t, err)
+		require.Equal(t, plzGo, resolved)
+
+		// Missing host go also falls back to plz toolchain.
+		noGoBin := t.TempDir()
+		writeScript(noGoBin, "plz", `
+if [ "$1" = "query" ]; then
+  echo "//tools/go:fallback_go"
+  exit 0
+fi
+if [ "$1" = "build" ]; then
+  echo "fallback-go"
+  exit 0
+fi
+exit 1
+`)
+		t.Setenv("PATH", noGoBin)
+		resolved, err = ResolveGo(context.Background(), root, "")
+		require.NoError(t, err)
+		require.Equal(t, plzGo, resolved)
+	})
 }

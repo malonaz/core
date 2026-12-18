@@ -507,9 +507,10 @@ func TestAutoModelRouting_WeightedCandidateSelection(t *testing.T) {
 	require.Equal(t, first.levels[2].candidate.GetModel(), second.levels[2].candidate.GetModel())
 
 	// Distributes across weighted candidates (never picking the 0-weight fallback while weighted ones are healthy).
+	sampleUserRn := &agentpb.UserRn{Organization: "hearth", User: "eng"}
 	modelToCount := map[string]int{}
 	for i := range 200 {
-		resolved, err := router.resolveLevels("quality", fmt.Sprintf("organizations/hearth/users/eng/agents/sample-%d", i))
+		resolved, err := router.resolveLevels("quality", sampleUserRn.AgentRn(fmt.Sprintf("sample-%d", i)).String())
 		require.NoError(t, err)
 		modelToCount[resolved.levels[2].candidate.GetModel()]++
 	}

@@ -19,7 +19,7 @@ func TestIssue_Numbering(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
-	require.Equal(t, space.GetName()+"/issues/1", first.GetName())
+	require.Equal(t, issueName(t, space.GetName(), "1"), first.GetName())
 
 	batch, err := trackerServiceClient.BatchCreateIssues(ctx, &trackerservicepb.BatchCreateIssuesRequest{
 		Parent: space.GetName(),
@@ -29,8 +29,8 @@ func TestIssue_Numbering(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	require.Equal(t, space.GetName()+"/issues/2", batch.GetIssues()[0].GetName())
-	require.Equal(t, space.GetName()+"/issues/3", batch.GetIssues()[1].GetName())
+	require.Equal(t, issueName(t, space.GetName(), "2"), batch.GetIssues()[0].GetName())
+	require.Equal(t, issueName(t, space.GetName(), "3"), batch.GetIssues()[1].GetName())
 	for _, issue := range batch.GetIssues() {
 		require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, issue.GetState())
 	}
@@ -45,16 +45,16 @@ func TestIssue_Numbering(t *testing.T) {
 		ValidateOnly: true,
 	})
 	require.NoError(t, err)
-	require.Equal(t, space.GetName()+"/issues/4", preview.GetName())
+	require.Equal(t, issueName(t, space.GetName(), "4"), preview.GetName())
 	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, preview.GetState())
 	fourth := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Fourth"})
-	require.Equal(t, space.GetName()+"/issues/4", fourth.GetName())
+	require.Equal(t, issueName(t, space.GetName(), "4"), fourth.GetName())
 }
 
 func TestIssue_Create(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
-	creator := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	creator := agentOf(t, space.GetName(), "malon", "7f3k")
 
 	t.Run("StartsTodo", func(t *testing.T) {
 		t.Parallel()
@@ -82,8 +82,10 @@ func TestIssue_Create(t *testing.T) {
 
 	t.Run("UnknownSpace", func(t *testing.T) {
 		t.Parallel()
-		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
-			Parent: newOrganization() + "/spaces/eng",
+		unknownSpaceRn, err := trackerpb.NewSpaceRn(newOrganization(), "eng")
+		require.NoError(t, err)
+		_, err = trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
+			Parent: unknownSpaceRn.String(),
 			Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Orphan"},
 		})
 		grpcrequire.Error(t, codes.NotFound, err)
@@ -152,10 +154,11 @@ func TestIssue_Queries(t *testing.T) {
 	byAgent := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Retry Twilio 30005"})
 	byMalon := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Review the tracker"})
 	unassigned := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Burn-up chart"})
-	assign(t, byAgent.GetName(), malon+"/agents/7f3k")
+	assign(t, byAgent.GetName(), agentOf(t, space.GetName(), "malon", "7f3k"))
 	assign(t, byMalon.GetName(), malon)
 	transition(t, byAgent.GetName(), trackerpb.IssueState_ISSUE_STATE_IN_PROGRESS)
-	allSpaces := organizationOf(space.GetName()) + "/spaces/-"
+	allSpaces := allSpacesOf(t, space.GetName())
+	malonAgents := agentOf(t, space.GetName(), "malon", "*")
 
 	list := func(filter string) []string {
 		response, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: allSpaces, Filter: filter, OrderBy: "create_time"})
@@ -166,11 +169,11 @@ func TestIssue_Queries(t *testing.T) {
 		}
 		return names
 	}
-	require.Equal(t, []string{byAgent.GetName()}, list(`assignee = "`+malon+`/agents/*"`))
+	require.Equal(t, []string{byAgent.GetName()}, list(`assignee = "`+malonAgents+`"`))
 	require.Equal(t, []string{byMalon.GetName()}, list(`assignee = "`+malon+`"`))
 	require.Equal(t, []string{unassigned.GetName()}, list(`NOT assignee:*`))
 	require.Equal(t, []string{byMalon.GetName(), unassigned.GetName()}, list(`state = ISSUE_STATE_TODO`))
-	require.Equal(t, []string{byAgent.GetName()}, list(`state = ISSUE_STATE_IN_PROGRESS AND assignee = "`+malon+`/agents/*"`))
+	require.Equal(t, []string{byAgent.GetName()}, list(`state = ISSUE_STATE_IN_PROGRESS AND assignee = "`+malonAgents+`"`))
 
 	search, err := trackerServiceClient.SearchIssues(ctx, &trackerservicepb.SearchIssuesRequest{Parent: allSpaces, Query: "eng 1"})
 	require.NoError(t, err)
@@ -188,25 +191,22 @@ func TestIssue_Kind(t *testing.T) {
 	createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Broken key"})
 
 	for _, kind := range []trackerpb.IssueKind{trackerpb.IssueKind_ISSUE_KIND_UNSPECIFIED, trackerpb.IssueKind(42)} {
-		createIssueRequest := &trackerservicepb.CreateIssueRequest{
+		_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 			Parent: space.GetName(),
 			Issue:  &trackerpb.Issue{Kind: kind, Title: "Kindless"},
-		}
-		_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+		})
 		grpcrequire.Error(t, codes.InvalidArgument, err)
 	}
 
-	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_SPIKE"}
-	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, listIssuesRequest)
+	listIssuesResponse, err := trackerServiceClient.ListIssues(ctx, &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "kind = ISSUE_KIND_SPIKE"})
 	require.NoError(t, err)
 	require.Len(t, listIssuesResponse.GetIssues(), 1)
 	require.Equal(t, spike.GetName(), listIssuesResponse.GetIssues()[0].GetName())
 
-	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+	updated, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 		Issue:      &trackerpb.Issue{Name: idea.GetName(), Kind: trackerpb.IssueKind_ISSUE_KIND_TASK},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"kind"}},
-	}
-	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssueKind_ISSUE_KIND_TASK, updated.GetKind())
 }
@@ -221,11 +221,10 @@ func TestIssue_Priority(t *testing.T) {
 	urgent := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_BUG, Title: "Outage", Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT})
 	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_URGENT, urgent.GetPriority())
 
-	createIssueRequest := &trackerservicepb.CreateIssueRequest{
+	_, err := trackerServiceClient.CreateIssue(ctx, &trackerservicepb.CreateIssueRequest{
 		Parent: space.GetName(),
 		Issue:  &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Unknown", Priority: trackerpb.IssuePriority(42)},
-	}
-	_, err := trackerServiceClient.CreateIssue(ctx, createIssueRequest)
+	})
 	grpcrequire.Error(t, codes.InvalidArgument, err)
 
 	listIssuesRequest := &trackerservicepb.ListIssuesRequest{Parent: space.GetName(), Filter: "priority = ISSUE_PRIORITY_URGENT"}
@@ -243,20 +242,19 @@ func TestIssue_Priority(t *testing.T) {
 	}
 	require.Equal(t, []string{urgent.GetName(), low.GetName(), unprioritized.GetName()}, names)
 
-	updateIssueRequest := &trackerservicepb.UpdateIssueRequest{
+	updated, err := trackerServiceClient.UpdateIssue(ctx, &trackerservicepb.UpdateIssueRequest{
 		Issue:      &trackerpb.Issue{Name: low.GetName(), Priority: trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"priority"}},
-	}
-	updated, err := trackerServiceClient.UpdateIssue(ctx, updateIssueRequest)
+	})
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH, updated.GetPriority())
 }
 
 // organizationOf returns the organization a space lives in.
 func organizationOf(space string) string {
-	spaceRn := &trackerpb.SpaceRn{}
-	if err := spaceRn.UnmarshalString(space); err != nil {
+	spaceRn, err := trackerpb.ParseSpaceRn(space)
+	if err != nil {
 		panic(err)
 	}
-	return "organizations/" + spaceRn.Organization
+	return spaceRn.OrganizationRn().String()
 }

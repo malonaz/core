@@ -25,13 +25,13 @@ func TestAssignment_Claim(t *testing.T) {
 			AssignmentCount: proto.Int64(issue.GetAssignmentCount()),
 		})
 	}
-	winner := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	winner := agentOf(t, space.GetName(), "malon", "7f3k")
 	claimed, err := claim(winner)
 	require.NoError(t, err)
 	require.Equal(t, winner, claimed.GetAssignee())
 	require.EqualValues(t, 1, claimed.GetAssignmentCount())
 
-	_, err = claim(userOf(t, space.GetName(), "jd") + "/agents/2c8m")
+	_, err = claim(agentOf(t, space.GetName(), "jd", "2c8m"))
 	grpcrequire.Error(t, codes.Aborted, err)
 	require.Equal(t, winner, getIssue(t, issue.GetName()).GetAssignee())
 }
@@ -42,7 +42,7 @@ func TestAssignment_History(t *testing.T) {
 	space := createSpace(t)
 	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Handed around"})
 	malon := userOf(t, space.GetName(), "malon")
-	agent := malon + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 
 	assign(t, issue.GetName(), agent)
 	handed := assign(t, issue.GetName(), malon)
@@ -67,7 +67,7 @@ func TestAssignment_History(t *testing.T) {
 func TestHistory_Organization(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
-	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
 	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 	for _, issue := range []*trackerpb.Issue{first, second} {
@@ -76,7 +76,7 @@ func TestHistory_Organization(t *testing.T) {
 	}
 
 	history, err := trackerServiceClient.ListTransitions(ctx, &trackerservicepb.ListTransitionsRequest{
-		Parent:  organizationOf(space.GetName()) + "/spaces/-/issues/-",
+		Parent:  allIssuesOf(t, space.GetName()),
 		Filter:  `actor = "` + agent + `"`,
 		OrderBy: "create_time desc",
 	})

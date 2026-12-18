@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	aippb "github.com/malonaz/core/genproto/aip/v1"
@@ -44,7 +43,7 @@ func (p *ImportProgress) Succeeded(ctx context.Context, count int32) error {
 // Failed records an item that could not be imported (AIP-193).
 func (p *ImportProgress) Failed(ctx context.Context, err error) error {
 	p.metadata.FailureCount++
-	p.metadata.Errors = append(p.metadata.Errors, grpcstatus.Convert(err).Proto())
+	p.metadata.Errors = append(p.metadata.Errors, status.Convert(err).Proto())
 	return reportProgress(ctx, p.client, p.metadata)
 }
 
@@ -82,7 +81,7 @@ func (p *ExportProgress) Failed(ctx context.Context, err error) error {
 		p.metadata.SuccessCount--
 	}
 	p.metadata.FailureCount++
-	p.metadata.Errors = append(p.metadata.Errors, grpcstatus.Convert(err).Proto())
+	p.metadata.Errors = append(p.metadata.Errors, status.Convert(err).Proto())
 	return reportProgress(ctx, p.client, p.metadata)
 }
 

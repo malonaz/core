@@ -7,7 +7,6 @@ import (
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -323,8 +322,8 @@ func (s *Service) waitOperation(ctx context.Context, operation *longrunningpb.Op
 			return err
 		}
 	}
-	if operation.GetError() != nil {
-		return grpcstatus.FromProto(operation.GetError()).Err()
+	if operationError := operation.GetError(); operationError != nil {
+		return status.ErrorProto(operationError)
 	}
 	if err := operation.GetResponse().UnmarshalTo(response); err != nil {
 		return status.Errorf(codes.Internal, "unpacking operation response: %v", err).Err()

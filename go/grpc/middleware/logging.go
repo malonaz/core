@@ -9,8 +9,9 @@ import (
 	grpc_logging "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+
+	"github.com/malonaz/core/go/grpc/status"
 )
 
 var (
@@ -122,7 +123,7 @@ func extractErrorDetails(err error) grpc_logging.Fields {
 	if err == nil {
 		return nil
 	}
-	st, ok := status.FromError(err)
+	st, ok := status.AsStatus(err)
 	if !ok {
 		return nil
 	}

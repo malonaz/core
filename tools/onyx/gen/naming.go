@@ -35,7 +35,11 @@ func SnakeUpper(name string) string {
 
 // Human converts a name: `scheduler-service` -> `Scheduler Service`.
 func Human(name string) string {
-	return strings.Title(strings.ReplaceAll(Kebab(name), "-", " "))
+	words := strings.Split(Kebab(name), "-")
+	for i, word := range words {
+		words[i] = xstrings.FirstRuneToUpper(word)
+	}
+	return strings.Join(words, " ")
 }
 
 // Tag builds the go-flags struct tag of an options group.

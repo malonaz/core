@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"buf.build/go/protovalidate"
+	statuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
-	grpcstatus "google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	agentservicepb "github.com/malonaz/core/genproto/ai/agent/agent_service/v1"
@@ -16,7 +16,10 @@ import (
 )
 
 // errAwaitedToolCallCancelled resolves the calls an agent awaits when its turn is cancelled.
-var errAwaitedToolCallCancelled = grpcstatus.Error(codes.Canceled, "the turn was cancelled before this call was settled: it did not run")
+var errAwaitedToolCallCancelled = status.ErrorProto(&statuspb.Status{
+	Code:    int32(codes.Canceled),
+	Message: "the turn was cancelled before this call was settled: it did not run",
+})
 
 // ApproveToolCall approves a call the agent's turn awaits approval for. The turn resumes, running it, once its last
 // awaited call is settled. With always, the agent stops asking before calls to the tool.

@@ -18,7 +18,7 @@ const pullRequestURI = "https://github.com/malonaz/core/pull/312"
 func TestLink_Lifecycle(t *testing.T) {
 	t.Parallel()
 	space := createSpace(t)
-	agent := userOf(t, space.GetName(), "malon") + "/agents/7f3k"
+	agent := agentOf(t, space.GetName(), "malon", "7f3k")
 	first := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "First"})
 	second := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Second"})
 
@@ -53,7 +53,7 @@ func TestLink_Lifecycle(t *testing.T) {
 
 	// Every issue the pull request serves, across spaces.
 	listLinksRequest := &trackerservicepb.ListLinksRequest{
-		Parent: organizationOf(space.GetName()) + "/spaces/-/issues/-",
+		Parent: allIssuesOf(t, space.GetName()),
 		Filter: `uri = "` + pullRequestURI + `"`,
 	}
 	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
@@ -165,8 +165,7 @@ func TestLink_DeleteIssue(t *testing.T) {
 	deleteIssueRequest = &trackerservicepb.DeleteIssueRequest{Name: issue.GetName(), Force: true}
 	_, err = trackerServiceClient.DeleteIssue(ctx, deleteIssueRequest)
 	require.NoError(t, err)
-	listLinksRequest := &trackerservicepb.ListLinksRequest{Parent: organizationOf(space.GetName()) + "/spaces/-/issues/-"}
-	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, listLinksRequest)
+	listLinksResponse, err := trackerServiceClient.ListLinks(ctx, &trackerservicepb.ListLinksRequest{Parent: allIssuesOf(t, space.GetName())})
 	require.NoError(t, err)
 	require.Empty(t, listLinksResponse.GetLinks())
 }

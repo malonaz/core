@@ -51,7 +51,6 @@ go_library(
         "//third_party/go:golang.org__x__sync__singleflight",
         "//third_party/go:google.golang.org__grpc",
         "//third_party/go:google.golang.org__grpc__codes",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
@@ -75,6 +74,7 @@ go_test(
     deps = [
         ":workspace_gateway_service",
         "//go/grpc/require",
+        "//go/grpc/status",
         "//go/health",
         "//go/http",
         "//go/scheduler",
@@ -94,7 +94,6 @@ go_test(
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__grpc__credentials__insecure",
         "//third_party/go:google.golang.org__grpc__metadata",
-        "//third_party/go:google.golang.org__grpc__status",
         "//third_party/go:google.golang.org__protobuf__testing__protocmp",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:k8s.io__api__core__v1",
