@@ -289,22 +289,41 @@ func RecordStart(workspace *pb.Workspace, pod *corev1.Pod) {
 
 // LastActiveTime returns when a call last used a pod, if any has.
 func LastActiveTime(pod *corev1.Pod) (time.Time, bool) {
-	lastActive, err := time.Parse(time.RFC3339, pod.Annotations[AnnotationLastActive])
+	return annotationTime(pod, AnnotationLastActive)
+}
+
+// LastProxiedTime returns when live proxied HTTP/WebSocket traffic last used a pod, if any has.
+func LastProxiedTime(pod *corev1.Pod) (time.Time, bool) {
+	return annotationTime(pod, AnnotationLastProxied)
+}
+
+func annotationTime(pod *corev1.Pod, annotation string) (time.Time, bool) {
+	parsed, err := time.Parse(time.RFC3339, pod.Annotations[annotation])
 	if err != nil {
 		return time.Time{}, false
 	}
-	return lastActive, true
+	return parsed, true
 }
 
 // Touch stamps a pod as used at now, at most once per ActivityInterval: it returns the pod as is
 // when it was stamped more recently.
 func (p *Pods) Touch(ctx context.Context, pod *corev1.Pod, now time.Time) (*corev1.Pod, error) {
-	if lastActive, ok := LastActiveTime(pod); ok && now.Sub(lastActive) < p.effectiveActivityInterval() {
+	return p.touchAnnotation(ctx, pod, AnnotationLastActive, now)
+}
+
+// TouchProxied stamps a pod's last live proxied traffic time at now, at most once per
+// ActivityInterval: it returns the pod as is when it was stamped more recently.
+func (p *Pods) TouchProxied(ctx context.Context, pod *corev1.Pod, now time.Time) (*corev1.Pod, error) {
+	return p.touchAnnotation(ctx, pod, AnnotationLastProxied, now)
+}
+
+func (p *Pods) touchAnnotation(ctx context.Context, pod *corev1.Pod, annotation string, now time.Time) (*corev1.Pod, error) {
+	if last, ok := annotationTime(pod, annotation); ok && now.Sub(last) < p.effectiveActivityInterval() {
 		return pod, nil
 	}
 	patch := map[string]any{
 		"metadata": map[string]any{
-			"annotations": map[string]string{AnnotationLastActive: now.UTC().Format(time.RFC3339)},
+			"annotations": map[string]string{annotation: now.UTC().Format(time.RFC3339)},
 		},
 	}
 	patchBytes, err := json.Marshal(patch)

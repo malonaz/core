@@ -252,13 +252,26 @@ func (s *Service) listActiveWorkspaces(ctx context.Context) ([]*pb.Workspace, er
 }
 
 // expired reports whether a pod sat unused past the idle timeout, or ran past the most it may.
+// Live proxied HTTP/WebSocket traffic extends an otherwise-idle pod up to ProxyMaxIdle past its
+// last non-proxy use while a proxied session was active within IdleTimeout.
 func (s *Service) expired(workspacePod *corev1.Pod, now time.Time) bool {
 	createTime := workspacePod.CreationTimestamp.Time
+	if now.Sub(createTime) >= s.opts.MaxRunDuration {
+		return true
+	}
 	lastActive, ok := pod.LastActiveTime(workspacePod)
 	if !ok {
 		lastActive = createTime
 	}
-	return now.Sub(lastActive) >= s.opts.IdleTimeout || now.Sub(createTime) >= s.opts.MaxRunDuration
+	if now.Sub(lastActive) < s.opts.IdleTimeout {
+		return false
+	}
+	if s.opts.ProxyMaxIdle > 0 && now.Sub(lastActive) < s.opts.ProxyMaxIdle {
+		if lastProxied, ok := pod.LastProxiedTime(workspacePod); ok && now.Sub(lastProxied) < s.opts.IdleTimeout {
+			return false
+		}
+	}
+	return true
 }
 
 // enforceSharedQuotas measures each distinct read-write SHARED filesystem at most once per

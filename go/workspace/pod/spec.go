@@ -30,6 +30,8 @@ const (
 	AnnotationMounts = "workspace.malonaz.com/mounts"
 	// AnnotationLastActive holds when a call last used the pod, RFC 3339.
 	AnnotationLastActive = "workspace.malonaz.com/last-active"
+	// AnnotationLastProxied holds when a live proxied HTTP/WebSocket response last succeeded, RFC 3339.
+	AnnotationLastProxied = "workspace.malonaz.com/last-proxied"
 	// FinalizerSnapshot holds a pod deleted by anyone but workspace-manager, a node drain, until
 	// its workspace is snapshotted on the node holding its copies.
 	FinalizerSnapshot = "workspace.malonaz.com/snapshot"

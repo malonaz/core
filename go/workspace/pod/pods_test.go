@@ -173,6 +173,24 @@ func TestTouch(t *testing.T) {
 	customTime, ok := LastActiveTime(customLater)
 	require.True(t, ok)
 	require.Equal(t, now.Add(ActivityInterval+5*time.Second), customTime)
+
+	// TouchProxied stamps AnnotationLastProxied independently of AnnotationLastActive.
+	_, ok = LastProxiedTime(customLater)
+	require.False(t, ok)
+	proxiedTime := now.Add(ActivityInterval + 10*time.Second)
+	proxied, err := pods.TouchProxied(ctx, customLater, proxiedTime)
+	require.NoError(t, err)
+	lastProxied, ok := LastProxiedTime(proxied)
+	require.True(t, ok)
+	require.Equal(t, proxiedTime, lastProxied)
+	lastActiveAfterProxied, ok := LastActiveTime(proxied)
+	require.True(t, ok)
+	require.Equal(t, customTime, lastActiveAfterProxied)
+
+	// Within the interval: TouchProxied does not stamp again.
+	proxiedAgain, err := pods.TouchProxied(ctx, proxied, proxiedTime.Add(2*time.Second))
+	require.NoError(t, err)
+	require.Same(t, proxied, proxiedAgain)
 }
 
 func TestWaitDeleted(t *testing.T) {

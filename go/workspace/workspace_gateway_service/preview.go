@@ -148,8 +148,6 @@ func (s *Service) handlePreviewProxy(responseWriter http.ResponseWriter, request
 		return
 	}
 
-	s.touchPreviewPod(request.Context(), workspacePod)
-
 	podHostPort := net.JoinHostPort(workspacePod.Status.PodIP, strconv.Itoa(int(port)))
 	localhostPort := fmt.Sprintf("localhost:%d", port)
 
@@ -162,6 +160,11 @@ func (s *Service) handlePreviewProxy(responseWriter http.ResponseWriter, request
 			if isWebSocket {
 				proxyRequest.Out.Header.Set("Origin", "http://"+localhostPort)
 			}
+		},
+		// Stamp proxied activity only when the upstream server responds so closed-port 502 retries never keep a pod alive.
+		ModifyResponse: func(response *http.Response) error {
+			s.touchProxiedPod(response.Request.Context(), workspacePod)
+			return nil
 		},
 		ErrorHandler: func(errorWriter http.ResponseWriter, errorRequest *http.Request, proxyErr error) {
 			if errorRequest.Context().Err() != nil {
@@ -292,7 +295,7 @@ func (s *Service) listCachedPods(ctx context.Context) ([]corev1.Pod, error) {
 	return value.([]corev1.Pod), nil
 }
 
-func (s *Service) touchPreviewPod(ctx context.Context, workspacePod *corev1.Pod) {
+func (s *Service) touchProxiedPod(ctx context.Context, workspacePod *corev1.Pod) {
 	now := s.now()
 	key := podTouchKey(workspacePod)
 
@@ -302,8 +305,8 @@ func (s *Service) touchPreviewPod(ctx context.Context, workspacePod *corev1.Pod)
 		s.previewCache.touchMu.Unlock()
 		return
 	}
-	if lastActive, ok := pod.LastActiveTime(workspacePod); ok && now.Sub(lastActive) < pod.ActivityInterval {
-		s.previewCache.keyToTouch[key] = previewTouchState{last: lastActive}
+	if lastProxied, ok := pod.LastProxiedTime(workspacePod); ok && now.Sub(lastProxied) < pod.ActivityInterval {
+		s.previewCache.keyToTouch[key] = previewTouchState{last: lastProxied}
 		s.previewCache.touchMu.Unlock()
 		return
 	}
@@ -311,7 +314,7 @@ func (s *Service) touchPreviewPod(ctx context.Context, workspacePod *corev1.Pod)
 	s.previewCache.keyToTouch[key] = previewTouchState{inFlight: true, last: previousLast}
 	s.previewCache.touchMu.Unlock()
 
-	_, err := s.pods.Touch(ctx, workspacePod, now)
+	_, err := s.pods.TouchProxied(ctx, workspacePod, now)
 
 	s.previewCache.touchMu.Lock()
 	if err != nil {
