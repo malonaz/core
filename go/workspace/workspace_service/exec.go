@@ -46,14 +46,18 @@ type runningCommand struct {
 
 // CreateCommand implements the interface.
 func (s *Service) CreateCommand(ctx context.Context, request *pb.CreateCommandRequest) (*pb.Command, error) {
+	workingDirectory, err := s.resolveWorkingDirectory(request.GetCommand().GetWorkingDirectory())
+	if err != nil {
+		return nil, err
+	}
 	if request.GetCommandId() == "" {
 		if err := s.acquireCommandSlot(); err != nil {
 			return nil, err
 		}
 		defer s.releaseCommandSlot()
-		return s.runCommand(ctx, "", request.GetCommand(), newCappedBuffer(outputLimit/2))
+		return s.runCommand(ctx, "", request.GetCommand(), workingDirectory, newCappedBuffer(outputLimit/2))
 	}
-	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand())
+	running, err := s.startCommand("commands/"+request.GetCommandId(), request.GetCommand(), workingDirectory)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +140,7 @@ func (s *Service) getCommand(name string) (*runningCommand, error) {
 
 // startCommand starts a command under a name, detached from the call. It fails ALREADY_EXISTS while the pod keeps a
 // command under that name: until commandRetention after it exited.
-func (s *Service) startCommand(name string, command *pb.Command) (*runningCommand, error) {
+func (s *Service) startCommand(name string, command *pb.Command, workingDirectory string) (*runningCommand, error) {
 	s.commandsMutex.Lock()
 	defer s.commandsMutex.Unlock()
 	if _, ok := s.nameToCommand[name]; ok {
@@ -155,7 +159,7 @@ func (s *Service) startCommand(name string, command *pb.Command) (*runningComman
 	retention := commandRetention
 	go func() {
 		defer cancel()
-		running.exited, running.err = s.runCommand(ctx, name, command, running.output)
+		running.exited, running.err = s.runCommand(ctx, name, command, workingDirectory, running.output)
 		s.releaseCommandSlot()
 		close(running.done)
 		time.AfterFunc(retention, func() {
@@ -182,7 +186,7 @@ func waitCommand(ctx context.Context, running *runningCommand) (*pb.Command, err
 
 // runCommand runs a command until it exits, its timeout or ctx ends, and returns it exited. Its output goes to
 // output.
-func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command, output *cappedBuffer) (*pb.Command, error) {
+func (s *Service) runCommand(ctx context.Context, name string, request *pb.Command, workingDirectory string, output *cappedBuffer) (*pb.Command, error) {
 	timeout := defaultTimeout
 	if request.GetTimeoutSeconds() > 0 {
 		timeout = time.Duration(request.GetTimeoutSeconds()) * time.Second
@@ -194,7 +198,7 @@ func (s *Service) runCommand(ctx context.Context, name string, request *pb.Comma
 	defer cancel()
 
 	command := exec.CommandContext(timeoutCtx, "bash", "-c", request.GetCommand())
-	command.Dir = s.resolvePath(request.GetWorkingDirectory())
+	command.Dir = workingDirectory
 	command.Env = s.commandEnv()
 	// Its own process group, so a kill reaches every process the command started.
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

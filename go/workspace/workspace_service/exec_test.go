@@ -40,6 +40,14 @@ func TestCreateCommand(t *testing.T) {
 	createCommandRequest = &pb.CreateCommandRequest{Command: command}
 	_, err = service.CreateCommand(context.Background(), createCommandRequest)
 	grpcrequire.Error(t, codes.NotFound, err)
+	require.Contains(t, err.Error(), filepath.Join(directory, "missing"))
+	require.NotContains(t, err.Error(), "bash")
+
+	command = &pb.Command{Command: "true", WorkingDirectory: "sub/file.txt"}
+	createCommandRequest = &pb.CreateCommandRequest{Command: command}
+	_, err = service.CreateCommand(context.Background(), createCommandRequest)
+	grpcrequire.Error(t, codes.FailedPrecondition, err)
+	require.Contains(t, err.Error(), filepath.Join(directory, "sub", "file.txt"))
 }
 
 func TestCreateCommandTimeoutKillsProcessGroup(t *testing.T) {
