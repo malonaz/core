@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	grpc_retry "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/retry"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
@@ -182,7 +183,9 @@ func (i *Interceptor) acquirePermits(ctx context.Context, rules []*rule, dryRun 
 	}
 	ctx, cancel := context.WithTimeout(ctx, i.timeout)
 	defer cancel()
-	acquirePermitsResponse, err := i.rateLimitServiceClient.AcquirePermits(ctx, acquirePermitsRequest)
+	// Best effort: disable client retries so an unreachable limiter fails open immediately instead
+	// of burning the full timeout in backoff.
+	acquirePermitsResponse, err := i.rateLimitServiceClient.AcquirePermits(ctx, acquirePermitsRequest, grpc_retry.WithMax(0))
 	if err != nil {
 		return nil, 0, err
 	}
