@@ -20,12 +20,12 @@ func TestAcquirePermits_RefusesOverTheLimit(t *testing.T) {
 	// 3 per hour: a permit every 20 minutes once the bucket is empty.
 	bucket := newBucket(newKey(), 3, time.Hour)
 	for range 3 {
-		acquirePermitsResponse := acquirePermits(t, bucket)
+		acquirePermitsResponse := acquirePermits(t, 0, bucket)
 		require.True(t, acquirePermitsResponse.GetAcquired())
 		require.Nil(t, acquirePermitsResponse.GetRetryDelay())
 		require.Empty(t, acquirePermitsResponse.GetExhaustedKeys())
 	}
-	acquirePermitsResponse := acquirePermits(t, bucket)
+	acquirePermitsResponse := acquirePermits(t, 0, bucket)
 	require.False(t, acquirePermitsResponse.GetAcquired())
 	require.Equal(t, []string{bucket.GetKey()}, acquirePermitsResponse.GetExhaustedKeys())
 	retryDelay := acquirePermitsResponse.GetRetryDelay().AsDuration()
@@ -33,7 +33,7 @@ func TestAcquirePermits_RefusesOverTheLimit(t *testing.T) {
 	require.LessOrEqual(t, retryDelay, 20*time.Minute)
 
 	// A refusal takes nothing: the delay only runs down.
-	acquirePermitsResponse = acquirePermits(t, bucket)
+	acquirePermitsResponse = acquirePermits(t, 0, bucket)
 	require.False(t, acquirePermitsResponse.GetAcquired())
 	require.LessOrEqual(t, acquirePermitsResponse.GetRetryDelay().AsDuration(), retryDelay)
 }
@@ -41,50 +41,50 @@ func TestAcquirePermits_RefusesOverTheLimit(t *testing.T) {
 func TestAcquirePermits_KeysCountApart(t *testing.T) {
 	t.Parallel()
 	bucket := newBucket(newKey(), 1, time.Hour)
-	require.True(t, acquirePermits(t, bucket).GetAcquired())
-	require.False(t, acquirePermits(t, bucket).GetAcquired())
-	require.True(t, acquirePermits(t, newBucket(newKey(), 1, time.Hour)).GetAcquired())
+	require.True(t, acquirePermits(t, 0, bucket).GetAcquired())
+	require.False(t, acquirePermits(t, 0, bucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, newBucket(newKey(), 1, time.Hour)).GetAcquired())
 }
 
 func TestAcquirePermits_RegainsPermits(t *testing.T) {
 	t.Parallel()
 	// 2 per 2 seconds: an empty bucket regains one permit every second.
 	bucket := newBucket(newKey(), 2, 2*time.Second)
-	require.True(t, acquirePermits(t, bucket).GetAcquired())
-	require.True(t, acquirePermits(t, bucket).GetAcquired())
-	acquirePermitsResponse := acquirePermits(t, bucket)
+	require.True(t, acquirePermits(t, 0, bucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, bucket).GetAcquired())
+	acquirePermitsResponse := acquirePermits(t, 0, bucket)
 	require.False(t, acquirePermitsResponse.GetAcquired())
 
 	time.Sleep(acquirePermitsResponse.GetRetryDelay().AsDuration())
-	require.True(t, acquirePermits(t, bucket).GetAcquired(), "the delay a refusal names is enough")
-	require.False(t, acquirePermits(t, bucket).GetAcquired(), "one interval regains one permit")
+	require.True(t, acquirePermits(t, 0, bucket).GetAcquired(), "the delay a refusal names is enough")
+	require.False(t, acquirePermits(t, 0, bucket).GetAcquired(), "one interval regains one permit")
 }
 
 func TestAcquirePermits_EveryBucketOrNone(t *testing.T) {
 	t.Parallel()
 	// A call held to 1 per minute and 3 per day.
 	minuteBucket, dayBucket := newBucket(newKey(), 1, time.Minute), newBucket(newKey(), 3, 24*time.Hour)
-	require.True(t, acquirePermits(t, minuteBucket, dayBucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, minuteBucket, dayBucket).GetAcquired())
 
 	for range 5 {
-		acquirePermitsResponse := acquirePermits(t, minuteBucket, dayBucket)
+		acquirePermitsResponse := acquirePermits(t, 0, minuteBucket, dayBucket)
 		require.False(t, acquirePermitsResponse.GetAcquired())
 		require.Equal(t, []string{minuteBucket.GetKey()}, acquirePermitsResponse.GetExhaustedKeys())
 		require.LessOrEqual(t, acquirePermitsResponse.GetRetryDelay().AsDuration(), time.Minute)
 	}
 	// The calls the minute refused spent nothing of the day: it has its other two permits.
-	require.True(t, acquirePermits(t, dayBucket).GetAcquired())
-	require.True(t, acquirePermits(t, dayBucket).GetAcquired())
-	require.False(t, acquirePermits(t, dayBucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, dayBucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, dayBucket).GetAcquired())
+	require.False(t, acquirePermits(t, 0, dayBucket).GetAcquired())
 }
 
 func TestAcquirePermits_NamesEveryExhaustedBucket(t *testing.T) {
 	t.Parallel()
 	hourBucket, dayBucket, openBucket := newBucket(newKey(), 1, time.Hour), newBucket(newKey(), 1, 24*time.Hour), newBucket(newKey(), 100, time.Hour)
-	require.True(t, acquirePermits(t, hourBucket, dayBucket, openBucket).GetAcquired())
+	require.True(t, acquirePermits(t, 0, hourBucket, dayBucket, openBucket).GetAcquired())
 
 	// In the request's order, with the delay of the bucket that takes longest.
-	acquirePermitsResponse := acquirePermits(t, dayBucket, openBucket, hourBucket)
+	acquirePermitsResponse := acquirePermits(t, 0, dayBucket, openBucket, hourBucket)
 	require.False(t, acquirePermitsResponse.GetAcquired())
 	require.Equal(t, []string{dayBucket.GetKey(), hourBucket.GetKey()}, acquirePermitsResponse.GetExhaustedKeys())
 	retryDelay := acquirePermitsResponse.GetRetryDelay().AsDuration()
@@ -92,8 +92,21 @@ func TestAcquirePermits_NamesEveryExhaustedBucket(t *testing.T) {
 	require.LessOrEqual(t, retryDelay, 24*time.Hour)
 }
 
+func TestAcquirePermits_ReplicasShareBuckets(t *testing.T) {
+	t.Parallel()
+	bucket := newBucket(newKey(), 4, time.Hour)
+	for i := range 4 {
+		require.True(t, acquirePermits(t, i%len(rateLimitServiceClients), bucket).GetAcquired())
+	}
+	for replica := range rateLimitServiceClients {
+		require.False(t, acquirePermits(t, replica, bucket).GetAcquired())
+	}
+}
+
 func TestAcquirePermits_ConcurrentCallsNeverExceedTheLimit(t *testing.T) {
 	t.Parallel()
+	// Calls over both replicas naming the same two buckets in either order: the tighter one
+	// grants exactly its permits, and no two calls deadlock.
 	const permits, calls = 10, 100
 	tightBucket, looseBucket := newBucket(newKey(), permits, time.Hour), newBucket(newKey(), 2*permits, time.Hour)
 	var acquiredCount atomic.Int32
@@ -104,7 +117,7 @@ func TestAcquirePermits_ConcurrentCallsNeverExceedTheLimit(t *testing.T) {
 			if i%2 == 0 {
 				buckets = []*pb.Bucket{looseBucket, tightBucket}
 			}
-			if acquirePermits(t, buckets...).GetAcquired() {
+			if acquirePermits(t, i%len(rateLimitServiceClients), buckets...).GetAcquired() {
 				acquiredCount.Add(1)
 			}
 		})
@@ -113,9 +126,26 @@ func TestAcquirePermits_ConcurrentCallsNeverExceedTheLimit(t *testing.T) {
 	require.Equal(t, int32(permits), acquiredCount.Load())
 	// The refused calls spent nothing of the looser bucket: it has its other permits.
 	for range permits {
-		require.True(t, acquirePermits(t, looseBucket).GetAcquired())
+		require.True(t, acquirePermits(t, 0, looseBucket).GetAcquired())
 	}
-	require.False(t, acquirePermits(t, looseBucket).GetAcquired())
+	require.False(t, acquirePermits(t, 0, looseBucket).GetAcquired())
+}
+
+func TestAcquirePermits_PurgesFullBuckets(t *testing.T) {
+	t.Parallel()
+	// The bucket is full again a second after its one permit is taken.
+	bucket := newBucket(newKey(), 1, time.Second)
+	require.True(t, acquirePermits(t, 0, bucket).GetAcquired())
+
+	postgresClient, err := satEnvironment.GetPostgresClient(ctx, "ratelimit")
+	require.NoError(t, err)
+	hasBucket := func() bool {
+		var exists bool
+		require.NoError(t, postgresClient.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM ratelimit.bucket WHERE key = $1)", bucket.GetKey()).Scan(&exists))
+		return exists
+	}
+	require.True(t, hasBucket())
+	require.Eventually(t, func() bool { return !hasBucket() }, waitTimeout, purgeInterval)
 }
 
 func TestAcquirePermits_Validation(t *testing.T) {
@@ -139,7 +169,7 @@ func TestAcquirePermits_Validation(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			acquirePermitsRequest := &pb.AcquirePermitsRequest{Buckets: buckets}
-			_, err := rateLimitServiceClient.AcquirePermits(withAPIKey(apiKeySAT), acquirePermitsRequest)
+			_, err := rateLimitServiceClients[0].AcquirePermits(withAPIKey(apiKeySAT), acquirePermitsRequest)
 			grpcrequire.Error(t, codes.InvalidArgument, err)
 		})
 	}

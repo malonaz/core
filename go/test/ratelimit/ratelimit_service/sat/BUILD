@@ -6,10 +6,13 @@ go_test(
         "sat_test.go",
     ],
     data = {
+        "migrator": ["//cmd/postgres-migrator"],
+        "postgres": ["//third_party/misc/postgres"],
         "sut": [
             "authentication.jsonnet",
             "ratelimit.jsonnet",
             "//cmd/rate-limit-service",
+            "//go/ratelimit/migrations",
         ],
     },
     labels = ["sat"],

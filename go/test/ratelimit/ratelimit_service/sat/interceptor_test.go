@@ -33,10 +33,10 @@ func from(ctx context.Context, address string) context.Context {
 	return metadata.AppendToOutgoingContext(ctx, "x-forwarded-for", address)
 }
 
-// echo calls the mock service's Echo.
-func echo(ctx context.Context, message string, options ...grpc.CallOption) error {
+// echo calls the mock service's Echo on a replica.
+func echo(ctx context.Context, replica int, message string, options ...grpc.CallOption) error {
 	echoRequest := &mockpb.EchoRequest{Message: message}
-	_, err := mockServiceClient.Echo(ctx, echoRequest, options...)
+	_, err := mockServiceClients[replica].Echo(ctx, echoRequest, options...)
 	return err
 }
 
@@ -60,13 +60,13 @@ func requireRefused(t *testing.T, err error, rule string) time.Duration {
 
 func TestInterceptor_HoldsAnAddressToEveryLimit(t *testing.T) {
 	t.Parallel()
-	// by-address: 3 per 3 seconds and 4 per hour.
+	// by-address: 3 per 3 seconds and 4 per hour, counted by both replicas.
 	ctx := from(ctx, newAddress())
-	for range 3 {
-		require.NoError(t, echo(ctx, ""))
+	for i := range 3 {
+		require.NoError(t, echo(ctx, i%len(mockServiceClients), ""))
 	}
 	var header metadata.MD
-	err := echo(ctx, "", grpc.Header(&header))
+	err := echo(ctx, 0, "", grpc.Header(&header))
 	retryDelay := requireRefused(t, err, "by-address")
 	require.LessOrEqual(t, retryDelay, time.Second)
 	require.Equal(t, []string{"1"}, header.Get("retry-after"))
@@ -78,9 +78,9 @@ func TestInterceptor_HoldsAnAddressToEveryLimit(t *testing.T) {
 
 	// The refused call spent nothing of the hour: its fourth permit is there once the seconds allow.
 	time.Sleep(retryDelay)
-	require.NoError(t, echo(ctx, ""))
+	require.NoError(t, echo(ctx, 1, ""))
 	time.Sleep(time.Second)
-	retryDelay = requireRefused(t, echo(ctx, ""), "by-address")
+	retryDelay = requireRefused(t, echo(ctx, 0, ""), "by-address")
 	require.Greater(t, retryDelay, 14*time.Minute)
 }
 
@@ -88,23 +88,23 @@ func TestInterceptor_AForgedAddressIsNoFreshBucket(t *testing.T) {
 	t.Parallel()
 	address := newAddress()
 	for range 3 {
-		require.NoError(t, echo(from(ctx, address), ""))
+		require.NoError(t, echo(from(ctx, address), 0, ""))
 	}
 	// What a client writes into the header stands left of the address the proxy saw.
-	requireRefused(t, echo(from(ctx, newAddress()+", "+address), ""), "by-address")
+	requireRefused(t, echo(from(ctx, newAddress()+", "+address), 0, ""), "by-address")
 }
 
 func TestInterceptor_HoldsAPrincipal(t *testing.T) {
 	t.Parallel()
 	// by-principal: 2 per hour, whatever the address.
 	alice, bob := withAPIKey("alice-key"), withAPIKey("bob-key")
-	require.NoError(t, echo(from(alice, newAddress()), ""))
-	require.NoError(t, echo(from(alice, newAddress()), ""))
-	requireRefused(t, echo(from(alice, newAddress()), ""), "by-principal")
-	require.NoError(t, echo(from(bob, newAddress()), ""))
+	require.NoError(t, echo(from(alice, newAddress()), 0, ""))
+	require.NoError(t, echo(from(alice, newAddress()), 1, ""))
+	requireRefused(t, echo(from(alice, newAddress()), 0, ""), "by-principal")
+	require.NoError(t, echo(from(bob, newAddress()), 0, ""))
 	// An anonymous caller has no principal to count by.
 	for range 3 {
-		require.NoError(t, echo(from(ctx, newAddress()), ""))
+		require.NoError(t, echo(from(ctx, newAddress()), 0, ""))
 	}
 }
 
@@ -112,9 +112,9 @@ func TestInterceptor_HoldsARequestField(t *testing.T) {
 	t.Parallel()
 	// by-message: 2 per hour. The trial rule, a dry run, would refuse the second call: it refuses none.
 	message := newKey()
-	require.NoError(t, echo(from(ctx, newAddress()), message))
-	require.NoError(t, echo(from(ctx, newAddress()), message))
-	requireRefused(t, echo(from(ctx, newAddress()), message), "by-message")
+	require.NoError(t, echo(from(ctx, newAddress()), 0, message))
+	require.NoError(t, echo(from(ctx, newAddress()), 0, message))
+	requireRefused(t, echo(from(ctx, newAddress()), 0, message), "by-message")
 
 	response, err := http.Get(fmt.Sprintf("http://localhost:%d/metrics", prometheusPort))
 	require.NoError(t, err)
@@ -130,12 +130,12 @@ func TestInterceptor_CountsAStreamAsItOpens(t *testing.T) {
 	// streams: 1 per hour.
 	ctx := from(ctx, newAddress())
 	echoRequest := &mockpb.EchoRequest{Message: "stream"}
-	stream, err := mockServiceClient.EchoStream(ctx, echoRequest)
+	stream, err := mockServiceClients[0].EchoStream(ctx, echoRequest)
 	require.NoError(t, err)
 	_, err = stream.Recv()
 	require.NoError(t, err)
 
-	stream, err = mockServiceClient.EchoStream(ctx, echoRequest)
+	stream, err = mockServiceClients[1].EchoStream(ctx, echoRequest)
 	require.NoError(t, err)
 	_, err = stream.Recv()
 	requireRefused(t, err, "streams")
