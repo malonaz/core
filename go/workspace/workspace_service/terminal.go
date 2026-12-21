@@ -102,13 +102,9 @@ type managedTerminal struct {
 // CreateTerminal implements the interface.
 func (s *Service) CreateTerminal(ctx context.Context, request *pb.CreateTerminalRequest) (*workspacepb.Terminal, error) {
 	terminalConfig := request.GetTerminal()
-	workingDirectory := s.resolvePath(terminalConfig.GetWorkingDirectory())
-	info, err := os.Stat(workingDirectory)
+	workingDirectory, err := s.resolveWorkingDirectory(terminalConfig.GetWorkingDirectory())
 	if err != nil {
-		return nil, fileError(err)
-	}
-	if !info.IsDir() {
-		return nil, status.Errorf(codes.FailedPrecondition, "%s is not a directory", workingDirectory).Err()
+		return nil, err
 	}
 
 	term := terminalConfig.GetTerm()

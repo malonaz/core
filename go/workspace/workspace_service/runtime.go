@@ -155,6 +155,20 @@ func (r *runtime) resolvePath(path string) string {
 	return filepath.Join(r.directory, path)
 }
 
+// resolveWorkingDirectory resolves a working directory and checks that it exists and is a directory, so spawning a
+// child never surfaces a missing directory as a misleading fork/exec error on the shell binary.
+func (r *runtime) resolveWorkingDirectory(path string) (string, error) {
+	workingDirectory := r.resolvePath(path)
+	info, err := os.Stat(workingDirectory)
+	if err != nil {
+		return "", fileError(err)
+	}
+	if !info.IsDir() {
+		return "", status.Errorf(codes.FailedPrecondition, "%s is not a directory", workingDirectory).Err()
+	}
+	return workingDirectory, nil
+}
+
 // fileError returns a filesystem error as the gRPC status its cause maps to.
 func fileErrorCode(err error) codes.Code {
 	switch {
