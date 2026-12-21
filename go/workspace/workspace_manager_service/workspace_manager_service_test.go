@@ -1173,6 +1173,14 @@ func TestRunStartWorkspaceWaitsOutDeletedPod(t *testing.T) {
 	require.Equal(t, pb.Workspace_STATE_RUNNING, restarted.GetState())
 }
 
+func TestRunStartWorkspaceStoppingIsUnavailable(t *testing.T) {
+	environment := newTestEnvironment(t)
+	stopping := environment.setState(t, "w1", pb.Workspace_STATE_STOPPING, time.Now())
+
+	_, err := environment.service.RunStartWorkspace(context.Background(), &workspacemanagerservicepb.StartWorkspaceRequest{Name: stopping.GetName()})
+	grpcrequire.Error(t, codes.Unavailable, err)
+}
+
 // deletedPod creates a workspace in state whose pod someone else deleted at deleteTime.
 func (e *testEnvironment) deletedPod(t *testing.T, id string, state pb.Workspace_State, deleteTime time.Time) *corev1.Pod {
 	t.Helper()

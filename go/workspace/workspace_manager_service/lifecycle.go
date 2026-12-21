@@ -38,7 +38,7 @@ func (s *Service) RunStartWorkspace(ctx context.Context, request *workspacemanag
 	podName := pod.Name(workspace.GetName())
 	switch workspace.GetState() {
 	case pb.Workspace_STATE_STOPPING:
-		return nil, status.Errorf(codes.FailedPrecondition, "workspace is stopping").Err()
+		return nil, status.Errorf(codes.Unavailable, "workspace is stopping").Err()
 	case pb.Workspace_STATE_RUNNING:
 		existing, err := s.pods.Get(ctx, podName)
 		if err == nil && !isTerminating(existing) && !pod.IsEnded(existing) {
