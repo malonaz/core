@@ -2,6 +2,7 @@ package sat
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -248,6 +249,45 @@ func TestIssue_Priority(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, trackerpb.IssuePriority_ISSUE_PRIORITY_HIGH, updated.GetPriority())
+}
+
+// ViewIssue stamps last_view_time without advancing update_time or changing etag.
+func TestIssue_ViewIssue(t *testing.T) {
+	t.Parallel()
+	space := createSpace(t)
+	issue := createIssue(t, space.GetName(), &trackerpb.Issue{Kind: trackerpb.IssueKind_ISSUE_KIND_TASK, Title: "Blocked work"})
+	require.Nil(t, issue.GetLastViewTime())
+
+	viewRequest := &trackerservicepb.ViewIssueRequest{Name: issue.GetName()}
+	viewed, err := trackerServiceClient.ViewIssue(ctx, viewRequest)
+	require.NoError(t, err)
+	require.NotNil(t, viewed.GetLastViewTime())
+	require.Equal(t, issue.GetUpdateTime().AsTime(), viewed.GetUpdateTime().AsTime())
+	require.Equal(t, issue.GetEtag(), viewed.GetEtag())
+	require.Equal(t, trackerpb.IssueState_ISSUE_STATE_TODO, viewed.GetState())
+
+	getIssueRequest := &trackerservicepb.GetIssueRequest{Name: issue.GetName()}
+	fetched, err := trackerServiceClient.GetIssue(ctx, getIssueRequest)
+	require.NoError(t, err)
+	require.Equal(t, viewed.GetLastViewTime().AsTime(), fetched.GetLastViewTime().AsTime())
+
+	// Viewing again advances last_view_time and still leaves update_time alone.
+	time.Sleep(time.Millisecond)
+	viewedAgain, err := trackerServiceClient.ViewIssue(ctx, viewRequest)
+	require.NoError(t, err)
+	require.True(t, viewedAgain.GetLastViewTime().AsTime().After(viewed.GetLastViewTime().AsTime()))
+	require.Equal(t, issue.GetUpdateTime().AsTime(), viewedAgain.GetUpdateTime().AsTime())
+
+	// Missing and wildcard names are refused.
+	spaceRn, err := trackerpb.ParseSpaceRn(space.GetName())
+	require.NoError(t, err)
+	missingRequest := &trackerservicepb.ViewIssueRequest{Name: spaceRn.IssueRn("9999").String()}
+	_, err = trackerServiceClient.ViewIssue(ctx, missingRequest)
+	grpcrequire.Error(t, codes.NotFound, err)
+
+	wildcardRequest := &trackerservicepb.ViewIssueRequest{Name: spaceRn.IssueRn("-").String()}
+	_, err = trackerServiceClient.ViewIssue(ctx, wildcardRequest)
+	grpcrequire.Error(t, codes.InvalidArgument, err)
 }
 
 // organizationOf returns the organization a space lives in.

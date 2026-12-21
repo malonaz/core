@@ -1451,6 +1451,68 @@ func (b0 DeleteIssueRequest_builder) Build() *DeleteIssueRequest {
 	return m0
 }
 
+// Request message for TrackerService.ViewIssue.
+type ViewIssueRequest struct {
+	state protoimpl.MessageState `protogen:"hybrid.v1"`
+	// The resource name of the issue being viewed.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ViewIssueRequest) Reset() {
+	*x = ViewIssueRequest{}
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ViewIssueRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ViewIssueRequest) ProtoMessage() {}
+
+func (x *ViewIssueRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *ViewIssueRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ViewIssueRequest) SetName(v string) {
+	x.Name = v
+}
+
+type ViewIssueRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The resource name of the issue being viewed.
+	// Format: organizations/{organization}/spaces/{space}/issues/{issue}
+	Name string
+}
+
+func (b0 ViewIssueRequest_builder) Build() *ViewIssueRequest {
+	m0 := &ViewIssueRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.Name = b.Name
+	return m0
+}
+
 var File_malonaz_tracker_tracker_service_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
@@ -1552,9 +1614,12 @@ const file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc = "" +
 	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04name\x12#\n" +
 	"\rallow_missing\x18\x02 \x01(\bR\fallowMissing\x12\x12\n" +
 	"\x04etag\x18\x03 \x01(\tR\x04etag\x12\x14\n" +
-	"\x05force\x18\x04 \x01(\bR\x05forceB=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
+	"\x05force\x18\x04 \x01(\bR\x05force\"O\n" +
+	"\x10ViewIssueRequest\x12;\n" +
+	"\x04name\x18\x01 \x01(\tB'\xe0A\x02\xfaA\x1b\n" +
+	"\x19tracker.malonaz.com/Issue\xbaH\x03\xc8\x01\x01R\x04nameB=Z;github.com/malonaz/core/genproto/tracker/tracker_service/v1b\x06proto3"
 
-var file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_malonaz_tracker_tracker_service_v1_issue_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_malonaz_tracker_tracker_service_v1_issue_proto_goTypes = []any{
 	(*CreateIssueRequest)(nil),        // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest
 	(*BatchCreateIssuesRequest)(nil),  // 1: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest
@@ -1570,22 +1635,23 @@ var file_malonaz_tracker_tracker_service_v1_issue_proto_goTypes = []any{
 	(*TransitionIssueRequest)(nil),    // 11: malonaz.tracker.tracker_service.v1.TransitionIssueRequest
 	(*AssignIssueRequest)(nil),        // 12: malonaz.tracker.tracker_service.v1.AssignIssueRequest
 	(*DeleteIssueRequest)(nil),        // 13: malonaz.tracker.tracker_service.v1.DeleteIssueRequest
-	(*v1.Issue)(nil),                  // 14: malonaz.tracker.v1.Issue
-	(*v11.SearchSnippet)(nil),         // 15: malonaz.aip.v1.SearchSnippet
-	(*fieldmaskpb.FieldMask)(nil),     // 16: google.protobuf.FieldMask
-	(v1.IssueState)(0),                // 17: malonaz.tracker.v1.IssueState
+	(*ViewIssueRequest)(nil),          // 14: malonaz.tracker.tracker_service.v1.ViewIssueRequest
+	(*v1.Issue)(nil),                  // 15: malonaz.tracker.v1.Issue
+	(*v11.SearchSnippet)(nil),         // 16: malonaz.aip.v1.SearchSnippet
+	(*fieldmaskpb.FieldMask)(nil),     // 17: google.protobuf.FieldMask
+	(v1.IssueState)(0),                // 18: malonaz.tracker.v1.IssueState
 }
 var file_malonaz_tracker_tracker_service_v1_issue_proto_depIdxs = []int32{
-	14, // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
+	15, // 0: malonaz.tracker.tracker_service.v1.CreateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
 	0,  // 1: malonaz.tracker.tracker_service.v1.BatchCreateIssuesRequest.requests:type_name -> malonaz.tracker.tracker_service.v1.CreateIssueRequest
-	14, // 2: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	14, // 3: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	14, // 4: malonaz.tracker.tracker_service.v1.ListIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	14, // 5: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
-	15, // 6: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
-	14, // 7: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
-	16, // 8: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.update_mask:type_name -> google.protobuf.FieldMask
-	17, // 9: malonaz.tracker.tracker_service.v1.TransitionIssueRequest.state:type_name -> malonaz.tracker.v1.IssueState
+	15, // 2: malonaz.tracker.tracker_service.v1.BatchCreateIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	15, // 3: malonaz.tracker.tracker_service.v1.BatchGetIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	15, // 4: malonaz.tracker.tracker_service.v1.ListIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	15, // 5: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.issues:type_name -> malonaz.tracker.v1.Issue
+	16, // 6: malonaz.tracker.tracker_service.v1.SearchIssuesResponse.snippets:type_name -> malonaz.aip.v1.SearchSnippet
+	15, // 7: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.issue:type_name -> malonaz.tracker.v1.Issue
+	17, // 8: malonaz.tracker.tracker_service.v1.UpdateIssueRequest.update_mask:type_name -> google.protobuf.FieldMask
+	18, // 9: malonaz.tracker.tracker_service.v1.TransitionIssueRequest.state:type_name -> malonaz.tracker.v1.IssueState
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -1606,7 +1672,7 @@ func file_malonaz_tracker_tracker_service_v1_issue_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc), len(file_malonaz_tracker_tracker_service_v1_issue_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

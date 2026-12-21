@@ -36,6 +36,7 @@ const (
 	TrackerService_UpdateIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/UpdateIssue"
 	TrackerService_TransitionIssue_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/TransitionIssue"
 	TrackerService_AssignIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue"
+	TrackerService_ViewIssue_FullMethodName         = "/malonaz.tracker.tracker_service.v1.TrackerService/ViewIssue"
 	TrackerService_DeleteIssue_FullMethodName       = "/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue"
 	TrackerService_GetTransition_FullMethodName     = "/malonaz.tracker.tracker_service.v1.TrackerService/GetTransition"
 	TrackerService_ListTransitions_FullMethodName   = "/malonaz.tracker.tracker_service.v1.TrackerService/ListTransitions"
@@ -160,6 +161,11 @@ type TrackerServiceClient interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	AssignIssue(ctx context.Context, in *AssignIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
+	// Record that an issue was viewed, stamping `last_view_time` without
+	// advancing `update_time`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ViewIssue(ctx context.Context, in *ViewIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error)
 	// Deletes an issue with its history; with `force`, its comments too.
 	// CANCELED is how work is dropped: deleting is for issues filed by mistake.
 	//
@@ -380,6 +386,16 @@ func (c *trackerServiceClient) AssignIssue(ctx context.Context, in *AssignIssueR
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(v1.Issue)
 	err := c.cc.Invoke(ctx, TrackerService_AssignIssue_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ViewIssue(ctx context.Context, in *ViewIssueRequest, opts ...grpc.CallOption) (*v1.Issue, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.Issue)
+	err := c.cc.Invoke(ctx, TrackerService_ViewIssue_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -634,6 +650,11 @@ type TrackerServiceServer interface {
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
 	AssignIssue(context.Context, *AssignIssueRequest) (*v1.Issue, error)
+	// Record that an issue was viewed, stamping `last_view_time` without
+	// advancing `update_time`.
+	//
+	// See: https://google.aip.dev/136 (Custom methods).
+	ViewIssue(context.Context, *ViewIssueRequest) (*v1.Issue, error)
 	// Deletes an issue with its history; with `force`, its comments too.
 	// CANCELED is how work is dropped: deleting is for issues filed by mistake.
 	//
@@ -753,6 +774,9 @@ func (UnimplementedTrackerServiceServer) TransitionIssue(context.Context, *Trans
 }
 func (UnimplementedTrackerServiceServer) AssignIssue(context.Context, *AssignIssueRequest) (*v1.Issue, error) {
 	return nil, status.Error(codes.Unimplemented, "method AssignIssue not implemented")
+}
+func (UnimplementedTrackerServiceServer) ViewIssue(context.Context, *ViewIssueRequest) (*v1.Issue, error) {
+	return nil, status.Error(codes.Unimplemented, "method ViewIssue not implemented")
 }
 func (UnimplementedTrackerServiceServer) DeleteIssue(context.Context, *DeleteIssueRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteIssue not implemented")
@@ -1086,6 +1110,24 @@ func _TrackerService_AssignIssue_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TrackerService_ViewIssue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ViewIssueRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ViewIssue(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ViewIssue_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ViewIssue(ctx, req.(*ViewIssueRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TrackerService_DeleteIssue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteIssueRequest)
 	if err := dec(in); err != nil {
@@ -1404,6 +1446,10 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AssignIssue",
 			Handler:    _TrackerService_AssignIssue_Handler,
+		},
+		{
+			MethodName: "ViewIssue",
+			Handler:    _TrackerService_ViewIssue_Handler,
 		},
 		{
 			MethodName: "DeleteIssue",

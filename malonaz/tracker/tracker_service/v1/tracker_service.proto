@@ -255,6 +255,18 @@ service TrackerService {
     option (google.api.method_signature) = "name,assignee";
   }
 
+  // Record that an issue was viewed, stamping `last_view_time` without
+  // advancing `update_time`.
+  //
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ViewIssue(ViewIssueRequest) returns (malonaz.tracker.v1.Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/spaces/*/issues/*}:view"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
   // Deletes an issue with its history; with `force`, its comments too.
   // CANCELED is how work is dropped: deleting is for issues filed by mistake.
   //

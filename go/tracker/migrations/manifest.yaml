@@ -19,3 +19,5 @@ migrations:
     hash: bbf2a595aa2c34052d5ebf2da9fa1711
   - path: tracker/008_issue_parent_issue_index.sql
     hash: a9201aaf0b8cbe2c7f82f629e7d0b85c
+  - path: tracker/009_issue_last_view_time.sql
+    hash: c339dec50c7fc88bad92fb766e1cb8f1

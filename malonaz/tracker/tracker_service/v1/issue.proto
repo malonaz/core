@@ -336,3 +336,14 @@ message DeleteIssueRequest {
   // history, always go with it.
   bool force = 4;
 }
+
+// Request message for TrackerService.ViewIssue.
+message ViewIssueRequest {
+  // The resource name of the issue being viewed.
+  // Format: organizations/{organization}/spaces/{space}/issues/{issue}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tracker.malonaz.com/Issue"
+  ];
+}

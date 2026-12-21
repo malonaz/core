@@ -328,6 +328,13 @@ message Issue {
 
   // The issue's priority.
   IssuePriority priority = 24 [(buf.validate.field).enum.defined_only = true];
+
+  // When the issue was last viewed, stamped by ViewIssue without advancing
+  // `update_time`. Unset until the issue has been viewed.
+  google.protobuf.Timestamp last_view_time = 25 [
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
 }
 
 // Where an issue's work stands.

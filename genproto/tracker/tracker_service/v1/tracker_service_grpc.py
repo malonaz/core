@@ -91,6 +91,10 @@ class TrackerServiceBase(abc.ABC):
         pass
 
     @abc.abstractmethod
+    async def ViewIssue(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.issue_pb2.ViewIssueRequest, malonaz.tracker.v1.issue_pb2.Issue]') -> None:
+        pass
+
+    @abc.abstractmethod
     async def DeleteIssue(self, stream: 'grpclib.server.Stream[malonaz.tracker.tracker_service.v1.issue_pb2.DeleteIssueRequest, google.protobuf.empty_pb2.Empty]') -> None:
         pass
 
@@ -236,6 +240,12 @@ class TrackerServiceBase(abc.ABC):
                 self.AssignIssue,
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.tracker.tracker_service.v1.issue_pb2.AssignIssueRequest,
+                malonaz.tracker.v1.issue_pb2.Issue,
+            ),
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ViewIssue': grpclib.const.Handler(
+                self.ViewIssue,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.tracker.tracker_service.v1.issue_pb2.ViewIssueRequest,
                 malonaz.tracker.v1.issue_pb2.Issue,
             ),
             '/malonaz.tracker.tracker_service.v1.TrackerService/DeleteIssue': grpclib.const.Handler(
@@ -416,6 +426,12 @@ class TrackerServiceStub:
             channel,
             '/malonaz.tracker.tracker_service.v1.TrackerService/AssignIssue',
             malonaz.tracker.tracker_service.v1.issue_pb2.AssignIssueRequest,
+            malonaz.tracker.v1.issue_pb2.Issue,
+        )
+        self.ViewIssue = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.tracker.tracker_service.v1.TrackerService/ViewIssue',
+            malonaz.tracker.tracker_service.v1.issue_pb2.ViewIssueRequest,
             malonaz.tracker.v1.issue_pb2.Issue,
         )
         self.DeleteIssue = grpclib.client.UnaryUnaryMethod(

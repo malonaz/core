@@ -5,7 +5,9 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"time"
 
+	"go.einride.tech/aip/resourcename"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -130,6 +132,36 @@ func (s *Service) DeleteIssue(ctx context.Context, request *pb.DeleteIssueReques
 	// Every issue has transitions, which the generated delete counts as children.
 	request.Force = true
 	return s.TrackerServiceServer.DeleteIssue(ctx, request)
+}
+
+// ViewIssue records that the issue was viewed, stamping last_view_time without advancing update_time.
+func (s *Service) ViewIssue(ctx context.Context, request *pb.ViewIssueRequest) (*trackerpb.Issue, error) {
+	if resourcename.ContainsWildcard(request.GetName()) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+	organizationID, spaceID, issueID, err := model.ParseIssueName(request.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+	now := time.Now().UTC()
+	issueModel := &model.Issue{
+		OrganizationID: organizationID,
+		SpaceID:        spaceID,
+		IssueID:        issueID,
+		LastViewTime:   &now,
+	}
+	dbIssueModel, err := s.trackerPostgresStore.UpdateIssue(ctx, issueModel, "last_view_time = $1", []string{"last_view_time"}, "", nil)
+	if err != nil {
+		if errors.Is(err, model.ErrIssueNotExist) {
+			return nil, status.Errorf(codes.NotFound, "issue %q does not exist", request.GetName()).Err()
+		}
+		return nil, status.FromError(err, "viewing issue").Err()
+	}
+	issue, err := dbIssueModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting issue to pb: %v", err).Err()
+	}
+	return issue, nil
 }
 
 // checkNewIssue checks the references of an issue about to be filed in the space.

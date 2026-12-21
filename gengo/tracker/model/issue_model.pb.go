@@ -46,6 +46,7 @@ type Issue struct {
 	Kind             int16      `db:"kind" schema:"tracker" table:"issue"`
 	LinkCount        *int64     `db:"link_count" external:"true" join_schema:"tracker" join_table:"link_count" join_column:"value"`
 	Priority         int16      `db:"priority" schema:"tracker" table:"issue"`
+	LastViewTime     *time.Time `db:"last_view_time" schema:"tracker" table:"issue"`
 }
 
 func IssueFromPb(m *v1.Issue) (*Issue, error) {
@@ -137,6 +138,14 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 	if m.LinkCount != 0 {
 		LinkCount = &m.LinkCount
 	}
+	var LastViewTime *time.Time
+	if m.LastViewTime != nil {
+		if err := m.LastViewTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating last_view_time: %w", err)
+		}
+		t := m.LastViewTime.AsTime()
+		LastViewTime = &t
+	}
 	return &Issue{
 		OrganizationID:   OrganizationID,
 		SpaceID:          SpaceID,
@@ -164,6 +173,7 @@ func IssueFromPb(m *v1.Issue) (*Issue, error) {
 		Kind:             int16(m.Kind),
 		LinkCount:        LinkCount,
 		Priority:         int16(m.Priority),
+		LastViewTime:     LastViewTime,
 	}, nil
 }
 
@@ -242,6 +252,13 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 	if m.LinkCount != nil {
 		LinkCount = *m.LinkCount
 	}
+	var LastViewTime *timestamppb.Timestamp
+	if m.LastViewTime != nil {
+		LastViewTime = timestamppb.New(*m.LastViewTime)
+		if err := LastViewTime.CheckValid(); err != nil {
+			return nil, fmt.Errorf("validating last_view_time: %w", err)
+		}
+	}
 	name := resourcename.Sprint("organizations/{organization}/spaces/{space}/issues/{issue}", m.OrganizationID, m.SpaceID, m.IssueID)
 	if err := resourcename.Validate(name); err != nil {
 		return nil, fmt.Errorf("validating resource name: %w", err)
@@ -271,6 +288,7 @@ func (m *Issue) ToPb() (*v1.Issue, error) {
 		Kind:             v1.IssueKind(m.Kind),
 		LinkCount:        LinkCount,
 		Priority:         v1.IssuePriority(m.Priority),
+		LastViewTime:     LastViewTime,
 	}, nil
 }
 

@@ -259,6 +259,7 @@ type Issue struct {
 	xxx_hidden_Kind             IssueKind              `protobuf:"varint,22,opt,name=kind,proto3,enum=malonaz.tracker.v1.IssueKind"`
 	xxx_hidden_LinkCount        int64                  `protobuf:"varint,23,opt,name=link_count,json=linkCount,proto3"`
 	xxx_hidden_Priority         IssuePriority          `protobuf:"varint,24,opt,name=priority,proto3,enum=malonaz.tracker.v1.IssuePriority"`
+	xxx_hidden_LastViewTime     *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=last_view_time,json=lastViewTime,proto3"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -456,6 +457,13 @@ func (x *Issue) GetPriority() IssuePriority {
 	return IssuePriority_ISSUE_PRIORITY_UNSPECIFIED
 }
 
+func (x *Issue) GetLastViewTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_LastViewTime
+	}
+	return nil
+}
+
 func (x *Issue) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -552,6 +560,10 @@ func (x *Issue) SetPriority(v IssuePriority) {
 	x.xxx_hidden_Priority = v
 }
 
+func (x *Issue) SetLastViewTime(v *timestamppb.Timestamp) {
+	x.xxx_hidden_LastViewTime = v
+}
+
 func (x *Issue) HasCreateTime() bool {
 	if x == nil {
 		return false
@@ -580,6 +592,13 @@ func (x *Issue) HasStartTime() bool {
 	return x.xxx_hidden_StartTime != nil
 }
 
+func (x *Issue) HasLastViewTime() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_LastViewTime != nil
+}
+
 func (x *Issue) ClearCreateTime() {
 	x.xxx_hidden_CreateTime = nil
 }
@@ -594,6 +613,10 @@ func (x *Issue) ClearTransitionTime() {
 
 func (x *Issue) ClearStartTime() {
 	x.xxx_hidden_StartTime = nil
+}
+
+func (x *Issue) ClearLastViewTime() {
+	x.xxx_hidden_LastViewTime = nil
 }
 
 type Issue_builder struct {
@@ -671,6 +694,9 @@ type Issue_builder struct {
 	LinkCount int64
 	// The issue's priority.
 	Priority IssuePriority
+	// When the issue was last viewed, stamped by ViewIssue without advancing
+	// `update_time`. Unset until the issue has been viewed.
+	LastViewTime *timestamppb.Timestamp
 }
 
 func (b0 Issue_builder) Build() *Issue {
@@ -701,6 +727,7 @@ func (b0 Issue_builder) Build() *Issue {
 	x.xxx_hidden_Kind = b.Kind
 	x.xxx_hidden_LinkCount = b.LinkCount
 	x.xxx_hidden_Priority = b.Priority
+	x.xxx_hidden_LastViewTime = b.LastViewTime
 	return m0
 }
 
@@ -708,7 +735,7 @@ var File_malonaz_tracker_v1_issue_proto protoreflect.FileDescriptor
 
 const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\x8d\x17\n" +
+	"\x1emalonaz/tracker/v1/issue.proto\x12\x12malonaz.tracker.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a malonaz/codegen/aip/v1/aip.proto\x1a$malonaz/codegen/model/v1/model.proto\x1a\"malonaz/codegen/nats/v1/nats.proto\"\xda\x17\n" +
 	"\x05Issue\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12@\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
@@ -758,7 +785,8 @@ const file_malonaz_tracker_v1_issue_proto_rawDesc = "" +
 	"\n" +
 	"link_count\x18\x17 \x01(\x03B/\xe0A\x03\xba\xea\x0f( \x01B$\n" +
 	"\x18tracker.malonaz.com/Link\x12\x04name*\x02\b\x02R\tlinkCount\x12G\n" +
-	"\bpriority\x18\x18 \x01(\x0e2!.malonaz.tracker.v1.IssuePriorityB\b\xbaH\x05\x82\x01\x02\x10\x01R\bpriority\x1a9\n" +
+	"\bpriority\x18\x18 \x01(\x0e2!.malonaz.tracker.v1.IssuePriorityB\b\xbaH\x05\x82\x01\x02\x10\x01R\bpriority\x12K\n" +
+	"\x0elast_view_time\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampB\t\xe0A\x03\xba\xea\x0f\x02 \x01R\flastViewTime\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -814,20 +842,21 @@ var file_malonaz_tracker_v1_issue_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_malonaz_tracker_v1_issue_proto_depIdxs = []int32{
-	6, // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
-	6, // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
-	4, // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
-	5, // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
-	0, // 4: malonaz.tracker.v1.Issue.state:type_name -> malonaz.tracker.v1.IssueState
-	6, // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
-	6, // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
-	1, // 7: malonaz.tracker.v1.Issue.kind:type_name -> malonaz.tracker.v1.IssueKind
-	2, // 8: malonaz.tracker.v1.Issue.priority:type_name -> malonaz.tracker.v1.IssuePriority
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	6,  // 0: malonaz.tracker.v1.Issue.create_time:type_name -> google.protobuf.Timestamp
+	6,  // 1: malonaz.tracker.v1.Issue.update_time:type_name -> google.protobuf.Timestamp
+	4,  // 2: malonaz.tracker.v1.Issue.labels:type_name -> malonaz.tracker.v1.Issue.LabelsEntry
+	5,  // 3: malonaz.tracker.v1.Issue.annotations:type_name -> malonaz.tracker.v1.Issue.AnnotationsEntry
+	0,  // 4: malonaz.tracker.v1.Issue.state:type_name -> malonaz.tracker.v1.IssueState
+	6,  // 5: malonaz.tracker.v1.Issue.transition_time:type_name -> google.protobuf.Timestamp
+	6,  // 6: malonaz.tracker.v1.Issue.start_time:type_name -> google.protobuf.Timestamp
+	1,  // 7: malonaz.tracker.v1.Issue.kind:type_name -> malonaz.tracker.v1.IssueKind
+	2,  // 8: malonaz.tracker.v1.Issue.priority:type_name -> malonaz.tracker.v1.IssuePriority
+	6,  // 9: malonaz.tracker.v1.Issue.last_view_time:type_name -> google.protobuf.Timestamp
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_tracker_v1_issue_proto_init() }

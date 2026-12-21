@@ -30,6 +30,7 @@ go_library(
         "//go/uuid",
         "//malonaz/tracker/tracker_service/v1",
         "//malonaz/tracker/v1",
+        "//third_party/go:go.einride.tech__aip__resourcename",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__emptypb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
