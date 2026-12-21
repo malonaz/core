@@ -960,6 +960,61 @@ func TestReconcilePods(t *testing.T) {
 	require.NotEqual(t, snapshots[0].(*workspacemanagerservicepb.SnapshotWorkspaceRequest).GetRequestId(), snapshots[2].(*workspacemanagerservicepb.SnapshotWorkspaceRequest).GetRequestId())
 }
 
+func TestExpiredProxyKeepalive(t *testing.T) {
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	service := &Service{
+		opts: &Opts{
+			IdleTimeout:    5 * time.Minute,
+			ProxyMaxIdle:   30 * time.Minute,
+			MaxRunDuration: 12 * time.Hour,
+		},
+	}
+
+	makePod := func(createdAgo, activeAgo time.Duration, proxiedAgo *time.Duration) *corev1.Pod {
+		annotations := map[string]string{
+			pod.AnnotationLastActive: now.Add(-activeAgo).UTC().Format(time.RFC3339),
+		}
+		if proxiedAgo != nil {
+			annotations[pod.AnnotationLastProxied] = now.Add(-*proxiedAgo).UTC().Format(time.RFC3339)
+		}
+		return &corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{
+				CreationTimestamp: metav1.NewTime(now.Add(-createdAgo)),
+				Annotations:       annotations,
+			},
+		}
+	}
+	durationPtr := func(duration time.Duration) *time.Duration { return &duration }
+
+	// Active proxied traffic within ProxyMaxIdle keeps an otherwise-idle pod alive.
+	require.False(t, service.expired(makePod(time.Hour, 20*time.Minute, durationPtr(time.Minute)), now))
+	// Stale proxied traffic past IdleTimeout reaps even within ProxyMaxIdle.
+	require.True(t, service.expired(makePod(time.Hour, 20*time.Minute, durationPtr(5*time.Minute)), now))
+	// Live proxied traffic past ProxyMaxIdle reaps so forgotten tabs cannot hold pods indefinitely.
+	require.True(t, service.expired(makePod(time.Hour, 30*time.Minute, durationPtr(30*time.Second)), now))
+	// MaxRunDuration still overrides live proxied traffic.
+	require.True(t, service.expired(makePod(12*time.Hour, 10*time.Minute, durationPtr(30*time.Second)), now))
+	// ProxyMaxIdle=0 disables proxy keepalive.
+	service.opts.ProxyMaxIdle = 0
+	require.True(t, service.expired(makePod(time.Hour, 10*time.Minute, durationPtr(30*time.Second)), now))
+
+	// Negative ProxyMaxIdle is rejected by newRuntime.
+	_, err := newRuntime(&Opts{
+		Namespace:      testNamespace,
+		Image:          "workspace-server:1",
+		CPURequest:     "250m",
+		CPULimit:       "2",
+		MemoryRequest:  "512Mi",
+		MemoryLimit:    "2Gi",
+		DisableTLS:     true,
+		IdleTimeout:    5 * time.Minute,
+		ProxyMaxIdle:   -time.Minute,
+		MaxRunDuration: time.Hour,
+		SnapshotIdle:   2 * time.Minute,
+	})
+	require.Error(t, err)
+}
+
 func TestReconcileWorkspaces(t *testing.T) {
 	environment := newTestEnvironment(t)
 	now := time.Now()

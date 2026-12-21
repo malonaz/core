@@ -52,6 +52,7 @@ type Opts struct {
 	CacheMounts                  []string      `long:"cache-mounts" env:"CACHE_MOUNTS" env-delim:"," description:"NAME=PATH node-local cache seeds mounted as per-pod overlays in allowed organizations' pods"`
 	CacheMountOrganizations      []string      `long:"cache-mount-organizations" env:"CACHE_MOUNT_ORGANIZATIONS" env-delim:"," description:"Organization resource names (e.g. organizations/hearth) allowed to receive cache mounts; required when cache-mounts is set"`
 	IdleTimeout                  time.Duration `long:"idle-timeout" env:"IDLE_TIMEOUT" default:"30m" description:"How long a running workspace may go unused before the reconciler stops it"`
+	ProxyMaxIdle                 time.Duration `long:"proxy-max-idle" env:"PROXY_MAX_IDLE" default:"30m" description:"How long live proxied HTTP/WebSocket traffic may keep an otherwise-idle workspace running past its last non-proxy use; 0 disables proxy keepalive"`
 	MaxRunDuration               time.Duration `long:"max-run-duration" env:"MAX_RUN_DURATION" default:"12h" description:"How long a pod may run, used or not, before the reconciler stops it"`
 	SnapshotIdle                 time.Duration `long:"snapshot-idle" env:"SNAPSHOT_IDLE" default:"2m" description:"How long a running workspace may go unused before the reconciler snapshots it, once per stretch of use"`
 }
@@ -88,6 +89,9 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	}
 	if opts.IdleTimeout <= 0 || opts.MaxRunDuration <= 0 {
 		return nil, fmt.Errorf("idle-timeout and max-run-duration must be positive")
+	}
+	if opts.ProxyMaxIdle < 0 {
+		return nil, fmt.Errorf("proxy-max-idle must be non-negative")
 	}
 	// Any use after an idle snapshot comes a stamp later, so it gets a snapshot of its own.
 	if opts.SnapshotIdle <= pod.ActivityInterval {

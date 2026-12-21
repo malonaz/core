@@ -192,6 +192,13 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		require.Equal(t, "hello from pod", recorder.Body.String())
 		require.Equal(t, fmt.Sprintf("localhost:%d", upstreamPort), seenHost)
 		require.Equal(t, int32(1), patchCalls.Load())
+		storedPod, err := clientset.CoreV1().Pods(testNamespace).Get(ctx, pod.Name(testWorkspace), metav1.GetOptions{})
+		require.NoError(t, err)
+		lastProxied, ok := pod.LastProxiedTime(storedPod)
+		require.True(t, ok)
+		require.Equal(t, now, lastProxied)
+		_, hasLastActive := pod.LastActiveTime(storedPod)
+		require.False(t, hasLastActive)
 
 		// Second request within ActivityInterval does not re-touch.
 		now = now.Add(30 * time.Second)
@@ -326,15 +333,18 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		require.Equal(t, http.StatusServiceUnavailable, listErrRecorder.Code)
 		failList.Store(false)
 
-		// Ready pod, closed upstream port -> 502 with 0.0.0.0:<port> hint and cache invalidation.
+		// Ready pod, closed upstream port -> 502 with 0.0.0.0:<port> hint, cache invalidation, and no preview touch.
 		_, err = clientset.CoreV1().Pods(testNamespace).UpdateStatus(ctx, readyPreviewPod(testWorkspace, upstreamHost), metav1.UpdateOptions{})
 		require.NoError(t, err)
 		service.previewCache.invalidate()
+		now = now.Add(2 * pod.ActivityInterval)
+		patchesBefore502 := patchCalls.Load()
 		upstream.Close()
 		badGatewayRecorder := httptest.NewRecorder()
 		mux.ServeHTTP(badGatewayRecorder, request)
 		require.Equal(t, http.StatusBadGateway, badGatewayRecorder.Code)
 		require.Contains(t, badGatewayRecorder.Body.String(), fmt.Sprintf("0.0.0.0:%d", upstreamPort))
+		require.Equal(t, patchesBefore502, patchCalls.Load())
 	})
 }
 
