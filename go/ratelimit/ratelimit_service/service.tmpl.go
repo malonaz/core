@@ -5,13 +5,16 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+
+	"github.com/malonaz/core/go/postgres"
 )
 
 type Service struct {
 	*runtime
-	log                *slog.Logger
-	opts               *Opts
-	withServiceAccount func(context.Context) context.Context
+	log                     *slog.Logger
+	opts                    *Opts
+	withServiceAccount      func(context.Context) context.Context
+	ratelimitPostgresClient *postgres.Client
 }
 
 func (s *Service) WithLogger(logger *slog.Logger) *Service {
@@ -21,15 +24,17 @@ func (s *Service) WithLogger(logger *slog.Logger) *Service {
 
 func New(
 	opts *Opts,
+	ratelimitPostgresClient *postgres.Client,
 ) (*Service, error) {
 	runtime, err := newRuntime(opts)
 	if err != nil {
 		return nil, fmt.Errorf("instantiating runtime: %w", err)
 	}
 	service := &Service{
-		runtime: runtime,
-		log:     slog.Default(),
-		opts:    opts,
+		runtime:                 runtime,
+		log:                     slog.Default(),
+		opts:                    opts,
+		ratelimitPostgresClient: ratelimitPostgresClient,
 	}
 	return service, nil
 }

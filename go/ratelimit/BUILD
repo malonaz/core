@@ -17,7 +17,6 @@ go_library(
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:cel.dev__cel-go__cel",
         "//third_party/go:cel.dev__cel-go__ext",
-        "//third_party/go:github.com__grpc-ecosystem__go-grpc-middleware__v2__interceptors__retry",
         "//third_party/go:github.com__grpc-ecosystem__go-grpc-middleware__v2__interceptors__selector",
         "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__prometheus__client_golang__prometheus__promauto",
@@ -38,7 +37,6 @@ go_test(
     deps = [
         ":ratelimit",
         "//go/authentication/v2/authenticationtest",
-        "//go/grpc/middleware",
         "//go/grpc/status",
         "//go/pbutil",
         "//malonaz/authentication/v2",
