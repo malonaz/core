@@ -1,5 +1,2 @@
 name: rate-limit-service
 target: //go/ratelimit/ratelimit_service
-dependencies:
-  - postgres_client:
-      name: ratelimit
