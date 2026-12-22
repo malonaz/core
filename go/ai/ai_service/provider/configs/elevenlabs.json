@@ -1,3 +1,4 @@
+// Prices are the pay-as-you-go list prices of https://elevenlabs.io/pricing/api.
 local p = "providers/elevenlabs/models/";
 
 {
@@ -12,7 +13,10 @@ local p = "providers/elevenlabs/models/";
           "channels": 1,
           "bits_per_sample": 16
         },
-        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000]
+        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000],
+        "pricing": {
+          "input_character_price_per_million": 40
+        }
       }
     },
     {
@@ -24,7 +28,10 @@ local p = "providers/elevenlabs/models/";
           "channels": 1,
           "bits_per_sample": 16
         },
-        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000]
+        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000],
+        "pricing": {
+          "input_character_price_per_million": 80
+        }
       }
     },
     {
@@ -36,7 +43,10 @@ local p = "providers/elevenlabs/models/";
           "channels": 1,
           "bits_per_sample": 16
         },
-        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000]
+        "supported_sample_rates": [8000, 16000, 22050, 24000, 32000, 44100, 48000],
+        "pricing": {
+          "input_character_price_per_million": 40
+        }
       }
     },
   ]

@@ -1,14 +1,21 @@
 go_library(
     name = "mock",
-    srcs = ["mock.go"],
+    srcs = [
+        "mock.go",
+        "speech.go",
+    ],
     visibility = ["PUBLIC"],
     deps = [
         "//go/ai/ai_service/provider",
+        "//go/audio",
         "//go/grpc/status",
         "//go/pbutil",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
+        "//malonaz/audio/v1",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",
+        "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
+        "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
     ],
 )

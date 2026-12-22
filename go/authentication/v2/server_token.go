@@ -39,6 +39,12 @@ type serviceAccount struct {
 	signingKey jwk.Key
 }
 
+// PresentedByServiceAccount reports whether a service account presents the session's call, for itself or carrying
+// another's session: its own grants decided the call.
+func PresentedByServiceAccount(session *authenticationpb.Session) bool {
+	return session.GetCaller().GetSubject() != "" || strings.HasPrefix(session.GetPrincipal().GetSubject(), serviceAccountPrefix)
+}
+
 // principal is the account as a principal.
 func (a *serviceAccount) principal() *authenticationpb.Principal {
 	return &authenticationpb.Principal{Subject: a.subject, Attributes: a.config.GetAttributes()}

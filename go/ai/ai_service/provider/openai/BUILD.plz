@@ -36,6 +36,7 @@ go_test(
         "decision_test.go",
         "openai_test.go",
         "responses_test.go",
+        "speech_to_text_test.go",
     ],
     deps = [
         ":openai",
@@ -44,11 +45,13 @@ go_test(
         "//go/grpc/require",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/ai/v1",
+        "//malonaz/audio/v1",
         "//malonaz/json/v1",
         "//third_party/go:github.com__openai__openai-go__v3",
         "//third_party/go:github.com__openai__openai-go__v3__responses",
         "//third_party/go:github.com__stretchr__testify__require",
         "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
     ],
 )

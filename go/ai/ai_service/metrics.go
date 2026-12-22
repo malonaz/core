@@ -22,6 +22,34 @@ var (
 		Help:      "Total cost in dollars by provider, model, and token type.",
 	}, []string{"provider", "model", "token_type"})
 
+	secondCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "ai",
+		Subsystem: "model",
+		Name:      "seconds_total",
+		Help:      "Total seconds of audio consumed (input) and produced (output) by provider, model, and direction.",
+	}, []string{"provider", "model", "direction"})
+
+	characterCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "ai",
+		Subsystem: "model",
+		Name:      "characters_total",
+		Help:      "Total characters of text turned into speech by provider and model.",
+	}, []string{"provider", "model"})
+
+	speechCostCounter = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "ai",
+		Subsystem: "model",
+		Name:      "speech_cost_dollars_total",
+		Help:      "Total cost in dollars of audio and characters by provider, model, and unit.",
+	}, []string{"provider", "model", "unit"})
+
+	speechUsageRecordFailureCounter = promauto.NewCounter(prometheus.CounterOpts{
+		Namespace: "ai",
+		Subsystem: "speech_usage_record",
+		Name:      "failures_total",
+		Help:      "Total speech usage records that could not be stored.",
+	})
+
 	requestCounter = promauto.NewCounterVec(prometheus.CounterOpts{
 		Namespace: "ai",
 		Subsystem: "model",
@@ -74,6 +102,20 @@ func recordModelUsage(modelUsage *aipb.ModelUsage) {
 		if consumption.Price > 0 {
 			tokenCostCounter.WithLabelValues(modelResourceName.Provider, modelResourceName.Model, tokenType).Add(consumption.Price)
 		}
+	}
+
+	recordSpeech := func(counter prometheus.Counter, unit string, consumption *aipb.ResourceConsumption) {
+		counter.Add(float64(consumption.GetQuantity()))
+		speechCostCounter.WithLabelValues(modelResourceName.Provider, modelResourceName.Model, unit).Add(consumption.GetPrice())
+	}
+	if modelUsage.GetInputSecond() != nil {
+		recordSpeech(secondCounter.WithLabelValues(modelResourceName.Provider, modelResourceName.Model, "input"), "input_second", modelUsage.GetInputSecond())
+	}
+	if modelUsage.GetOutputSecond() != nil {
+		recordSpeech(secondCounter.WithLabelValues(modelResourceName.Provider, modelResourceName.Model, "output"), "output_second", modelUsage.GetOutputSecond())
+	}
+	if modelUsage.GetInputCharacter() != nil {
+		recordSpeech(characterCounter.WithLabelValues(modelResourceName.Provider, modelResourceName.Model), "input_character", modelUsage.GetInputCharacter())
 	}
 }
 

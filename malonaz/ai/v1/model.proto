@@ -74,7 +74,22 @@ message Model {
 }
 
 // Configuration for a speech to text model.
-message SttModelConfig {}
+message SttModelConfig {
+  // Pricing for this model.
+  SttModelPricing pricing = 1;
+}
+
+// Pricing configuration for a speech to text model. Empty when unknown: usage
+// is then recorded at no price.
+message SttModelPricing {
+  // Price per minute of audio in dollars.
+  double audio_price_per_minute = 1;
+  // Price per minute of audio in dollars when transcribed with the `multi`
+  // language code, if it differs from `audio_price_per_minute`.
+  double multilingual_audio_price_per_minute = 2;
+  // Price per minute of audio in dollars added when the request has keyterms.
+  double keyterms_price_per_minute = 3;
+}
 
 // Configuration for a ttt model.
 message TttModelConfig {
@@ -146,4 +161,13 @@ message TtsModelConfig {
     (buf.validate.field).repeated.min_items = 1,
     (buf.validate.field).repeated.items.int32.gte = 8000
   ];
+  // Pricing for this model.
+  TtsModelPricing pricing = 3;
+}
+
+// Pricing configuration for a tts model. Empty when unknown: usage is then
+// recorded at no price.
+message TtsModelPricing {
+  // Price per million input characters in dollars.
+  double input_character_price_per_million = 1;
 }

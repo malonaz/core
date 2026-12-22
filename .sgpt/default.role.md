@@ -94,6 +94,9 @@ updated whenever a lore is added, renamed, or removed.
   (immutable input and questions, answers in question order, no confidence field),
   request_id idempotency (lookup before the model call), the OpenAI, Gemini and TypeSafe
   Jev providers behind `provider.PostJSON` and their quirks, the provider APIs compared.
+- `lores/ai/speech` — speech-to-text and text-to-speech usage: catalogue pricing (Deepgram's
+  pre-recorded rates, unpriced models), SpeechUsageRecord written in the background when a call or stream
+  ends, the optional `parent` and its check in the handler, stream metering, stats and counters.
 - `lores/ai/vertex-streamed-tool-calls` — Vertex's streamed tool-call arguments:
   the chunk sequence (the last call may end at STOP unclosed), calls aborted with
   MALFORMED_FUNCTION_CALL (failed, never emitted), unquoted dotted map keys resolved against the tool schema, the abort

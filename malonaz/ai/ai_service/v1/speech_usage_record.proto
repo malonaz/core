@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package malonaz.ai.ai_service.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "malonaz/ai/v1/speech_usage_record.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/ai_service/v1";
+
+// Request message for AiService.GetSpeechUsageRecord.
+message GetSpeechUsageRecordRequest {
+  // The resource name of the speech usage record to retrieve.
+  // Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
+  string name = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "ai.malonaz.com/SpeechUsageRecord"
+  ];
+}
+
+// Request message for AiService.UpdateSpeechUsageRecord.
+message UpdateSpeechUsageRecordRequest {
+  option (malonaz.codegen.aip.v1.update) = {
+    paths: ["labels"]
+  };
+  option (buf.validate.message).cel = {
+    id: "speech_usage_record.name_required"
+    message: "speech_usage_record.name must be set"
+    expression: "has(this.speech_usage_record.name)"
+  };
+
+  // The speech usage record to update. Its `name` identifies the record to be updated.
+  // Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
+  ai.v1.SpeechUsageRecord speech_usage_record = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(buf.validate.field).required = true];
+}
+
+// Request message for AiService.ListSpeechUsageRecords.
+message ListSpeechUsageRecordsRequest {
+  option (malonaz.codegen.aip.v1.pagination) = {default_page_size: 100};
+  option (malonaz.codegen.aip.v1.ordering) = {
+    paths: [
+      "create_time",
+      "update_time"
+    ]
+    default: "create_time desc"
+  };
+  option (malonaz.codegen.aip.v1.filtering) = {
+    paths: ["*"]
+  };
+
+  // The resource name of the parent user that owns this collection of speech usage records.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 1 [
+    (buf.validate.field).required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "ai.malonaz.com/User"}
+  ];
+
+  // @autogen.
+  string filter = 2;
+
+  // If true, include soft-deleted speech usage records.
+  bool show_deleted = 3;
+
+  // @autogen
+  string order_by = 4;
+
+  // Maximum number of speech usage records to return (max 100).
+  int32 page_size = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+
+  // A page token, received from a previous `ListSpeechUsageRecords` call.
+  string page_token = 6;
+}
+
+// Response message for AiService.ListSpeechUsageRecords.
+message ListSpeechUsageRecordsResponse {
+  // The list of speech usage records.
+  repeated ai.v1.SpeechUsageRecord speech_usage_records = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}

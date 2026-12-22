@@ -1,3 +1,4 @@
+// Prices are the pay-as-you-go list prices of https://deepgram.com/pricing.
 local p = "providers/deepgram/models/";
 
 {
@@ -7,19 +8,34 @@ local p = "providers/deepgram/models/";
       "name": p + "nova-3",
       "provider_model_id": "nova-3",
       "description": "Pre-recorded speech-to-text with speaker diarization and utterance timings.",
-      "stt": {}
+      "stt": {
+        // The pre-recorded rates, which include speaker diarization.
+        "pricing": {
+          "audio_price_per_minute": 0.0043,
+          "multilingual_audio_price_per_minute": 0.0052,
+          "keyterms_price_per_minute": 0.0013
+        }
+      }
     },
     {
       "name": p + "flux-general-en",
       "provider_model_id": "flux-general-en",
       "description": "English-only real-time streaming speech-to-text with voice activity detection and end-of-turn prediction.",
-      "stt": {}
+      "stt": {
+        "pricing": {
+          "audio_price_per_minute": 0.0065
+        }
+      }
     },
     {
       "name": p + "flux-general-multi",
       "provider_model_id": "flux-general-multi",
       "description": "Multi-language real-time streaming speech-to-text with voice activity detection and end-of-turn prediction.",
-      "stt": {}
+      "stt": {
+        "pricing": {
+          "audio_price_per_minute": 0.0078
+        }
+      }
     },
     {
       "name": p + "flux-tts-en",
@@ -33,7 +49,10 @@ local p = "providers/deepgram/models/";
           "channels": 1,
           "bits_per_sample": 16
         },
-        "supported_sample_rates": [8000, 16000, 24000, 32000, 44100, 48000]
+        "supported_sample_rates": [8000, 16000, 24000, 32000, 44100, 48000],
+        "pricing": {
+          "input_character_price_per_million": 45
+        }
       }
     },
   ]

@@ -26,19 +26,22 @@ type aiServiceStore interface {
 	aiService_ChatStore
 	aiService_MessageStore
 	aiService_DecisionStore
+	aiService_SpeechUsageRecordStore
 }
 
 type AiServiceServer struct {
 	*aiService_ChatServer
 	*aiService_MessageServer
 	*aiService_DecisionServer
+	*aiService_SpeechUsageRecordServer
 }
 
 func NewAiServiceServer(store aiServiceStore) *AiServiceServer {
 	return &AiServiceServer{
-		aiService_ChatServer:     newAiService_ChatServer(store),
-		aiService_MessageServer:  newAiService_MessageServer(store),
-		aiService_DecisionServer: newAiService_DecisionServer(store),
+		aiService_ChatServer:              newAiService_ChatServer(store),
+		aiService_MessageServer:           newAiService_MessageServer(store),
+		aiService_DecisionServer:          newAiService_DecisionServer(store),
+		aiService_SpeechUsageRecordServer: newAiService_SpeechUsageRecordServer(store),
 	}
 }
 
@@ -1390,5 +1393,198 @@ func (s *aiService_DecisionServer) BatchGetDecisions(ctx context.Context, reques
 
 	return &v1.BatchGetDecisionsResponse{
 		Decisions: decisions,
+	}, nil
+}
+
+type aiService_SpeechUsageRecordStore interface {
+	BatchInsertSpeechUsageRecords(ctx context.Context, requestIDs []string, speechUsageRecords []*model.SpeechUsageRecord) ([]*model.SpeechUsageRecord, error)
+	UpdateSpeechUsageRecord(ctx context.Context, speechUsageRecord *model.SpeechUsageRecord, updateClause string, columns []string, etag string) (*model.SpeechUsageRecord, error)
+	SoftDeleteSpeechUsageRecord(ctx context.Context, organizationId, userId, speechUsageRecordId string, etag, newEtag string, deleteTime time.Time) (*model.SpeechUsageRecord, error)
+	UndeleteSpeechUsageRecord(ctx context.Context, organizationId, userId, speechUsageRecordId string, etag, newEtag string) (*model.SpeechUsageRecord, error)
+	GetSpeechUsageRecord(ctx context.Context, organizationId, userId, speechUsageRecordId string) (*model.SpeechUsageRecord, error)
+	BatchGetSpeechUsageRecords(ctx context.Context, organizationIds []string, userIds []string, speechUsageRecordIds []string) ([]*model.SpeechUsageRecord, error)
+	ListSpeechUsageRecords(ctx context.Context, organizationId, userId string, showDeleted bool, whereClause, orderByClause, paginationClause string, dbColumns []string, whereParams ...any) ([]*model.SpeechUsageRecord, error)
+}
+
+type aiService_SpeechUsageRecordServer struct {
+	store aiService_SpeechUsageRecordStore
+}
+
+func newAiService_SpeechUsageRecordServer(store aiService_SpeechUsageRecordStore) *aiService_SpeechUsageRecordServer {
+	return &aiService_SpeechUsageRecordServer{
+		store: store,
+	}
+}
+
+func (s *aiService_SpeechUsageRecordServer) GetSpeechUsageRecord(ctx context.Context, request *v1.GetSpeechUsageRecordRequest) (*v11.SpeechUsageRecord, error) {
+	if resourcename.ContainsWildcard(request.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	organizationId, userId, speechUsageRecordId, err := model.ParseSpeechUsageRecordName(request.Name)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing name: %v", err).Err()
+	}
+
+	// Retrieve from the database.
+	dbSpeechUsageRecordModel, err := s.store.GetSpeechUsageRecord(ctx, organizationId, userId, speechUsageRecordId)
+	if err != nil {
+		if errors.Is(err, model.ErrSpeechUsageRecordNotExist) {
+			return nil, status.Errorf(codes.NotFound, "speechUsageRecord does not exist").Err()
+		}
+		return nil, status.FromError(err, "getting speechUsageRecord").Err()
+	}
+
+	speechUsageRecord, err := dbSpeechUsageRecordModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting speechUsageRecord from model to pb: %v", err).Err()
+	}
+	return speechUsageRecord, nil
+}
+
+var updateSpeechUsageRecordRequestParser = aip.MustNewUpdateRequestParser[*v1.UpdateSpeechUsageRecordRequest, *v11.SpeechUsageRecord]()
+
+func (s *aiService_SpeechUsageRecordServer) UpdateSpeechUsageRecord(ctx context.Context, request *v1.UpdateSpeechUsageRecordRequest) (*v11.SpeechUsageRecord, error) {
+	for {
+		response, err := s.updateSpeechUsageRecord(ctx, request)
+		if err != nil {
+			if request.GetSpeechUsageRecord().GetEtag() == "" && status.HasCode(err, codes.Aborted) {
+				// Request did not specify an ETag => we retry.
+				// In order to understand why we still use ETag in the db layer, consider the following situation:
+				//  > `resource.metadata` is stored as JSONB in the store.
+				//  > Request A wants to update `resource.metadata.field1` and does not care about ETag.
+				//  > Request B wants to update `resource.metadata.field2` and does not care about ETag.
+				//  > Request A reads the resource and patches it.
+				//  > Request B reads the resource and patches it.
+				//  > Request A persists the patched resource, followed by Request B.
+				//  > Request A's changes are lost.
+				select {
+				case <-ctx.Done():
+					return nil, status.Errorf(codes.Canceled, "context canceled while retrying update").Err()
+				default:
+					continue
+				}
+			}
+			return nil, err
+		}
+		return response, nil
+	}
+}
+
+func (s *aiService_SpeechUsageRecordServer) updateSpeechUsageRecord(ctx context.Context, request *v1.UpdateSpeechUsageRecordRequest) (*v11.SpeechUsageRecord, error) {
+	if len(request.GetUpdateMask().GetPaths()) == 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "missing update_mask.paths").Err()
+	}
+	if resourcename.ContainsWildcard(request.SpeechUsageRecord.Name) {
+		return nil, status.Errorf(codes.InvalidArgument, "cannot use wildcard").Err()
+	}
+
+	// STEP 1: Parse request.
+	parsedRequest, err := updateSpeechUsageRecordRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "parsing request: %v", err).Err()
+	}
+
+	// STEP 2: retrieve existing resource.
+	getSpeechUsageRecordRequest := &v1.GetSpeechUsageRecordRequest{Name: request.SpeechUsageRecord.Name}
+	existingSpeechUsageRecord, err := s.GetSpeechUsageRecord(ctx, getSpeechUsageRecordRequest)
+	if err != nil {
+		return nil, err
+	}
+	// Verify that the resource is not soft deleted
+	if existingSpeechUsageRecord.DeleteTime != nil {
+		return nil, status.Errorf(codes.NotFound, "speechUsageRecord does not exist").Err()
+	}
+	// Capture the Etag. If it is not set, use the latest available Etag.
+	etag := request.GetSpeechUsageRecord().GetEtag()
+	if etag == "" {
+		etag = existingSpeechUsageRecord.GetEtag()
+	}
+
+	// STEP 3: Patch the existing resource.
+	patchedSpeechUsageRecord := proto.CloneOf(existingSpeechUsageRecord)
+	parsedRequest.ApplyFieldMask(patchedSpeechUsageRecord, request.SpeechUsageRecord)
+	if err := pbutil.ValidateNoNulBytes(patchedSpeechUsageRecord); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
+	if err := protovalidate.Validate(patchedSpeechUsageRecord); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "validating patched resource: %v", err).Err()
+	}
+
+	// Set the update time.
+	patchedSpeechUsageRecord.UpdateTime = timestamppb.Now()
+	{ // Compute the new Etag.
+		var err error
+		patchedSpeechUsageRecord.Etag, err = aip.ComputeETag(patchedSpeechUsageRecord)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "computing new etag: %v", err).Err()
+		}
+	}
+
+	// STEP 4: Insert patched resource.
+	speechUsageRecordModel, err := model.SpeechUsageRecordFromPb(patchedSpeechUsageRecord)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting speechUsageRecord from pb to model: %v", err).Err()
+	}
+	dbSpeechUsageRecordModel, err := s.store.UpdateSpeechUsageRecord(ctx, speechUsageRecordModel, parsedRequest.GetSQLUpdateClause(), parsedRequest.GetSQLColumns(), etag)
+	if err != nil {
+		if errors.Is(err, model.ErrSpeechUsageRecordNotExist) {
+			return nil, status.Errorf(codes.NotFound, "speechUsageRecord does not exist").Err()
+		}
+		if errors.Is(err, model.ErrSpeechUsageRecordETagChanged) {
+			return nil, status.Errorf(codes.Aborted, "ETag changed").Err()
+		}
+		return nil, status.FromError(err, "updating speechUsageRecord").Err()
+	}
+
+	speechUsageRecord, err := dbSpeechUsageRecordModel.ToPb()
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "converting speechUsageRecord from model to pb: %v", err).Err()
+	}
+
+	return speechUsageRecord, nil
+}
+
+var listSpeechUsageRecordsRequestParser = aip.MustNewListRequestParser[*v1.ListSpeechUsageRecordsRequest, *v11.SpeechUsageRecord](aip.WithFilteringOpts(aip.WithFQN()), aip.WithOrderingOpts(aip.WithOrderingFQN()))
+
+func (s *aiService_SpeechUsageRecordServer) ListSpeechUsageRecords(ctx context.Context, request *v1.ListSpeechUsageRecordsRequest) (*v1.ListSpeechUsageRecordsResponse, error) {
+	// Parse parent names
+	var organizationId, userId string
+	if err := resourcename.Sscan(request.Parent, "organizations/{organization}/users/{user}", &organizationId, &userId); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid parent name: %v", err).Err()
+	}
+
+	// Parse request
+	parsedRequest, err := listSpeechUsageRecordsRequestParser.Parse(request)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err).Err()
+	}
+	whereClause, whereParams := parsedRequest.GetSQLWhereClause()
+	var dbColumns []string
+
+	// Retrieve from the database.
+	dbSpeechUsageRecords, err := s.store.ListSpeechUsageRecords(ctx, organizationId, userId, request.ShowDeleted, whereClause, parsedRequest.GetSQLOrderByClause(), parsedRequest.GetSQLPaginationClause(), dbColumns, whereParams...)
+	if err != nil {
+		return nil, status.FromError(err, "listing speech_usage_records").Err()
+	}
+	nextPageToken := parsedRequest.GetNextPageToken(len(dbSpeechUsageRecords))
+	if nextPageToken != "" {
+		dbSpeechUsageRecords = dbSpeechUsageRecords[:len(dbSpeechUsageRecords)-1]
+	}
+
+	// Convert back to proto.
+	speechUsageRecords := make([]*v11.SpeechUsageRecord, 0, len(dbSpeechUsageRecords))
+	for _, dbSpeechUsageRecord := range dbSpeechUsageRecords {
+		speechUsageRecord, err := dbSpeechUsageRecord.ToPb()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "converting model.SpeechUsageRecord to SpeechUsageRecord: %v", err).Err()
+		}
+		speechUsageRecords = append(speechUsageRecords, speechUsageRecord)
+	}
+
+	// Create and return response.
+	return &v1.ListSpeechUsageRecordsResponse{
+		SpeechUsageRecords: speechUsageRecords,
+		NextPageToken:      nextPageToken,
 	}, nil
 }

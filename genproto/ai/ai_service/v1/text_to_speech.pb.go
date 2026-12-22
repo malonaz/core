@@ -154,6 +154,10 @@ type TextToSpeechRequest struct {
 	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration `protobuf:"bytes,5,opt,name=configuration,proto3" json:"configuration,omitempty"`
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent        string `protobuf:"bytes,6,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -229,6 +233,13 @@ func (x *TextToSpeechRequest) GetConfiguration() *TextToSpeechConfiguration {
 	return nil
 }
 
+func (x *TextToSpeechRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *TextToSpeechRequest) SetModel(v string) {
 	x.Model = v
 }
@@ -247,6 +258,10 @@ func (x *TextToSpeechRequest) SetText(v string) {
 
 func (x *TextToSpeechRequest) SetConfiguration(v *TextToSpeechConfiguration) {
 	x.Configuration = v
+}
+
+func (x *TextToSpeechRequest) SetParent(v string) {
+	x.Parent = v
 }
 
 func (x *TextToSpeechRequest) HasVoiceSelection() bool {
@@ -336,6 +351,10 @@ type TextToSpeechRequest_builder struct {
 	Text string
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
 }
 
 func (b0 TextToSpeechRequest_builder) Build() *TextToSpeechRequest {
@@ -351,6 +370,7 @@ func (b0 TextToSpeechRequest_builder) Build() *TextToSpeechRequest {
 	}
 	x.Text = b.Text
 	x.Configuration = b.Configuration
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -552,6 +572,10 @@ type TextToSpeechStreamRequest struct {
 	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration `protobuf:"bytes,5,opt,name=configuration,proto3" json:"configuration,omitempty"`
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent        string `protobuf:"bytes,6,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,6 +651,13 @@ func (x *TextToSpeechStreamRequest) GetConfiguration() *TextToSpeechConfiguratio
 	return nil
 }
 
+func (x *TextToSpeechStreamRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *TextToSpeechStreamRequest) SetModel(v string) {
 	x.Model = v
 }
@@ -645,6 +676,10 @@ func (x *TextToSpeechStreamRequest) SetText(v string) {
 
 func (x *TextToSpeechStreamRequest) SetConfiguration(v *TextToSpeechConfiguration) {
 	x.Configuration = v
+}
+
+func (x *TextToSpeechStreamRequest) SetParent(v string) {
+	x.Parent = v
 }
 
 func (x *TextToSpeechStreamRequest) HasVoiceSelection() bool {
@@ -734,6 +769,10 @@ type TextToSpeechStreamRequest_builder struct {
 	Text string
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
 }
 
 func (b0 TextToSpeechStreamRequest_builder) Build() *TextToSpeechStreamRequest {
@@ -749,6 +788,7 @@ func (b0 TextToSpeechStreamRequest_builder) Build() *TextToSpeechStreamRequest {
 	}
 	x.Text = b.Text
 	x.Configuration = b.Configuration
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -1370,6 +1410,10 @@ type StreamTextToSpeechConfiguration struct {
 	VoiceSelection isStreamTextToSpeechConfiguration_VoiceSelection `protobuf_oneof:"voice_selection"`
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration `protobuf:"bytes,4,opt,name=configuration,proto3" json:"configuration,omitempty"`
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent        string `protobuf:"bytes,5,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1438,6 +1482,13 @@ func (x *StreamTextToSpeechConfiguration) GetConfiguration() *TextToSpeechConfig
 	return nil
 }
 
+func (x *StreamTextToSpeechConfiguration) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *StreamTextToSpeechConfiguration) SetModel(v string) {
 	x.Model = v
 }
@@ -1452,6 +1503,10 @@ func (x *StreamTextToSpeechConfiguration) SetProviderVoiceId(v string) {
 
 func (x *StreamTextToSpeechConfiguration) SetConfiguration(v *TextToSpeechConfiguration) {
 	x.Configuration = v
+}
+
+func (x *StreamTextToSpeechConfiguration) SetParent(v string) {
+	x.Parent = v
 }
 
 func (x *StreamTextToSpeechConfiguration) HasVoiceSelection() bool {
@@ -1539,6 +1594,10 @@ type StreamTextToSpeechConfiguration_builder struct {
 	// -- end of VoiceSelection
 	// Additional configuration.
 	Configuration *TextToSpeechConfiguration
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
 }
 
 func (b0 StreamTextToSpeechConfiguration_builder) Build() *StreamTextToSpeechConfiguration {
@@ -1553,6 +1612,7 @@ func (b0 StreamTextToSpeechConfiguration_builder) Build() *StreamTextToSpeechCon
 		x.VoiceSelection = &StreamTextToSpeechConfiguration_ProviderVoiceId{*b.ProviderVoiceId}
 	}
 	x.Configuration = b.Configuration
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -2228,7 +2288,7 @@ const file_malonaz_ai_ai_service_v1_text_to_speech_proto_rawDesc = "" +
 	"\x19TextToSpeechConfiguration\x12#\n" +
 	"\rlanguage_code\x18\x01 \x01(\tR\flanguageCode\x122\n" +
 	"\x15preferred_sample_rate\x18\x02 \x01(\x05R\x13preferredSampleRate\x12D\n" +
-	"\x11provider_settings\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x10providerSettings\"\xcf\x02\n" +
+	"\x11provider_settings\x18\x03 \x01(\v2\x17.google.protobuf.StructR\x10providerSettings\"\x81\x03\n" +
 	"\x13TextToSpeechRequest\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x128\n" +
@@ -2236,7 +2296,9 @@ const file_malonaz_ai_ai_service_v1_text_to_speech_proto_rawDesc = "" +
 	"\x14ai.malonaz.com/Voice\xbaH\x04r\x02\x10\x01H\x00R\x05voice\x125\n" +
 	"\x11provider_voice_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x0fproviderVoiceId\x12\x1b\n" +
 	"\x04text\x18\x04 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04text\x12Y\n" +
-	"\rconfiguration\x18\x05 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfigurationB\x18\n" +
+	"\rconfiguration\x18\x05 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfiguration\x120\n" +
+	"\x06parent\x18\x06 \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x06parentB\x18\n" +
 	"\x0fvoice_selection\x12\x05\xbaH\x02\b\x01\"\x9a\x02\n" +
 	"\x14TextToSpeechResponse\x12;\n" +
 	"\faudio_format\x18\x01 \x01(\v2\x18.malonaz.audio.v1.FormatR\vaudioFormat\x128\n" +
@@ -2244,7 +2306,7 @@ const file_malonaz_ai_ai_service_v1_text_to_speech_proto_rawDesc = "" +
 	"audioChunk\x12:\n" +
 	"\vmodel_usage\x18\x03 \x01(\v2\x19.malonaz.ai.v1.ModelUsageR\n" +
 	"modelUsage\x12O\n" +
-	"\x12generation_metrics\x18\x04 \x01(\v2 .malonaz.ai.v1.GenerationMetricsR\x11generationMetrics\"\xd5\x02\n" +
+	"\x12generation_metrics\x18\x04 \x01(\v2 .malonaz.ai.v1.GenerationMetricsR\x11generationMetrics\"\x87\x03\n" +
 	"\x19TextToSpeechStreamRequest\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x128\n" +
@@ -2252,7 +2314,9 @@ const file_malonaz_ai_ai_service_v1_text_to_speech_proto_rawDesc = "" +
 	"\x14ai.malonaz.com/Voice\xbaH\x04r\x02\x10\x01H\x00R\x05voice\x125\n" +
 	"\x11provider_voice_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x0fproviderVoiceId\x12\x1b\n" +
 	"\x04text\x18\x04 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04text\x12Y\n" +
-	"\rconfiguration\x18\x05 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfigurationB\x18\n" +
+	"\rconfiguration\x18\x05 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfiguration\x120\n" +
+	"\x06parent\x18\x06 \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x06parentB\x18\n" +
 	"\x0fvoice_selection\x12\x05\xbaH\x02\b\x01\"\xba\x02\n" +
 	"\x1aTextToSpeechStreamResponse\x12=\n" +
 	"\faudio_format\x18\x01 \x01(\v2\x18.malonaz.audio.v1.FormatH\x00R\vaudioFormat\x12:\n" +
@@ -2267,14 +2331,16 @@ const file_malonaz_ai_ai_service_v1_text_to_speech_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tH\x00R\x04text\x12I\n" +
 	"\x05flush\x18\x03 \x01(\v21.malonaz.ai.ai_service.v1.StreamTextToSpeechFlushH\x00R\x05flush\x12U\n" +
 	"\tinterrupt\x18\x04 \x01(\v25.malonaz.ai.ai_service.v1.StreamTextToSpeechInterruptH\x00R\tinterruptB\x10\n" +
-	"\acontent\x12\x05\xbaH\x02\b\x01\"\xbe\x02\n" +
+	"\acontent\x12\x05\xbaH\x02\b\x01\"\xf0\x02\n" +
 	"\x1fStreamTextToSpeechConfiguration\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x128\n" +
 	"\x05voice\x18\x02 \x01(\tB \xfaA\x16\n" +
 	"\x14ai.malonaz.com/Voice\xbaH\x04r\x02\x10\x01H\x00R\x05voice\x125\n" +
 	"\x11provider_voice_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x0fproviderVoiceId\x12Y\n" +
-	"\rconfiguration\x18\x04 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfigurationB\x18\n" +
+	"\rconfiguration\x18\x04 \x01(\v23.malonaz.ai.ai_service.v1.TextToSpeechConfigurationR\rconfiguration\x120\n" +
+	"\x06parent\x18\x05 \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x06parentB\x18\n" +
 	"\x0fvoice_selection\x12\x05\xbaH\x02\b\x01\"\x19\n" +
 	"\x17StreamTextToSpeechFlush\"\x1d\n" +
 	"\x1bStreamTextToSpeechInterrupt\"k\n" +

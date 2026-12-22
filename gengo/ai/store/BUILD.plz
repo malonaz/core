@@ -6,6 +6,7 @@ go_library(
         "decision.go",
         "decision_postgres.pb.go",
         "message_postgres.pb.go",
+        "speech_usage_record_postgres.pb.go",
         "stats.go",
     ],
     visibility = ["//..."],

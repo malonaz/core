@@ -9,6 +9,7 @@ import "malonaz/ai/ai_service/v1/decision.proto";
 import "malonaz/ai/ai_service/v1/message.proto";
 import "malonaz/ai/ai_service/v1/model.proto";
 import "malonaz/ai/ai_service/v1/speech_to_text.proto";
+import "malonaz/ai/ai_service/v1/speech_usage_record.proto";
 import "malonaz/ai/ai_service/v1/stats.proto";
 import "malonaz/ai/ai_service/v1/text_to_speech.proto";
 import "malonaz/ai/ai_service/v1/voice.proto";
@@ -16,6 +17,7 @@ import "malonaz/ai/v1/chat.proto";
 import "malonaz/ai/v1/decision.proto";
 import "malonaz/ai/v1/message.proto";
 import "malonaz/ai/v1/model.proto";
+import "malonaz/ai/v1/speech_usage_record.proto";
 import "malonaz/ai/v1/voice.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 
@@ -40,6 +42,9 @@ option go_package = "github.com/malonaz/core/genproto/ai/ai_service/v1";
 // - Decisions: typed questions (yes/no, one of a set, a score on a scale)
 //   answered about an input with calibrated probabilities by a decision
 //   model, persisted as [Decision][malonaz.ai.v1.Decision] resources.
+// - Speech usage: every speech call leaves a priced
+//   [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] under the user it is
+//   charged to, its request's `parent` or else the user calling.
 //
 // # Resource model
 //
@@ -56,6 +61,9 @@ option go_package = "github.com/malonaz/core/genproto/ai/ai_service/v1";
 // - Each User has a collection of [Decision][malonaz.ai.v1.Decision]
 //   resources.
 //   Format: organizations/{organization}/users/{user}/decisions/{decision}
+// - Each User has a collection of
+//   [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] resources.
+//   Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
 //
 // # Generation
 //
@@ -443,6 +451,41 @@ service AiService {
     option (google.api.http) = {get: "/v1/{parent=organizations/*/users/*}/decisions:batchGet"};
     option (google.api.method_signature) = "parent,names";
     option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/Decision";
+  }
+
+  // ===================== Speech Usage Record Management =====================
+
+  // Get a speech usage record.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetSpeechUsageRecord(GetSpeechUsageRecordRequest) returns (ai.v1.SpeechUsageRecord) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=organizations/*/users/*/speechUsageRecords/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/SpeechUsageRecord";
+  }
+
+  // Update a speech usage record's labels. The service writes the rest once,
+  // when the speech call ends.
+  //
+  // See: https://google.aip.dev/134 (Standard methods: Update).
+  rpc UpdateSpeechUsageRecord(UpdateSpeechUsageRecordRequest) returns (ai.v1.SpeechUsageRecord) {
+    option (google.api.http) = {
+      patch: "/v1/{speech_usage_record.name=organizations/*/users/*/speechUsageRecords/*}"
+      body: "speech_usage_record"
+    };
+    option (google.api.method_signature) = "speech_usage_record,update_mask";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/SpeechUsageRecord";
+  }
+
+  // List speech usage records for a user.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListSpeechUsageRecords(ListSpeechUsageRecordsRequest) returns (ListSpeechUsageRecordsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/users/*}/speechUsageRecords"};
+    option (google.api.method_signature) = "parent";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "ai.malonaz.com/SpeechUsageRecord";
   }
 
   // ===================== Stats =====================

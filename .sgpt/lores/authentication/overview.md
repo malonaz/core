@@ -86,6 +86,8 @@ so `Listen` is no `List`):
   read), names nothing derivable: a scoped grant never allows it. A service
   account whose scoped grant's role lists such a method refuses to start; an
   issuer's grants are only known per call.
+- What a bidi stream's messages name is therefore the handler's to check: the AiService's speech methods let a call
+  `PresentedByServiceAccount` name any `parent`, and anyone else only their own (`lores/ai/speech`).
 - Covering is a literal prefix on segments: the name is the scope or starts
   with `scope + "/"`. `organizations/1` covers `organizations/1/shelves/-`, never
   `organizations/12` nor `organizations/-/...`; a scope holding `-`, or empty,

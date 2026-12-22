@@ -17,7 +17,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/v1/model.proto.
  */
 export const file_malonaz_ai_v1_model: GenFile = /*@__PURE__*/
-  fileDesc("ChltYWxvbmF6L2FpL3YxL21vZGVsLnByb3RvEg1tYWxvbmF6LmFpLnYxIlAKE1Byb3ZpZGVyTW9kZWxDb25maWcSEwoLcHJvdmlkZXJfaWQYASABKAkSJAoGbW9kZWxzGAIgAygLMhQubWFsb25hei5haS52MS5Nb2RlbCLhAwoFTW9kZWwSHgoEbmFtZRgBIAEoCUIQ4EEIukgKcgUQARiAAcgBARIoChFwcm92aWRlcl9tb2RlbF9pZBgCIAEoCUINukgKcgUQARiAAcgBARIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMYgAgSMgoOZGVwcmVjYXRlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKA3N0dBgFIAEoCzIdLm1hbG9uYXouYWkudjEuU3R0TW9kZWxDb25maWcSKgoDdHR0GAYgASgLMh0ubWFsb25hei5haS52MS5UdHRNb2RlbENvbmZpZxIqCgN0dHMYByABKAsyHS5tYWxvbmF6LmFpLnYxLlR0c01vZGVsQ29uZmlnEjQKCGRlY2lzaW9uGAkgASgLMiIubWFsb25hei5haS52MS5EZWNpc2lvbk1vZGVsQ29uZmlnEjIKEXByb3ZpZGVyX3NldHRpbmdzGAggASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdDpN6kFKChRhaS5tYWxvbmF6LmNvbS9Nb2RlbBIjcHJvdmlkZXJzL3twcm92aWRlcn0vbW9kZWxzL3ttb2RlbH0qBm1vZGVsczIFbW9kZWwiEAoOU3R0TW9kZWxDb25maWcizQEKDlR0dE1vZGVsQ29uZmlnEhEKCXJlYXNvbmluZxgBIAEoCBIRCgl0b29sX2NhbGwYAiABKAgSJAoTY29udGV4dF90b2tlbl9saW1pdBgDIAEoBUIHukgEGgIoARIjChJvdXRwdXRfdG9rZW5fbGltaXQYBCABKAVCB7pIBBoCKAESLwoHcHJpY2luZxgFIAEoCzIeLm1hbG9uYXouYWkudjEuVHR0TW9kZWxQcmljaW5nEhkKEXN0cmljdF90b29sX25hbWVzGAYgASgIIsMDCg9UdHRNb2RlbFByaWNpbmcSJQodaW5wdXRfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YASABKAESJgoeb3V0cHV0X3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAIgASgBEjAKKG91dHB1dF9yZWFzb25pbmdfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YAyABKAESMAooaW5wdXRfdG9rZW5fY2FjaGVfcmVhZF9wcmljZV9wZXJfbWlsbGlvbhgEIAEoARIxCilpbnB1dF90b2tlbl9jYWNoZV93cml0ZV9wcmljZV9wZXJfbWlsbGlvbhgFIAEoARIrCiNpbnB1dF9pbWFnZV90b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgGIAEoARIsCiRvdXRwdXRfaW1hZ2VfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YByABKAESNgouaW5wdXRfaW1hZ2VfdG9rZW5fY2FjaGVfcmVhZF9wcmljZV9wZXJfbWlsbGlvbhgIIAEoARI3Ci9pbnB1dF9pbWFnZV90b2tlbl9jYWNoZV93cml0ZV9wcmljZV9wZXJfbWlsbGlvbhgJIAEoASKNAQoTRGVjaXNpb25Nb2RlbENvbmZpZxIkChNjb250ZXh0X3Rva2VuX2xpbWl0GAEgASgFQge6SAQaAigBEg0KBWltYWdlGAIgASgIEhAKCGRvY3VtZW50GAMgASgIEi8KB3ByaWNpbmcYBCABKAsyHi5tYWxvbmF6LmFpLnYxLlR0dE1vZGVsUHJpY2luZyLeAQoOVHRzTW9kZWxDb25maWcSNgoMYXVkaW9fZm9ybWF0GAEgASgLMhgubWFsb25hei5hdWRpby52MS5Gb3JtYXRCBrpIA8gBARIvChZzdXBwb3J0ZWRfc2FtcGxlX3JhdGVzGAIgAygFQg+6SAySAQkIASIFGgMowD46Y7pIYBpeCiF0dHNfbW9kZWxfY29uZmlnLmF1ZGlvX2Zvcm1hdF9wY20SGHR0cyBvdXRwdXQgaXMgbGluZWFyIFBDTRofdGhpcy5hdWRpb19mb3JtYXQuZW5jb2RpbmcgPT0gMEJvWiZnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS92MepBRAoXYWkubWFsb25hei5jb20vUHJvdmlkZXISFHByb3ZpZGVycy97cHJvdmlkZXJ9Kglwcm92aWRlcnMyCHByb3ZpZGVyYgZwcm90bzM", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_struct, file_google_protobuf_timestamp, file_malonaz_audio_v1_audio]);
+  fileDesc("ChltYWxvbmF6L2FpL3YxL21vZGVsLnByb3RvEg1tYWxvbmF6LmFpLnYxIlAKE1Byb3ZpZGVyTW9kZWxDb25maWcSEwoLcHJvdmlkZXJfaWQYASABKAkSJAoGbW9kZWxzGAIgAygLMhQubWFsb25hei5haS52MS5Nb2RlbCLhAwoFTW9kZWwSHgoEbmFtZRgBIAEoCUIQ4EEIukgKcgUQARiAAcgBARIoChFwcm92aWRlcl9tb2RlbF9pZBgCIAEoCUINukgKcgUQARiAAcgBARIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMYgAgSMgoOZGVwcmVjYXRlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKA3N0dBgFIAEoCzIdLm1hbG9uYXouYWkudjEuU3R0TW9kZWxDb25maWcSKgoDdHR0GAYgASgLMh0ubWFsb25hei5haS52MS5UdHRNb2RlbENvbmZpZxIqCgN0dHMYByABKAsyHS5tYWxvbmF6LmFpLnYxLlR0c01vZGVsQ29uZmlnEjQKCGRlY2lzaW9uGAkgASgLMiIubWFsb25hei5haS52MS5EZWNpc2lvbk1vZGVsQ29uZmlnEjIKEXByb3ZpZGVyX3NldHRpbmdzGAggASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdDpN6kFKChRhaS5tYWxvbmF6LmNvbS9Nb2RlbBIjcHJvdmlkZXJzL3twcm92aWRlcn0vbW9kZWxzL3ttb2RlbH0qBm1vZGVsczIFbW9kZWwiQQoOU3R0TW9kZWxDb25maWcSLwoHcHJpY2luZxgBIAEoCzIeLm1hbG9uYXouYWkudjEuU3R0TW9kZWxQcmljaW5nIoEBCg9TdHRNb2RlbFByaWNpbmcSHgoWYXVkaW9fcHJpY2VfcGVyX21pbnV0ZRgBIAEoARIrCiNtdWx0aWxpbmd1YWxfYXVkaW9fcHJpY2VfcGVyX21pbnV0ZRgCIAEoARIhChlrZXl0ZXJtc19wcmljZV9wZXJfbWludXRlGAMgASgBIs0BCg5UdHRNb2RlbENvbmZpZxIRCglyZWFzb25pbmcYASABKAgSEQoJdG9vbF9jYWxsGAIgASgIEiQKE2NvbnRleHRfdG9rZW5fbGltaXQYAyABKAVCB7pIBBoCKAESIwoSb3V0cHV0X3Rva2VuX2xpbWl0GAQgASgFQge6SAQaAigBEi8KB3ByaWNpbmcYBSABKAsyHi5tYWxvbmF6LmFpLnYxLlR0dE1vZGVsUHJpY2luZxIZChFzdHJpY3RfdG9vbF9uYW1lcxgGIAEoCCLDAwoPVHR0TW9kZWxQcmljaW5nEiUKHWlucHV0X3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAEgASgBEiYKHm91dHB1dF90b2tlbl9wcmljZV9wZXJfbWlsbGlvbhgCIAEoARIwCihvdXRwdXRfcmVhc29uaW5nX3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAMgASgBEjAKKGlucHV0X3Rva2VuX2NhY2hlX3JlYWRfcHJpY2VfcGVyX21pbGxpb24YBCABKAESMQopaW5wdXRfdG9rZW5fY2FjaGVfd3JpdGVfcHJpY2VfcGVyX21pbGxpb24YBSABKAESKwojaW5wdXRfaW1hZ2VfdG9rZW5fcHJpY2VfcGVyX21pbGxpb24YBiABKAESLAokb3V0cHV0X2ltYWdlX3Rva2VuX3ByaWNlX3Blcl9taWxsaW9uGAcgASgBEjYKLmlucHV0X2ltYWdlX3Rva2VuX2NhY2hlX3JlYWRfcHJpY2VfcGVyX21pbGxpb24YCCABKAESNwovaW5wdXRfaW1hZ2VfdG9rZW5fY2FjaGVfd3JpdGVfcHJpY2VfcGVyX21pbGxpb24YCSABKAEijQEKE0RlY2lzaW9uTW9kZWxDb25maWcSJAoTY29udGV4dF90b2tlbl9saW1pdBgBIAEoBUIHukgEGgIoARINCgVpbWFnZRgCIAEoCBIQCghkb2N1bWVudBgDIAEoCBIvCgdwcmljaW5nGAQgASgLMh4ubWFsb25hei5haS52MS5UdHRNb2RlbFByaWNpbmcijwIKDlR0c01vZGVsQ29uZmlnEjYKDGF1ZGlvX2Zvcm1hdBgBIAEoCzIYLm1hbG9uYXouYXVkaW8udjEuRm9ybWF0Qga6SAPIAQESLwoWc3VwcG9ydGVkX3NhbXBsZV9yYXRlcxgCIAMoBUIPukgMkgEJCAEiBRoDKMA+Ei8KB3ByaWNpbmcYAyABKAsyHi5tYWxvbmF6LmFpLnYxLlR0c01vZGVsUHJpY2luZzpjukhgGl4KIXR0c19tb2RlbF9jb25maWcuYXVkaW9fZm9ybWF0X3BjbRIYdHRzIG91dHB1dCBpcyBsaW5lYXIgUENNGh90aGlzLmF1ZGlvX2Zvcm1hdC5lbmNvZGluZyA9PSAwIjwKD1R0c01vZGVsUHJpY2luZxIpCiFpbnB1dF9jaGFyYWN0ZXJfcHJpY2VfcGVyX21pbGxpb24YASABKAFCb1omZ2l0aHViLmNvbS9tYWxvbmF6L2NvcmUvZ2VucHJvdG8vYWkvdjHqQUQKF2FpLm1hbG9uYXouY29tL1Byb3ZpZGVyEhRwcm92aWRlcnMve3Byb3ZpZGVyfSoJcHJvdmlkZXJzMghwcm92aWRlcmIGcHJvdG8z", [file_buf_validate_validate, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_struct, file_google_protobuf_timestamp, file_malonaz_audio_v1_audio]);
 
 /**
  * Holds a provider config.
@@ -241,6 +241,12 @@ export const ModelSchema: GenMessage<Model, {validType: ModelValid}> = /*@__PURE
  * @generated from message malonaz.ai.v1.SttModelConfig
  */
 export type SttModelConfig = Message<"malonaz.ai.v1.SttModelConfig"> & {
+  /**
+   * Pricing for this model.
+   *
+   * @generated from field: malonaz.ai.v1.SttModelPricing pricing = 1;
+   */
+  pricing?: SttModelPricing;
 };
 
 export type SttModelConfigValid = SttModelConfig;
@@ -251,6 +257,45 @@ export type SttModelConfigValid = SttModelConfig;
  */
 export const SttModelConfigSchema: GenMessage<SttModelConfig, {validType: SttModelConfigValid}> = /*@__PURE__*/
   messageDesc(file_malonaz_ai_v1_model, 2);
+
+/**
+ * Pricing configuration for a speech to text model. Empty when unknown: usage
+ * is then recorded at no price.
+ *
+ * @generated from message malonaz.ai.v1.SttModelPricing
+ */
+export type SttModelPricing = Message<"malonaz.ai.v1.SttModelPricing"> & {
+  /**
+   * Price per minute of audio in dollars.
+   *
+   * @generated from field: double audio_price_per_minute = 1;
+   */
+  audioPricePerMinute: number;
+
+  /**
+   * Price per minute of audio in dollars when transcribed with the `multi`
+   * language code, if it differs from `audio_price_per_minute`.
+   *
+   * @generated from field: double multilingual_audio_price_per_minute = 2;
+   */
+  multilingualAudioPricePerMinute: number;
+
+  /**
+   * Price per minute of audio in dollars added when the request has keyterms.
+   *
+   * @generated from field: double keyterms_price_per_minute = 3;
+   */
+  keytermsPricePerMinute: number;
+};
+
+export type SttModelPricingValid = SttModelPricing;
+
+/**
+ * Describes the message malonaz.ai.v1.SttModelPricing.
+ * Use `create(SttModelPricingSchema)` to create a new message.
+ */
+export const SttModelPricingSchema: GenMessage<SttModelPricing, {validType: SttModelPricingValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_v1_model, 3);
 
 /**
  * Configuration for a ttt model.
@@ -310,7 +355,7 @@ export type TttModelConfigValid = TttModelConfig;
  * Use `create(TttModelConfigSchema)` to create a new message.
  */
 export const TttModelConfigSchema: GenMessage<TttModelConfig, {validType: TttModelConfigValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_model, 3);
+  messageDesc(file_malonaz_ai_v1_model, 4);
 
 /**
  * Pricing configuration for a ttt model.
@@ -389,7 +434,7 @@ export type TttModelPricingValid = TttModelPricing;
  * Use `create(TttModelPricingSchema)` to create a new message.
  */
 export const TttModelPricingSchema: GenMessage<TttModelPricing, {validType: TttModelPricingValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_model, 4);
+  messageDesc(file_malonaz_ai_v1_model, 5);
 
 /**
  * Configuration for a decision model: one that answers the typed questions of
@@ -436,7 +481,7 @@ export type DecisionModelConfigValid = DecisionModelConfig;
  * Use `create(DecisionModelConfigSchema)` to create a new message.
  */
 export const DecisionModelConfigSchema: GenMessage<DecisionModelConfig, {validType: DecisionModelConfigValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_model, 5);
+  messageDesc(file_malonaz_ai_v1_model, 6);
 
 /**
  * Configuration for a tts model.
@@ -457,6 +502,13 @@ export type TtsModelConfig = Message<"malonaz.ai.v1.TtsModelConfig"> & {
    * @generated from field: repeated int32 supported_sample_rates = 2;
    */
   supportedSampleRates: number[];
+
+  /**
+   * Pricing for this model.
+   *
+   * @generated from field: malonaz.ai.v1.TtsModelPricing pricing = 3;
+   */
+  pricing?: TtsModelPricing;
 };
 
 /**
@@ -478,6 +530,13 @@ export type TtsModelConfigValid = Message<"malonaz.ai.v1.TtsModelConfig"> & {
    * @generated from field: repeated int32 supported_sample_rates = 2;
    */
   supportedSampleRates: number[];
+
+  /**
+   * Pricing for this model.
+   *
+   * @generated from field: malonaz.ai.v1.TtsModelPricing pricing = 3;
+   */
+  pricing?: TtsModelPricingValid;
 };
 
 /**
@@ -485,5 +544,29 @@ export type TtsModelConfigValid = Message<"malonaz.ai.v1.TtsModelConfig"> & {
  * Use `create(TtsModelConfigSchema)` to create a new message.
  */
 export const TtsModelConfigSchema: GenMessage<TtsModelConfig, {validType: TtsModelConfigValid}> = /*@__PURE__*/
-  messageDesc(file_malonaz_ai_v1_model, 6);
+  messageDesc(file_malonaz_ai_v1_model, 7);
+
+/**
+ * Pricing configuration for a tts model. Empty when unknown: usage is then
+ * recorded at no price.
+ *
+ * @generated from message malonaz.ai.v1.TtsModelPricing
+ */
+export type TtsModelPricing = Message<"malonaz.ai.v1.TtsModelPricing"> & {
+  /**
+   * Price per million input characters in dollars.
+   *
+   * @generated from field: double input_character_price_per_million = 1;
+   */
+  inputCharacterPricePerMillion: number;
+};
+
+export type TtsModelPricingValid = TtsModelPricing;
+
+/**
+ * Describes the message malonaz.ai.v1.TtsModelPricing.
+ * Use `create(TtsModelPricingSchema)` to create a new message.
+ */
+export const TtsModelPricingSchema: GenMessage<TtsModelPricing, {validType: TtsModelPricingValid}> = /*@__PURE__*/
+  messageDesc(file_malonaz_ai_v1_model, 8);
 

@@ -16,6 +16,8 @@ go_library(
         "model.pb.go",
         "model_aip.pb.go",
         "options.pb.go",
+        "speech_usage_record.pb.go",
+        "speech_usage_record_aip.pb.go",
         "stats.pb.go",
         "tool.pb.go",
         "voice.pb.go",

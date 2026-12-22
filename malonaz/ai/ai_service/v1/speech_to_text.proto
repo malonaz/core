@@ -50,6 +50,11 @@ message SpeechToTextRequest {
       }
     }
   }];
+
+  // The user the usage is charged to. Optional: when empty, the user calling.
+  // Only a service account may name another user.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 7 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
 }
 
 // Response message for AiService.SpeechToText.
@@ -93,7 +98,7 @@ message SpeechToTextStreamRequest {
     // Configuration for the stream. Must be sent first.
     // Can be re-sent, mid-stream. Note that for reconfiguration,
     // only end_of_turn and language_codes fields are applied.
-    // Model and audio_format are ignored after initial configuration.
+    // Model, audio_format and parent are ignored after initial configuration.
     SpeechToTextStreamConfiguration configuration = 1;
 
     // Audio data chunk.
@@ -125,6 +130,11 @@ message SpeechToTextStreamConfiguration {
 
   // End-of-turn detection configuration. If omitted, server applies model defaults.
   SpeechToTextStreamEndOfTurnConfiguration end_of_turn = 4;
+
+  // The user the usage is charged to. Optional: when empty, the user calling.
+  // Only a service account may name another user. Ignored on reconfiguration.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 5 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
 }
 
 // Configuration for end-of-turn detection.
@@ -181,7 +191,8 @@ message SpeechToTextStreamResponse {
     // Indicates the user's turn has definitively ended with a final transcript.
     SpeechToTextStreamTurnEvent turn_end = 5;
 
-    // Model usage metrics (sent at the end of the stream).
+    // Model usage metrics (sent at the end of a stream that ends normally, if any
+    // audio was sent).
     .malonaz.ai.v1.ModelUsage model_usage = 6;
 
     // Generation metrics (sent at the end of the stream).

@@ -6,6 +6,7 @@ postgres_migrations(
         "chat",
         "decision",
         "message",
+        "speech_usage_record",
     ],
     visibility = ["PUBLIC"],
 )

@@ -20,41 +20,44 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AiService_CreateModel_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/CreateModel"
-	AiService_GetModel_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/GetModel"
-	AiService_ListModels_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/ListModels"
-	AiService_CreateVoice_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/CreateVoice"
-	AiService_GetVoice_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/GetVoice"
-	AiService_ListVoices_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/ListVoices"
-	AiService_SpeechToText_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/SpeechToText"
-	AiService_SpeechToTextStream_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/SpeechToTextStream"
-	AiService_TextToSpeech_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/TextToSpeech"
-	AiService_StreamTextToSpeech_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/StreamTextToSpeech"
-	AiService_TextToSpeechStream_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/TextToSpeechStream"
-	AiService_CreateChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/CreateChat"
-	AiService_GetChat_FullMethodName               = "/malonaz.ai.ai_service.v1.AiService/GetChat"
-	AiService_UpdateChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/UpdateChat"
-	AiService_DeleteChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/DeleteChat"
-	AiService_UndeleteChat_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/UndeleteChat"
-	AiService_ListChats_FullMethodName             = "/malonaz.ai.ai_service.v1.AiService/ListChats"
-	AiService_BatchGetChats_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/BatchGetChats"
-	AiService_CreateMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/CreateMessage"
-	AiService_GetMessage_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/GetMessage"
-	AiService_UpdateMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/UpdateMessage"
-	AiService_DeleteMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/DeleteMessage"
-	AiService_UndeleteMessage_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/UndeleteMessage"
-	AiService_ListMessages_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/ListMessages"
-	AiService_BatchGetMessages_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/BatchGetMessages"
-	AiService_GenerateMessage_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/GenerateMessage"
-	AiService_StreamGenerateMessage_FullMethodName = "/malonaz.ai.ai_service.v1.AiService/StreamGenerateMessage"
-	AiService_CreateDecision_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/CreateDecision"
-	AiService_GetDecision_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/GetDecision"
-	AiService_UpdateDecision_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/UpdateDecision"
-	AiService_DeleteDecision_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/DeleteDecision"
-	AiService_UndeleteDecision_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/UndeleteDecision"
-	AiService_ListDecisions_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/ListDecisions"
-	AiService_BatchGetDecisions_FullMethodName     = "/malonaz.ai.ai_service.v1.AiService/BatchGetDecisions"
-	AiService_ComputeStats_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/ComputeStats"
+	AiService_CreateModel_FullMethodName             = "/malonaz.ai.ai_service.v1.AiService/CreateModel"
+	AiService_GetModel_FullMethodName                = "/malonaz.ai.ai_service.v1.AiService/GetModel"
+	AiService_ListModels_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/ListModels"
+	AiService_CreateVoice_FullMethodName             = "/malonaz.ai.ai_service.v1.AiService/CreateVoice"
+	AiService_GetVoice_FullMethodName                = "/malonaz.ai.ai_service.v1.AiService/GetVoice"
+	AiService_ListVoices_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/ListVoices"
+	AiService_SpeechToText_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/SpeechToText"
+	AiService_SpeechToTextStream_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/SpeechToTextStream"
+	AiService_TextToSpeech_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/TextToSpeech"
+	AiService_StreamTextToSpeech_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/StreamTextToSpeech"
+	AiService_TextToSpeechStream_FullMethodName      = "/malonaz.ai.ai_service.v1.AiService/TextToSpeechStream"
+	AiService_CreateChat_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/CreateChat"
+	AiService_GetChat_FullMethodName                 = "/malonaz.ai.ai_service.v1.AiService/GetChat"
+	AiService_UpdateChat_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/UpdateChat"
+	AiService_DeleteChat_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/DeleteChat"
+	AiService_UndeleteChat_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/UndeleteChat"
+	AiService_ListChats_FullMethodName               = "/malonaz.ai.ai_service.v1.AiService/ListChats"
+	AiService_BatchGetChats_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/BatchGetChats"
+	AiService_CreateMessage_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/CreateMessage"
+	AiService_GetMessage_FullMethodName              = "/malonaz.ai.ai_service.v1.AiService/GetMessage"
+	AiService_UpdateMessage_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/UpdateMessage"
+	AiService_DeleteMessage_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/DeleteMessage"
+	AiService_UndeleteMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/UndeleteMessage"
+	AiService_ListMessages_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/ListMessages"
+	AiService_BatchGetMessages_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/BatchGetMessages"
+	AiService_GenerateMessage_FullMethodName         = "/malonaz.ai.ai_service.v1.AiService/GenerateMessage"
+	AiService_StreamGenerateMessage_FullMethodName   = "/malonaz.ai.ai_service.v1.AiService/StreamGenerateMessage"
+	AiService_CreateDecision_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/CreateDecision"
+	AiService_GetDecision_FullMethodName             = "/malonaz.ai.ai_service.v1.AiService/GetDecision"
+	AiService_UpdateDecision_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/UpdateDecision"
+	AiService_DeleteDecision_FullMethodName          = "/malonaz.ai.ai_service.v1.AiService/DeleteDecision"
+	AiService_UndeleteDecision_FullMethodName        = "/malonaz.ai.ai_service.v1.AiService/UndeleteDecision"
+	AiService_ListDecisions_FullMethodName           = "/malonaz.ai.ai_service.v1.AiService/ListDecisions"
+	AiService_BatchGetDecisions_FullMethodName       = "/malonaz.ai.ai_service.v1.AiService/BatchGetDecisions"
+	AiService_GetSpeechUsageRecord_FullMethodName    = "/malonaz.ai.ai_service.v1.AiService/GetSpeechUsageRecord"
+	AiService_UpdateSpeechUsageRecord_FullMethodName = "/malonaz.ai.ai_service.v1.AiService/UpdateSpeechUsageRecord"
+	AiService_ListSpeechUsageRecords_FullMethodName  = "/malonaz.ai.ai_service.v1.AiService/ListSpeechUsageRecords"
+	AiService_ComputeStats_FullMethodName            = "/malonaz.ai.ai_service.v1.AiService/ComputeStats"
 )
 
 // AiServiceClient is the client API for AiService service.
@@ -80,6 +83,9 @@ const (
 //   - Decisions: typed questions (yes/no, one of a set, a score on a scale)
 //     answered about an input with calibrated probabilities by a decision
 //     model, persisted as [Decision][malonaz.ai.v1.Decision] resources.
+//   - Speech usage: every speech call leaves a priced
+//     [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] under the user it is
+//     charged to, its request's `parent` or else the user calling.
 //
 // # Resource model
 //
@@ -96,6 +102,9 @@ const (
 //   - Each User has a collection of [Decision][malonaz.ai.v1.Decision]
 //     resources.
 //     Format: organizations/{organization}/users/{user}/decisions/{decision}
+//   - Each User has a collection of
+//     [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] resources.
+//     Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
 //
 // # Generation
 //
@@ -270,6 +279,19 @@ type AiServiceClient interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetDecisions(ctx context.Context, in *BatchGetDecisionsRequest, opts ...grpc.CallOption) (*BatchGetDecisionsResponse, error)
+	// Get a speech usage record.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpeechUsageRecord(ctx context.Context, in *GetSpeechUsageRecordRequest, opts ...grpc.CallOption) (*v1.SpeechUsageRecord, error)
+	// Update a speech usage record's labels. The service writes the rest once,
+	// when the speech call ends.
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateSpeechUsageRecord(ctx context.Context, in *UpdateSpeechUsageRecordRequest, opts ...grpc.CallOption) (*v1.SpeechUsageRecord, error)
+	// List speech usage records for a user.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListSpeechUsageRecords(ctx context.Context, in *ListSpeechUsageRecordsRequest, opts ...grpc.CallOption) (*ListSpeechUsageRecordsResponse, error)
 	// Compute AI consumption stats for a user or an organization.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
@@ -648,6 +670,36 @@ func (c *aiServiceClient) BatchGetDecisions(ctx context.Context, in *BatchGetDec
 	return out, nil
 }
 
+func (c *aiServiceClient) GetSpeechUsageRecord(ctx context.Context, in *GetSpeechUsageRecordRequest, opts ...grpc.CallOption) (*v1.SpeechUsageRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.SpeechUsageRecord)
+	err := c.cc.Invoke(ctx, AiService_GetSpeechUsageRecord_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) UpdateSpeechUsageRecord(ctx context.Context, in *UpdateSpeechUsageRecordRequest, opts ...grpc.CallOption) (*v1.SpeechUsageRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.SpeechUsageRecord)
+	err := c.cc.Invoke(ctx, AiService_UpdateSpeechUsageRecord_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) ListSpeechUsageRecords(ctx context.Context, in *ListSpeechUsageRecordsRequest, opts ...grpc.CallOption) (*ListSpeechUsageRecordsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSpeechUsageRecordsResponse)
+	err := c.cc.Invoke(ctx, AiService_ListSpeechUsageRecords_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *aiServiceClient) ComputeStats(ctx context.Context, in *ComputeStatsRequest, opts ...grpc.CallOption) (*ComputeStatsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ComputeStatsResponse)
@@ -681,6 +733,9 @@ func (c *aiServiceClient) ComputeStats(ctx context.Context, in *ComputeStatsRequ
 //   - Decisions: typed questions (yes/no, one of a set, a score on a scale)
 //     answered about an input with calibrated probabilities by a decision
 //     model, persisted as [Decision][malonaz.ai.v1.Decision] resources.
+//   - Speech usage: every speech call leaves a priced
+//     [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] under the user it is
+//     charged to, its request's `parent` or else the user calling.
 //
 // # Resource model
 //
@@ -697,6 +752,9 @@ func (c *aiServiceClient) ComputeStats(ctx context.Context, in *ComputeStatsRequ
 //   - Each User has a collection of [Decision][malonaz.ai.v1.Decision]
 //     resources.
 //     Format: organizations/{organization}/users/{user}/decisions/{decision}
+//   - Each User has a collection of
+//     [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord] resources.
+//     Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
 //
 // # Generation
 //
@@ -871,6 +929,19 @@ type AiServiceServer interface {
 	//
 	// See: https://google.aip.dev/231 (Batch methods: Get).
 	BatchGetDecisions(context.Context, *BatchGetDecisionsRequest) (*BatchGetDecisionsResponse, error)
+	// Get a speech usage record.
+	//
+	// See: https://google.aip.dev/131 (Standard methods: Get).
+	GetSpeechUsageRecord(context.Context, *GetSpeechUsageRecordRequest) (*v1.SpeechUsageRecord, error)
+	// Update a speech usage record's labels. The service writes the rest once,
+	// when the speech call ends.
+	//
+	// See: https://google.aip.dev/134 (Standard methods: Update).
+	UpdateSpeechUsageRecord(context.Context, *UpdateSpeechUsageRecordRequest) (*v1.SpeechUsageRecord, error)
+	// List speech usage records for a user.
+	//
+	// See: https://google.aip.dev/132 (Standard methods: List).
+	ListSpeechUsageRecords(context.Context, *ListSpeechUsageRecordsRequest) (*ListSpeechUsageRecordsResponse, error)
 	// Compute AI consumption stats for a user or an organization.
 	//
 	// See: https://google.aip.dev/136 (Custom methods).
@@ -985,6 +1056,15 @@ func (UnimplementedAiServiceServer) ListDecisions(context.Context, *ListDecision
 }
 func (UnimplementedAiServiceServer) BatchGetDecisions(context.Context, *BatchGetDecisionsRequest) (*BatchGetDecisionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchGetDecisions not implemented")
+}
+func (UnimplementedAiServiceServer) GetSpeechUsageRecord(context.Context, *GetSpeechUsageRecordRequest) (*v1.SpeechUsageRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpeechUsageRecord not implemented")
+}
+func (UnimplementedAiServiceServer) UpdateSpeechUsageRecord(context.Context, *UpdateSpeechUsageRecordRequest) (*v1.SpeechUsageRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSpeechUsageRecord not implemented")
+}
+func (UnimplementedAiServiceServer) ListSpeechUsageRecords(context.Context, *ListSpeechUsageRecordsRequest) (*ListSpeechUsageRecordsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSpeechUsageRecords not implemented")
 }
 func (UnimplementedAiServiceServer) ComputeStats(context.Context, *ComputeStatsRequest) (*ComputeStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ComputeStats not implemented")
@@ -1585,6 +1665,60 @@ func _AiService_BatchGetDecisions_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AiService_GetSpeechUsageRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpeechUsageRecordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).GetSpeechUsageRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_GetSpeechUsageRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).GetSpeechUsageRecord(ctx, req.(*GetSpeechUsageRecordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_UpdateSpeechUsageRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSpeechUsageRecordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).UpdateSpeechUsageRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_UpdateSpeechUsageRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).UpdateSpeechUsageRecord(ctx, req.(*UpdateSpeechUsageRecordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_ListSpeechUsageRecords_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSpeechUsageRecordsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).ListSpeechUsageRecords(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_ListSpeechUsageRecords_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).ListSpeechUsageRecords(ctx, req.(*ListSpeechUsageRecordsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AiService_ComputeStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ComputeStatsRequest)
 	if err := dec(in); err != nil {
@@ -1729,6 +1863,18 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchGetDecisions",
 			Handler:    _AiService_BatchGetDecisions_Handler,
+		},
+		{
+			MethodName: "GetSpeechUsageRecord",
+			Handler:    _AiService_GetSpeechUsageRecord_Handler,
+		},
+		{
+			MethodName: "UpdateSpeechUsageRecord",
+			Handler:    _AiService_UpdateSpeechUsageRecord_Handler,
+		},
+		{
+			MethodName: "ListSpeechUsageRecords",
+			Handler:    _AiService_ListSpeechUsageRecords_Handler,
 		},
 		{
 			MethodName: "ComputeStats",

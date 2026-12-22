@@ -46,7 +46,11 @@ type SpeechToTextRequest struct {
 	LanguageCode string `protobuf:"bytes,4,opt,name=language_code,json=languageCode,proto3" json:"language_code,omitempty"`
 	// Words and phrases likely in the audio (names, products, jargon), to bias recognition towards
 	// them. Providers without support ignore them.
-	Keyterms      []string `protobuf:"bytes,5,rep,name=keyterms,proto3" json:"keyterms,omitempty"`
+	Keyterms []string `protobuf:"bytes,5,rep,name=keyterms,proto3" json:"keyterms,omitempty"`
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent        string `protobuf:"bytes,7,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -129,6 +133,13 @@ func (x *SpeechToTextRequest) GetKeyterms() []string {
 	return nil
 }
 
+func (x *SpeechToTextRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *SpeechToTextRequest) SetModel(v string) {
 	x.Model = v
 }
@@ -155,6 +166,10 @@ func (x *SpeechToTextRequest) SetLanguageCode(v string) {
 
 func (x *SpeechToTextRequest) SetKeyterms(v []string) {
 	x.Keyterms = v
+}
+
+func (x *SpeechToTextRequest) SetParent(v string) {
+	x.Parent = v
 }
 
 func (x *SpeechToTextRequest) HasAudioFormat() bool {
@@ -246,6 +261,10 @@ type SpeechToTextRequest_builder struct {
 	// Words and phrases likely in the audio (names, products, jargon), to bias recognition towards
 	// them. Providers without support ignore them.
 	Keyterms []string
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
 }
 
 func (b0 SpeechToTextRequest_builder) Build() *SpeechToTextRequest {
@@ -262,6 +281,7 @@ func (b0 SpeechToTextRequest_builder) Build() *SpeechToTextRequest {
 	}
 	x.LanguageCode = b.LanguageCode
 	x.Keyterms = b.Keyterms
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -714,7 +734,7 @@ type SpeechToTextStreamRequest_builder struct {
 	// Configuration for the stream. Must be sent first.
 	// Can be re-sent, mid-stream. Note that for reconfiguration,
 	// only end_of_turn and language_codes fields are applied.
-	// Model and audio_format are ignored after initial configuration.
+	// Model, audio_format and parent are ignored after initial configuration.
 	Configuration *SpeechToTextStreamConfiguration
 	// Audio data chunk.
 	AudioChunk *v1.Chunk
@@ -752,7 +772,7 @@ type SpeechToTextStreamRequest_Configuration struct {
 	// Configuration for the stream. Must be sent first.
 	// Can be re-sent, mid-stream. Note that for reconfiguration,
 	// only end_of_turn and language_codes fields are applied.
-	// Model and audio_format are ignored after initial configuration.
+	// Model, audio_format and parent are ignored after initial configuration.
 	Configuration *SpeechToTextStreamConfiguration `protobuf:"bytes,1,opt,name=configuration,proto3,oneof"`
 }
 
@@ -777,7 +797,11 @@ type SpeechToTextStreamConfiguration struct {
 	// Used for multilingual models to bias language detection.
 	LanguageCodes []string `protobuf:"bytes,3,rep,name=language_codes,json=languageCodes,proto3" json:"language_codes,omitempty"`
 	// End-of-turn detection configuration. If omitted, server applies model defaults.
-	EndOfTurn     *SpeechToTextStreamEndOfTurnConfiguration `protobuf:"bytes,4,opt,name=end_of_turn,json=endOfTurn,proto3" json:"end_of_turn,omitempty"`
+	EndOfTurn *SpeechToTextStreamEndOfTurnConfiguration `protobuf:"bytes,4,opt,name=end_of_turn,json=endOfTurn,proto3" json:"end_of_turn,omitempty"`
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user. Ignored on reconfiguration.
+	// Format: organizations/{organization}/users/{user}
+	Parent        string `protobuf:"bytes,5,opt,name=parent,proto3" json:"parent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -835,6 +859,13 @@ func (x *SpeechToTextStreamConfiguration) GetEndOfTurn() *SpeechToTextStreamEndO
 	return nil
 }
 
+func (x *SpeechToTextStreamConfiguration) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *SpeechToTextStreamConfiguration) SetModel(v string) {
 	x.Model = v
 }
@@ -849,6 +880,10 @@ func (x *SpeechToTextStreamConfiguration) SetLanguageCodes(v []string) {
 
 func (x *SpeechToTextStreamConfiguration) SetEndOfTurn(v *SpeechToTextStreamEndOfTurnConfiguration) {
 	x.EndOfTurn = v
+}
+
+func (x *SpeechToTextStreamConfiguration) SetParent(v string) {
+	x.Parent = v
 }
 
 func (x *SpeechToTextStreamConfiguration) HasAudioFormat() bool {
@@ -886,6 +921,10 @@ type SpeechToTextStreamConfiguration_builder struct {
 	LanguageCodes []string
 	// End-of-turn detection configuration. If omitted, server applies model defaults.
 	EndOfTurn *SpeechToTextStreamEndOfTurnConfiguration
+	// The user the usage is charged to. Optional: when empty, the user calling.
+	// Only a service account may name another user. Ignored on reconfiguration.
+	// Format: organizations/{organization}/users/{user}
+	Parent string
 }
 
 func (b0 SpeechToTextStreamConfiguration_builder) Build() *SpeechToTextStreamConfiguration {
@@ -896,6 +935,7 @@ func (b0 SpeechToTextStreamConfiguration_builder) Build() *SpeechToTextStreamCon
 	x.AudioFormat = b.AudioFormat
 	x.LanguageCodes = b.LanguageCodes
 	x.EndOfTurn = b.EndOfTurn
+	x.Parent = b.Parent
 	return m0
 }
 
@@ -1341,7 +1381,8 @@ type SpeechToTextStreamResponse_builder struct {
 	TurnResumed *SpeechToTextStreamTurnEvent
 	// Indicates the user's turn has definitively ended with a final transcript.
 	TurnEnd *SpeechToTextStreamTurnEvent
-	// Model usage metrics (sent at the end of the stream).
+	// Model usage metrics (sent at the end of a stream that ends normally, if any
+	// audio was sent).
 	ModelUsage *v11.ModelUsage
 	// Generation metrics (sent at the end of the stream).
 	GenerationMetrics *v11.GenerationMetrics
@@ -1416,7 +1457,8 @@ type SpeechToTextStreamResponse_TurnEnd struct {
 }
 
 type SpeechToTextStreamResponse_ModelUsage struct {
-	// Model usage metrics (sent at the end of the stream).
+	// Model usage metrics (sent at the end of a stream that ends normally, if any
+	// audio was sent).
 	ModelUsage *v11.ModelUsage `protobuf:"bytes,6,opt,name=model_usage,json=modelUsage,proto3,oneof"`
 }
 
@@ -1573,7 +1615,7 @@ var File_malonaz_ai_ai_service_v1_speech_to_text_proto protoreflect.FileDescript
 
 const file_malonaz_ai_ai_service_v1_speech_to_text_proto_rawDesc = "" +
 	"\n" +
-	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\xe4\x02\n" +
+	"-malonaz/ai/ai_service/v1/speech_to_text.proto\x12\x18malonaz.ai.ai_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bmalonaz/ai/v1/metrics.proto\x1a\x1cmalonaz/audio/v1/audio.proto\"\x96\x03\n" +
 	"\x13SpeechToTextRequest\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12C\n" +
@@ -1583,7 +1625,9 @@ const file_malonaz_ai_ai_service_v1_speech_to_text_proto_rawDesc = "" +
 	"\taudio_url\x18\x06 \x01(\tB\x12\xbaH\x0fr\r:\bhttps://\x88\x01\x01H\x00R\baudioUrl\x12#\n" +
 	"\rlanguage_code\x18\x04 \x01(\tR\flanguageCode\x12,\n" +
 	"\bkeyterms\x18\x05 \x03(\tB\x10\xbaH\r\x92\x01\n" +
-	"\x10d\"\x06r\x04\x10\x01\x18dR\bkeytermsB\x0f\n" +
+	"\x10d\"\x06r\x04\x10\x01\x18dR\bkeyterms\x120\n" +
+	"\x06parent\x18\a \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x06parentB\x0f\n" +
 	"\x06source\x12\x05\xbaH\x02\b\x01\"\x8e\x02\n" +
 	"\x14SpeechToTextResponse\x12\x1e\n" +
 	"\n" +
@@ -1605,13 +1649,15 @@ const file_malonaz_ai_ai_service_v1_speech_to_text_proto_rawDesc = "" +
 	"\rconfiguration\x18\x01 \x01(\v29.malonaz.ai.ai_service.v1.SpeechToTextStreamConfigurationH\x00R\rconfiguration\x12:\n" +
 	"\vaudio_chunk\x18\x02 \x01(\v2\x17.malonaz.audio.v1.ChunkH\x00R\n" +
 	"audioChunkB\x10\n" +
-	"\acontent\x12\x05\xbaH\x02\b\x01\"\xa2\x03\n" +
+	"\acontent\x12\x05\xbaH\x02\b\x01\"\xd4\x03\n" +
 	"\x1fSpeechToTextStreamConfiguration\x125\n" +
 	"\x05model\x18\x01 \x01(\tB\x1f\xfaA\x16\n" +
 	"\x14ai.malonaz.com/Model\xbaH\x03\xc8\x01\x01R\x05model\x12C\n" +
 	"\faudio_format\x18\x02 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12%\n" +
 	"\x0elanguage_codes\x18\x03 \x03(\tR\rlanguageCodes\x12b\n" +
-	"\vend_of_turn\x18\x04 \x01(\v2B.malonaz.ai.ai_service.v1.SpeechToTextStreamEndOfTurnConfigurationR\tendOfTurn:x\xbaHu\x1as\n" +
+	"\vend_of_turn\x18\x04 \x01(\v2B.malonaz.ai.ai_service.v1.SpeechToTextStreamEndOfTurnConfigurationR\tendOfTurn\x120\n" +
+	"\x06parent\x18\x05 \x01(\tB\x18\xfaA\x15\n" +
+	"\x13ai.malonaz.com/UserR\x06parent:x\xbaHu\x1as\n" +
 	"4speech_to_text_stream_configuration.audio_format_pcm\x12\x1astreaming takes linear PCM\x1a\x1fthis.audio_format.encoding == 0\"\xe6\x03\n" +
 	"(SpeechToTextStreamEndOfTurnConfiguration\x12J\n" +
 	"\x14confidence_threshold\x18\x01 \x01(\x01B\x17\xbaH\x14\x12\x12\x19\xcd\xcc\xcc\xcc\xcc\xcc\xec?)\x00\x00\x00\x00\x00\x00\xe0?R\x13confidenceThreshold\x12U\n" +

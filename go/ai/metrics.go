@@ -58,6 +58,27 @@ func SetModelUsagePrices(usage *aipb.ModelUsage, pricing *aipb.TttModelPricing) 
 	setPrice(usage.GetInputImageTokenCacheWrite(), pricing.GetInputImageTokenCacheWritePricePerMillion())
 }
 
+// SetSpeechToTextPrices prices the audio of a speech-to-text call, with the options it was transcribed with.
+func SetSpeechToTextPrices(usage *aipb.ModelUsage, pricing *aipb.SttModelPricing, multilingual, keyterms bool) {
+	pricePerMinute := pricing.GetAudioPricePerMinute()
+	if multilingual && pricing.GetMultilingualAudioPricePerMinute() > 0 {
+		pricePerMinute = pricing.GetMultilingualAudioPricePerMinute()
+	}
+	if keyterms {
+		pricePerMinute += pricing.GetKeytermsPricePerMinute()
+	}
+	if inputSecond := usage.GetInputSecond(); inputSecond != nil {
+		inputSecond.Price = float64(inputSecond.Quantity) * pricePerMinute / 60
+	}
+}
+
+// SetTextToSpeechPrices prices the text of a text-to-speech call. The audio it produced is not billed.
+func SetTextToSpeechPrices(usage *aipb.ModelUsage, pricing *aipb.TtsModelPricing) {
+	if inputCharacter := usage.GetInputCharacter(); inputCharacter != nil {
+		inputCharacter.Price = float64(inputCharacter.Quantity) * pricing.GetInputCharacterPricePerMillion() / 1_000_000
+	}
+}
+
 func IsModelUsageEmpty(modelUsage *aipb.ModelUsage) bool {
 	return modelUsage.GetInputToken() == nil &&
 		modelUsage.GetInputTokenCacheRead() == nil &&

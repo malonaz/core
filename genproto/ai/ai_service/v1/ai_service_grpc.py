@@ -16,6 +16,7 @@ import malonaz.ai.ai_service.v1.decision_pb2
 import malonaz.ai.ai_service.v1.message_pb2
 import malonaz.ai.ai_service.v1.model_pb2
 import malonaz.ai.ai_service.v1.speech_to_text_pb2
+import malonaz.ai.ai_service.v1.speech_usage_record_pb2
 import malonaz.ai.ai_service.v1.stats_pb2
 import malonaz.ai.ai_service.v1.text_to_speech_pb2
 import malonaz.ai.ai_service.v1.voice_pb2
@@ -23,6 +24,7 @@ import malonaz.ai.v1.chat_pb2
 import malonaz.ai.v1.decision_pb2
 import malonaz.ai.v1.message_pb2
 import malonaz.ai.v1.model_pb2
+import malonaz.ai.v1.speech_usage_record_pb2
 import malonaz.ai.v1.voice_pb2
 import malonaz.codegen.aip.v1.aip_pb2
 import malonaz.ai.ai_service.v1.ai_service_pb2
@@ -164,6 +166,18 @@ class AiServiceBase(abc.ABC):
 
     @abc.abstractmethod
     async def BatchGetDecisions(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsRequest, malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsResponse]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def GetSpeechUsageRecord(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.speech_usage_record_pb2.GetSpeechUsageRecordRequest, malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def UpdateSpeechUsageRecord(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.speech_usage_record_pb2.UpdateSpeechUsageRecordRequest, malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord]') -> None:
+        pass
+
+    @abc.abstractmethod
+    async def ListSpeechUsageRecords(self, stream: 'grpclib.server.Stream[malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsRequest, malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsResponse]') -> None:
         pass
 
     @abc.abstractmethod
@@ -375,6 +389,24 @@ class AiServiceBase(abc.ABC):
                 grpclib.const.Cardinality.UNARY_UNARY,
                 malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsRequest,
                 malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsResponse,
+            ),
+            '/malonaz.ai.ai_service.v1.AiService/GetSpeechUsageRecord': grpclib.const.Handler(
+                self.GetSpeechUsageRecord,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.ai_service.v1.speech_usage_record_pb2.GetSpeechUsageRecordRequest,
+                malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord,
+            ),
+            '/malonaz.ai.ai_service.v1.AiService/UpdateSpeechUsageRecord': grpclib.const.Handler(
+                self.UpdateSpeechUsageRecord,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.ai_service.v1.speech_usage_record_pb2.UpdateSpeechUsageRecordRequest,
+                malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord,
+            ),
+            '/malonaz.ai.ai_service.v1.AiService/ListSpeechUsageRecords': grpclib.const.Handler(
+                self.ListSpeechUsageRecords,
+                grpclib.const.Cardinality.UNARY_UNARY,
+                malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsRequest,
+                malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsResponse,
             ),
             '/malonaz.ai.ai_service.v1.AiService/ComputeStats': grpclib.const.Handler(
                 self.ComputeStats,
@@ -591,6 +623,24 @@ class AiServiceStub:
             '/malonaz.ai.ai_service.v1.AiService/BatchGetDecisions',
             malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsRequest,
             malonaz.ai.ai_service.v1.decision_pb2.BatchGetDecisionsResponse,
+        )
+        self.GetSpeechUsageRecord = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.ai_service.v1.AiService/GetSpeechUsageRecord',
+            malonaz.ai.ai_service.v1.speech_usage_record_pb2.GetSpeechUsageRecordRequest,
+            malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord,
+        )
+        self.UpdateSpeechUsageRecord = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.ai_service.v1.AiService/UpdateSpeechUsageRecord',
+            malonaz.ai.ai_service.v1.speech_usage_record_pb2.UpdateSpeechUsageRecordRequest,
+            malonaz.ai.v1.speech_usage_record_pb2.SpeechUsageRecord,
+        )
+        self.ListSpeechUsageRecords = grpclib.client.UnaryUnaryMethod(
+            channel,
+            '/malonaz.ai.ai_service.v1.AiService/ListSpeechUsageRecords',
+            malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsRequest,
+            malonaz.ai.ai_service.v1.speech_usage_record_pb2.ListSpeechUsageRecordsResponse,
         )
         self.ComputeStats = grpclib.client.UnaryUnaryMethod(
             channel,

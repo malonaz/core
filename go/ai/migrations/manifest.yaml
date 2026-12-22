@@ -31,3 +31,5 @@ migrations:
     hash: 0d64e859c18bfbbc04f5c7184a355b8a
   - path: message/006_chat_create_time_index.sql
     hash: 9489e38d8c6f5ad296ca2927bf3a1875
+  - path: speech_usage_record/001_init.sql
+    hash: 6f1338d386274447ac1fe4e80248951f

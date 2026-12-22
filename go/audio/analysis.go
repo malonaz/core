@@ -55,10 +55,10 @@ func CalculatePCMDuration(audioFormat *audiopb.Format, dataSize int) (time.Durat
 	}
 
 	// Calculate byte rate: (sample rate * channels * bits per sample) / 8
-	byteRate := (audioFormat.SampleRate * audioFormat.Channels * audioFormat.BitsPerSample) / 8
+	byteRate := float64(audioFormat.SampleRate) * float64(audioFormat.Channels) * float64(audioFormat.BitsPerSample) / 8
 
 	// Calculate duration in seconds
-	durationSeconds := float64(dataSize) / float64(byteRate)
+	durationSeconds := float64(dataSize) / byteRate
 
 	// Convert to time.Duration
 	duration := time.Duration(durationSeconds * float64(time.Second))

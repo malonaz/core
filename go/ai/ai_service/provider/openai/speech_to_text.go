@@ -35,6 +35,10 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 	if request.GetAudioUrl() != "" {
 		return nil, status.Errorf(codes.Unimplemented, "openai speech to text does not take audio_url").Err()
 	}
+	audioDuration, err := audio.CalculatePCMDuration(request.GetAudioFormat(), len(request.GetAudioChunk().GetData()))
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "calculating audio duration: %v", err).Err()
+	}
 	wavBytes := audio.PCMToWAV(request.GetAudioChunk().GetData(), request.GetAudioFormat())
 
 	audioRequest := openai.AudioRequest{
@@ -57,7 +61,7 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 	modelUsage := &aipb.ModelUsage{
 		Model: request.Model,
 		InputSecond: &aipb.ResourceConsumption{
-			Quantity: int64(request.GetAudioChunk().GetDuration().AsDuration().Round(time.Second).Seconds()),
+			Quantity: int64(audioDuration.Round(time.Second).Seconds()),
 		},
 	}
 

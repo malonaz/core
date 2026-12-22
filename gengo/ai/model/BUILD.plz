@@ -10,6 +10,7 @@ go_library(
         "metrics_model.pb.go",
         "model_model.pb.go",
         "options_model.pb.go",
+        "speech_usage_record_model.pb.go",
         "stats.go",
         "stats_model.pb.go",
         "tool_model.pb.go",

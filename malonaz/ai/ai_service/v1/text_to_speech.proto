@@ -55,6 +55,11 @@ message TextToSpeechRequest {
 
   // Additional configuration.
   TextToSpeechConfiguration configuration = 5;
+
+  // The user the usage is charged to. Optional: when empty, the user calling.
+  // Only a service account may name another user.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 6 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
 }
 
 // Response message for AiService.TextToSpeech.
@@ -101,6 +106,11 @@ message TextToSpeechStreamRequest {
 
   // Additional configuration.
   TextToSpeechConfiguration configuration = 5;
+
+  // The user the usage is charged to. Optional: when empty, the user calling.
+  // Only a service account may name another user.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 6 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
 }
 
 // Response message for AiService.TextToSpeechStream.
@@ -173,6 +183,11 @@ message StreamTextToSpeechConfiguration {
 
   // Additional configuration.
   TextToSpeechConfiguration configuration = 4;
+
+  // The user the usage is charged to. Optional: when empty, the user calling.
+  // Only a service account may name another user.
+  // Format: organizations/{organization}/users/{user}
+  string parent = 5 [(google.api.resource_reference).type = "ai.malonaz.com/User"];
 }
 
 // Marks the end of the current turn's text.

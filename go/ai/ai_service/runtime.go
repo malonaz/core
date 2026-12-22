@@ -6,13 +6,16 @@ import (
 	"io"
 	"os"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/malonaz/core/genproto/ai/ai_service/v1"
+	aipb "github.com/malonaz/core/genproto/ai/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
+	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/ai/ai_service/provider/anthropic"
 	"github.com/malonaz/core/go/ai/ai_service/provider/cartesia"
@@ -49,7 +52,8 @@ type Opts struct {
 type runtime struct {
 	*provider.VoiceService
 	*provider.ModelService
-	providers []provider.Provider
+	providers           []provider.Provider
+	speechUsageRecorder *speechUsageRecorder
 }
 
 func newRuntime(opts *Opts) (*runtime, error) {
@@ -107,6 +111,7 @@ func newRuntime(opts *Opts) (*runtime, error) {
 }
 
 func (s *Service) start(ctx context.Context) (func(), error) {
+	s.speechUsageRecorder = &speechUsageRecorder{store: s.aiPostgresStore, log: s.log}
 	for _, provider := range s.providers {
 		if err := provider.Start(ctx); err != nil {
 			return nil, fmt.Errorf("starting provider %s: %v", provider.ProviderId(), err)
@@ -127,6 +132,7 @@ func (s *Service) start(ctx context.Context) (func(), error) {
 		for _, provider := range s.providers {
 			provider.Stop()
 		}
+		s.speechUsageRecorder.writes.Wait()
 	}, nil
 }
 
@@ -160,6 +166,10 @@ func (s *Service) loadVoicesFromFile(ctx context.Context, filepath string) error
 
 // SpeechToText forwards the request to the appropriate registered client.
 func (s *Service) SpeechToText(ctx context.Context, request *pb.SpeechToTextRequest) (*pb.SpeechToTextResponse, error) {
+	owner, err := speechOwner(ctx, request.GetParent())
+	if err != nil {
+		return nil, err
+	}
 	provider, model, err := s.GetSpeechToTextProvider(ctx, request.Model)
 	if err != nil {
 		return nil, err
@@ -172,14 +182,22 @@ func (s *Service) SpeechToText(ctx context.Context, request *pb.SpeechToTextRequ
 	if err != nil {
 		return nil, err
 	}
-	recordModelUsage(response.GetModelUsage())
+	if modelUsage := response.GetModelUsage(); modelUsage != nil {
+		multilingual := request.GetLanguageCode() == multilingualLanguageCode
+		ai.SetSpeechToTextPrices(modelUsage, model.GetStt().GetPricing(), multilingual, len(request.GetKeyterms()) > 0)
+		s.speechUsageRecorder.record(ctx, aipb.SpeechType_SPEECH_TYPE_SPEECH_TO_TEXT, owner, modelUsage)
+	}
 	recordGenerationMetrics(request.GetModel(), response.GetGenerationMetrics())
 	return response, nil
 }
 
-// TextToSpeechStream implements the gRPC streaming method - direct pass-through
+// TextToSpeechStream passes the provider's stream through, and records its usage once it ends, however it ends.
 func (s *Service) TextToSpeechStream(request *pb.TextToSpeechStreamRequest, srv pb.AiService_TextToSpeechStreamServer) error {
 	ctx := srv.Context()
+	owner, err := speechOwner(ctx, request.GetParent())
+	if err != nil {
+		return err
+	}
 	provider, model, err := s.GetTextToSpeechProvider(ctx, request.Model)
 	if err != nil {
 		return err
@@ -217,12 +235,19 @@ func (s *Service) TextToSpeechStream(request *pb.TextToSpeechStreamRequest, srv 
 		ProviderVoiceId: providerVoiceID,
 	}
 
-	return provider.TextToSpeechStream(request, srv)
+	meter := &textToSpeechMeter{model: model}
+	meter.sentCharacterCount.Store(int64(utf8.RuneCountInString(request.GetText())))
+	err = provider.TextToSpeechStream(request, &meteredTextToSpeechStream{AiService_TextToSpeechStreamServer: srv, meter: meter})
+	if modelUsage := meter.modelUsage(); modelUsage != nil {
+		s.speechUsageRecorder.record(ctx, aipb.SpeechType_SPEECH_TYPE_TEXT_TO_SPEECH, owner, modelUsage)
+	}
+	return err
 }
 
 // StreamTextToSpeech implements the bidirectional gRPC streaming method.
 // It consumes the leading configuration message, resolves the voice to a
-// provider voice id, and hands the stream to the provider.
+// provider voice id, hands the stream to the provider, and records its usage
+// once it ends, however it ends.
 func (s *Service) StreamTextToSpeech(srv pb.AiService_StreamTextToSpeechServer) error {
 	ctx := srv.Context()
 
@@ -234,6 +259,10 @@ func (s *Service) StreamTextToSpeech(srv pb.AiService_StreamTextToSpeechServer) 
 	configuration := request.GetConfiguration()
 	if configuration == nil {
 		return status.Errorf(codes.FailedPrecondition, "first message must be configuration").Err()
+	}
+	owner, err := speechOwner(ctx, configuration.GetParent())
+	if err != nil {
+		return err
 	}
 
 	provider, model, err := s.GetStreamTextToSpeechProvider(ctx, configuration.Model)
@@ -271,16 +300,22 @@ func (s *Service) StreamTextToSpeech(srv pb.AiService_StreamTextToSpeechServer) 
 		ProviderVoiceId: providerVoiceID,
 	}
 
-	return provider.StreamTextToSpeech(configuration, srv)
+	meter := &textToSpeechMeter{model: model}
+	err = provider.StreamTextToSpeech(configuration, &meteredStreamTextToSpeech{AiService_StreamTextToSpeechServer: srv, meter: meter})
+	if modelUsage := meter.modelUsage(); modelUsage != nil {
+		s.speechUsageRecorder.record(ctx, aipb.SpeechType_SPEECH_TYPE_TEXT_TO_SPEECH, owner, modelUsage)
+	}
+	return err
 }
 
-// TextToSpeech collects all streamed audio chunks into a single response
+// TextToSpeech collects all streamed audio chunks into a single response. TextToSpeechStream records the usage.
 func (s *Service) TextToSpeech(ctx context.Context, request *pb.TextToSpeechRequest) (*pb.TextToSpeechResponse, error) {
 	// Convert to streaming request
 	textToSpeechStreamRequest := &pb.TextToSpeechStreamRequest{
 		Model:         request.Model,
 		Text:          request.Text,
 		Configuration: request.Configuration,
+		Parent:        request.Parent,
 	}
 
 	switch voiceSelection := request.GetVoiceSelection().(type) {
@@ -345,12 +380,12 @@ func (s *Service) TextToSpeech(ctx context.Context, request *pb.TextToSpeechRequ
 	}
 
 	response.AudioChunk.Duration = durationpb.New(totalDuration)
-	recordModelUsage(response.GetModelUsage())
 	recordGenerationMetrics(request.GetModel(), response.GetGenerationMetrics())
 	return response, nil
 }
 
-// SpeechToTextStream forwards the bidirectional stream to the appropriate provider.
+// SpeechToTextStream forwards the bidirectional stream to the appropriate provider, and records the audio sent to it
+// once the stream ends, however it ends.
 func (s *Service) SpeechToTextStream(server pb.AiService_SpeechToTextStreamServer) error {
 	ctx := server.Context()
 
@@ -363,6 +398,10 @@ func (s *Service) SpeechToTextStream(server pb.AiService_SpeechToTextStreamServe
 	if configuration == nil {
 		return status.Errorf(codes.InvalidArgument, "first message must be configuration").Err()
 	}
+	owner, err := speechOwner(ctx, configuration.GetParent())
+	if err != nil {
+		return err
+	}
 
 	// Retrieve the provider.
 	provider, model, err := s.GetSpeechToTextStreamProvider(ctx, configuration.Model)
@@ -372,23 +411,22 @@ func (s *Service) SpeechToTextStream(server pb.AiService_SpeechToTextStreamServe
 	if err := checkModelDeprecation(model); err != nil {
 		return status.Errorf(codes.FailedPrecondition, "%s", err.Error()).Err()
 	}
-	wrappedServer := &speechToTextStreamServerWrapper{
-		AiService_SpeechToTextStreamServer: server,
-		firstEvent:                         event,
-	}
-	return provider.SpeechToTextStream(wrappedServer)
-}
+	meteredStream := &meteredSpeechToTextStream{AiService_SpeechToTextStreamServer: server, firstEvent: event}
+	streamErr := provider.SpeechToTextStream(meteredStream)
 
-type speechToTextStreamServerWrapper struct {
-	pb.AiService_SpeechToTextStreamServer
-	firstEvent     *pb.SpeechToTextStreamRequest
-	firstEventSent bool
-}
-
-func (w *speechToTextStreamServerWrapper) Recv() (*pb.SpeechToTextStreamRequest, error) {
-	if !w.firstEventSent {
-		w.firstEventSent = true
-		return w.firstEvent, nil
+	modelUsage, err := meteredStream.modelUsage(model.GetName(), configuration.GetAudioFormat())
+	if err != nil {
+		s.log.ErrorContext(ctx, "measuring speech to text audio", "model", model.GetName(), "error", err)
 	}
-	return w.AiService_SpeechToTextStreamServer.Recv()
+	if modelUsage == nil {
+		return streamErr
+	}
+	ai.SetSpeechToTextPrices(modelUsage, model.GetStt().GetPricing(), false, false)
+	s.speechUsageRecorder.record(ctx, aipb.SpeechType_SPEECH_TYPE_SPEECH_TO_TEXT, owner, modelUsage)
+	if streamErr != nil {
+		return streamErr
+	}
+	return meteredStream.Send(&pb.SpeechToTextStreamResponse{
+		Content: &pb.SpeechToTextStreamResponse_ModelUsage{ModelUsage: modelUsage},
+	})
 }

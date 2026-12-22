@@ -18,7 +18,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file malonaz/ai/ai_service/v1/text_to_speech.proto.
  */
 export const file_malonaz_ai_ai_service_v1_text_to_speech: GenFile = /*@__PURE__*/
-  fileDesc("Ci1tYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvdGV4dF90b19zcGVlY2gucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSKFAQoZVGV4dFRvU3BlZWNoQ29uZmlndXJhdGlvbhIVCg1sYW5ndWFnZV9jb2RlGAEgASgJEh0KFXByZWZlcnJlZF9zYW1wbGVfcmF0ZRgCIAEoBRIyChFwcm92aWRlcl9zZXR0aW5ncxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QimwIKE1RleHRUb1NwZWVjaFJlcXVlc3QSLgoFbW9kZWwYASABKAlCH/pBFgoUYWkubWFsb25hei5jb20vTW9kZWy6SAPIAQESMQoFdm9pY2UYAiABKAlCIPpBFgoUYWkubWFsb25hei5jb20vVm9pY2W6SARyAhABSAASJAoRcHJvdmlkZXJfdm9pY2VfaWQYAyABKAlCB7pIBHICEAFIABIVCgR0ZXh0GAQgASgJQge6SARyAhABEkoKDWNvbmZpZ3VyYXRpb24YBSABKAsyMy5tYWxvbmF6LmFpLmFpX3NlcnZpY2UudjEuVGV4dFRvU3BlZWNoQ29uZmlndXJhdGlvbkIYCg92b2ljZV9zZWxlY3Rpb24SBbpIAggBIuIBChRUZXh0VG9TcGVlY2hSZXNwb25zZRIuCgxhdWRpb19mb3JtYXQYASABKAsyGC5tYWxvbmF6LmF1ZGlvLnYxLkZvcm1hdBIsCgthdWRpb19jaHVuaxgCIAEoCzIXLm1hbG9uYXouYXVkaW8udjEuQ2h1bmsSLgoLbW9kZWxfdXNhZ2UYAyABKAsyGS5tYWxvbmF6LmFpLnYxLk1vZGVsVXNhZ2USPAoSZ2VuZXJhdGlvbl9tZXRyaWNzGAQgASgLMiAubWFsb25hei5haS52MS5HZW5lcmF0aW9uTWV0cmljcyKhAgoZVGV4dFRvU3BlZWNoU3RyZWFtUmVxdWVzdBIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARIxCgV2b2ljZRgCIAEoCUIg+kEWChRhaS5tYWxvbmF6LmNvbS9Wb2ljZbpIBHICEAFIABIkChFwcm92aWRlcl92b2ljZV9pZBgDIAEoCUIHukgEcgIQAUgAEhUKBHRleHQYBCABKAlCB7pIBHICEAESSgoNY29uZmlndXJhdGlvbhgFIAEoCzIzLm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uQhgKD3ZvaWNlX3NlbGVjdGlvbhIFukgCCAEiggIKGlRleHRUb1NwZWVjaFN0cmVhbVJlc3BvbnNlEjAKDGF1ZGlvX2Zvcm1hdBgBIAEoCzIYLm1hbG9uYXouYXVkaW8udjEuRm9ybWF0SAASLgoLYXVkaW9fY2h1bmsYAiABKAsyFy5tYWxvbmF6LmF1ZGlvLnYxLkNodW5rSAASMAoLbW9kZWxfdXNhZ2UYAyABKAsyGS5tYWxvbmF6LmFpLnYxLk1vZGVsVXNhZ2VIABI+ChJnZW5lcmF0aW9uX21ldHJpY3MYBCABKAsyIC5tYWxvbmF6LmFpLnYxLkdlbmVyYXRpb25NZXRyaWNzSABCEAoHY29udGVudBIFukgCCAEioQIKGVN0cmVhbVRleHRUb1NwZWVjaFJlcXVlc3QSUgoNY29uZmlndXJhdGlvbhgBIAEoCzI5Lm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5TdHJlYW1UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uSAASDgoEdGV4dBgCIAEoCUgAEkIKBWZsdXNoGAMgASgLMjEubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlN0cmVhbVRleHRUb1NwZWVjaEZsdXNoSAASSgoJaW50ZXJydXB0GAQgASgLMjUubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlN0cmVhbVRleHRUb1NwZWVjaEludGVycnVwdEgAQhAKB2NvbnRlbnQSBbpIAggBIpACCh9TdHJlYW1UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uEi4KBW1vZGVsGAEgASgJQh/6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsukgDyAEBEjEKBXZvaWNlGAIgASgJQiD6QRYKFGFpLm1hbG9uYXouY29tL1ZvaWNlukgEcgIQAUgAEiQKEXByb3ZpZGVyX3ZvaWNlX2lkGAMgASgJQge6SARyAhABSAASSgoNY29uZmlndXJhdGlvbhgEIAEoCzIzLm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uQhgKD3ZvaWNlX3NlbGVjdGlvbhIFukgCCAEiGQoXU3RyZWFtVGV4dFRvU3BlZWNoRmx1c2giHQobU3RyZWFtVGV4dFRvU3BlZWNoSW50ZXJydXB0IlAKIVN0cmVhbVRleHRUb1NwZWVjaFR1cm5JbnRlcnJ1cHRlZBITCgt0ZXh0X3Nwb2tlbhgBIAEoCRIWCg50ZXh0X3JlbWFpbmluZxgCIAEoCSJ1Ch5TdHJlYW1UZXh0VG9TcGVlY2hUdXJuQ29tcGxldGUSMQoOYXVkaW9fZHVyYXRpb24YASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SIAoYYmlsbGFibGVfY2hhcmFjdGVyX2NvdW50GAIgASgFIq4DChpTdHJlYW1UZXh0VG9TcGVlY2hSZXNwb25zZRIwCgxhdWRpb19mb3JtYXQYASABKAsyGC5tYWxvbmF6LmF1ZGlvLnYxLkZvcm1hdEgAEi4KC2F1ZGlvX2NodW5rGAIgASgLMhcubWFsb25hei5hdWRpby52MS5DaHVua0gAElEKDXR1cm5fY29tcGxldGUYAyABKAsyOC5tYWxvbmF6LmFpLmFpX3NlcnZpY2UudjEuU3RyZWFtVGV4dFRvU3BlZWNoVHVybkNvbXBsZXRlSAASVwoQdHVybl9pbnRlcnJ1cHRlZBgGIAEoCzI7Lm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5TdHJlYW1UZXh0VG9TcGVlY2hUdXJuSW50ZXJydXB0ZWRIABIwCgttb2RlbF91c2FnZRgEIAEoCzIZLm1hbG9uYXouYWkudjEuTW9kZWxVc2FnZUgAEj4KEmdlbmVyYXRpb25fbWV0cmljcxgFIAEoCzIgLm1hbG9uYXouYWkudjEuR2VuZXJhdGlvbk1ldHJpY3NIAEIQCgdjb250ZW50EgW6SAIIAUIzWjFnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9haV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_struct, file_malonaz_ai_v1_metrics, file_malonaz_audio_v1_audio]);
+  fileDesc("Ci1tYWxvbmF6L2FpL2FpX3NlcnZpY2UvdjEvdGV4dF90b19zcGVlY2gucHJvdG8SGG1hbG9uYXouYWkuYWlfc2VydmljZS52MSKFAQoZVGV4dFRvU3BlZWNoQ29uZmlndXJhdGlvbhIVCg1sYW5ndWFnZV9jb2RlGAEgASgJEh0KFXByZWZlcnJlZF9zYW1wbGVfcmF0ZRgCIAEoBRIyChFwcm92aWRlcl9zZXR0aW5ncxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QixQIKE1RleHRUb1NwZWVjaFJlcXVlc3QSLgoFbW9kZWwYASABKAlCH/pBFgoUYWkubWFsb25hei5jb20vTW9kZWy6SAPIAQESMQoFdm9pY2UYAiABKAlCIPpBFgoUYWkubWFsb25hei5jb20vVm9pY2W6SARyAhABSAASJAoRcHJvdmlkZXJfdm9pY2VfaWQYAyABKAlCB7pIBHICEAFIABIVCgR0ZXh0GAQgASgJQge6SARyAhABEkoKDWNvbmZpZ3VyYXRpb24YBSABKAsyMy5tYWxvbmF6LmFpLmFpX3NlcnZpY2UudjEuVGV4dFRvU3BlZWNoQ29uZmlndXJhdGlvbhIoCgZwYXJlbnQYBiABKAlCGPpBFQoTYWkubWFsb25hei5jb20vVXNlckIYCg92b2ljZV9zZWxlY3Rpb24SBbpIAggBIuIBChRUZXh0VG9TcGVlY2hSZXNwb25zZRIuCgxhdWRpb19mb3JtYXQYASABKAsyGC5tYWxvbmF6LmF1ZGlvLnYxLkZvcm1hdBIsCgthdWRpb19jaHVuaxgCIAEoCzIXLm1hbG9uYXouYXVkaW8udjEuQ2h1bmsSLgoLbW9kZWxfdXNhZ2UYAyABKAsyGS5tYWxvbmF6LmFpLnYxLk1vZGVsVXNhZ2USPAoSZ2VuZXJhdGlvbl9tZXRyaWNzGAQgASgLMiAubWFsb25hei5haS52MS5HZW5lcmF0aW9uTWV0cmljcyLLAgoZVGV4dFRvU3BlZWNoU3RyZWFtUmVxdWVzdBIuCgVtb2RlbBgBIAEoCUIf+kEWChRhaS5tYWxvbmF6LmNvbS9Nb2RlbLpIA8gBARIxCgV2b2ljZRgCIAEoCUIg+kEWChRhaS5tYWxvbmF6LmNvbS9Wb2ljZbpIBHICEAFIABIkChFwcm92aWRlcl92b2ljZV9pZBgDIAEoCUIHukgEcgIQAUgAEhUKBHRleHQYBCABKAlCB7pIBHICEAESSgoNY29uZmlndXJhdGlvbhgFIAEoCzIzLm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uEigKBnBhcmVudBgGIAEoCUIY+kEVChNhaS5tYWxvbmF6LmNvbS9Vc2VyQhgKD3ZvaWNlX3NlbGVjdGlvbhIFukgCCAEiggIKGlRleHRUb1NwZWVjaFN0cmVhbVJlc3BvbnNlEjAKDGF1ZGlvX2Zvcm1hdBgBIAEoCzIYLm1hbG9uYXouYXVkaW8udjEuRm9ybWF0SAASLgoLYXVkaW9fY2h1bmsYAiABKAsyFy5tYWxvbmF6LmF1ZGlvLnYxLkNodW5rSAASMAoLbW9kZWxfdXNhZ2UYAyABKAsyGS5tYWxvbmF6LmFpLnYxLk1vZGVsVXNhZ2VIABI+ChJnZW5lcmF0aW9uX21ldHJpY3MYBCABKAsyIC5tYWxvbmF6LmFpLnYxLkdlbmVyYXRpb25NZXRyaWNzSABCEAoHY29udGVudBIFukgCCAEioQIKGVN0cmVhbVRleHRUb1NwZWVjaFJlcXVlc3QSUgoNY29uZmlndXJhdGlvbhgBIAEoCzI5Lm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5TdHJlYW1UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uSAASDgoEdGV4dBgCIAEoCUgAEkIKBWZsdXNoGAMgASgLMjEubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlN0cmVhbVRleHRUb1NwZWVjaEZsdXNoSAASSgoJaW50ZXJydXB0GAQgASgLMjUubWFsb25hei5haS5haV9zZXJ2aWNlLnYxLlN0cmVhbVRleHRUb1NwZWVjaEludGVycnVwdEgAQhAKB2NvbnRlbnQSBbpIAggBIroCCh9TdHJlYW1UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uEi4KBW1vZGVsGAEgASgJQh/6QRYKFGFpLm1hbG9uYXouY29tL01vZGVsukgDyAEBEjEKBXZvaWNlGAIgASgJQiD6QRYKFGFpLm1hbG9uYXouY29tL1ZvaWNlukgEcgIQAUgAEiQKEXByb3ZpZGVyX3ZvaWNlX2lkGAMgASgJQge6SARyAhABSAASSgoNY29uZmlndXJhdGlvbhgEIAEoCzIzLm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5UZXh0VG9TcGVlY2hDb25maWd1cmF0aW9uEigKBnBhcmVudBgFIAEoCUIY+kEVChNhaS5tYWxvbmF6LmNvbS9Vc2VyQhgKD3ZvaWNlX3NlbGVjdGlvbhIFukgCCAEiGQoXU3RyZWFtVGV4dFRvU3BlZWNoRmx1c2giHQobU3RyZWFtVGV4dFRvU3BlZWNoSW50ZXJydXB0IlAKIVN0cmVhbVRleHRUb1NwZWVjaFR1cm5JbnRlcnJ1cHRlZBITCgt0ZXh0X3Nwb2tlbhgBIAEoCRIWCg50ZXh0X3JlbWFpbmluZxgCIAEoCSJ1Ch5TdHJlYW1UZXh0VG9TcGVlY2hUdXJuQ29tcGxldGUSMQoOYXVkaW9fZHVyYXRpb24YASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SIAoYYmlsbGFibGVfY2hhcmFjdGVyX2NvdW50GAIgASgFIq4DChpTdHJlYW1UZXh0VG9TcGVlY2hSZXNwb25zZRIwCgxhdWRpb19mb3JtYXQYASABKAsyGC5tYWxvbmF6LmF1ZGlvLnYxLkZvcm1hdEgAEi4KC2F1ZGlvX2NodW5rGAIgASgLMhcubWFsb25hei5hdWRpby52MS5DaHVua0gAElEKDXR1cm5fY29tcGxldGUYAyABKAsyOC5tYWxvbmF6LmFpLmFpX3NlcnZpY2UudjEuU3RyZWFtVGV4dFRvU3BlZWNoVHVybkNvbXBsZXRlSAASVwoQdHVybl9pbnRlcnJ1cHRlZBgGIAEoCzI7Lm1hbG9uYXouYWkuYWlfc2VydmljZS52MS5TdHJlYW1UZXh0VG9TcGVlY2hUdXJuSW50ZXJydXB0ZWRIABIwCgttb2RlbF91c2FnZRgEIAEoCzIZLm1hbG9uYXouYWkudjEuTW9kZWxVc2FnZUgAEj4KEmdlbmVyYXRpb25fbWV0cmljcxgFIAEoCzIgLm1hbG9uYXouYWkudjEuR2VuZXJhdGlvbk1ldHJpY3NIAEIQCgdjb250ZW50EgW6SAIIAUIzWjFnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9haS9haV9zZXJ2aWNlL3YxYgZwcm90bzM", [file_buf_validate_validate, file_google_api_resource, file_google_protobuf_duration, file_google_protobuf_struct, file_malonaz_ai_v1_metrics, file_malonaz_audio_v1_audio]);
 
 /**
  * Configuration for text to speech generation.
@@ -111,6 +111,15 @@ export type TextToSpeechRequest = Message<"malonaz.ai.ai_service.v1.TextToSpeech
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 5;
    */
   configuration?: TextToSpeechConfiguration;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 6;
+   */
+  parent: string;
 };
 
 /**
@@ -164,6 +173,15 @@ export type TextToSpeechRequestValid = Message<"malonaz.ai.ai_service.v1.TextToS
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 5;
    */
   configuration?: TextToSpeechConfigurationValid;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 6;
+   */
+  parent: string;
 };
 
 /**
@@ -301,6 +319,15 @@ export type TextToSpeechStreamRequest = Message<"malonaz.ai.ai_service.v1.TextTo
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 5;
    */
   configuration?: TextToSpeechConfiguration;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 6;
+   */
+  parent: string;
 };
 
 /**
@@ -354,6 +381,15 @@ export type TextToSpeechStreamRequestValid = Message<"malonaz.ai.ai_service.v1.T
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 5;
    */
   configuration?: TextToSpeechConfigurationValid;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 6;
+   */
+  parent: string;
 };
 
 /**
@@ -613,6 +649,15 @@ export type StreamTextToSpeechConfiguration = Message<"malonaz.ai.ai_service.v1.
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 4;
    */
   configuration?: TextToSpeechConfiguration;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 5;
+   */
+  parent: string;
 };
 
 /**
@@ -659,6 +704,15 @@ export type StreamTextToSpeechConfigurationValid = Message<"malonaz.ai.ai_servic
    * @generated from field: malonaz.ai.ai_service.v1.TextToSpeechConfiguration configuration = 4;
    */
   configuration?: TextToSpeechConfigurationValid;
+
+  /**
+   * The user the usage is charged to. Optional: when empty, the user calling.
+   * Only a service account may name another user.
+   * Format: organizations/{organization}/users/{user}
+   *
+   * @generated from field: string parent = 5;
+   */
+  parent: string;
 };
 
 /**

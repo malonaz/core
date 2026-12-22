@@ -13,7 +13,7 @@ import (
 
 // buildStatsClauses assembles the shared bucket and user columns, where clause
 // and params for stats aggregation queries. Columns are qualified with alias
-// (the chat, message or decision table). Empty organizationID/userID are
+// (the chat, message, decision or speech_usage_record table). Empty organizationID/userID are
 // treated as wildcards; groupByUser selects the user so rows split per user.
 func buildStatsClauses(alias, organizationID, userID string, groupByUser bool, startTime, endTime *time.Time, dateTruncField string) (string, string, string, []any) {
 	params := []any{}
@@ -143,8 +143,20 @@ func (s *Store) ComputeDecisionStats(
 	return s.computeModelStats(ctx, "decision", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 }
 
+// ComputeSpeechStats aggregates speech call counts, price and per-category
+// resource consumption, grouped by (bucket, user, model), user only when groupByUser.
+func (s *Store) ComputeSpeechStats(
+	ctx context.Context,
+	organizationID, userID string,
+	groupByUser bool,
+	startTime, endTime *time.Time,
+	dateTruncField string,
+) ([]*model.ModelStatsRow, error) {
+	return s.computeModelStats(ctx, "speech_usage_record", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
+}
+
 // computeModelStats aggregates the rows of a table carrying a model, a price
-// and a model_usage: messages or decisions.
+// and a model_usage: messages, decisions or speech usage records.
 func (s *Store) computeModelStats(
 	ctx context.Context,
 	table string,
@@ -197,6 +209,18 @@ func (s *Store) ComputeDecisionPriceStats(
 	dateTruncField string,
 ) ([]*model.PriceStatsRow, error) {
 	return s.computePriceStats(ctx, "decision", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
+}
+
+// ComputeSpeechPriceStats aggregates speech call price alone using the covering
+// stats index (skipping JSONB extraction).
+func (s *Store) ComputeSpeechPriceStats(
+	ctx context.Context,
+	organizationID, userID string,
+	groupByUser bool,
+	startTime, endTime *time.Time,
+	dateTruncField string,
+) ([]*model.PriceStatsRow, error) {
+	return s.computePriceStats(ctx, "speech_usage_record", organizationID, userID, groupByUser, startTime, endTime, dateTruncField)
 }
 
 func (s *Store) computePriceStats(

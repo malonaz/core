@@ -84,10 +84,10 @@ type StatsView int32
 const (
 	// Used to detect an unset field. Defaults to STATS_VIEW_FULL.
 	StatsView_STATS_VIEW_UNSPECIFIED StatsView = 0
-	// Populates only message and decision prices (skipping chat stats, counts,
+	// Populates only message, decision and speech prices (skipping chat stats, counts,
 	// and per-model breakdowns) using index-only price scans.
 	StatsView_STATS_VIEW_BASIC StatsView = 1
-	// Populates chats, messages, decisions and per-model breakdowns.
+	// Populates chats, messages, decisions, speech and per-model breakdowns.
 	StatsView_STATS_VIEW_FULL StatsView = 2
 )
 
@@ -229,6 +229,7 @@ type StatsSnapshot struct {
 	xxx_hidden_Chats     *ChatStats             `protobuf:"bytes,1,opt,name=chats,proto3"`
 	xxx_hidden_Messages  *MessageStats          `protobuf:"bytes,2,opt,name=messages,proto3"`
 	xxx_hidden_Decisions *DecisionStats         `protobuf:"bytes,3,opt,name=decisions,proto3"`
+	xxx_hidden_Speech    *SpeechStats           `protobuf:"bytes,4,opt,name=speech,proto3"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -279,6 +280,13 @@ func (x *StatsSnapshot) GetDecisions() *DecisionStats {
 	return nil
 }
 
+func (x *StatsSnapshot) GetSpeech() *SpeechStats {
+	if x != nil {
+		return x.xxx_hidden_Speech
+	}
+	return nil
+}
+
 func (x *StatsSnapshot) SetChats(v *ChatStats) {
 	x.xxx_hidden_Chats = v
 }
@@ -289,6 +297,10 @@ func (x *StatsSnapshot) SetMessages(v *MessageStats) {
 
 func (x *StatsSnapshot) SetDecisions(v *DecisionStats) {
 	x.xxx_hidden_Decisions = v
+}
+
+func (x *StatsSnapshot) SetSpeech(v *SpeechStats) {
+	x.xxx_hidden_Speech = v
 }
 
 func (x *StatsSnapshot) HasChats() bool {
@@ -312,6 +324,13 @@ func (x *StatsSnapshot) HasDecisions() bool {
 	return x.xxx_hidden_Decisions != nil
 }
 
+func (x *StatsSnapshot) HasSpeech() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Speech != nil
+}
+
 func (x *StatsSnapshot) ClearChats() {
 	x.xxx_hidden_Chats = nil
 }
@@ -324,6 +343,10 @@ func (x *StatsSnapshot) ClearDecisions() {
 	x.xxx_hidden_Decisions = nil
 }
 
+func (x *StatsSnapshot) ClearSpeech() {
+	x.xxx_hidden_Speech = nil
+}
+
 type StatsSnapshot_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -333,6 +356,8 @@ type StatsSnapshot_builder struct {
 	Messages *MessageStats
 	// Stats about decisions.
 	Decisions *DecisionStats
+	// Stats about speech: speech-to-text and text-to-speech calls.
+	Speech *SpeechStats
 }
 
 func (b0 StatsSnapshot_builder) Build() *StatsSnapshot {
@@ -342,6 +367,7 @@ func (b0 StatsSnapshot_builder) Build() *StatsSnapshot {
 	x.xxx_hidden_Chats = b.Chats
 	x.xxx_hidden_Messages = b.Messages
 	x.xxx_hidden_Decisions = b.Decisions
+	x.xxx_hidden_Speech = b.Speech
 	return m0
 }
 
@@ -604,7 +630,100 @@ func (b0 DecisionStats_builder) Build() *DecisionStats {
 	return m0
 }
 
-// Message or decision counts and resource consumption for a single model.
+// Stats about speech calls (speech to text and text to speech) that ended
+// within the interval, from their
+// [SpeechUsageRecord][malonaz.ai.v1.SpeechUsageRecord]s.
+type SpeechStats struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Count           int32                  `protobuf:"varint,1,opt,name=count,proto3"`
+	xxx_hidden_Price           float64                `protobuf:"fixed64,2,opt,name=price,proto3"`
+	xxx_hidden_ModelBreakdowns *[]*ModelBreakdown     `protobuf:"bytes,3,rep,name=model_breakdowns,json=modelBreakdowns,proto3"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *SpeechStats) Reset() {
+	*x = SpeechStats{}
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpeechStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpeechStats) ProtoMessage() {}
+
+func (x *SpeechStats) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SpeechStats) GetCount() int32 {
+	if x != nil {
+		return x.xxx_hidden_Count
+	}
+	return 0
+}
+
+func (x *SpeechStats) GetPrice() float64 {
+	if x != nil {
+		return x.xxx_hidden_Price
+	}
+	return 0
+}
+
+func (x *SpeechStats) GetModelBreakdowns() []*ModelBreakdown {
+	if x != nil {
+		if x.xxx_hidden_ModelBreakdowns != nil {
+			return *x.xxx_hidden_ModelBreakdowns
+		}
+	}
+	return nil
+}
+
+func (x *SpeechStats) SetCount(v int32) {
+	x.xxx_hidden_Count = v
+}
+
+func (x *SpeechStats) SetPrice(v float64) {
+	x.xxx_hidden_Price = v
+}
+
+func (x *SpeechStats) SetModelBreakdowns(v []*ModelBreakdown) {
+	x.xxx_hidden_ModelBreakdowns = &v
+}
+
+type SpeechStats_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Total speech calls.
+	Count int32
+	// Total price in dollars of those calls.
+	Price float64
+	// Breakdown by speech model, ordered by model resource name.
+	ModelBreakdowns []*ModelBreakdown
+}
+
+func (b0 SpeechStats_builder) Build() *SpeechStats {
+	m0 := &SpeechStats{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Count = b.Count
+	x.xxx_hidden_Price = b.Price
+	x.xxx_hidden_ModelBreakdowns = &b.ModelBreakdowns
+	return m0
+}
+
+// Message, decision or speech call counts and resource consumption for a single model.
 // Consumption mirrors [ModelUsage][malonaz.ai.v1.ModelUsage] one-to-one: every
 // category stays disjoint and separately reported, so clients can sum the ones
 // they care about (and derive cache hit rates) without the server deciding for
@@ -632,7 +751,7 @@ type ModelBreakdown struct {
 
 func (x *ModelBreakdown) Reset() {
 	*x = ModelBreakdown{}
-	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +763,7 @@ func (x *ModelBreakdown) String() string {
 func (*ModelBreakdown) ProtoMessage() {}
 
 func (x *ModelBreakdown) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -955,12 +1074,13 @@ func (x *ModelBreakdown) ClearInputImageTokenCacheWrite() {
 type ModelBreakdown_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// The model that generated the messages or answered the decisions.
+	// The model that generated the messages, answered the decisions or served
+	// the speech calls.
 	// Empty groups messages that were not generated by a model (user, system
 	// and tool messages).
 	// Format: providers/{provider}/models/{model}
 	Model string
-	// Messages generated, or decisions answered, by this model.
+	// Messages generated, decisions answered, or speech calls served, by this model.
 	Count int32
 	// Price in dollars of those, summed over every category below.
 	Price float64
@@ -1025,7 +1145,7 @@ type ResourceConsumptionStats struct {
 
 func (x *ResourceConsumptionStats) Reset() {
 	*x = ResourceConsumptionStats{}
-	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1037,7 +1157,7 @@ func (x *ResourceConsumptionStats) String() string {
 func (*ResourceConsumptionStats) ProtoMessage() {}
 
 func (x *ResourceConsumptionStats) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_stats_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1095,11 +1215,12 @@ const file_malonaz_ai_v1_stats_proto_rawDesc = "" +
 	"\x19malonaz/ai/v1/stats.proto\x12\rmalonaz.ai.v1\x1a\x19google/api/resource.proto\x1a\x1agoogle/type/interval.proto\"z\n" +
 	"\vStatsBucket\x121\n" +
 	"\binterval\x18\x01 \x01(\v2\x15.google.type.IntervalR\binterval\x128\n" +
-	"\bsnapshot\x18\x02 \x01(\v2\x1c.malonaz.ai.v1.StatsSnapshotR\bsnapshot\"\xb4\x01\n" +
+	"\bsnapshot\x18\x02 \x01(\v2\x1c.malonaz.ai.v1.StatsSnapshotR\bsnapshot\"\xe8\x01\n" +
 	"\rStatsSnapshot\x12.\n" +
 	"\x05chats\x18\x01 \x01(\v2\x18.malonaz.ai.v1.ChatStatsR\x05chats\x127\n" +
 	"\bmessages\x18\x02 \x01(\v2\x1b.malonaz.ai.v1.MessageStatsR\bmessages\x12:\n" +
-	"\tdecisions\x18\x03 \x01(\v2\x1c.malonaz.ai.v1.DecisionStatsR\tdecisions\"7\n" +
+	"\tdecisions\x18\x03 \x01(\v2\x1c.malonaz.ai.v1.DecisionStatsR\tdecisions\x122\n" +
+	"\x06speech\x18\x04 \x01(\v2\x1a.malonaz.ai.v1.SpeechStatsR\x06speech\"7\n" +
 	"\tChatStats\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x14\n" +
 	"\x05price\x18\x02 \x01(\x01R\x05price\"\x84\x01\n" +
@@ -1108,6 +1229,10 @@ const file_malonaz_ai_v1_stats_proto_rawDesc = "" +
 	"\x05price\x18\x02 \x01(\x01R\x05price\x12H\n" +
 	"\x10model_breakdowns\x18\x03 \x03(\v2\x1d.malonaz.ai.v1.ModelBreakdownR\x0fmodelBreakdowns\"\x85\x01\n" +
 	"\rDecisionStats\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x14\n" +
+	"\x05price\x18\x02 \x01(\x01R\x05price\x12H\n" +
+	"\x10model_breakdowns\x18\x03 \x03(\v2\x1d.malonaz.ai.v1.ModelBreakdownR\x0fmodelBreakdowns\"\x83\x01\n" +
+	"\vSpeechStats\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x14\n" +
 	"\x05price\x18\x02 \x01(\x01R\x05price\x12H\n" +
 	"\x10model_breakdowns\x18\x03 \x03(\v2\x1d.malonaz.ai.v1.ModelBreakdownR\x0fmodelBreakdowns\"\x8c\t\n" +
@@ -1144,7 +1269,7 @@ const file_malonaz_ai_v1_stats_proto_rawDesc = "" +
 	"\x0fSTATS_VIEW_FULL\x10\x02B(Z&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
 var file_malonaz_ai_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_malonaz_ai_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_ai_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_malonaz_ai_v1_stats_proto_goTypes = []any{
 	(StatsGranularity)(0),            // 0: malonaz.ai.v1.StatsGranularity
 	(StatsView)(0),                   // 1: malonaz.ai.v1.StatsView
@@ -1153,35 +1278,38 @@ var file_malonaz_ai_v1_stats_proto_goTypes = []any{
 	(*ChatStats)(nil),                // 4: malonaz.ai.v1.ChatStats
 	(*MessageStats)(nil),             // 5: malonaz.ai.v1.MessageStats
 	(*DecisionStats)(nil),            // 6: malonaz.ai.v1.DecisionStats
-	(*ModelBreakdown)(nil),           // 7: malonaz.ai.v1.ModelBreakdown
-	(*ResourceConsumptionStats)(nil), // 8: malonaz.ai.v1.ResourceConsumptionStats
-	(*interval.Interval)(nil),        // 9: google.type.Interval
+	(*SpeechStats)(nil),              // 7: malonaz.ai.v1.SpeechStats
+	(*ModelBreakdown)(nil),           // 8: malonaz.ai.v1.ModelBreakdown
+	(*ResourceConsumptionStats)(nil), // 9: malonaz.ai.v1.ResourceConsumptionStats
+	(*interval.Interval)(nil),        // 10: google.type.Interval
 }
 var file_malonaz_ai_v1_stats_proto_depIdxs = []int32{
-	9,  // 0: malonaz.ai.v1.StatsBucket.interval:type_name -> google.type.Interval
+	10, // 0: malonaz.ai.v1.StatsBucket.interval:type_name -> google.type.Interval
 	3,  // 1: malonaz.ai.v1.StatsBucket.snapshot:type_name -> malonaz.ai.v1.StatsSnapshot
 	4,  // 2: malonaz.ai.v1.StatsSnapshot.chats:type_name -> malonaz.ai.v1.ChatStats
 	5,  // 3: malonaz.ai.v1.StatsSnapshot.messages:type_name -> malonaz.ai.v1.MessageStats
 	6,  // 4: malonaz.ai.v1.StatsSnapshot.decisions:type_name -> malonaz.ai.v1.DecisionStats
-	7,  // 5: malonaz.ai.v1.MessageStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
-	7,  // 6: malonaz.ai.v1.DecisionStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
-	8,  // 7: malonaz.ai.v1.ModelBreakdown.input_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 8: malonaz.ai.v1.ModelBreakdown.output_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 9: malonaz.ai.v1.ModelBreakdown.output_reasoning_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 10: malonaz.ai.v1.ModelBreakdown.input_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 11: malonaz.ai.v1.ModelBreakdown.input_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 12: malonaz.ai.v1.ModelBreakdown.input_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 13: malonaz.ai.v1.ModelBreakdown.output_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 14: malonaz.ai.v1.ModelBreakdown.input_character:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 15: malonaz.ai.v1.ModelBreakdown.input_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 16: malonaz.ai.v1.ModelBreakdown.output_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 17: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	8,  // 18: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	7,  // 5: malonaz.ai.v1.StatsSnapshot.speech:type_name -> malonaz.ai.v1.SpeechStats
+	8,  // 6: malonaz.ai.v1.MessageStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
+	8,  // 7: malonaz.ai.v1.DecisionStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
+	8,  // 8: malonaz.ai.v1.SpeechStats.model_breakdowns:type_name -> malonaz.ai.v1.ModelBreakdown
+	9,  // 9: malonaz.ai.v1.ModelBreakdown.input_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 10: malonaz.ai.v1.ModelBreakdown.output_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 11: malonaz.ai.v1.ModelBreakdown.output_reasoning_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 12: malonaz.ai.v1.ModelBreakdown.input_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 13: malonaz.ai.v1.ModelBreakdown.input_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 14: malonaz.ai.v1.ModelBreakdown.input_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 15: malonaz.ai.v1.ModelBreakdown.output_second:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 16: malonaz.ai.v1.ModelBreakdown.input_character:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 17: malonaz.ai.v1.ModelBreakdown.input_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 18: malonaz.ai.v1.ModelBreakdown.output_image_token:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 19: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_read:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	9,  // 20: malonaz.ai.v1.ModelBreakdown.input_image_token_cache_write:type_name -> malonaz.ai.v1.ResourceConsumptionStats
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_stats_proto_init() }
@@ -1195,7 +1323,7 @@ func file_malonaz_ai_v1_stats_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_stats_proto_rawDesc), len(file_malonaz_ai_v1_stats_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

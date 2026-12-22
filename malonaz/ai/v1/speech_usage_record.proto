@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package malonaz.ai.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "malonaz/ai/v1/metrics.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+
+option go_package = "github.com/malonaz/core/genproto/ai/v1";
+
+// A SpeechUsageRecord is what one speech-to-text or text-to-speech call
+// consumed and cost, under the user it is charged to. The service writes it
+// when the call or stream ends, however it ends. It never holds the audio nor
+// the text: only `labels` can be changed.
+message SpeechUsageRecord {
+  option (google.api.resource) = {
+    type: "ai.malonaz.com/SpeechUsageRecord"
+    pattern: "organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}"
+    singular: "speechUsageRecord"
+    plural: "speechUsageRecords"
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "efde57f3-e584-4810-87be-4708bf354dc5";
+
+  // The resource name of the speech usage record.
+  // Format: organizations/{organization}/users/{user}/speechUsageRecords/{speech_usage_record}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The creation timestamp of the speech usage record: when the call ended.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The last update timestamp of the speech usage record.
+  google.protobuf.Timestamp update_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The deletion timestamp of the speech usage record. Set when soft-deleted.
+  google.protobuf.Timestamp delete_time = 4 [
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // A checksum computed by the server based on the current value of the resource.
+  // Can be sent in update requests to ensure the client has an up-to-date value
+  // before proceeding.
+  string etag = 5;
+
+  // The labels on this speech usage record.
+  map<string, string> labels = 6 [
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {
+          max_len: 63
+          pattern: "^[a-z0-9_\\-\\p{L}]*$"
+        }
+      }
+    }
+  ];
+
+  // The kind of speech call.
+  SpeechType speech_type = 7 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (buf.validate.field).enum.defined_only = true
+  ];
+
+  // The resource name of the speech model that was called.
+  // Format: providers/{provider}/models/{model}
+  string model = 8 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "ai.malonaz.com/Model"
+  ];
+
+  // Model usage incurred by the call: input seconds for speech to text, input
+  // characters and output seconds for text to speech.
+  ModelUsage model_usage = 9 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
+
+  // Price in dollars of this call, summed over `model_usage`. Zero when the
+  // model has no pricing.
+  double price = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The kinds of speech calls.
+enum SpeechType {
+  // Used to detect an unset field.
+  SPEECH_TYPE_UNSPECIFIED = 0;
+  // Speech audio transcribed to text.
+  SPEECH_TYPE_SPEECH_TO_TEXT = 1;
+  // Text synthesized to speech audio.
+  SPEECH_TYPE_TEXT_TO_SPEECH = 2;
+}

@@ -23,6 +23,24 @@ local p = "providers/mock/models/";
         "pricing": {
           "input_token_price_per_million": 1.0
         }
+      },
+      "stt": {
+        "pricing": {
+          "audio_price_per_minute": 0.6,
+          "multilingual_audio_price_per_minute": 1.2,
+          "keyterms_price_per_minute": 0.4
+        }
+      },
+      "tts": {
+        "audio_format": {
+          "sample_rate": 8000,
+          "channels": 1,
+          "bits_per_sample": 16
+        },
+        "supported_sample_rates": [8000],
+        "pricing": {
+          "input_character_price_per_million": 100
+        }
       }
     }
   ]

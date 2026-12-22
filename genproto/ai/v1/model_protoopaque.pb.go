@@ -360,9 +360,10 @@ func (b0 Model_builder) Build() *Model {
 
 // Configuration for a speech to text model.
 type SttModelConfig struct {
-	state         protoimpl.MessageState `protogen:"opaque.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Pricing *SttModelPricing       `protobuf:"bytes,1,opt,name=pricing,proto3"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SttModelConfig) Reset() {
@@ -390,15 +391,131 @@ func (x *SttModelConfig) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
+func (x *SttModelConfig) GetPricing() *SttModelPricing {
+	if x != nil {
+		return x.xxx_hidden_Pricing
+	}
+	return nil
+}
+
+func (x *SttModelConfig) SetPricing(v *SttModelPricing) {
+	x.xxx_hidden_Pricing = v
+}
+
+func (x *SttModelConfig) HasPricing() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Pricing != nil
+}
+
+func (x *SttModelConfig) ClearPricing() {
+	x.xxx_hidden_Pricing = nil
+}
+
 type SttModelConfig_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
+	// Pricing for this model.
+	Pricing *SttModelPricing
 }
 
 func (b0 SttModelConfig_builder) Build() *SttModelConfig {
 	m0 := &SttModelConfig{}
 	b, x := &b0, m0
 	_, _ = b, x
+	x.xxx_hidden_Pricing = b.Pricing
+	return m0
+}
+
+// Pricing configuration for a speech to text model. Empty when unknown: usage
+// is then recorded at no price.
+type SttModelPricing struct {
+	state                                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AudioPricePerMinute             float64                `protobuf:"fixed64,1,opt,name=audio_price_per_minute,json=audioPricePerMinute,proto3"`
+	xxx_hidden_MultilingualAudioPricePerMinute float64                `protobuf:"fixed64,2,opt,name=multilingual_audio_price_per_minute,json=multilingualAudioPricePerMinute,proto3"`
+	xxx_hidden_KeytermsPricePerMinute          float64                `protobuf:"fixed64,3,opt,name=keyterms_price_per_minute,json=keytermsPricePerMinute,proto3"`
+	unknownFields                              protoimpl.UnknownFields
+	sizeCache                                  protoimpl.SizeCache
+}
+
+func (x *SttModelPricing) Reset() {
+	*x = SttModelPricing{}
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SttModelPricing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SttModelPricing) ProtoMessage() {}
+
+func (x *SttModelPricing) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SttModelPricing) GetAudioPricePerMinute() float64 {
+	if x != nil {
+		return x.xxx_hidden_AudioPricePerMinute
+	}
+	return 0
+}
+
+func (x *SttModelPricing) GetMultilingualAudioPricePerMinute() float64 {
+	if x != nil {
+		return x.xxx_hidden_MultilingualAudioPricePerMinute
+	}
+	return 0
+}
+
+func (x *SttModelPricing) GetKeytermsPricePerMinute() float64 {
+	if x != nil {
+		return x.xxx_hidden_KeytermsPricePerMinute
+	}
+	return 0
+}
+
+func (x *SttModelPricing) SetAudioPricePerMinute(v float64) {
+	x.xxx_hidden_AudioPricePerMinute = v
+}
+
+func (x *SttModelPricing) SetMultilingualAudioPricePerMinute(v float64) {
+	x.xxx_hidden_MultilingualAudioPricePerMinute = v
+}
+
+func (x *SttModelPricing) SetKeytermsPricePerMinute(v float64) {
+	x.xxx_hidden_KeytermsPricePerMinute = v
+}
+
+type SttModelPricing_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Price per minute of audio in dollars.
+	AudioPricePerMinute float64
+	// Price per minute of audio in dollars when transcribed with the `multi`
+	// language code, if it differs from `audio_price_per_minute`.
+	MultilingualAudioPricePerMinute float64
+	// Price per minute of audio in dollars added when the request has keyterms.
+	KeytermsPricePerMinute float64
+}
+
+func (b0 SttModelPricing_builder) Build() *SttModelPricing {
+	m0 := &SttModelPricing{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_AudioPricePerMinute = b.AudioPricePerMinute
+	x.xxx_hidden_MultilingualAudioPricePerMinute = b.MultilingualAudioPricePerMinute
+	x.xxx_hidden_KeytermsPricePerMinute = b.KeytermsPricePerMinute
 	return m0
 }
 
@@ -417,7 +534,7 @@ type TttModelConfig struct {
 
 func (x *TttModelConfig) Reset() {
 	*x = TttModelConfig{}
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -429,7 +546,7 @@ func (x *TttModelConfig) String() string {
 func (*TttModelConfig) ProtoMessage() {}
 
 func (x *TttModelConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[3]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -567,7 +684,7 @@ type TttModelPricing struct {
 
 func (x *TttModelPricing) Reset() {
 	*x = TttModelPricing{}
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[4]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +696,7 @@ func (x *TttModelPricing) String() string {
 func (*TttModelPricing) ProtoMessage() {}
 
 func (x *TttModelPricing) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[4]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -743,7 +860,7 @@ type DecisionModelConfig struct {
 
 func (x *DecisionModelConfig) Reset() {
 	*x = DecisionModelConfig{}
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -755,7 +872,7 @@ func (x *DecisionModelConfig) String() string {
 func (*DecisionModelConfig) ProtoMessage() {}
 
 func (x *DecisionModelConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[5]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,13 +968,14 @@ type TtsModelConfig struct {
 	state                           protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AudioFormat          *v1.Format             `protobuf:"bytes,1,opt,name=audio_format,json=audioFormat,proto3"`
 	xxx_hidden_SupportedSampleRates []int32                `protobuf:"varint,2,rep,packed,name=supported_sample_rates,json=supportedSampleRates,proto3"`
+	xxx_hidden_Pricing              *TtsModelPricing       `protobuf:"bytes,3,opt,name=pricing,proto3"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *TtsModelConfig) Reset() {
 	*x = TtsModelConfig{}
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -869,7 +987,7 @@ func (x *TtsModelConfig) String() string {
 func (*TtsModelConfig) ProtoMessage() {}
 
 func (x *TtsModelConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_malonaz_ai_v1_model_proto_msgTypes[6]
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -894,12 +1012,23 @@ func (x *TtsModelConfig) GetSupportedSampleRates() []int32 {
 	return nil
 }
 
+func (x *TtsModelConfig) GetPricing() *TtsModelPricing {
+	if x != nil {
+		return x.xxx_hidden_Pricing
+	}
+	return nil
+}
+
 func (x *TtsModelConfig) SetAudioFormat(v *v1.Format) {
 	x.xxx_hidden_AudioFormat = v
 }
 
 func (x *TtsModelConfig) SetSupportedSampleRates(v []int32) {
 	x.xxx_hidden_SupportedSampleRates = v
+}
+
+func (x *TtsModelConfig) SetPricing(v *TtsModelPricing) {
+	x.xxx_hidden_Pricing = v
 }
 
 func (x *TtsModelConfig) HasAudioFormat() bool {
@@ -909,8 +1038,19 @@ func (x *TtsModelConfig) HasAudioFormat() bool {
 	return x.xxx_hidden_AudioFormat != nil
 }
 
+func (x *TtsModelConfig) HasPricing() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Pricing != nil
+}
+
 func (x *TtsModelConfig) ClearAudioFormat() {
 	x.xxx_hidden_AudioFormat = nil
+}
+
+func (x *TtsModelConfig) ClearPricing() {
+	x.xxx_hidden_Pricing = nil
 }
 
 type TtsModelConfig_builder struct {
@@ -920,6 +1060,8 @@ type TtsModelConfig_builder struct {
 	AudioFormat *v1.Format
 	// Supported sample rates.
 	SupportedSampleRates []int32
+	// Pricing for this model.
+	Pricing *TtsModelPricing
 }
 
 func (b0 TtsModelConfig_builder) Build() *TtsModelConfig {
@@ -928,6 +1070,67 @@ func (b0 TtsModelConfig_builder) Build() *TtsModelConfig {
 	_, _ = b, x
 	x.xxx_hidden_AudioFormat = b.AudioFormat
 	x.xxx_hidden_SupportedSampleRates = b.SupportedSampleRates
+	x.xxx_hidden_Pricing = b.Pricing
+	return m0
+}
+
+// Pricing configuration for a tts model. Empty when unknown: usage is then
+// recorded at no price.
+type TtsModelPricing struct {
+	state                                    protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_InputCharacterPricePerMillion float64                `protobuf:"fixed64,1,opt,name=input_character_price_per_million,json=inputCharacterPricePerMillion,proto3"`
+	unknownFields                            protoimpl.UnknownFields
+	sizeCache                                protoimpl.SizeCache
+}
+
+func (x *TtsModelPricing) Reset() {
+	*x = TtsModelPricing{}
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TtsModelPricing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TtsModelPricing) ProtoMessage() {}
+
+func (x *TtsModelPricing) ProtoReflect() protoreflect.Message {
+	mi := &file_malonaz_ai_v1_model_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *TtsModelPricing) GetInputCharacterPricePerMillion() float64 {
+	if x != nil {
+		return x.xxx_hidden_InputCharacterPricePerMillion
+	}
+	return 0
+}
+
+func (x *TtsModelPricing) SetInputCharacterPricePerMillion(v float64) {
+	x.xxx_hidden_InputCharacterPricePerMillion = v
+}
+
+type TtsModelPricing_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Price per million input characters in dollars.
+	InputCharacterPricePerMillion float64
+}
+
+func (b0 TtsModelPricing_builder) Build() *TtsModelPricing {
+	m0 := &TtsModelPricing{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_InputCharacterPricePerMillion = b.InputCharacterPricePerMillion
 	return m0
 }
 
@@ -952,8 +1155,13 @@ const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\x03tts\x18\a \x01(\v2\x1d.malonaz.ai.v1.TtsModelConfigR\x03tts\x12>\n" +
 	"\bdecision\x18\t \x01(\v2\".malonaz.ai.v1.DecisionModelConfigR\bdecision\x12D\n" +
 	"\x11provider_settings\x18\b \x01(\v2\x17.google.protobuf.StructR\x10providerSettings:M\xeaAJ\n" +
-	"\x14ai.malonaz.com/Model\x12#providers/{provider}/models/{model}*\x06models2\x05model\"\x10\n" +
-	"\x0eSttModelConfig\"\xa1\x02\n" +
+	"\x14ai.malonaz.com/Model\x12#providers/{provider}/models/{model}*\x06models2\x05model\"J\n" +
+	"\x0eSttModelConfig\x128\n" +
+	"\apricing\x18\x01 \x01(\v2\x1e.malonaz.ai.v1.SttModelPricingR\apricing\"\xcf\x01\n" +
+	"\x0fSttModelPricing\x123\n" +
+	"\x16audio_price_per_minute\x18\x01 \x01(\x01R\x13audioPricePerMinute\x12L\n" +
+	"#multilingual_audio_price_per_minute\x18\x02 \x01(\x01R\x1fmultilingualAudioPricePerMinute\x129\n" +
+	"\x19keyterms_price_per_minute\x18\x03 \x01(\x01R\x16keytermsPricePerMinute\"\xa1\x02\n" +
 	"\x0eTttModelConfig\x12\x1c\n" +
 	"\treasoning\x18\x01 \x01(\bR\treasoning\x12\x1b\n" +
 	"\ttool_call\x18\x02 \x01(\bR\btoolCall\x127\n" +
@@ -975,42 +1183,49 @@ const file_malonaz_ai_v1_model_proto_rawDesc = "" +
 	"\x13context_token_limit\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\x11contextTokenLimit\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\bR\x05image\x12\x1a\n" +
 	"\bdocument\x18\x03 \x01(\bR\bdocument\x128\n" +
-	"\apricing\x18\x04 \x01(\v2\x1e.malonaz.ai.v1.TttModelPricingR\apricing\"\x81\x02\n" +
+	"\apricing\x18\x04 \x01(\v2\x1e.malonaz.ai.v1.TttModelPricingR\apricing\"\xbb\x02\n" +
 	"\x0eTtsModelConfig\x12C\n" +
 	"\faudio_format\x18\x01 \x01(\v2\x18.malonaz.audio.v1.FormatB\x06\xbaH\x03\xc8\x01\x01R\vaudioFormat\x12E\n" +
-	"\x16supported_sample_rates\x18\x02 \x03(\x05B\x0f\xbaH\f\x92\x01\t\b\x01\"\x05\x1a\x03(\xc0>R\x14supportedSampleRates:c\xbaH`\x1a^\n" +
-	"!tts_model_config.audio_format_pcm\x12\x18tts output is linear PCM\x1a\x1fthis.audio_format.encoding == 0Bo\xeaAD\n" +
+	"\x16supported_sample_rates\x18\x02 \x03(\x05B\x0f\xbaH\f\x92\x01\t\b\x01\"\x05\x1a\x03(\xc0>R\x14supportedSampleRates\x128\n" +
+	"\apricing\x18\x03 \x01(\v2\x1e.malonaz.ai.v1.TtsModelPricingR\apricing:c\xbaH`\x1a^\n" +
+	"!tts_model_config.audio_format_pcm\x12\x18tts output is linear PCM\x1a\x1fthis.audio_format.encoding == 0\"[\n" +
+	"\x0fTtsModelPricing\x12H\n" +
+	"!input_character_price_per_million\x18\x01 \x01(\x01R\x1dinputCharacterPricePerMillionBo\xeaAD\n" +
 	"\x17ai.malonaz.com/Provider\x12\x14providers/{provider}*\tproviders2\bproviderZ&github.com/malonaz/core/genproto/ai/v1b\x06proto3"
 
-var file_malonaz_ai_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_malonaz_ai_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_malonaz_ai_v1_model_proto_goTypes = []any{
 	(*ProviderModelConfig)(nil),   // 0: malonaz.ai.v1.ProviderModelConfig
 	(*Model)(nil),                 // 1: malonaz.ai.v1.Model
 	(*SttModelConfig)(nil),        // 2: malonaz.ai.v1.SttModelConfig
-	(*TttModelConfig)(nil),        // 3: malonaz.ai.v1.TttModelConfig
-	(*TttModelPricing)(nil),       // 4: malonaz.ai.v1.TttModelPricing
-	(*DecisionModelConfig)(nil),   // 5: malonaz.ai.v1.DecisionModelConfig
-	(*TtsModelConfig)(nil),        // 6: malonaz.ai.v1.TtsModelConfig
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),       // 8: google.protobuf.Struct
-	(*v1.Format)(nil),             // 9: malonaz.audio.v1.Format
+	(*SttModelPricing)(nil),       // 3: malonaz.ai.v1.SttModelPricing
+	(*TttModelConfig)(nil),        // 4: malonaz.ai.v1.TttModelConfig
+	(*TttModelPricing)(nil),       // 5: malonaz.ai.v1.TttModelPricing
+	(*DecisionModelConfig)(nil),   // 6: malonaz.ai.v1.DecisionModelConfig
+	(*TtsModelConfig)(nil),        // 7: malonaz.ai.v1.TtsModelConfig
+	(*TtsModelPricing)(nil),       // 8: malonaz.ai.v1.TtsModelPricing
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),       // 10: google.protobuf.Struct
+	(*v1.Format)(nil),             // 11: malonaz.audio.v1.Format
 }
 var file_malonaz_ai_v1_model_proto_depIdxs = []int32{
 	1,  // 0: malonaz.ai.v1.ProviderModelConfig.models:type_name -> malonaz.ai.v1.Model
-	7,  // 1: malonaz.ai.v1.Model.deprecate_time:type_name -> google.protobuf.Timestamp
+	9,  // 1: malonaz.ai.v1.Model.deprecate_time:type_name -> google.protobuf.Timestamp
 	2,  // 2: malonaz.ai.v1.Model.stt:type_name -> malonaz.ai.v1.SttModelConfig
-	3,  // 3: malonaz.ai.v1.Model.ttt:type_name -> malonaz.ai.v1.TttModelConfig
-	6,  // 4: malonaz.ai.v1.Model.tts:type_name -> malonaz.ai.v1.TtsModelConfig
-	5,  // 5: malonaz.ai.v1.Model.decision:type_name -> malonaz.ai.v1.DecisionModelConfig
-	8,  // 6: malonaz.ai.v1.Model.provider_settings:type_name -> google.protobuf.Struct
-	4,  // 7: malonaz.ai.v1.TttModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
-	4,  // 8: malonaz.ai.v1.DecisionModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
-	9,  // 9: malonaz.ai.v1.TtsModelConfig.audio_format:type_name -> malonaz.audio.v1.Format
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	4,  // 3: malonaz.ai.v1.Model.ttt:type_name -> malonaz.ai.v1.TttModelConfig
+	7,  // 4: malonaz.ai.v1.Model.tts:type_name -> malonaz.ai.v1.TtsModelConfig
+	6,  // 5: malonaz.ai.v1.Model.decision:type_name -> malonaz.ai.v1.DecisionModelConfig
+	10, // 6: malonaz.ai.v1.Model.provider_settings:type_name -> google.protobuf.Struct
+	3,  // 7: malonaz.ai.v1.SttModelConfig.pricing:type_name -> malonaz.ai.v1.SttModelPricing
+	5,  // 8: malonaz.ai.v1.TttModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
+	5,  // 9: malonaz.ai.v1.DecisionModelConfig.pricing:type_name -> malonaz.ai.v1.TttModelPricing
+	11, // 10: malonaz.ai.v1.TtsModelConfig.audio_format:type_name -> malonaz.audio.v1.Format
+	8,  // 11: malonaz.ai.v1.TtsModelConfig.pricing:type_name -> malonaz.ai.v1.TtsModelPricing
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_malonaz_ai_v1_model_proto_init() }
@@ -1024,7 +1239,7 @@ func file_malonaz_ai_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_ai_v1_model_proto_rawDesc), len(file_malonaz_ai_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

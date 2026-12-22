@@ -350,6 +350,33 @@ func (c *Client) BatchGetDecisions(
 	return c.server.BatchGetDecisions(ctx, request)
 }
 
+// GetSpeechUsageRecord retrieves a single speech usage record by its resource name.
+func (c *Client) GetSpeechUsageRecord(
+	ctx context.Context,
+	request *aiservicepb.GetSpeechUsageRecordRequest,
+	opts ...grpc.CallOption,
+) (*aipb.SpeechUsageRecord, error) {
+	return c.server.GetSpeechUsageRecord(ctx, request)
+}
+
+// UpdateSpeechUsageRecord updates a speech usage record's labels.
+func (c *Client) UpdateSpeechUsageRecord(
+	ctx context.Context,
+	request *aiservicepb.UpdateSpeechUsageRecordRequest,
+	opts ...grpc.CallOption,
+) (*aipb.SpeechUsageRecord, error) {
+	return c.server.UpdateSpeechUsageRecord(ctx, request)
+}
+
+// ListSpeechUsageRecords lists the speech usage records of a user.
+func (c *Client) ListSpeechUsageRecords(
+	ctx context.Context,
+	request *aiservicepb.ListSpeechUsageRecordsRequest,
+	opts ...grpc.CallOption,
+) (*aiservicepb.ListSpeechUsageRecordsResponse, error) {
+	return c.server.ListSpeechUsageRecords(ctx, request)
+}
+
 // ComputeStats computes a user's or an organization's AI consumption stats.
 func (c *Client) ComputeStats(
 	ctx context.Context,

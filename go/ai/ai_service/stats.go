@@ -22,8 +22,8 @@ var granularityToDateTruncField = map[aipb.StatsGranularity]string{
 	aipb.StatsGranularity_STATS_GRANULARITY_MONTH: "month",
 }
 
-// ComputeStats aggregates a user's or an organization's chats, messages and
-// decisions into interval totals and, when a granularity is requested, a time series.
+// ComputeStats aggregates a user's or an organization's chats, messages,
+// decisions and speech calls into interval totals and, when a granularity is requested, a time series.
 // Every user of an organization (organizations/{organization}/users/-) adds one
 // breakdown per user. Nothing is stored: the response is computed per request.
 func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequest) (*pb.ComputeStatsResponse, error) {
@@ -73,6 +73,8 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		decisionStatsRows      []*model.ModelStatsRow
 		messagePriceStatsRows  []*model.PriceStatsRow
 		decisionPriceStatsRows []*model.PriceStatsRow
+		speechStatsRows        []*model.ModelStatsRow
+		speechPriceStatsRows   []*model.PriceStatsRow
 	)
 	eg, ctxEg := errgroup.WithContext(ctx)
 	if priceOnly {
@@ -84,6 +86,11 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		eg.Go(func() error {
 			var err error
 			decisionPriceStatsRows, err = s.aiPostgresStore.ComputeDecisionPriceStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+		eg.Go(func() error {
+			var err error
+			speechPriceStatsRows, err = s.aiPostgresStore.ComputeSpeechPriceStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
 			return err
 		})
 	} else {
@@ -100,6 +107,11 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 		eg.Go(func() error {
 			var err error
 			decisionStatsRows, err = s.aiPostgresStore.ComputeDecisionStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
+			return err
+		})
+		eg.Go(func() error {
+			var err error
+			speechStatsRows, err = s.aiPostgresStore.ComputeSpeechStats(ctxEg, organizationID, userID, breakDownByUser, startTime, endTime, dateTruncField)
 			return err
 		})
 	}
@@ -141,6 +153,11 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 			aggregator.decisions.add(row)
 		}
 	}
+	for _, row := range speechStatsRows {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
+			aggregator.speech.add(row)
+		}
+	}
 	for _, row := range messagePriceStatsRows {
 		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
 			aggregator.messages.price += row.Price
@@ -149,6 +166,11 @@ func (s *Service) ComputeStats(ctx context.Context, request *pb.ComputeStatsRequ
 	for _, row := range decisionPriceStatsRows {
 		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
 			aggregator.decisions.price += row.Price
+		}
+	}
+	for _, row := range speechPriceStatsRows {
+		for _, aggregator := range aggregatorsFor(row.UserID, row.Bucket) {
+			aggregator.speech.price += row.Price
 		}
 	}
 
@@ -232,10 +254,11 @@ type statsAggregator struct {
 	chatPrice float64
 	messages  *modelStatsAggregator
 	decisions *modelStatsAggregator
+	speech    *modelStatsAggregator
 }
 
-// modelStatsAggregator folds the rows of one resource kind, messages or
-// decisions, into its count, price and per-model breakdowns.
+// modelStatsAggregator folds the rows of one resource kind, messages,
+// decisions or speech calls, into its count, price and per-model breakdowns.
 type modelStatsAggregator struct {
 	count            int32
 	price            float64
@@ -331,6 +354,7 @@ func newStatsAggregator() *statsAggregator {
 	return &statsAggregator{
 		messages:  &modelStatsAggregator{modelToAggregate: map[string]*modelAggregate{}},
 		decisions: &modelStatsAggregator{modelToAggregate: map[string]*modelAggregate{}},
+		speech:    &modelStatsAggregator{modelToAggregate: map[string]*modelAggregate{}},
 	}
 }
 
@@ -403,6 +427,9 @@ func (a *statsAggregator) snapshot(priceOnly bool) *aipb.StatsSnapshot {
 			Decisions: &aipb.DecisionStats{
 				Price: a.decisions.price,
 			},
+			Speech: &aipb.SpeechStats{
+				Price: a.speech.price,
+			},
 		}
 	}
 	return &aipb.StatsSnapshot{
@@ -419,6 +446,11 @@ func (a *statsAggregator) snapshot(priceOnly bool) *aipb.StatsSnapshot {
 			Count:           a.decisions.count,
 			Price:           a.decisions.price,
 			ModelBreakdowns: a.decisions.breakdowns(),
+		},
+		Speech: &aipb.SpeechStats{
+			Count:           a.speech.count,
+			Price:           a.speech.price,
+			ModelBreakdowns: a.speech.breakdowns(),
 		},
 	}
 }

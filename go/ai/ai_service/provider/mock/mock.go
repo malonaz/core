@@ -1,7 +1,7 @@
 // Package mock implements a scriptable in-process AI provider for system
 // acceptance tests. Tests attach a script to a message annotation; each
 // generation turn replays the next scripted assistant message. A decision
-// carries its own script: the answers to replay.
+// carries its own script: the answers to replay. Speech calls take no script.
 package mock
 
 import (
@@ -39,7 +39,8 @@ func Script[M proto.Message](messages ...M) (string, error) {
 	return "[" + strings.Join(parts, ",") + "]", nil
 }
 
-// Client is a scriptable GenerateMessageClient and CreateDecisionClient.
+// Client is a scriptable GenerateMessageClient and CreateDecisionClient, and a
+// speech client that hears and says the same thing whatever it is given.
 type Client struct{}
 
 // NewClient returns a new mock provider client.
@@ -142,6 +143,9 @@ func joinToolNames(tools []*aipb.Tool) string {
 
 // Verify interface compliance at compile time.
 var (
-	_ provider.GenerateMessageClient = (*Client)(nil)
-	_ provider.CreateDecisionClient  = (*Client)(nil)
+	_ provider.GenerateMessageClient    = (*Client)(nil)
+	_ provider.CreateDecisionClient     = (*Client)(nil)
+	_ provider.SpeechToTextClient       = (*Client)(nil)
+	_ provider.SpeechToTextStreamClient = (*Client)(nil)
+	_ provider.TextToSpeechClient       = (*Client)(nil)
 )
