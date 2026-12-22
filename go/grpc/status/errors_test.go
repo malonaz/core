@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
@@ -81,4 +82,34 @@ func TestFromErrorSanitizesURLCredentialsAndPreservesCode(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, codes.Canceled, st.Code())
 	require.Equal(t, `downloading file-1: Get "https://bucket.s3.us-east-1.amazonaws.com/organizations/1/files/abc": context canceled`, st.Message())
+}
+
+func TestFromErrorPostgres(t *testing.T) {
+	statementTimeout := &pgconn.PgError{Severity: "ERROR", Code: "57014", Message: "canceling statement due to statement timeout"}
+	cancelRequest := &pgconn.PgError{Severity: "ERROR", Code: "57014", Message: "canceling statement due to user request"}
+	uniqueViolation := &pgconn.PgError{Severity: "ERROR", Code: "23505", Message: "duplicate key"}
+
+	tests := []struct {
+		name         string
+		err          error
+		expectedCode codes.Code
+	}{
+		{name: "statement timeout", err: statementTimeout, expectedCode: codes.DeadlineExceeded},
+		{name: "wrapped statement timeout", err: fmt.Errorf("listing calls: %w", statementTimeout), expectedCode: codes.DeadlineExceeded},
+		{name: "cancel request", err: cancelRequest, expectedCode: codes.Canceled},
+		{name: "caller's cancellation wins", err: errors.Join(context.Canceled, statementTimeout), expectedCode: codes.Canceled},
+		{name: "caller's deadline wins", err: errors.Join(context.DeadlineExceeded, cancelRequest), expectedCode: codes.DeadlineExceeded},
+		{name: "other sql error", err: uniqueViolation, expectedCode: codes.Unknown},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := FromError(test.err, "querying").Err()
+			require.Equal(t, grpcstatus.New(test.expectedCode, "querying: "+test.err.Error()).String(), withoutDetails(err).String())
+		})
+	}
+}
+
+func withoutDetails(err error) *grpcstatus.Status {
+	st := grpcstatus.Convert(err)
+	return grpcstatus.New(st.Code(), st.Message())
 }
