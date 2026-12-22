@@ -59,11 +59,15 @@ go_library(
 
 go_test(
     name = "scheduler_service_test",
-    srcs = ["stats_test.go"],
+    srcs = [
+        "metrics_test.go",
+        "stats_test.go",
+    ],
     deps = [
         ":scheduler_service",
         "//go/scheduler/histogram",
         "//go/scheduler/store",
+        "//third_party/go:github.com__prometheus__client_golang__prometheus",
         "//third_party/go:github.com__stretchr__testify__require",
     ],
 )

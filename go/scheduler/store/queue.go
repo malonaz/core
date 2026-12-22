@@ -58,6 +58,8 @@ func (s *Store) TransitionQueue(ctx context.Context, queueID string, transition 
 // QueueStats is a queue's live backlog and its unresolved failures.
 type QueueStats struct {
 	QueueID        string     `db:"queue_id"`
+	Service        string     `db:"service"`
+	Method         string     `db:"method"`
 	RunningCount   int64      `db:"running_count"`
 	DueCount       int64      `db:"due_count"`
 	ScheduledCount int64      `db:"scheduled_count"`
@@ -70,7 +72,7 @@ type QueueStats struct {
 // join matches job_queue_state_idx. Due uses the claim's schedule predicate;
 // retrying excludes manual retries, which await one final attempt.
 var queueStatsQuery = fmt.Sprintf(`
-SELECT queue.queue_id,
+SELECT queue.queue_id, queue.service, queue.method,
     count(job.job_id) FILTER (WHERE job.state = %[2]d) AS running_count,
     count(job.job_id) FILTER (WHERE job.state = %[1]d AND (job.schedule_time IS NULL OR job.schedule_time <= $1)) AS due_count,
     count(job.job_id) FILTER (WHERE job.state = %[1]d AND job.schedule_time > $1) AS scheduled_count,
