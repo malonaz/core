@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	spb "google.golang.org/genproto/googleapis/rpc/status"
@@ -32,6 +33,9 @@ var (
 	}
 )
 
+// sqlStateQueryCanceled is Postgres' query_canceled, both a statement timeout and a cancel request.
+const sqlStateQueryCanceled = "57014"
+
 // SetErrorMaxStackDepth configures the number of stack frames captured in the
 // DebugInfo detail attached to errors created by Errorf.
 // Setting depth to 0 disables stack trace capture.
@@ -47,15 +51,26 @@ type Error struct {
 }
 
 // FromError attempts to extract a code from an existing error with additional context, preserving its gRPC
-// status code if it has one, or mapping context errors appropriately.
+// status code if it has one, or mapping context errors and canceled Postgres queries appropriately.
 // Uses (message + params: err.Error() as status message.
 func FromError(err error, message string, params ...any) *Error {
 	code := codes.Unknown
+	// *pgconn.PgError, without importing the driver.
+	var sqlError interface {
+		error
+		SQLState() string
+	}
 	switch {
 	case errors.Is(err, context.Canceled):
 		code = codes.Canceled
 	case errors.Is(err, context.DeadlineExceeded):
 		code = codes.DeadlineExceeded
+	case errors.As(err, &sqlError) && sqlError.SQLState() == sqlStateQueryCanceled:
+		// Only the message tells a cancel request from a statement timeout.
+		code = codes.DeadlineExceeded
+		if strings.Contains(sqlError.Error(), "due to user request") {
+			code = codes.Canceled
+		}
 	default:
 		code = status.Code(err)
 	}
