@@ -524,6 +524,7 @@ if CONFIG.CORE.THIRD_PARTY_GO:
         "github.com__go-jose__go-jose__v4__json",
         "github.com__go-jose__go-jose__v4__jwt",
         "github.com__go-json-experiment__json",
+        "github.com__go-json-experiment__json__jsontext",
         "github.com__go-logr__logr",
         "github.com__go-logr__logr__funcr",
         "github.com__go-logr__stdr",
@@ -2097,6 +2098,7 @@ else:
     go_module(name = "github.com__go-jose__go-jose__v4__jwt", download = ":_github.com__go-jose__go-jose__v4#download", install = ["jwt"], module = "github.com/go-jose/go-jose/v4", visibility = ["PUBLIC"], deps = [":github.com__go-jose__go-jose__v4", ":github.com__go-jose__go-jose__v4__json"])
     go_mod_download(name = "github.com__go-json-experiment__json", _tag = "download", module = "github.com/go-json-experiment/json", version = "v0.0.0-20260820222146-c27c302e5fc3", visibility = ["PUBLIC"])
     go_module(name = "github.com__go-json-experiment__json", download = ":_github.com__go-json-experiment__json#download", install = ["."], module = "github.com/go-json-experiment/json", visibility = ["PUBLIC"], deps = [])
+    go_module(name = "github.com__go-json-experiment__json__jsontext", download = ":_github.com__go-json-experiment__json#download", install = ["jsontext"], module = "github.com/go-json-experiment/json", visibility = ["PUBLIC"], deps = [])
     go_mod_download(name = "github.com__go-logr__logr", _tag = "download", module = "github.com/go-logr/logr", version = "v1.4.3", visibility = ["PUBLIC"])
     go_module(name = "github.com__go-logr__logr", download = ":_github.com__go-logr__logr#download", install = ["."], module = "github.com/go-logr/logr", visibility = ["PUBLIC"], deps = [])
     go_module(name = "github.com__go-logr__logr__funcr", download = ":_github.com__go-logr__logr#download", install = ["funcr"], module = "github.com/go-logr/logr", visibility = ["PUBLIC"], deps = [":github.com__go-logr__logr"])
