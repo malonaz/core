@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -136,12 +137,12 @@ func Post(ctx context.Context, url, contentType string, headers map[string]strin
 	}
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
-		return status.FromError(err, "posting to %s", url).Err()
+		return TransportError(ctx, err, "posting to %s", url).Err()
 	}
 	defer response.Body.Close()
 	responseBytes, err := io.ReadAll(response.Body)
 	if err != nil {
-		return status.FromError(err, "reading response of %s", url).Err()
+		return TransportError(ctx, err, "reading response of %s", url).Err()
 	}
 	if response.StatusCode != http.StatusOK {
 		return status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes).Err()
@@ -150,6 +151,27 @@ func Post(ctx context.Context, url, contentType string, headers map[string]strin
 		return status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
 	}
 	return nil
+}
+
+// TransportError codes a failed exchange with a provider: Unavailable, which clients retry, when the
+// connection broke. The caller's context ending takes precedence, as it breaks the connection too.
+func TransportError(ctx context.Context, err error, message string, params ...any) *status.Error {
+	if ctx.Err() != nil {
+		return status.FromError(ctx.Err(), message, params...)
+	}
+	statusError := status.FromError(err, message, params...)
+	if statusError.Status().Code() != codes.Unknown || !isTransportError(err) {
+		return statusError
+	}
+	return status.Errorf(codes.Unavailable, "%s: %v", fmt.Sprintf(message, params...), err)
+}
+
+// isTransportError reports whether the connection failed, rather than the provider's answer.
+func isTransportError(err error) bool {
+	var opError *net.OpError
+	var netError net.Error
+	return errors.As(err, &opError) || (errors.As(err, &netError) && netError.Timeout()) ||
+		errors.Is(err, net.ErrClosed) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
 }
 
 // CodeFromHTTPStatus extends the canonical mapping to the statuses it leaves

@@ -115,10 +115,10 @@ func NewBasetenClient(apiKey string, modelService *provider.ModelService) *Clien
 
 // apiError codes a failed call as provider.PostJSON does. The SDK's error text
 // stops at the status line, so the provider's answer is put back.
-func apiError(err error, action string) error {
+func apiError(ctx context.Context, err error, action string) error {
 	var apiError *openai2.Error
 	if !errors.As(err, &apiError) {
-		return status.FromError(err, "%s", action).Err()
+		return provider.TransportError(ctx, err, "%s", action).Err()
 	}
 	return status.Errorf(provider.CodeFromHTTPStatus(apiError.StatusCode), "%s: HTTP status %d: %s", action, apiError.StatusCode, apiError.RawJSON()).Err()
 }

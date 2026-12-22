@@ -121,7 +121,7 @@ func (c *Client) StreamGenerateMessage(
 			if apiError, ok := errors.AsType[genai.APIError](err); ok {
 				return c.statusFromAPIError(model, request, apiError).Err()
 			}
-			return status.FromError(err, "reading stream").Err()
+			return provider.TransportError(ctx, err, "reading stream").Err()
 		}
 
 		if sender.Err() != nil {

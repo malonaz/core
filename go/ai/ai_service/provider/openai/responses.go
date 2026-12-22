@@ -79,7 +79,7 @@ func (c *Client) streamResponse(
 		}
 	}
 	if err := stream.Err(); err != nil {
-		return apiError(err, "reading stream")
+		return apiError(ctx, err, "reading stream")
 	}
 	if !reader.ended && sender.Err() == nil {
 		return status.Errorf(codes.Unavailable, "stream closed before the response ended").Err()
