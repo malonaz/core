@@ -10,6 +10,7 @@ import "malonaz/canonicalize/v1/canonicalize.proto";
 import "malonaz/codegen/aip/v1/aip.proto";
 import "malonaz/codegen/nats/v1/nats.proto";
 import "malonaz/codegen/scheduler/v1/scheduler.proto";
+import "malonaz/grpc/v1/grpc.proto";
 import "malonaz/test/library/library_service/v1/author.proto";
 import "malonaz/test/library/library_service/v1/author_profile.proto";
 import "malonaz/test/library/library_service/v1/book.proto";
@@ -345,6 +346,7 @@ service LibraryService {
   //
   // See: https://google.aip.dev/136 (Custom methods).
   rpc SearchBooks(SearchBooksRequest) returns (SearchBooksResponse) {
+    option (malonaz.grpc.v1.timeout) = {seconds: 30};
     option (google.api.http) = {get: "/v1/{parent=organizations/*/shelves/*}/books:search"};
     option (google.api.method_signature) = "parent,query";
     option (malonaz.codegen.aip.v1.standard_method).resource = "library.test.malonaz.com/Book";

@@ -12,6 +12,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	descriptorpb "google.golang.org/protobuf/types/descriptorpb"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -30,6 +31,14 @@ var file_malonaz_grpc_v1_grpc_proto_extTypes = []protoimpl.ExtensionInfo{
 		Field:         50000,
 		Name:          "malonaz.grpc.v1.gateway_options",
 		Tag:           "bytes,50000,opt,name=gateway_options",
+		Filename:      "malonaz/grpc/v1/grpc.proto",
+	},
+	{
+		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
+		ExtensionType: (*durationpb.Duration)(nil),
+		Field:         50002,
+		Name:          "malonaz.grpc.v1.timeout",
+		Tag:           "bytes,50002,opt,name=timeout",
 		Filename:      "malonaz/grpc/v1/grpc.proto",
 	},
 	{
@@ -57,6 +66,11 @@ var (
 	//
 	// optional malonaz.grpc.v1.GatewayOptions gateway_options = 50000;
 	E_GatewayOptions = &file_malonaz_grpc_v1_grpc_proto_extTypes[0]
+	// timeout is the deadline core's Go client gives a unary call whose context has none, 10 seconds when unset.
+	// A deadline already on the context wins, longer or shorter.
+	//
+	// optional google.protobuf.Duration timeout = 50002;
+	E_Timeout = &file_malonaz_grpc_v1_grpc_proto_extTypes[1]
 )
 
 // Extension fields to descriptorpb.EnumValueOptions.
@@ -65,20 +79,21 @@ var (
 	// is sent as a gRPC trailer (metadata sent after the response body).
 	//
 	// optional string trailer_key = 23241;
-	E_TrailerKey = &file_malonaz_grpc_v1_grpc_proto_extTypes[1]
+	E_TrailerKey = &file_malonaz_grpc_v1_grpc_proto_extTypes[2]
 	// metadata_key specifies a custom key name to use when this enum value
 	// is sent as gRPC metadata (headers sent before the response body).
 	//
 	// optional string metadata_key = 23242;
-	E_MetadataKey = &file_malonaz_grpc_v1_grpc_proto_extTypes[2]
+	E_MetadataKey = &file_malonaz_grpc_v1_grpc_proto_extTypes[3]
 )
 
 var File_malonaz_grpc_v1_grpc_proto protoreflect.FileDescriptor
 
 const file_malonaz_grpc_v1_grpc_proto_rawDesc = "" +
 	"\n" +
-	"\x1amalonaz/grpc/v1/grpc.proto\x12\x0fmalonaz.grpc.v1\x1a google/protobuf/descriptor.proto\x1a\x1dmalonaz/grpc/v1/gateway.proto:j\n" +
-	"\x0fgateway_options\x12\x1e.google.protobuf.MethodOptions\x18І\x03 \x01(\v2\x1f.malonaz.grpc.v1.GatewayOptionsR\x0egatewayOptions:D\n" +
+	"\x1amalonaz/grpc/v1/grpc.proto\x12\x0fmalonaz.grpc.v1\x1a google/protobuf/descriptor.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1dmalonaz/grpc/v1/gateway.proto:j\n" +
+	"\x0fgateway_options\x12\x1e.google.protobuf.MethodOptions\x18І\x03 \x01(\v2\x1f.malonaz.grpc.v1.GatewayOptionsR\x0egatewayOptions:U\n" +
+	"\atimeout\x12\x1e.google.protobuf.MethodOptions\x18҆\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout:D\n" +
 	"\vtrailer_key\x12!.google.protobuf.EnumValueOptions\x18ɵ\x01 \x01(\tR\n" +
 	"trailerKey:F\n" +
 	"\fmetadata_key\x12!.google.protobuf.EnumValueOptions\x18ʵ\x01 \x01(\tR\vmetadataKeyB*Z(github.com/malonaz/core/genproto/grpc/v1b\x06proto3"
@@ -87,16 +102,19 @@ var file_malonaz_grpc_v1_grpc_proto_goTypes = []any{
 	(*descriptorpb.MethodOptions)(nil),    // 0: google.protobuf.MethodOptions
 	(*descriptorpb.EnumValueOptions)(nil), // 1: google.protobuf.EnumValueOptions
 	(*GatewayOptions)(nil),                // 2: malonaz.grpc.v1.GatewayOptions
+	(*durationpb.Duration)(nil),           // 3: google.protobuf.Duration
 }
 var file_malonaz_grpc_v1_grpc_proto_depIdxs = []int32{
 	0, // 0: malonaz.grpc.v1.gateway_options:extendee -> google.protobuf.MethodOptions
-	1, // 1: malonaz.grpc.v1.trailer_key:extendee -> google.protobuf.EnumValueOptions
-	1, // 2: malonaz.grpc.v1.metadata_key:extendee -> google.protobuf.EnumValueOptions
-	2, // 3: malonaz.grpc.v1.gateway_options:type_name -> malonaz.grpc.v1.GatewayOptions
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	3, // [3:4] is the sub-list for extension type_name
-	0, // [0:3] is the sub-list for extension extendee
+	0, // 1: malonaz.grpc.v1.timeout:extendee -> google.protobuf.MethodOptions
+	1, // 2: malonaz.grpc.v1.trailer_key:extendee -> google.protobuf.EnumValueOptions
+	1, // 3: malonaz.grpc.v1.metadata_key:extendee -> google.protobuf.EnumValueOptions
+	2, // 4: malonaz.grpc.v1.gateway_options:type_name -> malonaz.grpc.v1.GatewayOptions
+	3, // 5: malonaz.grpc.v1.timeout:type_name -> google.protobuf.Duration
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	4, // [4:6] is the sub-list for extension type_name
+	0, // [0:4] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
@@ -113,7 +131,7 @@ func file_malonaz_grpc_v1_grpc_proto_init() {
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_malonaz_grpc_v1_grpc_proto_rawDesc), len(file_malonaz_grpc_v1_grpc_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   0,
-			NumExtensions: 3,
+			NumExtensions: 4,
 			NumServices:   0,
 		},
 		GoTypes:           file_malonaz_grpc_v1_grpc_proto_goTypes,

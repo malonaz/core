@@ -81,6 +81,7 @@ labels:
 - **`google.api.http`**: Every RPC declares its HTTP binding (`post`/`patch`/`get`/`delete` with resource-name path templates, `body` for Create/Update).
 - **`google.api.method_signature`**: Always set (`"parent,project"`, `"project,update_mask"`, `"name"`, `"parent"`, ...).
 - **`malonaz.codegen.aip.v1.standard_method`**: `.resource = "<domain>.onikisu.com/<Resource>"` on every standard method — drives codegen.
+- **`malonaz.grpc.v1.timeout`**: On a unary RPC that may outlast 10 seconds: the deadline core's Go client gives a call without one (`{seconds: 30}`; the caller's own deadline wins, nothing is enforced on the server). Declare it on the gateway RPC and on the internal one it proxies to: each hop has its own client.
 - **Section banners**: Group RPCs per resource with `// ===== <Resource> Management =====` comments.
 
 ### Enum Placement

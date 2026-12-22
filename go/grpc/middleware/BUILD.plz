@@ -22,6 +22,7 @@ go_library(
         "//go/pbutil/pbcanonicalize",
         "//go/pbutil/pbfieldmask",
         "//malonaz/canonicalize/v1",
+        "//malonaz/grpc/v1",
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:github.com__cenkalti__backoff__v4",
         "//third_party/go:github.com__grpc-ecosystem__go-grpc-middleware__v2",
@@ -41,6 +42,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__reflect__protorange",
         "//third_party/go:google.golang.org__protobuf__reflect__protoreflect",
         "//third_party/go:google.golang.org__protobuf__reflect__protoregistry",
+        "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/proto:google__api__annotations",
         "//third_party/proto:google__rpc__status",
     ],
@@ -54,6 +56,7 @@ go_test(
         "headers_test.go",
         "hooks_test.go",
         "retry_test.go",
+        "timeout_test.go",
     ],
     deps = [
         ":middleware",

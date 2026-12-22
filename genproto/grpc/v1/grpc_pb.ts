@@ -4,8 +4,8 @@
 
 import type { GenExtension, GenFile } from "@bufbuild/protobuf/codegenv2";
 import { extDesc, fileDesc } from "@bufbuild/protobuf/codegenv2";
-import type { EnumValueOptions, MethodOptions } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_descriptor } from "@bufbuild/protobuf/wkt";
+import type { Duration, EnumValueOptions, MethodOptions } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_descriptor, file_google_protobuf_duration } from "@bufbuild/protobuf/wkt";
 import type { GatewayOptions } from "./gateway_pb";
 import { file_malonaz_grpc_v1_gateway } from "./gateway_pb";
 
@@ -13,7 +13,7 @@ import { file_malonaz_grpc_v1_gateway } from "./gateway_pb";
  * Describes the file malonaz/grpc/v1/grpc.proto.
  */
 export const file_malonaz_grpc_v1_grpc: GenFile = /*@__PURE__*/
-  fileDesc("ChptYWxvbmF6L2dycGMvdjEvZ3JwYy5wcm90bxIPbWFsb25hei5ncnBjLnYxOmoKD2dhdGV3YXlfb3B0aW9ucxIeLmdvb2dsZS5wcm90b2J1Zi5NZXRob2RPcHRpb25zGNCGAyABKAsyHy5tYWxvbmF6LmdycGMudjEuR2F0ZXdheU9wdGlvbnNSDmdhdGV3YXlPcHRpb25zOkQKC3RyYWlsZXJfa2V5EiEuZ29vZ2xlLnByb3RvYnVmLkVudW1WYWx1ZU9wdGlvbnMYybUBIAEoCVIKdHJhaWxlcktleTpGCgxtZXRhZGF0YV9rZXkSIS5nb29nbGUucHJvdG9idWYuRW51bVZhbHVlT3B0aW9ucxjKtQEgASgJUgttZXRhZGF0YUtleUIqWihnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9ncnBjL3YxYgZwcm90bzM", [file_google_protobuf_descriptor, file_malonaz_grpc_v1_gateway]);
+  fileDesc("ChptYWxvbmF6L2dycGMvdjEvZ3JwYy5wcm90bxIPbWFsb25hei5ncnBjLnYxOmoKD2dhdGV3YXlfb3B0aW9ucxIeLmdvb2dsZS5wcm90b2J1Zi5NZXRob2RPcHRpb25zGNCGAyABKAsyHy5tYWxvbmF6LmdycGMudjEuR2F0ZXdheU9wdGlvbnNSDmdhdGV3YXlPcHRpb25zOlUKB3RpbWVvdXQSHi5nb29nbGUucHJvdG9idWYuTWV0aG9kT3B0aW9ucxjShgMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uUgd0aW1lb3V0OkQKC3RyYWlsZXJfa2V5EiEuZ29vZ2xlLnByb3RvYnVmLkVudW1WYWx1ZU9wdGlvbnMYybUBIAEoCVIKdHJhaWxlcktleTpGCgxtZXRhZGF0YV9rZXkSIS5nb29nbGUucHJvdG9idWYuRW51bVZhbHVlT3B0aW9ucxjKtQEgASgJUgttZXRhZGF0YUtleUIqWihnaXRodWIuY29tL21hbG9uYXovY29yZS9nZW5wcm90by9ncnBjL3YxYgZwcm90bzM", [file_google_protobuf_descriptor, file_google_protobuf_duration, file_malonaz_grpc_v1_gateway]);
 
 /**
  * gateway_options allows attaching gateway-specific configuration
@@ -25,13 +25,22 @@ export const gateway_options: GenExtension<MethodOptions, GatewayOptions> = /*@_
   extDesc(file_malonaz_grpc_v1_grpc, 0);
 
 /**
+ * timeout is the deadline core's Go client gives a unary call whose context has none, 10 seconds when unset.
+ * A deadline already on the context wins, longer or shorter.
+ *
+ * @generated from extension: google.protobuf.Duration timeout = 50002;
+ */
+export const timeout: GenExtension<MethodOptions, Duration> = /*@__PURE__*/
+  extDesc(file_malonaz_grpc_v1_grpc, 1);
+
+/**
  * trailer_key specifies a custom key name to use when this enum value
  * is sent as a gRPC trailer (metadata sent after the response body).
  *
  * @generated from extension: string trailer_key = 23241;
  */
 export const trailer_key: GenExtension<EnumValueOptions, string> = /*@__PURE__*/
-  extDesc(file_malonaz_grpc_v1_grpc, 1);
+  extDesc(file_malonaz_grpc_v1_grpc, 2);
 
 /**
  * metadata_key specifies a custom key name to use when this enum value
@@ -40,5 +49,5 @@ export const trailer_key: GenExtension<EnumValueOptions, string> = /*@__PURE__*/
  * @generated from extension: string metadata_key = 23242;
  */
 export const metadata_key: GenExtension<EnumValueOptions, string> = /*@__PURE__*/
-  extDesc(file_malonaz_grpc_v1_grpc, 2);
+  extDesc(file_malonaz_grpc_v1_grpc, 3);
 

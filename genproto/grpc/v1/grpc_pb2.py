@@ -23,10 +23,11 @@ _sym_db = _symbol_database.Default()
 
 
 from google.protobuf import descriptor_pb2 as google_dot_protobuf_dot_descriptor__pb2
+from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb2
 from malonaz.grpc.v1 import gateway_pb2 as malonaz_dot_grpc_dot_v1_dot_gateway__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1amalonaz/grpc/v1/grpc.proto\x12\x0fmalonaz.grpc.v1\x1a google/protobuf/descriptor.proto\x1a\x1dmalonaz/grpc/v1/gateway.proto:Z\n\x0fgateway_options\x12\x1e.google.protobuf.MethodOptions\x18\xd0\x86\x03 \x01(\x0b\x32\x1f.malonaz.grpc.v1.GatewayOptions:8\n\x0btrailer_key\x12!.google.protobuf.EnumValueOptions\x18\xc9\xb5\x01 \x01(\t:9\n\x0cmetadata_key\x12!.google.protobuf.EnumValueOptions\x18\xca\xb5\x01 \x01(\tB*Z(github.com/malonaz/core/genproto/grpc/v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1amalonaz/grpc/v1/grpc.proto\x12\x0fmalonaz.grpc.v1\x1a google/protobuf/descriptor.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1dmalonaz/grpc/v1/gateway.proto:Z\n\x0fgateway_options\x12\x1e.google.protobuf.MethodOptions\x18\xd0\x86\x03 \x01(\x0b\x32\x1f.malonaz.grpc.v1.GatewayOptions:L\n\x07timeout\x12\x1e.google.protobuf.MethodOptions\x18\xd2\x86\x03 \x01(\x0b\x32\x19.google.protobuf.Duration:8\n\x0btrailer_key\x12!.google.protobuf.EnumValueOptions\x18\xc9\xb5\x01 \x01(\t:9\n\x0cmetadata_key\x12!.google.protobuf.EnumValueOptions\x18\xca\xb5\x01 \x01(\tB*Z(github.com/malonaz/core/genproto/grpc/v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
