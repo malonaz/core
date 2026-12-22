@@ -203,6 +203,8 @@ Servers take `*grpc.ServerOpts` (port/socket, TLS, health, graceful stop, reflec
 
 `(*Server).Listen(ctx)` binds the address synchronously; `Serve` calls it if it has not been called. Bind before anything that will dial the server starts, so their calls queue instead of failing — onyx-generated mains do this for every grpc server.
 
+Every server cancels a unary call after `--max-timeout` (12h), streams exempt: a backstop, so an RPC or job allowed to run longer must raise it on each server it crosses. A handler sees the cancellation but no deadline, so its own calls keep their default timeout.
+
 ---
 
 # Key files for further reading

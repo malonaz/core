@@ -118,6 +118,10 @@ func NewServer(opts *ServerOpts, certsOpts *certs.Opts, prometheusOpts *promethe
 	// PRE (9): Error interceptor.
 	preUnaryInterceptors = append(preUnaryInterceptors, middleware.UnaryServerErrorInfoInjector())
 	preStreamInterceptors = append(preStreamInterceptors, middleware.StreamServerErrorInfoInjector())
+	// PRE (9.5): Max timeout, inside the logging and error interceptors: a cancelled call is reported as any other.
+	if opts.MaxTimeout > 0 {
+		preUnaryInterceptors = append(preUnaryInterceptors, middleware.UnaryServerMaxTimeout(opts.MaxTimeout))
+	}
 	// PRE (10): Rewrite hooks, before the options' interceptors: authentication decides on the request the handler runs.
 	preUnaryInterceptors = append(preUnaryInterceptors, middleware.UnaryServerRewriteHook())
 	preStreamInterceptors = append(preStreamInterceptors, middleware.StreamServerRewriteHook())

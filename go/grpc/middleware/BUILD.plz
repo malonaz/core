@@ -9,6 +9,7 @@ go_library(
         "headers.go",
         "hooks.go",
         "logging.go",
+        "max_timeout.go",
         "middleware.go",
         "retry.go",
         "timeout.go",
@@ -53,6 +54,7 @@ go_test(
         "field_mask_test.go",
         "headers_test.go",
         "hooks_test.go",
+        "max_timeout_test.go",
         "retry_test.go",
     ],
     deps = [

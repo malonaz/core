@@ -5,6 +5,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/malonaz/core/go/health"
 )
@@ -17,6 +18,7 @@ type ServerOpts struct {
 	GracefulStopTimeout int              `long:"graceful-stop-timeout" env:"GRACEFUL_STOP_TIMEOUT" description:"How many seconds to wait for graceful stop." default:"30"`
 	SocketPath          string           `long:"socket-path" env:"SOCKET_PATH" description:"Unix socket path to use instead of TCP port"`
 	EnableReflection    bool             `long:"enable-reflection" env:"ENABLE_REFLECTION" description:"enable the reflection api"`
+	MaxTimeout          time.Duration    `long:"max-timeout" env:"MAX_TIMEOUT" description:"How long a unary call may run, whatever its caller's deadline: a backstop, above the longest RPC (0 disables)." default:"12h"`
 }
 
 // ClientOpts holds a gRPC client opts.
