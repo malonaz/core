@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 
+	filesystemservicepb "github.com/malonaz/core/genproto/workspace/filesystem_service/v1"
 	pb "github.com/malonaz/core/genproto/workspace/v1"
 	workspaceservicepb "github.com/malonaz/core/genproto/workspace/workspace_service/v1"
 	"github.com/malonaz/core/go/grpc"
@@ -25,7 +26,7 @@ import (
 )
 
 // createSnapshotMethod is the operation SnapshotWorkspace waits on, one per mount.
-const createSnapshotMethod = "/malonaz.workspace.filesystem_service.v1.FilesystemService/CreateSnapshot"
+const createSnapshotMethod = filesystemservicepb.FilesystemService_CreateSnapshot_FullMethodName
 
 // reconcileInterval is how often the reconciler compares pods to their workspaces.
 const reconcileInterval = time.Minute

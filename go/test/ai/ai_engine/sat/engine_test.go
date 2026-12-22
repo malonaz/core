@@ -14,7 +14,7 @@ import (
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
-const serviceFullName = "malonaz.ai.ai_engine.v1.AiEngine"
+var serviceFullName = aienginepb.AiEngine_ServiceDesc.ServiceName
 
 func createServiceToolSet(t *testing.T, discoveredMethodNames ...string) *aipb.ToolSet {
 	t.Helper()

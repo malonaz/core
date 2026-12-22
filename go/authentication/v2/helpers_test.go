@@ -24,18 +24,22 @@ import (
 	"github.com/malonaz/core/go/authentication/v2/authenticationtest"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
+	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
+)
+
+var (
+	mockService       = mockpb.MockService_ServiceDesc.ServiceName
+	libraryService    = librarypb.LibraryService_ServiceDesc.ServiceName
+	reflectionService = reflectionpb.ServerReflection_ServiceDesc.ServiceName
 )
 
 const (
-	echoMethod        = "/malonaz.test.mock.v1.MockService/Echo"
-	echoStreamMethod  = "/malonaz.test.mock.v1.MockService/EchoStream"
-	getBookMethod     = "/malonaz.test.library.library_service.v1.LibraryService/GetBook"
-	createBookMethod  = "/malonaz.test.library.library_service.v1.LibraryService/CreateBook"
-	listBooksMethod   = "/malonaz.test.library.library_service.v1.LibraryService/ListBooks"
-	reflectionMethod  = "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo"
-	mockService       = "malonaz.test.mock.v1.MockService"
-	libraryService    = "malonaz.test.library.library_service.v1.LibraryService"
-	reflectionService = "grpc.reflection.v1.ServerReflection"
+	echoMethod       = mockpb.MockService_Echo_FullMethodName
+	echoStreamMethod = mockpb.MockService_EchoStream_FullMethodName
+	getBookMethod    = librarypb.LibraryService_GetBook_FullMethodName
+	createBookMethod = librarypb.LibraryService_CreateBook_FullMethodName
+	listBooksMethod  = librarypb.LibraryService_ListBooks_FullMethodName
+	reflectionMethod = reflectionpb.ServerReflection_ServerReflectionInfo_FullMethodName
 
 	serverSecret   = "server-secret-0123456789abcdef01"
 	issuerSecret   = "issuer-secret-0123456789abcdef01"

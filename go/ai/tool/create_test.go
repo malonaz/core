@@ -7,13 +7,14 @@ import (
 
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	aienginepb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
 )
 
 func TestNewMethod(t *testing.T) {
 	t.Run("normalizes a generated gRPC full method name", func(t *testing.T) {
 		// The form emitted by protoc-gen-go-grpc's *_FullMethodName constants.
-		method := NewMethod("/malonaz.ai.ai_engine.v1.AiEngine/CreateTool")
+		method := NewMethod(aienginepb.AiEngine_CreateTool_FullMethodName)
 		require.Equal(t, "malonaz.ai.ai_engine.v1.AiEngine.CreateTool", method.fullName)
 	})
 
@@ -25,7 +26,7 @@ func TestNewMethod(t *testing.T) {
 
 func TestMethodToolRequest(t *testing.T) {
 	t.Run("sets the dotted method name expected by descriptor lookups", func(t *testing.T) {
-		createToolRequest := MethodToolRequest(NewMethod("/malonaz.ai.ai_engine.v1.AiEngine/CreateTool"))
+		createToolRequest := MethodToolRequest(NewMethod(aienginepb.AiEngine_CreateTool_FullMethodName))
 		require.Equal(t,
 			"malonaz.ai.ai_engine.v1.AiEngine.CreateTool",
 			createToolRequest.GetDescriptorReference().GetMethod(),

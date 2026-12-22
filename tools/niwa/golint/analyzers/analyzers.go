@@ -15,6 +15,7 @@ func All() []*analysis.Analyzer {
 		UUIDNamespace,
 		ResourceNameConcat,
 		ContextDetach,
+		GRPCName,
 	}
 }
 

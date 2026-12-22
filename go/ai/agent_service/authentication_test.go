@@ -29,6 +29,7 @@ import (
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/scheduler"
 	"github.com/malonaz/core/go/uuid"
+	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 )
 
 const (
@@ -212,12 +213,13 @@ func dispatcherContext(jobName string) context.Context {
 	return metadata.NewIncomingContext(ctx, metadata.Pairs(scheduler.JobMetadataKey, jobName))
 }
 
-const (
-	agentServiceName  = "malonaz.ai.agent.agent_service.v1.AgentService"
+var (
+	agentServiceName  = agentservicepb.AgentService_ServiceDesc.ServiceName
 	messageAgentGrant = "toolSets/" + agentServiceName + "/tools/MessageAgent"
-	// reflectionFullMethod is the call reading a tool target's schema.
-	reflectionFullMethod = "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo"
 )
+
+// reflectionFullMethod is the call reading a tool target's schema.
+const reflectionFullMethod = reflectionpb.ServerReflection_ServerReflectionInfo_FullMethodName
 
 // checkCall returns a call of the health tool checking a service.
 func checkCall(service string) *aipb.ToolCall {

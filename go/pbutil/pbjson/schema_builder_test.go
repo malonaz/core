@@ -8,13 +8,13 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
-	_ "github.com/malonaz/core/genproto/test/library/library_service/v1"
+	librarypb "github.com/malonaz/core/genproto/test/library/library_service/v1"
 	"github.com/malonaz/core/go/pbutil/pbreflection"
 )
 
 func TestBuildSchema_OnlyLongRunningMethodsRunInBackground(t *testing.T) {
 	schema, err := pbreflection.NewSchema(protoregistry.GlobalFiles, []string{
-		"malonaz.test.library.library_service.v1.LibraryService",
+		librarypb.LibraryService_ServiceDesc.ServiceName,
 		"google.longrunning.Operations",
 	})
 	require.NoError(t, err)

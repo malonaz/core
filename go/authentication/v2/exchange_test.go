@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	exchangeTokenMethod = "/malonaz.authentication.v2.TokenService/ExchangeToken"
+	exchangeTokenMethod = authenticationpb.TokenService_ExchangeToken_FullMethodName
 	exchangeSecret      = "exchange-secret-0123456789abcdef"
 
 	alice = "organizations/1/users/alice"

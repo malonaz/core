@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	_ "github.com/malonaz/core/genproto/ai/ai_engine/v1"
+	aienginepb "github.com/malonaz/core/genproto/ai/ai_engine/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil/pbfieldmask"
@@ -221,7 +221,7 @@ func TestUnwrapArgumentsEnvelope(t *testing.T) {
 
 func TestParseToolCallMessage(t *testing.T) {
 	schema, err := pbreflection.NewSchema(protoregistry.GlobalFiles, []string{
-		"malonaz.ai.ai_engine.v1.AiEngine",
+		aienginepb.AiEngine_ServiceDesc.ServiceName,
 	})
 	require.NoError(t, err)
 	schemaBuilder := pbjson.NewSchemaBuilder(schema)

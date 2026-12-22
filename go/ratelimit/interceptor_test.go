@@ -26,8 +26,8 @@ import (
 )
 
 const (
-	echoMethod       = "/malonaz.test.mock.v1.MockService/Echo"
-	echoStreamMethod = "/malonaz.test.mock.v1.MockService/EchoStream"
+	echoMethod       = mockpb.MockService_Echo_FullMethodName
+	echoStreamMethod = mockpb.MockService_EchoStream_FullMethodName
 )
 
 // rateLimitService is the RateLimitService as the interceptor calls it: it records every request

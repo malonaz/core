@@ -18,14 +18,14 @@ import (
 )
 
 const (
-	updateBookMethod            = "/" + libraryService + "/UpdateBook"
-	deleteBookMethod            = "/" + libraryService + "/DeleteBook"
-	searchBooksMethod           = "/" + libraryService + "/SearchBooks"
-	undeleteShelfMethod         = "/" + libraryService + "/UndeleteShelf"
-	batchGetBooksMethod         = "/" + libraryService + "/BatchGetBooks"
-	batchCreateShelvesMethod    = "/" + libraryService + "/BatchCreateShelves"
-	importBooksMethod           = "/" + libraryService + "/ImportBooks"
-	streamGenerateMessageMethod = "/malonaz.ai.ai_service.v1.AiService/StreamGenerateMessage"
+	updateBookMethod            = librarypb.LibraryService_UpdateBook_FullMethodName
+	deleteBookMethod            = librarypb.LibraryService_DeleteBook_FullMethodName
+	searchBooksMethod           = librarypb.LibraryService_SearchBooks_FullMethodName
+	undeleteShelfMethod         = librarypb.LibraryService_UndeleteShelf_FullMethodName
+	batchGetBooksMethod         = librarypb.LibraryService_BatchGetBooks_FullMethodName
+	batchCreateShelvesMethod    = librarypb.LibraryService_BatchCreateShelves_FullMethodName
+	importBooksMethod           = librarypb.LibraryService_ImportBooks_FullMethodName
+	streamGenerateMessageMethod = aipb.AiService_StreamGenerateMessage_FullMethodName
 )
 
 // newScopedFixture returns the shared fixture with a librarian role over one method of every shape, and three whose
