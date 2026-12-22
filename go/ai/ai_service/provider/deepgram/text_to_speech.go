@@ -66,7 +66,7 @@ func (c *Client) TextToSpeechStream(
 
 	conn, err := c.Speak(ctx, speakOptions)
 	if err != nil {
-		return status.FromError(err, "connecting to deepgram speak").Err()
+		return streamError(ctx, err, "connecting to deepgram speak")
 	}
 	defer conn.Close()
 
@@ -79,13 +79,13 @@ func (c *Client) TextToSpeechStream(
 	// Single-shot synthesis: send the full text, flush the turn, then close.
 	// The server streams audio, then SpeechMetadata, then SessionMetadata.
 	if err := conn.SendText(ctx, request.Text); err != nil {
-		return status.FromError(err, "sending text").Err()
+		return streamError(ctx, err, "sending text")
 	}
 	if err := conn.Flush(ctx); err != nil {
-		return status.FromError(err, "flushing").Err()
+		return streamError(ctx, err, "flushing")
 	}
 	if err := conn.SendClose(ctx); err != nil {
-		return status.FromError(err, "closing session").Err()
+		return streamError(ctx, err, "closing session")
 	}
 
 	var totalDuration time.Duration
@@ -99,7 +99,7 @@ func (c *Client) TextToSpeechStream(
 			if errors.As(err, &closeError) && closeError.Code == websocket.StatusNormalClosure {
 				break
 			}
-			return status.FromError(err, "receiving speak message").Err()
+			return streamError(ctx, err, "receiving speak message")
 		}
 
 		// Binary frames carry raw PCM audio.

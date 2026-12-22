@@ -64,7 +64,7 @@ func (c *Client) StreamTextToSpeech(
 
 	conn, err := c.Speak(ctx, speakOptions)
 	if err != nil {
-		return status.FromError(err, "connecting to deepgram speak").Err()
+		return streamError(ctx, err, "connecting to deepgram speak")
 	}
 	defer conn.Close()
 
@@ -94,7 +94,7 @@ func (c *Client) StreamTextToSpeech(
 			if errors.As(err, &closeError) && closeError.Code == websocket.StatusNormalClosure {
 				break
 			}
-			return status.FromError(err, "receiving speak message").Err()
+			return streamError(ctx, err, "receiving speak message")
 		}
 
 		if message.Audio != nil {
@@ -172,7 +172,7 @@ func (c *Client) StreamTextToSpeech(
 	// Surface any text-forwarding failure (a completed recv loop sends nil).
 	cancel()
 	if err := <-recvErrChan; err != nil && !errors.Is(err, context.Canceled) {
-		return status.FromError(err, "forwarding text").Err()
+		return streamError(srv.Context(), err, "forwarding text")
 	}
 
 	generationMetrics.Ttlb = durationpb.New(time.Since(startTime))

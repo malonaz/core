@@ -13,6 +13,7 @@ import (
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/audio"
 	"github.com/malonaz/core/go/grpc/status"
 )
@@ -47,7 +48,7 @@ func (c *Client) SpeechToText(ctx context.Context, request *aiservicepb.SpeechTo
 	startTime := time.Now()
 	response, err := c.client.CreateTranscription(ctx, audioRequest)
 	if err != nil {
-		return nil, status.FromError(err, "creating transcription").Err()
+		return nil, provider.TransportError(ctx, err, "creating transcription").Err()
 	}
 	generationMetrics := &aipb.GenerationMetrics{
 		Ttlb: durationpb.New(time.Since(startTime)),

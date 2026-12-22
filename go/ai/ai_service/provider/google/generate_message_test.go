@@ -8,12 +8,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -24,6 +27,7 @@ import (
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
 	"github.com/malonaz/core/go/ai"
 	"github.com/malonaz/core/go/ai/ai_service/provider"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
@@ -31,12 +35,13 @@ const testModel = "providers/google-vertex/models/gemini-3.8-flash"
 
 // fakeVertex answers every request with the given stream chunks (each the JSON of one
 // GenerateContentResponse, as Vertex sends them) and keeps the request's body, or with
-// errorCode's error when set.
+// errorCode's error when set. A transportError drops the connection once the chunks are read.
 type fakeVertex struct {
-	chunks      []string
-	errorCode   int
-	requests    int
-	requestBody []byte
+	chunks         []string
+	errorCode      int
+	transportError error
+	requests       int
+	requestBody    []byte
 }
 
 func (f *fakeVertex) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -58,10 +63,14 @@ func (f *fakeVertex) RoundTrip(request *http.Request) (*http.Response, error) {
 	for _, chunk := range f.chunks {
 		body.WriteString("data: " + chunk + "\n\n")
 	}
+	var reader io.Reader = strings.NewReader(body.String())
+	if f.transportError != nil {
+		reader = io.MultiReader(reader, iotest.ErrReader(f.transportError))
+	}
 	return &http.Response{
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
-		Body:       io.NopCloser(strings.NewReader(body.String())),
+		Body:       io.NopCloser(reader),
 		Request:    request,
 	}, nil
 }
@@ -331,6 +340,16 @@ func TestAPIErrorCodes(t *testing.T) {
 			require.Equal(t, 1, vertex.requests)
 		})
 	}
+}
+
+func TestDroppedConnection(t *testing.T) {
+	vertex := &fakeVertex{
+		chunks:         []string{`{"candidates":[{"content":{"parts":[{"text":"hel"}]}}]}`},
+		transportError: &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET},
+	}
+	_, err := generate(t, vertex)
+	grpcrequire.Error(t, codes.Unavailable, err)
+	require.Equal(t, 1, vertex.requests)
 }
 
 func TestFinishReasons(t *testing.T) {

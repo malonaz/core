@@ -3,13 +3,25 @@ package provider
 import (
 	"context"
 	"crypto/x509"
+	"errors"
+	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
+	"os"
+	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/http/ssrf"
 )
 
@@ -136,6 +148,61 @@ func TestDownload(t *testing.T) {
 			}
 			require.Equal(t, testCase.expectedError, errorMessage)
 			require.Equal(t, testCase.expectedData, data)
+		})
+	}
+}
+
+func TestTransportError(t *testing.T) {
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	expiredCtx, cancelExpired := context.WithDeadline(context.Background(), time.Now())
+	defer cancelExpired()
+	reset := &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}
+	urlError := func(err error) error { return &url.Error{Op: "Post", URL: "https://provider", Err: err} }
+
+	tests := []struct {
+		name         string
+		ctx          context.Context
+		err          error
+		expectedCode codes.Code
+	}{
+		{name: "connection reset", err: fmt.Errorf("doing request: %w", urlError(reset)), expectedCode: codes.Unavailable},
+		{name: "connection refused", err: urlError(&net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}), expectedCode: codes.Unavailable},
+		{name: "connection closed before the response", err: urlError(io.EOF), expectedCode: codes.Unavailable},
+		{name: "connection closed within the response", err: io.ErrUnexpectedEOF, expectedCode: codes.Unavailable},
+		{name: "network timeout", err: urlError(os.ErrDeadlineExceeded), expectedCode: codes.Unavailable},
+		{name: "invalid request", err: urlError(errors.New("unsupported protocol scheme")), expectedCode: codes.Unknown},
+		{name: "status keeps its code", err: status.Errorf(codes.PermissionDenied, "denied").Err(), expectedCode: codes.PermissionDenied},
+		{name: "canceled", err: urlError(context.Canceled), expectedCode: codes.Canceled},
+		{name: "deadline exceeded", err: urlError(context.DeadlineExceeded), expectedCode: codes.DeadlineExceeded},
+		{name: "canceled context wins over a reset", ctx: canceledCtx, err: reset, expectedCode: codes.Canceled},
+		{name: "expired context wins over a reset", ctx: expiredCtx, err: reset, expectedCode: codes.DeadlineExceeded},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := test.ctx
+			if ctx == nil {
+				ctx = context.Background()
+			}
+			grpcrequire.Error(t, test.expectedCode, TransportError(ctx, test.err, "posting to %s", "provider").Err())
+		})
+	}
+}
+
+func TestPostDroppedConnection(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/within-response" {
+			writer.Header().Set("Content-Length", "10")
+			writer.Write([]byte("{"))
+		}
+		panic(http.ErrAbortHandler)
+	}))
+	defer server.Close()
+
+	for _, path := range []string{"/before-response", "/within-response"} {
+		t.Run(path, func(t *testing.T) {
+			err := Post(context.Background(), server.URL+path, "application/json", nil, strings.NewReader("{}"), &struct{}{})
+			grpcrequire.Error(t, codes.Unavailable, err)
 		})
 	}
 }

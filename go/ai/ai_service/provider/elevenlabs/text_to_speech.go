@@ -17,6 +17,7 @@ import (
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/audio"
 	"github.com/malonaz/core/go/grpc"
 	"github.com/malonaz/core/go/grpc/status"
@@ -104,7 +105,7 @@ func (c *Client) TextToSpeechStream(
 	// Execute the HTTP request
 	response, err := c.client.Do(httpRequest)
 	if err != nil {
-		return status.FromError(err, "executing HTTP request").Err()
+		return provider.TransportError(ctx, err, "executing HTTP request").Err()
 	}
 	defer response.Body.Close()
 
@@ -182,7 +183,7 @@ func (c *Client) TextToSpeechStream(
 			if readErr == io.EOF {
 				break
 			}
-			return status.FromError(readErr, "reading response body").Err()
+			return provider.TransportError(ctx, readErr, "reading response body").Err()
 		}
 	}
 

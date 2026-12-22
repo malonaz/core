@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/audio"
 	"github.com/malonaz/core/go/grpc/status"
 )
@@ -126,7 +127,7 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 		},
 	}
 	if err := connection.WriteJSON(configMsg); err != nil {
-		return status.Errorf(codes.Internal, "sending configuration: %v", err).Err()
+		return provider.TransportError(ctx, err, "sending configuration").Err()
 	}
 
 	errChan := make(chan error, 2)
@@ -147,7 +148,11 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 				if websocket.IsCloseError(err, websocket.CloseNormalClosure) {
 					return nil
 				}
-				return status.Errorf(codes.Internal, "reading websocket response: %w", err).Err()
+				// gorilla's name for a connection dropped without a close frame.
+				if websocket.IsCloseError(err, websocket.CloseAbnormalClosure) {
+					err = io.ErrUnexpectedEOF
+				}
+				return provider.TransportError(ctx, err, "reading websocket response").Err()
 			}
 
 			var response websocketResponse
@@ -229,7 +234,7 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 					Data: websocketAudioData{Audio: base64.StdEncoding.EncodeToString(resampleAudio(chunk.Data))},
 				}
 				if err := connection.WriteJSON(audioMsg); err != nil {
-					return status.Errorf(codes.Internal, "sending audio: %v", err).Err()
+					return provider.TransportError(ctx, err, "sending audio").Err()
 				}
 			}
 		}

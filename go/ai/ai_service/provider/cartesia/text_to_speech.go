@@ -16,6 +16,7 @@ import (
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/audio"
 )
 
@@ -137,7 +138,7 @@ func (c *Client) TextToSpeechStream(
 		// Handles context cancellation cleanly :).
 		textToSpeechResponse, err := stream.Recv(ctx)
 		if err != nil {
-			return status.FromError(err, "reading from stream").Err()
+			return provider.TransportError(ctx, err, "reading from stream").Err()
 		}
 		if textToSpeechResponse.Done {
 			isDone = true

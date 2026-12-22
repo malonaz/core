@@ -2,16 +2,15 @@ package deepgram
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"net"
 
 	"github.com/coder/websocket"
 	"google.golang.org/grpc/codes"
 
 	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	audiopb "github.com/malonaz/core/genproto/audio/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
@@ -99,21 +98,15 @@ func (c *Client) SpeechToTextStream(srv aiservicepb.AiService_SpeechToTextStream
 	}
 }
 
-// streamError maps a stream error to a gRPC status. The caller's context ending takes precedence: coder/websocket
-// then closes the socket under any pending read or write.
+// streamError maps a stream error to a gRPC status as provider.TransportError does: a close frame is a broken connection.
 func streamError(ctx context.Context, err error, message string) error {
 	if err == nil {
 		return nil
 	}
-	if ctx.Err() != nil {
-		return status.FromError(ctx.Err(), "%s", message).Err()
-	}
-	var netError net.Error
-	if websocket.CloseStatus(err) != -1 || errors.Is(err, net.ErrClosed) || errors.Is(err, io.EOF) ||
-		errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &netError) {
+	if ctx.Err() == nil && websocket.CloseStatus(err) != -1 {
 		return status.Errorf(codes.Unavailable, "%s: %v", message, err).Err()
 	}
-	return status.FromError(err, "%s", message).Err()
+	return provider.TransportError(ctx, err, "%s", message).Err()
 }
 
 // recvAudio reads audio chunks and reconfigurations from the gRPC stream and forwards them to Deepgram.

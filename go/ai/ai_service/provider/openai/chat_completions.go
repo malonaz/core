@@ -217,7 +217,7 @@ func (c *Client) streamChatCompletion(
 	}
 
 	if err := chatStream.Err(); err != nil {
-		return apiError(err, "reading stream")
+		return apiError(ctx, err, "reading stream")
 	}
 
 	if lastUsage.PromptTokens > 0 || lastUsage.PromptTokensDetails.CachedTokens > 0 || lastUsage.CompletionTokens > 0 || lastUsage.CompletionTokensDetails.ReasoningTokens > 0 {

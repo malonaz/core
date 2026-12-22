@@ -225,7 +225,7 @@ func (c *Client) StreamGenerateMessage(
 	}
 
 	if err := messageStream.Err(); err != nil {
-		return status.FromError(err, "streaming from anthropic").Err()
+		return provider.TransportError(ctx, err, "streaming from anthropic").Err()
 	}
 	return nil
 }
