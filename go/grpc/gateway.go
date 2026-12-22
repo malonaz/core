@@ -173,6 +173,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 		}),
 	)
 	g.options = append(g.options, withCustomMarshalers()...)
+	g.options = append(g.options, withSecurityOptions()...)
 
 	// Default dial options.
 	messageSizeDialOptions := grpc.WithDefaultCallOptions(
@@ -373,6 +374,14 @@ var grpcGatewayMarshalerOptions = &runtime.JSONPb{
 var grpcGatewayMarshalerCamelCaseOptions = &runtime.JSONPb{
 	MarshalOptions:   pbutil.JsonCamelCaseMarshalOptions,
 	UnmarshalOptions: pbutil.JsonUnmarshalOptions,
+}
+
+// withSecurityOptions hardens the ServeMux: X-HTTP-Method-Override on a form POST would otherwise
+// rewrite the request's method (CVE-2026-37236), so a POST could reach a DELETE or PATCH handler.
+func withSecurityOptions() []runtime.ServeMuxOption {
+	return []runtime.ServeMuxOption{
+		runtime.WithDisableHTTPMethodOverride(),
+	}
 }
 
 func withCustomMarshalers() []runtime.ServeMuxOption {

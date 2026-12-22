@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -58,6 +59,25 @@ func TestForwardResponseOptionHTTPHeadersForwarder(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSecurityOptionsIgnoreHTTPMethodOverride(t *testing.T) {
+	mux := runtime.NewServeMux(withSecurityOptions()...)
+	calledMethod := ""
+	for _, method := range []string{http.MethodGet, http.MethodDelete} {
+		require.NoError(t, mux.HandlePath(method, "/v1/things/{id}", func(w http.ResponseWriter, r *http.Request, _ map[string]string) {
+			calledMethod = r.Method
+			w.WriteHeader(http.StatusOK)
+		}))
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/v1/things/1", strings.NewReader("a=b"))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("X-HTTP-Method-Override", http.MethodDelete)
+	mux.ServeHTTP(httptest.NewRecorder(), request)
+
+	// The form POST falls back to GET only: the override must never reach the DELETE handler.
+	require.NotEqual(t, http.MethodDelete, calledMethod)
 }
 
 func TestNoIndex(t *testing.T) {
