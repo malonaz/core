@@ -35,13 +35,14 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-const (
-	healthService = "grpc.health.v1.Health"
+var (
+	healthService = grpc_health_v1.Health_ServiceDesc.ServiceName
 	// healthToolSet and healthCheckGrant are the Health service's tool set and its Check tool, as specs grant them.
 	healthToolSet    = "toolSets/" + healthService
 	healthCheckGrant = healthToolSet + "/tools/Check"
-	healthCheckTool  = "Health_Check"
 )
+
+const healthCheckTool = "Health_Check"
 
 // fakeHealthServer is a tool target behind the test interceptor: it records its Check requests and answers SERVING,
 // NOT_FOUND for the service "missing", after a while for "slow", and never for "block".
@@ -347,7 +348,7 @@ func TestTools_RequestIDsDeriveFromTheCall(t *testing.T) {
 	const createDefinitionMethod = "toolSets/malonaz.ai.agent.agent_service.v1.AgentService/tools/CreateDefinition"
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
 		opts.MaxConcurrentTurns = 0
-		opts.ToolTargets = map[string]string{"malonaz.ai.agent.agent_service.v1.AgentService": opts.AdvertisedAddress}
+		opts.ToolTargets = map[string]string{agentservicepb.AgentService_ServiceDesc.ServiceName: opts.AdvertisedAddress}
 	})
 	agent := createTestAgent(t, service, createDefinitionMethod)
 	userRn, err := agentpb.ParseUserRn(userOf(t, agent))
@@ -411,7 +412,7 @@ func TestTools_ResponsesArePrunedToTheReadMask(t *testing.T) {
 	const listDefinitionsMethod = "toolSets/malonaz.ai.agent.agent_service.v1.AgentService/tools/ListDefinitions"
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
 		opts.MaxConcurrentTurns = 0
-		opts.ToolTargets = map[string]string{"malonaz.ai.agent.agent_service.v1.AgentService": opts.AdvertisedAddress}
+		opts.ToolTargets = map[string]string{agentservicepb.AgentService_ServiceDesc.ServiceName: opts.AdvertisedAddress}
 	})
 	agent := createTestAgent(t, service, listDefinitionsMethod)
 	userRn, err := agentpb.ParseUserRn(userOf(t, agent))

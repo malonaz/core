@@ -16,6 +16,7 @@ import (
 	policypb "github.com/malonaz/core/genproto/scheduler/policy/v1"
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
+	processorpb "github.com/malonaz/core/genproto/test/scheduler/processor/v1"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/sat"
 	"github.com/malonaz/core/go/scheduler"
@@ -27,6 +28,11 @@ var (
 	schedulerServiceClient schedulerservicepb.SchedulerServiceClient
 	satEnvironment         *sat.SAT
 	testProcessor          *processor
+)
+
+var (
+	processorService = processorpb.Processor_ServiceDesc.ServiceName
+	processorPath    = "/" + processorService + "/"
 )
 
 const (
@@ -53,12 +59,10 @@ const (
 	replicaCount    = 2
 
 	// The in-process processor the dispatcher discovers and delivers to.
-	processorURL     = "http://localhost:9091"
-	deadURL          = "http://localhost:9093"
-	bareURL          = "http://localhost:9094"
-	lateURL          = "http://localhost:9095"
-	processorService = "malonaz.test.scheduler.processor.v1.Processor"
-	processorPath    = "/" + processorService + "/"
+	processorURL = "http://localhost:9091"
+	deadURL      = "http://localhost:9093"
+	bareURL      = "http://localhost:9094"
+	lateURL      = "http://localhost:9095"
 
 	// Policies as declared on the processor's methods (processor.proto).
 	flakyBackoffInitial = 300 * time.Millisecond

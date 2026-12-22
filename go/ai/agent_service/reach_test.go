@@ -23,9 +23,9 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
-const (
-	libraryService = "malonaz.test.library.library_service.v1.LibraryService"
-	mockService    = "malonaz.test.mock.v1.MockService"
+var (
+	libraryService = librarypb.LibraryService_ServiceDesc.ServiceName
+	mockService    = mockpb.MockService_ServiceDesc.ServiceName
 	libraryToolSet = "toolSets/" + libraryService
 	mockToolSet    = "toolSets/" + mockService
 )
@@ -38,7 +38,7 @@ func libraryTool(method string) string { return libraryToolSet + "/tools/" + met
 // request; the agent service reads the schemas and carries its callers' calls; no one is granted the mock service.
 func newTestReachTarget(t *testing.T) string {
 	t.Helper()
-	const library = "/" + libraryService + "/"
+	library := "/" + libraryService + "/"
 	configuration := &authenticationpb.Configuration{
 		Issuers: []*authenticationpb.Issuer{{
 			Id:        ownerTokenIssuer,
@@ -49,7 +49,7 @@ func newTestReachTarget(t *testing.T) string {
 		}},
 		ServiceAccounts: []*authenticationpb.ServiceAccount{{Id: serviceAccountID, Grants: []*authenticationpb.Grant{{Role: "service", Scope: "*"}, {Role: "carrier", Scope: "*"}}}},
 		Roles: []*authenticationpb.Role{
-			{Id: "public", Rules: []*authenticationpb.Rule{{Methods: []string{library + "GetBook", "/malonaz.authentication.v2.AuthorizationService/TestMethods"}}}},
+			{Id: "public", Rules: []*authenticationpb.Rule{{Methods: []string{library + "GetBook", authenticationpb.AuthorizationService_TestMethods_FullMethodName}}}},
 			{Id: "owner", Rules: []*authenticationpb.Rule{{Methods: []string{library + "ListBooks"}, ConditionCel: `request.parent.startsWith(principal.subject)`}}},
 			{Id: "service", Rules: []*authenticationpb.Rule{{Methods: []string{reflectionFullMethod, library + "*"}}}},
 			{Id: "carrier", Rules: []*authenticationpb.Rule{{Methods: []string{"*"}, ConditionCel: `caller.subject != "" && principal.subject != caller.subject`}}},

@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	createBookFullMethod = "/malonaz.test.library.library_service.v1.LibraryService/CreateBook"
-	listBooksFullMethod  = "/malonaz.test.library.library_service.v1.LibraryService/ListBooks"
+	createBookFullMethod = librarypb.LibraryService_CreateBook_FullMethodName
+	listBooksFullMethod  = librarypb.LibraryService_ListBooks_FullMethodName
 )
 
 func maskContext(pairs ...string) context.Context {

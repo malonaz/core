@@ -288,7 +288,7 @@ func TestEdge_ScopedGrantDoesNotAllow(t *testing.T) {
 func TestEdge_NoGrantAllows(t *testing.T) {
 	f := newFixture(t)
 	interceptor := f.interceptor(t)
-	createBookMethod := "/malonaz.test.library.library_service.v1.LibraryService/CreateBook"
+	createBookMethod := librarypb.LibraryService_CreateBook_FullMethodName
 	tests := map[string]struct {
 		md   metadata.MD
 		code codes.Code

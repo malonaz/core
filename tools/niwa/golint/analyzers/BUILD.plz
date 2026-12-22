@@ -4,6 +4,7 @@ go_library(
         "analyzers.go",
         "corelibs.go",
         "ctxdetach.go",
+        "grpcname.go",
         "rnconcat.go",
         "uuidns.go",
     ],

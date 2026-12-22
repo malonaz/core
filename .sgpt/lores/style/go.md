@@ -203,6 +203,18 @@ Servers take `*grpc.ServerOpts` (port/socket, TLS, health, graceful stop, reflec
 
 `(*Server).Listen(ctx)` binds the address synchronously; `Serve` calls it if it has not been called. Bind before anything that will dial the server starts, so their calls queue instead of failing — onyx-generated mains do this for every grpc server.
 
+### 8. gRPC service and method names
+Never type a service or method name as a string: a rename then fails at runtime instead of compiling. `plz lint` (`grpcname`) flags one wherever the package imports the generated service.
+
+```go
+// Bad
+method := "/library.library_service.v1.LibraryService/GetBook"
+
+// Good
+method := libraryservicepb.LibraryService_GetBook_FullMethodName
+service := libraryservicepb.LibraryService_ServiceDesc.ServiceName
+```
+
 ---
 
 # Key files for further reading

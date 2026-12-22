@@ -21,11 +21,10 @@ import (
 	"github.com/malonaz/core/go/health"
 )
 
-const (
-	workspaceService = "malonaz.workspace.workspace_gateway_service.v1.WorkspaceGatewayService"
-	// workspaceDescriptorSet is the descriptor set the workspace gateway serves reflection from, comments included.
-	workspaceDescriptorSet = "cmd/workspace-gateway/descriptor_set.bin"
-)
+var workspaceService = workspacegatewayservicepb.WorkspaceGatewayService_ServiceDesc.ServiceName
+
+// workspaceDescriptorSet is the descriptor set the workspace gateway serves reflection from, comments included.
+const workspaceDescriptorSet = "cmd/workspace-gateway/descriptor_set.bin"
 
 // newTestWorkspaceTarget serves the WorkspaceGatewayService as the workspace gateway does, reflection from its descriptor set,
 // and returns its endpoint.

@@ -31,11 +31,12 @@ import (
 	"github.com/malonaz/core/go/grpc/status"
 )
 
+// importBooksGrant is LibraryService.ImportBooks, a long-running method, as specs grant it.
+var importBooksGrant = "toolSets/" + libraryService + "/tools/ImportBooks"
+
 const (
-	// importBooksGrant and importBooksTool are LibraryService.ImportBooks, a long-running method, as specs grant it
-	// and as a tool.
-	importBooksGrant = "toolSets/" + libraryService + "/tools/ImportBooks"
-	importBooksTool  = "LibraryService_ImportBooks"
+	// importBooksTool is LibraryService.ImportBooks as a tool.
+	importBooksTool = "LibraryService_ImportBooks"
 	// operationsService is the Operations of the fake long-running target, and waitOperationTool its WaitOperation as
 	// a tool.
 	operationsService = "google.longrunning.Operations"
