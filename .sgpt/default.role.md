@@ -103,9 +103,8 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/ratelimit/overview` — rate limits: the interceptor (onyx `INTERCEPTOR_RATE_LIMIT`, a
   jsonnet configuration of rules: methods, a CEL key over principal, actor, client and request,
   limits, dry runs; outside callers only, the refused caller's error, failing open, metrics) and
-  RateLimitService: `AcquirePermits` over Postgres buckets shared by replicas and outliving
-  deployments (several buckets taken all or none, opaque keys, GCRA under per-key advisory locks
-  in one round trip, why not SERIALIZABLE, the index-free table); adopting both.
+  RateLimitService: `AcquirePermits` over in-memory GCRA buckets, counted by each replica on its
+  own and forgotten on restart (several buckets taken all or none, opaque keys); adopting both.
 - `lores/testing/sat` — the sat standard: TestMain as one `sat.Main` call, the BUILD data keys
   (`postgres`, `migrator`, optional `app`), a test-only onyx binary's explicit ports, databases by
   namespace (or `SetUpBySUT`) and the fixed defaults, NATS streams, mock servers vs `{thing}fake` packages (both served

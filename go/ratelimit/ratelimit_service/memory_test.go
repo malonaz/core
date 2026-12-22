@@ -46,18 +46,14 @@ func TestMemoryStore_ConcurrentMultiKeyNoDeadlock(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestMemoryStore_Purge(t *testing.T) {
+func TestMemoryStore_PurgesFullBucketsOnly(t *testing.T) {
 	store := newMemoryStore()
 	now := time.Now()
-	bucket := &pb.Bucket{Key: "k1", Limit: &ratelimitpb.Limit{Permits: 1, Period: durationpb.New(5 * time.Second)}}
-
-	ok, _ := store.acquire(now, []*pb.Bucket{bucket})
+	fullBucket := &pb.Bucket{Key: "full", Limit: &ratelimitpb.Limit{Permits: 1, Period: durationpb.New(5 * time.Second)}}
+	spentBucket := &pb.Bucket{Key: "spent", Limit: &ratelimitpb.Limit{Permits: 1, Period: durationpb.New(time.Hour)}}
+	ok, _ := store.acquire(now, []*pb.Bucket{fullBucket, spentBucket})
 	require.True(t, ok)
-	ok, exhausted := store.acquire(now.Add(time.Second), []*pb.Bucket{bucket})
-	require.False(t, ok)
-	require.Contains(t, exhausted, "k1")
 
-	store.purgeExpired(now.Add(10 * time.Second))
-	ok, _ = store.acquire(now.Add(10*time.Second), []*pb.Bucket{bucket})
-	require.True(t, ok)
+	store.purgeExpired(now.Add(5 * time.Second))
+	require.Equal(t, map[string]time.Time{"spent": now.Add(time.Hour)}, store.keyToReplenishTime)
 }

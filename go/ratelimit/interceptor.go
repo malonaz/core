@@ -183,8 +183,7 @@ func (i *Interceptor) acquirePermits(ctx context.Context, rules []*rule, dryRun 
 	}
 	ctx, cancel := context.WithTimeout(ctx, i.timeout)
 	defer cancel()
-	// Best effort: disable client retries so an unreachable limiter fails open immediately instead
-	// of burning the full timeout in backoff.
+	// No retries: a failed count fails open rather than spending the rest of the timeout in backoff.
 	acquirePermitsResponse, err := i.rateLimitServiceClient.AcquirePermits(ctx, acquirePermitsRequest, grpc_retry.WithMax(0))
 	if err != nil {
 		return nil, 0, err

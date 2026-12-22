@@ -26,10 +26,10 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
-// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
-// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
-// platform has a use for it.
+// RateLimitService holds the buckets rate limits are counted in, in memory: a restart forgets them,
+// and each replica of the service counts on its own. It keeps no configuration and knows no caller:
+// each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
+// outside the platform has a use for it.
 type RateLimitServiceClient interface {
 	// Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
 	// 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:
@@ -60,10 +60,10 @@ func (c *rateLimitServiceClient) AcquirePermits(ctx context.Context, in *Acquire
 // All implementations should embed UnimplementedRateLimitServiceServer
 // for forward compatibility.
 //
-// RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
-// callers and outliving their deployments. It keeps no configuration and knows no caller: each call
-// brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
-// platform has a use for it.
+// RateLimitService holds the buckets rate limits are counted in, in memory: a restart forgets them,
+// and each replica of the service counts on its own. It keeps no configuration and knows no caller:
+// each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
+// outside the platform has a use for it.
 type RateLimitServiceServer interface {
 	// Takes a permit from every bucket, or from none: a call held to several limits, 60 a minute and
 	// 1000 a day, passes them all or spends nothing. Being over a limit is an answer, not an error:

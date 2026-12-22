@@ -1,7 +1,7 @@
 ---
 title: Rate limits
 description: >-
-  Rate limits in core: the interceptor (go/ratelimit, onyx INTERCEPTOR_RATE_LIMIT) holding a server's methods to a jsonnet configuration of rules (methods, a CEL key over principal, actor, client and request, limits, dry runs), what it counts and skips, the error a refused caller gets, failing open immediately (retries disabled), its metrics, adopting it; and RateLimitService (malonaz.ratelimit.ratelimit_service.v1): AcquirePermits over in-memory GCRA buckets guarded by a mutex with zero database dependencies, the contract (several buckets taken all or none, opaque keys, the limit brought by each call, a refusal as a response), periodic purge, and what was left out on purpose.
+  Rate limits in core: the interceptor (go/ratelimit, onyx INTERCEPTOR_RATE_LIMIT) holding a server's methods to a jsonnet configuration of rules (methods, a CEL key over principal, actor, client and request, limits, dry runs), what it counts and skips, the error a refused caller gets, failing open (no retries, at most the timeout), its metrics, adopting it; and RateLimitService (malonaz.ratelimit.ratelimit_service.v1): AcquirePermits over in-memory GCRA buckets guarded by a mutex, counted by each replica on its own and forgotten on restart, the contract (several buckets taken all or none, opaque keys, the limit brought by each call, a refusal as a response), periodic purge, and what was left out on purpose.
 labels:
     lang: go, protobuf
     repo: core
@@ -17,9 +17,9 @@ fits every limit it is held to in an in-memory map guarded by a mutex (zero data
 sub-millisecond hot-path latency). Time-unbounded/permanent quotas live in a separate domain model,
 not in `RateLimitService`.
 
-Deployed as a single stateless replica (`replicas: 1`): rolling updates start the new pod before
-draining the old one, and on a crash or node loss the interceptor fails open (`grpc_retry.WithMax(0)`)
-while Kubernetes reschedules it.
+**Each replica of the service counts on its own, and a restart forgets its counts.** Hosted inside a
+server that runs N replicas, a limit lets through up to N times its permits: set it with that in
+mind, or deploy the service alone as one replica for a single count.
 
 ## The interceptor
 
@@ -59,8 +59,9 @@ server there, never a call.
 - **It fails open.** A call it cannot count within `--rate-limit.timeout` (500ms), or whose key
   fails to evaluate, goes through, logged at WARN and counted in `ratelimit_uncounted_total`:
   alert on that, as nothing else shows the limits are off. Client retries are disabled on
-  `AcquirePermits` (`grpc_retry.WithMax(0)`) so an unreachable limiter fails open immediately
-  instead of burning the timeout in backoff. For the same reason the RateLimitService is in no
+  `AcquirePermits` (`grpc_retry.WithMax(0)`): a refused connection fails open at once instead of
+  backing off, while a limiter that hangs, or a connection still being made, holds the call up to
+  the timeout. For the same reason the RateLimitService is in no
   server's health.
 - **Dry runs** (`dry_run: true`) are counted apart from the enforced rules, in a second call, and
   refuse nothing: `ratelimit_refused_total{grpc_service, grpc_method, rule, dry_run}` and an INFO
@@ -111,8 +112,8 @@ Core ships the service (`//go/ratelimit/ratelimit_service:manifest`) and a test-
 sat (`//go/test/ratelimit/ratelimit_service/sat`) exercises both parts with no external databases. A
 host:
 
-1. deploys the service as a standalone single-replica binary (or adds it to an internal gRPC server)
-   and declares a `rate-limit-service` service account (no grants);
+1. adds the service to an internal gRPC server, one count per replica of it, or deploys it alone as
+   a single replica, and declares a `rate-limit-service` service account (no grants);
 2. lists `INTERCEPTOR_RATE_LIMIT` after `INTERCEPTOR_AUTHENTICATION` on the servers to limit and
    sets `RATE_LIMIT_CONFIG`; onyx dials the service remotely (`RATE_LIMIT_SERVICE_GRPC_*`) when not
    hosted in-process, or in-process otherwise;

@@ -143,10 +143,10 @@ export const AcquirePermitsResponseSchema: GenMessage<AcquirePermitsResponse, {v
   messageDesc(file_malonaz_ratelimit_ratelimit_service_v1_ratelimit_service, 2);
 
 /**
- * RateLimitService holds the buckets rate limits are counted in, shared by every replica of its
- * callers and outliving their deployments. It keeps no configuration and knows no caller: each call
- * brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one outside the
- * platform has a use for it.
+ * RateLimitService holds the buckets rate limits are counted in, in memory: a restart forgets them,
+ * and each replica of the service counts on its own. It keeps no configuration and knows no caller:
+ * each call brings the keys it limits by and the limits it enforces. It has no HTTP binding: no one
+ * outside the platform has a use for it.
  *
  * @generated from service malonaz.ratelimit.ratelimit_service.v1.RateLimitService
  */
