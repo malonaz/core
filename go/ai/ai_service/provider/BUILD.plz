@@ -22,6 +22,8 @@ go_library(
         "//malonaz/ai/v1",
         "//malonaz/json/v1",
         "//third_party/go:buf.build__go__protovalidate",
+        "//third_party/go:github.com__go-json-experiment__json",
+        "//third_party/go:github.com__go-json-experiment__json__jsontext",
         "//third_party/go:github.com__karminski__streaming-json-go",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__proto",
@@ -36,8 +38,12 @@ go_test(
     external = True,
     deps = [
         ":provider",
+        "//go/grpc/require",
         "//malonaz/ai/v1",
         "//malonaz/json/v1",
+        "//third_party/go:github.com__stretchr__testify__require",
+        "//third_party/go:google.golang.org__grpc__codes",
+        "//third_party/go:google.golang.org__protobuf__types__known__structpb",
     ],
 )
 

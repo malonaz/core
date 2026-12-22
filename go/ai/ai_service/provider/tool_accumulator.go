@@ -1,12 +1,15 @@
 package provider
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/go-json-experiment/json"
+	"github.com/go-json-experiment/json/jsontext"
 	streamingjson "github.com/karminski/streaming-json-go"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -170,10 +173,9 @@ func (a *ToolCallAccumulator) BuildPartial(index int64) (*aipb.Block, error) {
 		return nil, status.Errorf(codes.Internal, "tool call with index %d not found", index).Err()
 	}
 	tc := &aipb.ToolCall{
-		Id:        entry.id,
-		Name:      entry.name,
-		Arguments: &structpb.Struct{},
-		Partial:   true,
+		Id:      entry.id,
+		Name:    entry.name,
+		Partial: true,
 	}
 	if tc.Id == "" {
 		tc.Id = fmt.Sprintf("call_%s_%d_%d", tc.Name, a.toolCallIDSeed, index)
@@ -195,7 +197,9 @@ func (a *ToolCallAccumulator) BuildPartial(index int64) (*aipb.Block, error) {
 		if healed == "" {
 			healed = "{}"
 		}
-		if err := tc.Arguments.UnmarshalJSON([]byte(healed)); err != nil {
+		var err error
+		tc.Arguments, err = unmarshalArguments(healed)
+		if err != nil {
 			if appendErr != nil {
 				return nil, status.Errorf(codes.Internal, "parsing partial tool call arguments: %v", appendErr).
 					WithErrorInfo(ai.ErrorInfoReasonToolCallArgumentUnmarshal, "toolAccumulator", map[string]string{"rawJson": healed}).Err()
@@ -219,9 +223,8 @@ func (a *ToolCallAccumulator) Build(index int64) (*aipb.Block, error) {
 		return nil, status.Errorf(codes.Internal, "tool call with index %d not found", index).Err()
 	}
 	tc := &aipb.ToolCall{
-		Id:        entry.id,
-		Name:      entry.name,
-		Arguments: &structpb.Struct{},
+		Id:   entry.id,
+		Name: entry.name,
 	}
 	if tc.Id == "" {
 		tc.Id = fmt.Sprintf("call_%s_%d_%d", tc.Name, a.toolCallIDSeed, index)
@@ -242,7 +245,9 @@ func (a *ToolCallAccumulator) Build(index int64) (*aipb.Block, error) {
 		if strings.TrimSpace(rawJSON) == "" {
 			rawJSON = "{}"
 		}
-		if err := tc.Arguments.UnmarshalJSON([]byte(rawJSON)); err != nil {
+		var err error
+		tc.Arguments, err = unmarshalArguments(rawJSON)
+		if err != nil {
 			return nil, status.Errorf(codes.Internal, "unmarshaling tool call arguments").
 				WithErrorInfo(ai.ErrorInfoReasonToolCallArgumentUnmarshal, "toolAccumulator", map[string]string{
 					"rawJson":  rawJSON,
@@ -259,6 +264,26 @@ func (a *ToolCallAccumulator) Build(index int64) (*aipb.Block, error) {
 			ToolCall: tc,
 		},
 	}, nil
+}
+
+// lastValueWins clears the value of a repeated key, which json would merge the next one into.
+var lastValueWins = json.WithUnmarshalers(json.UnmarshalFromFunc(func(_ *jsontext.Decoder, value *any) error {
+	*value = nil
+	return errors.ErrUnsupported
+}))
+
+// unmarshalArguments decodes a call's JSON arguments. Models repeat a key now
+// and then, which protojson refuses: the last value wins.
+func unmarshalArguments(rawJSON string) (*structpb.Struct, error) {
+	var value any
+	if err := json.Unmarshal([]byte(rawJSON), &value, jsontext.AllowDuplicateNames(true), lastValueWins); err != nil {
+		return nil, err
+	}
+	arguments, ok := value.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("arguments are not a JSON object: %T", value)
+	}
+	return structpb.NewStruct(arguments)
 }
 
 func (a *ToolCallAccumulator) BuildComplete() ([]*aipb.Block, error) {

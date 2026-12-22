@@ -3,9 +3,14 @@ package provider_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/structpb"
+
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
 	. "github.com/malonaz/core/go/ai/ai_service/provider"
+	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
 func buildToolCall(t *testing.T, a *ToolCallAccumulator, index int64) *aipb.ToolCall {
@@ -249,4 +254,78 @@ func TestDottedMapKeyWithoutSchema(t *testing.T) {
 	if _, ok := labels["analytics"].(map[string]any); !ok {
 		t.Fatalf("labels = %v, want the path nested as written", labels)
 	}
+}
+
+func TestArguments(t *testing.T) {
+	tests := []struct {
+		name string
+		args string
+		// Partial arguments are healed, and may parse where the whole ones do not.
+		expectedPartial map[string]any
+		expected        map[string]any
+	}{
+		{
+			name:            "repeated key",
+			args:            `{"title": "first", "query": "roofs", "title": "last"}`,
+			expectedPartial: map[string]any{"title": "last", "query": "roofs"},
+			expected:        map[string]any{"title": "last", "query": "roofs"},
+		},
+		{
+			name:            "repeated nested key",
+			args:            `{"agents": [{"task": "first", "task": "last"}]}`,
+			expectedPartial: map[string]any{"agents": []any{map[string]any{"task": "last"}}},
+			expected:        map[string]any{"agents": []any{map[string]any{"task": "last"}}},
+		},
+		{
+			name:            "repeated objects are not merged",
+			args:            `{"filter": {"a": 1, "b": {"c": 1}}, "filter": {"b": {"d": 2}}}`,
+			expectedPartial: map[string]any{"filter": map[string]any{"b": map[string]any{"d": 2.0}}},
+			expected:        map[string]any{"filter": map[string]any{"b": map[string]any{"d": 2.0}}},
+		},
+		{
+			name:            "last value of another type",
+			args:            `{"a": {"b": 1}, "a": null}`,
+			expectedPartial: map[string]any{"a": nil},
+			expected:        map[string]any{"a": nil},
+		},
+		{
+			name:            "numbers",
+			args:            `{"id": 9007199254740993, "ratio": 0.1, "large": 1E5}`,
+			expectedPartial: map[string]any{"id": 9007199254740992.0, "ratio": 0.1, "large": 100000.0},
+			expected:        map[string]any{"id": 9007199254740992.0, "ratio": 0.1, "large": 100000.0},
+		},
+		{
+			name:            "cut short after a repeated key",
+			args:            `{"title": "first", "title": "la`,
+			expectedPartial: map[string]any{"title": "la"},
+		},
+		{name: "null", args: `null`},
+		{name: "array", args: `[1]`},
+		{name: "number out of range", args: `{"a": 1e400}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			a := NewToolCallAccumulator()
+			a.Start(0, "id", "Tool")
+			a.AppendArgs(0, test.args)
+
+			block, err := a.BuildPartial(0)
+			requireArguments(t, test.expectedPartial, block.GetPartialToolCall(), err)
+			block, err = a.Build(0)
+			requireArguments(t, test.expected, block.GetToolCall(), err)
+		})
+	}
+}
+
+// requireArguments expects an Internal error when no arguments are expected.
+func requireArguments(t *testing.T, expected map[string]any, toolCall *aipb.ToolCall, err error) {
+	t.Helper()
+	if expected == nil {
+		grpcrequire.Error(t, codes.Internal, err)
+		return
+	}
+	require.NoError(t, err)
+	expectedArguments, err := structpb.NewStruct(expected)
+	require.NoError(t, err)
+	grpcrequire.Equal(t, expectedArguments, toolCall.GetArguments())
 }
