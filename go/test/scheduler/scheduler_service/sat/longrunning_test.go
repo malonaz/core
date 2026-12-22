@@ -71,6 +71,21 @@ func TestWaitJob(t *testing.T) {
 		require.GreaterOrEqual(t, time.Since(start), waitJobMaxTimeout)
 	})
 
+	t.Run("returns the live job before the call's deadline", func(t *testing.T) {
+		t.Parallel()
+		created := createJob(t, &processorpb.SleepRequest{Key: uuid.MustNewV7().String(), Duration: durationpb.New(sleepTimeout)})
+		t.Cleanup(func() { cancelJob(t, created.GetName()) })
+		const callTimeout = time.Second
+		callCtx, cancel := context.WithTimeout(ctx, callTimeout)
+		defer cancel()
+		start := time.Now()
+		waitJobRequest := &schedulerservicepb.WaitJobRequest{Name: created.GetName(), Timeout: durationpb.New(time.Hour)}
+		job, err := schedulerServiceClient.WaitJob(callCtx, waitJobRequest)
+		require.NoError(t, err)
+		require.GreaterOrEqual(t, time.Since(start), callTimeout/2)
+		require.False(t, isTerminal(job.GetState()), "job is %s", job.GetState())
+	})
+
 	t.Run("not found", func(t *testing.T) {
 		t.Parallel()
 		waitJobRequest := &schedulerservicepb.WaitJobRequest{Name: "jobs/does-not-exist"}
