@@ -154,9 +154,20 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
-	var seenHost string
+	type forwardedRequest struct {
+		Host           string
+		Origin         string
+		Forwarded      string
+		XForwardedHost []string
+	}
+	var seenRequest forwardedRequest
 	upstream := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-		seenHost = request.Host
+		seenRequest = forwardedRequest{
+			Host:           request.Host,
+			Origin:         request.Header.Get("Origin"),
+			Forwarded:      request.Header.Get("Forwarded"),
+			XForwardedHost: request.Header.Values("X-Forwarded-Host"),
+		}
 		responseWriter.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(responseWriter, "hello from pod")
 	}))
@@ -182,15 +193,24 @@ func TestPreviewDirectHTTPProxyTouchThrottlingAndFailures(t *testing.T) {
 		return false, nil, nil
 	})
 
-	t.Run("proxies HTTP by workspace ID and pod name, rewrites Host, and throttles Touch", func(t *testing.T) {
+	t.Run("proxies HTTP by workspace ID and pod name, rewrites Host, forwards the public host, and throttles Touch", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "https://"+previewHostByWorkspaceID+"/hello", nil)
 		request.Host = previewHostByWorkspaceID
+		request.Header.Set("Origin", "https://"+previewHostByWorkspaceID)
+		request.Header.Set("Forwarded", "host=evil.example.com")
+		request.Header.Set("X-Forwarded-Host", "evil.example.com")
 		recorder := httptest.NewRecorder()
 		mux.ServeHTTP(recorder, request)
 
 		require.Equal(t, http.StatusOK, recorder.Code)
 		require.Equal(t, "hello from pod", recorder.Body.String())
-		require.Equal(t, fmt.Sprintf("localhost:%d", upstreamPort), seenHost)
+		// The client's own forwarding headers are dropped: only the host it called is forwarded.
+		expectedRequest := forwardedRequest{
+			Host:           fmt.Sprintf("localhost:%d", upstreamPort),
+			Origin:         "https://" + previewHostByWorkspaceID,
+			XForwardedHost: []string{previewHostByWorkspaceID},
+		}
+		require.Equal(t, expectedRequest, seenRequest)
 		require.Equal(t, int32(1), patchCalls.Load())
 		storedPod, err := clientset.CoreV1().Pods(testNamespace).Get(ctx, pod.Name(testWorkspace), metav1.GetOptions{})
 		require.NoError(t, err)

@@ -157,6 +157,8 @@ func (s *Service) handlePreviewProxy(responseWriter http.ResponseWriter, request
 			proxyRequest.Out.URL.Scheme = "http"
 			proxyRequest.Out.URL.Host = podHostPort
 			proxyRequest.Out.Host = localhostPort
+			// Dev servers that check Origin on plain requests (Expo) compare it with the public host.
+			proxyRequest.Out.Header.Set("X-Forwarded-Host", proxyRequest.In.Host)
 			if isWebSocket {
 				proxyRequest.Out.Header.Set("Origin", "http://"+localhostPort)
 			}
