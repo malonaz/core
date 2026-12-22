@@ -231,6 +231,52 @@ func TestGenerateMessageMultimodalToolResultRoundTrip(t *testing.T) {
 	grpcrequire.Equal(t, toolResult, persistedToolResult)
 }
 
+// A tool result arriving after its call was answered leaves nothing to
+// generate: the turn ends empty rather than fail, and the chat goes on.
+func TestGenerateMessageLateToolResult(t *testing.T) {
+	t.Parallel()
+	parent := newChatParent()
+	userMessage := newScriptedUserMessage(t,
+		newAssistantToolCall(t, "call-late", "ToolA", map[string]any{}),
+		newAssistantText("answered"),
+		newAssistantText("without input"),
+		newAssistantText("next answer"),
+	)
+	toolResultMessage := newToolResultMessage(ai.NewToolResult("ToolA", "call-late", "ok"))
+
+	_, err := generate(t, parent, newToolSet(), userMessage)
+	require.NoError(t, err)
+	_, err = generate(t, parent, newToolSet(), toolResultMessage)
+	require.NoError(t, err)
+
+	// The same tool message again, as a stale tab sends it.
+	generateMessageResponse, err := generate(t, parent, newToolSet(), toolResultMessage)
+	require.NoError(t, err)
+	generatedMessage := generateMessageResponse.GetGeneratedMessage()
+	expectedGenerateMessageResponse := &aiservicepb.GenerateMessageResponse{
+		GeneratedMessage: &aipb.Message{
+			Name:       generatedMessage.GetName(),
+			CreateTime: generatedMessage.GetCreateTime(),
+			UpdateTime: generatedMessage.GetUpdateTime(),
+			Etag:       generatedMessage.GetEtag(),
+			Role:       aipb.Role_ROLE_ASSISTANT,
+			Model:      mockModel,
+			ModelUsage: &aipb.ModelUsage{Model: mockModel},
+		},
+		StopReason: aiservicepb.StopReason_STOP_REASON_END_TURN,
+	}
+	grpcrequire.Equal(t, expectedGenerateMessageResponse, generateMessageResponse)
+
+	// A request with no input still generates from a history ending on an assistant message.
+	generateMessageResponse, err = generate(t, parent, newToolSet())
+	require.NoError(t, err)
+	require.Equal(t, "without input", generateMessageResponse.GetGeneratedMessage().GetBlocks()[0].GetText())
+
+	generateMessageResponse, err = generate(t, parent, newToolSet(), ai.NewUserMessage(ai.NewTextBlock("next")))
+	require.NoError(t, err)
+	require.Equal(t, "next answer", generateMessageResponse.GetGeneratedMessage().GetBlocks()[0].GetText())
+}
+
 func TestGenerateMessageStripsNulBytes(t *testing.T) {
 	t.Parallel()
 	parent := newChatParent()

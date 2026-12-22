@@ -201,6 +201,11 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 	if len(history) == 0 {
 		return status.Errorf(codes.FailedPrecondition, "chat %q has no messages to generate from", chatRn.String()).Err()
 	}
+	// A late tool message, dropped above, leaves nothing new to answer: the turn
+	// ends empty, as clients requeue the messages of a failed one and resend them.
+	nothingToAnswer := len(inputMessages) > 0 &&
+		inputMessages[len(inputMessages)-1].GetRole() == aipb.Role_ROLE_TOOL &&
+		history[len(history)-1].GetRole() == aipb.Role_ROLE_ASSISTANT
 
 	// Index tools & tool sets, injecting discovery tools and pre-discovered tools.
 	// Discoverable tools are never added to the provider-visible tool list:
@@ -258,7 +263,13 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 
 	// The service owns the sender lifecycle; providers only emit events.
 	sender := provider.NewAsyncMessageContentSender(wrapper, 100)
-	generationError := providerClient.StreamGenerateMessage(ctx, request, history, sender)
+	var generationError error
+	if nothingToAnswer {
+		s.log.WarnContext(ctx, "tool message answers no pending call: ending the turn empty", "chat", chatRn.String())
+		sender.SendStopReason(ctx, pb.StopReason_STOP_REASON_END_TURN)
+	} else {
+		generationError = providerClient.StreamGenerateMessage(ctx, request, history, sender)
+	}
 	sender.Close()
 	if generationError == nil {
 		generationError = sender.Wait(ctx)
