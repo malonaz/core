@@ -323,9 +323,6 @@ func (s *Service) cancel(now time.Time) jobTransition {
 	}
 }
 
-// waitJobMaxGrace is the most of a caller's deadline WaitJob keeps to answer in.
-const waitJobMaxGrace = time.Second
-
 // WaitJob re-reads the job until it is terminal or the timeout elapses and
 // returns it either way: timing out is the caller's to detect from `state`.
 // It re-reads when the job is notified done, or every poll interval should
@@ -337,9 +334,8 @@ func (s *Service) WaitJob(ctx context.Context, request *pb.WaitJobRequest) (*sch
 		timeout = request.GetTimeout().AsDuration()
 	}
 	if callDeadline, ok := ctx.Deadline(); ok {
-		remaining := time.Until(callDeadline)
-		// A share of what remains, so a caller waiting again near its deadline still waits rather than spins.
-		timeout = min(timeout, remaining-min(remaining/10, waitJobMaxGrace))
+		// The last tenth is kept to answer in.
+		timeout = min(timeout, time.Until(callDeadline)*9/10)
 	}
 	deadline := time.Now().Add(timeout)
 	_, _, jobID, err := model.ParseJobName(request.GetName())

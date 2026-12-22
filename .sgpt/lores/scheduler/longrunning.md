@@ -99,8 +99,8 @@ external server is just proxying the LRO method in a gateway proto.
 
 - `GetOperation`/`WaitOperation`/`CancelOperation`/`DeleteOperation` map to
   the job RPCs; `WaitOperation`'s timeout is capped by
-  `--scheduler-service.wait-job-max-timeout`, and ends just before the call's
-  deadline (10% of what remains, at most 1s): the caller gets the unfinished
+  `--scheduler-service.wait-job-max-timeout`, and ends once 90% of the
+  time to the call's deadline has passed: the caller gets the unfinished
   operation to wait on again, not DEADLINE_EXCEEDED.
 - `ListOperations.name` is a job parent (organization, user, or empty for
   system jobs); the only filter supported is `done` / `NOT done`.
