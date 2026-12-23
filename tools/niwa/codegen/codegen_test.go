@@ -156,6 +156,34 @@ func testSync(t *testing.T, deleteStale bool) {
 	}
 }
 
+func TestCopyOwners(t *testing.T) {
+	nameToTarget := map[string]*target{
+		"//ads/v1:_v1#protoc_go":            {Labels: []string{"copy_generated_code::genproto"}, OutputDirs: []string{"out_dir/**"}},
+		"//ads/v1:_v1#protoc_js":            {Labels: []string{"copy_generated_code::genproto"}, OutputDirs: []string{"out_dir/**"}},
+		"//ads/store:handwritten":           {Labels: []string{"copy_generated_code::gengo"}},
+		"//ads/service:service.tmpl.go":     {Labels: []string{"copy_generated_code::"}, Outs: []string{"service.tmpl.go"}},
+		"//ads/service:descriptor":          {Labels: []string{"codegen"}, OutputDirs: []string{"out_dir/**"}},
+		"//app:generated_aip":               {Labels: []string{"copy_generated_code:app/generated/aip:gents/aip"}, Outs: []string{"generated/aip"}},
+		"//app:generated_stores":            {Labels: []string{"copy_generated_code:app/generated:gents"}, Outs: []string{"generated/hooks", "generated/store"}},
+		"//tools/proto:genproto_thirdparty": {Labels: []string{"copy_generated_code:tools/proto/genproto:genproto"}, Outs: []string{"genproto"}},
+	}
+	fileToWant := map[string]map[string]bool{
+		"genproto/ads/v1/annotations_pb.ts": {"//ads/v1:_v1#protoc_go": true, "//ads/v1:_v1#protoc_js": true},
+		"genproto/google/type/date_pb.ts":   {"//tools/proto:genproto_thirdparty": true},
+		"gengo/ads/store/store.go":          {"//ads/store:handwritten": true},
+		"gents/aip/ads/v1.ts":               {"//app:generated_aip": true},
+		"gents/store/ads.ts":                {"//app:generated_stores": true},
+		"ads/service/service.tmpl.go":       {"//ads/service:service.tmpl.go": true},
+		"ads/service/service.go":            {},
+		"ads/v1/annotations.proto":          {},
+	}
+	actual := map[string]map[string]bool{}
+	for file := range fileToWant {
+		actual[file] = copyOwners(nameToTarget, []string{file})
+	}
+	require.Equal(t, fileToWant, actual)
+}
+
 func TestRebuildsEverything(t *testing.T) {
 	fileToWant := map[string]bool{
 		".plzconfig":                          true,

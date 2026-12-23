@@ -70,6 +70,24 @@ func (t *target) destination() (destination, bool) {
 	return destination{}, false
 }
 
+// copyPaths lists where the outputs of the target called name are copied: the path of each declared
+// output, a file or a directory, or its package's directory when they are only known once built.
+func (t *target) copyPaths(name string) []string {
+	destination, ok := t.destination()
+	if !ok {
+		return nil
+	}
+	directory := packageDirectory(name)
+	var paths []string
+	for _, out := range t.Outs {
+		paths = append(paths, path.Join(destination.dir, destination.relative(path.Join(directory, out))))
+	}
+	if len(t.Outs) == 0 || len(t.OutputDirs) > 0 {
+		paths = append(paths, path.Join(destination.dir, destination.relative(directory)))
+	}
+	return paths
+}
+
 // query describes every target labelled codegen, hidden ones included, by name.
 func query(ctx context.Context, r *repo.Repo) (map[string]*target, error) {
 	output, err := r.Plz(ctx, "query", "print", "--json", "--include", "codegen", "//...")
@@ -152,7 +170,33 @@ func attribute(index *index, outputs []string) map[string]destination {
 	return outputToDestination
 }
 
-// changed narrows nameToTarget to the targets changed since the merge-base, and those targets lint
+// copyOwners names the targets whose copies files may be: those copied to the closest path at or
+// above each file.
+func copyOwners(nameToTarget map[string]*target, files []string) map[string]bool {
+	pathToNames := map[string][]string{}
+	for name, target := range nameToTarget {
+		for _, copyPath := range target.copyPaths(name) {
+			pathToNames[copyPath] = append(pathToNames[copyPath], name)
+		}
+	}
+	ownerSet := map[string]bool{}
+	for _, file := range files {
+		for candidate := file; candidate != "."; candidate = path.Dir(candidate) {
+			names, ok := pathToNames[candidate]
+			if !ok {
+				continue
+			}
+			for _, name := range names {
+				ownerSet[name] = true
+			}
+			break
+		}
+	}
+	return ownerSet
+}
+
+// changed narrows nameToTarget to the targets changed since the merge-base, by their sources or by
+// their committed copies (stale when a source edit was reverted without them), and those targets lint
 // actually reads from plz-out (proto source imports when protos changed, and missing first-party
 // generated Go). When lintOnly is set, non-lint targets are dropped even when changed or on a full
 // fallback.
@@ -196,7 +240,7 @@ func changed(ctx context.Context, r *repo.Repo, nameToTarget map[string]*target,
 		}
 	}
 
-	changedSet := map[string]bool{}
+	changedSet := copyOwners(nameToTarget, files)
 	if len(files) > 0 {
 		// --inexact maps the files to targets without checking the merge-base out, which would rewrite
 		// the working tree under the rest of lint. It misses BUILD file changes, handled below.

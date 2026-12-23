@@ -72,7 +72,8 @@ Only what niwa cannot derive:
 - **`--changed-codegen` (`NIWA_CHANGED_CODEGEN`) builds only the codegen targets changed since the
   merge-base**, plus those copied nowhere, which lint reads from plz-out. The changed files go to
   `plz query changes --inexact` (exact mode checks the merge-base out in the working tree, and fails
-  on a dirty one); an edited BUILD file adds its package's targets and their `revdeps`. The committed
+  on a dirty one); an edited BUILD file adds its package's targets and their `revdeps`, and a changed committed
+  copy the targets copied to it, so one left stale by a reverted source edit is rewritten. The committed
   copies stand in for the rest: `build files` reads generated Go through its copy, and copy deletes
   stale files only after a full build. CI, no origin/master, a deleted or renamed file, or a change to
   `.plzconfig*`, build definitions or `plugins/` builds everything. For agent workspaces: plz-out/gen
