@@ -130,6 +130,13 @@ operations.
 
 ## Traps
 
+- A deadline shorter than the wait fails it: `WaitOperation`/`WaitJob` hold the
+  call open for the timeout asked (5m at most), and a call deadline that comes
+  first is DEADLINE_EXCEEDED though the job is fine. A server or proxy limit on
+  RPCs must exempt both methods or exceed
+  `--scheduler-service.wait-job-max-timeout`; a caller's own deadline must
+  outlast the timeout it asks for. A 30s server default broke 257 agent waits in
+  onikisu on 2026-12-21 (#477, reverted in #492).
 - A binary reads all its operations through one scheduler client: hosting two
   services on different scheduler deployments in one binary is rejected.
 - A runner handing back an unfinished operation is a bug: the dispatcher fails
