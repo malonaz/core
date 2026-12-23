@@ -334,7 +334,9 @@ func (s *Service) WaitJob(ctx context.Context, request *pb.WaitJobRequest) (*sch
 		timeout = request.GetTimeout().AsDuration()
 	}
 	if callDeadline, ok := ctx.Deadline(); ok {
-		// The last tenth is kept to answer in.
+		// Wait at most 90% of the time left on the call (27s of 30s), so the job is returned before the
+		// deadline fails the call with DEADLINE_EXCEEDED. A share rather than a fixed margin: a caller
+		// waiting again with less than the margin left would get its answer at once, and spin.
 		timeout = min(timeout, time.Until(callDeadline)*9/10)
 	}
 	deadline := time.Now().Add(timeout)
