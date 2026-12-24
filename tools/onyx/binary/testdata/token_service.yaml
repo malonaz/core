@@ -1,0 +1,2 @@
+name: token-service
+target: //authentication/token_service

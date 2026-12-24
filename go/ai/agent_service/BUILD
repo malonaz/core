@@ -32,7 +32,6 @@ go_library(
         "message.go",
         "model_routing.go",
         "operation.go",
-        "owner_token.go",
         "peer.go",
         "requester.go",
         "runtime.go",

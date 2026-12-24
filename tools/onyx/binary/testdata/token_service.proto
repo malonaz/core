@@ -1,0 +1,8 @@
+syntax = "proto3";
+package malonaz.authentication.v2;
+
+option go_package = "github.com/malonaz/core/genproto/authentication/v2";
+service TokenService {
+  rpc ExchangeToken(Empty) returns (Empty);
+}
+message Empty {}

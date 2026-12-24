@@ -146,6 +146,12 @@ message ServiceAccount {
 
 // Configuration is everything a server needs to tell who is calling and what they may do.
 message Configuration {
+  option (buf.validate.message).cel = {
+    id: "delegation_issuer_exchanged"
+    message: "the delegation issuer must name an issuer with an exchange_lifetime"
+    expression: "this.delegation_issuer == '' || this.issuers.exists(i, i.id == this.delegation_issuer && has(i.exchange_lifetime))"
+  };
+
   // Issuers whose tokens are trusted.
   repeated Issuer issuers = 1 [
     (buf.validate.field).cel = {
@@ -173,4 +179,8 @@ message Configuration {
   }];
   // Roles every session holds over everything, anonymous ones included: what a stranger may do.
   repeated string public_roles = 4 [(buf.validate.field).repeated.unique = true];
+  // Identifier of the issuer whose tokens the calls a service makes on behalf of a subject carry
+  // (OnBehalfOf in go/authentication/v2), exchanged through TokenService.ExchangeToken. Unset: no
+  // service makes such calls.
+  string delegation_issuer = 5;
 }

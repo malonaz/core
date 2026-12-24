@@ -1,0 +1,6 @@
+name: delegating-processor
+target: //delegating/delegating_processor
+dependencies:
+  - grpc_client:
+      service: token-service
+      proto: //malonaz/authentication/v2(tools/onyx/binary/testdata/token_service.proto)

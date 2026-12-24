@@ -1278,13 +1278,14 @@ func (*serviceAccount_Jwks) isServiceAccount_Keys() {}
 
 // Configuration is everything a server needs to tell who is calling and what they may do.
 type Configuration struct {
-	state                      protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Issuers         *[]*Issuer             `protobuf:"bytes,1,rep,name=issuers,proto3"`
-	xxx_hidden_ServiceAccounts *[]*ServiceAccount     `protobuf:"bytes,2,rep,name=service_accounts,json=serviceAccounts,proto3"`
-	xxx_hidden_Roles           *[]*Role               `protobuf:"bytes,3,rep,name=roles,proto3"`
-	xxx_hidden_PublicRoles     []string               `protobuf:"bytes,4,rep,name=public_roles,json=publicRoles,proto3"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Issuers          *[]*Issuer             `protobuf:"bytes,1,rep,name=issuers,proto3"`
+	xxx_hidden_ServiceAccounts  *[]*ServiceAccount     `protobuf:"bytes,2,rep,name=service_accounts,json=serviceAccounts,proto3"`
+	xxx_hidden_Roles            *[]*Role               `protobuf:"bytes,3,rep,name=roles,proto3"`
+	xxx_hidden_PublicRoles      []string               `protobuf:"bytes,4,rep,name=public_roles,json=publicRoles,proto3"`
+	xxx_hidden_DelegationIssuer string                 `protobuf:"bytes,5,opt,name=delegation_issuer,json=delegationIssuer,proto3"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Configuration) Reset() {
@@ -1346,6 +1347,13 @@ func (x *Configuration) GetPublicRoles() []string {
 	return nil
 }
 
+func (x *Configuration) GetDelegationIssuer() string {
+	if x != nil {
+		return x.xxx_hidden_DelegationIssuer
+	}
+	return ""
+}
+
 func (x *Configuration) SetIssuers(v []*Issuer) {
 	x.xxx_hidden_Issuers = &v
 }
@@ -1362,6 +1370,10 @@ func (x *Configuration) SetPublicRoles(v []string) {
 	x.xxx_hidden_PublicRoles = v
 }
 
+func (x *Configuration) SetDelegationIssuer(v string) {
+	x.xxx_hidden_DelegationIssuer = v
+}
+
 type Configuration_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1373,6 +1385,10 @@ type Configuration_builder struct {
 	Roles []*Role
 	// Roles every session holds over everything, anonymous ones included: what a stranger may do.
 	PublicRoles []string
+	// Identifier of the issuer whose tokens the calls a service makes on behalf of a subject carry
+	// (OnBehalfOf in go/authentication/v2), exchanged through TokenService.ExchangeToken. Unset: no
+	// service makes such calls.
+	DelegationIssuer string
 }
 
 func (b0 Configuration_builder) Build() *Configuration {
@@ -1383,6 +1399,7 @@ func (b0 Configuration_builder) Build() *Configuration {
 	x.xxx_hidden_ServiceAccounts = &b.ServiceAccounts
 	x.xxx_hidden_Roles = &b.Roles
 	x.xxx_hidden_PublicRoles = b.PublicRoles
+	x.xxx_hidden_DelegationIssuer = b.DelegationIssuer
 	return m0
 }
 
@@ -1448,7 +1465,7 @@ const file_malonaz_authentication_v2_authentication_proto_rawDesc = "" +
 	"attributes\x12\x1b\n" +
 	"\bjwks_uri\x18\x04 \x01(\tH\x00R\ajwksUri\x12\x14\n" +
 	"\x04jwks\x18\x05 \x01(\tH\x00R\x04jwksB\x06\n" +
-	"\x04keys\"\x91\x05\n" +
+	"\x04keys\"\x9e\a\n" +
 	"\rConfiguration\x12\x91\x02\n" +
 	"\aissuers\x18\x01 \x03(\v2!.malonaz.authentication.v2.IssuerB\xd3\x01\xbaH\xcf\x01\xba\x01J\n" +
 	"\x11unique_issuer_ids\x12\x19issuer ids must be unique\x1a\x1athis.map(i, i.id).unique()\xba\x01\x7f\n" +
@@ -1457,7 +1474,9 @@ const file_malonaz_authentication_v2_authentication_proto_rawDesc = "" +
 	"\x1aunique_service_account_ids\x12\"service account ids must be unique\x1a\x1athis.map(s, s.id).unique()R\x0fserviceAccounts\x12\x83\x01\n" +
 	"\x05roles\x18\x03 \x03(\v2\x1f.malonaz.authentication.v2.RoleBL\xbaHI\xba\x01F\n" +
 	"\x0funique_role_ids\x12\x17role ids must be unique\x1a\x1athis.map(r, r.id).unique()R\x05roles\x12+\n" +
-	"\fpublic_roles\x18\x04 \x03(\tB\b\xbaH\x05\x92\x01\x02\x18\x01R\vpublicRolesB4Z2github.com/malonaz/core/genproto/authentication/v2b\x06proto3"
+	"\fpublic_roles\x18\x04 \x03(\tB\b\xbaH\x05\x92\x01\x02\x18\x01R\vpublicRoles\x12+\n" +
+	"\x11delegation_issuer\x18\x05 \x01(\tR\x10delegationIssuer:\xdd\x01\xbaH\xd9\x01\x1a\xd6\x01\n" +
+	"\x1bdelegation_issuer_exchanged\x12Cthe delegation issuer must name an issuer with an exchange_lifetime\x1arthis.delegation_issuer == '' || this.issuers.exists(i, i.id == this.delegation_issuer && has(i.exchange_lifetime))B4Z2github.com/malonaz/core/genproto/authentication/v2b\x06proto3"
 
 var file_malonaz_authentication_v2_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_malonaz_authentication_v2_authentication_proto_goTypes = []any{

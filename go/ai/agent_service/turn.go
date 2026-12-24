@@ -783,11 +783,7 @@ func shouldRetryWithoutPartialToolCalls(err error) bool {
 // streamGeneration streams a generation, reporting whether any of its deltas were published.
 func (r *turnRunner) streamGeneration(ctx context.Context, toolbox *toolbox, request *aiservicepb.GenerateMessageRequest) (*aipb.Message, bool, error) {
 	// The owner's grants decide which models their agents may use.
-	ownerCtx, err := toolbox.asOwner(ctx)
-	if err != nil {
-		return nil, false, err
-	}
-	stream, err := r.service.aiServiceClient.StreamGenerateMessage(ownerCtx, request)
+	stream, err := r.service.aiServiceClient.StreamGenerateMessage(toolbox.asOwner(ctx), request)
 	if err != nil {
 		return nil, false, err
 	}

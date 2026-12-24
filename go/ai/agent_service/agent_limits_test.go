@@ -264,7 +264,7 @@ func TestAgentLimits_RefusesAFaultyConfiguration(t *testing.T) {
 	for path, expectedError := range pathToError {
 		opts := newTestOpts("unix:/unused")
 		opts.OwnerAgentLimits = path
-		_, err := New(opts, newTestStore(), newFakeAiService(), newFakeSchedulerService(), testTokenService)
+		_, err := New(opts, newTestStore(), newFakeAiService(), newFakeSchedulerService())
 		require.ErrorContains(t, err, "loading owner agent limits: "+expectedError, path)
 	}
 }

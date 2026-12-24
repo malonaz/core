@@ -62,6 +62,7 @@ type Interceptor struct {
 	publicGrants               []*authenticationpb.Grant
 	serviceToAccount           map[string]*serviceAccount
 	trustedProxies             []netip.Prefix
+	delegation                 *delegation
 }
 
 // NewInterceptor loads the configuration and compiles all of it: a fault in it fails here, never on a call.
@@ -76,6 +77,7 @@ func NewInterceptor(ctx context.Context, opts *Opts, authenticators ...Authentic
 		methodToDescriptor:        middleware.RegisteredMethods(),
 		serviceAccountIDToAccount: map[string]*serviceAccount{},
 		serviceToAccount:          map[string]*serviceAccount{},
+		delegation:                newDelegation(configuration.GetDelegationIssuer()),
 	}
 	interceptor.methodToResources = deriveResources(interceptor.methodToDescriptor)
 	if interceptor.trustedProxies, err = parseTrustedProxies(opts.TrustedProxies); err != nil {
@@ -133,7 +135,7 @@ func (i *Interceptor) newServiceAccount(ctx context.Context, config *authenticat
 			return nil, fmt.Errorf("service account %q: %w", config.GetId(), err)
 		}
 	}
-	account := &serviceAccount{config: config, subject: serviceAccountPrefix + config.GetId()}
+	account := &serviceAccount{config: config, subject: serviceAccountPrefix + config.GetId(), delegation: i.delegation}
 	var err error
 	switch keys := config.GetKeys().(type) {
 	case *authenticationpb.ServiceAccount_Jwks:
@@ -352,7 +354,11 @@ func (i *Interceptor) handlerContext(ctx context.Context, fullMethod string, cal
 		ctx = metadata.NewIncomingContext(ctx, md)
 	}
 	ctx = sessioncontext.With(ctx, call.session)
-	return coregrpc.WithCallMetadata(ctx, carrier{account: i.serviceToAccount[serviceName(fullMethod)], session: call.session}.metadata)
+	account := i.serviceToAccount[serviceName(fullMethod)]
+	if account != nil {
+		ctx = withAccount(ctx, account)
+	}
+	return coregrpc.WithCallMetadata(ctx, carrier{account: account, session: call.session}.metadata)
 }
 
 // Unary returns the unary server interceptor.

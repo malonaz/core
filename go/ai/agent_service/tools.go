@@ -17,6 +17,7 @@ import (
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	"github.com/malonaz/core/go/ai"
 	aitool "github.com/malonaz/core/go/ai/tool"
+	authentication "github.com/malonaz/core/go/authentication/v2"
 	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
@@ -48,15 +49,16 @@ func toolCallRequestID(agentName, toolCallID string) string {
 
 // toolbox holds the tools of one turn of an agent: the built-in tools, and its spec's gRPC methods and genui components.
 type toolbox struct {
-	service  *Service
-	agent    *agentpb.Agent
+	service *Service
+	agent   *agentpb.Agent
+	// owner is the user owning the agent, whom its generations and tool calls are made as.
+	owner    string
 	tools    []*aipb.Tool
 	toolSets []*aipb.ToolSet
 	// toolNameToMethodTool and toolNameToGenuiComponent route the calls to the spec's tools, whatever the calls'
 	// annotations say.
 	toolNameToMethodTool     map[string]*methodTool
 	toolNameToGenuiComponent map[string]*genuiComponent
-	ownerToken               ownerToken
 	// toolSetToReachable holds the names of each granted service's methods its owner could call, asked once a turn.
 	toolSetToReachable map[string][]string
 	// stampOperation, when set, records the operation a long-running call started on the call, as soon as known.
@@ -215,9 +217,14 @@ func (s *Service) validateTools(spec *agentpb.AgentSpec) error {
 // inside a granted set only refines its approval. Methods' schemas are reflected from the endpoints serving them, and
 // only the methods the owner could call are offered.
 func (s *Service) newToolbox(ctx context.Context, agent *agentpb.Agent) (*toolbox, error) {
+	agentRn, err := agentpb.ParseAgentRn(agent.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "parsing agent name: %v", err).Err()
+	}
 	toolbox := &toolbox{
 		service:                  s,
 		agent:                    agent,
+		owner:                    agentRn.UserRn().String(),
 		tools:                    slices.Clone(s.builtinTools.tools),
 		toolNameToMethodTool:     map[string]*methodTool{},
 		toolNameToGenuiComponent: map[string]*genuiComponent{},
@@ -383,13 +390,15 @@ func (b *toolbox) reachable(ctx context.Context, service protoreflect.ServiceDes
 	if names, ok := b.toolSetToReachable[id]; ok {
 		return names
 	}
-	names := unaryMethodNames(service)
-	// Without the owner's token the target cannot be asked, nor called: its calls fail with that error.
-	if ownerCtx, err := b.asOwner(ctx); err == nil {
-		names = b.service.reachableMethodNames(ownerCtx, service)
-	}
+	names := b.service.reachableMethodNames(b.asOwner(ctx), service)
 	b.toolSetToReachable[id] = names
 	return names
+}
+
+// asOwner returns ctx making calls as the agent's owner, the agent their actor: the owner's own grants decide each call.
+// The service's account exchanges their token.
+func (b *toolbox) asOwner(ctx context.Context) context.Context {
+	return authentication.OnBehalfOf(b.service.asService(ctx), b.owner, b.agent.GetName())
 }
 
 // reachableMethodNames returns the names of a routed service's unary methods the session ctx carries could call, as
@@ -521,10 +530,7 @@ func (b *toolbox) execute(ctx context.Context, toolCall *aipb.ToolCall) (*aipb.T
 	if request, err = uniformMessage(methodTool.method.Input(), request); err != nil {
 		return nil, err
 	}
-	ownerCtx, err := b.asOwner(ctx)
-	if err != nil {
-		return nil, err
-	}
+	ownerCtx := b.asOwner(ctx)
 	// The response is pruned to the fields the model asked for: strict, so a bad path is the model's to fix.
 	operationReadMask, err := b.operationReadMask(methodTool, toolCall)
 	if err != nil {

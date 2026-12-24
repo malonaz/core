@@ -43,13 +43,13 @@ const (
 	dispatcherAccount   = "serviceAccounts/" + dispatcherAccountID
 	// serverTokenKey carries the token a server presents another.
 	serverTokenKey = "x-server-token"
-	// ownerTokenIssuer issues the owners' tokens the replicas' tool calls carry.
-	ownerTokenIssuer = "owner"
+	// delegationIssuer issues the tokens the replicas' generations and tool calls carry for agents' owners.
+	delegationIssuer = "agent"
 )
 
-// testOwnerTokenKey signs the owners' tokens.
-var testOwnerTokenKey = func() string {
-	key, err := authentication.SymmetricKey("agent-service-test-owner-token-secret-0123")
+// testDelegationKey signs the delegated tokens.
+var testDelegationKey = func() string {
+	key, err := authentication.SymmetricKey("agent-service-test-delegation-secret-0123")
 	if err != nil {
 		panic(err)
 	}
@@ -59,21 +59,22 @@ var testOwnerTokenKey = func() string {
 // testInterceptor authenticates the calls to every test replica and tool target.
 var testInterceptor *authentication.Interceptor
 
-// newTestConfiguration lets anyone call anything, the tests exercising what the service decides itself, and trusts
-// the owners' tokens the test token service exchanges.
+// newTestConfiguration lets anyone call anything, the tests exercising what the service decides itself, and delegates
+// to the issuer the test token service exchanges for.
 func newTestConfiguration() *authenticationpb.Configuration {
 	return &authenticationpb.Configuration{
 		Issuers: []*authenticationpb.Issuer{{
-			Id:               ownerTokenIssuer,
-			Issuer:           ownerTokenIssuer,
-			Audience:         ownerTokenIssuer,
-			Keys:             &authenticationpb.Issuer_Jwks{Jwks: authenticationtest.KeySet(testOwnerTokenKey)},
+			Id:               delegationIssuer,
+			Issuer:           delegationIssuer,
+			Audience:         delegationIssuer,
+			Keys:             &authenticationpb.Issuer_Jwks{Jwks: authenticationtest.KeySet(testDelegationKey)},
 			GrantsCel:        "[]",
 			ExchangeLifetime: durationpb.New(10 * time.Minute),
 		}},
-		ServiceAccounts: []*authenticationpb.ServiceAccount{{Id: serviceAccountID}, {Id: dispatcherAccountID}, {Id: otherAccountID}},
-		Roles:           []*authenticationpb.Role{{Id: "public", Rules: []*authenticationpb.Rule{{Methods: []string{"*"}}}}},
-		PublicRoles:     []string{"public"},
+		ServiceAccounts:  []*authenticationpb.ServiceAccount{{Id: serviceAccountID}, {Id: dispatcherAccountID}, {Id: otherAccountID}},
+		Roles:            []*authenticationpb.Role{{Id: "public", Rules: []*authenticationpb.Rule{{Methods: []string{"*"}}}}},
+		PublicRoles:      []string{"public"},
+		DelegationIssuer: delegationIssuer,
 	}
 }
 
@@ -103,39 +104,38 @@ func newTestInterceptor(configuration *authenticationpb.Configuration) (*authent
 	return interceptor, nil
 }
 
-// testTokenService exchanges the owners' tokens of every test replica.
-var testTokenService authenticationpb.TokenServiceClient
-
-// newTestTokenService serves the TokenService behind the test interceptor, on its own unix socket.
-func newTestTokenService(configuration *authenticationpb.Configuration) (authenticationpb.TokenServiceClient, error) {
-	tokenService, err := authentication.NewTokenService(context.Background(), configuration, testSubjects, map[string]string{ownerTokenIssuer: testOwnerTokenKey})
+// serveTestTokenService serves the TokenService behind the test interceptor, on its own unix socket, and has the
+// interceptor exchange the delegated tokens of every test replica through it.
+func serveTestTokenService(configuration *authenticationpb.Configuration) error {
+	tokenService, err := authentication.NewTokenService(context.Background(), configuration, testSubjects, map[string]string{delegationIssuer: testDelegationKey})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	socketDirectory, err := os.MkdirTemp("", "token")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	socketPath := filepath.Join(socketDirectory, "grpc.sock")
 	listener, err := net.Listen("unix", socketPath)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	server := grpcgo.NewServer(grpcgo.ChainUnaryInterceptor(testInterceptor.Unary()))
 	authenticationpb.RegisterTokenServiceServer(server, tokenService)
 	go server.Serve(listener)
 	clientOpts, err := grpc.ParseClientOpts("unix:" + socketPath)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	connection, err := grpc.NewConnection(clientOpts, nil, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := connection.Connect(context.Background()); err != nil {
-		return nil, err
+		return err
 	}
-	return authenticationpb.NewTokenServiceClient(connection.Get()), nil
+	testInterceptor.ExchangeThrough(authenticationpb.NewTokenServiceClient(connection.Get()))
+	return nil
 }
 
 // strangerUserID names the users the test token service knows nothing of.
@@ -262,25 +262,7 @@ func TestTools_CalledAsTheOwner(t *testing.T) {
 	require.Equal(t, 1, testSubjects.exchanges(owner))
 }
 
-// A call outliving its token, as an awaited operation's waits do, carries a token exchanged anew on its next request.
-func TestTools_ACallOutlivingTheOwnersTokenRenewsIt(t *testing.T) {
-	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) { opts.MaxConcurrentTurns = 0 })
-	owner := newTestUser(t)
-	agent := createTestAgentWithSpec(t, service, owner, &agentpb.AgentSpec{Instructions: "Be helpful.", Model: testModel})
-	toolbox, err := service.newToolbox(context.Background(), agent)
-	require.NoError(t, err)
-	ownerCtx, err := toolbox.asOwner(context.Background())
-	require.NoError(t, err)
-
-	toolbox.ownerToken.accessToken, toolbox.ownerToken.expireTime = "lapsed", time.Now()
-	callMetadata, err := grpc.CallMetadata(ownerCtx)
-
-	require.NoError(t, err)
-	require.NotEqual(t, "lapsed", toolbox.ownerToken.accessToken)
-	require.Equal(t, map[string]string{"authorization": "Bearer " + toolbox.ownerToken.accessToken}, callMetadata)
-	require.Equal(t, 2, testSubjects.exchanges(owner))
-}
-
+// An owner the token service does not know gets no token: their calls are refused before reaching the target.
 func TestTools_FailWithoutTheOwnersToken(t *testing.T) {
 	healthServer, endpoint := newTestToolTarget(t)
 	service := newTestReplica(t, newFakeAiService(), func(opts *Opts) {
@@ -294,7 +276,7 @@ func TestTools_FailWithoutTheOwnersToken(t *testing.T) {
 
 	toolResult := toolbox.call(context.Background(), checkCall("library"))
 
-	require.Equal(t, int32(codes.NotFound), toolResult.GetError().GetCode())
+	require.Equal(t, int32(codes.Unauthenticated), toolResult.GetError().GetCode())
 	require.Empty(t, healthServer.checkedServices())
 }
 
