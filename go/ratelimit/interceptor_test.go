@@ -20,6 +20,7 @@ import (
 	ratelimitpb "github.com/malonaz/core/genproto/ratelimit/v1"
 	mockpb "github.com/malonaz/core/genproto/test/mock/v1"
 	"github.com/malonaz/core/go/authentication/v2/authenticationtest"
+	"github.com/malonaz/core/go/grpc/middleware"
 	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/ratelimit"
@@ -33,12 +34,14 @@ const (
 // rateLimitService is the RateLimitService as the interceptor calls it: it records every request
 // and answers each with what refuse returns, an acquired permit by default.
 type rateLimitService struct {
-	requests []*ratelimitservicepb.AcquirePermitsRequest
-	refuse   func(*ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error)
+	requests    []*ratelimitservicepb.AcquirePermitsRequest
+	callOptions [][]grpc.CallOption
+	refuse      func(*ratelimitservicepb.AcquirePermitsRequest) (*ratelimitservicepb.AcquirePermitsResponse, error)
 }
 
-func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimitservicepb.AcquirePermitsRequest, _ ...grpc.CallOption) (*ratelimitservicepb.AcquirePermitsResponse, error) {
+func (s *rateLimitService) AcquirePermits(_ context.Context, request *ratelimitservicepb.AcquirePermitsRequest, options ...grpc.CallOption) (*ratelimitservicepb.AcquirePermitsResponse, error) {
 	s.requests = append(s.requests, request)
+	s.callOptions = append(s.callOptions, options)
 	if s.refuse != nil {
 		return s.refuse(request)
 	}
@@ -221,6 +224,15 @@ func TestInterceptor_LetsThroughWhatItCannotCount(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, handled)
 	require.Len(t, service.requests, 1)
+
+	// Verify the CallOptions passed to AcquirePermits actually disable UnaryClientRetry on Unavailable.
+	attempts := 0
+	retryErr := middleware.UnaryClientRetry()(context.Background(), "/malonaz.ratelimit.ratelimit_service.v1.RateLimitService/AcquirePermits", nil, nil, nil, func(context.Context, string, any, any, *grpc.ClientConn, ...grpc.CallOption) error {
+		attempts++
+		return status.Errorf(codes.Unavailable, "down").Err()
+	}, service.callOptions[0]...)
+	require.True(t, status.HasCode(retryErr, codes.Unavailable))
+	require.Equal(t, 1, attempts)
 }
 
 func TestInterceptor_CountsOutsideCallersOnly(t *testing.T) {

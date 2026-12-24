@@ -35,7 +35,7 @@ Core protobuf schemas providing standardized functionality:
 - **`grpc/`** — gRPC extensions (HTTP gateway, cookies, metadata)
 - **`json/`** — JSON schema definitions
 - **`nats/`** — NATS streaming definitions
-- **`ratelimit/`** — Rate limit buckets shared across replicas and deployments
+- **`ratelimit/`** — Rate limits, and the service counting them in memory
 - **`tracker/`** — A small issue tracker people and agents share: projects, numbered issues, comments
 
 ### Go Libraries (`go/`)
