@@ -188,14 +188,13 @@ snapshots do not carry the chat.
 - The service's own calls (creating chats, writing, reading and listing their messages, scheduler, replica to replica) go out
   as its account (`asService`).
 - Schemas are read as the service: they are the same for every owner (cached five minutes per endpoint).
-- Generations and tool calls are made as the agent's owner: the turn exchanges a token of `--owner-token-issuer`
-  (`TokenService.ExchangeToken`, subject the owner, actor the agent's name), reused until a minute before it
-  expires, and calls with it as the only credential (`asOwner`, `owner_token.go`). Each request reads the token
-  anew (call metadata), so a call outliving it, an awaited operation's `WaitOperation` rounds, renews it rather than
-  failing `Unauthenticated` with its job left running. The owner's own grants decide
-  each call; a refused exchange fails a tool call (its result), and a generation's turn. The host serves the
-  TokenService and decides who exchanges for whom (core's `lores/authentication/overview`, Exchange). The token goes
-  to every tool target.
+- Generations and tool calls are made as the agent's owner, the agent's name their actor (`toolbox.asOwner`):
+  `authentication.OnBehalfOf` on the service's own context, so the service's account exchanges the token, of the
+  host's `delegation_issuer` (core's `lores/authentication/overview`, Delegation, which also holds the caching, the
+  renewal a call outliving its token relies on, an awaited operation's `WaitOperation` rounds, and the failure codes).
+  The service knows no issuer nor TokenService. The owner's own grants decide each call; a refused exchange fails a tool
+  call (its result, UNAUTHENTICATED for an owner the host does not know), and a generation's turn. The host serves the
+  TokenService and decides who exchanges for whom (Exchange). The token goes to every tool target.
 - Long-running tools: a method returning `google.longrunning.Operation` (AIP-151) is waited on until done
   (`operation.go`), its outcome the call's result: the response unpacked with the target's reflected schema, or the
   error status. It calls `Operations.WaitOperation` (timeout 5m, each call its own deadline just above it, not the tool

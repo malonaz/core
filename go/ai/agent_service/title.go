@@ -86,17 +86,13 @@ func (s *Service) titleAgent(ctx context.Context, toolbox *toolbox, agent *agent
 	if err != nil {
 		return status.FromError(err, "creating title chat").Err()
 	}
-	ownerCtx, err := toolbox.asOwner(ctx)
-	if err != nil {
-		return err
-	}
 	generateMessageRequest := &aiservicepb.GenerateMessageRequest{
 		Parent:        chat.GetName(),
 		Model:         agent.GetSpec().GetModel(),
 		Messages:      []*aipb.Message{ai.NewUserMessage(ai.NewTextBlock(titlePrompt + "\n\n" + text))},
 		Configuration: &aiservicepb.MessageGenerationConfiguration{ReasoningEffort: aipb.ReasoningEffort_REASONING_EFFORT_LOW},
 	}
-	generateMessageResponse, err := s.aiServiceClient.GenerateMessage(ownerCtx, generateMessageRequest)
+	generateMessageResponse, err := s.aiServiceClient.GenerateMessage(toolbox.asOwner(ctx), generateMessageRequest)
 	if err != nil {
 		return status.FromError(err, "generating title with %s as the agent's owner", generateMessageRequest.GetModel()).Err()
 	}

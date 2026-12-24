@@ -37,6 +37,8 @@ type serviceAccount struct {
 	keys    *keySet
 	// signingKey is the platform's key, nil for an account with keys of its own, which this process cannot sign as.
 	signingKey jwk.Key
+	// delegation holds the tokens it exchanges for the calls it makes OnBehalfOf a subject.
+	delegation *delegation
 }
 
 // principal is the account as a principal.
@@ -49,8 +51,8 @@ func (a *serviceAccount) session() *authenticationpb.Session {
 	return &authenticationpb.Session{Principal: a.principal(), Grants: a.config.GetGrants()}
 }
 
-// As returns what makes calls on a context be made by the service account as itself: what onyx hands to a
-// service's Start. It replaces any session the context carries.
+// As returns what makes calls on a context be made by the service account as itself, OnBehalfOf's exchanges included:
+// what onyx hands to a service's Start. It replaces any session the context carries.
 func (i *Interceptor) As(account string) (func(context.Context) context.Context, error) {
 	serviceAccount, err := i.signingAccount(account)
 	if err != nil {
@@ -58,7 +60,7 @@ func (i *Interceptor) As(account string) (func(context.Context) context.Context,
 	}
 	callMetadata := carrier{account: serviceAccount, session: serviceAccount.session()}.metadata
 	return func(ctx context.Context) context.Context {
-		return coregrpc.WithCallMetadata(ctx, callMetadata)
+		return coregrpc.WithCallMetadata(withAccount(ctx, serviceAccount), callMetadata)
 	}, nil
 }
 

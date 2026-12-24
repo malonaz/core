@@ -36,7 +36,10 @@ type Binary struct {
 	Authentication bool
 	// The RateLimitService client of go/ratelimit's interceptor, set when a gRPC server lists it.
 	RateLimit *GRPCClient
-	Nats      bool
+	// The TokenService client the authentication interceptor exchanges delegated tokens through, set when the binary
+	// serves the TokenService or a service declares a client of it.
+	TokenService *GRPCClient
+	Nats         bool
 }
 
 // Server is one server of the binary.
@@ -267,6 +270,9 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 		}
 	}
 	l.resolveRateLimit(servers, served)
+	if l.binary.Authentication {
+		l.binary.TokenService = l.tokenServiceClient(served)
+	}
 	if err := l.resolveLongrunning(servers); err != nil {
 		return nil, err
 	}
@@ -334,6 +340,30 @@ func (l *loader) rateLimitClient(served map[string]*Server) *GRPCClient {
 		}
 	}
 	grpc := rateLimitService
+	return l.grpcClient(&grpc, false, served)
+}
+
+// tokenService is what go/authentication/v2's interceptor exchanges delegated tokens through, core's own as well.
+var tokenService = manifest.GRPCService{
+	Name:         "token-service",
+	GoName:       "TokenService",
+	FullName:     "malonaz.authentication.v2.TokenService",
+	GoImportPath: "github.com/malonaz/core/genproto/authentication/v2",
+}
+
+// tokenServiceClient returns the TokenService client of the authentication interceptor: the first grpc_client on it a
+// service declares, else its own when the binary serves it, else none. It orders no server: the interceptor runs on
+// every server, the TokenService's own included, and calls it only once a delegated call is sent.
+func (l *loader) tokenServiceClient(served map[string]*Server) *GRPCClient {
+	for _, client := range l.binary.GRPCClients {
+		if client.FullName == tokenService.FullName {
+			return client
+		}
+	}
+	if served[tokenService.FullName] == nil {
+		return nil
+	}
+	grpc := tokenService
 	return l.grpcClient(&grpc, false, served)
 }
 

@@ -1,6 +1,6 @@
 ---
 title: Onyx — what the generated main does
-description: The runtime model of an onyx binary — one service instance per manifest, in-process gRPC dependencies (matched by full name) dialed through the server's own opts, servers started in dependency order behind Listen(), the authentication and rate limit interceptors, what each health entry checks, shutdown order (processors and stop_before_servers services ahead of the servers), and the validations (cycles, collisions) that fail generation.
+description: The runtime model of an onyx binary — one service instance per manifest, in-process gRPC dependencies (matched by full name) dialed through the server's own opts, servers started in dependency order behind Listen(), the authentication interceptor (its TokenService client for delegated calls) and the rate limit interceptor, what each health entry checks, shutdown order (processors and stop_before_servers services ahead of the servers), and the validations (cycles, collisions) that fail generation.
 labels:
     lang: go
     repo: core
@@ -94,6 +94,13 @@ none of those accounts created all the jobs. Then:
   grpc-gateway and the grpc-web proxy are the HTTP edge: their requests'
   contexts carry no identity, so they relay only the caller's bearer, cookie
   or API key;
+- its TokenService client: when the binary serves `malonaz.authentication.v2.TokenService` or a service
+  declares a `grpc_client` on it (that one, shared; else its own in-process client), the main hands it to
+  `authenticationInterceptor.ExchangeThrough` once the connections exist, before any server is bound, for the
+  calls made `OnBehalfOf` a subject. It orders no server: the interceptor runs on every server, the TokenService's
+  own included, and calls it only when a delegated call is sent, so the first one must come once the servers are
+  bound (a `stop_before_servers` service's routines, a handler). A binary with neither gets none, and delegated calls
+  fail saying so;
 - every gRPC server must list it (generation fails otherwise: an unlisted
   server would serve anyone yet receive server tokens), and runs
   `Unary()`/`Stream()` as its interceptors,

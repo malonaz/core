@@ -1,6 +1,6 @@
 ---
 title: Authentication v2 — the session, the decision, the server token
-description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor or by the subject itself: the host''s Subjects, the exchange lifetime, no chains, the mapping check), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
+description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor or by the subject itself: the host''s Subjects, the exchange lifetime, no chains, the mapping check), delegation (OnBehalfOf: calls a service makes as a subject, on tokens of the configuration''s delegation issuer the library exchanges, caches and renews), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
 labels:
     lang: go, protobuf
     repo: core
@@ -48,6 +48,8 @@ server there, never a call.
 - `service_accounts`: grants, attributes, optional own keys (else the
   platform's `--server-secret`).
 - `public_roles`: held by every session, anonymous ones included.
+- `delegation_issuer`: the issuer `OnBehalfOf` exchanges for (below, Delegation); it must set `exchange_lifetime`,
+  checked at load.
 
 Conditions read `principal`, `actor`, `caller` (each an empty `Principal`
 when absent, so `.subject` is `""`) and `request`, typed per method; `request`
@@ -191,9 +193,7 @@ about 21 µs to sign and 39 µs to verify and decide (`plz run
   `As`), replace its call metadata with a function returning none
   (`grpc.WithCallMetadata`); clearing the outgoing gRPC metadata strips nothing,
   as the token is minted per call. To call with another credential, replace it
-  with a function returning that credential alone: the AgentService makes its generations and tool
-  calls with a token exchanged for the agent's owner so (`asOwner` in
-  `go/ai/agent_service`).
+  with a function returning that credential alone, as `OnBehalfOf` does (below, Delegation).
 - Who presented a call is `caller`, which only a holder of the server secret
   can set: a handler only another server may call checks
   `caller.subject` (`serviceAccounts/{id}`), never a header or the principal.
@@ -240,6 +240,29 @@ the exchanging service's).
   its `Subjects`) and serves it with `proto` the authentication v2 library; like every onyx
   service it needs a service account of its name, with no grants (the handler calls no one). Service accounts are not exchanged for: their
   grants live in the configuration, which no issuer's `grants_cel` reads.
+
+## Delegation
+
+`OnBehalfOf(ctx, subject, actor)` (`delegation.go`) returns a context whose calls are made as the subject, the actor
+acting for them, on tokens of the configuration's `delegation_issuer`: what a service working for a user while they are
+away calls with (the AgentService, for an agent's owner, the agent its actor). The caller states only whom; the library
+does the rest:
+
+- The token is exchanged through the TokenService by the account the context's calls are made as: `As`'s, else the
+  account serving the call the context belongs to (both put it on the context). The host's exchange rules decide, as
+  for any exchange; the account calls as itself, so the TokenService accepts it.
+- One token per (account, subject, actor) for the whole process, shared by every such context; exchanged again a
+  minute before it expires, read as each call is sent (per attempt), so a context outliving a token (an awaited
+  operation's waits) goes on with the next. One exchanged for less than a minute is exchanged for every call. Tokens
+  no call read for an hour are forgotten.
+- It is the call's one credential: the context's other identity and outgoing metadata are dropped.
+- Failures are the call's: PERMISSION_DENIED from the exchange rules, UNAVAILABLE as the TokenService answers, and
+  UNAUTHENTICATED for a subject the host does not know or refuses (gRPC turns a credential's control plane codes,
+  NOT_FOUND among them, into INTERNAL: gRFC A54). Unconfigured is INTERNAL, naming what is missing: no
+  `delegation_issuer`, no TokenService (`Interceptor.ExchangeThrough`), or no account on the context.
+- onyx gives the interceptor its TokenService client (`ExchangeThrough`) when the binary serves the TokenService or a
+  service declares a client of it (`lores/onyx/binary`). Callers keep naming their own issuer when they exchange for
+  anything else (a sign-in, a CLI token).
 
 ## Adopting it
 

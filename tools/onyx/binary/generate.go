@@ -138,6 +138,10 @@ func (g *generator) generate() {
 	}
 
 	g.grpcClients()
+	if g.b.TokenService != nil {
+		g.P()
+		g.P("authenticationInterceptor.ExchangeThrough(", clientVar(g.b.TokenService), ")")
+	}
 	g.rateLimitInterceptor()
 	g.postgres()
 	g.nats()

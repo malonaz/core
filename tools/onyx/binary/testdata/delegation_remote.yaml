@@ -1,0 +1,13 @@
+name: test
+servers:
+  - name: external
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_service:manifest(tools/onyx/binary/testdata/b_service.yaml)
+  # Its grpc_client on the TokenService, served elsewhere, is the interceptor's too.
+  - name: delegating-processor
+    processor:
+      manifest: //delegating/delegating_processor:manifest(tools/onyx/binary/testdata/delegating_processor.yaml)

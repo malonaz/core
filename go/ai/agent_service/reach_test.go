@@ -41,10 +41,10 @@ func newTestReachTarget(t *testing.T) string {
 	library := "/" + libraryService + "/"
 	configuration := &authenticationpb.Configuration{
 		Issuers: []*authenticationpb.Issuer{{
-			Id:        ownerTokenIssuer,
-			Issuer:    ownerTokenIssuer,
-			Audience:  ownerTokenIssuer,
-			Keys:      &authenticationpb.Issuer_Jwks{Jwks: authenticationtest.KeySet(testOwnerTokenKey)},
+			Id:        delegationIssuer,
+			Issuer:    delegationIssuer,
+			Audience:  delegationIssuer,
+			Keys:      &authenticationpb.Issuer_Jwks{Jwks: authenticationtest.KeySet(testDelegationKey)},
 			GrantsCel: `[Grant{role: "owner", scope: "*"}]`,
 		}},
 		ServiceAccounts: []*authenticationpb.ServiceAccount{{Id: serviceAccountID, Grants: []*authenticationpb.Grant{{Role: "service", Scope: "*"}, {Role: "carrier", Scope: "*"}}}},

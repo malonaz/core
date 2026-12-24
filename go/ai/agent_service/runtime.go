@@ -30,7 +30,6 @@ type Opts struct {
 	ShutdownGrace                 time.Duration     `long:"shutdown-grace" env:"SHUTDOWN_GRACE" default:"10s" description:"How long a stopping replica lets in-flight tool calls finish before cancelling its turns and releasing their leases"`
 	StreamPollInterval            time.Duration     `long:"stream-poll-interval" env:"STREAM_POLL_INTERVAL" default:"1s" description:"How often a StreamAgent call re-reads its agents for changes made elsewhere: snapshots, turns moving between replicas, new descendants"`
 	SchedulerDispatcherAccount    string            `long:"scheduler-dispatcher-account" env:"SCHEDULER_DISPATCHER_ACCOUNT" required:"true" description:"The subject of the scheduler dispatcher's service account, serviceAccounts/{id}: WakeAgent runs only when it calls"`
-	OwnerTokenIssuer              string            `long:"owner-token-issuer" env:"OWNER_TOKEN_ISSUER" required:"true" description:"The issuer whose tokens tool calls carry: exchanged for each agent's owner, the agent its actor"`
 	ToolTargets                   map[string]string `long:"tool-target" env:"TOOL_TARGETS" env-delim:"," key-value-delimiter:"=" description:"Where a tool service is served, as pkg.Service=endpoint (endpoint as for advertised-address). Repeatable. Every service an agent's tools name needs one: specs naming another are refused"`
 	DefaultOrganizationSpendLimit float64           `long:"default-organization-spend-limit" env:"DEFAULT_ORGANIZATION_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for organizations without an explicit override; 0 means unlimited"`
 	DefaultUserSpendLimit         float64           `long:"default-user-spend-limit" env:"DEFAULT_USER_SPEND_LIMIT" default:"0" description:"Default monthly AI spend limit in US dollars for users without an explicit override; 0 means unlimited"`
@@ -69,9 +68,6 @@ func newRuntime(opts *Opts) (*runtime, error) {
 	}
 	if opts.SchedulerDispatcherAccount == "" {
 		return nil, fmt.Errorf("scheduler dispatcher account is required")
-	}
-	if opts.OwnerTokenIssuer == "" {
-		return nil, fmt.Errorf("owner token issuer is required")
 	}
 	if opts.DefaultOrganizationSpendLimit < 0 {
 		return nil, fmt.Errorf("default organization spend limit must be non-negative")

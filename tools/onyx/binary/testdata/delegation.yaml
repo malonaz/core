@@ -1,0 +1,18 @@
+name: test
+servers:
+  - name: external
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: b-service
+          proto: //a/v1(tools/onyx/binary/testdata/b.proto)
+          manifest: //b/b_service:manifest(tools/onyx/binary/testdata/b_service.yaml)
+  # Serves the TokenService, under a host's label for core's proto: the interceptor exchanges through it in-process.
+  - name: token-service
+    internal: true
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: token-service
+          proto: //third_party/proto/malonaz/authentication/v2(tools/onyx/binary/testdata/token_service.proto)
+          manifest: //authentication/token_service:manifest(tools/onyx/binary/testdata/token_service.yaml)

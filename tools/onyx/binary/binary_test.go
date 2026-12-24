@@ -327,6 +327,48 @@ func TestGenerateRateLimitRemote(t *testing.T) {
 	require.Contains(t, main, "limitedprocessor.New(opts.LimitedProcessor, rateLimitServiceClient)")
 }
 
+// The authentication interceptor exchanges delegated tokens through the TokenService the binary serves, found by its
+// full name whatever the label of its proto, without ordering the servers: it is called only once a delegated call is sent.
+func TestGenerateDelegation(t *testing.T) {
+	b, err := load(t, "delegation.yaml")
+	require.NoError(t, err)
+	require.Equal(t, []string{"external", "token-service"}, names(b.Servers))
+	require.Equal(t, "token-service", b.TokenService.Server.GetName())
+	require.Equal(t, "token-service", b.TokenService.Service.GetName())
+	source, err := Generate(b)
+	require.NoError(t, err)
+	main := string(source)
+	require.NotContains(t, main, "TokenServiceGRPC *grpc.ClientOpts")
+	connect := strings.Index(main, "tokenServiceConnection, err := connect(opts.TokenServiceGRPC.ClientOpts())")
+	exchange := strings.Index(main, "authenticationInterceptor.ExchangeThrough(tokenServiceClient)")
+	firstListen := strings.Index(main, ".Listen(ctx)")
+	require.True(t, connect >= 0 && connect < exchange && exchange < firstListen, "given its client before any server listens")
+}
+
+// With the TokenService outside the binary, the interceptor exchanges through the client a service declares.
+func TestGenerateDelegationRemote(t *testing.T) {
+	b, err := load(t, "delegation_remote.yaml")
+	require.NoError(t, err)
+	require.Len(t, b.GRPCClients, 2)
+	require.Same(t, b.GRPCClients[1], b.TokenService)
+	require.Nil(t, b.TokenService.Server)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	main := string(source)
+	require.Equal(t, 1, strings.Count(main, "connect(opts.TokenServiceGRPC)"))
+	require.Contains(t, main, "authenticationInterceptor.ExchangeThrough(tokenServiceClient)")
+}
+
+// A binary neither serving nor calling the TokenService gives the interceptor none: delegated calls fail, saying so.
+func TestGenerateWithoutDelegation(t *testing.T) {
+	b, err := load(t, "authentication.yaml")
+	require.NoError(t, err)
+	require.Nil(t, b.TokenService)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.NotContains(t, string(source), "ExchangeThrough")
+}
+
 func TestLoadRejectsRateLimitWithoutAuthentication(t *testing.T) {
 	const message = "server external lists INTERCEPTOR_RATE_LIMIT without INTERCEPTOR_AUTHENTICATION before it, whose session it reads"
 	_, err := load(t, "rate_limit_unauthenticated.yaml")

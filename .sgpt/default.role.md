@@ -45,7 +45,8 @@ updated whenever a lore is added, renamed, or removed.
 - `lores/authentication/overview` — go/authentication/v2, core's only
   authentication (v1 deleted): the Session (principal, actor, caller, grants, client), configuration, the
   decision, scoped grants (resources derived from the AIP shape, failing closed), every edge outcome, what each call logs, the server token between
-  servers, adopting it through onyx, what is not built yet.
+  servers, delegation (`OnBehalfOf`: calls as a subject on tokens the library exchanges and renews), adopting it
+  through onyx, what is not built yet.
 - `lores/niwa/overview` — `plz tidy`/`lint`/`codegen` through tools/niwa: the tasks, niwa.yaml,
   git's view, the copy label contract, the `codegen` label, known generated-Go rules, `# keep`.
 - `lores/pbutil/pbreflection` — AIP schemas over descriptors: `NewSchema` over a registry (+
@@ -56,7 +57,8 @@ updated whenever a lore is added, renamed, or removed.
   add-a-service / add-a-binary checklists, YAML traps.
 - `lores/onyx/binary` — what the generated main does: one instance per
   service, in-process gRPC deps dial the server's opts, dependency-ordered
-  start behind Listen(), health entries, shutdown order, cycle/collision errors.
+  start behind Listen(), the interceptors (authentication and its TokenService client, rate limit), health
+  entries, shutdown order, cycle/collision errors.
 - `lores/scheduler/producing` — enqueuing work: `scheduler.CreateJob(ctx,
   client, parent, message, options…)`, the parent the caller names,
   `request_id` (idempotent, v7 default) vs `unique_key` (coalescing;
@@ -75,7 +77,7 @@ updated whenever a lore is added, renamed, or removed.
   no catch-up, pause/resume, RunSchedule (manual runs), idempotent replay, how the sats avoid minute waits.
 - `lores/domain/agent` — the AgentService: definitions and agents (a definition's unset model chosen at launch), leased turns, queued messages, awaited
   calls, sub-agents and reports, schedules, StreamAgent across replicas, tool targets, and whose identity each
-  call carries (the service's own; the owner's exchanged token on tool calls).
+  call carries (the service's own; the owner's, through `OnBehalfOf`, on generations and tool calls).
 - `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): spaces keyed
   by id where issues live (a goal is an epic, always a root issue), issues numbered from a hidden sequence, state and assignee joined from their Transition and
   Assignment history, triage (a space's issues starting in TRIAGE, left only by a user),
