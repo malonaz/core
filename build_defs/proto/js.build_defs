@@ -4,6 +4,9 @@ subinclude(
     "///proto//build_defs/sdk",
 )
 
+GENERATE_TS_AIP = "generate_ts_aip"
+GENERATE_TS_STORE = "generate_ts_store"
+
 def js_proto_library(
         name:str,
         srcs:list,
@@ -21,6 +24,21 @@ def js_proto_library(
         '--es_out="$OUT_DIR"',
         '--es_opt=target=ts,valid_types=protovalidate_required',
     ]
+
+    # PROTOC-GEN-CORE-TS: resource names, labels and annotations beside each file's stubs (aip), a
+    # store and its hooks per resource each service serves beside the service's (store).
+    core_ts_plugins = []
+    if additional_context and GENERATE_TS_AIP in additional_context:
+        core_ts_plugins += ["aip"]
+    if additional_context and GENERATE_TS_STORE in additional_context:
+        core_ts_plugins += ["store"]
+    if core_ts_plugins:
+        tools["protoc_gen_core_ts"] = [CONFIG.CORE.PROTOC_GEN_CORE_TS]
+        plugin_flags += [
+            '--plugin=protoc-gen-core-ts="$TOOLS_PROTOC_GEN_CORE_TS/protoc-gen-core-ts"',
+            '--core-ts_out="$OUT_DIR"',
+            '--core-ts_opt=target=ts,' + ','.join(['plugin=' + plugin for plugin in core_ts_plugins]),
+        ]
 
     protoc = protoc_rule(
         name = name,

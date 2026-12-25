@@ -1,0 +1,20 @@
+{
+  // :typecheck, and :protoc-gen-core-ts's bundle resolving @proto/* (:proto).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@proto/*": ["./proto/*"]
+    }
+  }
+}

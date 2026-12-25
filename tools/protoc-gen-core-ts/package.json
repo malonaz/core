@@ -1,0 +1,15 @@
+{
+  "name": "protoc-gen-core-ts",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.4",
+  "dependencies": {
+    "@bufbuild/protobuf": "2.10.2",
+    "@bufbuild/protoplugin": "2.10.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "esbuild": "0.28.2"
+  }
+}

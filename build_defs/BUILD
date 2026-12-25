@@ -24,3 +24,8 @@ filegroup(
     name = "utils",
     srcs = ["utils.build_defs"],
 )
+
+filegroup(
+    name = "ts",
+    srcs = ["ts.build_defs"],
+)

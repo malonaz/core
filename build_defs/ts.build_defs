@@ -1,0 +1,32 @@
+"""Build rules for core's TypeScript (ts/, @malonaz/*) and the code generated against it.
+"""
+
+def ts_proto(name:str, deps:list, visibility:list=None, test_only:bool&testonly=False):
+    """Collects the TS stubs (protoc-gen-es) of deps and every proto they import into proto/.
+
+    Stubs land by proto path, third-party ones unprefixed (third_party/proto/google/... as
+    google/...), where `@proto/*` points: core's TS and the code protoc-gen-core-ts generates
+    import them as `@proto/{path}_pb`. Depending only on the stubs a consumer imports keeps the
+    rest out of its cache key.
+
+    Args:
+      name (str): Name of the rule, which outputs proto/.
+      deps (list): Proto libraries whose stubs to collect, with everything they import.
+      visibility (list): Visibility specification for the rule.
+      test_only (bool): If True, this rule can only be used by test rules.
+    """
+    return build_rule(
+        name = name,
+        outs = ["proto"],
+        cmd = " && ".join([
+            "mkdir proto",
+            "find . -maxdepth 1 -mindepth 1 -not -name proto -exec mv {} proto \\;",
+            "if [ -d proto/third_party/proto ]; then cp -R proto/third_party/proto/. proto/ && rm -rf proto/third_party; fi",
+            "find proto -type f -not -name '*.ts' -delete",
+        ]),
+        needs_transitive_deps = True,
+        requires = ["js"],
+        deps = deps,
+        test_only = test_only,
+        visibility = visibility,
+    )

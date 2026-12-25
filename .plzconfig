@@ -142,6 +142,10 @@ Optional = true
 ConfigKey = ProtocGenEs
 DefaultValue = //tools/proto:protoc-gen-es
 
+[PluginConfig "protoc_gen_core_ts"]
+ConfigKey = ProtocGenCoreTs
+DefaultValue = //tools/protoc-gen-core-ts
+
 [PluginConfig "protoc_gen_grpc_ruby"]
 ConfigKey = ProtocGenGrpcRuby
 DefaultValue = //tools/proto:protoc-gen-ruby-grpc
