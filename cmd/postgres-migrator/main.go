@@ -99,6 +99,8 @@ func runMigrate(ctx context.Context, databaseDirectory string) error {
 	return m.RunMigrations(ctx, os.ReadFile, databaseDirectory)
 }
 
+// runReset drops what the migrations created: the schemas the target user owns, whole, and every table of public (the
+// migration ledger among them).
 func runReset(ctx context.Context) error {
 	postgresClient := postgres.NewClient(opts.TargetPostgres)
 	if err := postgresClient.Start(ctx); err != nil {
@@ -106,7 +108,21 @@ func runReset(ctx context.Context) error {
 	}
 	defer postgresClient.Close()
 
-	rows, err := postgresClient.Query(ctx, `
+	schemas, err := queryNames(ctx, postgresClient, `
+    SELECT nspname
+    FROM pg_namespace
+    WHERE nspowner = current_user::regrole AND nspname <> 'public'
+  `)
+	if err != nil {
+		return fmt.Errorf("querying schemas: %w", err)
+	}
+	for _, schema := range schemas {
+		if _, err := postgresClient.Exec(ctx, fmt.Sprintf(`DROP SCHEMA IF EXISTS "%s" CASCADE`, strings.ReplaceAll(schema, `"`, `""`))); err != nil {
+			return fmt.Errorf("dropping schema %s: %w", schema, err)
+		}
+		slog.InfoContext(ctx, "dropped schema", "schema", schema)
+	}
+	tables, err := queryNames(ctx, postgresClient, `
     SELECT tablename
     FROM pg_tables
     WHERE schemaname = 'public'
@@ -114,20 +130,6 @@ func runReset(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("querying tables: %w", err)
 	}
-	defer rows.Close()
-
-	var tables []string
-	for rows.Next() {
-		var tableName string
-		if err := rows.Scan(&tableName); err != nil {
-			return fmt.Errorf("scanning table name: %w", err)
-		}
-		tables = append(tables, tableName)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterating rows: %w", err)
-	}
-
 	for _, table := range tables {
 		query := fmt.Sprintf("DROP TABLE IF EXISTS %s CASCADE", table)
 		if _, err := postgresClient.Exec(ctx, query); err != nil {
@@ -136,6 +138,24 @@ func runReset(ctx context.Context) error {
 		slog.InfoContext(ctx, "dropped table", "table", table)
 	}
 
-	slog.InfoContext(ctx, "reset complete", "tables_dropped", len(tables))
+	slog.InfoContext(ctx, "reset complete", "schemas_dropped", len(schemas), "tables_dropped", len(tables))
 	return nil
+}
+
+// queryNames returns the one text column of a query's rows.
+func queryNames(ctx context.Context, postgresClient *postgres.Client, query string) ([]string, error) {
+	rows, err := postgresClient.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
 }
