@@ -182,7 +182,9 @@ snapshots do not carry the chat.
   (parent `toolSets/-` across sets)/`GetTool`. Facts: `read_only` (NO_SIDE_EFFECTS, every component),
   `resolved_by_client` (input components). An unreadable set carries `error`, is left out of `toolSets/-` and fails
   its own list (UNAVAILABLE). Comments travel only when the target serves reflection from a descriptor set built with
-  source info (`cmd/workspace-server`); the Go registry's descriptors (genui) have none. Built-ins are not listed.
+  source info (onyx's `descriptor_set`, as `cmd/workspace-gateway` and `cmd/workspace-server` do); the Go registry's
+  descriptors (genui, a server without one) have none, and the AiService refuses a tool without a description.
+  Built-ins are not listed.
 - Reach: each caller sees the tools they could call. Per routed set the service asks its target
   `AuthorizationService.TestMethods` (core's `lores/authentication/overview`) carrying the caller's session; tools not
   returned are left out (GetTool NOT_FOUND), and a readable set left with none is hidden (GetToolSet and its ListTools
