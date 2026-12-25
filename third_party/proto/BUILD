@@ -15,6 +15,7 @@ if CONFIG.CORE.THIRD_PARTY_PROTO:
         "google__api__expr__v1alpha1": ("google/api/expr/v1alpha1", "google__api__expr__v1alpha1"),
         "google__longrunning__operations": ("google/longrunning", "google__longrunning__operations"),
         "google__rpc__code": ("google/rpc", "google__rpc__code"),
+        "google__rpc__errdetails": ("google/rpc", "google__rpc__errdetails"),
         "google__rpc__status": ("google/rpc", "google__rpc__status"),
         "google__type__postaladdress": ("google/type", "google__type__postaladdress"),
         "google__type__money": ("google/type", "google__type__money"),
@@ -110,6 +111,15 @@ else:
         additional_context = {GO_IMPORT_PATH: "google.golang.org/genproto/googleapis/rpc/code"},
         dir = "google/rpc",
         files = ["code.proto"],
+        repo = "googleapis/googleapis",
+        revision = GOOGLEAPI_REVISION,
+    )
+
+    github_proto_library(
+        name = "google__rpc__errdetails",
+        additional_context = {GO_IMPORT_PATH: "google.golang.org/genproto/googleapis/rpc/errdetails"},
+        dir = "google/rpc",
+        files = ["error_details.proto"],
         repo = "googleapis/googleapis",
         revision = GOOGLEAPI_REVISION,
     )
