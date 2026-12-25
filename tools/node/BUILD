@@ -67,11 +67,17 @@ genrule(
         "ln -s ../lib/node_modules/pnpm/bin/pnpm.cjs node/bin/pnpm",
     ],
     output_is_complete = True,
-    visibility = ["//tools/..."],
+    visibility = [
+        "//tools/...",
+        "//ts/...",
+    ],
 )
 
 filegroup(
     name = "build_defs",
     srcs = ["node.build_defs"],
-    visibility = ["//tools/..."],
+    visibility = [
+        "//tools/...",
+        "//ts/...",
+    ],
 )

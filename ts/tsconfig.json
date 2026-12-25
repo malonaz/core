@@ -1,0 +1,25 @@
+{
+  // //ts:typecheck (web and `.native` files, and the code generated over the
+  // test library) and :test's tsx. Consumers alias `@malonaz/*` the same way and
+  // resolve the peers from their own install.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@malonaz/*": ["./*"],
+      "@proto/*": ["./proto/*"]
+    }
+  },
+  "exclude": ["node_modules"]
+}
