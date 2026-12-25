@@ -25,6 +25,7 @@ grpc_library(
     ],
     additional_context = {
         GO_IMPORT_PATH: "github.com/malonaz/core/genproto/tracker/tracker_service/v1",
+        GENERATE_TS_STORE: True,
     },
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],

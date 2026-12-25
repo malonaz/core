@@ -28,6 +28,7 @@ proto_library(
     additional_context = {
         GO_IMPORT_PATH: "github.com/malonaz/core/genproto/workspace/v1",
         GENERATE_GO_AIP: True,
+        GENERATE_TS_AIP: True,
     },
     labels = ["copy_generated_code:malonaz:genproto"],
     visibility = ["PUBLIC"],

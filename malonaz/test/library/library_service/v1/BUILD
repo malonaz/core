@@ -36,6 +36,7 @@ grpc_library(
     ],
     additional_context = {
         GO_IMPORT_PATH: "github.com/malonaz/core/genproto/test/library/library_service/v1",
+        GENERATE_TS_STORE: True,
         GENERATE_GO_NATS: True,
     },
     labels = ["copy_generated_code:malonaz:genproto"],
