@@ -240,6 +240,10 @@ the exchanging service's).
   its `Subjects`) and serves it with `proto` the authentication v2 library; like every onyx
   service it needs a service account of its name, with no grants (the handler calls no one). Service accounts are not exchanged for: their
   grants live in the configuration, which no issuer's `grants_cel` reads.
+- A host whose subjects are a fixed list serves core's own: `go/authentication/v2/token_service`
+  (`--token-service.authentication-config`, `--token-service.symmetric-key issuer=secret` per exchanged issuer, HS256,
+  `--token-service.subject` per subject). Its claims are none, so the issuer's `grants_cel` grants from `subject`
+  alone; any other subject is NOT_FOUND. `cmd/tsunade` serves it on an internal socket.
 
 ## Delegation
 

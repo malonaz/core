@@ -148,6 +148,14 @@ queue, which stalled onikisu's scheduler for ~14h. Traps:
 Recurring work is not a job re-enqueuing its successor: declare a `Schedule`
 (`lores/scheduler/schedules`) and let the scheduler create one job per tick.
 
+## Binaries
+
+`cmd/scheduler` is the production binary: SchedulerService behind `INTERCEPTOR_AUTHENTICATION` (its
+`authentication.jsonnet`: the dispatcher converges queues, each producer's account holds the schedule and job methods
+it calls) and the dispatcher, migrating its database `scheduler` at setup. Each endpoint's server must let
+`scheduler-dispatcher` read its reflection and call its scheduler-run methods. `cmd/scheduler-service` is test-only,
+with no authentication, for the sats.
+
 ## Several dispatchers on one database
 
 A dispatcher claims only jobs of queues whose endpoint is one of its own

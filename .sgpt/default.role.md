@@ -59,7 +59,8 @@ updated whenever a lore is added, renamed, or removed.
   service, in-process gRPC deps dial the server's opts, dependency-ordered
   start behind Listen(), the interceptors (authentication and its TokenService client, rate limit), health
   entries, shutdown order, cycle/collision errors.
-- `lores/scheduler/producing` — enqueuing work: `scheduler.CreateJob(ctx,
+- `lores/scheduler/producing` — the binaries (`cmd/scheduler` in production, test-only `cmd/scheduler-service`);
+  enqueuing work: `scheduler.CreateJob(ctx,
   client, parent, message, options…)`, the parent the caller names,
   `request_id` (idempotent, v7 default) vs `unique_key` (coalescing;
   not-started/started slots held across retries, and why); retries: retryable
@@ -77,7 +78,8 @@ updated whenever a lore is added, renamed, or removed.
   no catch-up, pause/resume, RunSchedule (manual runs), idempotent replay, how the sats avoid minute waits.
 - `lores/domain/agent` — the AgentService: definitions and agents (a definition's unset model chosen at launch), leased turns, queued messages, awaited
   calls, sub-agents and reports, schedules, StreamAgent across replicas, tool targets, and whose identity each
-  call carries (the service's own; the owner's, through `OnBehalfOf`, on generations and tool calls).
+  call carries (the service's own; the owner's, through `OnBehalfOf`, on generations and tool calls); core's
+  own host, `cmd/tsunade` (AI and agents in one binary and database, its auth model).
 - `lores/domain/tracker` — the issue tracker people and agents share (`malonaz/tracker`): spaces keyed
   by id where issues live (a goal is an epic, always a root issue), issues numbered from a hidden sequence, state and assignee joined from their Transition and
   Assignment history, triage (a space's issues starting in TRIAGE, left only by a user),

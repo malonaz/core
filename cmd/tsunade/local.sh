@@ -28,37 +28,54 @@ print(f\"export AI_SERVICE_GOOGLE_CLOUD_SERVICE_ACCOUNT='{val}'\")
 export AUTHENTICATION_SERVER_SECRET=dummy
 export AUTHENTICATION_API_KEYS="dummy:dummy"
 export AUTHENTICATION_API_KEY_HEADER="tsunade-api-key"
+export AGENT_ISSUER_SECRET=local-agent-issuer-secret
 
 export TSUNADE_EXTERNAL_GRPC_DISABLE_TLS="true"
 export TSUNADE_EXTERNAL_GRPC_SOCKET_PATH="/tmp/tsunade.socket"
+export TSUNADE_EXTERNAL_GRPC_ENABLE_REFLECTION="true"
 
-export POSTGRES_HOST=localhost
-export POSTGRES_PORT=32422
+export POSTGRES_HOST=${POSTGRES_HOST:-localhost}
+export POSTGRES_PORT=${POSTGRES_PORT:-32422}
 export POSTGRES_USER=postgres
 export POSTGRES_DATABASE=postgres
 export POSTGRES_PASSWORD=postgres
 
-export AI_POSTGRES_HOST=${POSTGRES_HOST}
-export AI_POSTGRES_PORT=${POSTGRES_PORT}
-export AI_POSTGRES_USER=tsunade
-export AI_POSTGRES_DATABASE=tsunade
-export AI_POSTGRES_PASSWORD=tsunade
+# AI and agents share one database.
+for namespace in AI AGENT; do
+  export ${namespace}_POSTGRES_HOST=${POSTGRES_HOST}
+  export ${namespace}_POSTGRES_PORT=${POSTGRES_PORT}
+  export ${namespace}_POSTGRES_USER=tsunade
+  export ${namespace}_POSTGRES_DATABASE=tsunade
+  export ${namespace}_POSTGRES_PASSWORD=tsunade
+done
 
-# A local configuration: the local API key reaches every method.
+# Agents. A local scheduler (cmd/scheduler) would serve /tmp/scheduler.socket.
+export AGENT_SERVICE_ADVERTISED_ADDRESS="unix:/tmp/tsunade.socket"
+export AGENT_SERVICE_SCHEDULER_DISPATCHER_ACCOUNT="serviceAccounts/scheduler-dispatcher"
+export SCHEDULER_SERVICE_GRPC_SOCKET_PATH="/tmp/scheduler.socket"
+export SCHEDULER_SERVICE_GRPC_DISABLE_TLS="true"
+
+# A local configuration: the local API key and every service reach every method.
 LOCAL_AUTH_DIR=$(mktemp -d)
 trap "rm -rf ${LOCAL_AUTH_DIR}" EXIT
+cp cmd/tsunade/authentication/authentication.jsonnet "${LOCAL_AUTH_DIR}/deployed.jsonnet"
 
 cat > "${LOCAL_AUTH_DIR}/authentication.jsonnet" << 'EOF'
+local deployed = import 'deployed.jsonnet';
+local all = [{ role: 'all', scope: '*' }];
 {
-  service_accounts: [
-    { id: 'dummy', grants: [{ role: 'all', scope: '*' }] },
-    { id: 'ai-service' },
-  ],
+  issuers: deployed.issuers,
+  delegation_issuer: deployed.delegation_issuer,
+  service_accounts: [{ id: id, grants: all } for id in ['dummy', 'ai-service', 'agent-service', 'token-service', 'scheduler-dispatcher']],
   roles: [{ id: 'all', rules: [{ methods: ['*'] }] }],
 }
 EOF
 
-plz build //cmd/tsunade
+export TOKEN_SERVICE_AUTHENTICATION_CONFIG="${LOCAL_AUTH_DIR}/authentication.jsonnet"
+export TOKEN_SERVICE_SYMMETRIC_KEYS="agent=${AGENT_ISSUER_SECRET}"
+export TOKEN_SERVICE_SUBJECTS="organizations/malonaz/users/malon"
+
+plz build //cmd/tsunade //cmd/postgres-migrator //go/ai/migrations //go/ai/agent/migrations
 
 ./plz-out/bin/cmd/tsunade/tsunade \
     --logging.format=pretty \

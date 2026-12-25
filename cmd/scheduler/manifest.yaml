@@ -1,0 +1,15 @@
+name: scheduler
+setup: true
+servers:
+  - name: scheduler-external
+    grpc:
+      interceptors:
+        - INTERCEPTOR_AUTHENTICATION
+      services:
+        - service: scheduler-service
+          proto: //malonaz/scheduler/scheduler_service/v1
+          manifest: //go/scheduler/scheduler_service:manifest
+  # Dials the API above and every endpoint it delivers to, so it starts last.
+  - name: scheduler-dispatcher
+    processor:
+      manifest: //go/scheduler/scheduler_dispatcher:manifest

@@ -11,6 +11,20 @@ labels:
 `go/ai/agent_service` serves `malonaz.ai.agent.agent_service.v1.AgentService` and runs every agent's turns itself,
 on whichever replica holds the agent's lease. A host (onikisu) serves it and routes its tool targets.
 
+Core's own host is `cmd/tsunade`, one binary for AI and agents (Malon's box, deployed from `~/toolchain/deploy`):
+- AiService and AgentService on `tsunade-external` (Caddy's socket, also the advertised address), the TokenService
+  (`go/authentication/v2/token_service`, subjects a static list) on the internal `token-service` socket.
+- One database, `tsunade`: the `ai` and `agent` namespaces both point at it (`init.go` migrates each from its own
+  directory; tables and the ledger's directories never collide).
+- `authentication.jsonnet`: the `agent` issuer (HS256, `AGENT_ISSUER_SECRET`, acting only) is the `delegation_issuer`,
+  granting an agent its owner's chats and the models, never their agents; the `malon` API key holds his agents, chats
+  and definitions over `organizations/malonaz/users/malon` (StreamAgent, which names no parent, by a condition on
+  his account's `user` attribute); `agent-service`, `scheduler-dispatcher` and `token-service` hold what they call.
+  `authentication_test.go` runs every caller against every method on his resources and a stranger's.
+- Schedules run on `cmd/scheduler`, core's production scheduler binary (SchedulerService and the dispatcher, behind
+  the interceptor, its own database `scheduler`), dispatching to tsunade's socket over reflection.
+  `cmd/scheduler-service` stays the sats' unauthenticated test binary.
+
 ## Resources
 
 - `Definition` (`organizations/{o}/definitions/{d}`): a reusable `AgentSpec` (instructions, model, reasoning effort,
