@@ -9,3 +9,17 @@ servers:
         - service: ai-service
           proto: //malonaz/ai/ai_service/v1
           manifest: //go/ai/ai_service:manifest
+        - service: agent-service
+          proto: //malonaz/ai/agent/agent_service/v1
+          manifest: //go/ai/agent_service:manifest
+  # Exchanges the tokens of agents' owners, which their generations and tool calls carry: on a socket alone, so that
+  # only tsunade's own services reach it.
+  - name: token-service
+    internal: true
+    grpc:
+      interceptors:
+        - INTERCEPTOR_AUTHENTICATION
+      services:
+        - service: token-service
+          proto: //malonaz/authentication/v2
+          manifest: //go/authentication/v2/token_service:manifest

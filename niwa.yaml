@@ -27,6 +27,7 @@ lint:
   go:
     exclude:
       # Uncopied onyx_main_src / onyx_service_src targets whose generated sources live only in plz-out/gen.
+      - cmd/scheduler
       - cmd/tsunade
       - go/test/library/library_service
       # Requires cgo (github.com/gen2brain/malgo); golint runs with CGO_ENABLED=0 for cache portability.
