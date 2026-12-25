@@ -46,6 +46,11 @@ updated whenever a lore is added, renamed, or removed.
   authentication (v1 deleted): the Session (principal, actor, caller, grants, client), configuration, the
   decision, scoped grants (resources derived from the AIP shape, failing closed), every edge outcome, what each call logs, the server token between
   servers, adopting it through onyx, what is not built yet.
+- `lores/ts/overview` — core's TypeScript: the `ts/` source package (`@malonaz/*`: aip label/annotation
+  handles, field masks, the store runtime and its hooks, grpc helpers, `defaultTransport`), protoc-gen-core-ts
+  behind the `GENERATE_TS_AIP`/`GENERATE_TS_STORE` switches (`{file}_aip.ts` beside the stubs; per service, a
+  `{resource}_store.ts` and `_hooks.ts` per resource it serves), `ts_proto`, consuming both (peers from the
+  consumer's install), checks, traps.
 - `lores/niwa/overview` — `plz tidy`/`lint`/`codegen` through tools/niwa: the tasks, niwa.yaml,
   git's view, the copy label contract, the `codegen` label, known generated-Go rules, `# keep`.
 - `lores/pbutil/pbreflection` — AIP schemas over descriptors: `NewSchema` over a registry (+
