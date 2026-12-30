@@ -12,12 +12,11 @@ func buildJSONBTextPath(root string, path []string) string {
 	sb.WriteString(root)
 	for i, p := range path {
 		if i < len(path)-1 {
-			sb.WriteString("->'")
+			sb.WriteString("->")
 		} else {
-			sb.WriteString("->>'")
+			sb.WriteString("->>")
 		}
-		sb.WriteString(p)
-		sb.WriteString("'")
+		sb.WriteString(stringLiteral(p))
 	}
 	return sb.String()
 }
@@ -26,9 +25,8 @@ func buildJSONBObjectPath(root string, path []string) string {
 	var sb strings.Builder
 	sb.WriteString(root)
 	for _, p := range path {
-		sb.WriteString("->'")
-		sb.WriteString(p)
-		sb.WriteString("'")
+		sb.WriteString("->")
+		sb.WriteString(stringLiteral(p))
 	}
 	return sb.String()
 }
