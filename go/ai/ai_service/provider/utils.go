@@ -113,6 +113,19 @@ func download(ctx context.Context, client *http.Client, url string) ([]byte, err
 	return data, nil
 }
 
+// ResponseError is a provider's response other than 200, as a status error.
+type ResponseError struct {
+	StatusCode int
+	Body       []byte
+	status     *status.Status
+}
+
+// Error implements error.
+func (e *ResponseError) Error() string { return e.status.Err().Error() }
+
+// GRPCStatus lets the status package read the error's status.
+func (e *ResponseError) GRPCStatus() *status.Status { return e.status }
+
 // PostJSON posts a JSON body to a provider and decodes its JSON response. See Post.
 func PostJSON(ctx context.Context, url string, headers map[string]string, requestBody, responseBody any) error {
 	requestBytes, err := json.Marshal(requestBody)
@@ -123,9 +136,8 @@ func PostJSON(ctx context.Context, url string, headers map[string]string, reques
 }
 
 // Post posts a body of the given content type to a provider and decodes its JSON response. A
-// response other than 200 is returned as a status error carrying the provider's answer, coded so
-// that callers can tell a request the provider rejected from a provider that is rate limiting or
-// down.
+// response other than 200 is returned as a *ResponseError, coded so that callers can tell a request
+// the provider rejected from a provider that is rate limiting or down.
 func Post(ctx context.Context, url, contentType string, headers map[string]string, requestBody io.Reader, responseBody any) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, requestBody)
 	if err != nil {
@@ -145,7 +157,8 @@ func Post(ctx context.Context, url, contentType string, headers map[string]strin
 		return TransportError(ctx, err, "reading response of %s", url).Err()
 	}
 	if response.StatusCode != http.StatusOK {
-		return status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes).Err()
+		statusError := status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes)
+		return &ResponseError{StatusCode: response.StatusCode, Body: responseBytes, status: statusError.Status()}
 	}
 	if err := json.Unmarshal(responseBytes, responseBody); err != nil {
 		return status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()

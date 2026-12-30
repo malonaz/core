@@ -67,9 +67,9 @@ and core pins v3.98.0). Move Gemini to its SDK when a release has it, if it remo
   subtracted from `input_tokens`.
 - Gemini (`providers/google/models/gemini-decision-2`, `gemini-decision-1`): the Developer API only, so it needs
   `GOOGLE_API_KEY`, not the Vertex credentials; adjacent text blocks get a newline between them
-  because Gemini joins them with nothing; a safety block is a 400 (`InvalidArgument`) for the
-  whole request. Decision 2 has the same wire shape, limits and price as 1, but its yes/no
-  probabilities span the full 0-1 range and its probabilities differ: moving a caller from 1 to 2
+  because Gemini joins them with nothing; a safety block is a 400 for the whole
+  request, returned as a `refusal` of every question; any other 400 is `InvalidArgument`.
+  Decision 2 has the same wire shape, limits and price as 1, but its yes/no probabilities span the full 0-1 range and its probabilities differ: moving a caller from 1 to 2
   means recalibrating its thresholds.
 - TypeSafe (`providers/typesafe/models/jev-1.14`, `jev-1.13`, key `TYPESAFE_API_KEY`): text only
   (their images are not production-ready), one text is sent as a string and several as a list.
@@ -137,8 +137,8 @@ None of the three stores anything: no decision id, no retrieve/list, no streamin
   for a score, none for a noul. OpenAI: undocumented; its doc examples match Jev's formula
   (0.95 of 4 → 0.93, 0.7 of 3 → 0.55). Probabilities are the only uniform quantity.
 - Refusals: OpenAI answers a single question with `type: "refusal"` while the others still answer.
-  Gemini fails the whole request with HTTP 400 and `error.code` in `safety`,
-  `prohibited_content`, `blocklist`, `image_safety`, `content_blocked`. Jev has none.
+  Gemini fails the whole request (the provider refuses every question) with HTTP 400 and
+  `error.code` in `safety`, `prohibited_content`, `blocklist`, `image_safety`, `content_blocked`. Jev has none.
 - A choice always spreads probability over the given options, even when none fits: callers need
   a catch-all option or a separate yes/no scope question.
 

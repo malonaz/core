@@ -2,11 +2,16 @@ package google
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 )
 
@@ -146,4 +151,46 @@ func TestDecisionResponse(t *testing.T) {
 	delete(response.Answers, "is_urgent")
 	_, err = response.answers(testQuestions())
 	require.Error(t, err)
+}
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) { return f(request) }
+
+func TestCreateDecisionErrors(t *testing.T) {
+	refusal := &aipb.Answer{Kind: &aipb.Answer_Refusal{Refusal: &aipb.Refusal{}}}
+	refused := &aipb.Decision{Answers: []*aipb.Answer{refusal, refusal, refusal, refusal}, ModelUsage: (&decisionResponse{}).modelUsage()}
+	for name, tc := range map[string]struct {
+		statusCode   int
+		body         string
+		expected     *aipb.Decision
+		expectedCode codes.Code
+	}{
+		"safety":             {statusCode: 400, body: `{"error": {"code": "safety"}}`, expected: refused},
+		"prohibited content": {statusCode: 400, body: `{"error": {"code": "prohibited_content", "message": "Input blocked"}}`, expected: refused},
+		"blocklist":          {statusCode: 400, body: `{"error": {"code": "blocklist"}}`, expected: refused},
+		"image safety":       {statusCode: 400, body: `{"error": {"code": "image_safety"}}`, expected: refused},
+		"content blocked":    {statusCode: 400, body: `{"error": {"code": "content_blocked"}}`, expected: refused},
+		"bad request":        {statusCode: 400, body: `{"error": {"code": "invalid_request"}}`, expectedCode: codes.InvalidArgument},
+		"numeric code":       {statusCode: 400, body: `{"error": {"code": 400}}`, expectedCode: codes.InvalidArgument},
+		"not json":           {statusCode: 400, body: `Bad Request`, expectedCode: codes.InvalidArgument},
+		"rate limited":       {statusCode: 429, body: `{"error": {"code": "safety"}}`, expectedCode: codes.ResourceExhausted},
+	} {
+		t.Run(name, func(t *testing.T) {
+			defaultTransport := http.DefaultTransport
+			t.Cleanup(func() { http.DefaultTransport = defaultTransport })
+			http.DefaultTransport = roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: tc.statusCode, Body: io.NopCloser(strings.NewReader(tc.body)), Request: request}, nil
+			})
+			client := NewClient("key", &provider.ModelService{})
+
+			answers, modelUsage, err := client.CreateDecision(t.Context(), &aipb.Model{}, &aipb.Decision{Questions: testQuestions()})
+			if tc.expectedCode != codes.OK {
+				grpcrequire.Error(t, tc.expectedCode, err)
+				return
+			}
+			require.NoError(t, err)
+			grpcrequire.Equal(t, tc.expected, &aipb.Decision{Answers: answers, ModelUsage: modelUsage})
+		})
+	}
 }

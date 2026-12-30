@@ -2,7 +2,10 @@ package google
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 
 	"google.golang.org/grpc/codes"
@@ -15,6 +18,15 @@ import (
 
 // Decisions are served by the Gemini Developer API only, and by no released version of the genai SDK yet.
 const decisionsURL = "https://generativelanguage.googleapis.com/v1beta/decisions"
+
+// safetyErrorCodeSet holds the error codes of a request blocked by Gemini's input safety filters.
+var safetyErrorCodeSet = map[string]struct{}{
+	"safety":             {},
+	"prohibited_content": {},
+	"blocklist":          {},
+	"image_safety":       {},
+	"content_blocked":    {},
+}
 
 // The wire format of POST /v1beta/decisions.
 // See: https://ai.google.dev/gemini-api/docs/decisions-api
@@ -64,6 +76,12 @@ type decisionResponseAnswer struct {
 	Probabilities map[string]float64 `json:"probabilities"`
 }
 
+type decisionErrorResponse struct {
+	Error struct {
+		Code string `json:"code"`
+	} `json:"error"`
+}
+
 // CreateDecision implements provider.CreateDecisionClient.
 func (c *Client) CreateDecision(ctx context.Context, model *aipb.Model, decision *aipb.Decision) ([]*aipb.Answer, *aipb.ModelUsage, error) {
 	request, err := newDecisionRequest(model, decision)
@@ -73,13 +91,39 @@ func (c *Client) CreateDecision(ctx context.Context, model *aipb.Model, decision
 	headers := map[string]string{"x-goog-api-key": c.config.APIKey}
 	response := &decisionResponse{}
 	if err := provider.PostJSON(ctx, decisionsURL, headers, request, response); err != nil {
-		return nil, nil, err
+		if !isSafetyBlock(err) {
+			return nil, nil, err
+		}
+		return refusedAnswers(decision.GetQuestions()), response.modelUsage(), nil
 	}
 	answers, err := response.answers(decision.GetQuestions())
 	if err != nil {
 		return nil, nil, status.Errorf(codes.Internal, "%v", err).Err()
 	}
 	return answers, response.modelUsage(), nil
+}
+
+// isSafetyBlock reports whether Gemini's input safety filters blocked the request.
+func isSafetyBlock(err error) bool {
+	var responseError *provider.ResponseError
+	if !errors.As(err, &responseError) || responseError.StatusCode != http.StatusBadRequest {
+		return false
+	}
+	errorResponse := &decisionErrorResponse{}
+	if err := json.Unmarshal(responseError.Body, errorResponse); err != nil {
+		return false
+	}
+	_, ok := safetyErrorCodeSet[errorResponse.Error.Code]
+	return ok
+}
+
+// refusedAnswers refuses every question: Gemini blocks a request as a whole.
+func refusedAnswers(questions []*aipb.Question) []*aipb.Answer {
+	answers := make([]*aipb.Answer, 0, len(questions))
+	for range questions {
+		answers = append(answers, &aipb.Answer{Kind: &aipb.Answer_Refusal{Refusal: &aipb.Refusal{}}})
+	}
+	return answers
 }
 
 func newDecisionRequest(model *aipb.Model, decision *aipb.Decision) (*decisionRequest, error) {
