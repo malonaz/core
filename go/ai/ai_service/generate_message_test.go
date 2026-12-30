@@ -428,6 +428,30 @@ func TestWrapUndeclaredToolCalls(t *testing.T) {
 	require.Empty(t, cmp.Diff(historyBefore, history, protocmp.Transform()))
 }
 
+func TestWithoutPartialToolCalls(t *testing.T) {
+	thoughtBlock := &aipb.Block{Signature: "signature", Content: &aipb.Block_Thought{Thought: "thinking"}}
+	partialBlock := &aipb.Block{Content: &aipb.Block_PartialToolCall{PartialToolCall: &aipb.ToolCall{Id: "a", Name: "tool", Partial: true}}}
+	userMessage := ai.NewUserMessage(ai.NewTextBlock("question"))
+	thoughtMessage := ai.NewAssistantMessage(thoughtBlock)
+	history := []*aipb.Message{
+		userMessage,
+		thoughtMessage,
+		ai.NewAssistantMessage(thoughtBlock, ai.NewTextBlock("answer"), partialBlock),
+		ai.NewAssistantMessage(thoughtBlock, partialBlock),
+		userMessage,
+	}
+
+	expected := []*aipb.Message{
+		userMessage,
+		thoughtMessage,
+		ai.NewAssistantMessage(thoughtBlock, ai.NewTextBlock("answer")),
+		userMessage,
+	}
+	require.Empty(t, cmp.Diff(expected, withoutPartialToolCalls(history), protocmp.Transform()))
+	// The stored message is left as it was.
+	require.Len(t, history[2].Blocks, 3)
+}
+
 func TestWithoutForeignThoughts(t *testing.T) {
 	newGeneratedMessage := func(model string) *aipb.Message {
 		message := ai.NewAssistantMessage(

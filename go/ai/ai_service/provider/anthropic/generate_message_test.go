@@ -1,21 +1,138 @@
 package anthropic
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	rpcstatuspb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/durationpb"
 
+	aiservicepb "github.com/malonaz/core/genproto/ai/ai_service/v1"
 	aipb "github.com/malonaz/core/genproto/ai/v1"
 	jsonpb "github.com/malonaz/core/genproto/json/v1"
 	"github.com/malonaz/core/go/ai"
+	"github.com/malonaz/core/go/ai/ai_service/provider"
+	"github.com/malonaz/core/go/grpc/status"
 )
+
+const testModel = "providers/anthropic/models/claude-opus-5.6"
+
+// fakeAnthropic answers every request with the given stream events.
+type fakeAnthropic struct {
+	events []string
+}
+
+func (f *fakeAnthropic) RoundTrip(request *http.Request) (*http.Response, error) {
+	var body strings.Builder
+	for _, event := range f.events {
+		var header struct {
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal([]byte(event), &header); err != nil {
+			return nil, err
+		}
+		body.WriteString("event: " + header.Type + "\ndata: " + event + "\n\n")
+	}
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+		Body:       io.NopCloser(strings.NewReader(body.String())),
+		Request:    request,
+	}, nil
+}
+
+type testMessageStream struct {
+	ctx       context.Context
+	responses []*aiservicepb.StreamGenerateMessageResponse
+}
+
+func (s *testMessageStream) Send(response *aiservicepb.StreamGenerateMessageResponse) error {
+	s.responses = append(s.responses, response)
+	return nil
+}
+
+func (s *testMessageStream) Context() context.Context { return s.ctx }
+
+// generate runs one generation against the fake and returns the whole tool calls it streamed.
+func generate(t *testing.T, events ...string) ([]*aipb.ToolCall, error) {
+	t.Helper()
+	ctx := context.Background()
+	modelService := provider.NewModelService()
+	client := NewClient("key", modelService)
+	client.client = anthropic.NewClient(option.WithAPIKey("key"), option.WithHTTPClient(&http.Client{Transport: &fakeAnthropic{events: events}}))
+	require.NoError(t, modelService.RegisterProvider(ctx, client))
+
+	request := &aiservicepb.GenerateMessageRequest{
+		Model:         testModel,
+		Configuration: &aiservicepb.MessageGenerationConfiguration{MaxTokens: 1000, StreamPartialToolCalls: true},
+	}
+	stream := &testMessageStream{ctx: ctx}
+	sender := provider.NewAsyncMessageContentSender(stream, 100)
+	generationError := client.StreamGenerateMessage(ctx, request, []*aipb.Message{ai.NewUserMessage(ai.NewTextBlock("hello"))}, sender)
+	sender.Close()
+	require.NoError(t, sender.Wait(ctx))
+
+	var toolCalls []*aipb.ToolCall
+	for _, response := range stream.responses {
+		if toolCall := response.GetBlock().GetToolCall(); toolCall != nil {
+			toolCalls = append(toolCalls, toolCall)
+		}
+	}
+	return toolCalls, generationError
+}
+
+// toolCallEvents opens a call and streams the start of its arguments.
+var toolCallEvents = []string{
+	`{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":10,"output_tokens":1}}}`,
+	`{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"Exec","input":{}}}`,
+	`{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"command\":\"ls"}}`,
+}
+
+func TestToolCall(t *testing.T) {
+	toolCalls, err := generate(t, append(slices.Clone(toolCallEvents),
+		`{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"\"}"}}`,
+		`{"type":"content_block_stop","index":0}`,
+		`{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":20}}`,
+		`{"type":"message_stop"}`,
+	)...)
+	require.NoError(t, err)
+	require.Len(t, toolCalls, 1)
+	require.Equal(t, map[string]any{"command": "ls"}, toolCalls[0].GetArguments().AsMap())
+}
+
+// What a call streamed before the generation stopped is not a call.
+func TestUnfinishedToolCall(t *testing.T) {
+	for stopReason, lastEvents := range map[string][]string{
+		"refusal":    {`{"type":"message_delta","delta":{"stop_reason":"refusal"},"usage":{"output_tokens":20}}`, `{"type":"message_stop"}`},
+		"max_tokens": {`{"type":"message_delta","delta":{"stop_reason":"max_tokens"},"usage":{"output_tokens":20}}`, `{"type":"message_stop"}`},
+		"":           nil,
+	} {
+		t.Run("stop reason "+stopReason, func(t *testing.T) {
+			toolCalls, err := generate(t, append(slices.Clone(toolCallEvents), lastEvents...)...)
+			require.True(t, status.HasCode(err, codes.Unavailable), "error: %v", err)
+			require.Empty(t, toolCalls)
+			reasonToMetadata := map[string]map[string]string{}
+			for errorInfo := range status.ErrorDetails[*errdetails.ErrorInfo](err) {
+				reasonToMetadata[errorInfo.GetReason()] = errorInfo.GetMetadata()
+			}
+			require.Equal(t, map[string]map[string]string{
+				ai.ErrorInfoReasonToolCallUnfinished: {"model": testModel, "tool_name": "Exec", "finish_reason": stopReason},
+			}, reasonToMetadata)
+		})
+	}
+}
 
 func TestToolSchemaKeywords(t *testing.T) {
 	tool := &aipb.Tool{
