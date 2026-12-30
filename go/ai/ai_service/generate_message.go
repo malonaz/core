@@ -191,6 +191,7 @@ func (s *Service) StreamGenerateMessage(request *pb.GenerateMessageRequest, srv 
 		inputMessages = append(inputMessages, inputMessage)
 	}
 	history = append(history, inputMessages...)
+	history = withoutPartialToolCalls(history)
 	history = withoutForeignThoughts(history, providerClient.ProviderId())
 	// A model may legitimately end its turn with no content; providers reject
 	// such turns on replay, so they are persisted but never sent back.
@@ -402,6 +403,27 @@ func wrapUndeclaredToolCalls(history []*aipb.Message, declaredToolNameToTool map
 		}
 	}
 	return wrappedHistory
+}
+
+// withoutPartialToolCalls drops the calls a generation never finished, which
+// every provider rejects, and the messages they leave with nothing but
+// thoughts. Only the provider-bound history is rewritten.
+func withoutPartialToolCalls(history []*aipb.Message) []*aipb.Message {
+	completeHistory := make([]*aipb.Message, 0, len(history))
+	for _, message := range history {
+		if len(ai.FilterBlocks(message.GetBlocks(), ai.BlockTypePartialToolCall)) == 0 {
+			completeHistory = append(completeHistory, message)
+			continue
+		}
+		message = proto.CloneOf(message)
+		message.Blocks = slices.DeleteFunc(message.Blocks, func(block *aipb.Block) bool {
+			return block.GetPartialToolCall() != nil
+		})
+		if len(ai.FilterBlocks(message.Blocks, ai.BlockTypeText, ai.BlockTypeToolCall, ai.BlockTypeImage)) > 0 {
+			completeHistory = append(completeHistory, message)
+		}
+	}
+	return completeHistory
 }
 
 // withoutForeignThoughts drops the thoughts and block signatures of messages

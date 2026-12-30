@@ -112,6 +112,7 @@ func (c *Client) StreamGenerateMessage(
 	tca := provider.NewToolCallAccumulator()
 	redactedThinkingIndexSet := map[int64]struct{}{}
 	var sentTtfb bool
+	var anthropicStopReason anthropic.StopReason
 
 	for messageStream.Next() && sender.Err() == nil {
 		event := messageStream.Current()
@@ -210,6 +211,7 @@ func (c *Client) StreamGenerateMessage(
 			}
 			sender.SendModelUsage(ctx, modelUsage)
 
+			anthropicStopReason = variant.Delta.StopReason
 			stopReason, ok := anthropicStopReasonToPb[variant.Delta.StopReason]
 			if !ok {
 				return status.Errorf(codes.Internal, "unknown stop reason: %s", variant.Delta.StopReason).Err()
@@ -226,6 +228,16 @@ func (c *Client) StreamGenerateMessage(
 
 	if err := messageStream.Err(); err != nil {
 		return provider.TransportError(ctx, err, "streaming from anthropic").Err()
+	}
+
+	// A refusal, MAX_TOKENS or a cut stream drops the call mid-arguments.
+	if toolName, ok := tca.Unfinished(); ok && sender.Err() == nil {
+		return status.Errorf(codes.Unavailable, "%s: stream ended before tool call %q was complete (stop reason %q)", model.GetProviderModelId(), toolName, anthropicStopReason).
+			WithErrorInfo(ai.ErrorInfoReasonToolCallUnfinished, c.ProviderId(), map[string]string{
+				"model":         model.GetName(),
+				"tool_name":     toolName,
+				"finish_reason": string(anthropicStopReason),
+			}).Err()
 	}
 	return nil
 }
