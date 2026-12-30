@@ -474,7 +474,7 @@ func listAgents(ctx context.Context, s *Service, agent *agentpb.Agent, toolCall 
 	}
 	listAgentsRequest := &agentservicepb.ListAgentsRequest{
 		Parent: agentRn.UserRn().String(),
-		Filter: fmt.Sprintf("parent_agent = %q", agent.GetName()),
+		Filter: fmt.Sprintf("parent_agent = %s", aip.QuoteFilterValue(agent.GetName())),
 		// Launch order, stable while paginating.
 		OrderBy: "create_time asc",
 	}

@@ -136,7 +136,7 @@ func (s *Service) launchSubAgent(ctx context.Context, agent, subAgent *agentpb.A
 
 // agentScheduleFilter selects the schedules and jobs waking an agent, under its user.
 func agentScheduleFilter(agentRn *agentpb.AgentRn) string {
-	return fmt.Sprintf("labels.%q = %q", agentpb.Labels.Agent.GetKey(), agentRn.Agent)
+	return fmt.Sprintf("labels.%q = %s", agentpb.Labels.Agent.GetKey(), aip.QuoteFilterValue(agentRn.Agent))
 }
 
 // pendingRunFilter selects an agent's pending runs: its one-offs, and its schedules' ticks, which carry their labels.
@@ -151,7 +151,7 @@ func pendingOneOffFilter(agentRn *agentpb.AgentRn) string {
 
 // pendingOneOffSelfWakeFilter selects an agent's pending one-off self-wake runs (delay/time with a message).
 func pendingOneOffSelfWakeFilter(agentRn *agentpb.AgentRn) string {
-	return fmt.Sprintf("%s AND labels.%q = %q", pendingOneOffFilter(agentRn), agentpb.Labels.Wake.GetKey(), agentpb.Labels.Wake.Self)
+	return fmt.Sprintf("%s AND labels.%q = %s", pendingOneOffFilter(agentRn), agentpb.Labels.Wake.GetKey(), aip.QuoteFilterValue(agentpb.Labels.Wake.Self))
 }
 
 // hasPendingOneOffSelfWake reports whether an agent has a pending one-off self-wake job: a sub-agent paused between

@@ -3,6 +3,7 @@ go_library(
     srcs = [
         "annotations.go",
         "enum_mapping.go",
+        "filter_value.go",
         "filtering_request.go",
         "labels.go",
         "list_request_parser.go",
@@ -53,6 +54,7 @@ go_test(
     name = "test",
     srcs = [
         "annotations_test.go",
+        "filter_value_test.go",
         "filtering_request_test.go",
         "labels_test.go",
         "ordering_request_test.go",

@@ -16,6 +16,7 @@ go_test(
         "etag_test.go",
         "export_test.go",
         "filter_canonicalize_test.go",
+        "filter_exact_test.go",
         "filter_null_test.go",
         "filter_test.go",
         "join_test.go",

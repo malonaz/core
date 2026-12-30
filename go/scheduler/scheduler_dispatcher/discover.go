@@ -163,7 +163,7 @@ func queueRequestID(namespace string, method *endpoints.Method) string {
 
 // logUndeclared names every queue of the namespace no endpoint declares; they are left alone.
 func (s *Service) logUndeclared(ctx context.Context, declared map[string]struct{}) error {
-	listQueuesRequest := &pb.ListQueuesRequest{Filter: fmt.Sprintf("namespace = %q", s.opts.Namespace)}
+	listQueuesRequest := &pb.ListQueuesRequest{Filter: fmt.Sprintf("namespace = %s", aip.QuoteFilterValue(s.opts.Namespace))}
 	for queues, err := range aip.PageIterator[*schedulerpb.Queue](ctx, listQueuesRequest, s.schedulerServiceClient.ListQueues) {
 		if err != nil {
 			return fmt.Errorf("listing queues: %w", err)

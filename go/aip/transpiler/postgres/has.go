@@ -19,7 +19,7 @@ func (t *Transpiler) transpileHasCallExpr(e *expr.Expr) (boolExpr, error) {
 		return nil, fmt.Errorf("unknown type of lhs expr %d", lhsExpr.GetId())
 	}
 
-	if val, ok := getStringConstValue(rhsExpr); ok && val == "*" {
+	if val, ok := rawStringConstValue(rhsExpr); ok && val == "*" {
 		return t.transpilePresenceCheck(lhsExpr, lhsType)
 	}
 
