@@ -15,9 +15,9 @@ var (
 )
 
 // ParseFilter parses and type-checks a filter for TranspileFilter. It adds to
-// filtering.ParseFilterString the `\*` escape (for matching a literal `*` at
-// the start or end of a string without triggering a wildcard) and refuses NUL
-// bytes, both raw and escaped.
+// filtering.ParseFilterString the `\*` escape (a literal `*`, marked as
+// LiteralAsterisk in the parsed constants) and refuses NUL bytes, both raw and
+// escaped.
 func ParseFilter(filter string, declarations *filtering.Declarations) (filtering.Filter, error) {
 	if filter == "" {
 		return filtering.ParseFilterString("", declarations)

@@ -39,9 +39,13 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
   `"*x"`, `"x*"`, `"*x*"`. Any other `*`, as in `"a*b"` or `"b***@gmail.com"`, is a literal character. `!=` and
   the ordering operators read `*` literally. A wildcard needs a non-wildcard character and never matches an
   unset string. `:` reads wildcards only on repeated fields; on a singular field or a map it is equality.
-- To match a value starting or ending with `*` literally, escape it as `\*` (`display_name = "\*foo\*"`), or use
-  `aip.QuoteFilterValue(value)` in Go whenever interpolating a value into a filter (`plz lint`'s `filtervalue` check
-  enforces this). Inside a wildcard value, `%`, `_` and `\` are escaped for `LIKE` so they match literally.
+- `\*` is a literal `*` anywhere in a string value (`display_name = "\*foo\*"`). In Go, interpolate a value to match
+  exactly with `aip.QuoteFilterValue(value)`, which escapes every `*`; build an intended wildcard with `%q`
+  (`fmt.Sprintf("title = %q", prefix+"*")`). `plz lint`'s `filtervalue` flags most values built otherwise, not all: it
+  misses a request built through another package, and an operator that is itself interpolated.
+- Inside a wildcard value, `%`, `_` and `\` match literally.
+- Code reading a parsed filter (`FilteringRequest.GetFilter`) sees `\*` as `postgres.LiteralAsterisk`: decide on wildcards,
+  then call `postgres.UnescapeLiteralAsterisk`.
 - NUL bytes (`\x00`, raw or escaped) are rejected at parse time with `INVALID_ARGUMENT`.
 - Values on email and phone fields are canonicalized like stored values. Wildcard emails are normalized only
   with an `@` (`"*@googlemail.com"` matches `@gmail.com`). Wildcard phones keep only `+`, digits and `*`, so

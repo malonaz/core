@@ -26,6 +26,7 @@ func TestFilter_QuotedValueMatchesOnlyItself(t *testing.T) {
 		"a",
 		"ab",
 		"ba",
+		"a*b",
 		"a%b",
 		"a_b",
 		"axb",
@@ -80,6 +81,11 @@ func TestFilter_QuotedValueMatchesOnlyItself(t *testing.T) {
 		t.Parallel()
 		emails := []string{
 			"*star@example.com",
+			".*@gmail.com",
+			"jane@gmail.com",
+			".*ane@gmail.com",
+			"-*x@pm.me",
+			"ax@pm.me",
 			"star@example.com",
 			"xstar@example.com",
 		}

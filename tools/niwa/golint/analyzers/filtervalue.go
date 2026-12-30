@@ -2,10 +2,13 @@ package analyzers
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -13,7 +16,8 @@ import (
 )
 
 // FilterValue flags AIP-160 filter values interpolated with %q, quoted %s,
-// strconv.Quote, or string concatenation instead of aip.QuoteFilterValue.
+// strconv.Quote, or string concatenation instead of aip.QuoteFilterValue. Map
+// keys and values built to start or end with a `*` wildcard are allowed.
 var FilterValue = &analysis.Analyzer{
 	Name:     "filtervalue",
 	Doc:      "forbid building AIP-160 filter values without aip.QuoteFilterValue",
@@ -23,6 +27,7 @@ var FilterValue = &analysis.Analyzer{
 
 var (
 	rawFilterValueFormatRe = regexp.MustCompile(`(?:[=<>:]|!=)\s*(?:%q|"%s"|'%s')`)
+	formatVerbRe           = regexp.MustCompile(`%[^a-zA-Z%]*[a-zA-Z%]`)
 	rawFilterConcatLeftRe  = regexp.MustCompile(`(?:[=<>:]|!=)\s*["']$`)
 )
 
@@ -273,8 +278,15 @@ func (c *filterValueChecker) checkExpr(expr ast.Expr) {
 		}
 		parts := flattenAdd(typed, map[ast.Node]bool{})
 		for i, part := range parts {
+			if i > 0 && strings.HasSuffix(c.constantValue(parts[i-1]), ".") {
+				continue
+			}
 			c.checkExpr(part)
-			if i+1 < len(parts) && isRawFilterConcat(part, parts[i+1]) {
+			if i+1 < len(parts) && isRawFilterConcat(part, parts[i+1]) && !c.isWildcard(parts[i+1]) {
+				// `field = "` + value + `*"`.
+				if i+2 < len(parts) && strings.HasPrefix(c.constantValue(parts[i+2]), "*") {
+					continue
+				}
 				c.report(typed.Pos())
 			}
 		}
@@ -301,7 +313,9 @@ func (c *filterValueChecker) checkVar(obj types.Object) {
 
 func (c *filterValueChecker) checkCallExpr(call *ast.CallExpr) {
 	if isPkgFunc(c.pass.TypesInfo, call.Fun, "strconv", "Quote") {
-		c.report(call.Pos())
+		if len(call.Args) == 1 && !c.isWildcard(call.Args[0]) {
+			c.report(call.Pos())
+		}
 		return
 	}
 	if isPkgFunc(c.pass.TypesInfo, call.Fun, "fmt", "Sprintf") {
@@ -337,16 +351,63 @@ func (c *filterValueChecker) checkSprintf(call *ast.CallExpr) {
 	if len(call.Args) < 2 {
 		return
 	}
-	if lit, ok := call.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-		if format, err := strconv.Unquote(lit.Value); err == nil {
-			if rawFilterValueFormatRe.MatchString(format) {
+	args := call.Args[1:]
+	format := c.constantValue(call.Args[0])
+	rawValues := rawFilterValueFormatRe.FindAllStringIndex(format, -1)
+	mapKeySet := map[int]bool{}
+	argIndex := 0
+	for _, verb := range formatVerbRe.FindAllStringIndex(format, -1) {
+		if format[verb[1]-1] == '%' {
+			continue
+		}
+		if argIndex >= len(args) {
+			break
+		}
+		if strings.HasSuffix(format[:verb[0]], ".") {
+			mapKeySet[argIndex] = true
+		}
+		for _, rawValue := range rawValues {
+			if rawValue[0] < verb[0] && verb[1] <= rawValue[1] && !c.isWildcard(args[argIndex]) {
 				c.report(call.Pos())
 			}
 		}
+		argIndex++
 	}
-	for _, arg := range call.Args[1:] {
-		c.checkExpr(arg)
+	for i, arg := range args {
+		if !mapKeySet[i] {
+			c.checkExpr(arg)
+		}
 	}
+}
+
+// isWildcard reports whether the expression is built to start or end with `*`.
+func (c *filterValueChecker) isWildcard(expr ast.Expr) bool {
+	switch typed := ast.Unparen(expr).(type) {
+	case *ast.BinaryExpr:
+		if typed.Op != token.ADD {
+			return false
+		}
+		parts := flattenAdd(typed, map[ast.Node]bool{})
+		return strings.HasPrefix(c.constantValue(parts[0]), "*") || strings.HasSuffix(c.constantValue(parts[len(parts)-1]), "*")
+	case *ast.Ident:
+		variable, ok := c.pass.TypesInfo.Uses[typed].(*types.Var)
+		if !ok || c.visitedVarSet[variable] {
+			return false
+		}
+		c.visitedVarSet[variable] = true
+		defer delete(c.visitedVarSet, variable)
+		return slices.ContainsFunc(c.varToExprs[variable], c.isWildcard)
+	}
+	return false
+}
+
+// constantValue is the value of a constant string expression, else "".
+func (c *filterValueChecker) constantValue(expr ast.Expr) string {
+	value := c.pass.TypesInfo.Types[expr].Value
+	if value == nil || value.Kind() != constant.String {
+		return ""
+	}
+	return constant.StringVal(value)
 }
 
 func (c *filterValueChecker) report(pos token.Pos) {

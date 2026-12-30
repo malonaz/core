@@ -360,6 +360,7 @@ func Bad(s *Server, email, tag string) []*pb.ListItemsRequest {
 }
 
 func Good(email, enumVal, filename string) ([]*pb.ListItemsRequest, string) {
+	prefixPattern := email + "*"
 	header := fmt.Sprintf("form-data; name=\"file\"; filename=%q", filename)
 	return []*pb.ListItemsRequest{
 		{Filter: fmt.Sprintf("email = %s", aip.QuoteFilterValue(email))},
@@ -368,7 +369,21 @@ func Good(email, enumVal, filename string) ([]*pb.ListItemsRequest, string) {
 		{Filter: fmt.Sprintf("state = %s", enumVal)},
 		{Filter: helperGood(email)},
 		{Filter: "state = \"ACTIVE\""},
+		{Filter: "labels." + strconv.Quote(email) + " = " + aip.QuoteFilterValue(email)},
+		{Filter: fmt.Sprintf("labels.%s:*", strconv.Quote(email))},
+		{Filter: fmt.Sprintf("email = %q", email+"*")},
+		{Filter: "email = " + strconv.Quote("*"+email)},
+		{Filter: "email = \"" + email + "*\""},
+		{Filter: fmt.Sprintf("email = %q", prefixPattern)},
 	}, header
+}
+
+func BadBesideAllowed(email string) []*pb.ListItemsRequest {
+	return []*pb.ListItemsRequest{
+		{Filter: fmt.Sprintf("email = %q AND name = %q", email+"*", email)},
+		{Filter: "labels." + strconv.Quote(email) + " = " + strconv.Quote(email)},
+		{Filter: fmt.Sprintf("labels.%s = %s", strconv.Quote(email), strconv.Quote(email))},
+	}
 }
 `,
 		"app/app_test.go": `package app
@@ -395,5 +410,8 @@ func ignoredInTest(v string) *pb.ListItemsRequest {
 		"app/app.go:44: " + msg,
 		"app/app.go:45: " + msg,
 		"app/app.go:47: " + msg,
+		"app/app.go:74: " + msg,
+		"app/app.go:75: " + msg,
+		"app/app.go:76: " + msg,
 	}, got)
 }

@@ -138,6 +138,9 @@ func (f *FilteringRequest) GetSQLWhereClause() (string, []any) {
 	return f.whereClause, f.whereParams
 }
 
+// GetFilter returns the parsed filter. A `*` in its string constants is a
+// wildcard candidate, and an escaped `\*` is postgres.LiteralAsterisk: decide on
+// wildcards first, then restore the value with postgres.UnescapeLiteralAsterisk.
 func (f *FilteringRequest) GetFilter() filtering.Filter {
 	return f.filter
 }

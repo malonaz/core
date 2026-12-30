@@ -17,10 +17,10 @@ func TestQuoteFilterValue(t *testing.T) {
 	}{
 		{value: "", expected: `""`},
 		{value: "hello", expected: `"hello"`},
-		{value: "a*b", expected: `"a*b"`},
+		{value: "a*b", expected: `"a\*b"`},
 		{value: "*", expected: `"\*"`},
 		{value: "**", expected: `"\*\*"`},
-		{value: "***", expected: `"\**\*"`},
+		{value: "***", expected: `"\*\*\*"`},
 		{value: "*a", expected: `"\*a"`},
 		{value: "a*", expected: `"a\*"`},
 		{value: "*a*", expected: `"\*a\*"`},
@@ -58,16 +58,30 @@ func TestQuoteFilterValue(t *testing.T) {
 func TestFilteringRequestParser_CanonicalizedEscapedAsterisk(t *testing.T) {
 	parser := MustNewFilteringRequestParser[*libraryservicepb.ListAuthorsRequest, *librarypb.Author](WithFQN())
 
-	t.Run("email with leading asterisk stays exact and canonicalizes", func(t *testing.T) {
-		request := &libraryservicepb.ListAuthorsRequest{
-			Filter: fmt.Sprintf("email_address = %s", QuoteFilterValue("*Foo.Bar@GoogleMail.com")),
-		}
-		parsed, err := parser.Parse(request)
-		require.NoError(t, err)
-		whereClause, whereParams := parsed.GetSQLWhereClause()
-		require.Equal(t, "WHERE (author.email_address = $1)", whereClause)
-		require.Equal(t, []any{"*foobar@gmail.com"}, whereParams)
-	})
+	emailTests := []struct {
+		value    string
+		expected string
+	}{
+		{value: "*Foo.Bar@GoogleMail.com", expected: "*foobar@gmail.com"},
+		{value: ".*@gmail.com", expected: "*@gmail.com"},
+		{value: ".*ane@gmail.com", expected: "*ane@gmail.com"},
+		{value: "-*x@pm.me", expected: "*x@pm.me"},
+		{value: " *@example.com", expected: "*@example.com"},
+		{value: "a.*.b@gmail.com", expected: "a*b@gmail.com"},
+		{value: "jane@*.", expected: "jane@*"},
+	}
+	for _, tc := range emailTests {
+		t.Run("email "+tc.value, func(t *testing.T) {
+			request := &libraryservicepb.ListAuthorsRequest{
+				Filter: fmt.Sprintf("email_address = %s", QuoteFilterValue(tc.value)),
+			}
+			parsed, err := parser.Parse(request)
+			require.NoError(t, err)
+			whereClause, whereParams := parsed.GetSQLWhereClause()
+			require.Equal(t, "WHERE (author.email_address = $1)", whereClause)
+			require.Equal(t, []any{tc.expected}, whereParams)
+		})
+	}
 
 	t.Run("phone with leading asterisk stays exact and does not become wildcard", func(t *testing.T) {
 		request := &libraryservicepb.ListAuthorsRequest{
