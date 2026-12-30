@@ -101,6 +101,10 @@ none of those accounts created all the jobs. Then:
   own included, and calls it only when a delegated call is sent, so the first one must come once the servers are
   bound (a `stop_before_servers` service's routines, a handler). A binary with neither gets none, and delegated calls
   fail saying so;
+- its RevocationService client, only when the binary serves `malonaz.authentication.revocation.revocation_service.v1.RevocationService`: the main names
+  it (`RevokeThrough`, as the account of the service serving it) before any server is bound, and reads it
+  (`WatchRevocations`) once all are, before `stop_before_servers` services start and the binary is ready; it waits
+  a minute at most for the first read, then starts without. It orders no server;
 - every gRPC server must list it (generation fails otherwise: an unlisted
   server would serve anyone yet receive server tokens), and runs
   `Unary()`/`Stream()` as its interceptors,

@@ -90,6 +90,8 @@ func newMappingEnvironments() (*cel.Env, *cel.Env, error) {
 // tokenAuthenticator proves principals by the tokens of the configured issuers.
 type tokenAuthenticator struct {
 	issuers []*issuer
+	// revocations is nil when the binary serves no RevocationService: every token then lives until it expires.
+	revocations *Revocations
 }
 
 // authenticate verifies a token and maps it to a session, returned with the id of the issuer that vouched for it. A
@@ -121,6 +123,11 @@ func (a *tokenAuthenticator) authenticate(ctx context.Context, rawToken string) 
 	session, err := issuer.session(verifiedToken)
 	if err != nil {
 		return nil, "", status.Errorf(codes.Unauthenticated, "issuer %q: %v", issuer.config.GetId(), err).Err()
+	}
+	if a.revocations != nil {
+		if err := a.revocations.Check(issuer.config.GetId(), session.GetPrincipal().GetSubject(), verifiedToken.IssuedAt()); err != nil {
+			return nil, "", err
+		}
 	}
 	return session, issuer.config.GetId(), nil
 }

@@ -1,0 +1,2 @@
+name: host-revocation-service
+target: //authentication/revocation_service

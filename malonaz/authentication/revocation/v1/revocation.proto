@@ -1,0 +1,149 @@
+syntax = "proto3";
+
+package malonaz.authentication.revocation.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/interval.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+import "malonaz/codegen/model/v1/model.proto";
+
+option go_package = "github.com/malonaz/core/genproto/authentication/revocation/v1";
+
+// A Revocation ends the tokens an issuer issued to some subjects before a
+// time: every server refuses them, and takes those issued since. It never
+// changes nor goes away, so it is also the record of who ended which tokens,
+// and why.
+message Revocation {
+  option (google.api.resource) = {
+    type: "authentication.malonaz.com/Revocation"
+    pattern: "revocations/{revocation}"
+    singular: "revocation"
+    plural: "revocations"
+  };
+  option (malonaz.codegen.model.v1.model_opts) = {schema_name: "authentication"};
+  option (malonaz.codegen.aip.v1.uuid_namespace) = "5d0c2b1e-7a38-4c56-9f0a-3be1c64d7f29";
+  option (buf.validate.message).cel = {
+    id: "revocation.covers"
+    message: "a revocation names subjects, a creation window or both"
+    expression: "size(this.subjects) > 0 || has(this.creation_window)"
+  };
+  option (buf.validate.message).cel = {
+    id: "revocation.expire_time_after_cutoff_time"
+    message: "expire_time must be after cutoff_time"
+    expression: "!has(this.expire_time) || !has(this.cutoff_time) || this.cutoff_time < this.expire_time"
+  };
+
+  // The resource name of the revocation.
+  // Format: revocations/{revocation}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The creation timestamp of the revocation.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Who made the revocation, as the session of their call names them: its
+  // actor when one acted for the principal.
+  string creator = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the tokens end, for whoever reads the record later.
+  string reason = 4 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string = {
+      max_len: 1024
+      pattern: "\\S"
+    }
+  ];
+
+  // Identifier of the issuer, in the authentication configuration, whose
+  // tokens end.
+  string issuer = 5 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // Tokens issued before this time end. The time of creation when unset, and
+  // never in the future, as tokens not yet issued would end too. A token
+  // carries whole seconds, rounded down: one issued in the second this time
+  // falls in ends too, unless the time is that second's start.
+  google.protobuf.Timestamp cutoff_time = 6 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
+
+  // Subjects whose tokens end: each covers the subject of that name and every
+  // one under it, `*` all of them. No name holds a wildcard.
+  repeated string subjects = 7 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).repeated = {
+      max_items: 10000
+      items: {
+        string: {pattern: "^(\\*|([^/*-][^/]*|-[^/]+)(/([^/*-][^/]*|-[^/]+))*)$"}
+      }
+    }
+  ];
+
+  // Subjects this revocation leaves out, whatever it covers them by: each the
+  // subject of that name and every one under it. Another revocation may still
+  // cover them.
+  repeated string excluded_subjects = 8 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (buf.validate.field).repeated = {
+      max_items: 10000
+      items: {
+        string: {pattern: "^([^/*-][^/]*|-[^/]+)(/([^/*-][^/]*|-[^/]+))*$"}
+      }
+    }
+  ];
+
+  // Covers subjects by when a resource they name was created.
+  CreationWindow creation_window = 9 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
+
+  // When the last token the revocation covers has expired, whatever it was
+  // renewed from: servers stop holding it then. Unset, they always do.
+  google.protobuf.Timestamp expire_time = 10 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (malonaz.codegen.model.v1.field_opts).nullable = true
+  ];
+
+  // The annotations on this revocation: data carried for tools, never filtered
+  // on, such as what the creator asked for in the host's own terms.
+  map<string, string> annotations = 11 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (malonaz.codegen.model.v1.field_opts).as_json_bytes = true,
+    (malonaz.codegen.model.v1.field_opts).nullable = true,
+    (buf.validate.field).map = {
+      max_pairs: 64
+      keys: {
+        string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?/)?[a-zA-Z0-9]([a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$"}
+      }
+      values: {
+        string: {max_len: 4096}
+      }
+    }
+  ];
+}
+
+// A CreationWindow covers the subjects naming a resource of a collection
+// created in an interval, whatever is under it. Only a system-generated
+// identifier (UUIDv7) tells when: the others are never covered, and are named
+// in `subjects` instead.
+message CreationWindow {
+  // The collection in the subject's name, e.g. `books` in `shelves/1/books/2`.
+  string collection = 1 [(buf.validate.field).string.pattern = "^[a-z][a-zA-Z0-9]*$"];
+
+  // When the resources were created: its start included, its end excluded.
+  google.type.Interval interval = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "creation_window.interval"
+      message: "start_time and end_time must be set, and end_time after start_time"
+      expression: "has(this.start_time) && has(this.end_time) && this.start_time < this.end_time"
+    }
+  ];
+}

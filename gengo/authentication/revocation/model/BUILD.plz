@@ -1,0 +1,11 @@
+go_library(
+    name = "model",
+    srcs = ["revocation_model.pb.go"],
+    visibility = ["//..."],
+    deps = [
+        "//go/pbutil",
+        "//malonaz/authentication/revocation/v1",
+        "//third_party/go:go.einride.tech__aip__resourcename",
+        "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+    ],
+)

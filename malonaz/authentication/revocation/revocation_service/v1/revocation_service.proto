@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package malonaz.authentication.revocation.revocation_service.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "malonaz/authentication/revocation/revocation_service/v1/revocation.proto";
+import "malonaz/authentication/revocation/v1/revocation.proto";
+import "malonaz/codegen/aip/v1/aip.proto";
+
+option go_package = "github.com/malonaz/core/genproto/authentication/revocation/revocation_service/v1";
+
+// RevocationService ends tokens before they expire. Every server of the binary
+// serving it reads its revocations at startup, then regularly, and refuses the
+// tokens they cover (`go/authentication/v2`).
+//
+// It records who revokes, never decides who may: that is the host's
+// authentication configuration.
+//
+// # Resource model
+//
+// - [Revocation][malonaz.authentication.revocation.v1.Revocation]: some
+//   subjects' tokens, issued before a time, ended. Immutable, and never deleted.
+//   Format: revocations/{revocation}
+service RevocationService {
+  option (google.api.default_host) = "authentication.malonaz.com";
+
+  // Ends the tokens the revocation covers, as soon as every server has read it.
+  // INVALID_ARGUMENT for an issuer the configuration lacks or a `cutoff_time` in
+  // the future; FAILED_PRECONDITION when the revocations in force would name
+  // more subjects than servers may hold.
+  //
+  // See: https://google.aip.dev/133 (Standard methods: Create).
+  rpc CreateRevocation(CreateRevocationRequest) returns (malonaz.authentication.revocation.v1.Revocation) {
+    option (google.api.http) = {
+      post: "/v1/revocations"
+      body: "revocation"
+    };
+    option (google.api.method_signature) = "revocation";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "authentication.malonaz.com/Revocation";
+  }
+
+  // Get a revocation.
+  //
+  // See: https://google.aip.dev/131 (Standard methods: Get).
+  rpc GetRevocation(GetRevocationRequest) returns (malonaz.authentication.revocation.v1.Revocation) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/{name=revocations/*}"};
+    option (google.api.method_signature) = "name";
+    option (malonaz.codegen.aip.v1.standard_method).resource = "authentication.malonaz.com/Revocation";
+  }
+
+  // List revocations, newest first.
+  //
+  // See: https://google.aip.dev/132 (Standard methods: List).
+  rpc ListRevocations(ListRevocationsRequest) returns (ListRevocationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (google.api.http) = {get: "/v1/revocations"};
+    option (malonaz.codegen.aip.v1.standard_method).resource = "authentication.malonaz.com/Revocation";
+  }
+}
