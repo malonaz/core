@@ -223,20 +223,7 @@ func (p *Processor[T]) Start(ctx context.Context) error {
 					if err != nil {
 						var processingError *ProcessingError
 						if errors.As(err, &processingError) {
-							switch processingError.action {
-							case ActionTerm:
-								if termErr := message.natsMsg.Term(); termErr != nil {
-									p.log.Error("terming message", "error", termErr, "cause", processingError.err)
-								}
-							case ActionNakWithDelay:
-								if nakErr := message.natsMsg.NakWithDelay(processingError.delay); nakErr != nil {
-									p.log.Error("naking message with delay", "error", nakErr, "cause", processingError.err)
-								}
-							default:
-								if nakErr := message.nak(); nakErr != nil {
-									p.log.Error("naking message", "error", nakErr, "cause", processingError.err)
-								}
-							}
+							p.settle(ctx, routineName, message, processingError)
 							continue
 						}
 						mu.Lock()
@@ -284,6 +271,28 @@ func (p *Processor[T]) Start(ctx context.Context) error {
 	}
 	p.routine = r.Start(ctx)
 	return nil
+}
+
+// settle answers NATS for a message whose handler chose its outcome.
+func (p *Processor[T]) settle(ctx context.Context, routineName string, message *Message[T], processingError *ProcessingError) {
+	switch processingError.action {
+	case ActionTerm:
+		if termErr := message.natsMsg.Term(); termErr != nil {
+			p.log.Error("terming message", "error", termErr, "cause", processingError.err)
+		}
+	case ActionRetry:
+		level := processingError.escalation.level(message.NumDelivered, time.Since(message.Timestamp))
+		p.log.Log(ctx, level, "retrying message", "routine", routineName, "num_delivered", message.NumDelivered, "delay", processingError.delay, "error", processingError.err)
+		fallthrough
+	case ActionNakWithDelay:
+		if nakErr := message.natsMsg.NakWithDelay(processingError.delay); nakErr != nil {
+			p.log.Error("naking message with delay", "error", nakErr, "cause", processingError.err)
+		}
+	default:
+		if nakErr := message.nak(); nakErr != nil {
+			p.log.Error("naking message", "error", nakErr, "cause", processingError.err)
+		}
+	}
 }
 
 // receive collects a fetched batch; a pull can't be withdrawn, so it runs until the server ends it.
