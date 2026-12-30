@@ -3,6 +3,7 @@ package nats
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -16,12 +17,14 @@ const (
 	ActionNak Action = iota
 	ActionNakWithDelay
 	ActionTerm
+	ActionRetry
 )
 
 type ProcessingError struct {
-	err    error
-	action Action
-	delay  time.Duration
+	err        error
+	action     Action
+	delay      time.Duration
+	escalation Escalation
 }
 
 func (e *ProcessingError) Error() string { return e.err.Error() }
@@ -37,6 +40,32 @@ func NakError(err error) *ProcessingError {
 
 func NakWithDelayError(err error, delay time.Duration) *ProcessingError {
 	return &ProcessingError{err: err, action: ActionNakWithDelay, delay: delay}
+}
+
+// RetryError redelivers the message after delay until it succeeds, logging each failure at WARN, then
+// at ERROR once escalation is reached.
+func RetryError(err error, delay time.Duration, escalation Escalation) *ProcessingError {
+	return &ProcessingError{err: err, action: ActionRetry, delay: delay, escalation: escalation}
+}
+
+// Escalation is when a [RetryError] stops logging at WARN and logs at ERROR. The zero value does at once.
+type Escalation struct {
+	attempts uint64
+	age      time.Duration
+}
+
+// EscalateAfterAttempts escalates from the given delivery on.
+func EscalateAfterAttempts(attempts uint64) Escalation { return Escalation{attempts: attempts} }
+
+// EscalateAfter escalates once the message reaches age, counted from its publication rather than its
+// first failure: a backlog or a replay escalates at once.
+func EscalateAfter(age time.Duration) Escalation { return Escalation{age: age} }
+
+func (e Escalation) level(numDelivered uint64, age time.Duration) slog.Level {
+	if numDelivered < e.attempts || e.age > 0 && age < e.age {
+		return slog.LevelWarn
+	}
+	return slog.LevelError
 }
 
 // rejectedErrorCodes are the JetStream errors a publish gets for the message

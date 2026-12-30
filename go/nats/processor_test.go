@@ -69,6 +69,7 @@ type fakeJetStreamMessage struct {
 	metadataErr error
 	nakErr      error
 	naked       bool
+	nakDelays   []time.Duration
 }
 
 func (m *fakeJetStreamMessage) Data() []byte         { return m.data }
@@ -79,6 +80,86 @@ func (m *fakeJetStreamMessage) Metadata() (*jetstream.MsgMetadata, error) {
 func (m *fakeJetStreamMessage) Nak() error {
 	m.naked = true
 	return m.nakErr
+}
+
+func (m *fakeJetStreamMessage) NakWithDelay(delay time.Duration) error {
+	m.nakDelays = append(m.nakDelays, delay)
+	return m.nakErr
+}
+
+func TestProcessorSettleRetry(t *testing.T) {
+	const delay = 10 * time.Second
+	boom := errors.New("boom")
+	retrying := func(level slog.Level, numDelivered string) loggedRecord {
+		return loggedRecord{
+			Level:   level,
+			Message: "retrying message",
+			Attrs:   map[string]string{"routine": "test-routine", "num_delivered": numDelivered, "delay": "10s", "error": "boom"},
+		}
+	}
+
+	type outcome struct {
+		NakDelays []time.Duration
+		Logs      []loggedRecord
+	}
+	for name, testCase := range map[string]struct {
+		processingError *ProcessingError
+		numDelivered    uint64
+		age             time.Duration
+		nakErr          error
+		expected        []loggedRecord
+	}{
+		"the zero escalation escalates at once": {
+			processingError: RetryError(boom, delay, Escalation{}),
+			numDelivered:    1,
+			expected:        []loggedRecord{retrying(slog.LevelError, "1")},
+		},
+		"warns before the attempts": {
+			processingError: RetryError(boom, delay, EscalateAfterAttempts(5)),
+			numDelivered:    4,
+			age:             time.Hour,
+			expected:        []loggedRecord{retrying(slog.LevelWarn, "4")},
+		},
+		"escalates at the attempts": {
+			processingError: RetryError(boom, delay, EscalateAfterAttempts(5)),
+			numDelivered:    5,
+			expected:        []loggedRecord{retrying(slog.LevelError, "5")},
+		},
+		"warns before the age": {
+			processingError: RetryError(boom, delay, EscalateAfter(5*time.Minute)),
+			numDelivered:    100,
+			age:             time.Minute,
+			expected:        []loggedRecord{retrying(slog.LevelWarn, "100")},
+		},
+		"escalates past the age": {
+			processingError: RetryError(boom, delay, EscalateAfter(5*time.Minute)),
+			numDelivered:    1,
+			age:             time.Hour,
+			expected:        []loggedRecord{retrying(slog.LevelError, "1")},
+		},
+		"nak failure is logged": {
+			processingError: RetryError(boom, delay, EscalateAfterAttempts(5)),
+			numDelivered:    1,
+			nakErr:          errors.New("connection closed"),
+			expected: []loggedRecord{
+				retrying(slog.LevelWarn, "1"),
+				{Level: slog.LevelError, Message: "naking message with delay", Attrs: map[string]string{"error": "connection closed", "cause": "boom"}},
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			logHandler := &recordingLogHandler{}
+			processor := NewProcessor[*natspb.StreamOptions](nil, &ProcessorConfig{ConsumerName: "test-consumer"}, nil).WithLogger(slog.New(logHandler))
+			natsMessage := &fakeJetStreamMessage{nakErr: testCase.nakErr}
+			message := &Message[*natspb.StreamOptions]{
+				Timestamp:    time.Now().Add(-testCase.age),
+				NumDelivered: testCase.numDelivered,
+				natsMsg:      natsMessage,
+			}
+			processor.settle(context.Background(), "test-routine", message, testCase.processingError)
+			require.Equal(t, outcome{NakDelays: []time.Duration{delay}, Logs: testCase.expected}, outcome{NakDelays: natsMessage.nakDelays, Logs: logHandler.records})
+		})
+	}
 }
 
 func TestProcessorReceive(t *testing.T) {
