@@ -1,0 +1,10 @@
+# The RevocationService behind the interceptor it feeds, for its sat.
+name: revocation-service
+servers:
+  - name: revocation-service
+    grpc:
+      interceptors: [INTERCEPTOR_AUTHENTICATION]
+      services:
+        - service: revocation-service
+          proto: //malonaz/authentication/revocation/revocation_service/v1
+          manifest: //go/authentication/revocation/revocation_service:manifest

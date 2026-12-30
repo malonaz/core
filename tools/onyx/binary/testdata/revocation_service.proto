@@ -1,0 +1,8 @@
+syntax = "proto3";
+package malonaz.authentication.revocation.revocation_service.v1;
+
+option go_package = "github.com/malonaz/core/genproto/authentication/revocation/revocation_service/v1";
+service RevocationService {
+  rpc ListRevocations(Empty) returns (Empty);
+}
+message Empty {}

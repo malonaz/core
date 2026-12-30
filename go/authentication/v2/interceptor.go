@@ -63,6 +63,7 @@ type Interceptor struct {
 	serviceToAccount           map[string]*serviceAccount
 	trustedProxies             []netip.Prefix
 	delegation                 *delegation
+	revocationWatch            revocationWatch
 }
 
 // NewInterceptor loads the configuration and compiles all of it: a fault in it fails here, never on a call.
@@ -78,6 +79,7 @@ func NewInterceptor(ctx context.Context, opts *Opts, authenticators ...Authentic
 		serviceAccountIDToAccount: map[string]*serviceAccount{},
 		serviceToAccount:          map[string]*serviceAccount{},
 		delegation:                newDelegation(configuration.GetDelegationIssuer()),
+		revocationWatch:           revocationWatch{refreshInterval: opts.RevocationRefreshInterval, startupTimeout: opts.RevocationStartupTimeout},
 	}
 	interceptor.methodToResources = deriveResources(interceptor.methodToDescriptor)
 	if interceptor.trustedProxies, err = parseTrustedProxies(opts.TrustedProxies); err != nil {

@@ -369,6 +369,35 @@ func TestGenerateWithoutDelegation(t *testing.T) {
 	require.NotContains(t, string(source), "ExchangeThrough")
 }
 
+// The authentication interceptor reads the revocations of the RevocationService the binary serves, as the account of the
+// service serving it: named before any server listens, first read once all do, and before the binary is ready.
+func TestGenerateRevocation(t *testing.T) {
+	b, err := load(t, "revocation.yaml")
+	require.NoError(t, err)
+	require.Equal(t, []string{"external", "revocation-service"}, names(b.Servers))
+	require.Equal(t, "revocation-service", b.RevocationService.Server.GetName())
+	source, err := Generate(b)
+	require.NoError(t, err)
+	main := string(source)
+	revoke := strings.Index(main, `authenticationInterceptor.RevokeThrough(revocationServiceClient, "host-revocation-service")`)
+	firstListen := strings.Index(main, ".Listen(ctx)")
+	lastListen := strings.LastIndex(main, ".Listen(ctx)")
+	watch := strings.Index(main, "authenticationInterceptor.WatchRevocations(ctx)")
+	ready := strings.Index(main, "healthServer.MarkReady()")
+	require.True(t, revoke >= 0 && revoke < firstListen, "named before any server listens")
+	require.True(t, lastListen < watch && watch < ready, "read once every server listens, before the binary is ready")
+}
+
+// A binary that does not serve the RevocationService leaves tokens to expire.
+func TestGenerateWithoutRevocation(t *testing.T) {
+	b, err := load(t, "delegation.yaml")
+	require.NoError(t, err)
+	require.Nil(t, b.RevocationService)
+	source, err := Generate(b)
+	require.NoError(t, err)
+	require.NotContains(t, string(source), "Revocation")
+}
+
 func TestLoadRejectsRateLimitWithoutAuthentication(t *testing.T) {
 	const message = "server external lists INTERCEPTOR_RATE_LIMIT without INTERCEPTOR_AUTHENTICATION before it, whose session it reads"
 	_, err := load(t, "rate_limit_unauthenticated.yaml")

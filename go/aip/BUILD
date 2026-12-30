@@ -58,6 +58,7 @@ go_test(
         "ordering_request_test.go",
         "paginate_test.go",
         "pagination_request_test.go",
+        "resource_id_test.go",
         "resource_test.go",
         "rn_test.go",
         "search_query_test.go",
@@ -68,6 +69,7 @@ go_test(
     deps = [
         ":aip",
         "//go/pbutil/pbfieldmask",
+        "//go/uuid",
         "//malonaz/test/library/library_service/v1",
         "//malonaz/test/library/v1",
         "//third_party/go:github.com__jackc__pgx__v5__pgtype",

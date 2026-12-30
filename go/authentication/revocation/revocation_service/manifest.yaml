@@ -1,0 +1,11 @@
+name: revocation-service
+target: //go/authentication/revocation/revocation_service
+codegens:
+  - rpc:
+      name: revocation-service
+      store: revocation
+      target: //gengo/authentication/revocation/revocation_service/rpc
+dependencies:
+  - postgres_db_client:
+      name: revocation
+      target: //gengo/authentication/revocation/store
