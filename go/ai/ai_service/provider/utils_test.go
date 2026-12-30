@@ -12,14 +12,17 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/testing/protocmp"
 
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
@@ -208,29 +211,38 @@ func TestPostDroppedConnection(t *testing.T) {
 	}
 }
 
-func TestPostResponseError(t *testing.T) {
-	const body = `{"error": {"code": "invalid_request"}}`
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
-		writer.WriteHeader(http.StatusBadRequest)
-		writer.Write([]byte(body))
-	}))
-	defer server.Close()
-
-	err := Post(context.Background(), server.URL, "application/json", nil, strings.NewReader("{}"), &struct{}{})
-	for name, err := range map[string]error{"direct": err, "wrapped": fmt.Errorf("asking: %w", err)} {
+func TestPostErrorStatus(t *testing.T) {
+	for name, tc := range map[string]struct {
+		statusCode         int
+		body               string
+		expectedCode       codes.Code
+		expectedErrorInfos []*errdetails.ErrorInfo
+	}{
+		"textual code": {
+			statusCode:         http.StatusBadRequest,
+			body:               `{"error": {"code": "invalid_request"}}`,
+			expectedCode:       codes.InvalidArgument,
+			expectedErrorInfos: []*errdetails.ErrorInfo{{Reason: "invalid_request"}},
+		},
+		"null code":    {statusCode: http.StatusTooManyRequests, body: `{"error": {"code": null}}`, expectedCode: codes.ResourceExhausted},
+		"numeric code": {statusCode: http.StatusBadRequest, body: `{"error": {"code": 400}}`, expectedCode: codes.InvalidArgument},
+		"not json":     {statusCode: http.StatusBadGateway, body: `Bad Gateway`, expectedCode: codes.Unavailable},
+	} {
 		t.Run(name, func(t *testing.T) {
-			responseError, ok := errors.AsType[*ResponseError](err)
-			require.True(t, ok)
-			expected := &ResponseError{StatusCode: http.StatusBadRequest, Body: []byte(body), status: responseError.status}
-			require.Equal(t, expected, responseError)
-			grpcrequire.Error(t, codes.InvalidArgument, err)
-			require.Equal(t, "HTTP status 400: "+body, responseError.GRPCStatus().Message())
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+				writer.WriteHeader(tc.statusCode)
+				writer.Write([]byte(tc.body))
+			}))
+			defer server.Close()
 
-			debugInfoCount := 0
-			for range status.ErrorDetails[*errdetails.DebugInfo](err) {
-				debugInfoCount++
+			err := Post(context.Background(), server.URL, "application/json", nil, strings.NewReader("{}"), &struct{}{})
+			grpcrequire.Error(t, tc.expectedCode, err)
+			require.Equal(t, fmt.Sprintf("HTTP status %d: %s", tc.statusCode, tc.body), status.Convert(err).Message())
+			for _, errorInfo := range tc.expectedErrorInfos {
+				errorInfo.Domain = strings.TrimPrefix(server.URL, "http://")
 			}
-			require.Equal(t, 1, debugInfoCount)
+			errorInfos := slices.Collect(status.ErrorDetails[*errdetails.ErrorInfo](err))
+			require.Empty(t, cmp.Diff(tc.expectedErrorInfos, errorInfos, protocmp.Transform()))
 		})
 	}
 }

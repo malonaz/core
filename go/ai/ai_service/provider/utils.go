@@ -113,19 +113,6 @@ func download(ctx context.Context, client *http.Client, url string) ([]byte, err
 	return data, nil
 }
 
-// ResponseError is a provider's response other than 200, as a status error.
-type ResponseError struct {
-	StatusCode int
-	Body       []byte
-	status     *status.Status
-}
-
-// Error implements error.
-func (e *ResponseError) Error() string { return e.status.Err().Error() }
-
-// GRPCStatus lets the status package read the error's status.
-func (e *ResponseError) GRPCStatus() *status.Status { return e.status }
-
 // PostJSON posts a JSON body to a provider and decodes its JSON response. See Post.
 func PostJSON(ctx context.Context, url string, headers map[string]string, requestBody, responseBody any) error {
 	requestBytes, err := json.Marshal(requestBody)
@@ -136,8 +123,9 @@ func PostJSON(ctx context.Context, url string, headers map[string]string, reques
 }
 
 // Post posts a body of the given content type to a provider and decodes its JSON response. A
-// response other than 200 is returned as a *ResponseError, coded so that callers can tell a request
-// the provider rejected from a provider that is rate limiting or down.
+// response other than 200 is returned as a status error carrying the provider's answer, coded so
+// that callers can tell a request the provider rejected from a provider that is rate limiting or
+// down. The provider's own error code, if any, is the reason of its ErrorInfo.
 func Post(ctx context.Context, url, contentType string, headers map[string]string, requestBody io.Reader, responseBody any) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, requestBody)
 	if err != nil {
@@ -158,12 +146,28 @@ func Post(ctx context.Context, url, contentType string, headers map[string]strin
 	}
 	if response.StatusCode != http.StatusOK {
 		statusError := status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes)
-		return &ResponseError{StatusCode: response.StatusCode, Body: responseBytes, status: statusError.Status()}
+		if reason := errorReason(responseBytes); reason != "" {
+			statusError = statusError.WithErrorInfo(reason, request.URL.Host, nil)
+		}
+		return statusError.Err()
 	}
 	if err := json.Unmarshal(responseBytes, responseBody); err != nil {
 		return status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
 	}
 	return nil
+}
+
+// errorReason returns the `error.code` of a provider's JSON error, or "" when it has no textual one.
+func errorReason(responseBytes []byte) string {
+	var errorResponse struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(responseBytes, &errorResponse); err != nil {
+		return ""
+	}
+	return errorResponse.Error.Code
 }
 
 // TransportError codes a failed exchange with a provider: Unavailable, which clients retry, when the

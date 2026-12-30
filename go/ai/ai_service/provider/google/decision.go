@@ -2,12 +2,10 @@ package google
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"net/http"
 	"strconv"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 
 	aipb "github.com/malonaz/core/genproto/ai/v1"
@@ -76,12 +74,6 @@ type decisionResponseAnswer struct {
 	Probabilities map[string]float64 `json:"probabilities"`
 }
 
-type decisionErrorResponse struct {
-	Error struct {
-		Code string `json:"code"`
-	} `json:"error"`
-}
-
 // CreateDecision implements provider.CreateDecisionClient.
 func (c *Client) CreateDecision(ctx context.Context, model *aipb.Model, decision *aipb.Decision) ([]*aipb.Answer, *aipb.ModelUsage, error) {
 	request, err := newDecisionRequest(model, decision)
@@ -105,16 +97,15 @@ func (c *Client) CreateDecision(ctx context.Context, model *aipb.Model, decision
 
 // isSafetyBlock reports whether Gemini's input safety filters blocked the request.
 func isSafetyBlock(err error) bool {
-	responseError, ok := errors.AsType[*provider.ResponseError](err)
-	if !ok || responseError.StatusCode != http.StatusBadRequest {
+	if !status.HasCode(err, codes.InvalidArgument) {
 		return false
 	}
-	errorResponse := &decisionErrorResponse{}
-	if err := json.Unmarshal(responseError.Body, errorResponse); err != nil {
-		return false
+	for errorInfo := range status.ErrorDetails[*errdetails.ErrorInfo](err) {
+		if _, ok := safetyErrorCodeSet[errorInfo.GetReason()]; ok {
+			return true
+		}
 	}
-	_, ok = safetyErrorCodeSet[errorResponse.Error.Code]
-	return ok
+	return false
 }
 
 // refusedAnswers refuses every question: Gemini blocks a request as a whole.
