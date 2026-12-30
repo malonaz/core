@@ -62,6 +62,10 @@ message Revocation {
   repeated string subjects = 3 [(buf.validate.field).repeated.items.string.min_len = 1];
   // Covers subjects by when a resource they name was created, as its identifier tells.
   CreationWindow creation_window = 4;
+  // Subjects this revocation leaves out, whatever it covers them by: each the subject of that name and every
+  // one under it. Another revocation may still cover them. A wildcard inside a name leaves none out, and is
+  // logged as an error.
+  repeated string excluded_subjects = 5 [(buf.validate.field).repeated.items.string.min_len = 1];
 }
 
 // A creation window covers the subjects naming a resource of a collection created in an interval, whatever is

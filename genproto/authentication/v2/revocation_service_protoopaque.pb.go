@@ -223,13 +223,14 @@ func (b0 ReadRevocationsResponse_builder) Build() *ReadRevocationsResponse {
 
 // A revocation ends the tokens an issuer issued to some subjects before a time. Those issued since stand.
 type Revocation struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Issuer         string                 `protobuf:"bytes,1,opt,name=issuer,proto3"`
-	xxx_hidden_CutoffTime     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=cutoff_time,json=cutoffTime,proto3"`
-	xxx_hidden_Subjects       []string               `protobuf:"bytes,3,rep,name=subjects,proto3"`
-	xxx_hidden_CreationWindow *CreationWindow        `protobuf:"bytes,4,opt,name=creation_window,json=creationWindow,proto3"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Issuer           string                 `protobuf:"bytes,1,opt,name=issuer,proto3"`
+	xxx_hidden_CutoffTime       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=cutoff_time,json=cutoffTime,proto3"`
+	xxx_hidden_Subjects         []string               `protobuf:"bytes,3,rep,name=subjects,proto3"`
+	xxx_hidden_CreationWindow   *CreationWindow        `protobuf:"bytes,4,opt,name=creation_window,json=creationWindow,proto3"`
+	xxx_hidden_ExcludedSubjects []string               `protobuf:"bytes,5,rep,name=excluded_subjects,json=excludedSubjects,proto3"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Revocation) Reset() {
@@ -285,6 +286,13 @@ func (x *Revocation) GetCreationWindow() *CreationWindow {
 	return nil
 }
 
+func (x *Revocation) GetExcludedSubjects() []string {
+	if x != nil {
+		return x.xxx_hidden_ExcludedSubjects
+	}
+	return nil
+}
+
 func (x *Revocation) SetIssuer(v string) {
 	x.xxx_hidden_Issuer = v
 }
@@ -299,6 +307,10 @@ func (x *Revocation) SetSubjects(v []string) {
 
 func (x *Revocation) SetCreationWindow(v *CreationWindow) {
 	x.xxx_hidden_CreationWindow = v
+}
+
+func (x *Revocation) SetExcludedSubjects(v []string) {
+	x.xxx_hidden_ExcludedSubjects = v
 }
 
 func (x *Revocation) HasCutoffTime() bool {
@@ -337,6 +349,10 @@ type Revocation_builder struct {
 	Subjects []string
 	// Covers subjects by when a resource they name was created, as its identifier tells.
 	CreationWindow *CreationWindow
+	// Subjects this revocation leaves out, whatever it covers them by: each the subject of that name and every
+	// one under it. Another revocation may still cover them. A wildcard inside a name leaves none out, and is
+	// logged as an error.
+	ExcludedSubjects []string
 }
 
 func (b0 Revocation_builder) Build() *Revocation {
@@ -347,6 +363,7 @@ func (b0 Revocation_builder) Build() *Revocation {
 	x.xxx_hidden_CutoffTime = b.CutoffTime
 	x.xxx_hidden_Subjects = b.Subjects
 	x.xxx_hidden_CreationWindow = b.CreationWindow
+	x.xxx_hidden_ExcludedSubjects = b.ExcludedSubjects
 	return m0
 }
 
@@ -451,14 +468,15 @@ const file_malonaz_authentication_v2_revocation_service_proto_rawDesc = "" +
 	"\vrevocations\x18\x01 \x03(\v2%.malonaz.authentication.v2.RevocationR\vrevocations\x12)\n" +
 	"\vfingerprint\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vfingerprint\x12\x1c\n" +
 	"\tunchanged\x18\x03 \x01(\bR\tunchanged\x12&\n" +
-	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\"\xfb\x02\n" +
+	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\"\xb6\x03\n" +
 	"\n" +
 	"Revocation\x12\x1f\n" +
 	"\x06issuer\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06issuer\x12C\n" +
 	"\vcutoff_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\n" +
 	"cutoffTime\x12(\n" +
 	"\bsubjects\x18\x03 \x03(\tB\f\xbaH\t\x92\x01\x06\"\x04r\x02\x10\x01R\bsubjects\x12R\n" +
-	"\x0fcreation_window\x18\x04 \x01(\v2).malonaz.authentication.v2.CreationWindowR\x0ecreationWindow:\x88\x01\xbaH\x84\x01\x1a\x81\x01\n" +
+	"\x0fcreation_window\x18\x04 \x01(\v2).malonaz.authentication.v2.CreationWindowR\x0ecreationWindow\x129\n" +
+	"\x11excluded_subjects\x18\x05 \x03(\tB\f\xbaH\t\x92\x01\x06\"\x04r\x02\x10\x01R\x10excludedSubjects:\x88\x01\xbaH\x84\x01\x1a\x81\x01\n" +
 	"\x11revocation.covers\x126a revocation names subjects, a creation window or both\x1a4size(this.subjects) > 0 || has(this.creation_window)\"\xa8\x02\n" +
 	"\x0eCreationWindow\x12'\n" +
 	"\n" +

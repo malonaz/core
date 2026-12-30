@@ -54,6 +54,13 @@ type revokedTokens struct {
 	// subjectToCutoffTime holds the latest cut-off of each subject named, "*" included.
 	subjectToCutoffTime map[string]time.Time
 	windows             []*revokedWindow
+	// excepting are the revocations leaving subjects out, each apart: another may cover what one leaves out.
+	excepting []*exceptingRevocation
+}
+
+type exceptingRevocation struct {
+	revoked     *revokedTokens
+	excludedSet map[string]struct{}
 }
 
 type revokedWindow struct {
@@ -200,15 +207,32 @@ func (r *Revocations) logIneffective(ctx context.Context, revocation *authentica
 			slog.ErrorContext(ctx, "revocation ends no token of a subject: a wildcard inside a name covers none", "issuer", revocation.GetIssuer(), "subject", subject, "cutoff_time", revocation.GetCutoffTime().AsTime())
 		}
 	}
+	for _, subject := range revocation.GetExcludedSubjects() {
+		if !validScope(subject) {
+			slog.ErrorContext(ctx, "revocation leaves no subject out: a wildcard inside a name covers none", "issuer", revocation.GetIssuer(), "subject", subject, "cutoff_time", revocation.GetCutoffTime().AsTime())
+		}
+	}
 }
 
 func (c *revocationsCopy) add(revocation *authenticationpb.Revocation) {
 	revoked, ok := c.issuerIDToRevoked[revocation.GetIssuer()]
 	if !ok {
-		revoked = &revokedTokens{subjectToCutoffTime: map[string]time.Time{}}
+		revoked = newRevokedTokens()
 		c.issuerIDToRevoked[revocation.GetIssuer()] = revoked
 	}
+	if len(revocation.GetExcludedSubjects()) > 0 {
+		excepting := &exceptingRevocation{revoked: newRevokedTokens(), excludedSet: map[string]struct{}{}}
+		for _, subject := range revocation.GetExcludedSubjects() {
+			excepting.excludedSet[subject] = struct{}{}
+		}
+		revoked.excepting = append(revoked.excepting, excepting)
+		revoked = excepting.revoked
+	}
 	revoked.add(revocation)
+}
+
+func newRevokedTokens() *revokedTokens {
+	return &revokedTokens{subjectToCutoffTime: map[string]time.Time{}}
 }
 
 func (r *revokedTokens) add(revocation *authenticationpb.Revocation) {
@@ -242,6 +266,21 @@ func (r *revokedTokens) covers(subject string, issueTime time.Time) bool {
 	}
 	for _, window := range r.windows {
 		if issueTime.Before(window.cutoffTime) && window.covers(subject) {
+			return true
+		}
+	}
+	for _, excepting := range r.excepting {
+		if !excepting.excludes(subject) && excepting.revoked.covers(subject, issueTime) {
+			return true
+		}
+	}
+	return false
+}
+
+// excludes reports whether the revocation leaves the subject out, by its name or one above it.
+func (e *exceptingRevocation) excludes(subject string) bool {
+	for name, found := subject, true; found; name, found = parentName(name) {
+		if _, ok := e.excludedSet[name]; ok {
 			return true
 		}
 	}

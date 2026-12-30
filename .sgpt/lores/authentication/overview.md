@@ -277,7 +277,9 @@ revocation covers. The host implements the service and stores what it answers fr
 - A `Revocation` ends one issuer's tokens issued (`iat`) before `cutoff_time`, for the `subjects` it names (each covering
   every name under it, `*` everyone) and those naming a resource of a collection created in a `creation_window`, read off
   its UUIDv7 identifier (`aip.ResourceIDCreateTime`). Deterministic identifiers tell no time: name them. An issuer the
-  configuration lacks, or a wildcard inside a name, ends nothing and is logged as an ERROR. A token without
+  configuration lacks, or a wildcard inside a name, ends nothing and is logged as an ERROR.
+  `excluded_subjects` spares some, each with every name under it, from that revocation alone: `*` but the host's own
+  staff. A wildcard inside one spares no one, and is logged too. A token without
   `iat` is before every cut-off.
 - A revoked token is an invalid one: UNAUTHENTICATED as a bearer, no credential as a cookie, so signing in again works.
 - Kept in memory, read every `--authentication.revocation-refresh-interval` (30s) as the account of the service serving

@@ -127,6 +127,11 @@ func TestRevocationCovers(t *testing.T) {
 	named := func(issuer string, cutoffTime time.Time, subjects ...string) *authenticationpb.Revocation {
 		return &authenticationpb.Revocation{Issuer: issuer, CutoffTime: timestamppb.New(cutoffTime), Subjects: subjects}
 	}
+	sparing := func(excludedSubjects ...string) *authenticationpb.Revocation {
+		revocation := named("test", cutoffTime, "*")
+		revocation.ExcludedSubjects = excludedSubjects
+		return revocation
+	}
 	for _, tc := range []struct {
 		name        string
 		revocations []*authenticationpb.Revocation
@@ -142,6 +147,11 @@ func TestRevocationCovers(t *testing.T) {
 		{"a subject sharing its characters", []*authenticationpb.Revocation{named("test", cutoffTime, "shelves/1")}, "shelves/12", before, codes.OK},
 		{"every subject", []*authenticationpb.Revocation{named("test", cutoffTime, "*")}, "shelves/12", before, codes.Unauthenticated},
 		{"every subject, since", []*authenticationpb.Revocation{named("test", cutoffTime, "*")}, "shelves/12", since, codes.OK},
+		{"every subject but one", []*authenticationpb.Revocation{sparing("shelves/1")}, "shelves/12/books/1", before, codes.Unauthenticated},
+		{"every subject but one, since", []*authenticationpb.Revocation{sparing("shelves/1")}, "shelves/12/books/1", since, codes.OK},
+		{"the one left out", []*authenticationpb.Revocation{sparing("shelves/1")}, "shelves/1", before, codes.OK},
+		{"under the one left out", []*authenticationpb.Revocation{sparing("shelves/1")}, "shelves/1/books/1", before, codes.OK},
+		{"left out, covered by another", []*authenticationpb.Revocation{sparing("shelves/1"), named("test", cutoffTime, "shelves/1/books/1")}, "shelves/1/books/1", before, codes.Unauthenticated},
 		{"another issuer", []*authenticationpb.Revocation{named("other", cutoffTime, "*")}, "shelves/1", before, codes.OK},
 		{"the latest cut-off, listed first", []*authenticationpb.Revocation{named("test", cutoffTime, "shelves/1"), named("test", before.Add(-time.Hour), "shelves/1")}, "shelves/1", before, codes.Unauthenticated},
 		{"created in the window", []*authenticationpb.Revocation{window(createTime, createTime.Add(time.Millisecond))}, "shelves/1/books/" + bookID + "/pages/3", before, codes.Unauthenticated},
@@ -319,7 +329,7 @@ func TestIneffectiveRevocations(t *testing.T) {
 	host := &revocationHost{revocations: []*authenticationpb.Revocation{
 		{Issuer: "test", CutoffTime: cutoffTime},
 		{Issuer: "tset", CutoffTime: cutoffTime, Subjects: []string{"*"}},
-		{Issuer: "test", CutoffTime: cutoffTime, Subjects: []string{"organizations/-/users/bob", "users/alice"}},
+		{Issuer: "test", CutoffTime: cutoffTime, Subjects: []string{"organizations/-/users/bob", "users/alice"}, ExcludedSubjects: []string{"organizations/-"}},
 	}}
 	interceptor := revoking(t, newFixture(t), host)
 	watch(t, interceptor)
@@ -340,5 +350,6 @@ func TestIneffectiveRevocations(t *testing.T) {
 		{Msg: "revocation ends no token: it is invalid", Issuer: "test"},
 		{Msg: "revocation ends no token: its issuer is not configured", Issuer: "tset"},
 		{Msg: "revocation ends no token of a subject: a wildcard inside a name covers none", Issuer: "test", Subject: "organizations/-/users/bob"},
+		{Msg: "revocation leaves no subject out: a wildcard inside a name covers none", Issuer: "test", Subject: "organizations/-"},
 	}, got)
 }
