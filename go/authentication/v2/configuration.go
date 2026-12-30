@@ -2,6 +2,7 @@ package authentication
 
 import (
 	"fmt"
+	"time"
 
 	"buf.build/go/protovalidate"
 	"cel.dev/cel-go/cel"
@@ -24,6 +25,9 @@ type Opts struct {
 	ServerSecret string `long:"server-secret" env:"SERVER_SECRET" description:"HS256 secret the platform's servers sign and verify their tokens with" required:"true"`
 	// Private, loopback and link-local networks: a load balancer inside the platform's own network.
 	TrustedProxies string `long:"trusted-proxies" env:"TRUSTED_PROXIES" description:"Comma-separated networks of the proxies in front of the servers, the only ones believed about X-Forwarded-For" default:"127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fc00::/7,fe80::/10"`
+	// How long a revocation takes to reach every server, a read's duration aside.
+	RevocationRefreshInterval time.Duration `long:"revocation-refresh-interval" env:"REVOCATION_REFRESH_INTERVAL" description:"Interval between reads of the revocations, when the binary serves the RevocationService" default:"30s"`
+	RevocationStartupTimeout  time.Duration `long:"revocation-startup-timeout" env:"REVOCATION_STARTUP_TIMEOUT" description:"How long the binary waits for the revocations before it starts without them, taking revoked tokens until they are read" default:"1m"`
 }
 
 // LoadConfiguration evaluates a jsonnet configuration, strictly, and validates it.

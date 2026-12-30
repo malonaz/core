@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package malonaz.authentication.v2;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/interval.proto";
+
+option go_package = "github.com/malonaz/core/genproto/authentication/v2";
+
+// RevocationService tells the platform's servers which tokens of the host's issuers are over before they
+// expire. The host implements it; the interceptor of the binary serving it reads it at startup, then
+// regularly. It has no HTTP binding: no one outside the platform has a use for it.
+service RevocationService {
+  // Reads the revocations in force, in pages: one is needed until the last token it covers has expired. A
+  // reader holding a copy sends its fingerprint, and is sent nothing while they are the same.
+  // See: https://google.aip.dev/136 (Custom methods).
+  rpc ReadRevocations(ReadRevocationsRequest) returns (ReadRevocationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// Request message for RevocationService.ReadRevocations.
+message ReadRevocationsRequest {
+  // The fingerprint of the copy the reader holds. Empty, or that of other revocations: they are all sent. No etag
+  // (AIP-154): a mismatch is what a read is for, never ABORTED.
+  string fingerprint = 1;
+  // How many revocations to send at most. The host may send fewer, and chooses when unset.
+  int32 page_size = 2 [(buf.validate.field).int32.gte = 0];
+  // The `next_page_token` of the page before. Every other field must be as in the request for it.
+  string page_token = 3;
+}
+
+// Response message for RevocationService.ReadRevocations.
+message ReadRevocationsResponse {
+  // The revocations of this page, in no order across pages. Empty when `unchanged`.
+  repeated Revocation revocations = 1;
+  // Tells the revocations in force from any others: it changes whenever one is added or left out.
+  string fingerprint = 2 [(buf.validate.field).string.min_len = 1];
+  // Whether the revocations in force are those of the request's fingerprint.
+  bool unchanged = 3;
+  // Sent as `page_token` to read the next page. Empty on the last.
+  string next_page_token = 4;
+}
+
+// A revocation ends the tokens an issuer issued to some subjects before a time. Those issued since stand.
+message Revocation {
+  option (buf.validate.message).cel = {
+    id: "revocation.covers"
+    message: "a revocation names subjects, a creation window or both"
+    expression: "size(this.subjects) > 0 || has(this.creation_window)"
+  };
+
+  // Identifier of the issuer, in the configuration, whose tokens end. One the configuration lacks ends none, and is
+  // logged as an error.
+  string issuer = 1 [(buf.validate.field).string.min_len = 1];
+  // Tokens issued before this time end. A token carries whole seconds, rounded down: one issued in the
+  // second this time falls in ends too, unless the time is that second's start.
+  google.protobuf.Timestamp cutoff_time = 2 [(buf.validate.field).required = true];
+  // Subjects whose tokens end: each covers the subject of that name and every one under it, `*` all of them. A
+  // wildcard inside a name covers none, and is logged as an error.
+  repeated string subjects = 3 [(buf.validate.field).repeated.items.string.min_len = 1];
+  // Covers subjects by when a resource they name was created, as its identifier tells.
+  CreationWindow creation_window = 4;
+}
+
+// A creation window covers the subjects naming a resource of a collection created in an interval, whatever is
+// under it. Only a system-generated identifier (UUIDv7) tells when: the others are never covered, and are
+// named in `subjects` instead.
+message CreationWindow {
+  // The collection in the subject's name, e.g. `books` in `shelves/1/books/2`.
+  string collection = 1 [(buf.validate.field).string.min_len = 1];
+  // When the resources were created: its start included, its end excluded.
+  google.type.Interval interval = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "creation_window.interval"
+      message: "start_time and end_time must be set, and end_time after start_time"
+      expression: "has(this.start_time) && has(this.end_time) && this.start_time < this.end_time"
+    }
+  ];
+}

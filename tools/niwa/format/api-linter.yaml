@@ -114,6 +114,7 @@
     - core::0141::forbidden-types
 - included_paths:
     - "malonaz/authentication/v2/authorization_service.proto"
+    - "malonaz/authentication/v2/revocation_service.proto"
     - "malonaz/authentication/v2/token_service.proto"
     - "malonaz/ratelimit/ratelimit_service/v1/ratelimit_service.proto"
   disabled_rules:

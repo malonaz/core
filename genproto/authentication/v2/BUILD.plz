@@ -4,6 +4,8 @@ go_library(
         "authentication.pb.go",
         "authorization_service.pb.go",
         "authorization_service_grpc.pb.go",
+        "revocation_service.pb.go",
+        "revocation_service_grpc.pb.go",
         "token_service.pb.go",
         "token_service_grpc.pb.go",
     ],
@@ -17,6 +19,7 @@ go_library(
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
         "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__type__interval",
         "//third_party/proto:validate",
     ],
 )

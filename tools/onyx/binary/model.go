@@ -39,7 +39,10 @@ type Binary struct {
 	// The TokenService client the authentication interceptor exchanges delegated tokens through, set when the binary
 	// serves the TokenService or a service declares a client of it.
 	TokenService *GRPCClient
-	Nats         bool
+	// The RevocationService client the authentication interceptor reads revocations through, set when the binary
+	// serves the RevocationService.
+	RevocationService *GRPCClient
+	Nats              bool
 }
 
 // Server is one server of the binary.
@@ -272,6 +275,7 @@ func (l *loader) load(m *onyxpb.MainManifest) (*Binary, error) {
 	l.resolveRateLimit(servers, served)
 	if l.binary.Authentication {
 		l.binary.TokenService = l.tokenServiceClient(served)
+		l.binary.RevocationService = l.revocationServiceClient(served)
 	}
 	if err := l.resolveLongrunning(servers); err != nil {
 		return nil, err
@@ -364,6 +368,30 @@ func (l *loader) tokenServiceClient(served map[string]*Server) *GRPCClient {
 		return nil
 	}
 	grpc := tokenService
+	return l.grpcClient(&grpc, false, served)
+}
+
+// revocationService is what go/authentication/v2's interceptor reads revocations through, core's own as well.
+var revocationService = manifest.GRPCService{
+	Name:         "revocation-service",
+	GoName:       "RevocationService",
+	FullName:     "malonaz.authentication.v2.RevocationService",
+	GoImportPath: "github.com/malonaz/core/genproto/authentication/v2",
+}
+
+// revocationServiceClient returns the RevocationService client of the authentication interceptor when the binary serves
+// it, else none: the interceptor reads it as the account of the service itself. It orders no server, as it is first
+// called once every server is bound.
+func (l *loader) revocationServiceClient(served map[string]*Server) *GRPCClient {
+	if served[revocationService.FullName] == nil {
+		return nil
+	}
+	for _, client := range l.binary.GRPCClients {
+		if client.FullName == revocationService.FullName && client.Server != nil {
+			return client
+		}
+	}
+	grpc := revocationService
 	return l.grpcClient(&grpc, false, served)
 }
 

@@ -13,6 +13,7 @@ go_library(
         "keys.go",
         "log.go",
         "resources.go",
+        "revocation.go",
         "server_token.go",
         "signer.go",
         "token.go",
@@ -26,6 +27,7 @@ go_library(
         "//go/grpc/status",
         "//go/jsonnet",
         "//go/pbutil",
+        "//go/routine",
         "//malonaz/authentication/v2",
         "//third_party/go:buf.build__go__protovalidate",
         "//third_party/go:cel.dev__cel-go__cel",
@@ -65,6 +67,7 @@ go_test(
         "exchange_test.go",
         "helpers_test.go",
         "keys_test.go",
+        "revocation_test.go",
         "rules_test.go",
         "scope_test.go",
         "server_chain_test.go",
@@ -73,6 +76,7 @@ go_test(
     external = True,
     deps = [
         ":v2",
+        "//go/aip",
         "//go/authentication/v2/authenticationtest",
         "//go/certs",
         "//go/grpc",
@@ -82,6 +86,7 @@ go_test(
         "//go/health",
         "//go/pbutil",
         "//go/scheduler/endpoints",
+        "//go/uuid",
         "//malonaz/ai/ai_service/v1",
         "//malonaz/authentication/v2",
         "//malonaz/grpc/v1",
@@ -105,6 +110,8 @@ go_test(
         "//third_party/go:google.golang.org__protobuf__proto",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
         "//third_party/go:google.golang.org__protobuf__types__known__structpb",
+        "//third_party/go:google.golang.org__protobuf__types__known__timestamppb",
+        "//third_party/proto:google__type__interval",
     ],
 )
 

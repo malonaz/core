@@ -1,6 +1,6 @@
 ---
 title: Authentication v2 — the session, the decision, the server token
-description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor or by the subject itself: the host''s Subjects, the exchange lifetime, no chains, the mapping check), delegation (OnBehalfOf: calls a service makes as a subject, on tokens of the configuration''s delegation issuer the library exchanges, caches and renews), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
+description: 'go/authentication/v2 and malonaz.authentication.v2: one interceptor per binary, the Session (principal, actor, caller, grants, client), the configuration (issuers, service accounts, roles, public roles), the decision over grants, scopes (the resources a call names by its AIP shape, segment covering, failing closed), every edge outcome, what each call logs, the token one server presents to another, ExchangeToken (a token of a host issuer for a subject, made by a named actor or by the subject itself: the host''s Subjects, the exchange lifetime, no chains, the mapping check), revocation (a host's RevocationService ending tokens before they expire, read into memory), delegation (OnBehalfOf: calls a service makes as a subject, on tokens of the configuration''s delegation issuer the library exchanges, caches and renews), TestMethods (what a session could call: request-reading conditions and scopes reachable, session-only conditions decided, registered on every onyx server), how a host adopts it, what is not built yet.'
 labels:
     lang: go, protobuf
     repo: core
@@ -268,11 +268,39 @@ does the rest:
   service declares a client of it (`lores/onyx/binary`). Callers keep naming their own issuer when they exchange for
   anything else (a sign-in, a CLI token).
 
+## Revocation
+
+A token lives until it expires, unless the host says otherwise: a binary serving `RevocationService`
+(`revocation_service.proto`, `revocation.go`) has its interceptor read `ReadRevocations`, and refuse the tokens each
+revocation covers. The host implements the service and stores what it answers from; core stores nothing.
+
+- A `Revocation` ends one issuer's tokens issued (`iat`) before `cutoff_time`, for the `subjects` it names (each covering
+  every name under it, `*` everyone) and those naming a resource of a collection created in a `creation_window`, read off
+  its UUIDv7 identifier (`aip.ResourceIDCreateTime`). Deterministic identifiers tell no time: name them. An issuer the
+  configuration lacks, or a wildcard inside a name, ends nothing and is logged as an ERROR. A token without
+  `iat` is before every cut-off.
+- A revoked token is an invalid one: UNAUTHENTICATED as a bearer, no credential as a cookie, so signing in again works.
+- Kept in memory, read every `--authentication.revocation-refresh-interval` (30s) as the account of the service serving
+  it, which must be granted `ReadRevocations`. The list is read in pages, and sent only when its `fingerprint` is not
+  the reader's: the host computes it without reading the list. (`ReadRevocations` is a custom method and `Revocation` no
+  resource, deliberately: the host owns the record, core only the instruction.) A failed read is logged (ERROR), keeps the last copy, and is
+  tried again until one succeeds.
+- At startup the binary waits for the first read (`WatchRevocations`), trying again for
+  `--authentication.revocation-startup-timeout` (1m); a token presented meanwhile is UNAVAILABLE. After that it starts
+  without them, logs an ERROR and takes revoked tokens until a read succeeds: a fault in the list must never keep every
+  server from starting. Server tokens, API keys and anonymous calls never wait for it.
+- An invalid revocation is skipped alone and logged as an ERROR.
+- Not covered: a stream already open, tokens the host verifies itself (`jwt.Parse`: give them a copy of their own, `NewRevocations`, and
+  `Refresh` it before each `Check`), and a leaked signing key, whose
+  holder dates a new token after any cut-off: replace the key.
+- Leave a revocation out once the last token it covers has expired: every one is held in memory.
+
 ## Adopting it
 
 - onyx: `interceptors: [INTERCEPTOR_AUTHENTICATION]` (`lores/onyx/binary`);
   flags under `authentication` (`AUTHENTICATION_CONFIG`, `_API_KEYS`,
-  `_API_KEY_HEADER`, `_COOKIE_NAME`, `_SERVER_SECRET`, `_TRUSTED_PROXIES`). Every gRPC server of
+  `_API_KEY_HEADER`, `_COOKIE_NAME`, `_SERVER_SECRET`, `_TRUSTED_PROXIES`,
+  `_REVOCATION_REFRESH_INTERVAL`, `_REVOCATION_STARTUP_TIMEOUT`). Every gRPC server of
   such a binary must list it (generation fails otherwise).
 - Every onyx service needs a service account of its name (onyx calls `As`
   and `Serve` with it). The scheduler dispatcher calls its endpoints, and

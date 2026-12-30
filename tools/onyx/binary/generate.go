@@ -142,6 +142,12 @@ func (g *generator) generate() {
 		g.P()
 		g.P("authenticationInterceptor.ExchangeThrough(", clientVar(g.b.TokenService), ")")
 	}
+	if g.b.RevocationService != nil {
+		g.P()
+		g.P("if err := authenticationInterceptor.RevokeThrough(", clientVar(g.b.RevocationService), ", \"", g.b.RevocationService.Service.GetName(), "\"); err != nil {")
+		g.P("return ", fmt_, `.Errorf("revoking tokens: %w", err)`)
+		g.P("}")
+	}
 	g.rateLimitInterceptor()
 	g.postgres()
 	g.nats()
@@ -187,6 +193,15 @@ func (g *generator) generate() {
 			// than pull it from serving, which every replica would do at once on a poison message.
 			g.P("healthServer.RegisterLivenessCheck(\"", server.GetName(), "\", ", serviceVar(server.Services[0]), ".HealthCheck)")
 		}
+	}
+	if g.b.RevocationService != nil {
+		g.P()
+		g.P("// Every server is bound; the binary is ready once the revocations are read, or its startup timeout passed.")
+		g.P("stopWatchingRevocations, err := authenticationInterceptor.WatchRevocations(ctx)")
+		g.P("if err != nil {")
+		g.P("return err")
+		g.P("}")
+		g.P("defer stopWatchingRevocations()")
 	}
 	for _, service := range deferredStarts {
 		g.P()
