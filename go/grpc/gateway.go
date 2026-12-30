@@ -17,13 +17,16 @@ import (
 	grpc_prometheus "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 
 	grpcpb "github.com/malonaz/core/genproto/grpc/v1"
 	"github.com/malonaz/core/go/certs"
 	"github.com/malonaz/core/go/grpc/middleware"
+	"github.com/malonaz/core/go/grpc/status"
 	"github.com/malonaz/core/go/lifecycle"
 	"github.com/malonaz/core/go/pbutil"
 	"github.com/malonaz/core/go/prometheus"
@@ -174,6 +177,7 @@ func (g *Gateway) Serve(ctx context.Context) error {
 	)
 	g.options = append(g.options, withCustomMarshalers()...)
 	g.options = append(g.options, withSecurityOptions()...)
+	g.options = append(g.options, runtime.WithRoutingErrorHandler(routingErrorHandler))
 
 	// Default dial options.
 	messageSizeDialOptions := grpc.WithDefaultCallOptions(
@@ -382,6 +386,23 @@ func withSecurityOptions() []runtime.ServeMuxOption {
 	return []runtime.ServeMuxOption{
 		runtime.WithDisableHTTPMethodOverride(),
 	}
+}
+
+// routingErrorHandler answers a path called with the wrong method 405: grpc-gateway maps it to Unimplemented, a 501,
+// which counts a client's error as the server's.
+func routingErrorHandler(
+	ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, httpStatus int,
+) {
+	if httpStatus != http.StatusMethodNotAllowed {
+		runtime.DefaultRoutingErrorHandler(ctx, mux, marshaler, w, r, httpStatus)
+		return
+	}
+	err := &runtime.HTTPStatusError{
+		HTTPStatus: httpStatus,
+		// Not Errorf: its stack trace would reach the caller.
+		Err: status.ErrorProto(&spb.Status{Code: int32(codes.Unimplemented), Message: http.StatusText(httpStatus)}),
+	}
+	runtime.HTTPError(ctx, mux, marshaler, w, r, err)
 }
 
 func withCustomMarshalers() []runtime.ServeMuxOption {

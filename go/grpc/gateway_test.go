@@ -80,6 +80,35 @@ func TestSecurityOptionsIgnoreHTTPMethodOverride(t *testing.T) {
 	require.NotEqual(t, http.MethodDelete, calledMethod)
 }
 
+func TestRoutingErrorHandler(t *testing.T) {
+	mux := runtime.NewServeMux(runtime.WithRoutingErrorHandler(routingErrorHandler))
+	require.NoError(t, mux.HandlePath(http.MethodGet, "/v1/things/{id}", func(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	type answer struct {
+		StatusCode int
+		Body       string
+	}
+	// Whole bodies: neither may carry a stack trace.
+	methodNotAllowed := answer{http.StatusMethodNotAllowed, `{"code":12,"message":"Method Not Allowed","details":[]}`}
+	for _, testCase := range []struct {
+		method, path string
+		want         answer
+	}{
+		{http.MethodGet, "/v1/things/1", answer{StatusCode: http.StatusOK}},
+		{http.MethodHead, "/v1/things/1", methodNotAllowed},
+		{http.MethodOptions, "/v1/things/1", methodNotAllowed},
+		{http.MethodDelete, "/v1/things/1", methodNotAllowed},
+		{http.MethodGet, "/v1/nothing", answer{http.StatusNotFound, `{"code":5,"message":"Not Found","details":[]}`}},
+	} {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, httptest.NewRequest(testCase.method, testCase.path, nil))
+		// protojson varies its whitespace per binary.
+		body := strings.ReplaceAll(strings.ReplaceAll(recorder.Body.String(), `, "`, `,"`), `": `, `":`)
+		require.Equal(t, testCase.want, answer{recorder.Code, body}, "%s %s", testCase.method, testCase.path)
+	}
+}
+
 func TestNoIndex(t *testing.T) {
 	testCases := []struct {
 		name            string
