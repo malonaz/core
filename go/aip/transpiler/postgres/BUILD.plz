@@ -6,6 +6,7 @@ go_library(
         "jsonb.go",
         "null.go",
         "order_by.go",
+        "parse.go",
         "postgres.go",
         "timestamp.go",
         "types.go",
@@ -29,6 +30,7 @@ go_test(
         "date_test.go",
         "jsonb_test.go",
         "null_test.go",
+        "parse_test.go",
         "timestamp_test.go",
     ],
     deps = [

@@ -133,7 +133,7 @@ func (t *Transpiler) TranspileFilter(filter string) (string, error) {
 	if filter == "" {
 		return "", nil
 	}
-	parsed, err := filtering.ParseFilter(staticRequest{filter: filter}, t.declarations)
+	parsed, err := postgres.ParseFilter(filter, t.declarations)
 	if err != nil {
 		return "", fmt.Errorf("parsing filter: %w", err)
 	}

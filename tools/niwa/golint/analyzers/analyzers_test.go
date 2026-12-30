@@ -293,3 +293,107 @@ const method = "/library.v1.LibraryService/GetBook"
 		`app/app_test.go:2: hardcoded gRPC name "/library.v1.LibraryService/GetBook": use the generated LibraryService_GetBook_FullMethodName (core style/go.md)`,
 	}, got)
 }
+
+func TestFilterValue(t *testing.T) {
+	files := map[string]string{
+		"go.mod": "module example.com/app\ngo 1.24\n",
+		"pb/pb.go": `package pb
+type ListItemsRequest struct {
+	Filter string
+}
+func (r *ListItemsRequest) GetFilter() string { return r.Filter }
+func (r *ListItemsRequest) SetFilter(f string) { r.Filter = f }
+`,
+		"aip/aip.go": `package aip
+func QuoteFilterValue(v string) string { return v }
+`,
+		"app/app.go": `package app
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"example.com/app/aip"
+	"example.com/app/pb"
+)
+
+type Server struct {
+	prefixFilter string
+}
+
+func NewServer(prefix string) *Server {
+	return &Server{
+		prefixFilter: fmt.Sprintf("prefix = %q", prefix),
+	}
+}
+
+func helperBad(value string) string {
+	return fmt.Sprintf("labels.%q = %q", "k", value)
+}
+
+func helperGood(value string) string {
+	return fmt.Sprintf("labels.%q = %s", "k", aip.QuoteFilterValue(value))
+}
+
+func Bad(s *Server, email, tag string) []*pb.ListItemsRequest {
+	local := fmt.Sprintf("email = %q", email)
+	var terms []string
+	terms = append(terms, fmt.Sprintf("tag:%q", tag))
+	req := &pb.ListItemsRequest{}
+	req.Filter = fmt.Sprintf("email = \"%s\"", email)
+	req2 := &pb.ListItemsRequest{}
+	req2.SetFilter(fmt.Sprintf("email = %q", email))
+	listWith := func(filter string) *pb.ListItemsRequest {
+		return &pb.ListItemsRequest{Filter: filter}
+	}
+	return []*pb.ListItemsRequest{
+		{Filter: fmt.Sprintf("email = %q", email)},
+		{Filter: local},
+		{Filter: strings.Join(terms, " AND ")},
+		{Filter: helperBad(email)},
+		{Filter: "email = " + strconv.Quote(email)},
+		{Filter: "email = \"" + email + "\""},
+		{Filter: s.prefixFilter},
+		listWith(fmt.Sprintf("email = %q", email)),
+		req,
+		req2,
+	}
+}
+
+func Good(email, enumVal, filename string) ([]*pb.ListItemsRequest, string) {
+	header := fmt.Sprintf("form-data; name=\"file\"; filename=%q", filename)
+	return []*pb.ListItemsRequest{
+		{Filter: fmt.Sprintf("email = %s", aip.QuoteFilterValue(email))},
+		{Filter: fmt.Sprintf("labels.%q = %s", "k", aip.QuoteFilterValue(email))},
+		{Filter: fmt.Sprintf("labels.%q:*", "k")},
+		{Filter: fmt.Sprintf("state = %s", enumVal)},
+		{Filter: helperGood(email)},
+		{Filter: "state = \"ACTIVE\""},
+	}, header
+}
+`,
+		"app/app_test.go": `package app
+import (
+	"fmt"
+	"example.com/app/pb"
+)
+func ignoredInTest(v string) *pb.ListItemsRequest {
+	return &pb.ListItemsRequest{Filter: fmt.Sprintf("email = %q", v)}
+}
+`,
+	}
+
+	got := runAnalyzer(t, analyzers.FilterValue, files, "./app")
+	const msg = "filter value built without aip.QuoteFilterValue: use aip.QuoteFilterValue(...) so leading/trailing '*' matches literally (core lores/aip/querying.md)"
+	require.Equal(t, []string{
+		"app/app.go:16: " + msg,
+		"app/app.go:21: " + msg,
+		"app/app.go:29: " + msg,
+		"app/app.go:31: " + msg,
+		"app/app.go:33: " + msg,
+		"app/app.go:35: " + msg,
+		"app/app.go:40: " + msg,
+		"app/app.go:44: " + msg,
+		"app/app.go:45: " + msg,
+		"app/app.go:47: " + msg,
+	}, got)
+}

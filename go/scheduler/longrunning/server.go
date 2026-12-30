@@ -12,6 +12,7 @@ import (
 
 	schedulerservicepb "github.com/malonaz/core/genproto/scheduler/scheduler_service/v1"
 	schedulerpb "github.com/malonaz/core/genproto/scheduler/v1"
+	"github.com/malonaz/core/go/aip"
 	"github.com/malonaz/core/go/grpc/status"
 )
 
@@ -31,7 +32,7 @@ type Server struct {
 func NewServer(client schedulerservicepb.SchedulerServiceClient, methods []string) *Server {
 	methodTerms := make([]string, len(methods))
 	for i, method := range methods {
-		methodTerms[i] = fmt.Sprintf("method = %q", method)
+		methodTerms[i] = fmt.Sprintf("method = %s", aip.QuoteFilterValue(method))
 	}
 	return &Server{
 		client:        client,

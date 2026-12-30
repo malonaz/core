@@ -39,9 +39,10 @@ All APIs are **Google AIP-compliant** (https://google.aip.dev). Key implications
   `"*x"`, `"x*"`, `"*x*"`. Any other `*`, as in `"a*b"` or `"b***@gmail.com"`, is a literal character. `!=` and
   the ordering operators read `*` literally. A wildcard needs a non-wildcard character and never matches an
   unset string. `:` reads wildcards only on repeated fields; on a singular field or a map it is equality.
-- There is no escape: a value that starts or ends with `*` cannot be matched exactly. Do not put a replicated
-  or user-supplied string in a filter without checking for a leading or trailing `*`.
-  In a wildcard value, `%` and `_` are LIKE metacharacters too.
+- To match a value starting or ending with `*` literally, escape it as `\*` (`display_name = "\*foo\*"`), or use
+  `aip.QuoteFilterValue(value)` in Go whenever interpolating a value into a filter (`plz lint`'s `filtervalue` check
+  enforces this). Inside a wildcard value, `%`, `_` and `\` are escaped for `LIKE` so they match literally.
+- NUL bytes (`\x00`, raw or escaped) are rejected at parse time with `INVALID_ARGUMENT`.
 - Values on email and phone fields are canonicalized like stored values. Wildcard emails are normalized only
   with an `@` (`"*@googlemail.com"` matches `@gmail.com`). Wildcard phones keep only `+`, digits and `*`, so
   they match E.164 (`"+1 (415)*"`, `"*555-12*"`); a prefix needs its `+` country code.

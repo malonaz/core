@@ -399,7 +399,7 @@ func (s *Service) detachUnmounted(ctx context.Context, workspace string, mounts 
 	var unmounted []string
 	listFilesystemsRequest := &filesystemservicepb.ListFilesystemsRequest{
 		Parent: workspaceRn.UserRn().String(),
-		Filter: fmt.Sprintf("attachments.workspace:%q", workspace),
+		Filter: fmt.Sprintf("attachments.workspace:%s", aip.QuoteFilterValue(workspace)),
 	}
 	for {
 		listFilesystemsResponse, err := s.filesystemServiceClient.ListFilesystems(ctx, listFilesystemsRequest)

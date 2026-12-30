@@ -180,7 +180,8 @@ func (t *Transpiler) constLiteral(e *expr.Expr) (literal, error) {
 	case *expr.Constant_Int64Value:
 		return literal{expr: t.addParam(kind.Int64Value), value: kind.Int64Value}, nil
 	case *expr.Constant_StringValue:
-		return literal{expr: t.addParam(kind.StringValue), value: kind.StringValue}, nil
+		value := UnescapeLiteralAsterisk(kind.StringValue)
+		return literal{expr: t.addParam(value), value: value}, nil
 	case *expr.Constant_Uint64Value:
 		return literal{expr: t.addParam(int64(kind.Uint64Value)), value: int64(kind.Uint64Value)}, nil
 	default:
@@ -397,15 +398,11 @@ func (t *Transpiler) transpileDurationCallExpr(e *expr.Expr, asSeconds bool) (li
 	if len(callExpr.GetArgs()) != 1 {
 		return literal{}, fmt.Errorf("unexpected number of arguments to `%s`: %d", callExpr.GetFunction(), len(callExpr.GetArgs()))
 	}
-	constArg, ok := callExpr.GetArgs()[0].GetExprKind().(*expr.Expr_ConstExpr)
+	stringArg, ok := getStringConstValue(callExpr.GetArgs()[0])
 	if !ok {
 		return literal{}, fmt.Errorf("expected constant string arg to %s", callExpr.GetFunction())
 	}
-	stringArg, ok := constArg.ConstExpr.GetConstantKind().(*expr.Constant_StringValue)
-	if !ok {
-		return literal{}, fmt.Errorf("expected constant string arg to %s", callExpr.GetFunction())
-	}
-	durationArg, err := time.ParseDuration(stringArg.StringValue)
+	durationArg, err := time.ParseDuration(stringArg)
 	if err != nil {
 		return literal{}, fmt.Errorf("invalid string arg to %s: %w", callExpr.GetFunction(), err)
 	}

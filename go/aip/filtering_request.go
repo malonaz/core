@@ -88,7 +88,7 @@ func NewFilteringRequestParser[T filteringRequest, R proto.Message](opts ...Filt
 }
 
 func (p *FilteringRequestParser[T, R]) Parse(request T) (*FilteringRequest, error) {
-	filter, err := filtering.ParseFilter(request, p.declarations)
+	filter, err := postgres.ParseFilter(request.GetFilter(), p.declarations)
 	if err != nil {
 		return nil, fmt.Errorf("parsing filter: %w", err)
 	}
@@ -259,7 +259,7 @@ func NewFilterDeclarations(tree *Tree, withFQN bool, correlated *Tree) (declarat
 				return
 			}
 			// On parse failure keep the raw value; the filter simply won't match.
-			if canonicalized, err := canonicalize.PhoneNumber(value, canonicalize.RegionCodeUS); err == nil {
+			if canonicalized, err := canonicalize.PhoneNumber(postgres.UnescapeLiteralAsterisk(value), canonicalize.RegionCodeUS); err == nil {
 				constExpr.ConstantKind = &expr.Constant_StringValue{StringValue: canonicalized}
 			}
 		}
@@ -331,9 +331,9 @@ func dateComparisonDeclarations() []filtering.DeclarationOption {
 	return declarations
 }
 
-// keepPhonePatternRune keeps '+', digits and '*'.
+// keepPhonePatternRune keeps '+', digits, '*' and the literal-asterisk marker.
 func keepPhonePatternRune(r rune) rune {
-	if r == '+' || r == '*' || (r >= '0' && r <= '9') {
+	if r == '+' || r == '*' || r == '\x00' || (r >= '0' && r <= '9') {
 		return r
 	}
 	return -1
