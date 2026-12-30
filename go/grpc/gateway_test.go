@@ -85,19 +85,27 @@ func TestRoutingErrorHandler(t *testing.T) {
 	require.NoError(t, mux.HandlePath(http.MethodGet, "/v1/things/{id}", func(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
 		w.WriteHeader(http.StatusOK)
 	}))
+	type answer struct {
+		StatusCode int
+		Body       string
+	}
+	// Whole bodies: neither may carry a stack trace.
+	methodNotAllowed := answer{http.StatusMethodNotAllowed, `{"code":12,"message":"Method Not Allowed","details":[]}`}
 	for _, testCase := range []struct {
 		method, path string
-		statusCode   int
+		want         answer
 	}{
-		{http.MethodGet, "/v1/things/1", http.StatusOK},
-		{http.MethodHead, "/v1/things/1", http.StatusMethodNotAllowed},
-		{http.MethodOptions, "/v1/things/1", http.StatusMethodNotAllowed},
-		{http.MethodDelete, "/v1/things/1", http.StatusMethodNotAllowed},
-		{http.MethodGet, "/v1/nothing", http.StatusNotFound},
+		{http.MethodGet, "/v1/things/1", answer{StatusCode: http.StatusOK}},
+		{http.MethodHead, "/v1/things/1", methodNotAllowed},
+		{http.MethodOptions, "/v1/things/1", methodNotAllowed},
+		{http.MethodDelete, "/v1/things/1", methodNotAllowed},
+		{http.MethodGet, "/v1/nothing", answer{http.StatusNotFound, `{"code":5,"message":"Not Found","details":[]}`}},
 	} {
 		recorder := httptest.NewRecorder()
 		mux.ServeHTTP(recorder, httptest.NewRequest(testCase.method, testCase.path, nil))
-		require.Equal(t, testCase.statusCode, recorder.Code, "%s %s", testCase.method, testCase.path)
+		// protojson varies its whitespace per binary.
+		body := strings.ReplaceAll(strings.ReplaceAll(recorder.Body.String(), `, "`, `,"`), `": `, `":`)
+		require.Equal(t, testCase.want, answer{recorder.Code, body}, "%s %s", testCase.method, testCase.path)
 	}
 }
 

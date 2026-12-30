@@ -17,6 +17,7 @@ import (
 	grpc_prometheus "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	grpc_selector "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/selector"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -398,7 +399,8 @@ func routingErrorHandler(
 	}
 	err := &runtime.HTTPStatusError{
 		HTTPStatus: httpStatus,
-		Err:        status.Errorf(codes.Unimplemented, "method not allowed").Err(),
+		// Not Errorf: its stack trace would reach the caller.
+		Err: status.ErrorProto(&spb.Status{Code: int32(codes.Unimplemented), Message: http.StatusText(httpStatus)}),
 	}
 	runtime.HTTPError(ctx, mux, marshaler, w, r, err)
 }
