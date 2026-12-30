@@ -125,7 +125,7 @@ func PostJSON(ctx context.Context, url string, headers map[string]string, reques
 // Post posts a body of the given content type to a provider and decodes its JSON response. A
 // response other than 200 is returned as a status error carrying the provider's answer, coded so
 // that callers can tell a request the provider rejected from a provider that is rate limiting or
-// down.
+// down. The provider's own error code, if any, is the reason of its ErrorInfo.
 func Post(ctx context.Context, url, contentType string, headers map[string]string, requestBody io.Reader, responseBody any) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, requestBody)
 	if err != nil {
@@ -145,12 +145,29 @@ func Post(ctx context.Context, url, contentType string, headers map[string]strin
 		return TransportError(ctx, err, "reading response of %s", url).Err()
 	}
 	if response.StatusCode != http.StatusOK {
-		return status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes).Err()
+		statusError := status.Errorf(CodeFromHTTPStatus(response.StatusCode), "HTTP status %d: %s", response.StatusCode, responseBytes)
+		if reason := errorReason(responseBytes); reason != "" {
+			statusError = statusError.WithErrorInfo(reason, request.URL.Host, nil)
+		}
+		return statusError.Err()
 	}
 	if err := json.Unmarshal(responseBytes, responseBody); err != nil {
 		return status.Errorf(codes.Internal, "unmarshaling response: %v", err).Err()
 	}
 	return nil
+}
+
+// errorReason returns the `error.code` of a provider's JSON error, or "" when it has no textual one.
+func errorReason(responseBytes []byte) string {
+	var errorResponse struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(responseBytes, &errorResponse); err != nil {
+		return ""
+	}
+	return errorResponse.Error.Code
 }
 
 // TransportError codes a failed exchange with a provider: Unavailable, which clients retry, when the

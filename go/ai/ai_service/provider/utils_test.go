@@ -12,13 +12,17 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/testing/protocmp"
 
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
 	"github.com/malonaz/core/go/grpc/status"
@@ -203,6 +207,42 @@ func TestPostDroppedConnection(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			err := Post(context.Background(), server.URL+path, "application/json", nil, strings.NewReader("{}"), &struct{}{})
 			grpcrequire.Error(t, codes.Unavailable, err)
+		})
+	}
+}
+
+func TestPostErrorStatus(t *testing.T) {
+	for name, tc := range map[string]struct {
+		statusCode         int
+		body               string
+		expectedCode       codes.Code
+		expectedErrorInfos []*errdetails.ErrorInfo
+	}{
+		"textual code": {
+			statusCode:         http.StatusBadRequest,
+			body:               `{"error": {"code": "invalid_request"}}`,
+			expectedCode:       codes.InvalidArgument,
+			expectedErrorInfos: []*errdetails.ErrorInfo{{Reason: "invalid_request"}},
+		},
+		"null code":    {statusCode: http.StatusTooManyRequests, body: `{"error": {"code": null}}`, expectedCode: codes.ResourceExhausted},
+		"numeric code": {statusCode: http.StatusBadRequest, body: `{"error": {"code": 400}}`, expectedCode: codes.InvalidArgument},
+		"not json":     {statusCode: http.StatusBadGateway, body: `Bad Gateway`, expectedCode: codes.Unavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+				writer.WriteHeader(tc.statusCode)
+				writer.Write([]byte(tc.body))
+			}))
+			defer server.Close()
+
+			err := Post(context.Background(), server.URL, "application/json", nil, strings.NewReader("{}"), &struct{}{})
+			grpcrequire.Error(t, tc.expectedCode, err)
+			require.Equal(t, fmt.Sprintf("HTTP status %d: %s", tc.statusCode, tc.body), status.Convert(err).Message())
+			for _, errorInfo := range tc.expectedErrorInfos {
+				errorInfo.Domain = strings.TrimPrefix(server.URL, "http://")
+			}
+			errorInfos := slices.Collect(status.ErrorDetails[*errdetails.ErrorInfo](err))
+			require.Empty(t, cmp.Diff(tc.expectedErrorInfos, errorInfos, protocmp.Transform()))
 		})
 	}
 }

@@ -14,6 +14,7 @@ go_library(
         "//malonaz/ai/v1",
         "//third_party/go:cloud.google.com__go__auth__credentials",
         "//third_party/go:google.golang.org__genai",
+        "//third_party/go:google.golang.org__genproto__googleapis__rpc__errdetails",
         "//third_party/go:google.golang.org__grpc__codes",
         "//third_party/go:google.golang.org__protobuf__types__known__durationpb",
     ],
