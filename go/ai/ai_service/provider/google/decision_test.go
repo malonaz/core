@@ -184,7 +184,8 @@ func TestCreateDecisionErrors(t *testing.T) {
 			})
 			client := NewClient("key", &provider.ModelService{})
 
-			answers, modelUsage, err := client.CreateDecision(t.Context(), &aipb.Model{}, &aipb.Decision{Questions: testQuestions()})
+			decision := &aipb.Decision{Questions: testQuestions()}
+			answers, modelUsage, err := client.CreateDecision(t.Context(), &aipb.Model{}, decision)
 			if tc.expectedCode != codes.OK {
 				grpcrequire.Error(t, tc.expectedCode, err)
 				return

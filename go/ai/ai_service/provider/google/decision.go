@@ -105,15 +105,15 @@ func (c *Client) CreateDecision(ctx context.Context, model *aipb.Model, decision
 
 // isSafetyBlock reports whether Gemini's input safety filters blocked the request.
 func isSafetyBlock(err error) bool {
-	var responseError *provider.ResponseError
-	if !errors.As(err, &responseError) || responseError.StatusCode != http.StatusBadRequest {
+	responseError, ok := errors.AsType[*provider.ResponseError](err)
+	if !ok || responseError.StatusCode != http.StatusBadRequest {
 		return false
 	}
 	errorResponse := &decisionErrorResponse{}
 	if err := json.Unmarshal(responseError.Body, errorResponse); err != nil {
 		return false
 	}
-	_, ok := safetyErrorCodeSet[errorResponse.Error.Code]
+	_, ok = safetyErrorCodeSet[errorResponse.Error.Code]
 	return ok
 }
 

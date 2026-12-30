@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 
 	grpcrequire "github.com/malonaz/core/go/grpc/require"
@@ -203,6 +204,33 @@ func TestPostDroppedConnection(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			err := Post(context.Background(), server.URL+path, "application/json", nil, strings.NewReader("{}"), &struct{}{})
 			grpcrequire.Error(t, codes.Unavailable, err)
+		})
+	}
+}
+
+func TestPostResponseError(t *testing.T) {
+	const body = `{"error": {"code": "invalid_request"}}`
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(http.StatusBadRequest)
+		writer.Write([]byte(body))
+	}))
+	defer server.Close()
+
+	err := Post(context.Background(), server.URL, "application/json", nil, strings.NewReader("{}"), &struct{}{})
+	for name, err := range map[string]error{"direct": err, "wrapped": fmt.Errorf("asking: %w", err)} {
+		t.Run(name, func(t *testing.T) {
+			responseError, ok := errors.AsType[*ResponseError](err)
+			require.True(t, ok)
+			expected := &ResponseError{StatusCode: http.StatusBadRequest, Body: []byte(body), status: responseError.status}
+			require.Equal(t, expected, responseError)
+			grpcrequire.Error(t, codes.InvalidArgument, err)
+			require.Equal(t, "HTTP status 400: "+body, responseError.GRPCStatus().Message())
+
+			debugInfoCount := 0
+			for range status.ErrorDetails[*errdetails.DebugInfo](err) {
+				debugInfoCount++
+			}
+			require.Equal(t, 1, debugInfoCount)
 		})
 	}
 }

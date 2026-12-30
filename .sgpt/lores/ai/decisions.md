@@ -69,8 +69,9 @@ and core pins v3.98.0). Move Gemini to its SDK when a release has it, if it remo
   `GOOGLE_API_KEY`, not the Vertex credentials; adjacent text blocks get a newline between them
   because Gemini joins them with nothing; a safety block is a 400 for the whole
   request, returned as a `refusal` of every question; any other 400 is `InvalidArgument`.
-  Decision 2 has the same wire shape, limits and price as 1, but its yes/no probabilities span the full 0-1 range and its probabilities differ: moving a caller from 1 to 2
-  means recalibrating its thresholds.
+  Decision 2 has the same wire shape, limits and price as 1, but its yes/no probabilities span the
+  full 0-1 range and its probabilities differ: moving a caller from 1 to 2 means recalibrating its
+  thresholds.
 - TypeSafe (`providers/typesafe/models/jev-1.14`, `jev-1.13`, key `TYPESAFE_API_KEY`): text only
   (their images are not production-ready), one text is sent as a string and several as a list.
 - Mock: the decision carries its own script, `mock.Script(answers...)` in the
