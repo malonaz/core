@@ -80,6 +80,27 @@ func TestSecurityOptionsIgnoreHTTPMethodOverride(t *testing.T) {
 	require.NotEqual(t, http.MethodDelete, calledMethod)
 }
 
+func TestRoutingErrorHandler(t *testing.T) {
+	mux := runtime.NewServeMux(runtime.WithRoutingErrorHandler(routingErrorHandler))
+	require.NoError(t, mux.HandlePath(http.MethodGet, "/v1/things/{id}", func(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	for _, testCase := range []struct {
+		method, path string
+		statusCode   int
+	}{
+		{http.MethodGet, "/v1/things/1", http.StatusOK},
+		{http.MethodHead, "/v1/things/1", http.StatusMethodNotAllowed},
+		{http.MethodOptions, "/v1/things/1", http.StatusMethodNotAllowed},
+		{http.MethodDelete, "/v1/things/1", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/v1/nothing", http.StatusNotFound},
+	} {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, httptest.NewRequest(testCase.method, testCase.path, nil))
+		require.Equal(t, testCase.statusCode, recorder.Code, "%s %s", testCase.method, testCase.path)
+	}
+}
+
 func TestNoIndex(t *testing.T) {
 	testCases := []struct {
 		name            string
