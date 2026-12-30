@@ -1269,6 +1269,27 @@ func TestAuthorFilterLabels(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, listAuthorsResponse.Authors, 1)
 	})
+
+	// Any text is a key: one no author holds is unset on all of them.
+	t.Run("KeyOfAnyText", func(t *testing.T) {
+		t.Parallel()
+		for _, key := range []string{`it's`, `''`, `$1`, `a--b`, `a;b`} {
+			for filter, expectedCount := range map[string]int{
+				`labels."` + key + `" != "x"`: 1,
+				`labels."` + key + `" = "x"`:  0,
+				`labels."` + key + `" = "x*"`: 0,
+				`labels."` + key + `":*`:      0,
+			} {
+				listAuthorsRequest := &libraryservicepb.ListAuthorsRequest{
+					Parent: organizationParent,
+					Filter: `labels.environment = "staging-unique-4471" AND ` + filter,
+				}
+				listAuthorsResponse, err := libraryServiceClient.ListAuthors(ctx, listAuthorsRequest)
+				require.NoError(t, err, filter)
+				require.Len(t, listAuthorsResponse.Authors, expectedCount, filter)
+			}
+		}
+	})
 }
 
 func TestAuthorFilterRepeatedFields(t *testing.T) {

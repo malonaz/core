@@ -428,6 +428,11 @@ func (t *Transpiler) addParam(value any) sqlParam {
 	return sqlParam("$" + strconv.Itoa(t.paramCounter))
 }
 
+// stringLiteral renders any string as a SQL string literal.
+func stringLiteral(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
+}
+
 // sqlLiteral renders a constant as a SQL literal, for inline-params mode.
 func sqlLiteral(value any) (string, error) {
 	switch v := value.(type) {
@@ -441,7 +446,7 @@ func sqlLiteral(value any) (string, error) {
 	case float64:
 		return strconv.FormatFloat(v, 'g', -1, 64), nil
 	case string:
-		return "'" + strings.ReplaceAll(v, "'", "''") + "'", nil
+		return stringLiteral(v), nil
 	case time.Time:
 		// Untyped so it takes the column's type, not the session time zone of a cast.
 		return "'" + v.UTC().Format(time.RFC3339Nano) + "'", nil
